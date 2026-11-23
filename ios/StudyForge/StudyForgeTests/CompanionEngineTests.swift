@@ -14,7 +14,7 @@ struct CompanionEngineTests {
         text: PageMarker.forPage(12) + "An AVL tree rebalances after each insert. A rotation restores the height balance of the subtree so the balance factor returns to minus one, zero or one."
     )
 
-    private func engine(choice: CompanionEngineChoice = .automatic, answered: Bool = true, unavailable: Bool = false) -> CompanionEngine {
+    private func engine(choice: CompanionEngineChoice = .cloud, answered: Bool = true, unavailable: Bool = false) -> CompanionEngine {
         let provider = unavailable
             ? MockProvider(tier: .firebaseAI, latency: .zero, availability: .unavailable(.notImplemented))
             : MockProvider(tier: .firebaseAI, latency: .zero)
@@ -57,9 +57,18 @@ struct CompanionEngineTests {
         #expect(answer.isOffline)
     }
 
+    @Test("Nothing goes to the cloud before the student chooses the cloud engine")
+    func noCloudWithoutConsent() async throws {
+        let undecided = engine(choice: .automatic, answered: false)
+        #expect(undecided.answersOffline)
+
+        let answer = try await undecided.ask("What does a rotation restore?", scope: [], level: .standard)
+        #expect(answer.isOffline)
+    }
+
     @Test("Without on-device AI the first visit asks how to continue, once")
     func fallbackChoice() {
-        let fresh = engine(answered: false)
+        let fresh = engine(choice: .automatic, answered: false)
         #expect(fresh.needsFallbackChoice)
 
         fresh.choose(.cloud)

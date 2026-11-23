@@ -45,6 +45,7 @@ final class InMemoryCompanionPreferences: CompanionPreferences {
 }
 
 @MainActor
+@Observable
 final class CompanionEngine {
 
     static let defaultTopK = 4
@@ -53,6 +54,8 @@ final class CompanionEngine {
     private let router: AIRouter
     private let materials: any MaterialStore
     let preferences: any CompanionPreferences
+    private(set) var engineChoice: CompanionEngineChoice
+    private(set) var hasAnsweredFallback: Bool
 
     init(
         index: CompanionIndex,
@@ -64,6 +67,8 @@ final class CompanionEngine {
         self.router = router
         self.materials = materials
         self.preferences = preferences
+        self.engineChoice = preferences.engineChoice
+        self.hasAnsweredFallback = preferences.hasAnsweredFallback
     }
 
     var isOnDeviceAvailable: Bool {
@@ -75,20 +80,22 @@ final class CompanionEngine {
     }
 
     var needsFallbackChoice: Bool {
-        !isOnDeviceAvailable && preferences.engineChoice == .automatic && !preferences.hasAnsweredFallback
+        !isOnDeviceAvailable && engineChoice == .automatic && !hasAnsweredFallback
     }
 
     var answersOffline: Bool {
-        switch preferences.engineChoice {
+        switch engineChoice {
         case .offline: true
         case .cloud: !isCloudAvailable
-        case .automatic: !isOnDeviceAvailable && !isCloudAvailable
+        case .automatic: !isOnDeviceAvailable
         }
     }
 
     func choose(_ choice: CompanionEngineChoice) {
         preferences.engineChoice = choice
         preferences.hasAnsweredFallback = true
+        engineChoice = choice
+        hasAnsweredFallback = true
     }
 
     func library() async -> [Material] {
