@@ -201,19 +201,27 @@ gh pr merge --merge --delete-branch
 
 ### 3.1 Your features (and the ≥2 rule)
 
-The brief requires every developer to own **at least two features**. Every member meets it, and four of the five own three or more:
+The brief requires every developer to own **at least two features**. Every member meets it, and **all five now own three or more** after the submitted allocation:
 
 | Member | Develops | Primary tester for |
 |---|---|---|
-| **M1** Saleh | F01, F02, F14 | F03, F07, F09, F15 |
-| **M2** Mohammed | F03, F04, F05, F11, F15 (co) | F06, F12, F17 |
-| **M3** Tasbeeh | F06, F07, F13, F15 (co) | F02, F08, F10, F14 |
-| **M4** Shahad | F08, F09, F10, F12 | F04, F11, F16 |
-| **M5** Fatema | F16, F17 | F01, F05, F13 |
+| **M1** Saleh | F01, F11, F14 | F03, F05, F08, F09 |
+| **M2** Mohammed | F03, F05, F15 (co) | F02, F10, F12, F16 |
+| **M3** Tasbeeh | F06, F07, F13, F15 (co) | F01, F11, F14 |
+| **M4** Shahad | F02, F08, F09, F10 | F04, F15, F17 |
+| **M5** Fatema | F04, F12, F16, F17 | F06, F07, F13 |
 
 **Nobody tests a feature they developed.** For every feature the developer, the primary
 tester and the secondary tester are three different people, so each feature is read
 independently by at least three members. Log those tests in `research/testing/`.
+
+> **Editing access is broader than ownership.** M1 (Saleh) and M3 (Tasbeeh) hold
+> **project-wide local file-edit access** through `tools/check-lane.sh` — M1 via
+> `OWNER_MODE`/`OWNED_DIRS`, M3 via `PROJECT_WIDE=1`/`DIRS`. M2, M4 and M5 remain
+> feature-scoped. That access grants **no** extra feature ownership, **no** right to edit
+> another member's contribution log, and **no** GitHub push, review or merge right —
+> merging into `develop`/`main` stays with Saleh alone. The record is
+> [docs/02 §2.1](docs/02-FEATURE-LIST-OWNERSHIP.md).
 
 **M5 owns two features rather than three, and that is deliberate.** She joined on 14 Oct
 2026 and both of her features are **net-new** — each brings its own Swift module, its own
@@ -552,7 +560,7 @@ bash tools/run-device.sh --list       # list paired devices
 | Command | Checks | When to run |
 |---|---|---|
 | `bash tools/check-lane.sh M2` | branch protection + file lane | **before every commit and push** |
-| `bash tools/check-lane.sh owner [--allow-protected]` | the same guard for M1's lane — the project level plus F01/F02/F14; `--allow-protected` adds `main`/`develop` and prints `OWNER BYPASS` | owner only, before an owner commit |
+| `bash tools/check-lane.sh owner [--allow-protected]` | the same guard for M1's lane — the project level plus F01/F11/F14; `--allow-protected` adds `main`/`develop` and prints `OWNER BYPASS` | owner only, before an owner commit |
 | `bash tools/todos.sh` | open in-code TODOs by owner | after finishing a TODO |
 | `python3 tools/check-strings.py` | English/Arabic key parity (912 keys × 2, 910 until PR #134 lands) | after touching any `.strings` |
 | `python3 tools/verify-docs.py` | doc links, screen inventory, ownership integrity | after touching `docs/` |
