@@ -117,10 +117,14 @@ So the working app is the most important deliverable, and Figma is not.
 
 | Handle | Name | Student ID | Main area | Features owned |
 |---|---|---|---|---|
-| **M1** | Saleh Abdulla | 202300540 | Data, auth and admin | F01, F02, F14 |
-| **M2** | Mohammed Almadhoon | 202401702 | AI/ML and tutor tools | F03, F04, F05, F11, F15 (shared) |
-| **M3** | Tasbeeh Saeed | 202305409 | Architecture and payments | F06, F07, F13, F15 (shared) |
-| **M4** | Shahad Ashoor | 202305767 | UI/UX, collaboration and admin | F08, F09, F10, F12 |
+| **M1** | Saleh Abdulla | 202300540 | Data, auth and tutor | F01, F11, F14 |
+| **M2** | Mohammed Almadhoon | 202401702 | AI/ML | F03, F05, F15 (co-owned) |
+| **M3** | Tasbeeh Saeed | 202305409 | Architecture and payments | F06, F07, F13, F15 (co-owned) |
+| **M4** | Shahad Ashoor | 202305767 | UI/UX, collaboration and library | F02, F08, F09, F10 |
+| **M5** | Fatema Ghareeb | 202304804 | Recall, admin and content | F04, F12, F16, F17 |
+
+> **Ownership as of 23 Nov 2026** (the submitted Figma allocation). The authoritative record —
+> including what each member owned **before** that date — is [doc 02 §2](02-FEATURE-LIST-OWNERSHIP.md).
 
 ---
 
@@ -130,23 +134,23 @@ So the working app is the most important deliverable, and Figma is not.
 
 | # | Feature name | Who uses it | What it does | Built by | Tested by |
 |---|---|---|---|---|---|
-| **F01** | Authentication & Role-Based Onboarding | Everyone | Sign up, verify your email, pick your role, and land on the right home screen for that role | M1 | M5 |
-| **F02** | Material Upload & Course Library | Student, Tutor | Turn a PDF, photo, scan or link into a library item you can search, tag and open offline | M1 | M3 |
+| **F01** | Authentication & Role-Based Onboarding | Everyone | Sign up, verify your email, pick your role, and land on the right home screen for that role | M1 | M3 |
+| **F02** | Material Upload & Course Library | Student, Tutor | Turn a PDF, photo, scan or link into a library item you can search, tag and open offline | M4 | M2 |
 | **F03** | AI Summary & Notes Generation | Student | Get an accurate summary of your file with key points and a glossary, and see where each part came from | M2 | M1 |
-| **F04** | Flashcard Generation & Spaced Repetition | Student | Turn your file into flashcards, then review them with the app deciding when each card comes back | M2 | M4 |
-| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Make a quiz from your material, answer it, get a score, and see which topics you are weak in | M2 | M5 |
-| **F06** | Study Plan Scheduling & Adaptive Re-planning | Student | Get a revision calendar that fits your exam dates, and fixes itself when you miss a session | M3 | M2 |
-| **F07** | Progress Tracking & Analytics | Student, Tutor | See your streak, mastery, time studied, and a weakness radar over time | M3 | M1 |
-| **F08** | Shared Study Folders | Study Group Member | Share resources with your group, with real permissions: view, comment or edit | M4 | M3 |
+| **F04** | Flashcard Generation & Spaced Repetition | Student | Turn your file into flashcards, then review them with the app deciding when each card comes back | M5 | M4 |
+| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Make a quiz from your material, answer it, get a score, and see which topics you are weak in | M2 | M1 |
+| **F06** | Study Plan Scheduling & Adaptive Re-planning | Student | Get a revision calendar that fits your exam dates, and fixes itself when you miss a session | M3 | M5 |
+| **F07** | Progress Tracking & Analytics | Student, Tutor | See your streak, mastery, time studied, and a weakness radar over time | M3 | M5 |
+| **F08** | Shared Study Folders | Study Group Member | Share resources with your group, with real permissions: view, comment or edit | M4 | M1 |
 | **F09** | Group Revision Spaces | Study Group Member | Revise together live: shared board, group chat, and a real-time group quiz with a leaderboard | M4 | M1 |
-| **F10** | Resource Bookmarking & Collections | Student | Save anything for later into collections, and actually find it again | M4 | M3 |
-| **F11** | Tutor Content Studio | Tutor | Publish course material, check AI content before students see it, and see who is behind | M2 | M4 |
-| **F12** | Admin Content Management & Moderation | Admin | Manage users and roles, handle reports, manage tags, and read the audit log | M4 | M2 |
+| **F10** | Resource Bookmarking & Collections | Student | Save anything for later into collections, and actually find it again | M4 | M2 |
+| **F11** | Tutor Content Studio | Tutor | Publish course material, check AI content before students see it, and see who is behind | M1 | M3 |
+| **F12** | Admin Content Management & Moderation | Admin | Manage users and roles, handle reports, manage tags, and read the audit log | M5 | M2 |
 | **F13** | Subscription & Payments | Student | Buy and manage a paid plan securely, in Bahraini dinar, with a receipt | M3 | M5 |
 | **F14** | Notifications & Reminders | Everyone | Nudge you at the right moment, for example when a flashcard is due, and respect quiet hours | M1 | M3 |
-| **F15** | **AI Study Companion (the ADVANCED feature)** | Student | Ask questions about your own material, get answers with sources, change how simple the explanation is, and get a recommended study path | **M2 + M3** | M1 |
-| **F16** | **Admin-Moderated Group Chat** | Admin, Study Group Member | Chat with your study group in a room an admin moderates and is **always present in**, so anything unsafe can be removed with a reason | M5 | M4 |
-| **F17** | **Active Recall Space (Anki-style)** | Student | Review everything due across **every** deck in one place, with learning steps and daily limits, exactly like Anki | M5 | M2 |
+| **F15** | **AI Study Companion (the ADVANCED feature)** | Student | Ask questions about your own material, get answers with sources, change how simple the explanation is, and get a recommended study path | **M2 + M3** | M4 |
+| **F16** | **Admin-Moderated Group Chat** | Admin, Study Group Member | Chat with your study group in a room an admin moderates and is **always present in**, so anything unsafe can be removed with a reason | M5 | M2 |
+| **F17** | **Active Recall Space (Anki-style)** | Student | Review everything due across **every** deck in one place, with learning steps and daily limits, exactly like Anki | M5 | M4 |
 
 *Table 15.1, the 17 features with their user, purpose, developer and tester.*
 
