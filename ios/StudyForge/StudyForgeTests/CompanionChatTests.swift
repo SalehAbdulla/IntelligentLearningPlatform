@@ -14,7 +14,7 @@ struct CompanionChatTests {
         text: PageMarker.forPage(12) + "An AVL tree rebalances after each insert. A rotation restores the height balance of the subtree so the balance factor returns to minus one, zero or one."
     )
 
-    private func engine(choice: CompanionEngineChoice = .automatic, answered: Bool = true, unavailable: Bool = false) -> CompanionEngine {
+    private func engine(choice: CompanionEngineChoice = .cloud, answered: Bool = true, unavailable: Bool = false) -> CompanionEngine {
         let provider = unavailable
             ? MockProvider(tier: .firebaseAI, latency: .zero, availability: .unavailable(.notImplemented))
             : MockProvider(tier: .firebaseAI, latency: .zero)
@@ -75,7 +75,7 @@ struct CompanionChatTests {
             index: CompanionIndex(persists: false),
             router: AIRouter(providers: [.firebaseAI: MockProvider(tier: .firebaseAI, latency: .zero)], governor: AICostGovernor()),
             materials: InMemoryMaterialStore(seededWith: [lecture, other]),
-            preferences: InMemoryCompanionPreferences(hasAnsweredFallback: true)
+            preferences: InMemoryCompanionPreferences(engineChoice: .cloud, hasAnsweredFallback: true)
         )
         let home = CompanionHomeModel(engine: engine, store: InMemoryCoachStore(), notes: InMemoryCompanionNoteStore(), mastery: {
             [TopicScore(topic: "Balancing", mastery: 0.3), TopicScore(topic: "Traversal", mastery: 0.9)]
