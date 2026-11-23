@@ -88,12 +88,15 @@ CARVE_OUTS=(
   "ios/StudyForge/StudyForge/Features/Groups/Moderation/"
 )
 OWNER_MODE=0
+# 0 = feature lane · 1 = project-wide (every feature, test, doc and shared component).
+# Set per member in the case block below; M1 also carries OWNER_MODE.
+PROJECT_WIDE=0
 
 case "$MEMBER" in
   owner) NAME="Saleh Abdulla (repository owner)"; ID=202300540; WHO=owner
       OWNER_MODE=1
-      FEATURES="F01 F02 F14 + the project level (docs, deliverables, tools, research)"
-      BRANCH_RE='^(feat/F(01|02|14)-|fix/|docs/|chore/|release/)'
+      FEATURES="F01 F11 F14 + the project level (docs, deliverables, tools, research)"
+      BRANCH_RE='^(feat/F(01|11|14)-|fix/|docs/|chore/|release/)'
       # The owner's lane is everything that is not a member's app code: the planning
       # docs, the deliverables, the tooling and the evidence, plus F01/F02/F14 files.
       OWNED_DIRS=(
@@ -114,22 +117,27 @@ case "$MEMBER" in
         ".mailmap"
         ".vscode/"
         "skills-lock.json"
+        # Project-wide access, 23 Nov 2026 (approved): every feature, every test, every shared
+        # component. ACCESS only — the feature ownership in docs/02 §2 is unchanged. The two
+        # directories below deliberately do not start at `ios/`, so `.xcodeproj` stays forbidden.
+        "ios/StudyForge/StudyForge/"
+        "ios/StudyForge/StudyForgeTests/"
         "ios/StudyForge/StudyForge/Core/Auth/"
         "ios/StudyForge/StudyForge/Core/Config/"
         "ios/StudyForge/StudyForge/Core/Localisation/"
-        "ios/StudyForge/StudyForge/Core/Materials/"
         "ios/StudyForge/StudyForge/Core/Notifications/"
         "ios/StudyForge/StudyForge/Core/Profile/"
         "ios/StudyForge/StudyForge/Core/Search/"
         "ios/StudyForge/StudyForge/Core/State/"
+        "ios/StudyForge/StudyForge/Core/Tutor/"
         "ios/StudyForge/StudyForge/Features/Auth/"
-        "ios/StudyForge/StudyForge/Features/Library/"
         "ios/StudyForge/StudyForge/Features/Notifications/"
         "ios/StudyForge/StudyForge/Features/Onboarding/"
         "ios/StudyForge/StudyForge/Features/Profile/"
         "ios/StudyForge/StudyForge/Features/ProfileEdit/"
         "ios/StudyForge/StudyForge/Features/ProfileSetup/"
         "ios/StudyForge/StudyForge/Features/Search/"
+        "ios/StudyForge/StudyForge/Features/Tutor/"
         "ios/StudyForge/StudyForge/Features/DesignSystemGallery/"
         # The app-level and cross-cutting files no feature owns: the app entry point and router,
         # the design system, the resource bundle and the preview assets. They were in no lane
@@ -164,24 +172,33 @@ case "$MEMBER" in
         # would rather M2 owned the file, moving it to his branch is the whole of the fix.
         "ios/StudyForge/StudyForge/Core/AI/GeminiCloudProvider.swift"
       )
+      # F11 moved to the owner on 23 Nov 2026 (submitted Figma allocation). These EIGHT test files
+      # existed but appeared in NO lane — the same gap this script was written to close — so they
+      # are named here. Without this, the new owner could edit `Features/Tutor/` but not its tests.
+      TOUCH=(
+        "ios/StudyForge/StudyForgeTests/CourseStoreTests.swift"
+        "ios/StudyForge/StudyForgeTests/CourseDetailViewModelTests.swift"
+        "ios/StudyForge/StudyForgeTests/CourseEditorViewModelTests.swift"
+        "ios/StudyForge/StudyForgeTests/AnnouncementComposeViewModelTests.swift"
+        "ios/StudyForge/StudyForgeTests/GradebookExporterTests.swift"
+        "ios/StudyForge/StudyForgeTests/ReviewItemTests.swift"
+        "ios/StudyForge/StudyForgeTests/ReviewWorkflowViewModelTests.swift"
+        "ios/StudyForge/StudyForgeTests/TutorDashboardViewModelTests.swift"
+      )
       NEW=() ;;
   M2) NAME="Mohammed Almadhoon"; ID=202401702; WHO=mohammed
-      FEATURES="F03 F04 F05 F11 F15"
-      BRANCH_RE='^feat/F(03|04|05|11|15)-'
+      FEATURES="F03 F05 F15"
+      BRANCH_RE='^feat/F(03|05|15)-'
       # The directories M2 owns outright — existing files and new ones alike (docs/02 §2). These
       # are the modules his five features live in. `Core/Tutor/` is his F11 area except
       # `CohortSnapshot.swift`, which is F07's and is carved out for M3 above.
       DIRS=(
         "ios/StudyForge/StudyForge/Core/AI/"
-        "ios/StudyForge/StudyForge/Core/Flashcards/"
         "ios/StudyForge/StudyForge/Core/Quizzes/"
         "ios/StudyForge/StudyForge/Core/Scheduling/"
         "ios/StudyForge/StudyForge/Core/Summaries/"
-        "ios/StudyForge/StudyForge/Core/Tutor/"
-        "ios/StudyForge/StudyForge/Features/Flashcards/"
         "ios/StudyForge/StudyForge/Features/Quizzes/"
         "ios/StudyForge/StudyForge/Features/Summaries/"
-        "ios/StudyForge/StudyForge/Features/Tutor/"
       )
       TOUCH=(
         "ios/StudyForge/StudyForge/Core/AI/PromptTemplates.swift"
@@ -207,13 +224,8 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForge/Features/Coach/CoachChatViewModel.swift"
         "ios/StudyForge/StudyForge/Features/Coach/CitationSheetView.swift"
         "ios/StudyForge/StudyForge/Core/Admin/AIConfiguration.swift"
-        "ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewViewModel.swift"
-        "ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewView.swift"
-        "ios/StudyForge/StudyForge/Features/Flashcards/FlashcardGenerateViewModel.swift"
         "ios/StudyForge/StudyForgeTests/AIRouterTests.swift"
         "ios/StudyForge/StudyForgeTests/AIVocabularyTests.swift"
-        "ios/StudyForge/StudyForgeTests/FlashcardReviewViewModelTests.swift"
-        "ios/StudyForge/StudyForgeTests/FlashcardGenerateViewModelTests.swift"
         "ios/StudyForge/StudyForgeTests/SummaryFlowViewModelTests.swift"
         # F03's entry point is the library's summarise sheet, so F03 is the feature that has to
         # change this file — the same rule that handed M5 the two GroupChat files. The change is
@@ -234,11 +246,31 @@ case "$MEMBER" in
       ) ;;
   M3) NAME="Tasbeeh Saeed"; ID=202305409; WHO=tasbeeh
       FEATURES="F06 F07 F13 F15"
-      BRANCH_RE='^feat/F(06|07|13|15)-'
+      BRANCH_RE='^(feat/F(0[1-9]|1[0-7])-|fix/|docs/|chore/|release/)'
+      # Project-wide FILE access, 23 Nov 2026 (approved). ACCESS only: implementation ownership
+      # stays F06/F07/F13/F15 and `FEATURES` above is what the banner prints. Widening BRANCH_RE
+      # is what stops her seeing a spurious WARN on a cross-feature branch.
+      PROJECT_WIDE=1
       # M3's own modules (docs/02 §2): the planner and the wizard, progress, payments and
       # subscription. `Core/Payments/` mattered most — all seventeen of its files existed and none
       # of them was in her lane, so the F13 work her brief describes could not be started.
       DIRS=(
+        # Project-wide grant, 23 Nov 2026 (approved). Added to DIRS, not OWNED_DIRS, because the
+        # DIRS branch is the one that runs for a member lane.
+        "ios/StudyForge/StudyForge/"
+        "ios/StudyForge/StudyForgeTests/"
+        "docs/"
+        "deliverables/"
+        "tools/"
+        "backend/"
+        "research/"
+        ".github/"
+        ".vscode/"
+        "CONTRIBUTING.md"
+        "README.md"
+        ".gitignore"
+        ".mailmap"
+        "skills-lock.json"
         "ios/StudyForge/StudyForge/Core/Payments/"
         "ios/StudyForge/StudyForge/Core/Planning/"
         "ios/StudyForge/StudyForge/Core/Progress/"
@@ -298,18 +330,18 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForgeTests/"
       ) ;;
   M4) NAME="Shahad Ashoor"; ID=202305767; WHO=shahad
-      FEATURES="F08 F09 F10 F12"
-      BRANCH_RE='^feat/F(08|09|10|12)-'
+      FEATURES="F02 F08 F09 F10"
+      BRANCH_RE='^feat/F(02|08|09|10)-'
       # M4's own modules (docs/02 §2). `Features/Groups/` is his F09 area except the two chat
       # files and `Moderation/`, which are F16's and are carved out for M5 above; `Core/Groups/`
       # top-level files stay listed in TOUCH below for the same reason.
       DIRS=(
-        "ios/StudyForge/StudyForge/Core/Admin/"
         "ios/StudyForge/StudyForge/Core/Bookmarks/"
         "ios/StudyForge/StudyForge/Core/Folders/"
-        "ios/StudyForge/StudyForge/Features/Admin/"
+        "ios/StudyForge/StudyForge/Core/Materials/"
         "ios/StudyForge/StudyForge/Features/Bookmarks/"
         "ios/StudyForge/StudyForge/Features/Folders/"
+        "ios/StudyForge/StudyForge/Features/Library/"
         "ios/StudyForge/StudyForge/Features/Groups/"
       )
       TOUCH=(
@@ -325,12 +357,10 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForge/Features/Groups/LiveQuizView.swift"
         "ios/StudyForge/StudyForge/Features/Groups/LiveQuizViewModel.swift"
         "ios/StudyForge/StudyForge/Features/Groups/GroupDetailView.swift"
-        "ios/StudyForge/StudyForge/Features/Admin/AdminDashboardView.swift"
         "ios/StudyForge/StudyForgeTests/BookmarkStoreTests.swift"
         "ios/StudyForge/StudyForgeTests/BookmarkViewModelTests.swift"
         "ios/StudyForge/StudyForgeTests/GroupViewModelTests.swift"
         "ios/StudyForge/StudyForgeTests/GroupStoreTests.swift"
-        "ios/StudyForge/StudyForgeTests/AdminTests.swift"
       )
       NEW=(
         "ios/StudyForge/StudyForge/Core/Groups/"
@@ -343,16 +373,20 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForgeTests/"
       ) ;;
   M5) NAME="Fatema Ghareeb"; ID=202304804; WHO=fatema
-      FEATURES="F16 F17"
-      BRANCH_RE='^feat/F(16|17)-'
+      FEATURES="F04 F12 F16 F17"
+      BRANCH_RE='^feat/F(04|12|16|17)-'
       # M5's own modules (docs/02 §2). This is the fix that mattered most to her: her five open
       # TODOs live in `Core/Recall/RecallQueue.swift`, `RecallSettings.swift` and
       # `Core/Groups/Moderation/GroupModeration.swift`, all three of which EXISTED and appeared in
       # her lane only under NEW — and NEW means "does not exist yet", so the guard refused every
       # one of them. She could not have started.
       DIRS=(
+        "ios/StudyForge/StudyForge/Core/Admin/"
+        "ios/StudyForge/StudyForge/Core/Flashcards/"
         "ios/StudyForge/StudyForge/Core/Recall/"
         "ios/StudyForge/StudyForge/Core/Groups/Moderation/"
+        "ios/StudyForge/StudyForge/Features/Admin/"
+        "ios/StudyForge/StudyForge/Features/Flashcards/"
         "ios/StudyForge/StudyForge/Features/Recall/"
         "ios/StudyForge/StudyForge/Features/Groups/Moderation/"
       )
@@ -369,6 +403,13 @@ case "$MEMBER" in
       TOUCH=(
         "ios/StudyForge/StudyForge/Features/Groups/GroupChatView.swift"
         "ios/StudyForge/StudyForge/Features/Groups/GroupChatViewModel.swift"
+        # F04 and F12 moved here on 23 Nov 2026 (submitted Figma allocation). Their EXISTING test
+        # files were owned by M2 and M4 respectively, so they are transferred by name; the screens
+        # and stores themselves need no TOUCH entry because `Features/{Flashcards,Admin}/` and
+        # `Core/{Flashcards,Admin}/` are now in DIRS above.
+        "ios/StudyForge/StudyForgeTests/FlashcardReviewViewModelTests.swift"
+        "ios/StudyForge/StudyForgeTests/FlashcardGenerateViewModelTests.swift"
+        "ios/StudyForge/StudyForgeTests/AdminTests.swift"
       )
       NEW=(
         "ios/StudyForge/StudyForge/Core/Groups/Moderation/"
@@ -397,7 +438,7 @@ SHARED=(
 # project file stays forbidden for the owner. `backend/` was forbidden to EVERYONE until
 # 18 Oct 2026, which contradicted docs/10 §4 — where M1 owns the Firebase project and the rules
 # in S0 and the security audit plus rules re-test in S5. It stays forbidden for M2–M5.
-if [[ "$OWNER_MODE" -eq 1 ]]; then
+if [[ "$OWNER_MODE" -eq 1 || "$PROJECT_WIDE" -eq 1 ]]; then
   FORBIDDEN_RE='^(ios/StudyForge/StudyForge\.xcodeproj/|ios/StudyForge/StudyForge\.xcworkspace/)'
 else
   FORBIDDEN_RE='^(ios/StudyForge/StudyForge\.xcodeproj/|ios/StudyForge/StudyForge\.xcworkspace/|docs/|deliverables/|backend/|tools/|\.github/|README\.md$|\.mailmap$|\.gitignore$)'
@@ -408,6 +449,7 @@ FAILED=0
 
 hdr "check-lane.sh — $NAME ($MEMBER, $ID)"
 hdr "your features: $FEATURES"
+[[ "$PROJECT_WIDE" -eq 1 ]] && ylw "PROJECT-WIDE access: every feature, test and doc. Implementation ownership is unchanged."
 
 # ── 1. branch guard ─────────────────────────────────────────────────────
 PROTECTED_BYPASS=0
@@ -512,7 +554,8 @@ while IFS= read -r f; do
   # carve-outs are checked here, so a file given to someone else is never claimed by the
   # directory it happens to sit in.
   if [[ "$OWNER_MODE" -eq 0 && "$DIRS_LEN" -gt 0 ]] && under_dir "$f" "${DIRS[@]}" \
-     && { [[ "$CARVE_LEN" -eq 0 ]] || ! under_dir "$f" "${CARVE_OUTS[@]}"; }; then
+     && { [[ "$CARVE_LEN" -eq 0 ]] || [[ "$PROJECT_WIDE" -eq 1 ]] \
+          || ! under_dir "$f" "${CARVE_OUTS[@]}"; }; then
     grn "  yours         $f"
     continue
   fi
