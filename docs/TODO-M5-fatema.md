@@ -186,7 +186,7 @@ Exit 0 = safe to commit and push. Exit 1 = stop and fix.
 | **Handle** | M5 |
 | **Features** | **F04** Flashcard Generation & Spaced Repetition · **F12** Admin Content Management & Moderation · **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
 | **Primary tester for** | **F06** (M3's study plan) · **F07** (M3's progress) · **F13** (M3's payments) |
-| **Figma frames** | **F16/F17 carry no frame with your name.** Those frames — screens `142`–`154`, their dark variants and wireframes — were drawn by **M1 (F16)** and **M3 (F17)** and are credited to whoever drew them. **F04 and F12 frames were drawn by M2 and M4.** See [doc 17](17-FIGMA-FEATURE-MAP.md) for the verified IDs |
+| **Figma frames** | **F16/F17 carry no frame with your name.** Those frames — screens `142`–`154`, their dark variants and wireframes — were drawn by **M1 (F16)** and **M3 (F17)** and are credited to whoever drew them. **F04 and F12 frames were drawn by M2 and M4.** See [doc 03](03-SCREEN-INVENTORY.md) for the screens and who drew each frame |
 | **Team role** | Recall, Admin & Content lead |
 
 You own **four** features. **F16 and F17 are net-new** — each brings its own Swift module, frame
