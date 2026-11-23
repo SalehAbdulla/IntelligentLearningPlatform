@@ -23,6 +23,7 @@
 //
 
 import Foundation
+import NaturalLanguage
 
 /// A unit vector representing a passage or a query.
 struct EmbeddingVector: Equatable, Sendable, Codable {
@@ -132,5 +133,34 @@ struct HashingEmbedder: EmbeddingProvider {
         }
 
         return hash
+    }
+}
+
+struct NaturalLanguageEmbedder: EmbeddingProvider {
+
+    nonisolated(unsafe) private static let model = NLEmbedding.sentenceEmbedding(for: .english)
+
+    let fallback: HashingEmbedder
+
+    init(fallback: HashingEmbedder = HashingEmbedder()) {
+        self.fallback = fallback
+    }
+
+    static var isAvailable: Bool { model != nil }
+
+    var dimensions: Int { Self.model?.dimension ?? fallback.dimensions }
+
+    func embed(_ text: String) -> EmbeddingVector {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let model = Self.model, let vector = model.vector(for: trimmed) else {
+            return fallback.embed(text)
+        }
+        return EmbeddingVector(values: vector.map { Float($0) }).normalized()
+    }
+}
+
+enum EmbeddingProviders {
+    static func preferred() -> any EmbeddingProvider {
+        NaturalLanguageEmbedder.isAvailable ? NaturalLanguageEmbedder() : HashingEmbedder()
     }
 }
