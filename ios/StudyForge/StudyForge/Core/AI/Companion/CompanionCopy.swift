@@ -61,6 +61,10 @@ enum CompanionCopy {
     static var continueOffline: String { text("companion.fallback.offline") }
     static var continueOfflineDetail: String { text("companion.fallback.offlineDetail") }
     static var fallbackFooter: String { text("companion.fallback.footer") }
+    static var engineMenu: String { text("companion.engine.menu") }
+    static var citationHint: String { text("companion.chat.citeHint") }
+    static var copied: String { text("companion.chat.copied") }
+    static var scopeHint: String { text("companion.home.scopeHint") }
     static var pathTitle: String { text("companion.path.title") }
     static var pathSubtitle: String { text("companion.path.subtitle") }
     static var pathNoWeakTopics: String { text("companion.path.noWeak") }
@@ -104,6 +108,7 @@ enum CompanionCopy {
 
     static func levelTitle(_ level: AnswerLevel) -> String { text("companion.level.\(level.rawValue)") }
     static func reasonTitle(_ reason: FeedbackReason) -> String { text("companion.reason.\(reason.rawValue)") }
+    static func engineChoiceTitle(_ choice: CompanionEngineChoice) -> String { text("companion.engineChoice.\(choice.rawValue)") }
     static func stepTitle(_ step: StudyStep) -> String { format("companion.step.\(step.activity.rawValue)", step.topic) }
 
     static func engineLabel(_ tier: String) -> String {
