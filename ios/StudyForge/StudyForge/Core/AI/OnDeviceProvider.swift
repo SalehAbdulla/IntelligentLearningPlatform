@@ -111,6 +111,27 @@ final class OnDeviceProvider: AIProvider {
         )
     }
 
+    func answer(_ prompt: AICoachPrompt) async throws -> AIGenerated<AICoachAnswer> {
+        guard !prompt.chunks.isEmpty else { throw AIError.emptySource }
+        let (value, duration) = try await respond(
+            AICoachAnswer.self,
+            instructions: PromptTemplates.coachInstructions(language: prompt.language),
+            prompt: PromptTemplates.coach(prompt)
+        )
+        let supplied = Set(prompt.chunks.map(\.id))
+        let cited = prompt.chunks.filter { value.citedChunkIds.contains($0.id) && supplied.contains($0.id) }
+        return AIGenerated(
+            value: value,
+            provenance: AIProvenance(
+                materialId: cited.first?.materialId ?? prompt.chunks[0].materialId,
+                pageNumbers: cited.compactMap(\.page),
+                confidence: cited.isEmpty ? .low : .high
+            ),
+            tier: tier,
+            duration: duration
+        )
+    }
+
     // MARK: - Plumbing
 
     /// Runs one guided generation and measures it.
