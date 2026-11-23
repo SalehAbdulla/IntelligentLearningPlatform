@@ -24,7 +24,7 @@ struct CompanionSourceSheet: View {
                     Text(CompanionCopy.sourceLine(citation.materialTitle, citation.pageLabel ?? CompanionCopy.source))
                         .font(.sfSubhead)
                         .foregroundStyle(ColorTokens.textPrimary)
-                    Text("“\(citation.snippet)”")
+                    Text(verbatim: CompanionLayout.quoted(citation.snippet))
                         .font(.sfCallout)
                         .foregroundStyle(ColorTokens.textPrimary)
                         .padding(Spacing.s4)
@@ -32,6 +32,7 @@ struct CompanionSourceSheet: View {
                         .background(ColorTokens.warning.opacity(0.16), in: .rect(cornerRadius: Radius.m))
                         .overlay(alignment: .leading) {
                             Rectangle().fill(ColorTokens.warning).frame(width: 3)
+                                .accessibilityHidden(true)
                         }
                         .textSelection(.enabled)
                     Text(CompanionCopy.relevance(Double(citation.score), confidence))
@@ -85,6 +86,7 @@ struct CompanionMaterialViewer: View {
                                 Text(CompanionCopy.pageLabel(page))
                                     .font(.sfCaption.weight(.semibold))
                                     .foregroundStyle(ColorTokens.textSecondary)
+                                    .accessibilityAddTraits(.isHeader)
                             }
                             Text(section.body)
                                 .font(.sfBody)

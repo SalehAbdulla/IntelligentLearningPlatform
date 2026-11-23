@@ -4,11 +4,13 @@ struct CompanionFallbackView: View {
 
     let onChoose: (CompanionEngineChoice) -> Void
 
+    @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 44
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s5) {
                 Image(systemName: "cpu")
-                    .font(.system(size: 44))
+                    .font(.system(size: iconSize))
                     .foregroundStyle(ColorTokens.warning)
                     .accessibilityHidden(true)
                     .padding(.top, Spacing.s8)
@@ -62,7 +64,7 @@ struct CompanionFallbackView: View {
                             Text(badge)
                                 .font(.sfCaption.weight(.semibold))
                                 .padding(.horizontal, Spacing.s2)
-                                .background(Color.white.opacity(0.2), in: .capsule)
+                                .background(ColorTokens.onError.opacity(0.2), in: .capsule)
                         }
                     }
                     Text(detail)
