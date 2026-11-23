@@ -5,6 +5,7 @@ struct CompanionVoiceQuizView: View {
     @State private var model: CompanionVoiceQuizModel
     @State private var speaker: CompanionSpeaker
     @FocusState private var isAnswerFocused: Bool
+    @ScaledMetric(relativeTo: .largeTitle) private var waveSize: CGFloat = 72
 
     init(container: AppContainer) {
         let speaker = CompanionSpeaker()
@@ -17,16 +18,9 @@ struct CompanionVoiceQuizView: View {
             SummaryBackdrop()
             ScrollView {
                 VStack(spacing: Spacing.s5) {
-                    VStack(spacing: Spacing.s1) {
-                        Text(CompanionCopy.voiceTitle)
-                            .font(.sfTitleL)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
-                        Text(CompanionCopy.voiceSubtitle)
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                    }
-                    .padding(.top, Spacing.s4)
+                    Text(CompanionCopy.voiceSubtitle)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
                     content
                 }
                 .padding(.horizontal, CompanionLayout.margin)
@@ -36,8 +30,8 @@ struct CompanionVoiceQuizView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(CompanionCopy.voiceTitle)
+        .navigationBarTitleDisplayMode(.large)
         .task { await model.load() }
         .onDisappear { speaker.stop() }
     }
@@ -80,12 +74,12 @@ struct CompanionVoiceQuizView: View {
                 .font(.sfFootnote.weight(.semibold))
                 .foregroundStyle(ColorTokens.textSecondary)
             Image(systemName: "waveform.circle.fill")
-                .font(.system(size: 72))
+                .font(.system(size: waveSize))
                 .foregroundStyle(ColorTokens.primary)
                 .symbolEffect(.variableColor.iterative, isActive: model.phase == .asking)
                 .accessibilityHidden(true)
             if let current = model.current {
-                Text("“\(current.prompt)”")
+                Text(verbatim: CompanionLayout.quoted(current.prompt))
                     .font(.sfTitleM)
                     .foregroundStyle(ColorTokens.textPrimary)
                     .multilineTextAlignment(.center)
@@ -106,25 +100,26 @@ struct CompanionVoiceQuizView: View {
                     .padding(.horizontal, Spacing.s4)
                     .padding(.vertical, Spacing.s3)
                     .background(SummaryGlass.fill.opacity(0.8), in: .rect(cornerRadius: 22))
-                Button(action: model.submit) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(ColorTokens.primary)
-                }
-                .accessibilityLabel(CompanionCopy.ask)
+                CompanionSendButton(isEnabled: !model.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, action: model.submit)
             }
             Text(CompanionCopy.voiceHint)
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .multilineTextAlignment(.center)
-            HStack(spacing: Spacing.s3) {
-                Button(CompanionCopy.voiceRepeat) { model.handle(.repeatQuestion) }
-                    .buttonStyle(SummarySecondaryButtonStyle(outlined: true))
-                Button(CompanionCopy.voiceNext) { model.handle(.next) }
-                    .buttonStyle(SummarySecondaryButtonStyle(outlined: true))
-                Button(CompanionCopy.voiceStop, role: .destructive) { model.stop() }
-                    .buttonStyle(SummarySecondaryButtonStyle(outlined: true))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.s3) { controls }
+                VStack(spacing: Spacing.s2) { controls }
             }
         }
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        Button(CompanionCopy.voiceRepeat) { model.handle(.repeatQuestion) }
+            .buttonStyle(SummarySecondaryButtonStyle(outlined: true))
+        Button(CompanionCopy.voiceNext) { model.handle(.next) }
+            .buttonStyle(SummarySecondaryButtonStyle(outlined: true))
+        Button(CompanionCopy.voiceStop, role: .destructive) { model.stop() }
+            .buttonStyle(SummarySecondaryButtonStyle(outlined: true))
     }
 }
