@@ -184,15 +184,16 @@ Exit 0 = safe to commit and push. Exit 1 = stop and fix.
 | | |
 |---|---|
 | **Handle** | M5 |
-| **Features** | **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
-| **Primary tester for** | **F01** (M1's auth) · **F05** (M2's quiz) · **F13** (M3's payments) |
-| **Figma frames** | **None carry your name.** The F16/F17 frames — screens `142`–`154`, their dark variants and their wireframes — were drawn by **M1 (F16)** and **M3 (F17)** on 24 Oct 2026 and are named for them. You own both features; the frames are credited to whoever drew them |
-| **Team role** | Collaboration & Recall lead |
+| **Features** | **F04** Flashcard Generation & Spaced Repetition · **F12** Admin Content Management & Moderation · **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
+| **Primary tester for** | **F06** (M3's study plan) · **F07** (M3's progress) · **F13** (M3's payments) |
+| **Figma frames** | **F16/F17 carry no frame with your name.** Those frames — screens `142`–`154`, their dark variants and wireframes — were drawn by **M1 (F16)** and **M3 (F17)** and are credited to whoever drew them. **F04 and F12 frames were drawn by M2 and M4.** See [doc 17](17-FIGMA-FEATURE-MAP.md) for the verified IDs |
+| **Team role** | Recall, Admin & Content lead |
 
-You own **two** features, the rubric's minimum, and both are **net-new**: each brings its own
-Swift module, its own Figma frame group, its own security rules and its own tests. You also
-carry a full three-feature testing rotation. Effort, not feature count, is what is balanced —
-see [doc 02 §3](02-FEATURE-LIST-OWNERSHIP.md).
+You own **four** features. **F16 and F17 are net-new** — each brings its own Swift module, frame
+group, security rules and tests. **F04 and F12 arrived on 23 Nov 2026** from the submitted Figma
+allocation (F04 from M2, F12 from M4); they already have working code and tests, so your work is
+to review, extend and own them rather than author from scratch — the legitimate route described in
+[doc 13 §0](13-PER-MEMBER-TASKS.md). You also carry a full three-feature testing rotation.
 
 ### F16 · Admin-Moderated Group Chat (P0)
 
