@@ -31,7 +31,7 @@
 "common.delete"             = "Delete";
 
 /* ── A01 Splash ─────────────────────────────────────────────────────────── */
-"auth.splash.tagline"       = "Study smarter, not longer";
+"auth.splash.tagline"       = "Turn any material into mastery.";
 "auth.splash.checking"      = "Checking your session…";
 
 /* ── A07 Log in ─────────────────────────────────────────────────────────── */
