@@ -87,6 +87,11 @@ struct CompanionChatView: View {
             }
         }
         .sensoryFeedback(.success, trigger: model.savedIds.count)
+        .sensoryFeedback(.success, trigger: copiedId) { _, new in new != nil }
+        .onChange(of: model.latestAnswerId) { _, id in
+            guard let id, let answer = model.messages.first(where: { $0.id == id }) else { return }
+            AccessibilityNotification.Announcement(answer.text).post()
+        }
     }
 
     private func startIfNeeded() {
@@ -102,7 +107,7 @@ struct CompanionChatView: View {
         if message.role == .student {
             HStack {
                 Spacer(minLength: Spacing.s10)
-                Text(message.text)
+                Text(verbatim: message.text)
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.onError)
                     .padding(Spacing.s3)
@@ -149,7 +154,7 @@ struct CompanionChatView: View {
                 }
             }
 
-            HStack(spacing: Spacing.s4) {
+            HStack(spacing: Spacing.s1) {
                 actionButton(
                     model.ratedIds.contains(message.id) ? "hand.thumbsup.fill" : "hand.thumbsup",
                     label: CompanionCopy.helpful
@@ -164,6 +169,7 @@ struct CompanionChatView: View {
                 actionButton(copiedId == message.id ? "checkmark" : "doc.on.doc", label: CompanionCopy.copy) {
                     UIPasteboard.general.string = message.text
                     copiedId = message.id
+                    AccessibilityNotification.Announcement(CompanionCopy.copied).post()
                 }
                 if message.isGrounded {
                     actionButton(model.savedIds.contains(message.id) ? "bookmark.fill" : "bookmark", label: CompanionCopy.saveNote) {
@@ -189,7 +195,7 @@ struct CompanionChatView: View {
             Image(systemName: symbol)
                 .font(.sfBody)
                 .foregroundStyle(ColorTokens.textSecondary)
-                .frame(width: 32, height: Layout.minTouchTarget)
+                .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -209,13 +215,7 @@ struct CompanionChatView: View {
                     .padding(.horizontal, Spacing.s4)
                     .padding(.vertical, Spacing.s3)
                     .background(SummaryGlass.fill.opacity(0.8), in: .rect(cornerRadius: 22))
-                Button(action: send) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(model.canSend ? ColorTokens.primary : ColorTokens.outline)
-                }
-                .disabled(!model.canSend)
-                .accessibilityLabel(CompanionCopy.ask)
+                CompanionSendButton(isEnabled: model.canSend, action: send)
             }
             Text(CompanionCopy.disclaimer)
                 .font(.sfCaption)
