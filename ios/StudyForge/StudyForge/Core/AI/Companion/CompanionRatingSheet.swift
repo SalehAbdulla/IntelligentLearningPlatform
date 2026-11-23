@@ -30,13 +30,21 @@ struct CompanionRatingSheet: View {
                                     .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(CompanionCopy.stars(value))
-                            .accessibilityAddTraits(value == rating ? .isSelected : [])
                         }
                         Spacer()
                         Text(CompanionCopy.ratingValue(rating))
                             .font(.sfFootnote)
                             .foregroundStyle(ColorTokens.textSecondary)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(CompanionCopy.ratingQuestion)
+                    .accessibilityValue(CompanionCopy.stars(rating))
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: rating = min(5, rating + 1)
+                        case .decrement: rating = max(1, rating - 1)
+                        @unknown default: break
+                        }
                     }
                 }
                 Section(CompanionCopy.whatWentWrong) {
@@ -49,7 +57,9 @@ struct CompanionRatingSheet: View {
                                     .foregroundStyle(ColorTokens.textPrimary)
                                 Spacer()
                                 if reasons.contains(reason) {
-                                    Image(systemName: "checkmark").foregroundStyle(ColorTokens.primary)
+                                    Image(systemName: "checkmark")
+                                        .foregroundStyle(ColorTokens.primary)
+                                        .accessibilityHidden(true)
                                 }
                             }
                         }
@@ -83,5 +93,7 @@ struct CompanionRatingSheet: View {
                 }
             }
         }
+        .interactiveDismissDisabled(isSubmitting)
+        .sensoryFeedback(.selection, trigger: rating)
     }
 }
