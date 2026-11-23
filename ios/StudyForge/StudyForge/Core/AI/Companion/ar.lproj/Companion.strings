@@ -46,7 +46,11 @@
 "companion.fallback.recommended" = "موصى به";
 "companion.fallback.offline" = "تابع دون اتصال";
 "companion.fallback.offlineDetail" = "إجابات مقتبسة من موادك وملاحظاتك المحفوظة";
-"companion.fallback.footer" = "يمكنك تغيير ذلك في أي وقت من الرفيق.";
+"companion.fallback.footer" = "يمكنك تغيير ذلك في أي وقت من قائمة المحرك في رفيق المذاكرة.";
+"companion.engine.menu" = "محرك الإجابات";
+"companion.chat.citeHint" = "يعرض المقطع الذي جاءت منه هذه الإجابة.";
+"companion.chat.copied" = "نُسخت الإجابة";
+"companion.home.scopeHint" = "اختر المواد التي يبحث فيها الرفيق.";
 "companion.path.title" = "مسار مذاكرتك";
 "companion.path.subtitle" = "مبني على مواضيعك الضعيفة";
 "companion.path.noWeak" = "لا مواضيع ضعيفة بعد، لذا يبدأ هذا بأقل درجاتك.";
@@ -99,5 +103,8 @@
 "companion.step.quiz" = "اختبار: %@";
 "companion.step.review" = "راجع الأخطاء: %@";
 "companion.engine.onDevice" = "على الجهاز";
+"companion.engineChoice.automatic" = "تلقائي (الجهاز أولًا)";
+"companion.engineChoice.cloud" = "المحرك السحابي";
+"companion.engineChoice.offline" = "دون اتصال فقط";
 "companion.engine.cloud" = "سحابي";
 "companion.engine.offline" = "دون اتصال · مقتبس";

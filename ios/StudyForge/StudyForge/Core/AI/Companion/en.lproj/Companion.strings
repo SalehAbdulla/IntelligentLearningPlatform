@@ -46,7 +46,11 @@
 "companion.fallback.recommended" = "Recommended";
 "companion.fallback.offline" = "Continue offline";
 "companion.fallback.offlineDetail" = "Answers quoted from your materials and your saved notes";
-"companion.fallback.footer" = "You can change this anytime from the Coach.";
+"companion.fallback.footer" = "You can change this anytime from the engine menu on the Study Companion.";
+"companion.engine.menu" = "Answer engine";
+"companion.chat.citeHint" = "Shows the passage this answer came from.";
+"companion.chat.copied" = "Answer copied";
+"companion.home.scopeHint" = "Choose which materials the companion searches.";
 "companion.path.title" = "Your study path";
 "companion.path.subtitle" = "Built from your weak topics";
 "companion.path.noWeak" = "No weak topics yet, so this starts with your lowest score.";
@@ -99,5 +103,8 @@
 "companion.step.quiz" = "Quiz: %@";
 "companion.step.review" = "Review mistakes: %@";
 "companion.engine.onDevice" = "On-device";
+"companion.engineChoice.automatic" = "Automatic (on-device first)";
+"companion.engineChoice.cloud" = "Cloud engine";
+"companion.engineChoice.offline" = "Offline only";
 "companion.engine.cloud" = "Cloud";
 "companion.engine.offline" = "Offline · quoted";
