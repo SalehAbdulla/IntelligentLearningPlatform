@@ -9,6 +9,7 @@ struct CompanionHomeView: View {
     @State private var isPickingScope = false
     @State private var openNote: CompanionNote?
     @FocusState private var isAskFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(container: AppContainer) {
         self.container = container
@@ -59,8 +60,21 @@ struct CompanionHomeView: View {
                 }
             }
         }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(CompanionCopy.homeTitle)
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Picker(CompanionCopy.engineMenu, selection: Binding(get: { model.engineChoice }, set: { model.choose($0) })) {
+                        ForEach(CompanionEngineChoice.allCases) { choice in
+                            Text(CompanionCopy.engineChoiceTitle(choice)).tag(choice)
+                        }
+                    }
+                } label: {
+                    Label(CompanionCopy.engineMenu, systemImage: "cpu")
+                }
+            }
+        }
         .task { await model.load() }
         .navigationDestination(item: $activeChat) { route in
             CompanionChatView(container: container, engine: model.engine, thread: route.thread, firstQuestion: route.question)
@@ -76,11 +90,6 @@ struct CompanionHomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(CompanionCopy.homeTitle)
-                .font(.sfTitleL)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .padding(.top, Spacing.s4)
-                .accessibilityAddTraits(.isHeader)
             Text(CompanionCopy.homeSubtitle)
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
@@ -98,6 +107,7 @@ struct CompanionHomeView: View {
             }
             .buttonStyle(.plain)
             .disabled(!model.hasLibrary)
+            .accessibilityHint(CompanionCopy.scopeHint)
             if model.answersOffline {
                 Label(CompanionCopy.offlineBanner, systemImage: "wifi.slash")
                     .font(.sfCaption)
@@ -136,7 +146,7 @@ struct CompanionHomeView: View {
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Spacing.s2), GridItem(.flexible(), spacing: Spacing.s2)], spacing: Spacing.s2) {
+            LazyVGrid(columns: suggestionColumns, spacing: Spacing.s2) {
                 ForEach(model.suggestions, id: \.self) { suggestion in
                     Button {
                         open(question: suggestion)
@@ -145,7 +155,7 @@ struct CompanionHomeView: View {
                             .font(.sfFootnote.weight(.semibold))
                             .foregroundStyle(ColorTokens.textPrimary)
                             .multilineTextAlignment(.leading)
-                            .lineLimit(3)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                             .padding(Spacing.s3)
                             .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
                             .summaryGlass(strong: true)
@@ -157,8 +167,15 @@ struct CompanionHomeView: View {
         }
     }
 
+    private var suggestionColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Spacing.s2), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+    }
+
     private var tools: some View {
-        HStack(spacing: Spacing.s2) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Spacing.s2))
+            : AnyLayout(HStackLayout(spacing: Spacing.s2))
+        return layout {
             NavigationLink {
                 CompanionPathView(container: container)
             } label: {
@@ -190,7 +207,7 @@ struct CompanionHomeView: View {
             Text(detail)
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textSecondary)
-                .lineLimit(2)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
         }
         .padding(Spacing.s3)
         .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
@@ -236,6 +253,9 @@ struct CompanionHomeView: View {
                             Label(CompanionCopy.delete, systemImage: "trash")
                         }
                     }
+                    .accessibilityAction(named: CompanionCopy.delete) {
+                        Task { await model.delete(thread) }
+                    }
                 }
             }
         }
@@ -273,6 +293,9 @@ struct CompanionHomeView: View {
                             Label(CompanionCopy.delete, systemImage: "trash")
                         }
                     }
+                    .accessibilityAction(named: CompanionCopy.delete) {
+                        Task { await model.delete(note) }
+                    }
                 }
             }
         }
@@ -289,15 +312,7 @@ struct CompanionHomeView: View {
                 .padding(.horizontal, Spacing.s4)
                 .padding(.vertical, Spacing.s3)
                 .background(SummaryGlass.fill.opacity(0.8), in: .rect(cornerRadius: 22))
-            Button {
-                open(question: nil)
-            } label: {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 34))
-                    .foregroundStyle(model.canAsk ? ColorTokens.primary : ColorTokens.outline)
-            }
-            .disabled(!model.canAsk)
-            .accessibilityLabel(CompanionCopy.ask)
+            CompanionSendButton(isEnabled: model.canAsk) { open(question: nil) }
         }
         .padding(.horizontal, CompanionLayout.margin)
         .padding(.vertical, Spacing.s3)
@@ -334,6 +349,7 @@ struct CompanionHomeView: View {
                                 if model.isInScope(material) {
                                     Image(systemName: "checkmark")
                                         .foregroundStyle(ColorTokens.primary)
+                                        .accessibilityHidden(true)
                                 }
                             }
                         }

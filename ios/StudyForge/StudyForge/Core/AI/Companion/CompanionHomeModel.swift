@@ -36,6 +36,7 @@ final class CompanionHomeModel {
     var canAsk: Bool { hasLibrary && !askText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     var needsFallbackChoice: Bool { engine.needsFallbackChoice }
     var answersOffline: Bool { engine.answersOffline }
+    var engineChoice: CompanionEngineChoice { engine.engineChoice }
 
     var suggestions: [String] {
         let titles = materials.map(\.title)
