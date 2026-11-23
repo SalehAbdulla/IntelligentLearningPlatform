@@ -20,6 +20,22 @@ import SwiftUI
 
 struct SplashView: View {
 
+    /// The Figma brand mark (`01_Splash_Logo`: 112 pt tile, 28 pt radius) drawn with shapes.
+    ///
+    /// WHY DRAWN RATHER THAN EXPORTED
+    /// ------------------------------
+    /// The project ships no raster logo set (P0-09 records that export gap), and a bundled
+    /// image would neither follow Dynamic Type nor pick up the Light/Dark tokens. Shapes plus
+    /// `ColorTokens` do both, add nothing to the download, and cannot go stale when the
+    /// palette changes.
+    ///
+    /// The tile scales with the user's text size but is clamped: the splash still has to fit
+    /// a 4.7-inch screen at AX5 without pushing the spinner out of view.
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledTile: CGFloat = 112
+
+    private var tileSize: CGFloat { min(scaledTile, 168) }
+    private var tileRadius: CGFloat { tileSize * 28 / 112 }
+
     /// Announced to VoiceOver. The visual spinner is decorative once this is read.
     private var accessibilityLabelText: String {
         "\(L10n.appName.string). \(L10n.splashTagline.string). \(L10n.splashChecking.string)"
@@ -31,9 +47,7 @@ struct SplashView: View {
             Spacer()
 
             VStack(spacing: Spacing.s4) {
-                Image(systemName: "graduationcap.fill")
-                    .font(.system(size: 56, weight: .semibold))
-                    .foregroundStyle(ColorTokens.primary)
+                brandTile
 
                 Text(L10n.appName.string)
                     .font(.sfDisplayL)
@@ -65,6 +79,32 @@ struct SplashView: View {
         .background(ColorTokens.surface)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabelText)
+    }
+
+    // MARK: - Brand mark
+
+    /// Rounded tile with centred brand initials — the Figma `Logo tile` + `SF` pair, drawn.
+    ///
+    /// Decorative as far as VoiceOver is concerned: the parent element already announces the
+    /// app name, the tagline and what is happening.
+    private var brandTile: some View {
+        RoundedRectangle(cornerRadius: tileRadius, style: .continuous)
+            .fill(ColorTokens.surfaceVariant)
+            .frame(width: tileSize, height: tileSize)
+            .overlay {
+                RoundedRectangle(cornerRadius: tileRadius, style: .continuous)
+                    .strokeBorder(ColorTokens.outline, lineWidth: 1)
+            }
+            .overlay {
+                // A wordmark, not copy: "SF" is the brand initials in every language, so it is
+                // deliberately not localised and needs no new string key.
+                Text(verbatim: "SF")
+                    .font(.system(size: tileSize * 44 / 112, weight: .bold))
+                    .foregroundStyle(ColorTokens.primary)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+            }
+            .accessibilityHidden(true)
     }
 }
 
