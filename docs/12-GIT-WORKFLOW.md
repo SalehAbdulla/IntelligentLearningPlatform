@@ -135,7 +135,7 @@ What the exemption does **not** change:
 
 **The owner's lane, without any bypass.** `bash tools/check-lane.sh owner` runs the same guard
 against the owner's lane — the project level (`docs/`, `deliverables/`, `tools/`, `research/`,
-`CONTRIBUTING.md`, `README.md`, `.github/`, `.vscode/`) plus the F01/F02/F14 app areas — and
+`CONTRIBUTING.md`, `README.md`, `.github/`, `.vscode/`) plus the F01/F11/F14 app areas — and
 still refuses `backend/` and the `.xcodeproj`. It is the flag-free form, so it is the one to run
 before an ordinary owner commit: it catches a stray edit to a member's feature file (OUT OF LANE,
 exit 1) while leaving the owner's own files green. `--allow-protected` is the only argument that
