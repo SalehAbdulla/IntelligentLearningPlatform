@@ -23,7 +23,7 @@
 #   bash tools/check-lane.sh M3        # Tasbeeh
 #   bash tools/check-lane.sh M4        # Shahad
 #   bash tools/check-lane.sh M5        # Fatema
-#   bash tools/check-lane.sh owner                        # M1: the project-level lane + F01/F02/F14
+#   bash tools/check-lane.sh owner                        # M1: the project-level lane + F01/F11/F14
 #   bash tools/check-lane.sh owner --allow-protected      # M1 hotfix: also permits main/develop
 #
 # The `owner` form is the only one that permits main/develop, and only with the explicit
@@ -98,7 +98,7 @@ case "$MEMBER" in
       FEATURES="F01 F11 F14 + the project level (docs, deliverables, tools, research)"
       BRANCH_RE='^(feat/F(01|11|14)-|fix/|docs/|chore/|release/)'
       # The owner's lane is everything that is not a member's app code: the planning
-      # docs, the deliverables, the tooling and the evidence, plus F01/F02/F14 files.
+      # docs, the deliverables, the tooling and the evidence, plus F01/F11/F14 files.
       OWNED_DIRS=(
         "docs/"
         "deliverables/"
@@ -190,8 +190,9 @@ case "$MEMBER" in
       FEATURES="F03 F05 F15"
       BRANCH_RE='^feat/F(03|05|15)-'
       # The directories M2 owns outright — existing files and new ones alike (docs/02 §2). These
-      # are the modules his five features live in. `Core/Tutor/` is his F11 area except
-      # `CohortSnapshot.swift`, which is F07's and is carved out for M3 above.
+      # are the modules his three features live in (F03, F05, F15). `Core/Tutor/` is **not** his:
+      # F11 moved to the owner on 23 Nov 2026, and `CohortSnapshot.swift` inside it is F07's (M3),
+      # carved out above.
       DIRS=(
         "ios/StudyForge/StudyForge/Core/AI/"
         "ios/StudyForge/StudyForge/Core/Quizzes/"
@@ -232,8 +233,8 @@ case "$MEMBER" in
         # one line (`SummaryFlowView` -> `SummaryScreensView`, commit 48999d5 on
         # feat/F03-AI-SUMMARY) and M2's handover file never named `Features/Library/` as off
         # limits, so `check-lane.sh M2` was failing him on a seam the lane map had left unowned.
-        # The owner keeps the rest of `Features/Library/` (F02); an edit here from either side is
-        # rebased before it is pushed, never forced.
+        # M4 keeps the rest of `Features/Library/` (F02 moved on 23 Nov 2026); an edit from either
+        # side is rebased before it is pushed, never forced.
         "ios/StudyForge/StudyForge/Features/Library/MaterialLibraryView.swift"
       )
       NEW=(
