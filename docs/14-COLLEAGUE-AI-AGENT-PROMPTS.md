@@ -6,12 +6,17 @@
 
 | Member | Handle | Student ID | Handover file | Their features |
 |---|---|---|---|---|
-| **Mohammed Almadhoon** | M2 | `202401702` | [TODO-M2-mohammed.md](TODO-M2-mohammed.md) | F03 · F04 · F05 · F11 · F15 (co) |
+| **Mohammed Almadhoon** | M2 | `202401702` | [TODO-M2-mohammed.md](TODO-M2-mohammed.md) | F03 · F05 · F15 (co) |
 | **Tasbeeh Saeed** | M3 | `202305409` | [TODO-M3-tasbeeh.md](TODO-M3-tasbeeh.md) | F06 · F07 · F13 · F15 (co) |
-| **Shahad Ashoor** | M4 | `202305767` | [TODO-M4-shahad.md](TODO-M4-shahad.md) | F08 · F09 · F10 · F12 |
-| **Fatema Ghareeb** | M5 | `202304804` | [TODO-M5-fatema.md](TODO-M5-fatema.md) | F16 · F17 |
+| **Shahad Ashoor** | M4 | `202305767` | [TODO-M4-shahad.md](TODO-M4-shahad.md) | F02 · F08 · F09 · F10 |
+| **Fatema Ghareeb** | M5 | `202304804` | [TODO-M5-fatema.md](TODO-M5-fatema.md) | F04 · F12 · F16 · F17 |
 
-M1 (Saleh Abdulla, `202300540`) owns F01, F02 and F14 plus the cross-cutting document and
+> **Ownership updated 23 Nov 2026 to the submitted Figma allocation.** Four features changed hands:
+> **F02** M1→M4, **F04** M2→M5, **F11** M2→M1, **F12** M4→M5. `tools/check-lane.sh` enforces the
+> new lanes; [doc 02 §2](02-FEATURE-LIST-OWNERSHIP.md) carries the decision record. Any older
+> sentence in this file that names the previous owner is historical.
+
+M1 (Saleh Abdulla, `202300540`) owns F01, F11 and F14 plus the cross-cutting document and
 Figma work, and is not covered by these files.
 
 **Why these files exist.** The **Sprints component (10%) is assessed per person** and the
@@ -43,7 +48,7 @@ file against them, rather than recounting by hand:
 ```
 app files              : 392   ios/StudyForge/StudyForge + StudyForgeTests
   M1 (project level)   : 202   the app entry point and router, the design system, Resources,
-                               the preview assets, the existing test files, and F01/F02/F14
+                               the preview assets, the existing test files, and F01/F11/F14
   M2 · M3 · M4 · M5    :  77 · 54 · 68 · 5        (204 in the four modify-lanes)
   member-vs-member     :   0   no file sits in two members' lanes
   owner meets member   :  14   in the owner's lane AND one member's — see the note below
@@ -122,12 +127,12 @@ repository. The guard forbids touching the `.xcodeproj` regardless.
 
 | | M2 Mohammed | M3 Tasbeeh | M4 Shahad | M5 Fatema |
 |---|---|---|---|---|
-| **Branches** | `feat/F03-*` `F04-*` `F05-*` `F11-*` `F15-*` | `feat/F06-*` `F07-*` `F13-*` `F15-*` | `feat/F08-*` `F09-*` `F10-*` `F12-*` | `feat/F16-*` `F17-*` |
-| **Owns** | **Directories:** `Core/{AI,Flashcards,Quizzes,Scheduling,Summaries,Tutor}/`, `Features/{Flashcards,Quizzes,Summaries,Tutor}/`. **Plus the files:** `Core/Admin/AIConfiguration.swift`, `Features/Coach/{CoachHome,CoachChat,CitationSheet}*.swift` (screens 73–76, 79, 80), `Features/Library/MaterialLibraryView.swift`. **Minus:** `Core/Tutor/CohortSnapshot.swift` (M3's) | **Directories:** `Core/{Payments,Planning,Progress}/`, `Features/{Progress,StudyPlan,Subscription}/`. **Plus the files:** `Features/Home/SignedInHomeView.swift`, `Core/Tutor/CohortSnapshot.swift`, `Features/Coach/StudyPath{View,ViewModel}.swift` (screens 77, 78) | **Directories:** `Core/{Admin,Bookmarks,Folders}/`, `Features/{Admin,Bookmarks,Folders,Groups}/`. **Plus the files:** `Core/Groups/{StudyGroup,LiveQuizSession,GroupStore,FileGroupStore,InMemoryGroupStore}.swift`. **Minus:** `Core/Admin/AIConfiguration.swift` (M2's), `Features/Groups/GroupChat*` + `Moderation/` (M5's) | **Directories:** `Core/{Recall,Groups/Moderation}/`, `Features/{Recall,Groups/Moderation}/`. **Plus the files:** `Features/Groups/GroupChatView.swift`, `GroupChatViewModel.swift` |
-| **May add new files in** | `…/Core/AI/`, `…/Features/{Flashcards,Summaries,Quizzes,Tutor}/`, `StudyForgeTests/` | `…/Core/{Planning,Payments}/`, `…/Features/{StudyPlan,Progress,Subscription}/`, `…/Features/Coach/` (screen 78, P2 — not built yet), `StudyForgeTests/` | `…/Core/{Groups,Bookmarks,Folders}/`, `…/Features/{Folders,Bookmarks,Admin}/`, `StudyForgeTests/` | `…/Core/Groups/Moderation/`, `…/Core/Recall/`, `…/Features/Groups/Moderation/`, `…/Features/Recall/`, `StudyForgeTests/` |
-| **Primary tester for** | F06, F12, F17 | F02, F08, F10, F14 | F04, F11, F16 | F01, F05, F13 |
+| **Branches** | `feat/F03-*` `F05-*` `F15-*` | `feat/F06-*` `F07-*` `F13-*` `F15-*` — **project-wide access, so any `F01–F17` branch is accepted** | `feat/F02-*` `F08-*` `F09-*` `F10-*` | `feat/F04-*` `F12-*` `F16-*` `F17-*` |
+| **Owns** | **Directories:** `Core/{AI,Quizzes,Scheduling,Summaries}/`, `Features/{Quizzes,Summaries}/`. **Plus the files:** `Core/Admin/AIConfiguration.swift`, `Features/Coach/{CoachHome,CoachChat,CitationSheet}*.swift` (screens 73–76, 79, 80), `Features/Library/MaterialLibraryView.swift`. **Minus:** `Core/Tutor/CohortSnapshot.swift` (M3's) | **Directories:** `Core/{Payments,Planning,Progress}/`, `Features/{Progress,StudyPlan,Subscription}/`. **Plus the files:** `Features/Home/SignedInHomeView.swift`, `Core/Tutor/CohortSnapshot.swift`, `Features/Coach/StudyPath{View,ViewModel}.swift` (screens 77, 78) | **Directories:** `Core/{Bookmarks,Folders,Materials}/`, `Features/{Bookmarks,Folders,Groups,Library}/`. **Plus the files:** `Core/Groups/{StudyGroup,LiveQuizSession,GroupStore,FileGroupStore,InMemoryGroupStore}.swift`. **Minus:** `Core/Admin/AIConfiguration.swift` (M2's), `Features/Groups/GroupChat*` + `Moderation/` (M5's) | **Directories:** `Core/{Admin,Flashcards,Recall,Groups/Moderation}/`, `Features/{Admin,Flashcards,Recall,Groups/Moderation}/`. **Plus the files:** `Features/Groups/GroupChatView.swift`, `GroupChatViewModel.swift` |
+| **May add new files in** | `…/Core/AI/`, `…/Features/{Summaries,Quizzes}/`, `StudyForgeTests/` | `…/Core/{Planning,Payments}/`, `…/Features/{StudyPlan,Progress,Subscription}/`, `…/Features/Coach/` (screen 78, P2 — not built yet), `StudyForgeTests/` — **(clarification: these are M3's primary feature-development areas. M3 additionally holds project-wide local edit access under `PROJECT_WIDE=1`, which changes nothing about assigned feature ownership, leaves contribution evidence member-scoped, and confers no GitHub push, PR, review or merge right — those are controlled separately by branch protection and Saleh's merge authority)** | `…/Core/{Materials,Groups,Bookmarks,Folders}/`, `…/Features/{Folders,Bookmarks,Library}/`, `StudyForgeTests/` | `…/Core/{Admin,Flashcards}/`, `…/Core/Groups/Moderation/`, `…/Core/Recall/`, `…/Features/{Admin,Flashcards,Groups/Moderation,Recall}/`, `StudyForgeTests/` |
+| **Primary tester for** | F02, F10, F12, F16 | F01, F11, F14 | F04, F15, F17 | F06, F07, F13 |
 | **May touch, with care** | `AppContainer.swift`, `en/ar Localizable.strings` | same | same | same |
-| **Off limits to all** | `docs/`, `deliverables/`, `backend/`, `tools/`, `.github/`, `README.md`, `.mailmap`, `*.xcodeproj` — **this is the M2–M5 rule.** `check-lane.sh owner` treats the first five, plus `research/` and the repo-level files, as **the owner's own lane**; only `*.xcodeproj` is off limits to everyone. See the note below | | | |
+| **Off limits to all** | `*.xcodeproj` and `*.xcworkspace` — **everyone, including the owner**, because `FORBIDDEN_RE` is evaluated first in the guard. `docs/`, `deliverables/`, `backend/`, `tools/`, `.github/`, `README.md`, `.mailmap`, `.gitignore`, `skills-lock.json`, `.vscode/` are off limits to **M2, M4 and M5** only: M1 owns them (`OWNER_MODE`) and **M3 has project-wide access** (`PROJECT_WIDE=1`), which relaxes the member `FORBIDDEN_RE` for her alone. `research/sprints/<member>-contribution.md` and `research/cheatsheets/<member>.md` stay **member-scoped for everyone** — those rules run before any directory grant. Broad editing access never confers a push, a review or a merge. See the notes below | | | |
 
 > **Correction, 18 Oct 2026: `backend/` was forbidden to *everyone*, including the owner.** That
 > contradicted [doc 10 §4](../docs/10-SPRINT-PLAN.md), which assigns **M1** the Firebase project and
@@ -158,7 +163,7 @@ repository. The guard forbids touching the `.xcodeproj` regardless.
 > owner's.** F03's entry point is the library's summarise sheet, M2's change there is **one line**
 > (`SummaryFlowView` → `SummaryScreensView`, `48999d5`), and his handover file never named
 > `Features/Library/` as off limits — so `check-lane.sh M2` was failing him on a seam the lane map
-> had left unowned. It is his now; the owner keeps the rest of the directory (F02), and an edit
+> had left unowned. It is his now; **M4 keeps the rest of `Features/Library/` (F02)**, and an edit
 > there from either side is rebased before it is pushed, never forced.
 >
 > **Operational note, and it will bite somebody:** the guard runs from **your branch's own copy**
@@ -183,7 +188,7 @@ the shared file from their diffs entirely.
 | Tool | What it does |
 |---|---|
 | `tools/check-lane.sh M2\|M3\|M4` | **New.** Refuses protected branches and out-of-lane files; prints a per-file verdict. Run before every commit and push |
-| `tools/check-lane.sh owner [--allow-protected]` | **Owner only.** The same guard for M1's lane (the project level plus F01/F02/F14). Members never need it, and none of you can use it: it refuses a member's app file just as `check-lane.sh M2` refuses `docs/`. The `--allow-protected` form is the owner's documented, loudly-printed hotfix path ([doc 12 §3.1](12-GIT-WORKFLOW.md)) |
+| `tools/check-lane.sh owner [--allow-protected]` | **Owner only.** The same guard for M1's lane (the project level plus F01/F11/F14). Members never need it, and none of you can use it: it refuses a member's app file just as `check-lane.sh M2` refuses `docs/`. The `--allow-protected` form is the owner's documented, loudly-printed hotfix path ([doc 12 §3.1](12-GIT-WORKFLOW.md)) |
 | `tools/new-branch.sh feat/Fxx-slug` | Creates a correctly named branch from `develop` and pushes it |
 | `tools/commit.sh [--push] [--multi]` | One file per commit, Conventional Commits, refuses `main`/`develop` |
 | `tools/todos.sh` | Lists every in-code TODO grouped by owner |
