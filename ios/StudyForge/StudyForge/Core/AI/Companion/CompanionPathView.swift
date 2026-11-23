@@ -3,6 +3,8 @@ import SwiftUI
 struct CompanionPathView: View {
 
     @State private var model: CompanionPathModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) private var badgeSize: CGFloat = 32
 
     init(container: AppContainer) {
         let quizzes = container.quizzes
@@ -24,16 +26,9 @@ struct CompanionPathView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.s4) {
-                        VStack(alignment: .leading, spacing: Spacing.s1) {
-                            Text(CompanionCopy.pathTitle)
-                                .font(.sfTitleL)
-                                .foregroundStyle(ColorTokens.textPrimary)
-                                .accessibilityAddTraits(.isHeader)
-                            Text(model.isBuiltFromWeakTopics ? CompanionCopy.pathSubtitle : CompanionCopy.pathNoWeakTopics)
-                                .font(.sfFootnote)
-                                .foregroundStyle(ColorTokens.textSecondary)
-                        }
-                        .padding(.top, Spacing.s4)
+                        Text(model.isBuiltFromWeakTopics ? CompanionCopy.pathSubtitle : CompanionCopy.pathNoWeakTopics)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
                         content
                     }
                     .padding(.horizontal, CompanionLayout.margin)
@@ -64,10 +59,16 @@ struct CompanionPathView: View {
                 }
             }
         }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(CompanionCopy.pathTitle)
+        .navigationBarTitleDisplayMode(.large)
         .task { await model.load() }
         .sensoryFeedback(.success, trigger: model.added) { _, added in added }
+    }
+
+    private var stepLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s2))
+            : AnyLayout(HStackLayout(spacing: Spacing.s3))
     }
 
     @ViewBuilder
@@ -85,11 +86,11 @@ struct CompanionPathView: View {
                 .summaryGlass(strong: true)
         } else {
             ForEach(model.steps) { item in
-                HStack(spacing: Spacing.s3) {
+                stepLayout {
                     Text(item.number.formatted())
                         .font(.sfSubhead)
                         .foregroundStyle(ColorTokens.onError)
-                        .frame(width: 32, height: 32)
+                        .frame(width: badgeSize, height: badgeSize)
                         .background(ColorTokens.primary, in: .circle)
                     Image(systemName: item.step.activity.symbolName)
                         .foregroundStyle(ColorTokens.primary)
@@ -112,19 +113,20 @@ struct CompanionPathView: View {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     TutorSectionHeader(title: CompanionCopy.weakTopicsTitle)
                     ForEach(model.weakTopics, id: \.topic) { topic in
-                        HStack {
-                            Text(topic.topic)
-                                .font(.sfFootnote)
-                                .foregroundStyle(ColorTokens.textPrimary)
-                            Spacer()
+                        VStack(alignment: .leading, spacing: Spacing.s1) {
+                            HStack {
+                                Text(topic.topic)
+                                    .font(.sfFootnote)
+                                    .foregroundStyle(ColorTokens.textPrimary)
+                                Spacer()
+                                Text(CompanionCopy.percent(Int((topic.mastery * 100).rounded())))
+                                    .font(.sfFootnote.weight(.semibold))
+                                    .foregroundStyle(ColorTokens.textPrimary)
+                                    .monospacedDigit()
+                            }
                             ProgressView(value: topic.mastery)
                                 .tint(ColorTokens.error)
-                                .frame(width: 100)
-                            Text(CompanionCopy.percent(Int((topic.mastery * 100).rounded())))
-                                .font(.sfFootnote.weight(.semibold))
-                                .foregroundStyle(ColorTokens.textPrimary)
-                                .monospacedDigit()
-                                .frame(width: 44, alignment: .trailing)
+                                .accessibilityHidden(true)
                         }
                         .accessibilityElement(children: .combine)
                     }
