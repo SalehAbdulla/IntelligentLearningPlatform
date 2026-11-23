@@ -2,8 +2,31 @@ import SwiftUI
 
 enum CompanionLayout {
     static let margin = Layout.screenMargin + Spacing.s3
+
+    static func quoted(_ text: String, locale: Locale = .current) -> String {
+        (locale.quotationBeginDelimiter ?? "“") + text + (locale.quotationEndDelimiter ?? "”")
+    }
 }
 
+struct CompanionSendButton: View {
+    let isEnabled: Bool
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 34
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "arrow.up.circle.fill")
+                .font(.system(size: size))
+                .foregroundStyle(isEnabled ? ColorTokens.primary : ColorTokens.outline)
+                .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .accessibilityLabel(CompanionCopy.ask)
+    }
+}
 
 struct CompanionCitationChip: View {
     let citation: Citation
@@ -22,6 +45,7 @@ struct CompanionCitationChip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(CompanionCopy.citationAccessibility(citation.materialTitle, citation.pageLabel ?? CompanionCopy.source))
+        .accessibilityHint(CompanionCopy.citationHint)
     }
 }
 
@@ -29,14 +53,25 @@ struct CompanionLevelPicker: View {
     @Binding var level: AnswerLevel
     var isDisabled = false
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        Picker(CompanionCopy.levelLabel, selection: $level) {
-            ForEach(AnswerLevel.allCases) { level in
-                Text(CompanionCopy.levelTitle(level)).tag(level)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                Picker(CompanionCopy.levelLabel, selection: $level) { options }
+                    .pickerStyle(.menu)
+            } else {
+                Picker(CompanionCopy.levelLabel, selection: $level) { options }
+                    .pickerStyle(.segmented)
             }
         }
-        .pickerStyle(.segmented)
         .disabled(isDisabled)
+    }
+
+    private var options: some View {
+        ForEach(AnswerLevel.allCases) { level in
+            Text(CompanionCopy.levelTitle(level)).tag(level)
+        }
     }
 }
 
@@ -60,15 +95,18 @@ struct CompanionTypewriter: View {
 
     @State private var visible = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    private var isAnimating: Bool { animates && !reduceMotion && !voiceOver }
 
     var body: some View {
-        Text(animates && !reduceMotion ? String(text.prefix(visible)) + (visible < text.count ? "▍" : "") : text)
+        Text(verbatim: isAnimating ? String(text.prefix(visible)) + (visible < text.count ? "▍" : "") : text)
             .font(.sfCallout)
             .foregroundStyle(ColorTokens.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
             .task(id: text) {
-                guard animates, !reduceMotion else { return }
+                guard isAnimating else { return }
                 visible = 0
                 let step = max(1, text.count / 120)
                 while visible < text.count {
