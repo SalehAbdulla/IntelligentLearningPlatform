@@ -38,7 +38,7 @@
 **Then the other two, both in your lane and both already marked:** `Core/Groups/StudyGroup.swift:34` (the `PresenceProvider` seam) and `Core/Groups/LiveQuizSession.swift:16` (reconnect and resync for a disconnected player) — both **F09**, which is yours too.
 
 **And the two things only you can do:**
-- **Your test logs.** You are the named tester for **F01, F04, F05 and F11**, and `research/testing/` holds **no log from you** (only M1's four). One log per feature, from a real run.
+- **Your test logs.** You are the named tester for **F04, F15 and F17**, and `research/testing/` holds **no log from you** (only M1's four). One log per feature, from a real run.
 - **The sprint review recording.** [Doc 13 §M4](13-PER-MEMBER-TASKS.md) assigns you coordinating it, and it is one of the three artefacts missing from **every** sprint folder (`board.png`, `review.mp4`, `retro.md`). Every member must be filmed demoing their own work — which the VIVA (60%, must pass) needs as much as the sprint does.
 
 ---
@@ -107,7 +107,7 @@ things must never happen, because both cost the team marks and hours:
 One branch **per feature**, branched from `develop`. Only these patterns are yours:
 
 ```
-feat/F08-<slug>    feat/F09-<slug>    feat/F10-<slug>    feat/F12-<slug>
+feat/F02-<slug>    feat/F08-<slug>    feat/F09-<slug>    feat/F10-<slug>
 ```
 
 ```bash
@@ -123,7 +123,7 @@ Never `git switch develop` to "just quickly fix something". Never `git push orig
 
 | Area | Yours |
 |---|---|
-| **F08 · F09 · F10 · F12 — everything in these directories** | `Core/Admin/` · `Core/Bookmarks/` · `Core/Folders/` · `Features/Admin/` · `Features/Bookmarks/` · `Features/Folders/` · `Features/Groups/` |
+| **F02 · F08 · F09 · F10 — everything in these directories** | `Core/Bookmarks/` · `Core/Folders/` · `Core/Materials/` · `Features/Bookmarks/` · `Features/Folders/` · `Features/Library/` · `Features/Groups/` |
 | F09 group stores (top level of `Core/Groups/`) | `StudyGroup.swift` · `LiveQuizSession.swift` · `GroupStore.swift` · `FileGroupStore.swift` · `InMemoryGroupStore.swift` |
 | Tests | `StudyForgeTests/BookmarkStoreTests.swift` · `BookmarkViewModelTests.swift` · `GroupViewModelTests.swift` · `GroupStoreTests.swift` · `AdminTests.swift` |
 | **NOT yours, inside your own directories** | `Core/Admin/AIConfiguration.swift` is **M2's** (F15) · `Features/Groups/GroupChatView.swift`, `GroupChatViewModel.swift` and `Features/Groups/Moderation/` are **M5's** (F16) |
@@ -131,7 +131,8 @@ Never `git switch develop` to "just quickly fix something". Never `git push orig
 > **Corrected 22 Oct 2026 — your lane used to be a list of individual files, and it was too small.**
 > An audit of the tracked tree found **167 of the 394 app files were in no lane at all**, including
 > your whole `Features/Admin/` screen set, `Features/Bookmarks/`, `Features/Folders/` and all twenty
-> `Core/Admin/` files — so the F12 work your brief describes could not be started. Your lane is now
+> `Core/Admin/` files — since 23 Nov 2026 `Core/Admin/` and `Features/Admin/` are **Fatema's (F12)**,
+> and `Core/Materials/` + `Features/Library/` are **yours (F02)**. Your lane is now
 > the **directories** your four features live in, existing files and new ones alike, with the three
 > exceptions named in the last row above. Full detail: [doc 14 §2](14-COLLEAGUE-AI-AGENT-PROMPTS.md).
 
@@ -210,10 +211,14 @@ line I claim. Then read: `docs/12-GIT-WORKFLOW.md`, `docs/13-PER-MEMBER-TASKS.md
 
 | ID | Feature |
 |---|---|
+| **F02** | Material Upload & Course Library *(moved from M1, 23 Nov 2026)* |
 | **F08** | Shared Study Folders |
 | **F09** | Group Revision Spaces — *realtime collaboration, my most complex feature* |
 | **F10** | Resource Bookmarking |
-| **F12** | Admin Content Management |
+
+> **Ownership changed 23 Nov 2026.** **F12** moved to **Fatema (M5)**; **F02** moved to you from
+> **Saleh (M1)**. The submitted Figma allocation is authoritative. F12's TODOs stay in §3 below as
+> history — not yours to action, and `check-lane.sh M4` will refuse those files.
 
 > **HARD ACCEPTANCE CRITERION.** By the end, **at least TWO** of the features above must
 > carry a real, tested, committed change authored under my git identity. Touching only
@@ -371,7 +376,7 @@ Never commit a red build. If CI or a test fails, fix it first.
 | Artefact | What goes in it |
 |---|---|
 | `research/sprints/sprint-1/shahad-contribution.md` | one row per work session, with the commit hash. Fill it in for what I actually did. **Never back-fill a whole sprint in one go**, and never claim more than the commits show |
-| `research/testing/F01-*.md`, `F04-*.md`, `F05-*.md`, `F11-*.md` | test logs. **I am the primary tester for F01, F04, F05 and F11** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
+| `research/testing/F04-*.md`, `F15-*.md`, `F17-*.md` | test logs. **I am the primary tester for F04, F15 and F17** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
 | `research/reviews/*` | notes on the AI-generated code I reviewed and corrected. Also where I write up any design or accessibility problem I find in the Figma file |
 | `research/cheatsheets/shahad.md` | keep the quick-reference current for my features |
 
@@ -420,7 +425,7 @@ distinctly, e.g. `F01-shahad.md`, so nobody collides).
 [ ] The satisfied TODO markers were deleted, in their own commit
 [ ] `bash tools/todos.sh` shows a lower open count for M4
 [ ] My contribution log has a row per session, with commit hashes
-[ ] Test logs exist for F01, F04, F05 and F11
+[ ] Test logs exist for F04, F15 and F17
 [ ] I have told the team anything in this checklist that was NOT achieved
 ```
 
