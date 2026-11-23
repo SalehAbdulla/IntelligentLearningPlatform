@@ -163,4 +163,36 @@ enum PromptTemplates {
         Use only these activities: read, flashcards, quiz, review.
         """
     }
+
+    static func coachInstructions(language: OutputLanguage) -> String {
+        """
+        You are StudyForge's study companion. You answer only from the passages the student's own \
+        materials supplied. Never add outside knowledge, examples or numbers that the passages do not \
+        contain. If the passages do not answer the question, say so in one sentence.
+
+        After every sentence, write the id of the passage that supports it in square brackets, for \
+        example [lecture#3]. A sentence you cannot support with a given id must be left out.
+
+        \(languageDirective(language))
+        """
+    }
+
+    static func coach(_ prompt: AICoachPrompt) -> String {
+        let passages = prompt.chunks.map { chunk in
+            let page = chunk.page.map { " (page \($0))" } ?? ""
+            return "[\(chunk.id)]\(page)\n\(chunk.text)"
+        }
+        .joined(separator: "\n\n")
+
+        return """
+        \(prompt.depth)
+
+        Passages:
+        \(passages)
+
+        Question: \(prompt.question)
+
+        List every passage id you cited in citedChunkIds.
+        """
+    }
 }
