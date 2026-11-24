@@ -162,7 +162,7 @@ enum TutorStudioCopy {
     static func encouragementFooter(_ name: String) -> String { format("studio.student.encourageFooter", name) }
     static func studentScope(_ included: Int, _ total: Int) -> String { format("studio.gradebook.scopeValue", included, total) }
     static func gradebookTitle(_ course: String) -> String { format("studio.gradebook.title", course) }
-    static func exportButton(_ format: String) -> String { format("studio.gradebook.export", format) }
+    static func exportButton(_ fileType: String) -> String { format("studio.gradebook.export", fileType) }
     static func shareFile(_ name: String) -> String { format("studio.gradebook.share", name) }
     static func joinNotFound(_ code: String) -> String { format("studio.student.joinNotFound", code) }
     static func joinArchived(_ code: String) -> String { format("studio.student.joinArchived", code) }
