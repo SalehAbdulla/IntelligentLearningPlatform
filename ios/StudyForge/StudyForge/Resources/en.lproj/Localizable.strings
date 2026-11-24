@@ -85,6 +85,15 @@
 "auth.forgot.backToLogin"    = "Back to log in";
 "auth.forgot.errorTitle"     = "We couldn't send the link";
 
+/* ── Auth errors (D1) ───────────────────────────────────────────────────── */
+"auth.error.invalidEmail"        = "Please enter a valid email address.";
+"auth.error.nameRequired"        = "Please enter your name.";
+"auth.error.emailInUse"          = "An account already exists with this email address.";
+"auth.error.wrongCredentials"    = "The email address or password is incorrect.";
+"auth.error.tooManyAttempts"     = "Too many attempts. Please try again later.";
+"auth.error.passwordTooShort"    = "Your password must contain at least %d characters.";
+"auth.error.weakPassword"        = "Please choose a stronger password.";
+
 /* ── A02–A04 Onboarding ─────────────────────────────────────────────────── */
 "onboarding.skip"                = "Skip";
 "onboarding.skip.hint"           = "Finishes the introduction and continues to sign in.";
