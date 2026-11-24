@@ -148,6 +148,57 @@ struct L10nTests {
                 "the Arabic copy must name what was wrong")
     }
 
+    @Test("Error presentation copy is present, translated and placeholder-compatible")
+    func errorPresentationCopyIsTranslated() throws {
+        // D1b moved the whole `AppError` surface into the catalogue. This is the only gate
+        // that can see the Arabic values, because the running process resolves one language.
+        let english = try catalogue(for: "en")
+        let arabic = try catalogue(for: "ar")
+
+        let keys: [L10n] = [
+            .errorOfflineTitle, .errorOfflineBody,
+            .errorTimedOutTitle, .errorTimedOutBody,
+            .errorServerTitle, .errorServerBody,
+            .errorAuthInputTitle, .errorAuthInputAction,
+            .errorAuthFailedTitle,
+            .errorQuotaTitle, .errorQuotaBody, .errorQuotaAction,
+            .errorOnDeviceTitle, .errorOnDeviceBody, .errorOnDeviceAction,
+            .errorMaterialTitle, .errorMaterialBody, .errorMaterialAction,
+            .errorPaymentTitle, .errorPaymentAction,
+            .errorNotPermittedTitle, .errorNotPermittedBody,
+            .errorUnknownTitle, .errorUnknownBody,
+        ]
+        #expect(keys.count == 24, "the error surface is 24 keys")
+
+        for key in keys {
+            let en = try #require(english[key.rawValue], "\(key.rawValue) is missing from en")
+            let ar = try #require(arabic[key.rawValue], "\(key.rawValue) is missing from ar")
+
+            #expect(!en.isEmpty, "\(key.rawValue) is empty in en")
+            #expect(!ar.isEmpty, "\(key.rawValue) is empty in ar")
+            #expect(en != ar, "\(key.rawValue) has not been translated")
+            #expect(
+                ar.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) },
+                "\(key.rawValue) contains no Arabic script"
+            )
+            // Placeholder parity: one `%@` too few prints a literal "%@" to the user; one
+            // too many drops a value or crashes `String(format:)`.
+            #expect(
+                en.components(separatedBy: "%@").count == ar.components(separatedBy: "%@").count,
+                "\(key.rawValue) disagrees on its placeholder count between en and ar"
+            )
+        }
+
+        // The three templated bodies must actually carry their placeholder in BOTH files —
+        // this is what keeps the reference, the reset time and the material reason visible.
+        for key in [L10n.errorServerBody, .errorQuotaBody, .errorMaterialBody] {
+            let en = try #require(english[key.rawValue])
+            let ar = try #require(arabic[key.rawValue])
+            #expect(en.contains("%@"), "\(key.rawValue) lost its placeholder in en")
+            #expect(ar.contains("%@"), "\(key.rawValue) lost its placeholder in ar")
+        }
+    }
+
     @Test("Every key in code resolves to real copy", arguments: L10n.allCases)
     func everyKeyResolves(_ key: L10n) {
         let resolved = key.string
