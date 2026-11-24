@@ -94,6 +94,32 @@
 "auth.error.passwordTooShort"    = "Your password must contain at least %d characters.";
 "auth.error.weakPassword"        = "Please choose a stronger password.";
 
+/* ── Error presentation (D1b) ───────────────────────────────────────────── */
+"error.offline.title"            = "You're offline";
+"error.offline.body"             = "StudyForge works offline for your saved material. Reconnect to sync your latest changes.";
+"error.timedOut.title"           = "That took too long";
+"error.timedOut.body"            = "The request didn't finish in time. Your work is safe — try again.";
+"error.server.title"             = "Something went wrong on our side";
+"error.server.body"              = "We've logged the problem. If it keeps happening, quote reference %@.";
+"error.authInput.title"          = "Check your details";
+"error.authInput.action"         = "Edit and try again";
+"error.authFailed.title"         = "We couldn't sign you in";
+"error.quota.title"              = "You've reached today's AI limit";
+"error.quota.body"               = "Your daily AI quota resets at %@.";
+"error.quota.action"             = "Use on-device instead";
+"error.onDevice.title"           = "On-device AI isn't available";
+"error.onDevice.body"            = "This device can't run the private on-device model. You can use the cloud model instead, or keep working offline.";
+"error.onDevice.action"          = "Use the cloud model";
+"error.material.title"           = "We couldn't read that file";
+"error.material.body"            = "%@ Try a PDF or a clearer scan.";
+"error.material.action"          = "Choose another file";
+"error.payment.title"            = "Payment issue";
+"error.payment.action"           = "Try another method";
+"error.notPermitted.title"       = "You don't have access to this";
+"error.notPermitted.body"        = "Your account doesn't have permission for this. If you think that's wrong, contact your tutor.";
+"error.unknown.title"            = "Something went wrong";
+"error.unknown.body"             = "Please try again. If it happens again, let us know.";
+
 /* ── A02–A04 Onboarding ─────────────────────────────────────────────────── */
 "onboarding.skip"                = "Skip";
 "onboarding.skip.hint"           = "Finishes the introduction and continues to sign in.";
