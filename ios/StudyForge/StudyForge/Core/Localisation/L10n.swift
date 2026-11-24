@@ -157,6 +157,44 @@ enum L10n: String, CaseIterable, Sendable {
     case authErrorPasswordTooShort = "auth.error.passwordTooShort"
     case authErrorWeakPassword     = "auth.error.weakPassword"
 
+    // MARK: Error presentation (D1b)
+    /// The shared `AppError` surface: every title, body and recovery action in the app.
+    ///
+    /// These were English literals inside `Core/State/AppError.swift` until D1b. They live
+    /// here so the same two gates that cover every other string cover the error screen too:
+    /// `check-strings.py` proves the catalogues agree, and `L10nTests` proves the enum and
+    /// the catalogue agree.
+    ///
+    /// Two deliberate shapes:
+    ///  · **No `.payment.body`.** `.paymentFailed` returns its producer's sentence, because
+    ///    this type cannot know whether money moved — see the note in `AppError.message`.
+    ///  · **"Try again" is not a new key.** Five cases shared that literal, so they reuse
+    ///    `common.retry`.
+    case errorOfflineTitle       = "error.offline.title"
+    case errorOfflineBody        = "error.offline.body"
+    case errorTimedOutTitle      = "error.timedOut.title"
+    case errorTimedOutBody       = "error.timedOut.body"
+    case errorServerTitle        = "error.server.title"
+    case errorServerBody         = "error.server.body"
+    case errorAuthInputTitle     = "error.authInput.title"
+    case errorAuthInputAction    = "error.authInput.action"
+    case errorAuthFailedTitle    = "error.authFailed.title"
+    case errorQuotaTitle         = "error.quota.title"
+    case errorQuotaBody          = "error.quota.body"
+    case errorQuotaAction        = "error.quota.action"
+    case errorOnDeviceTitle      = "error.onDevice.title"
+    case errorOnDeviceBody       = "error.onDevice.body"
+    case errorOnDeviceAction     = "error.onDevice.action"
+    case errorMaterialTitle      = "error.material.title"
+    case errorMaterialBody       = "error.material.body"
+    case errorMaterialAction     = "error.material.action"
+    case errorPaymentTitle       = "error.payment.title"
+    case errorPaymentAction      = "error.payment.action"
+    case errorNotPermittedTitle  = "error.notPermitted.title"
+    case errorNotPermittedBody   = "error.notPermitted.body"
+    case errorUnknownTitle       = "error.unknown.title"
+    case errorUnknownBody        = "error.unknown.body"
+
     // MARK: Session
     case sessionSignedInAs        = "session.signedInAs"
     case sessionSignOut           = "session.signOut"
