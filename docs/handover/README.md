@@ -9,15 +9,15 @@ Ownership and testers below are copied from doc 02 and must not be changed here.
 | Feature | Name | Developer | Primary tester | Feature code folder(s) | Handover |
 |---|---|---|---|---|---|
 | **F01** | Authentication & Role-Based Onboarding | M1 Saleh | **M3** | `Features/Auth`, `Features/Onboarding`, `Features/ProfileSetup` | 🟡 **[F01-AUTHENTICATION.md](F01-AUTHENTICATION.md)** — **Handover Prepared, visual verification pending** (15 screens, **28 exports: 14 dark + 14 light**, 18 light frames mapped; 5 open decisions, §16 limitations) |
-| F02 | Material Upload & Course Library | M4 Shahad | M2 | `Features/Library` | ⬜ not started |
+| F02 | Material Upload & Course Library | M4 Shahad | M2 | `Features/Library` (+ course surfaces in `Features/Tutor`) | 🟡 **[F02-LIBRARY.md](F02-LIBRARY.md)** — **11 dark + 10 archived-light exports**, 11 technical specs, self-contained instructions, C10 storage finding (viewer direction withdrawn); C09 light unavailable; **runtime verification pending**; owner decisions open |
 | F03 | AI Summary & Notes Generation | M2 Mohammed | M1 | `Features/Summaries` | ⬜ not started |
 | F04 | Flashcards & Spaced Repetition | M5 Fatema | M4 | `Features/Flashcards` | ⬜ not started |
 | F05 | Quiz Generation & Analytics | M2 Mohammed | M1 | `Features/Quizzes` | ⬜ not started |
 | F06 | Study Plan & Adaptive Re-planning | M3 Tasbeeh | M5 | `Features/StudyPlan` | ⬜ not started |
 | F07 | Progress Tracking | M3 Tasbeeh | M5 | `Features/Progress` | ⬜ not started |
-| F08 | Shared Study Folders | M4 Shahad | M1 | `Features/Folders` | ⬜ not started |
-| F09 | Group Revision Spaces | M4 Shahad | M1 | `Features/Groups` | ⬜ not started |
-| F10 | Resource Bookmarking | M4 Shahad | M2 | `Features/Bookmarks` | ⬜ not started |
+| F08 | Shared Study Folders | M4 Shahad | M1 | `Features/Folders` | 🟡 **[F08-FOLDERS.md](F08-FOLDERS.md)** — **7 dark + 6 archived-light exports + `87b`**, 7 specs; I01/I02/I06 implemented (I06 = **local persistence only, no authorization enforcement**), I03/I04 partial, **I05 missing**; I07 unverified |
+| F09 | Group Revision Spaces | M4 Shahad | M1 | `Features/Groups` | 🟡 **[F09-GROUPS.md](F09-GROUPS.md)** — **9 dark + 7 archived-light exports + members variant**, 8 specs; I08–I14 UI implemented, **other players are simulated (no realtime backend)**, M13 unlocated |
+| F10 | Resource Bookmarking | M4 Shahad | M2 | `Features/Bookmarks` (+ shared `Features/Search`) | 🟡 **[F10-BOOKMARKS.md](F10-BOOKMARKS.md)** — **13 exports (5 dark defaults + 4 archived-light + 4 variants)**, 5 specs; I15–I17 + shared M05 implemented, I18 unverified; I18 has no light frame |
 | F11 | Tutor Content Studio | M1 Saleh | M3 | `Features/Tutor` | ⬜ not started |
 | F12 | Admin Content Management | M5 Fatema | M2 | `Features/Admin` | ⬜ not started |
 | F13 | Subscription & Payments (Tap) | M3 Tasbeeh | M5 | `Features/Subscription` | ⬜ not started |
@@ -27,6 +27,14 @@ Ownership and testers below are copied from doc 02 and must not be changed here.
 | F17 | Active Recall Space | M5 Fatema | M4 | `Core/Recall` (+ screens to build) | ⬜ not started |
 
 **Not one feature per folder.** `Features/` holds 23 folders for 17 features, plus cross-cutting ones (`Search`, `Profile`, `ProfileEdit`, `AISpike`, `DesignSystemGallery`). The handover tables, not the folder names, are the mapping.
+
+## Member handovers
+
+| Member | Entry point | Features |
+|---|---|---|
+| **M4** Shahad Abdulla | **[members/M4-SHAHAD.md](members/M4-SHAHAD.md)** | F02, F08, F09, F10 (dev) · F04, F15, F17 (testing) |
+
+A member file is the single entry point for that person: their features, their testing duties, the recommended order, the shared components, the outstanding decisions and one master Cline prompt.
 
 ## Status vocabulary
 
