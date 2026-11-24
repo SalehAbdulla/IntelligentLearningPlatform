@@ -307,7 +307,7 @@ struct TutorCourseHubView: View {
                             .accessibilityLabel(TutorStudioCopy.atRisk)
                     }
                 }
-                Text(enrollment.status == .pending ? TutorStudioCopy.statusTitle(.pending) : enrollment.studentNumber)
+                Text(enrollment.status == .pending ? TutorStudioCopy.statusTitle(EnrollmentStatus.pending) : enrollment.studentNumber)
                     .font(.sfCaption)
                     .foregroundStyle(enrollment.status == .pending ? ColorTokens.warningText : ColorTokens.textSecondary)
             }
