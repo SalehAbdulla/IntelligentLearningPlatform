@@ -15,9 +15,18 @@ enum CompanionMastery {
         }
         for topic in quizTopics { add(topic.topic, topic.fraction) }
         for topic in cardTopics { add(topic.topic, topic.score) }
-        return totals.values
-            .map { TopicScore(topic: $0.label, mastery: $0.sum / Double(max($0.count, 1))) }
-            .sorted { $0.mastery == $1.mastery ? $0.topic < $1.topic : $0.mastery < $1.mastery }
+        var scores: [TopicScore] = []
+        for entry in totals.values {
+            let mastery: Double = entry.sum / Double(max(entry.count, 1))
+            scores.append(TopicScore(topic: entry.label, mastery: mastery))
+        }
+        scores.sort(by: weakerFirst)
+        return scores
+    }
+
+    private static func weakerFirst(_ lhs: TopicScore, _ rhs: TopicScore) -> Bool {
+        if lhs.mastery != rhs.mastery { return lhs.mastery < rhs.mastery }
+        return lhs.topic < rhs.topic
     }
 
     static func weakTopics(_ scores: [TopicScore]) -> [TopicScore] {
