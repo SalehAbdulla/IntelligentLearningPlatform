@@ -124,27 +124,29 @@ enum CompanionGrounding {
         maxSentences: Int = 3
     ) -> CompanionAnswer {
         let questionWords = words(question)
-        var scored: [(sentence: String, chunk: RetrievedChunk, score: Double, order: Int)] = []
+        var scored: [ScoredSentence] = []
         var order = 0
         for chunk in retrieved {
             for sentence in sentences(in: chunk.chunk.text) {
-                let sentenceWords = words(sentence)
+                let sentenceWords: Set<String> = words(sentence)
                 guard !sentenceWords.isEmpty else { continue }
                 let overlap = Double(sentenceWords.intersection(questionWords).count)
-                scored.append((sentence, chunk, overlap + Double(chunk.score), order))
+                let score: Double = overlap + Double(chunk.score)
+                scored.append(ScoredSentence(sentence: sentence, chunk: chunk, score: score, order: order))
                 order += 1
             }
         }
-        let best = scored
-            .sorted { $0.score == $1.score ? $0.order < $1.order : $0.score > $1.score }
-            .prefix(maxSentences)
-            .sorted { $0.order < $1.order }
+        scored.sort(by: ScoredSentence.ranksHigher)
+        var best: [ScoredSentence] = Array(scored.prefix(maxSentences))
+        best.sort { $0.order < $1.order }
         guard !best.isEmpty else { return .ungrounded(engineTier: nil, isOffline: true) }
 
         var used: [String] = []
-        let kept = best.map { item -> CompanionSentence in
-            if !used.contains(item.chunk.chunk.id) { used.append(item.chunk.chunk.id) }
-            return CompanionSentence(text: item.sentence, citationIds: [item.chunk.chunk.id])
+        var kept: [CompanionSentence] = []
+        for item in best {
+            let id = item.chunk.chunk.id
+            if !used.contains(id) { used.append(id) }
+            kept.append(CompanionSentence(text: item.sentence, citationIds: [id]))
         }
         let byId = Dictionary(retrieved.map { ($0.chunk.id, $0) }, uniquingKeysWith: { first, _ in first })
         let citations = used.compactMap { id -> Citation? in
@@ -152,5 +154,17 @@ enum CompanionGrounding {
             return Citation(chunk: chunk.chunk, materialTitle: titles[chunk.chunk.materialId] ?? "", score: chunk.score)
         }
         return CompanionAnswer(sentences: kept, citations: citations, droppedSentences: 0, engineTier: nil, isOffline: true)
+    }
+
+    private struct ScoredSentence {
+        let sentence: String
+        let chunk: RetrievedChunk
+        let score: Double
+        let order: Int
+
+        static func ranksHigher(_ lhs: ScoredSentence, _ rhs: ScoredSentence) -> Bool {
+            if lhs.score != rhs.score { return lhs.score > rhs.score }
+            return lhs.order < rhs.order
+        }
     }
 }
