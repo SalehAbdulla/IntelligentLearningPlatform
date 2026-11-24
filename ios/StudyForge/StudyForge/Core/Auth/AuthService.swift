@@ -62,19 +62,19 @@ enum AuthError: Error, Equatable {
     var asAppError: AppError {
         switch self {
         case .invalidEmail:
-            .authInvalidInput(reason: "That doesn't look like an email address.")
+            .authInvalidInput(reason: L10n.authErrorInvalidEmail.string)
         case .weakPassword(let reason):
             .authInvalidInput(reason: reason)
         case .missingDisplayName:
-            .authInvalidInput(reason: "Please enter your name so your tutor can identify you.")
+            .authInvalidInput(reason: L10n.authErrorNameRequired.string)
         case .emailAlreadyInUse:
-            .authInvalidInput(reason: "An account already exists for that email. Try signing in instead.")
+            .authInvalidInput(reason: L10n.authErrorEmailInUse.string)
         case .wrongCredentials:
-            .authFailed(reason: "We couldn't find an account with those details.")
+            .authFailed(reason: L10n.authErrorWrongCredentials.string)
         case .userDisabled:
             .notPermitted
         case .tooManyRequests:
-            .authFailed(reason: "Too many attempts. Please wait a few minutes and try again.")
+            .authFailed(reason: L10n.authErrorTooManyAttempts.string)
         case .networkUnavailable:
             .offline
         case .methodNotEnabled:
@@ -188,7 +188,7 @@ enum AuthInput {
         }
         guard password.count >= minimumPasswordLength else {
             throw AuthError.weakPassword(
-                reason: "Use at least \(minimumPasswordLength) characters so your account stays secure."
+                reason: L10n.authErrorPasswordTooShort.string(AuthInput.minimumPasswordLength)
             )
         }
     }
