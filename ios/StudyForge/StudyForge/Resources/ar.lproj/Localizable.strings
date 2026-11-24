@@ -95,6 +95,32 @@
 "auth.error.passwordTooShort"    = "يجب أن تتكون كلمة المرور من %d أحرف على الأقل.";
 "auth.error.weakPassword"        = "يرجى اختيار كلمة مرور أقوى.";
 
+/* ── عرض الأخطاء (D1b) ─────────────────────────────────────────────────── */
+"error.offline.title"            = "أنت غير متصل بالإنترنت";
+"error.offline.body"             = "يعمل StudyForge دون اتصال بموادك المحفوظة. أعد الاتصال لمزامنة آخر تغييراتك.";
+"error.timedOut.title"           = "استغرق الأمر وقتًا طويلًا";
+"error.timedOut.body"            = "لم يكتمل الطلب في الوقت المحدد. عملك محفوظ — حاول مرة أخرى.";
+"error.server.title"             = "حدث خطأ من جانبنا";
+"error.server.body"              = "سجّلنا المشكلة. إذا تكررت، اذكر المرجع %@.";
+"error.authInput.title"          = "تحقق من بياناتك";
+"error.authInput.action"         = "عدّل وحاول مرة أخرى";
+"error.authFailed.title"         = "تعذّر تسجيل دخولك";
+"error.quota.title"              = "وصلت إلى الحد اليومي للذكاء الاصطناعي";
+"error.quota.body"               = "تتجدد حصتك اليومية من الذكاء الاصطناعي عند الساعة %@.";
+"error.quota.action"             = "استخدم المعالجة على الجهاز";
+"error.onDevice.title"           = "الذكاء الاصطناعي على الجهاز غير متاح";
+"error.onDevice.body"            = "لا يستطيع هذا الجهاز تشغيل النموذج الخاص على الجهاز. يمكنك استخدام النموذج السحابي أو العمل دون اتصال.";
+"error.onDevice.action"          = "استخدم النموذج السحابي";
+"error.material.title"           = "تعذّر قراءة هذا الملف";
+"error.material.body"            = "%@ جرّب ملف PDF أو صورة أوضح.";
+"error.material.action"          = "اختر ملفًا آخر";
+"error.payment.title"            = "مشكلة في الدفع";
+"error.payment.action"           = "جرّب وسيلة دفع أخرى";
+"error.notPermitted.title"       = "ليس لديك صلاحية للوصول إلى هذا";
+"error.notPermitted.body"        = "لا يملك حسابك صلاحية لهذا الإجراء. إذا كنت تعتقد أن هذا خطأ، تواصل مع مدرّسك.";
+"error.unknown.title"            = "حدث خطأ ما";
+"error.unknown.body"             = "حاول مرة أخرى. إذا تكرر ذلك، أخبرنا.";
+
 /* ── A02–A04 شاشات التعريف ──────────────────────────────────────────────── */
 "onboarding.skip"                = "تخطي";
 "onboarding.skip.hint"           = "ينهي المقدمة وينتقل إلى تسجيل الدخول.";
