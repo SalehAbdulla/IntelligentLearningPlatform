@@ -55,18 +55,28 @@ actor CompanionIndex: RetrievalService {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, topK > 0 else { return [] }
         let current = load()
-        let pool = scope.isEmpty
-            ? current.values.flatMap(\.chunks)
-            : scope.flatMap { current[$0]?.chunks ?? [] }
+        var pool: [StoredChunk] = []
+        if scope.isEmpty {
+            for material in current.values { pool.append(contentsOf: material.chunks) }
+        } else {
+            for id in scope { pool.append(contentsOf: current[id]?.chunks ?? []) }
+        }
         guard !pool.isEmpty else { return [] }
 
-        let queryVector = embedder.embed(trimmed)
-        return pool
-            .map { RetrievedChunk(chunk: $0.chunk, score: queryVector.cosineSimilarity(to: $0.vector)) }
-            .filter(\.isRelevant)
-            .sorted { $0.score == $1.score ? $0.chunk.ordinal < $1.chunk.ordinal : $0.score > $1.score }
-            .prefix(topK)
-            .map { $0 }
+        let queryVector: EmbeddingVector = embedder.embed(trimmed)
+        var scored: [RetrievedChunk] = []
+        for stored in pool {
+            let score: Float = queryVector.cosineSimilarity(to: stored.vector)
+            let candidate = RetrievedChunk(chunk: stored.chunk, score: score)
+            if candidate.isRelevant { scored.append(candidate) }
+        }
+        scored.sort(by: Self.ranksHigher)
+        return Array(scored.prefix(topK))
+    }
+
+    private static func ranksHigher(_ lhs: RetrievedChunk, _ rhs: RetrievedChunk) -> Bool {
+        if lhs.score != rhs.score { return lhs.score > rhs.score }
+        return lhs.chunk.ordinal < rhs.chunk.ordinal
     }
 
     func sync(_ library: [Material]) async throws -> CompanionSyncResult {
