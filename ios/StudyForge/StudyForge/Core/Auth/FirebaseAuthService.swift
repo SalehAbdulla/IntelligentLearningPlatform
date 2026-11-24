@@ -471,7 +471,7 @@ extension FirebaseAuthService {
         case .invalidEmail:
             return .invalidEmail
         case .weakPassword:
-            return .weakPassword(reason: "Please choose a stronger password.")
+            return .weakPassword(reason: L10n.authErrorWeakPassword.string)
         case .emailAlreadyInUse:
             return .emailAlreadyInUse
         case .wrongPassword, .userNotFound, .invalidCredential:
