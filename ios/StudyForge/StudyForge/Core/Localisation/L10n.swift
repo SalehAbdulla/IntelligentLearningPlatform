@@ -138,6 +138,25 @@ enum L10n: String, CaseIterable, Sendable {
     case verifyNotYetTitle  = "auth.verify.notYetTitle"
     case verifyNotYetBody   = "auth.verify.notYetBody"
 
+    // MARK: Auth errors (D1)
+    /// The specific reason carried by `AppError.authInvalidInput` / `.authFailed`.
+    ///
+    /// Until 24 Nov 2026 these were English literals inside `Core/Auth`, so an Arabic
+    /// user read an English sentence inside an otherwise translated banner. They live
+    /// here for the same reason every other string does: `check-strings.py` proves the
+    /// two catalogues agree, and `L10nTests` proves the enum and the catalogue agree.
+    ///
+    /// The *classification* is untouched — `AuthError` still decides whether a failure
+    /// is a fixable input (`authInvalidInput`) or a retryable one (`authFailed`), and
+    /// `wrongCredentials` still covers both "no such account" and "wrong password".
+    case authErrorInvalidEmail     = "auth.error.invalidEmail"
+    case authErrorNameRequired     = "auth.error.nameRequired"
+    case authErrorEmailInUse       = "auth.error.emailInUse"
+    case authErrorWrongCredentials = "auth.error.wrongCredentials"
+    case authErrorTooManyAttempts  = "auth.error.tooManyAttempts"
+    case authErrorPasswordTooShort = "auth.error.passwordTooShort"
+    case authErrorWeakPassword     = "auth.error.weakPassword"
+
     // MARK: Session
     case sessionSignedInAs        = "session.signedInAs"
     case sessionSignOut           = "session.signOut"
