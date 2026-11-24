@@ -267,11 +267,16 @@ struct L10nTests {
         // under `notification.` (where `settingsTitle` lives) or `common.` would hide what they
         // are. Growing this list remains a deliberate edit rather than an implicit consequence
         // of adding a key.
+        // `error` joined with the D1b.1 work that gave `AppError` a localised title, message
+        // and recovery action. Those keys describe an error's *kind*, not one screen — the same
+        // error surfaces in the auth flow, the library and the profile wizard — so filing them
+        // under `auth.` or `common.` would hide what they are, exactly as `appearance` and
+        // `discard` would have been hidden there.
         let knownAreas: Set<String> = [
             "common", "auth", "session", "home", "onboarding", "profile", "library", "material",
             "import", "summary", "deck", "flashcard", "quiz", "plan", "progress", "folder",
             "bookmark", "group", "notification", "search", "admin", "subscription", "tutor", "coach",
-            "appearance", "discard",
+            "appearance", "discard", "error",
         ]
 
         for key in L10n.allCases {
