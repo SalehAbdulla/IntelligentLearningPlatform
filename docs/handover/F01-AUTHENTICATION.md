@@ -462,3 +462,112 @@ All 18 F01 light frames are **390 × 844**, named `<NN>_<Screen>_Saleh_202300540
 
 
 
+
+## Cline Implementation Instructions
+
+This section is written **for Saleh's own Cline agent**. Give the agent this file plus [doc 19](../19-FEATURE-MVVM-HANDOVER.md); everything it needs is below, and nothing here asks it to reconstruct requirements from earlier conversations. The agent implements **F01 only** — F01 is M1's feature, and no other member's screens are in scope.
+
+**Non-negotiables before any code:** do not add a role step, do not build OTP, do not build Face ID, do not build an in-app password reset, do not create `Features/F01/`, do not move or rename Swift files, do not resolve a decision marked *Pending Owner Decision*, and do not claim a screen passes without a recorded run.
+
+### The ten steps
+
+1. **Read the authorities, in this order.** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) §1–§5 and §13 (architecture, dependency rule, migration policy) → this file §1–§9 (feature card, structure, views, view models, services, models, dependencies, resources, tests) → [doc 03](../03-SCREEN-INVENTORY.md) §A, §B, §M rows A01–A10, B01–B04, M14 → the 28 exports in [`docs/design/f01/`](../design/f01/) with §14/§14a/§15 as the map from screen to frame. Authority order when they disagree: **doc 02** for ownership, **doc 03** for what a screen must do, **doc 19** for structure, **this file** for implementation detail.
+
+2. **Verify the ground before touching it.** Confirm `git rev-parse --show-toplevel`, `git remote -v`, `git rev-parse --abbrev-ref HEAD` — work on a feature branch only; **implementing directly on `develop` or on `main` is prohibited** — `git log --oneline -5`, `git status --short`, and that `ios/StudyForge/StudyForge/Features/{Auth,Onboarding,ProfileSetup}` exist. Confirm the screens' current state by **reading the files listed in §3–§4** — not by grepping for a filename and concluding something is absent.
+
+3. **Compare every screen against the approved design, in both appearances.** For each of A01–A10, B01–B04 and M14, open the dark export and the light export from §14/§14a, and read the frame's status label (approved · archived · outdated · pending decision). **Dark is reviewed first; light is in scope** and is not excluded by Figma's page title. Record differences as *existing / required update / outdated design / pending decision* — four different columns, never merged.
+
+4. **Name the exact change and the exact files.** For each screen produce: screen ID, frame ID, the files that change (from §3–§6 and the current→target map in §2), what changes inside them, and what does **not** change. If a screen needs no code change, say so explicitly — most F01 screens do not (§ below).
+
+5. **Reuse before you build, and prove what is missing.** F01 has a verified set of components that already cover most of its screens: `SFPageDots`, `SFPipelineDiagram`, `SFPrimaryButton`, `SFTextField`, `SFPasswordField`, `SFPasswordStrengthMeter`, `SFErrorBanner`, `SFErrorView`, `SFLoadingView`, `SFMonogram`, `SFChoiceChip`, `SFRadioCard`, `SFSegmentedField`, `SFSlider`, `SFChipFlow`, `SFDetailRow`, `SFEmptyStateView`. Services exist in `Core/Auth` (`AuthService` + Firebase/Mock), `Core/Profile` and `Features/Onboarding/OnboardingStore`. **Before writing any new component, search `DesignSystem/Components` and `Core/` and record the evidence (file path and line) that an existing one does not cover the case.** The most likely truth is that a component exists and is not wired yet — that misreading already produced two false "missing" findings in this project — but the check is the evidence, not the assumption.
+
+6. **Follow the lecturer's architecture.** New code lands in the layer it belongs to: a screen in `Features/<Feature>/Views`, its state in `…/ViewModels`, a feature-only service in `…/Services`, a feature-only type in `…/Models`; shared domain services stay in `Core/`; tokens and reusable components stay in `DesignSystem/`. One screen per view file, DI through `AppContainer`, no singletons. **Physical relocation of existing files is a separate, separately approved migration** (doc 19 §13: it edits `StudyForge.xcodeproj`, needs macOS, must not be mixed with a behaviour change, and must never move `ColorTokens/TypeScale/Spacing` or `Resources/*.lproj`). If the relocation is not approved, implement inside the current flat layout and note the target path.
+
+7. **Implement approved requirements only.** Everything marked *Pending Owner Decision — M1* and everything labelled *outdated* or *archived* stays out of the diff. Concretely: never add A10's role picker or write `role`; never add OTP boxes to match `85:27`; never add Face ID; never implement an in-app reset; never add the Exam-dates control that `1:284` shows; never change A04's privacy copy before D2 is ruled; never remove A01's frames' dots from the app. When the agent believes a decision is obvious, it reports the decision and waits — it does not resolve it.
+
+8. **Verify like a reviewer, not like a compiler.** For every changed screen: visual fidelity against the export (spacing, type scale, token colours, 44 pt targets), navigation in and out, every documented state (loading · empty · success · validation · error), Dark **and** Light, and Arabic RTL (mirrored layout, wrapped single-sentence legal text, no truncation). Accessibility is **two separate passes, both required**: (a) a **VoiceOver** walkthrough — reading order, one combined element per card, `.isHeader` on headings, decorative images hidden, no colour-only state, every icon-only control labelled; and (b) **Dynamic Type at AX5** — set the largest text size and confirm nothing clips, truncates or overlaps, text reflows, and controls stay reachable. Passing one does not evidence the other. Finally demonstrate the pass/fail scenario listed for that screen in §10–§11, using the screen's own wording.
+
+9. **Run it, and quote it.** Build for the Simulator, run the relevant tests (`AuthServiceTests`, `AuthViewModelTests`, `AuthInputTests`, `AuthErrorMappingTests`, `EmailVerificationTests`, `PasswordEvaluatorTests`, `CustomClaimsTests`, `OnboardingTests`, `OnboardingStoreTests`, `ProfileSetup*Tests`, `ProfileGateTests`, `AppErrorLocalizationTests`, `L10nTests`), and paste the real output. **No test currently covers `SplashView`, `OnboardingView` rendering, the `SFPageDots` visuals or M14** — those need screenshots and a manual walkthrough. Never write "passes" without an artefact; on this project a claim without a run was already found false twice.
+
+10. **Report, then stop.** Deliver: a per-screen table of *existing / changed / deferred*, the exact `git diff` for each changed file, the command output, the screenshots, and a **one-file-per-commit plan** with valid Conventional Commit scopes (`F01`; `docs/12` §4.1). Then **obtain explicit approval** before committing, pushing, or opening a pull request. One file per commit; never batch.
+
+### What may change on each F01 screen
+
+Read this before writing a line. "Verify only" means the implementation exists and the work is a recorded check, **not** a build.
+
+| Screen | Exists in source | The agent may change | Must not do |
+|---|---|---|---|
+| **A01** Splash | `Features/Auth/SplashView.swift` — tile, wordmark, tagline, indicator | nothing unless a verification defect is found | add page dots to the splash (D1 open); copy the light frame's 72 pt tile, shadow or gradient (`docs/06` §1.1 forbids it) |
+| **A02–A04** Onboarding | `OnboardingView` + `OnboardingViewModel`; **`SFPageDots` at line 162**, **`SFPipelineDiagram` at line 117**, three privacy claims | the **A04 copy only after D2 is ruled** | rebuild the dots or the diagram; remove `indexDisplayMode: .never` (it hides *TabView*'s duplicate, not the app's dots) |
+| **A03** diagram | `SFPipelineDiagram(steps: PipelineStep.all)` | nothing, until the appearance question is answered | build a second diagram; "fix" the vertical rail (light `1:87` is vertical) |
+| **A05** Sign up | `SignUpView` + `SignUpViewModel`; name/email/password, live rules, strength meter, legal sentence | **replace the inert legal sentence with real, tappable Terms/Privacy links once D3 provides the documents**; keep the single-attributed-string construction so Arabic word order holds | add Apple sign-in; rename the password rule to "uppercase" to match the dark frame; split the sentence into HStacks |
+| **A06** Verify | `EmailVerificationView` + VM; countdown, re-check, sign-out | nothing but defects | build OTP; trust a client-side "verified" flag |
+| **A07** Log in | `LoginView` + VM; banner | nothing but defects | add Face ID |
+| **A08** Forgot request | `ForgotPasswordView` + VM; identical confirmation | nothing but defects | reveal whether an address exists; change the copy's hosted-reset guidance |
+| **A09** Reset | **absent by decision** | nothing | implement an in-app reset form |
+| **A10** Role select | **absent by decision** | nothing | add role cards, or any code that writes `role` |
+| **B01–B04** Wizard | `ProfileSetup*View` + VMs, `ProfileSetupFlowModel`, `ProfileSetupAnswers` | defects only; B04's destination changes **only when F07 delivers B05** | add exam-date pickers (Q11); add a rendered learning-style preview; re-point B04 before B05 exists |
+| **M14** Logout | **The confirmation dialog is missing; the sign-out functionality itself exists** — `SettingsView.swift` signs the user out immediately, with no dialog | **add the missing confirmation dialog**; the copies control only when D4 says so | remove or break the working sign-out; invent a frame ID for it; ship the "keep offline copies?" control with nothing behind it |
+
+**Cross-feature integration dependencies (intended, not verified today):** B02's stored style is **intended** to be consumed by **F03** (M2) — the integration is a dependency of that feature, not behaviour proven in this repository; B03's answers are **intended** for **F06's** planner (M3), which does not read them yet; B04's destination **depends** on **F07** delivering B05, which does not exist; M14 is hosted in **F14's** `SettingsView`. Treat every one of these as an interface to agree with the owning member, not as a working pipeline — and changing the *shape* of a stored value is a cross-feature change to report to Saleh rather than make.
+
+### Ready-to-copy starter prompt
+
+Paste this to your Cline agent with the repository open. Nothing in it needs editing.
+
+```text
+You are implementing F01 (Authentication & Role-Based Onboarding) in the StudyForge iOS app.
+Feature owner: M1 Saleh; primary tester: M3. You implement F01 only.
+
+READ FIRST, in this order — do not skip and do not skim:
+1. docs/19-FEATURE-MVVM-HANDOVER.md — the mandatory Feature-Based MVVM standard. §1–§5, §11, §13.
+2. docs/handover/F01-AUTHENTICATION.md — the specification. Read §1–§9, then the screen block for
+   each screen you touch, then §10–§16, then the "Cline Implementation Instructions" section at
+   the end, including the "What may change on each F01 screen" table.
+3. docs/03-SCREEN-INVENTORY.md — rows A01–A10, B01–B04, M14.
+4. docs/design/f01/ — the verified exports. Dark and Light for each screen; the frame IDs are in
+   §14/§14a/§15 of the handover.
+
+THEN, BEFORE WRITING CODE:
+- Verify the repo: git rev-parse --abbrev-ref HEAD must NOT be develop or main; git status must
+  be clean apart from known untracked files; report the branch and HEAD to me.
+- Read the current implementation of every screen you intend to change, in full. Do not conclude
+  that something is missing because a grep found nothing — search DesignSystem/Components and
+  Core/ first, and if you propose a new component, quote the file and line proving none covers the
+  case. F01 already ships SFPageDots and SFPipelineDiagram; reuse verified components before
+  adding anything.
+- Produce a table: screen | exists | required change | deferred-and-why | files to change.
+- Wait for my approval of that table. Do not implement before approval.
+
+RULES:
+- Feature-Based MVVM: Views/ViewModels/Services/Models per feature; shared services stay in Core;
+  tokens and components stay in DesignSystem; DI through AppContainer; no singletons, no
+  Features/F01 folder. Do NOT move or rename existing Swift files — relocation is a separate,
+  separately approved migration.
+- Implement only approved requirements. Do not resolve any "Pending Owner Decision" yourself:
+  A01 splash dots (D1), A04 privacy wording (D2), A05 legal documents (D3), M14 offline-copies
+  control (D4), light-mode sign-off (D5).
+- Never: add a role picker or write `role`; build OTP to match an outdated dark frame; add Face ID;
+  add an in-app password reset; add exam-date pickers; copy the light splash's 72 pt tile or
+  shadow; remove the existing onboarding dots or diagram.
+- Localisation: every string via L10n, both catalogues, no literals. Design tokens only, no
+  literal colours/sizes/paddings.
+
+VERIFY BEFORE REPORTING:
+- Build for the Simulator; run the F01 test files listed in step 9 of the handover and paste the
+  real output.
+- Screenshot each changed screen in Dark and Light, in English and Arabic.
+- Walk VoiceOver and state what each element reads; then separately set Dynamic Type to AX5 and
+  confirm nothing clips, truncates or overlaps. Report both passes, or say which you could not run.
+- Demonstrate the pass scenario AND the fail scenario from the screen's block.
+- If you cannot run something, say "not run" — never imply a pass.
+
+DELIVER: per-screen existing/changed/deferred table, exact git diff per file, command output,
+screenshots, and a one-file-per-commit plan with scope `F01`. Then STOP for my approval before
+committing. Do not push, do not open a PR.
+```
+
+**If the agent proposes any of these, reject it and point it back at this file:** a new `PageIndicator` component (A02's exists), a new diagram view (A03's exists), key renames in `Localizable.strings`, a `Features/Auth/Services/` folder (no unique service exists), or any diff that resolves D1–D5 without your written decision.
+
+
+
