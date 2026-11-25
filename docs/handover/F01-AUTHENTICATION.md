@@ -16,7 +16,7 @@
 | Code folders | `Features/Auth` (12 files) · `Features/Onboarding` (4) · `Features/ProfileSetup` (12) · `Features/Notifications/SettingsView.swift` (hosts M14) · `Features/Home/SignedInHomeView.swift` (post-auth landing) |
 | Shared services | `Core/Auth` (7 files) · `Core/Profile` · `Core/State` · `Core/Localisation` |
 | Tests | 20 files (§8) |
-| Status summary | **Handover Prepared — Visual Verification Pending** · 12 screens implemented in source · **1 missing (M14)** · 5 open decisions (§13) · **28 design references (14 dark + 14 light)** · no runtime evidence |
+| Status summary | **Handover Prepared — Visual Verification Pending** · 12 screens implemented in source · **M14 confirmation presentation missing; sign-out functionality exists** · 5 open decisions (§13) · **30 design references (15 dark + 15 light)** — M14 located and exported · no runtime evidence |
 
 ## 2. Structure now → target
 
@@ -151,7 +151,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** cold start on device, both appearances and languages, no wrong-screen flash.
 
 ### A02 · Onboarding — value prop — `84:24`
-- **Frame:** `DARK_02_Onboarding_ValueProp_Saleh_202300540` · `84:24` · dark `A02-onboarding-value-prop-dark-84-24.png` · light unverified.
+- **Frame:** `DARK_02_Onboarding_ValueProp_Saleh_202300540` · `84:24` · dark `A02-onboarding-value-prop-dark-84-24.png` · archived light reference mapped - see 14a.
 - **Layout:** header with Skip trailing; hero illustration; headline; body; footer = `SFPageDots` + primary button; `Layout.screenMargin`, capped content width.
 - **Tokens:** `surface`; `sfTitle` headline, `sfBody` body; `primary` button; dots `primary`/`outline`.
 - **Navigation:** Skip → completes onboarding; primary → page 2; swipe → page change only.
@@ -165,7 +165,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** screenshot and recorded pass/fail in the sprint log.
 
 ### A03 · Onboarding — how it works — `84:42`
-- **Frame:** `DARK_03_Onboarding_HowItWorks_Saleh_202300540` · `84:42` · dark `A03-onboarding-how-it-works-dark-84-42.png` · light unverified.
+- **Frame:** `DARK_03_Onboarding_HowItWorks_Saleh_202300540` · `84:42` · dark `A03-onboarding-how-it-works-dark-84-42.png` · archived light reference mapped - see 14a.
 - **Layout:** as A02 with the **pipeline diagram** replacing a second paragraph: four numbered steps (upload → generate → plan → practise).
 - **Tokens:** as A02; rail `outline`, active node `primary`, numbers in caption type.
 - **Navigation:** primary → page 3.
@@ -179,7 +179,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** a side-by-side note against `84:42` in this file.
 
 ### A04 · Onboarding — AI privacy — `84:69`
-- **Frame:** `DARK_04_Onboarding_AIPrivacy_Saleh_202300540` · `84:69` · dark `A04-onboarding-ai-privacy-dark-84-69.png` · light unverified.
+- **Frame:** `DARK_04_Onboarding_AIPrivacy_Saleh_202300540` · `84:69` · dark `A04-onboarding-ai-privacy-dark-84-69.png` · archived light reference mapped - see 14a.
 - **Layout:** shield symbol, headline, body, three claim rows in a `primaryContainer` card, primary CTA.
 - **Tokens:** `primaryContainer`/`onPrimaryContainer`; symbols `lock.shield.fill`, `iphone`, `cloud`, `hand.raised.fill`; callout type.
 - **Navigation:** CTA "Get started" → completes onboarding.
@@ -193,7 +193,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** owner-signed copy plus screenshots in both languages.
 
 ### A05 · Sign up — `85:2`
-- **Frame:** `DARK_05_SignUp_Email_Saleh_202300540` · `85:2` · dark `A05-signup-email-dark-85-2.png` · light unverified.
+- **Frame:** `DARK_05_SignUp_Email_Saleh_202300540` · `85:2` · dark `A05-signup-email-dark-85-2.png` · archived light reference mapped - see 14a.
 - **Layout:** back affordance, title, name field, email field, password field with live rules + strength meter, primary "Create account", legal sentence.
 - **Tokens:** `SFTextField`, `SFPasswordField`, `SFPasswordStrengthMeter`, `SFPrimaryButton`; `danger` for errors; callout for legal.
 - **Navigation:** success → A06; back per entry point.
@@ -208,7 +208,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** both languages and appearances, VoiceOver reads the rules, legal decision recorded.
 
 ### A06 · Verify email — `85:27`
-- **Frame:** `DARK_06_SignUp_OTP_Verify_Saleh_202300540` · `85:27` · dark `A06-verify-email-dark-85-27.png` · **frame is outdated** (6 OTP boxes) · light unverified.
+- **Frame:** `DARK_06_SignUp_OTP_Verify_Saleh_202300540` · `85:27` · dark `A06-verify-email-dark-85-27.png` · **frame is outdated** (6 OTP boxes) · archived light reference mapped - see 14a.
 - **Layout (approved):** the address the link went to, "check your inbox / spam" guidance, primary re-check, resend row with countdown, "use a different address" sign-out.
 - **Tokens:** `SFDetailRow` for the address, `SFPrimaryButton`, secondary text button, `SFErrorBanner`.
 - **Navigation:** re-check → profile wizard when verified; sign-out → A07.
@@ -223,7 +223,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** real inbox round-trip on device, both languages.
 
 ### A07 · Log in — `85:44`
-- **Frame:** `DARK_07_Login_Saleh_202300540` · `85:44` · dark `A07-login-dark-85-44.png` · light unverified.
+- **Frame:** `DARK_07_Login_Saleh_202300540` · `85:44` · dark `A07-login-dark-85-44.png` · archived light reference mapped - see 14a.
 - **Layout:** title, email + password, "Forgot password?" row, error banner slot, primary "Log in", sign-up link.
 - **Tokens:** `SFTextField`, `SFPasswordField`, `SFErrorBanner`, `SFPrimaryButton`.
 - **Navigation:** success → onboarding (first run) or home; forgot → A08; sign-up → A05.
@@ -238,7 +238,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** error banner in both languages (relies on the localised `AppError`), screenshots recorded.
 
 ### A08 · Forgot password — request — `85:67`
-- **Frame:** `DARK_08_ForgotPassword_Request_Saleh_202300540` · `85:67` · dark `A08-forgot-password-request-dark-85-67.png` · light unverified.
+- **Frame:** `DARK_08_ForgotPassword_Request_Saleh_202300540` · `85:67` · dark `A08-forgot-password-request-dark-85-67.png` · archived light reference mapped - see 14a.
 - **Layout:** title, guidance, email field, primary "Send reset link", success confirmation replacing the form.
 - **Tokens:** `SFTextField`, `SFPrimaryButton`, `SFEmptyStateView`-style confirmation.
 - **Navigation:** success state stays on screen; back → A07.
@@ -253,13 +253,13 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** verified against a real unknown address and a real account.
 
 ### A09 · Forgot password — confirm — `85:85`
-- **Frame:** `DARK_09_ForgotPassword_Reset_Saleh_202300540` · `85:85` · dark `A09-forgot-password-confirm-dark-85-85.png` · **not built** · light unverified.
+- **Frame:** `DARK_09_ForgotPassword_Reset_Saleh_202300540` · `85:85` · dark `A09-forgot-password-confirm-dark-85-85.png` · **not built** · archived light reference mapped - see 14a.
 - **Approved deviation:** the reset completes on Firebase's **hosted page** opened by the emailed link; the new password never passes through the app. Bringing it in-app needs `oobCode` deep linking, an associated domain and a paid Apple Developer account (docs/09 R22).
 - **Existing / remaining:** absent by decision. **Nothing to build.**
 - **Acceptance for this row:** the deviation stays documented and A08's confirmation keeps telling the student where the reset happens.
 
 ### A10 · Role select — `85:99`
-- **Frame:** `DARK_10_RoleSelect_Saleh_202300540` · `85:99` · dark `A10-role-select-dark-85-99.png` · **not built** · light unverified.
+- **Frame:** `DARK_10_RoleSelect_Saleh_202300540` · `85:99` · dark `A10-role-select-dark-85-99.png` · **not built** · archived light reference mapped - see 14a.
 - **Approved deviation (docs/09 Q13):** `role` is server-owned — rules accept only `student` on create, pin it with `keeps('role')`, and roles arrive as **custom claims** — so a client cannot choose a role. Every account is created **free student**; tutor/admin roles are granted out of band.
 - **Existing / remaining:** absent by decision. **No role step may be added**, and self-selected privileges are prohibited (doc 19 §16).
 - **Acceptance for this row:** no path in the app writes `role`; `CustomClaims` is read-only; demo roles come from the console.
@@ -269,7 +269,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 **B02 belongs to F03, B03 to F06, B04's destination to F07.** Screen development is M1's; **feature ownership and testing stay with those features** (doc 02 §7). Do not reassign.
 
 ### B01 · Profile setup — academic — `85:123`
-- **Frame:** `DARK_11_ProfileSetup_Academic_Saleh_202300540` · `85:123` · dark `B01-profile-setup-academic-dark-85-123.png` · light unverified.
+- **Frame:** `DARK_11_ProfileSetup_Academic_Saleh_202300540` · `85:123` · dark `B01-profile-setup-academic-dark-85-123.png` · archived light reference mapped - see 14a.
 - **Layout:** step header with progress, institution field, major field, year segmented control, subject chips + add-a-subject row, primary Continue.
 - **Tokens:** `SFTextField`, `SFSegmentedField`, `SFChoiceChip`, `SFChipFlow`, `SFPrimaryButton`.
 - **Navigation:** Continue → B02; back → flow start.
@@ -284,7 +284,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** round-trip through Firestore and back into B04's summary.
 
 ### B02 · Profile setup — learning style — `85:157`
-- **Frame:** `12_ProfileSetup_LearningStyle_{M1}` · `85:157` · dark `B02-profile-setup-learning-style-dark-85-157.png` · light unverified.
+- **Frame:** `12_ProfileSetup_LearningStyle_{M1}` · `85:157` · dark `B02-profile-setup-learning-style-dark-85-157.png` · archived light reference mapped - see 14a.
 - **Layout:** four selectable cards (Visual / Verbal / Read-Write / Kinesthetic), each with a written preview line, primary Continue.
 - **Tokens:** `SFRadioCard`, `SFPrimaryButton`; selected state uses border + checkmark, never colour alone.
 - **Navigation:** Continue → B03.
@@ -299,7 +299,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** the chosen style appears in B04 and in F03's request payload.
 
 ### B03 · Profile setup — study goals — `85:185`
-- **Frame:** `13_ProfileSetup_StudyGoals_{M1}` · `85:185` · dark `B03-profile-setup-study-goals-dark-85-185.png` · light unverified.
+- **Frame:** `13_ProfileSetup_StudyGoals_{M1}` · `85:185` · dark `B03-profile-setup-study-goals-dark-85-185.png` · archived light reference mapped - see 14a.
 - **Layout:** weekly-hours slider, target-grade selector, primary Finish setup.
 - **Tokens:** `SFSlider`, `SFSegmentedField`, `SFPrimaryButton`.
 - **Navigation:** Finish → B04 (the wizard's last step).
@@ -314,7 +314,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Acceptance:** stored values agreed with M3 and recorded in F06's handover.
 
 ### B04 · Profile setup — complete — `85:214`
-- **Frame:** `14_ProfileSetup_Complete_{M1}` · `85:214` · dark `B04-profile-setup-complete-dark-85-214.png` · light unverified.
+- **Frame:** `14_ProfileSetup_Complete_{M1}` · `85:214` · dark `B04-profile-setup-complete-dark-85-214.png` · archived light reference mapped - see 14a.
 - **Layout:** success celebration, choice summary list, primary "Go to dashboard".
 - **Tokens:** `SFDetailRow` rows, `SFPrimaryButton`, success accents from `ColorTokens`.
 - **Navigation:** primary → **currently the signed-in home**, because B05 is F07's screen and does not exist.
@@ -328,10 +328,10 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 - **Fail:** the summary re-derives defaults instead of echoing answers.
 - **Acceptance:** all four steps' answers visible and correct in both languages.
 
-### M14 · Logout confirmation — **no verified frame**
-- **Frame:** **unverified.** The 23-frame F01 dark set contains no logout-confirmation node, and the states page (`1:9`) documents cross-cutting states rather than this dialog. No ID may be invented, and the screen must **not** be called "frameless" — it is **not yet located**.
+### M14 · Logout confirmation — **frames located and exported**
+- **Frame:** `DARK_141_Logout_Confirm_Saleh_202300540` - `85:2527` (dark) - `141_Logout_Confirm_Saleh_202300540` - `1:882` (archived light). References: [dark](../design/f01/M14-logout-confirm-dark-85-2527.png) - [light](../design/f01/M14-logout-confirm-light-archived-1-882.png). Design references are located and exported; sign-out functionality exists; the confirmation presentation is missing; offline retention semantics are not verified; prototype wiring and runtime verification remain untested.
 - **Approved requirement (doc 03 §M):** a confirmation dialog with a "keep offline copies?" option, preventing accidental data loss.
-- **Existing:** **missing.** `Features/Notifications/SettingsView.swift` calls `signOut()` directly — one tap ends the session.
+- **Existing:** Sign-out functionality exists. `Features/Notifications/SettingsView.swift` calls `signOut()` directly, ending the session without confirmation. The missing capability is the confirmation presentation. Offline-copy retention semantics remain unverified.
 - **Remaining:** the dialog in both languages, destructive-styled. The copies control ships with an offline-copy capability; whether one exists today **could not be established by inspection** (a keyword search is not proof).
 - **Paths:** now `Features/Notifications/SettingsView.swift` — **F14's folder**; coordinate with F14 work. Ownership does not move.
 - **Pass:** Cancel keeps the session and returns to Settings.
@@ -345,7 +345,7 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 | **Approved updates** | A06 verification is an **emailed link**, not OTP (`85:27` must be redrawn) · `85:2` the name is **required** (frame says optional) · `85:2` third password rule is a **symbol**, not an uppercase letter · A05 **"Continue with Apple" is absent** (Guideline 4.8, no paid developer account) · A07 **Face ID deferred** · A09 reset completes on the **hosted page** · A10 is **prototype-only** (docs/09 Q13) · A01 tagline *"Turn any material into mastery."* |
 | **Outdated frames** | `85:27` (OTP), `85:2` (two label/rule details). Both are **Figma Update Required**; neither changes code. |
 | **Rejected** | Exam Boost · Study-to-Unlock — not to be reintroduced (doc 02). |
-| **Unresolved** | A01 splash dot strip · A04 privacy wording · M14 frame location · light-frame mapping for A02–A10, B01–B04, M14 · A05 legal documents |
+| **Unresolved** | A01 splash dot strip · A04 privacy wording · A05 legal documents |
 
 ## 13. Outstanding tasks for Saleh
 
@@ -372,8 +372,8 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 
 **Evidence gaps (not absence)**
 
-1. **M14 frame not located** — investigated: page list (7 pages), the 23-frame F01 dark set, and the states page `1:9`. No logout node found; no ID asserted.
-2. **Light frames unverified except A01** — page `1:4` is titled *"3 · Light screens (archived, out of scope)"*, yet product direction keeps light in scope; the 18 light IDs are unmapped to screens.
+1. **M14 frames located** — page list (7 pages), the 23-frame F01 dark set, and the states page `1:9`. Later located: `DARK_141_Logout_Confirm_Saleh_202300540` `85:2527` (dark) and `141_Logout_Confirm_Saleh_202300540` `1:882` (archived light), exported to `docs/design/f01/`. That evidence supersedes the earlier 'not located' note; the dialog itself is still unimplemented.
+2. **Light design references mapped** — 15 archived-light exports are mapped to their screens in sections 14a and 15. Prototype wiring, visual implementation approval and runtime correctness remain unverified.
 3. **No runtime evidence anywhere** — no test covers these views and no device pass is recorded. Every "Existing" line is source inspection only; `Status` is never `Verified Pass`.
 
 ## 14. Visual export inventory (`docs/design/f01/`, 15 PNG, 4.2 MB, all exported read-only at 2×)
@@ -381,7 +381,6 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 | Screen | File | Frame |
 |---|---|---|
 | A01 | `A01-splash-dark-84-13.png` | `84:13` |
-| A01 | `A01-splash-light-archived-1-64.png` | `1:64` *(archived light page)* |
 | A02 | `A02-onboarding-value-prop-dark-84-24.png` | `84:24` |
 | A03 | `A03-onboarding-how-it-works-dark-84-42.png` | `84:42` |
 | A04 | `A04-onboarding-ai-privacy-dark-84-69.png` | `84:69` |
@@ -395,10 +394,13 @@ Frame links follow `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id
 | B02 | `B02-profile-setup-learning-style-dark-85-157.png` | `85:157` |
 | B03 | `B03-profile-setup-study-goals-dark-85-185.png` | `85:185` |
 | B04 | `B04-profile-setup-complete-dark-85-214.png` | `85:214` |
+| M14 | `M14-logout-confirm-dark-85-2527.png` | `85:2527` |
 
-Each export was produced **from the frame ID named beside it**, in the same session, and the byte size of each download matched the size reported by the export call — no substitute or re-drawn screenshot is included. **M14 has no export** for the reason in §16. No SVG was added: the four vector assets offered for A01/A08/A09 are the tab-bar/icon glyphs already implemented as SF Symbols in `DesignSystem/Components`, so a duplicate vector would be unused.
+Each export was produced **from the frame ID named beside it**, in the same session, and the byte size of each download matched the size reported by the export call — no substitute or re-drawn screenshot is included. **M14 is exported** (`85:2527` / `1:882`) for the reason in §16. No SVG was added: the four vector assets offered for A01/A08/A09 are the tab-bar/icon glyphs already implemented as SF Symbols in `DesignSystem/Components`, so a duplicate vector would be unused.
 
-### 14a. Light inventory — 14 files, all 780 × 1688, all exported read-only at 2×
+### 14a. Light inventory — 15 files, all 780 × 1688, all exported read-only at 2×
+
+**Light design references:** The exported archived-light references are mapped to their screens. Design-reference mapping does not establish prototype wiring, visual implementation approval or runtime correctness. Those checks remain pending.
 
 Each row states what the image **is**, so an outdated or archived reference cannot be mistaken for an approved implementation target.
 
@@ -418,6 +420,7 @@ Each row states what the image **is**, so an outdated or archived reference cann
 | B02 | `B02-profile-setup-learning-style-light-1-259.png` | `1:259` | **Approved** |
 | B03 | `B03-profile-setup-study-goals-light-1-284.png` | `1:284` | **Approved in part** — it contains an **Exam dates** control that the approved decision defers (docs/09 Q11); **do not build it** |
 | B04 | `B04-profile-setup-complete-light-1-310.png` | `1:310` | **Approved** |
+| M14 | `M14-logout-confirm-light-archived-1-882.png` | `1:882` | — |
 
 ## 15. Light frames — verified mapping (read from page `1:4`, frame by frame)
 
@@ -448,7 +451,7 @@ All 18 F01 light frames are **390 × 844**, named `<NN>_<Screen>_Saleh_202300540
 
 ## 16. What remains unverified (exact limitations)
 
-1. **M14 has no located frame.** Checked: the 7-page list, the 23-frame F01 dark set, the 18-frame F01 light set, and the states page `1:9` (cross-cutting state documentation, no logout dialog). No ID is asserted and the screen is **not** described as frameless — only as not yet located.
+1. **M14 frames located and exported.** Dark frame `85:2527` and archived-light frame `1:882` are documented in `docs/design/f01/`. The confirmation presentation remains unimplemented, offline-copy retention semantics remain unverified, and prototype wiring and runtime behaviour remain untested.
 2. **No dark/light prototype wiring was re-tested.** Frames show hit-areas (`Hit area · Skip`, `Hit area · Back`, `Hit area · Forgot password?`, `Hit area · Cancel/Save`) but the connections themselves were not exercised.
 3. **No runtime evidence.** No test covers these views (see §9); no device pass exists for any F01 screen.
 4. **`1:449`'s frame name was not read**, so it is listed by ID only rather than guessed.
@@ -471,7 +474,7 @@ This section is written **for Saleh's own Cline agent**. Give the agent this fil
 
 ### The ten steps
 
-1. **Read the authorities, in this order.** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) §1–§5 and §13 (architecture, dependency rule, migration policy) → this file §1–§9 (feature card, structure, views, view models, services, models, dependencies, resources, tests) → [doc 03](../03-SCREEN-INVENTORY.md) §A, §B, §M rows A01–A10, B01–B04, M14 → the 28 exports in [`docs/design/f01/`](../design/f01/) with §14/§14a/§15 as the map from screen to frame. Authority order when they disagree: **doc 02** for ownership, **doc 03** for what a screen must do, **doc 19** for structure, **this file** for implementation detail.
+1. **Read the authorities, in this order.** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) §1–§5 and §13 (architecture, dependency rule, migration policy) → this file §1–§9 (feature card, structure, views, view models, services, models, dependencies, resources, tests) → [doc 03](../03-SCREEN-INVENTORY.md) §A, §B, §M rows A01–A10, B01–B04, M14 → the 30 exports in [`docs/design/f01/`](../design/f01/) with §14/§14a/§15 as the map from screen to frame. Authority order when they disagree: **doc 02** for ownership, **doc 03** for what a screen must do, **doc 19** for structure, **this file** for implementation detail.
 
 2. **Verify the ground before touching it.** Confirm `git rev-parse --show-toplevel`, `git remote -v`, `git rev-parse --abbrev-ref HEAD` — work on a feature branch only; **implementing directly on `develop` or on `main` is prohibited** — `git log --oneline -5`, `git status --short`, and that `ios/StudyForge/StudyForge/Features/{Auth,Onboarding,ProfileSetup}` exist. Confirm the screens' current state by **reading the files listed in §3–§4** — not by grepping for a filename and concluding something is absent.
 
