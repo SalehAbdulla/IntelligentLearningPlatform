@@ -12,6 +12,19 @@
 | **F11** | **[F11-TUTOR.md](../F11-TUTOR.md)** — new | 10 + J07b variant | M3 |
 | **F14** | **[F14-NOTIFICATIONS-SETTINGS.md](../F14-NOTIFICATIONS-SETTINGS.md)** — new | 9 + M14 seam (F01-owned) | M3 |
 
+### 1.1 Consolidated implementation package
+
+| Document | What it is | Use it for |
+|---|---|---|
+| [**Complete Implementation Report**](M1/StudyForge-M1-Saleh-Complete-Implementation-Report.md) | Sections 0–15: requirements, source-file inventories, **35 screen specifications**, **65 design references**, the F11 historical Studio evaluation, cross-feature dependency matrix, consolidated decision register, six-wave roadmap, testing matrix and the macOS/Xcode/Git guide | The full implementation handover for F01, F11 and F14 |
+| [**Master Cline Prompt**](M1/StudyForge-M1-Saleh-Master-Cline-Prompt.md) | The prompt to paste into a fresh Cline task: read-only preflight, context-efficient report use, approval gates, and the first-response contract with an explicit STOP | Starting and resuming an implementation session |
+
+**How to use them.** Open the report at **§15** — it is the map, not a briefing. Read only the section for the task in hand, then paste the master prompt into a fresh Cline task. Both files are repository-relative: clone the repository, open them in place, and nothing depends on a local temporary folder or another member's machine.
+
+**Authority order.** The package **indexes** the feature handovers above; it does **not** replace them and is **not** a second source of requirements. When sources disagree: `docs/02` (ownership) → `docs/03` (screen behaviour) → `docs/19` (structure) → the feature handover → the report (consolidated planning only). The snapshot it measures (`234a398`) is **historical evidence**, not a guarantee of the current integration baseline — re-verify the repository before planning.
+
+**Status.** Documentation coverage is **35 screens / 65 design references**. **Runtime verification is NOT RUN** for F01, F11 and F14, and **35 consolidated decisions remain pending**.
+
 ## 2. Verified ownership and access
 
 Implementation owner of F01/F11/F14 = **M1** (`docs/02` line 42; `docs/13` line 39). **Design authorship is not the same thing:** F11's J-frames **and its historical code** are **M2 Mohammed's** (pre-reassignment); F01/F14 frames are M1's. **M1 and M3 may edit any file** (`docs/02` line 68); M1 also holds `OWNER_MODE=1` and is the **sole merger** — but `tools/commit.sh` still refuses `main`/`develop` without `--owner`, and **no merge happens in a handover task**.
