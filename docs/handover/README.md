@@ -10,9 +10,9 @@ Ownership and testers below are copied from doc 02 and must not be changed here.
 |---|---|---|---|---|---|
 | **F01** | Authentication & Role-Based Onboarding | M1 Saleh | **M3** | `Features/Auth`, `Features/Onboarding`, `Features/ProfileSetup` | 🟡 **[F01-AUTHENTICATION.md](F01-AUTHENTICATION.md)** — **Handover Prepared, visual verification pending** (15 screens, **28 exports: 14 dark + 14 light**, 18 light frames mapped; 5 open decisions, §16 limitations) |
 | F02 | Material Upload & Course Library | M4 Shahad | M2 | `Features/Library` (+ course surfaces in `Features/Tutor`) | 🟡 **[F02-LIBRARY.md](F02-LIBRARY.md)** — **11 dark + 10 archived-light exports**, 11 technical specs, self-contained instructions, C10 storage finding (viewer direction withdrawn); C09 light unavailable; **runtime verification pending**; owner decisions open |
-| F03 | AI Summary & Notes Generation | M2 Mohammed | M1 | `Features/Summaries` | ⬜ not started |
-| F04 | Flashcards & Spaced Repetition | M5 Fatema | M4 | `Features/Flashcards` | ⬜ not started |
-| F05 | Quiz Generation & Analytics | M2 Mohammed | M1 | `Features/Quizzes` | ⬜ not started |
+| F03 | AI Summary & Notes Generation | M2 Mohammed | M1 | `Features/Summaries` | 🟡 **[F03-SUMMARIES.md](F03-SUMMARIES.md)** — **7 screens (D01–D07)**, **7 dark + 5 light exports = 12 PNG** (D01-D07; light reference-only), layer content inspected; source exists on develop (20 files); **runtime verification pending** |
+| F04 | Flashcards & Spaced Repetition | M5 Fatema | M4 | `Features/Flashcards` | ⬜ not started — **existing flashcard code in PR #169 must be assessed, not rebuilt** |
+| F05 | Quiz Generation & Analytics | M2 Mohammed | M1 | `Features/Quizzes` | 🟡 **[F05-QUIZZES.md](F05-QUIZZES.md)** — **10 screens (E01–E09 + E08b)**, **10 dark + 8 light exports = 18 PNG** (E01-E09 + E08b; light reference-only); two overlapping view pairs flagged, canonical surface **pending owner decision** |
 | F06 | Study Plan & Adaptive Re-planning | M3 Tasbeeh | M5 | `Features/StudyPlan` | ⬜ not started |
 | F07 | Progress Tracking | M3 Tasbeeh | M5 | `Features/Progress` | ⬜ not started |
 | F08 | Shared Study Folders | M4 Shahad | M1 | `Features/Folders` | 🟡 **[F08-FOLDERS.md](F08-FOLDERS.md)** — **7 dark + 6 archived-light exports + `87b`**, 7 specs; I01/I02/I06 implemented (I06 = **local persistence only, no authorization enforcement**), I03/I04 partial, **I05 missing**; I07 unverified |
@@ -22,7 +22,7 @@ Ownership and testers below are copied from doc 02 and must not be changed here.
 | F12 | Admin Content Management | M5 Fatema | M2 | `Features/Admin` | ⬜ not started |
 | F13 | Subscription & Payments (Tap) | M3 Tasbeeh | M5 | `Features/Subscription` | ⬜ not started |
 | F14 | Notifications & Reminders | M1 Saleh | M3 | `Features/Notifications` | ⬜ not started |
-| F15 | AI Study Companion *(advanced)* | M2 + M3 | M4 | `Features/Coach` | ⬜ not started |
+| F15 | AI Study Companion *(advanced)* | M2 + M3 | M4 | `Features/Coach` + `Core/AI/Companion` | 🟡 **[F15-AI-COMPANION.md](F15-AI-COMPANION.md)** — **one shared spec for M2 + M3**, **8 screens (H01–H08)**, **8 dark + 4 light exports = 12 PNG** (H01-H08; light reference-only); H05/H06 remain M3's design authorship; **duplicate Coach/Companion surfaces** and **one failing engine test** recorded (not fixed) |
 | F16 | Admin-Moderated Group Chat | M5 Fatema | M2 | `Core/Groups/Moderation` + `Features/Groups` | ⬜ not started |
 | F17 | Active Recall Space | M5 Fatema | M4 | `Core/Recall` (+ screens to build) | ⬜ not started |
 
@@ -32,6 +32,7 @@ Ownership and testers below are copied from doc 02 and must not be changed here.
 
 | Member | Entry point | Features |
 |---|---|---|
+| **M2** Mohammed | **[members/M2-MOHAMMED.md](members/M2-MOHAMMED.md)** | F03, F05, F15 (dev, shared with M3) · F02, F10, F12, F16 (testing) |
 | **M4** Shahad Abdulla | **[members/M4-SHAHAD.md](members/M4-SHAHAD.md)** | F02, F08, F09, F10 (dev) · F04, F15, F17 (testing) |
 
 A member file is the single entry point for that person: their features, their testing duties, the recommended order, the shared components, the outstanding decisions and one master Cline prompt.
