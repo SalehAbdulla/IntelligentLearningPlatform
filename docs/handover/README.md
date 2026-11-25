@@ -38,6 +38,10 @@ Ownership and testers below are copied from doc 02 and must not be changed here.
 
 A member file is the single entry point for that person: their features, their testing duties, the recommended order, the shared components, the outstanding decisions and one master Cline prompt.
 
+**Consolidated member packages.** Where a member's work spans several features, a consolidated package sits beside the member file and is linked from it. M1's is in [`members/M1/`](members/M1/): [**Complete Implementation Report**](members/M1/StudyForge-M1-Saleh-Complete-Implementation-Report.md) · [**Master Cline Prompt**](members/M1/StudyForge-M1-Saleh-Master-Cline-Prompt.md).
+
+A consolidated package **indexes** the feature handovers; it does **not** replace them and is **not** a second source of requirements. Authority order when sources disagree: [`docs/02`](../02-FEATURE-LIST-OWNERSHIP.md) (ownership) → [`docs/03`](../03-SCREEN-INVENTORY.md) (screen behaviour) → [`docs/19`](../19-FEATURE-MVVM-HANDOVER.md) (structure) → the feature handover → the consolidated report (planning only). The snapshot a consolidated package measures is **historical evidence**, never a guarantee of the current integration baseline.
+
 ## Status vocabulary
 
 `🟡 Handover Prepared` — the specification is written and every allocated screen has its frame ID or a recorded reason, but **visual/runtime verification is pending** · `⬜ not started` — no file yet, and **no empty placeholder file is created for it** (doc 19 §16). Only a feature whose screens have all been verified at runtime may be marked `✅ Verified`.
