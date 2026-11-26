@@ -55,6 +55,54 @@ A consolidated package **indexes** the feature handovers; it does **not** replac
 4. Prove the **pass** scenario, then the **fail** scenario, then screenshot both appearances.
 5. Commit one file per commit (doc 12 §5.1) with your feature scope.
 
+## Where artifacts live, and what "delivered" means
+
+**GitHub is the intended central shared reference** for team-relevant artifacts: feature and member
+handovers, consolidated reports, master Cline prompts, approved design references, architecture and
+requirements documents, and the evidence a sprint review reads.
+
+> **Status of this section.** It records the **M3 documentation practice adopted on this branch**, and is
+> **proposed as a team-wide standard pending Saleh's confirmation**. It does not claim that the team
+> leader or every member has already accepted it as a new obligation.
+
+A document that exists only on one machine, in a temporary folder, or inside a single agent conversation
+is **not published or delivered through the repository** — there is no commit, no push, no PR and no link
+the team can open. That is a statement about *delivery*, not about an artifact's academic worth: local
+drafts and working notes are normal and often useful; they are simply not yet available to anyone else.
+
+| Publish on the feature branch | Do not publish |
+|---|---|
+| feature handovers · member handovers · consolidated reports · master Cline prompts | credentials, tokens, `GoogleService-Info.plist`, `.env`, keys |
+| approved design references in `docs/design/<feature>/` | unrelated screenshots, scratch renders, stray root images, `nul` |
+| architecture, requirements, decisions, test plans and the evidence a review reads | temporary execution artifacts, duplicates of an existing specification |
+
+The repository's existing secret-handling policy is unchanged — see
+[doc 12 §3 rule 6](../12-GIT-WORKFLOW.md) and the PR template. Publish only documentation that is
+**useful, non-duplicative and appropriately sanitised**.
+
+### Publication status is not verification status
+
+`🟡 Handover Prepared` and `✅ Verified` (§"Status vocabulary") describe *how far the work has been
+verified*. They say nothing about whether a document is published. Track delivery separately:
+
+| Stage | Means | Evidence |
+|---|---|---|
+| 1 **Drafted locally** | exists on one machine | — (not yet delivered) |
+| 2 **Reviewed and explicitly approved** | the owner has read it **and** said so | an approval note — reading it is not approval |
+| 3 **Committed locally** | a commit exists | commit SHA |
+| 4 **Pushed** | the remote branch carries it | live `git ls-remote`, commit URL |
+| 5 **In a pull request** | a PR references it | PR number |
+| 6 **Merged** | present on the integration branch | the integration-branch commit, or a verified merge/squash result — a merge commit is not required by every strategy |
+
+**Deliver documents as GitHub links** from the pushed branch or the merged base — never as a local path
+such as `C:\…`, and never as "it is in my temp folder".
+
+**Feature handovers remain the authoritative detailed references.** A consolidated member report or
+master Cline prompt **may** carry implementation explanations, task breakdowns, dependencies, decisions,
+acceptance criteria and testing instructions — it is **not** restricted to being a bare index. It must
+not duplicate a specification that already exists: it links to it. Member packages keep their established
+structure under [`members/`](members/).
+
 ## Adding the next file
 
 Copy the F01 section order exactly (doc 19 §14), keep the same headings, and list any missing design evidence as missing rather than guessing. A file reaches `🟡 Handover Prepared` when every allocated screen has its frame ID — or a recorded reason why no frame was located — and reaches `✅ Verified` only after the runtime pass in doc 19 §11.
