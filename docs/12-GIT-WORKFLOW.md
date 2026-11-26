@@ -578,3 +578,70 @@ git log main --format='%an <%ae>' | sort -u     # raw        (ignores mailmap)
 
 All three lines above should agree on the *people* involved. If the third one shows more identities than the first two, an alias is missing from `.mailmap`, add it.
 
+### 12.2 Attribution, ownership and access are different things
+
+**Principle.** Git commits record the authorship of actual repository contributions — code, tests,
+documentation and design-reference preparation. Commit authorship is **distinct** from current feature
+ownership, original design authorship, later design modifications, testing responsibility and repository
+edit permissions.
+
+| Question | Authority |
+|---|---|
+| Who implements this feature now, and who tests it? | [`docs/02`](02-FEATURE-LIST-OWNERSHIP.md) §2.3 — the only ownership and tester authority |
+| Who drew this frame? | the filename suffix (`_Saleh_`, `_Mohammed_`, `_Shahad_`, `_Tasbeeh_`, `_Fatema_`) — an **attribution indicator**, not proof of every later modification |
+| Who authored this contribution? | the commit author, under §12's identity convention |
+| Who may edit this path? | `tools/check-lane.sh` — see "Repository access" below |
+
+Five things stay separate and none implies another: **current implementation ownership** (`docs/02` §2.3)
+· **assigned testing responsibility** (`docs/02` §7) · **original design authorship** (frame suffix and
+design history) · **actual contribution authorship** (Git) · **repository edit access** (the lane guard).
+
+#### Repository access
+
+`tools/check-lane.sh` sets `PROJECT_WIDE=1` for the repository **owner (M1)** and for **M3**, each recorded
+in the script as approved on **23 Nov 2026**. That grants *file access*; it does **not** transfer feature
+implementation ownership, and each member's `FEATURES` still prints their own set.
+
+That setting is a **local script configuration**. It is not evidence of GitHub branch-permission settings,
+and it does not prove that every enforcement path is active — branch protection lives on GitHub, not here.
+
+Saleh (M1) remains the repository owner and team leader and **alone** merges into protected integration
+branches; the deliberate owner exemption in §3.1 is unchanged. For M3, direct pushes to `develop` and
+`main` remain prohibited.
+
+#### Recording newly authored contributions
+
+Actual work newly authored by M3 is recorded under:
+
+```
+Tasbeeh Saeed <202305409@student.polytechnic.bh>        GitHub: Tasbeeh37
+```
+
+That covers actual contributions to **code, tests, architecture and requirements documentation, design
+documentation and design-reference preparation, feature handovers, member implementation reports, master
+Cline prompts, and contribution/testing evidence** authored by M3.
+
+**Documentation prepared by M3 for another member's feature is M3's documentation contribution** and is
+committed under M3's identity — it is not attributed to the feature's owner. Equally, another member's
+original design, code, tests and historical commits are never attributed to M3, nor to whoever later
+documented or modified the work. Where design history is asserted, rely on verified design history,
+documented evidence and actual Git history.
+
+#### Counting, and what a count proves
+
+Keep three figures distinct and always state the rule beside the number:
+
+| Measure | Means |
+|---|---|
+| **name-based** — `git rev-list --author="Tasbeeh Saeed"` | commits whose recorded author *name* matches |
+| **email-based** — `--author=202305409@student.polytechnic.bh` | commits matching the university identity |
+| **verified GitHub attribution** | commits GitHub has linked to an account — needs the API, never a local count |
+
+A name-based count does **not** establish GitHub profile attribution.
+
+#### History survives reassignment
+
+When a feature changes owner, earlier commits, frames, tests and evidence stay attributed to their
+authors. Do **not** rewrite, reattribute, delete or revert historical contributions because ownership
+changed, and do **not** inflate any count with empty, trivial or duplicated commits.
+
