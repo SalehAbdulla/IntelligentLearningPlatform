@@ -35,7 +35,7 @@
 - **What I personally demoed at the review:** — no dated S2 demo artefact exists in the repo; outstanding against the sprint DoD.
 - **What I learned / what I'd do differently:** — to be completed personally at the review (not evidenced here).
 
-> **Post-sprint note (period boundary):** work dated **2–7 Nov** — PRs [#151](https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/151) [#152](https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/152) [#153](https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/153) [#154](https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/154), the published `feat/F06-session-reminders-granular` branch (38 commits, HEAD `0743dfab08dc91501b595e502ab24de73bc68e96`), and Saleh's CI-fix commit `710e3ec` — belongs to **S3 (2–15 Nov, [doc 10 §3](../../../docs/10-SPRINT-PLAN.md))** and is deliberately **not** recorded in this S1/S2 evidence; it will be recorded in the Sprint 3 contribution log.
+> **Post-sprint note (period boundary):** work dated **2–7 Nov** — PRs [#151](https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/151) [#152](https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/152) [#153](https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/153) [#154](https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/154), the published `feat/F06-session-reminders-granular` branch (38 commits, HEAD `0743dfab08dc91501b595e502ab24de73bc68e96`), and Saleh's CI-fix commit `710e3ec` — belongs to **S3 (2–15 Nov, [doc 10 §3](../../../docs/10-SPRINT-PLAN.md))** and is deliberately **not** recorded in this S1/S2 evidence. It is now recorded in the [Sprint 3 contribution log](../sprint-3/tasbeeh-contribution.md).
 
 ## Evidence index
 
@@ -47,6 +47,7 @@
 | Test logs (features I tested) | — **outstanding**: none for F02, F08, F10, F14 (`research/testing/` holds only F03/F07/F09/F15, authored by M1) |
 | Sprint review recording / screenshots | — missing for S1 and S2 in the repo |
 | Figma frames named `Tasbeeh_202305409` | `LF_77_Coach_StudyPath_Recommended_Tasbeeh_202305409.png`, `LF_78_Coach_QuizMe_Voice_Tasbeeh_202305409.png`, `LF_148`–`LF_154` (F17) under `deliverables/design-document/mockups/figures/` (authorship split recorded 24 Oct, `docs/TODOLIST.md`) |
+| Published attribution evidence | [contribution ledger](../../contributions/README.md) — these 6 commits classify as Sprint 2 and all six carry the documented historical email. `50ae6ae` is the **Sprint 2** comment-only commit, proven comment-only in the [attribution audit](../../contributions/M3-Tasbeeh-attribution-audit.md); `649a1c3` is a **test** commit, and the other verified comment-only commit, `72e1f39`, belongs to **Sprint 1** |
 
 ## Honesty check, answer these before submitting
 
