@@ -8,7 +8,7 @@
 | **Student ID** | `202305409` |
 | **Sprint** | S1 |
 | **Dates** | Mon 5 Oct to Sun 18 Oct 2026 |
-| **My assigned tasks** | Own F06, F07, F13, F15; test F02, F08, F10, F14 (from [doc 10 §4](../../../docs/10-SPRINT-PLAN.md)) |
+| **My assigned tasks** | S1-M3: take ownership of **F06, F07, F13, F15** and **test F02, F08, F10, F14** (the [S1 goal](goal.md), S1-M3 row; ownership side in [doc 02 §2.3](../../../docs/02-FEATURE-LIST-OWNERSHIP.md)). The S1 *feature scope* in [doc 10 §4](../../../docs/10-SPRINT-PLAN.md) for M3 is F06 plan-wizard skeleton + F07 activity-event writes + app-wide `LoadState` |
 
 ## Work log
 
@@ -35,3 +35,4 @@
 | Emulator rules-test result | — outstanding (not produced in S1) |
 | Sprint review recording | — missing for S1 (no recording in `research/sprints/sprint-1/`) |
 | Figma frames named `Tasbeeh_202305409` | — none dated within S1; the frame set (`LF_77`, `LF_78`, `LF_148`–`LF_154`) is listed in the [Sprint 2 log](../sprint-2/tasbeeh-contribution.md) |
+| Published attribution evidence | [contribution ledger](../../contributions/README.md) — these 7 commits classify as Sprint 1, and **all seven carry the documented historical email** `202300549@student.polytechnic.bh`; [attribution audit](../../contributions/M3-Tasbeeh-attribution-audit.md) |
