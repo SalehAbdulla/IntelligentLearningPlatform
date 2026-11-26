@@ -1104,6 +1104,7 @@ git fetch origin && git rebase origin/develop
 | the VIVA plan | `docs/11-APP-IMPLEMENTATION-VIVA.md` |
 | what the marker actually checks | `docs/08-RUBRIC-COVERAGE-MATRIX.md` |
 | the product overview | `README.md` |
+| delivery, attribution and approval-gate rules | [`docs/handover/README.md`](docs/handover/README.md) §"Where artifacts live" — publication rules + the six delivery stages · [`docs/12-GIT-WORKFLOW.md`](docs/12-GIT-WORKFLOW.md) §12.2 — attribution vs ownership vs access · [`docs/18-WINDOWS-CONTRIBUTING.md`](docs/18-WINDOWS-CONTRIBUTING.md) §"Approval gates" — **M3's agent-assisted workflow**, recommended to other members, not a new team-wide mandate |
 
 **And the one sentence that decides your individual mark:**
 
