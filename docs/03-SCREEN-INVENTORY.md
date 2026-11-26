@@ -187,7 +187,7 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 | D06 | `40_Summary_SaveToFolder_{M2}` | F03/08 | P1 | **Folder picker** with search, **Create new folder** inline, **permission indicator** if the folder is shared. |
 | D07 | `41_Summary_Error_QuotaExceeded_{M2}` | F03/15 | P0 | **Graceful quota failure**: "Your free AI generations reset in 3 h 12 m." Options: switch to on-device engine · upgrade plan · try later. **Never a raw error.** |
 
-### Group E, Flashcards & Spaced Repetition · owner **M2, Mohammed** · F04
+### Group E, Flashcards & Spaced Repetition · owner **M5, Fatema** · F04 *(`E` frames drawn by **M2, Mohammed** — authorship preserved)*
 
 | ID | Frame | F | Tier | Purpose & key labelled elements |
 |---|---|---|---|---|
@@ -284,7 +284,7 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 | J09 | `107_Tutor_Announcement_Compose__{M2}` | F11 | P1 | **Message editor** with templates, **audience selector** (course / group / individual), **schedule send**, **Send now**. |
 | J10 | `108_Tutor_Gradebook_Export__{M2}` | F11 | P1 | **Gradebook table** (quiz scores, card mastery, plan adherence), **column config**, **date range**, **Export CSV / PDF** primaries. |
 
-### Group K, Admin Content Management · owner **M4, Shahad** · F12
+### Group K, Admin Content Management · owner **M5, Fatema** · F12 *(`K` frames drawn by **M4, Shahad** — authorship preserved)*
 
 | ID | Frame | F | Tier | Purpose & key labelled elements |
 |---|---|---|---|---|
@@ -336,12 +336,14 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 
 | ID | Frame | F | Tier | Purpose & key labelled elements |
 |---|---|---|---|---|
-| N01 | `142_GroupChat_Moderator_Presence_Banner_{M1}` | F16 | P0 | **Persistent moderator banner** across the top of the chat: the admin's avatar with a **shield badge**, "Moderated by <name> · always in this space", and the plain-language reason the moderator cannot be removed. This is the literal *"admin always there"* requirement made visible. |
+| N01 | `142_GroupChat_Moderator_Presence_Banner_{M1}` | F16 | P0 | **Persistent moderator banner** across the top of the chat: the admin's avatar with a **shield badge**, "Moderated by <name> · always in this space", and the plain-language reason the moderator cannot be removed. This is the literal *"admin always there"* requirement made visible. **Dark frame verified at `163:2`**; the *reason* itself is carried by the supplementary N01b sheet below, not by the banner. |
 | N02 | `143_GroupChat_Message_Moderation_Menu_{M1}` | F16 | P0 | **Long-press action sheet** on any message: **Hide for everyone**, **Delete**, **Pin to board**, **Flag to admin**, each naming its own consequence. Rendered only for the moderator. |
 | N03 | `144_GroupChat_Hidden_Message_Placeholder_{M1}` | F16 | P0 | **Tombstone**: the message body is replaced by "Removed by a moderator", with the **reason** and a **who / when** line, so the room never silently loses history. |
 | N04 | `145_GroupChat_Moderation_Reason_Sheet_{M1}` | F16 | P1 | **Reason capture** before the action commits: a short reason list (spam / off-topic / unsafe / other) plus optional free text, and the **audit-log disclosure** that the action is recorded. |
 | N05 | `146_GroupChat_SlowMode_Muted_Notice_{M1}` | F16 | P1 | **Member-side notice**: "Slow mode is on — you can post again in 30 s", and the muted variant. Explains the restriction rather than failing silently. |
 | N06 | `147_GroupChat_Moderation_Audit_Entry_{M1}` | F16 | P1 | **The audit-log row** this action writes: moderator, target message, action, reason, timestamp. Append-only, so it can never be rewritten. |
+
+**Supplementary frame — not one of the 31 canonical screens.** `N01b` `DARK_142b_Moderator_Info_Tasbeeh_202305409` (**`2306:11`**) is Saleh's `142` chat with an added moderator-information bottom sheet: centred `Moderator info`, trailing `Done`, and the sentence *"A platform administrator is always present to keep this group safe and moderated. This moderator cannot be removed from the group."* It carries the plain-language reason N01's row asks for, is drawn by **M3 Tasbeeh** (hence the `{M3}` suffix, not `{M1}`), and is **excluded from the canonical count** in the way 181/182 are. Its information icon and `Done` control are wired as prototype interactions and were user-verified. It is **explanatory UI only** — it does not enforce moderator permanence.
 
 ### Group O, Active Recall Space (Anki-style) · owner **M5, Fatema** · F17
 
