@@ -217,6 +217,32 @@ Strings via `L10n` and the companion/`Coach` tables; the frames are **English**,
 
 **H07 Rate Response** — `Rate this answer` (22), `Your rating helps improve futu…` (12), `How helpful was it?` (12) with a rating control showing **`3 of 5`** (15), `What went wrong?` (12) with reason chips `Wrong` / `Too long` / `Off-topic` / `No source` (15), `Comment (optional)` (12) with a seeded example, then `Submit feedback` (15) and `Cancel` (15). Reference: [dark](../design/f15/H07_coach-rate-response_dark_815-67.png). Acceptance: a rating is required, reasons are optional and multi-select, the comment is optional, and one answer accepts one rating.
 
+## 24. M3's verified scope and the shared interfaces (added 2026)
+
+> **Scope of this addition:** it records **only** M3's portion and the interfaces that cross the boundary. It does **not** re-specify M2's screens, does **not** alter §1–§23, and does **not** create an M2/M3 file-level split — **none is approved** (§20.2).
+
+### 24.1 What M3 actually has, verified against the base tree
+
+| Item | Evidence | Status |
+|---|---|---|
+| **H05** `DARK_77_Coach_StudyPath_Recommended_Tasbeeh_202305409` `85:1053` | `Features/Coach/StudyPathView.swift`, `StudyPathViewModel.swift` — `totalMinutes:35` **sums the steps** (8+6+10+5 = 29, not hard-coded, as §23 requires) and `addAllToPlan():87` exists | **IMPLEMENTED — VERIFICATION REQUIRED** |
+| **H06** `DARK_78_Coach_QuizMe_Voice_Tasbeeh_202305409` `85:1094` | **no equivalent view on the base tree.** `CompanionVoiceQuizView` exists only in the unmerged `Core/AI/Companion` stack | **BLOCKED — DECISION (J-15)** |
+| Prototype | neither M3 frame has **inbound navigation on any page**; `DARK_73_Coach_Home` links only to `DARK_74` | reachable **directly**, not by flow |
+
+### 24.2 The three interfaces M3 holds — agreements, not contracts
+
+| # | Interface | M3's position |
+|---|---|---|
+| **1** | **H05 → F06 planner.** `addAllToPlan()` writes into `StudyPlanStore`. The Figma reaction `85:1053` → `DARK_65` (`85:2175`) shows the intended destination. | M3 owns both sides; the write is already coded. **The contract M5's `T-…` items depend on** is `StudyPlanInput`, not a new one. |
+| **2** | **Quota.** `AICostGovernor` / `AIConfiguration.effectiveQuota(planLimit:)` is F13's. M5's **I-1** asks which plan value it receives. | **Answer it explicitly** — it is the read-only boundary M2's fallback routing (H08) and F12's config screen both consume. |
+| **3** | **Entitlement.** M5's **I-2** — the read-only boundary a tester may observe. | F13 owns the write; **nobody else writes an entitlement.** |
+
+### 24.3 What remains forbidden here
+
+**`D29` Exam Boost and `D30` Study-to-Unlock are REJECTED** (§9) — confirmed still rejected against `docs/17` §8. No boost or unlock code exists in any branch and none may be added.
+**No M2/M3 file-level split is approved** (§20.2) — M3 does not edit `Core/AI/`, `Core/Coach/`, `Features/Coach/{CoachHome,CoachChat,CitationSheet}*`, and M2 does not edit `StudyPath*`. A `Citation` or `StudyPath` contract change is raised **before code**.
+**A change to H05's computed total formula is an interface change** and is raised with M2 first.
+
 
 
 
