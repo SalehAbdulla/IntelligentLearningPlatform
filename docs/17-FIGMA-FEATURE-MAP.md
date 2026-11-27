@@ -35,8 +35,8 @@
 | Feature handover index | [docs/handover/README.md](handover/README.md) |
 | MVVM / architecture standard | [docs/19-FEATURE-MVVM-HANDOVER.md](19-FEATURE-MVVM-HANDOVER.md) |
 | Feature handovers | [F01](handover/F01-AUTHENTICATION.md) · [F02](handover/F02-LIBRARY.md) · [F03](handover/F03-SUMMARIES.md) · [F04](handover/F04-FLASHCARDS.md) · [F05](handover/F05-QUIZZES.md) · [F08](handover/F08-FOLDERS.md) · [F09](handover/F09-GROUPS.md) · [F10](handover/F10-BOOKMARKS.md) · [F11](handover/F11-TUTOR.md) · [F12](handover/F12-ADMIN.md) · [F14](handover/F14-NOTIFICATIONS-SETTINGS.md) · [F15](handover/F15-AI-COMPANION.md) · [F16](handover/F16-MODERATION.md) · [F17](handover/F17-RECALL.md) |
-| Member handovers | [M1](handover/members/M1-SALEH.md) · [M2](handover/members/M2-MOHAMMED.md) · [M4](handover/members/M4-SHAHAD.md) · [M5](handover/members/M5-FATEMA.md) |
-| Consolidated reports | [M1 report](handover/members/M1/StudyForge-M1-Saleh-Complete-Implementation-Report.md) · [M5 report](handover/members/M5/StudyForge-M5-Fatema-Complete-Implementation-Report.md) |
+| Member handovers | [M1](handover/members/M1-SALEH.md) · [M2](handover/members/M2-MOHAMMED.md) · [**M3**](handover/members/M3-TASBEEH.md) · [M4](handover/members/M4-SHAHAD.md) · [M5](handover/members/M5-FATEMA.md) |
+| Consolidated reports | [M1 report](handover/members/M1/StudyForge-M1-Saleh-Complete-Implementation-Report.md) · [**M3 report**](handover/members/M3/StudyForge-M3-Tasbeeh-Complete-Implementation-Report.md) · [M5 report](handover/members/M5/StudyForge-M5-Fatema-Complete-Implementation-Report.md) |
 | Design references | `docs/design/f01/` … `docs/design/f17/` — per-feature counts in §5 |
 
 ## 3. Ownership and tester matrix (source: doc 02 §2.3 and §7)
@@ -79,22 +79,29 @@ see §5. Screen-ID ranges are the ones the handovers use; the **authoritative in
 | F03 | `D01`–`D07` | 7 | 7 | 5 | [`design/f03/`](design/f03/) |
 | **F04** | `E01`–`E09` | **9** | **9** | 9 | [`design/f04/`](design/f04/) |
 | F05 | `E01`–`E09` + `E08b` | 10 | 10 | 8 | [`design/f05/`](design/f05/) |
-| F06 | — | ⬜ none | 0 | 0 | — *(not started)* |
-| F07 | — | ⬜ none | 0 | 0 | — *(not started)* |
+| F06 | `G01`–`G09` | **9** | **20** | 0 | [`design/f06/`](design/f06/) |
+| F07 | `G10`–`G13` + `G10a`, `B05` | **6** | **6** | 0 | [`design/f07/`](design/f07/) |
 | F08 | `I01`–`I07` + `I07b` | 7 | 8 | 6 | [`design/f08/`](design/f08/) |
 | F09 | `I08`–`I14` + `I10b` | 8 | 10 | 7 | [`design/f09/`](design/f09/) |
 | F10 | `I15`–`I18` + `M05` | 5 | 9 | 4 | [`design/f10/`](design/f10/) |
 | F11 | `J01`–`J10` + `J07b` | **11** | **11** | 11 | [`design/f11/`](design/f11/) |
 | **F12** | `K01`–`K09` | **9** | **9** | 5 | [`design/f12/`](design/f12/) |
-| F13 | — | ⬜ none | 0 | 0 | — *(not started)* |
+| F13 | `L01`–`L10` | **9 built · `L10` frameless** | **22** | 0 | [`design/f13/`](design/f13/) |
 | F14 | `B08`–`B13` + `M01`, `M02`, `M06` located; `M03`, `M04` **required, frames unlocated** | **9** located · **7** doc-03-tagged | **9** | 4 | [`design/f14/`](design/f14/) |
 | F15 | `H01`–`H08` | 8 | 8 | 4 | [`design/f15/`](design/f15/) |
 | **F16** | `N01`–`N06` | **6** | **9** (6 + 3 supp) | 6 | [`design/f16/`](design/f16/) |
 | **F17** | `O01`–`O07` | **7** | **7** | 7 | [`design/f17/`](design/f17/) |
 
-**Design-reference totals:** 233 files across 14 directories — **132 dark** (including the 3 F16
-supplementary) and **101 archived light**. No reference exists for F06, F07 or F13, and none is
-invented for them.
+**Design-reference totals:** **281 files across 17 directories** — **180 dark** (including the 3 F16
+supplementary and the 6 exploratory F06 states) and **101 archived light**. **F06, F07 and F13 are now
+exported** — 20, 6 and 22 dark PNGs respectively, indexed in §6a and in each feature handover. **None
+of the three has an archived-light reference**, which is what keeps their `Light refs` column at `0`.
+
+> **What these columns measure.** `Dark refs` and `Light refs` are **file counts in
+> `docs/design/<feature>/`**, exactly as the preamble above states. They say nothing about whether a
+> frame exists in the Figma file — §6a records the frames themselves, and a frame can exist without
+> being exported. **Before the 2026 export pass, F06/F07/F13 correctly read `0 / 0`** because no file
+> existed; that was accurate for exports and handovers, and was **not** a claim about the canvas.
 
 ## 5. Classification — canonical · supplementary · variant/shared · candidate
 
@@ -192,6 +199,20 @@ validation, Pin/Flag behaviour, slow-mode or mute enforcement, moderator-removal
 immutability or any runtime/server behaviour — all still open, with the F16 handover's decisions
 (F16-D2…D5) and negative-state gaps (S1/S2) unchanged. Do not restate them as closed here.
 
+### 6a. F06 · F07 · F13 — verified frame IDs and their exports
+
+> **Added 2026 from a read-only pass of the live file, then exported.** These IDs were **read from the file**, so under §1 rule 2 they are quotable. **48 of these frames are now exported** to `docs/design/f06|f07|f13/` (20 / 6 / 22) and the §4 counts reflect that; **the Light column stays `0` for all three**, and that is a gap, not a decision. **No frame was renamed and no numbering collision was resolved.**
+
+| Feature | Verified canonical IDs (dark) | Count | Notes |
+|---|---|---|---|
+| **F06** (M3 · tester M5) | `85:1984` `DARK_60…Wizard_Subjects` · `85:2015` `DARK_61…Wizard_Availability` · `85:2091` `DARK_62…Wizard_Deadlines` · `85:2124` `DARK_63…Wizard_Intensity` · `85:2153` `DARK_64…Generating` · `85:2175` `DARK_65…Calendar_Week` · `841:2` `DARK_65d…Calendar_Month` · `85:2217` `DARK_68…Session_Detail` · `703:2` `DARK_68b…MissedSession_Reschedule` | **9** | also **27 variants** (`65b`,`65c`,`65e`×4,`65f`,`65g`,`66`,`67`,`68c`–`68f`,`70`,`70b`,`70s`–`70z`,`71a`) and **154 exploratory `F06-S1…S6` frames** — exploratory states, **not** specifications |
+| **F07** (M3 · tester M5) | `85:2237` `DARK_69…Dashboard` · `1142:2` `DARK_69a…SubjectDetails` · `85:2291` `DARK_70…WeaknessRadar` · `1152:2` `DARK_71…Achievements` · `1159:2` `DARK_72…ExportReport` · `1159:96` `DARK_72a…ExportReport_PrototypeOnly` *(supplementary)* | **6** | `69a` and `72a` are **not** in doc 03's G10–G13 set; both are recorded as they exist, and **doc 03 is not edited here** |
+| **F13** (M3 · tester M5) | `85:2709` `DARK_118…Paywall_Plans` · `936:1682` `DARK_119…Paywall_FeatureCompare` · `85:2737` `DARK_120…Checkout_OrderSummary_BHD` · `85:2764` `DARK_121…Payment_Method_Select` · `85:2794` `DARK_122…Payment_Card_Entry` · `1888:385` `DARK_123…BenefitPay_Redirect` · `85:2822` `DARK_124…Payment_Processing` · `85:2834` `DARK_125…Payment_Success_Receipt` · `85:2862` `DARK_126…Payment_Failed_Retry` | **9** | **`L10` (`127_Subscription_Manage_Cancel`) has no frame** — superseded by `174` `359:246`, `177` `359:393`, `178` `359:451`. A further **25 supplementary** frames exist (`359:*`, `1781:*`, `1888:*`, `1950:*`) |
+
+**Two numbering collisions, recorded and NOT fixed:** `DARK_70` is used by **both** `DARK_70_Progress_WeaknessRadar` (`85:2291`) and `DARK_70_StudyPlan_AddSession` (`748:2`); and `DARK_71…Achievements` (`1152:2`) coexists with `DARK_71a…StudyPlan_SuggestedP1` (`889:242`). **Renaming requires approval and has not been done.**
+
+**Screen-name drift against doc 03, held for separate approval:** doc 03's G07/G08/G09 name frames `66`/`67`/`68`, but Figma's `66` is `…FocusSession` (`731:2`) and `67` is `…FocusSummary` (`733:2`); the correct names are `65d`/`68`/`68b`. **`docs/03` is not edited by this change.**
+
 ## 7. Unverified candidates — real IDs, **not** canonical screens
 
 These were returned by older section walks. They are **not** screen specifications for the inventory
@@ -199,9 +220,9 @@ and must not be substituted for the canonical sets in §6.
 
 | Feature | Candidate IDs | Why not canonical |
 |---|---|---|
-| F06 | `939:2` · `960:2` · `961:2` · `964:2` · `967:2` | F06 state series; no handover, no design directory, **not started** |
-| F07 | — | not enumerated; no handover |
-| F13 | `1781:134` · `1781:162` · `1781:185` · `1781:206` · `1888:385` · `1950:430` | restore/payment states; no handover; not started |
+| F06 | `939:2` · `960:2` · `961:2` · `964:2` · `967:2` + **148 more `F06-S1…S6`** | exploratory state series — **154 frames**, superseded for specification purposes by §6a; their **requirements are preserved** in [F06-STUDY-PLANNER.md](handover/F06-STUDY-PLANNER.md) §3 |
+| F07 | — | no candidates remain; §6a records all 6 frames |
+| F13 | `1781:134` · `1781:162` · `1781:185` · `1781:206` · `1888:385` · `1950:430` | **now enumerated** in §6a and [F13-PAYMENTS.md](handover/F13-PAYMENTS.md) — no longer "not enumerated further" |
 | **F12** | `1915:409` · `1915:500` · `1915:591` · `1937:471` · `1947:464` | **do not replace K01–K09** — unverified variants seen during a walk |
 | **F16** | `2057:470` · `2057:575` · `2084:440` | **group creation** (details / who can join / course) — a different flow, **not** the N01–N06 moderation screens |
 
