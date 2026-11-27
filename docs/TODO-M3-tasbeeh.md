@@ -396,6 +396,46 @@ the project, and it is F13, your feature.
 > corrected. Both must land on `develop` before they take effect — that is the guard's bootstrap
 > property, not an oversight.
 
+> ### ⚠️ 2026 — R25 now has **two conflicting records**, and the option is NOT settled
+>
+> This section, and [doc 09](09-RISKS-OPEN-QUESTIONS.md) R25/Q14, record **Option 2 — stop
+> advertising the two limits**, as *"DECIDED 28 Oct 2026"*. **A second record exists and was never
+> committed:**
+>
+> | Record | Where | Says |
+> |---|---|---|
+> | **Committed** | this file §3 + `docs/09` R25/Q14 | **Option 2** — remove the rows |
+> | **Stashed, uncommitted** | `stash@{0}` `7caa75d0` (`docs/09` patch) | **`D28` — Option 1, ENFORCE**, explicitly *rejecting* Option 2 |
+>
+> The stash's `D28` **collides with the committed `D28`** (the Group M frame rebalance), and the same
+> stash proposes `D29`/`D30` **approving** Exam Boost and Study-to-Unlock — which Saleh has since
+> **rejected** (`docs/17` §8). **The stash is therefore not authoritative and must not be applied.**
+>
+> **Current code state, verified:** the four disclosure lines are still present —
+> `PlanCompareView.swift:45–46` and `PaymentViewModel.swift:157–158` — and
+> `PaywallHonestLimitsTests.swift` does not exist. **Neither option has been implemented.**
+>
+> **R25 is BLOCKED — DECISION.** Do not implement either option until **Saleh** says which is current.
+> **Do not apply, pop or drop the stash.** Do not assign a D-number yourself.
+
+> ### 📍 2026 — where the M3 job now lives
+>
+> This file remains the **identity, lane and git-contract** brief. The **task register, readiness
+> totals, the 23 open decisions, the frame inventory and the export manifest** have moved to the M3
+> package, and that package — not this file — is the thing to plan from:
+>
+> - [`handover/members/M3-TASBEEH.md`](handover/members/M3-TASBEEH.md) — entry point
+> - [`handover/members/M3/StudyForge-M3-Tasbeeh-Complete-Implementation-Report.md`](handover/members/M3/StudyForge-M3-Tasbeeh-Complete-Implementation-Report.md) — **39 work items**, readiness, J-1…J-23
+> - [`handover/members/M3/StudyForge-M3-Tasbeeh-Master-Cline-Prompt.md`](handover/members/M3/StudyForge-M3-Tasbeeh-Master-Cline-Prompt.md) — the agent brief
+> - [`handover/F06-STUDY-PLANNER.md`](handover/F06-STUDY-PLANNER.md) · [`handover/F07-PROGRESS.md`](handover/F07-PROGRESS.md) · [`handover/F13-PAYMENTS.md`](handover/F13-PAYMENTS.md)
+>
+> **Only `F06 Task 01`, `F06 Task 02` and `F06 Task 03` are historical formal task IDs.** Every other
+> identifier in the package is a proposal or a newly identified requirement, labelled as such.
+>
+> **`F06` and `F07` are not "done"** because the two TODOs in §3 above were delivered: F06 has 6 of 9
+> screens and F07 has 1 of 6. The availability decision package (J-1, J-2, J-3, J-4, J-12, J-13, J-20)
+> gates the rest of F06.
+
 **Planner determinism — non-negotiable.** `StudyPlanner` already has passing tests. NO
 unseeded randomness, and NO reading the machine's clock inside the scheduling maths. If
 the planner needs "now", it must be **injectable** so a test can pin it. Write the test at
@@ -516,8 +556,14 @@ my lane; name files distinctly, e.g. `F02-tasbeeh.md`, so nobody collides).
 - **Stay in my lane** (§0). `Core/Planning/`, `Core/Payments/`, `Features/StudyPlan/`,
   `Features/Progress/`, `Features/Subscription/`, `Features/Home/SignedInHomeView.swift`,
   `Core/Tutor/CohortSnapshot.swift`, plus `research/`.
-- **Do not edit `docs/`, `deliverables/`, `backend/`, `tools/`, or the `.xcodeproj`.**
-  If a doc is wrong, say so rather than editing it.
+- **On `docs/` — corrected.** This line used to read *"Do not edit `docs/`, `deliverables/`,
+  `backend/`, `tools/`, or the `.xcodeproj`. If a doc is wrong, say so rather than editing it."*
+  **That is superseded.** Since **23 Nov 2026** M3 holds **`PROJECT_WIDE=1`**
+  (`tools/check-lane.sh:248–254`; [doc 02](02-FEATURE-LIST-OWNERSHIP.md) §2.1) — every feature, test
+  and doc is in lane, **as a permission and not as feature ownership**. **Still refused to everyone:**
+  `*.xcodeproj` and `*.xcworkspace`. **Still Saleh's alone:** merging into `develop`/`main`, the
+  decision registers, and edits to `docs/03`. If a doc is *wrong*, correct it in its own commit and
+  say why — do not leave it wrong.
 - Match the existing code style: this codebase has heavy, deliberate comments explaining
   **why**. Read three neighbouring files before adding one.
 - Tests use **Swift Testing** (`@Suite` / `@Test`), not XCTest. Follow the existing suites.
