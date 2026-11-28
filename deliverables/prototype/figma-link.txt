@@ -317,3 +317,31 @@ wireframes (LF_155-LF_157, LF_172-LF_179), so no built screen is now without a
 low-fidelity counterpart. What remains on the prototype side is the dark variant
 for those eleven F13 screens.
 
+
+10. Update, Thu 12 Nov 2026 - M2 Mohammed (F03, F04, F05, F11, F15)
+------------------------------------------------------------------
+Added through the Figma MCP server (Plugin API), on BOTH page 6 (Dark,
+presentation theme) and page 3 (Light, same names without the DARK_ prefix):
+
+  New frames (10 per page): 39 Summary_Edit_Rename, 40 Summary_SaveToFolder,
+  44b Flashcards_Review_Generated, 49 Flashcard_Manual_Create_Edit,
+  50 Flashcards_Offline_EmptyState, 58b Quiz_All_Attempts, 79 Coach_RateResponse,
+  80 Coach_OnDeviceUnavailable_Fallback, 106 Tutor_StudentProgress_Detail,
+  107 Tutor_Announcement_Compose. All carry the _Mohammed_202401702 suffix.
+
+  Wiring: 235 element-level reactions on page 6 and 246 on page 3 across
+  frames 35-59, 73-76, 79, 80 and 99-107. Audit of page 6 after the change:
+  all 41 Dark M2 frames reachable from a flow start, no dead ends.
+  New flow starts: F03 AI summary, F04 Flashcards, F05 Quiz, F11 Tutor studio,
+  F15 Study Coach (page 3 and 6) and F03 Quota error (page 3 already had it).
+
+  Controls added to existing M2 frames: roster 102 "Publish material" and
+  "Write announcement"; Coach Home 73 fallback link to 80; Decks 42 "Quizzes"
+  chip to 51; invisible tap-above-sheet hotspot on 38 and 76 (closes the sheet).
+
+  Design-only list and the HashingEmbedder note: Figma page 4, frame
+  Legend_DesignOnly_Mohammed_202401702.
+
+The counts in sections 4 and 5 above predate this change and were not
+re-measured. StudyForge.fig must be re-exported (File -> Save local copy) so
+the .fig matches the shared link.
