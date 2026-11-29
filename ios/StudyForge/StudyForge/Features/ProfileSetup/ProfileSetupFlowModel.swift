@@ -71,6 +71,23 @@ final class ProfileSetupFlowModel {
 
     // MARK: Sequence
 
+    /// Whether a Back control should be offered.
+    ///
+    /// False on B01 (there is nowhere to go) and false on the confirmation screen (the steps are
+    /// done, and stepping back from a summary would be a lie about what was saved).
+    var canGoBack: Bool { !isComplete && step.previous != nil }
+
+    /// Returns to the previous step, leaving every saved answer in place.
+    ///
+    /// The answer is NOT cleared: each step writes its own fields to `users/{uid}` as it is
+    /// completed, so coming back and saving again is an idempotent merge-write rather than a
+    /// second record. Clearing it here would mean a student who went back to re-read step 1 lost
+    /// what they had already saved on step 2.
+    func goBack() {
+        guard canGoBack, let previous = step.previous else { return }
+        step = previous
+    }
+
     /// Moves to the next step, or to the confirmation screen when there is none.
     ///
     /// This is the only place the sequence is decided, and it has not changed since the flow
