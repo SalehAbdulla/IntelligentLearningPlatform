@@ -54,6 +54,15 @@ enum ProfileSetupStep: Int, CaseIterable, Sendable {
     /// flow shows it once this returns `nil`, and the student dismisses it.
     var next: ProfileSetupStep? { ProfileSetupStep(rawValue: rawValue + 1) }
 
+    /// The step before this one, or `nil` when this is the first.
+    ///
+    /// The counterpart to `next`, and the reason a student is never stranded: B02 and B03 are
+    /// steps a person can change their mind on, and before this existed the only ways out of
+    /// step 2 were to finish the wizard or to force-quit the app - observed on a real device on
+    /// 29 Nov 2026. Back does not clear an answer: the step is re-shown, and saving it again is
+    /// an idempotent merge-write.
+    var previous: ProfileSetupStep? { ProfileSetupStep(rawValue: rawValue - 1) }
+
     /// Whether this step's answer is present in a stored profile.
     ///
     /// All-or-nothing per step, because each step saves its fields in ONE update — there is no
