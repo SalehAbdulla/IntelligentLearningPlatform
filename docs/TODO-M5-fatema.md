@@ -476,3 +476,15 @@ not implementation evidence.
    after publication: nobody ran the rule that judges them.
 6. Approval boundaries are unchanged: explicit approval before commits, separate approval before push, separate
    approval before a pull request.
+
+## Package 4 roadmap (2026-11-29)
+
+Authority: [`IMPLEMENTATION-READINESS-2026-11-29.md`](IMPLEMENTATION-READINESS-2026-11-29.md) §3. **Assigned features (M5):** F04, F12, F16, F17 (doc 02, authoritative). **Queue items you own:** 6 of the ten. **Implementation order:** F16 N01–N06 (3 items) → F17 O01 (2 items) → F12 → F04 with M2.
+
+Readiness counts (refs / indexed files / pending approvals): F04 10/13/10 · F12 17/14/9 · F16 9/21/9 · F17 7/2/7.
+
+A missing `TODO`, an existing screen or a green build is **not** completion. F02/F11/F12 reassignments stay **inactive**; D29/D30 stay **rejected**; `docs/23` ids stay **provisional**.
+
+**Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
+`docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+section holding each acceptance criterion.
