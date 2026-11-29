@@ -83,4 +83,48 @@ struct ProfileSetupFlowModelTests {
         #expect(model.answers.academic == nil)
         #expect(model.answers.learningStyle == nil)
     }
+
+    // MARK: Going back (observed missing on a real device, 29 Nov 2026)
+
+    @Test("There is nowhere back from the first step")
+    func firstStepHasNoBack() {
+        let model = ProfileSetupFlowModel(startingAt: .academic)
+
+        #expect(model.canGoBack == false)
+
+        model.goBack() // must be a no-op rather than wrapping to the last step
+
+        #expect(model.step == .academic)
+    }
+
+    @Test("Back returns one step and keeps what was already answered")
+    func backReturnsToThePreviousStepAndKeepsAnswers() {
+        let model = ProfileSetupFlowModel(startingAt: .academic)
+        model.record(AcademicProfile(
+            university: "University of Bahrain",
+            major: "Computer Science",
+            year: 3,
+            courseIds: ["cs201"]
+        ))
+        #expect(model.step == .learningStyle)
+
+        model.goBack()
+
+        #expect(model.step == .academic)
+        // The answer is not cleared: it was already saved to the profile, so clearing it here
+        // would misrepresent what is on the server and empty B04's summary.
+        #expect(model.answers.academic?.major == "Computer Science")
+    }
+
+    @Test("Back is unavailable once the wizard is complete")
+    func completedFlowCannotGoBack() {
+        let model = ProfileSetupFlowModel(startingAt: .studyGoals)
+        model.record(StudyGoals(weeklyStudyGoalHours: 6, targetGrade: .b))
+
+        #expect(model.isComplete)
+
+        #expect(model.canGoBack == false)
+        model.goBack()
+        #expect(model.step == .studyGoals, "stepping back out of the confirmation screen would hide what was saved")
+    }
 }
