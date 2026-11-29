@@ -9,8 +9,8 @@ struct CompanionPathTests {
     @Test("Mastery merges quiz and card topics, weakest first")
     func mastery() {
         let scores = CompanionMastery.merge(
-            quizTopics: [QuizTopicResult(topic: "Balancing", earned: 1, total: 4), QuizTopicResult(topic: "Traversal", earned: 3, total: 3)],
-            cardTopics: [FlashcardTopicMastery(topic: "balancing", score: 0.75, cards: 2, reviews: 2, lastReviewedAt: .now)]
+            quizTopics: [CompanionTopicSample(topic: "Balancing", fraction: 0.25), CompanionTopicSample(topic: "Traversal", fraction: 1)],
+            cardTopics: [CompanionTopicSample(topic: "balancing", fraction: 0.75)]
         )
 
         #expect(scores.map(\.topic) == ["Balancing", "Traversal"])
