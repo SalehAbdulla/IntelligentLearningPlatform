@@ -14,6 +14,7 @@ enum CompanionCopy {
 
     static var homeTitle: String { text("companion.home.title") }
     static var homeSubtitle: String { text("companion.home.subtitle") }
+    static var seeOptions: String { text("companion.home.seeOptions") }
     static var tryAsking: String { text("companion.home.tryAsking") }
     static var askPlaceholder: String { text("companion.home.askPlaceholder") }
     static var ask: String { text("companion.home.ask") }
