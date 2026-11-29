@@ -731,3 +731,98 @@ the after-figure is **outstanding** and must not be quoted until the runner repo
 **Status vocabulary:** PASS / FAIL / SKIPPED / NOT REACHED reported separately; a SKIPPED lane is never a PASS.
 **Official GitHub CI remains PENDING**; local candidate validation does not establish it.
 
+## 4.4 The three permanent regression commands
+
+Three commands decide whether a change to the commit-hygiene tooling is safe. Commands 1 and 2 are **long-running**
+(12–20 minutes); Command 3 takes under a minute. All are run **by hand in an ordinary Git Bash terminal on Windows** —
+not from inside an agent session, whose output is lost when the session ends. Each writes its own persistent log
+and appends the **actual exit code, runtime and finish time**, so a result can be neither lost nor guessed.
+
+**Do not run two copies of the same command at once.** Command 1 writes its diagnostics to the single shared file
+`tools/tests/.out`, so two concurrent Command 1 runs overwrite each other's evidence (Command 3 uses a private temp
+file). Fixtures themselves are isolated (`mktemp -d` per run) and the repository is otherwise untouched.
+
+### Command 1 — full commit-hygiene regression suite
+
+```bash
+cd /c/Users/ABC/Desktop/IntelligentLearningPlatform || exit 9
+unset SUITE_FAST                              # the full suite must not be narrowed
+LOG="/c/Users/ABC/AppData/Local/Temp/ccfix/regression-$(date +%Y%m%d-%H%M%S).log"
+mkdir -p "$(dirname "$LOG")"
+S=$(date +%s)
+bash tools/tests/check-commits.test.sh >"$LOG" 2>&1; rc=$?
+printf 'RESULT_EXIT=%s\nruntime=%ss\nfinished=%s\n' "$rc" "$(( $(date +%s) - S ))" "$(date -u +%FT%TZ)" >>"$LOG"
+printf '\nlog=%s\nexit=%s\n' "$LOG" "$rc"; tail -4 "$LOG"
+```
+
+Pass condition: the tail reads `RESULT: <n> passed, 0 failed` **and** `RESULT_EXIT=0`. Measured 2026-11-29: **1114 s**
+for the then-current file. For a quick affected-case run only, `SUITE_FAST=1 bash tools/tests/check-commits.test.sh`
+skips the 199/201/205-commit fixtures and prints `SKIP` for each; that is stated coverage, never a pass, and never a
+substitute for this command. The suite copies the checker and helper into throw-away fixture repositories, so it exercises
+the two files in `tools/`, not the fixtures.
+
+### Command 2 — PR #167 commit-range validation
+
+```bash
+cd /c/Users/ABC/Desktop/IntelligentLearningPlatform || exit 9
+git fetch --no-tags origin develop feat/ios-native-polish
+BASE=$(gh pr view 167 --json baseRefOid -q .baseRefOid)
+HEAD_SHA=$(gh pr view 167 --json headRefOid -q .headRefOid)
+LOG="/c/Users/ABC/AppData/Local/Temp/ccfix/pr167-$(date +%Y%m%d-%H%M%S).log"
+mkdir -p "$(dirname "$LOG")"
+S=$(date +%s)
+{ echo "base_sha=$BASE"
+  echo "head_sha=$HEAD_SHA"
+  echo "total=$(git rev-list --no-merges --count "$BASE..$HEAD_SHA")"
+  echo "distinct=$(git rev-list --no-merges "$BASE..$HEAD_SHA" | sort -u | wc -l | tr -d ' ')"
+  bash tools/check-commits.sh --range "$BASE..$HEAD_SHA" --branch feat/ios-native-polish \
+    --expect-head "$HEAD_SHA" --expect-base-sha "$BASE" --expect-base-ref develop
+  echo "CHECKER_EXIT=$?"
+} >"$LOG" 2>&1
+printf 'runtime=%ss\nfinished=%s\n' "$(( $(date +%s) - S ))" "$(date -u +%FT%TZ)" >>"$LOG"
+PKG=1bb9a86d72e38b14327f86f7190eaa7d6410b973   # the published 402-commit package base
+# the checker colourises its output: strip ANSI first, or every SHA is read as a miss
+sed 's/\x1b\[[0-9;]*m//g' "$LOG" | awk '$1 ~ /^[0-9a-f]{12}$/ && ($2 == "ok" || $2 ~ /^FAILED:/) {print $1}' | sort > "${LOG%.log}.judged"
+git rev-list --no-merges "$PKG..$HEAD_SHA" | cut -c1-12 | sort -u > "${LOG%.log}.pkg"
+echo "package $PKG..$HEAD_SHA : $(wc -l < "${LOG%.log}.pkg") commits"
+echo "package commits NOT judged in this run: $(comm -23 "${LOG%.log}.pkg" "${LOG%.log}.judged" | wc -l | tr -d ' ')  (must be 0)"
+printf '\nlog=%s\n' "$LOG"; tail -12 "$LOG"
+```
+
+Why these options, and not `--rules-ref`:
+
+- **The endpoints are read from PR #167, not assumed.** On 2026-11-29 `gh pr view 167` reported base
+  `4a7ab1b31c2bf67f181890d9968e40afe1a89c5a` — identical to `origin/develop` **and** to the merge-base, so the PR base has
+  not advanced — and head `86aa8b33631e70aec30c318efb7e6f0ccfd19910`, giving **779** non-merge commits, **779** distinct.
+- **`--rules-ref` is deliberately omitted.** This pull request *changes* the rules, so the range must be judged with the
+  working tree's vocabulary. Adding `--rules-ref origin/develop` makes the checker exit **2** before it judges a single
+  commit (`DESIGN_PATHS missing … failing closed`), because the base commit's `tools/commit.sh` predates the `design`
+  type. That is a measured defect in the CI step, not in this range — §4.5 blocker 3.
+- `--expect-base-ref develop` requires `origin/develop` to be **exactly** `$BASE`. If develop has moved, the run refuses
+  on purpose: re-read `gh pr view 167` and re-derive the endpoints. Do not widen the range to make it pass.
+- Measured 2026-11-29: **709 s**, 4 batches, 779 judged exactly once.
+- **The 402-commit package is proved inside this run, not beside it.** `1bb9a86d..HEAD` is a subset of `$BASE..$HEAD_SHA`,
+  and the last three lines of the block assert that every one of those 402 SHAs appears as a judged line in this same log.
+  When that count is `0`, a separate 402-commit run adds nothing and must not be run.
+
+A result is a result only when the log contains both the `VERDICT:` line and the `CHECKER_EXIT=` line. A run that only
+shows commit lines has not finished — that is exactly how earlier sessions mis-reported this check.
+
+
+### Command 3 — trusted-policy and allowlist suite (under a minute)
+
+```bash
+cd /c/Users/ABC/Desktop/IntelligentLearningPlatform || exit 9
+LOG="/c/Users/ABC/AppData/Local/Temp/ccfix/rules-ref-$(date +%Y%m%d-%H%M%S).log"
+mkdir -p "$(dirname "$LOG")"
+S=$(date +%s)
+bash tools/tests/rules-ref.test.sh >"$LOG" 2>&1; rc=$?
+printf 'RESULT_EXIT=%s\nruntime=%ss\nfinished=%s\n' "$rc" "$(( $(date +%s) - S ))" "$(date -u +%FT%TZ)" >>"$LOG"
+printf '\nlog=%s\nexit=%s\n' "$LOG" "$rc"; tail -3 "$LOG"
+```
+
+Pass condition: `RESULT: <n> passed, 0 failed` and `RESULT_EXIT=0`. Measured 2026-11-29: **17 assertions, 0 failed**,
+exit 0. It proves the properties in §4.6.2: an exemption recorded on the trusted ref is honoured, an exemption added
+on the feature branch is ignored, a legacy trusted policy judges instead of aborting, an allowlisted design subject
+still cannot escape a missing scope, and a policy that accepts `design` without `DESIGN_PATHS` is refused.
+
