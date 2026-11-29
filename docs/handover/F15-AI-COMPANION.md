@@ -492,3 +492,9 @@ Figma simulation is not implementation evidence.*
 the read failed (`Invalid fileKey argument`, RPC `-32602`). A local SHA-256 recomputed from the existing PNG repaired
 manifest arithmetic; it is **not** live Figma evidence. The reference stays published and `PENDING_REVIEW`;
 **no visual parity is claimed.**
+
+## §19 Package 4 readiness (2026-11-29)
+
+Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F15**: **8** reference entries (**8** canonical, **0** design-only), **8** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **19** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **2** item(s) in the ten-item evidence-backed queue.
+
+**Status: documentation and design evidence reconciled — no runtime claim.** `2 == 0` does **not** mean the feature is complete; it means no `TODO` marker was found. Owner and pending decisions are in the readiness document §1 and §4.
