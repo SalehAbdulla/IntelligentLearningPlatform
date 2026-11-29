@@ -2,9 +2,11 @@
 
 > **Owner:** M1 Saleh · **Tester:** M3 Tasbeeh (`docs/02` §4, M-A)
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Groups B and M · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Figma:** `uzTHnydXGeZSmImS5k2cLv` · dark page **"6 · Screens (dark, default)"** · light **"3 · Light screens (archived, out of scope)"** · exports [`docs/design/f14/`](../design/f14/)
 > **Status:** 🟡 Handover Prepared — 9 dark + 4 light frames verified; **9 dark frames layer-inspected** (B08-B13, M01, M02, M06); 13 exported — complete (9 dark + 4 light); **runtime NOT RUN**.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §10.
 ## 1. Ownership and boundaries
 
 | Item | Value |
@@ -118,3 +120,174 @@ The four Settings child surfaces were layer-inspected; their observed content is
 | M02 | NotificationPermissionView + Authorizer | sheet from B09 | primer then system prompt | denial dead end | required |
 | M06 | unverified - retention semantics not verified | global | banner only when offline | sync count invented | required |
 | M14 | SettingsView signs out immediately | from B08/B13 | confirmation, Cancel keeps session | one-tap sign out | required |
+
+## 10. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F14`. Specifications: `docs/design/specifications/f14/`.
+
+### 10.1 Verified references (9)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| B08 | `85:365` | `DARK_18_Settings_Main_Saleh_202300540` | `B08_settings-main_dark_85-365.png` | `29e08d94dd07` | `DARK-18-Settings-Main-Saleh-202300540__85-365.json` | canonical | unchanged | — |
+| M01 | `85:2392` | `DARK_128_Notifications_Inbox_Saleh_202300540` | `M01_notifications-inbox_dark_85-2392.png` | `1d6709d84caf` | `DARK-128-Notifications-Inbox-Saleh-202300540__85-2392.json` | canonical | unchanged | — |
+| M02 | `85:2430` | `DARK_129_Notification_Permission_Request_Saleh_202300540` | `M02_notification-permission_dark_85-2430.png` | `c71d1e3fb8dc` | `DARK-129-Notification-Permission-Request-Saleh-202300540__85-2430.json` | canonical | unchanged | — |
+| M06 | `85:2484` | `DARK_133_Error_NoInternet_OfflineBanner_Saleh_202300540` | `M06_offline-banner_dark_85-2484.png` | `1e0cb50d909c` | `DARK-133-Error-NoInternet-OfflineBanner-Saleh-202300540__85-2484.json` | canonical | unchanged | — |
+| B09 | `936:1158` | `DARK_19_Settings_Notifications_Saleh_202300540` | `B09_settings-notifications_dark_936-1158.png` | `efd08f655b1c` | `DARK-19-Settings-Notifications-Saleh-202300540__936-1158.json` | canonical | unchanged | — |
+| B10 | `936:1210` | `DARK_20_Settings_Accessibility_Saleh_202300540` | `B10_settings-accessibility_dark_936-1210.png` | `c9c0496b7bc2` | `DARK-20-Settings-Accessibility-Saleh-202300540__936-1210.json` | canonical | unchanged | — |
+| B11 | `936:1258` | `DARK_21_Settings_Language_Saleh_202300540` | `B11_settings-language_dark_936-1258.png` | `dde452322110` | `DARK-21-Settings-Language-Saleh-202300540__936-1258.json` | canonical | unchanged | — |
+| B12 | `936:1307` | `DARK_22_Settings_AIDataPrivacy_Saleh_202300540` | `B12_settings-ai-data_dark_936-1307.png` | `c53ec8517c1f` | `DARK-22-Settings-AIDataPrivacy-Saleh-202300540__936-1307.json` | canonical | unchanged | — |
+| B13 | `936:1357` | `DARK_23_Settings_Account_Saleh_202300540` | `B13_settings-account_dark_936-1357.png` | `4b6a1d0bc20d` | `DARK-23-Settings-Account-Saleh-202300540__936-1357.json` | canonical | unchanged | — |
+
+All 9 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 10.2 What changed against the previous design
+
+No new or changed references: all 9 frames (B08–B13, M01, M02, M06) are byte-identical. The M14 seam belongs to F01 and is not counted here.
+
+### 10.3 Task continuation (no new task ids)
+
+This handover records its tasks as table rows without stable ids. They are **unchanged**: this sync adds no task,
+subtask or part, and renumbers nothing. Where §10.5 adds a state, extend the existing row that owns the
+screen named in the group label.
+
+### 10.4 Implementation guidance (SwiftUI)
+
+- M14's confirmation dialog is F01's task `T-F01-01` but lives in this feature's Settings view — coordinate rather than duplicating.
+- **Preserve:** Settings main, notifications, accessibility, language, AI-data, account, the inbox, the permission prompt and the offline banner.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 10.5 States, navigation and validation
+
+No state, navigation, validation or business rule changed for this feature: the sections above stand as
+written. The verified references exist so an agent can measure copy and spacing from the specification
+rather than from a screenshot.
+
+### 10.6 Acceptance scenarios for the newly published frames
+
+No new frame requires a new scenario. Re-run the pass/fail scenarios already listed above for this feature.
+
+### 10.7 Unresolved and flagged
+
+- M03/M04 (push frames) remain unlocated; "not located" is not evidence of absence.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+---
+
+## 11. The shared AI privacy contract (owned jointly with F15)
+
+> **Approval status.** **PRELIMINARILY APPROVED by Tasbeeh.** Not team-approved, **not implemented**, **not
+> tested**. This is the **settings-side** half of `docs/21` **C-12**; the enforcement half is
+> `F15-AI-COMPANION.md` §26.5.
+
+**Measured starting point, stated honestly:** before this section the repository contained **no** record of
+the privacy modes on this feature — a grep for `On-device Only`, `Ask Before Using Cloud` and `privacy mode`
+returned **0** hits in this handover. That gap is what this section closes; it does not claim the surface
+exists.
+
+| ID | Rule | Status |
+|---|---|---|
+| **PRIV-1** | Three modes, and only three: **`On-device Only`** · **`Ask Before Using Cloud`** · **`Allow Cloud Fallback`**. No fourth option, no hidden default. | DIRECTION |
+| **PRIV-2** | **The default is not confirmed.** It must not be assumed, hard-coded, or described in copy until decided. `OPEN` in doc 20 §7. | **OPEN** |
+| **PRIV-3** | **F14 stores and renders** the choice; **F15 obeys** it and reports which tier answered. Neither may implement the other's half. | DIRECTION |
+| **PRIV-4** | A mode change **takes effect without a relaunch** and applies to the next request, not to already-completed ones. | DIRECTION |
+| **PRIV-5** | **`On-device Only` never reaches a network path**, and when it cannot answer it says so — it does not fall back silently. | DIRECTION |
+| **PRIV-6** | **No automatic upload of raw materials or raw audio** under any mode; the UI states what leaves the device. | DIRECTION |
+| **PRIV-7** | **Cloud processing ≠ cloud synchronization.** D24 keeps raw material on the device; derived data may sync. Copy must not conflate them. | DIRECTION |
+| **PRIV-8** | **"Delete AI Data"** obeys F15 §26.8: explicit scope, no unrelated learning records, no allowance reset, no resurrection by a late response. Requests for deletion are **surfaced here** and executed under those rules. | DIRECTION |
+| **PRIV-9** | The **feature tag for B10–B13 is unresolved** (doc 03 records "−"; doc 17 §6 records the ambiguity). Until it is ruled, this contract is hosted in F14 because the surface is, **not** because ownership has been decided. | **CONFLICTING** |
+| **PRIV-10** | Privacy copy must be **truthful about routing**. The F01 §4 finding — an onboarding claim that files are "never uploaded to be processed" while `AIRouter` can reach a cloud tier — must not be repeated here. | DIRECTION |
+
+**Acceptance (pass / fail).** *Pass:* changing the mode takes effect on the next request; `On-device Only`
+cannot reach the network and says so; no raw material or audio is uploaded; deletion removes only its stated
+scope. *Fail:* a silent tier switch; a mode that needs a relaunch; a "delete" that clears progress or resets
+the allowance.
+
+---
+
+## 12. Continuation instructions — what to do next, in order
+
+| # | Step | Stop if |
+|---|---|---|
+| 1 | Read §4 (*verified code and gaps*), §6 (*rules, states, acceptance*) and §8 (B10–B13 requirements) before touching a file | you cannot quote which requirement you are implementing |
+| 2 | Reuse `SettingsView` for the hub, `NotificationInboxView` for M01, `NotificationPermissionView` for M02 and `Appearance` for theming. **Do not add a second settings surface** | a new shared component or an `AuthService` change is needed |
+| 3 | Implement only rows whose requirement already exists in §8; a row with no requirement is not built | a row's copy or behaviour is not in §8 and not in a recorded decision |
+| 4 | Measure the **privacy-mode** rows against §11 — they are `DIRECTION`, so they may be **described** but not implemented as if approved | you find yourself choosing a default mode (PRIV-2 is `OPEN`) |
+| 5 | Leave **M14 sign-out confirmation** to F01 `T-F01-01`; F14 owns the **host**, F01 owns the semantics | you are about to implement the dialog here |
+| 6 | State the **B10–B13 tag** conflict as a blocker, never resolve it by silently assigning the screens | the tag must be decided (`PRIV-9`) |
+| 7 | Record pass/fail evidence per §9's acceptance matrix; screenshots are evidence, a prototype is not | a claim would rest on a Figma prototype alone |
+
+**Existing identities preserved:** F14's screens (B08, B09, M01, M02, M06, B10–B13), the M14 seam and the
+nine-screen acceptance matrix in §9 are unchanged by this section. **No task id is created, renamed or
+consumed** — the Batch 04 proposals remain provisional (`docs/23`).
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **17 files mapped** · REUSE 15 · COMPLETE 2 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 9 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 9 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `B08` | `85:365` | canonical / unclassified | PENDING_REVIEW | `B08_settings-main_dark_85-365.png` | `DARK-18-Settings-Main-Saleh-202300540__85-365.json` |
+| `B09` | `936:1158` | canonical / unclassified | PENDING_REVIEW | `B09_settings-notifications_dark_936-1158.png` | `DARK-19-Settings-Notifications-Saleh-202300540__936-1158.json` |
+| `B10` | `936:1210` | canonical / unclassified | PENDING_REVIEW | `B10_settings-accessibility_dark_936-1210.png` | `DARK-20-Settings-Accessibility-Saleh-202300540__936-1210.json` |
+| `B11` | `936:1258` | canonical / unclassified | PENDING_REVIEW | `B11_settings-language_dark_936-1258.png` | `DARK-21-Settings-Language-Saleh-202300540__936-1258.json` |
+| `B12` | `936:1307` | canonical / unclassified | PENDING_REVIEW | `B12_settings-ai-data_dark_936-1307.png` | `DARK-22-Settings-AIDataPrivacy-Saleh-202300540__936-1307.json` |
+| `B13` | `936:1357` | canonical / unclassified | PENDING_REVIEW | `B13_settings-account_dark_936-1357.png` | `DARK-23-Settings-Account-Saleh-202300540__936-1357.json` |
+| `M01` | `85:2392` | canonical / unclassified | PENDING_REVIEW | `M01_notifications-inbox_dark_85-2392.png` | `DARK-128-Notifications-Inbox-Saleh-202300540__85-2392.json` |
+| `M02` | `85:2430` | canonical / unclassified | PENDING_REVIEW | `M02_notification-permission_dark_85-2430.png` | `DARK-129-Notification-Permission-Request-Saleh-202300540__85-2430.json` |
+| `M06` | `85:2484` | canonical / unclassified | PENDING_REVIEW | `M06_offline-banner_dark_85-2484.png` | `DARK-133-Error-NoInternet-OfflineBanner-Saleh-202300540__85-2484.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `ProfileEditView.swift`, `ProfileEditViewModel.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
