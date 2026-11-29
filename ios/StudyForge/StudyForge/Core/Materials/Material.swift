@@ -47,6 +47,18 @@ enum MaterialSource: String, Sendable, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// Rebuilds a source from its stored value, or `nil` when this build does not know it.
+    ///
+    /// The counterpart to `storageValue`, and what lets a document written before a source was
+    /// added still decode: an unknown value is refused explicitly rather than mapped to a default,
+    /// so `MaterialFirestoreMapper` drops that row instead of showing a PDF as a pasted note.
+    init?(storageValue: String) {
+        guard let match = Self.allCases.first(where: { $0.storageValue == storageValue }) else {
+            return nil
+        }
+        self = match
+    }
+
     /// The icon a library row shows for this source.
     var symbolName: String {
         switch self {
