@@ -111,7 +111,7 @@ struct CompanionPathView: View {
             }
             if !model.weakTopics.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
-                    TutorSectionHeader(title: CompanionCopy.weakTopicsTitle)
+                    CompanionSectionHeader(title: CompanionCopy.weakTopicsTitle)
                     ForEach(model.weakTopics, id: \.topic) { topic in
                         VStack(alignment: .leading, spacing: Spacing.s1) {
                             HStack {
