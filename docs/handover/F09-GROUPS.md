@@ -326,3 +326,17 @@ Figma simulation is not implementation evidence.*
 17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
     `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
 18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
+
+### 15.1 Missing specifications — group creation (recorded 2026-11-29)
+
+Four group-creation references have **no `sf.designspec/4`** and cannot be verified against a reference:
+
+| Node | Frame | Step |
+|---|---|---|
+| `950:137` | `DARK_180_Group_Create` | creation entry |
+| `2057:470` | `DARK_180b_Group_Create_Group` | name/description |
+| `2057:575` | `DARK_180c_Group_Create_WhoCanJoin` | access |
+| `2084:440` | `DARK_180d_Group_Create_Course` | course attachment |
+
+**Scope:** the *creation flow* only. The rest of F09 (list `I08`, invitations `I09`, host rules `I10`) has extracted
+references and is **not blocked**. No specification is invented; no task id is created.
