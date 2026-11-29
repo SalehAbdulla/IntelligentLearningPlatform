@@ -3,7 +3,9 @@
 > **Developer:** M4 Shahad Abdulla (`202305767`) · **Primary tester:** **M1 Saleh** (`docs/02` §7)
 > **Handover status: Handover Prepared — Visual Verification Pending.** All 7 dark frames and 7 archived light frames are verified and exported (§3–§4); **no runtime evidence exists**. Nothing here is a `Verified Pass`.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) §I · **Index:** [README](README.md)
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §10.
 ## 1. Feature card
 
 | | |
@@ -197,3 +199,130 @@ Frame location for I08, I09, I11–I14, M13 (dark + all light) · M13 boundary w
 ## 9b. Evidence-based reuse (withdrawn inverted rule)
 
 **Reuse `LiveQuizSession` (and F05's `Quiz`/`QuizQuestion`) — do not re-implement them.** The earlier wording in this file said a Cline must *not* reuse `LiveQuizSession`; that was inverted and is withdrawn. What is forbidden is **changing its shape** (or F05's) without the owning member's agreement. Confirm by reading `LiveQuizSession.swift:1–26` before extending it.
+
+## 10. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F09`. Specifications: `docs/design/specifications/f09/`.
+
+### 10.1 Verified references (10)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| I08 | `85:1468` | `DARK_88_GroupSpace_List_Shahad_202305767` | `I08-group-list-dark-85-1468.png` | `99dfd1dc579a` | `DARK-88-GroupSpace-List-Shahad-202305767__85-1468.json` | canonical | unchanged | — |
+| I09 | `85:1515` | `DARK_89_GroupSpace_JoinByCode_Shahad_202305767` | `I09-join-by-code-dark-85-1515.png` | `bbf9dd86134b` | `DARK-89-GroupSpace-JoinByCode-Shahad-202305767__85-1515.json` | canonical | unchanged | — |
+| I10 | `85:1545` | `DARK_90_GroupSpace_Detail_Board_Shahad_202305767` | `I10-group-board-dark-85-1545.png` | `c915c5b173da` | `DARK-90-GroupSpace-Detail-Board-Shahad-202305767__85-1545.json` | canonical | unchanged | — |
+| I11 | `85:1589` | `DARK_91_GroupSpace_Chat_Shahad_202305767` | `I11-group-chat-dark-85-1589.png` | `c292cf288f12` | `DARK-91-GroupSpace-Chat-Shahad-202305767__85-1589.json` | canonical | unchanged | — |
+| I12 | `85:1633` | `DARK_92_GroupSpace_SharedQuiz_Lobby_Shahad_202305767` | `I12-quiz-lobby-dark-85-1633.png` | `5ff40727f3ad` | `DARK-92-GroupSpace-SharedQuiz-Lobby-Shahad-202305767__85-1633.json` | canonical | unchanged | — |
+| I13 | `85:1663` | `DARK_93_GroupSpace_SharedQuiz_Live_Shahad_202305767` | `I13-live-quiz-dark-85-1663.png` | `5b01f00ac408` | `DARK-93-GroupSpace-SharedQuiz-Live-Shahad-202305767__85-1663.json` | canonical | unchanged | — |
+| I14 | `85:1694` | `DARK_94_GroupSpace_Quiz_Results_Leaderboard_Shahad_202305767` | `I14-leaderboard-dark-85-1694.png` | `e4f191278246` | `DARK-94-GroupSpace-Quiz-Results-Leaderboard-Shahad-202305767__85-1694.json` | canonical | unchanged | — |
+| I10b | `1666:207` | `DARK_90b_GroupSpace_Members_Shahad_202305767` | `I10b-group-members-dark-1666-207.png` | `c373019abebd` | `DARK-90b-GroupSpace-Members-Shahad-202305767__1666-207.json` | variant | unchanged | — |
+| I10 | `1692:135` | `DARK_90c_GroupSpace_Board_ChemLab_Shahad_202305767` | `I10-group-space-board-empty-dark-1692-135.png` | `d72f30bc7357` | `DARK-90c-GroupSpace-Board-ChemLab-Shahad-202305767__1692-135.json` | canonical | unchanged | — |
+| I10 | `1692:236` | `DARK_90d_GroupSpace_Board_Maths_Shahad_202305767` | `I10-group-space-board-maths-dark-1692-236.png` | `7e0d822ac974` | `DARK-90d-GroupSpace-Board-Maths-Shahad-202305767__1692-236.json` | canonical | unchanged | — |
+
+All 10 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 10.2 What changed against the previous design
+
+No new or changed references: all 10 frames (two board states and the members variant included) are byte-identical.
+
+### 10.3 Task continuation (no new task ids)
+
+This handover records its tasks as table rows without stable ids. They are **unchanged**: this sync adds no task,
+subtask or part, and renumbers nothing. Where §10.5 adds a state, extend the existing row that owns the
+screen named in the group label.
+
+### 10.4 Implementation guidance (SwiftUI)
+
+- `1692:135` and `1692:236` are states of I10, not separate screens; the manifest labels them so.
+- **Preserve:** Group list, join, board, chat, quiz lobby, live quiz and leaderboard.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 10.5 States, navigation and validation
+
+No state, navigation, validation or business rule changed for this feature: the sections above stand as
+written. The verified references exist so an agent can measure copy and spacing from the specification
+rather than from a screenshot.
+
+### 10.6 Acceptance scenarios for the newly published frames
+
+No new frame requires a new scenario. Re-run the pass/fail scenarios already listed above for this feature.
+
+### 10.7 Unresolved and flagged
+
+- None specific to this feature.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **14 files mapped** · REUSE 7 · COMPLETE 7 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 13 references are live-verified for this
+   feature (0 production, 2 sample, 1 test-only, 10 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `I08` | `85:1468` | canonical / unclassified | PENDING_REVIEW | `I08-group-list-dark-85-1468.png` | `DARK-88-GroupSpace-List-Shahad-202305767__85-1468.json` |
+| `I09` | `85:1515` | canonical / unclassified | PENDING_REVIEW | `I09-join-by-code-dark-85-1515.png` | `DARK-89-GroupSpace-JoinByCode-Shahad-202305767__85-1515.json` |
+| `I10` | `85:1545` | canonical / unclassified | PENDING_REVIEW | `I10-group-board-dark-85-1545.png` | `DARK-90-GroupSpace-Detail-Board-Shahad-202305767__85-1545.json` |
+| `I10` | `1692:135` | canonical / unclassified | PENDING_REVIEW | `I10-group-space-board-empty-dark-1692-135.png` | `DARK-90c-GroupSpace-Board-ChemLab-Shahad-202305767__1692-135.json` |
+| `I10` | `1692:236` | canonical / unclassified | PENDING_REVIEW | `I10-group-space-board-maths-dark-1692-236.png` | `DARK-90d-GroupSpace-Board-Maths-Shahad-202305767__1692-236.json` |
+| `I10b` | `1666:207` | variant / unclassified | PENDING_REVIEW | `I10b-group-members-dark-1666-207.png` | `DARK-90b-GroupSpace-Members-Shahad-202305767__1666-207.json` |
+| `I11` | `85:1589` | canonical / unclassified | PENDING_REVIEW | `I11-group-chat-dark-85-1589.png` | `DARK-91-GroupSpace-Chat-Shahad-202305767__85-1589.json` |
+| `I12` | `85:1633` | canonical / unclassified | PENDING_REVIEW | `I12-quiz-lobby-dark-85-1633.png` | `DARK-92-GroupSpace-SharedQuiz-Lobby-Shahad-202305767__85-1633.json` |
+| `I13` | `85:1663` | canonical / unclassified | PENDING_REVIEW | `I13-live-quiz-dark-85-1663.png` | `DARK-93-GroupSpace-SharedQuiz-Live-Shahad-202305767__85-1663.json` |
+| `I14` | `85:1694` | canonical / unclassified | PENDING_REVIEW | `I14-leaderboard-dark-85-1694.png` | `DARK-94-GroupSpace-Quiz-Results-Leaderboard-Shahad-202305767__85-1694.json` |
+| `SAMPLE_F09_group-invite` | `2462:475` | variant / sample | PENDING_REVIEW | `SAMPLE_F09_group-invite-dark-2462-475.png` | `DARK-F09-GroupInvite-SAMPLE__2462-475.json` |
+| `SAMPLE_F09_host-required` | `2462:484` | variant / sample | PENDING_REVIEW | `SAMPLE_F09_host-required-dark-2462-484.png` | `DARK-F09-HostRequired-SAMPLE__2462-484.json` |
+| `TEST_f09_host-harness` | `2462:491` | design-only / test-only | PENDING_REVIEW | `TEST_f09_host-harness-dark-2462-491.png` | `TEST-ONLY-F09-Host-Harness__2462-491.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `LiveQuizSession.swift`, `GroupModeration.swift`, `StudyGroup.swift`, `GroupChatView.swift`, `GroupChatViewModel.swift`, `GroupListView.swift`, `GroupListViewModel.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
