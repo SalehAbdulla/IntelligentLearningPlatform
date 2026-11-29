@@ -329,7 +329,11 @@ Figma simulation is not implementation evidence.*
 
 ### 15.1 Missing specifications — group creation (recorded 2026-11-29)
 
-Four group-creation references have **no `sf.designspec/4`** and cannot be verified against a reference:
+Four group-creation references have **no *published* `sf.designspec/4`** — no tracked specification exists, so
+they cannot be verified against a repository reference. Audit note (2026-11-29): four structurally valid,
+**untracked** drafts dated 2026-11-28 do exist under `docs/design/_fresh/specifications/` (`DARK-180`, `DARK-180b`,
+`DARK-180c`, `DARK-180d`, authored M4). An untracked draft is not evidence: publishing them is a separate decision,
+and nothing below is verified against them. The published-state claim stands:
 
 | Node | Frame | Step |
 |---|---|---|
