@@ -1,5 +1,11 @@
 import SwiftUI
 
+enum CompanionInk {
+    static let onSuccess = ColorTokens.onAccent
+    static let onWarning = ColorTokens.onAccent
+    static let onPrimary = Color(light: 0xFFFFFF, dark: 0x0F172A)
+}
+
 enum CompanionLayout {
     static let margin = Layout.screenMargin + Spacing.s3
 
