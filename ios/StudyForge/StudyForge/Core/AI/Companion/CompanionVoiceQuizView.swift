@@ -120,6 +120,6 @@ struct CompanionVoiceQuizView: View {
         Button(CompanionCopy.voiceNext) { model.handle(.next) }
             .buttonStyle(SummarySecondaryButtonStyle(outlined: true))
         Button(CompanionCopy.voiceStop, role: .destructive) { model.stop() }
-            .buttonStyle(SummarySecondaryButtonStyle(outlined: true))
+            .buttonStyle(CompanionStopButtonStyle())
     }
 }
