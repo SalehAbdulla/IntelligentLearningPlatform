@@ -40,14 +40,57 @@
 **Tests:** F03, F05, F08, F09.
 
 - [ ] Keep F01/F11/F14 green; add any missing error and empty states.
-- [ ] **F01 · A02–A04 page indicators — Implemented, verification pending.** The dots already exist as `SFPageDots` in the footer of `ios/StudyForge/StudyForge/Features/Onboarding/OnboardingView.swift`; `TabView`'s own indicator is hidden with `indexDisplayMode: .never` on purpose, so **do not rebuild them**. Verify instead: the dots track swipes and taps, only the last page's button finishes onboarding, Skip does not rewind on next launch, and the active-dot treatment matches frame `84:24` in English and Arabic. *Pass:* all four hold and the screenshot is recorded. *Fail:* a dot count or order differs from the frame, or the indicator is invisible in one language.
-- [ ] **F01 · A01 splash dots — Pending Owner Decision — M1.** Frames `84:13` (dark) and `1:64` (light, on the page Figma titles *"3 · Light screens (archived, out of scope)"*) carry three onboarding-style dots that `SplashView.swift` does not show; it shows the loading indicator instead. Rule whether the frames lose the strip. Separately, **A03's diagram already exists** as `SFPipelineDiagram` — verify its vertical numbered rail against frame `84:42` and record the comparison; do not commission or build a second diagram.
-- [ ] **F01 · A04 privacy wording — Pending Owner Decision — M1.** Frame `84:69` reads "Your data stays yours"; the app reads "Your material stays yours" and claims files are "never uploaded to be processed". That claim is unverified: `ios/StudyForge/StudyForge/Core/AI/AIRouter.swift` falls through to the cloud tiers and `ios/StudyForge/StudyForge/Core/AI/GeminiCloudProvider.swift` sends prompt text built from the material. Settle the wording against the real routing policy before it is demonstrated; treat the current copy as unapproved.
-- [ ] **F01 · A05 legal links — Not Implemented, and a release blocker.** Terms / Privacy are underlined but not tappable, and the sentence states the documents are not yet available (`ios/StudyForge/StudyForge/Features/Auth/SignUpView.swift`; key `auth.signUp.termsUnavailable`). Publish both documents, make both tappable, and keep the single-sentence construction so Arabic word order holds. Also redraw `85:2`: the name is required (the frame says optional) and the third password rule is a **symbol** (`Core/Auth/PasswordStrength.swift`), not an uppercase letter.
-- [ ] **F01 · A06 frame — Figma Update Required.** `85:27` still draws six OTP boxes and an expiry countdown; the approved flow is an emailed link and no OTP is authorised. Redraw the frame only — do not build OTP to match it.
-- [ ] **F01 · M14 logout confirmation — Not Implemented.** The Settings screen calls `signOut()` immediately (`ios/StudyForge/StudyForge/Features/Notifications/SettingsView.swift`), so one tap ends the session. Add a confirmation dialog in both languages, and decide whether the "keep offline copies?" control ships now or with the offline-copy capability — the requirement itself stays. No frame for this screen has been verified: locate or draw one before sign-off, and do not invent an ID for it.
-- [ ] **F01 · B02 / B03 / B04 integration — depends on F03, F06, F07.** The learning-style answer belongs to F03, the study-goals answers are consumed by F06's planner and nothing reads them yet, and "Go to dashboard" lands on the signed-in home because B05 is F07's screen and does not exist. Confirm with those owners that the fields you store are the fields they will read, and re-point the dashboard button when F07 lands. Screen implementation, feature ownership and testing responsibility differ here — the testers are assigned per feature in docs/02 §7, and where that cannot settle a screen-level owner the inventory records the ambiguity rather than inventing one.
-- [ ] **F01 · Light-mode coverage — in scope for A01–A10, B01–B04 and M14.** Dark is reviewed first, but light is not excluded: only the light Splash (`1:64`) has a confirmed frame, and the remaining light frames must be mapped to screens before sign-off. Treating an archived light page as an exclusion is not acceptable.
+- [ ] **F01 · task register** — the twelve tasks below are the authoritative breakdown
+  (`docs/handover/members/M1/StudyForge-M1-Saleh-Complete-Implementation-Report.md` §7.6);
+  the screen mapping, refs and hashes are in `docs/handover/F01-AUTHENTICATION.md`
+  §14 and `docs/design/_fresh/m04-f01/F01-TASK-SCREEN-MAP.md`. **Seven are actionable
+  now, five are blocked on a decision or another feature — do not start a blocked one.**
+- [ ] **`T-F01-01` · M14 sign-out confirmation — Not Implemented (actionable).**
+  `ios/StudyForge/StudyForge/Features/Notifications/SettingsView.swift` calls `signOut()` directly.
+  Add a destructive `confirmationDialog`; **Cancel performs no call**; keep the existing
+  `isSigningOut` state. *Frames verified (supersedes the earlier "not located" note):*
+  `DARK_141_Logout_Confirm_Saleh_202300540` `85:2527` dark, `1:882` archived light, both exported to
+  `docs/design/f01/`. *Pass:* tap → dialog, Cancel keeps the session. *Fail:* one tap ends the
+  session. *Stop if:* it needs a new shared component or an `AuthService` change.
+- [ ] **`T-F01-02` / `D1` · A01 splash dots — Pending Owner Decision — M1 (actionable, docs only).**
+  Frames `84:13` (dark) and `1:64` (light, archived page) draw three dots;
+  `SplashView.swift` draws the loading indicator instead. Rule remove-or-keep and record it
+  in the handover design-state table. **No Swift changes either way.**
+- [ ] **`T-F01-03` · A02–A04 page indicators — Implemented, verification pending (actionable).**
+  The dots exist as `SFPageDots` in the `OnboardingView` footer and `TabView`'s own
+  indicator is hidden with `indexDisplayMode: .never` — **do not rebuild them**. Verify
+  count, active treatment, tap-to-switch, swipe-never-completes, EN + AR against `84:24`.
+- [ ] **`T-F01-04` · A03 diagram arrangement (actionable, docs only).** Dark `84:42` arranges the
+  four nodes horizontally; light `1:87` stacks them vertically at 44 pt, which is what
+  `SFPipelineDiagram` renders. Record the light arrangement as the approved adaptation.
+  **Do not commission or build a second diagram.**
+- [ ] **`T-F01-05` · A06 link flow on device (actionable, evidence only).** Real inbox round-trip,
+  countdown observed, wrong-address sign-out, server-side re-check as the only source of truth.
+  `85:27` still draws OTP boxes — **redraw the frame (T5), never build OTP**.
+- [ ] **`T-F01-06` · guard test: sign-up sends no role or plan (actionable).** Extend
+  `AuthViewModelTests` so a role/plan field cannot be reintroduced silently.
+- [ ] **`T-F01-07` · session restoration (actionable, evidence only).** Cold start with a persisted
+  session, background → foreground, and sign-out clearing **session and `profileStatus`**; no
+  log-in flash, one destination.
+- [ ] **`T-F01-B1` / `T3` / `D3` · A05 legal links — Not Implemented, release blocker (blocked).**
+  Terms / Privacy are underlined but not tappable and the sentence says they are not available
+  (`auth.signUp.termsUnavailable`). **Blocked until the documents exist.** Then: real
+  `Link`/`openURL` targets, remove the unavailable copy, keep the single-sentence RTL construction.
+  Also redraw `85:2` (**T6**): name required, third rule is a **symbol** not uppercase.
+- [ ] **`T-F01-B2` / `D2` · A04 privacy wording (blocked).** Frame `84:69` reads "Your data stays
+  yours"; the app reads "Your material stays yours" and claims files are "never uploaded to be
+  processed" — unsupported by `Core/AI/AIRouter`, which falls through to the cloud tiers and sends
+  prompt text built from the material. **Blocked until the policy is ruled**; treat the current copy
+  as unapproved.
+- [ ] **`T-F01-B3` / `D4` · M14 offline-copies control (blocked).** The dialog is `T-F01-01`; the
+  copies control ships only with a real capability, or is omitted. Never a control that pretends to work.
+- [ ] **`T-F01-B4` / F07 · B02 / B03 / B04 integration (blocked on F07 `B05`).** The learning-style
+  answer belongs to F03, the study-goals answers are consumed by F06's planner and nothing reads them
+  yet, and "Go to dashboard" lands on the signed-in home because `B05` is F07's screen. Confirm the
+  stored shapes with M2 and M3, and re-point the button only when `B05` exists.
+- [ ] **`T-F01-B5` / `T8` / `D5` · light-mode sign-off (blocked).** All 15 archived light references are
+  exported and mapped in the handover §8.2; **every screen needs a stated light position** before
+  sign-off. Treating the archived page as an exclusion is not acceptable.
 - [ ] Write and commit **test logs** for the four features you test — **F03, F05, F08, F09** — in `research/testing/`. Those are the features docs/02 §7 assigns to you; F01 is tested by **M3**, F07 by **M5** and F15 by **M4**, so none of those three is yours.
 - [ ] **Split the codebase so others can own it:** hand each member their feature's key files and a 5-line explanation, so they can begin reviewing and correcting.
 - [ ] Author the **sprint review recording** and the per-sprint goal for the current sprint (`research/sprints/sprint-<N>/goal.md`).
