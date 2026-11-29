@@ -3,9 +3,11 @@
 > **Implementation owner:** **M5 Fatema** (reassigned from **M4 Shahad**, 23 Nov 2026) · **Primary tester:** **M2 Mohammed** (doc 02 §2.3)
 > **Historical authorship:** the `K` frames (`…_Shahad_202305767`) **and** the existing `Core/Admin` + `Features/Admin` code are **M4's**; they are preserved and never reattributed.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Group K · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2.3
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Figma:** `uzTHnydXGeZSmImS5k2cLv` · dark **"6 · Screens (dark, default)"** (`83:2`) · light **"3 · Light screens (archived, out of scope)"** (`1:4`) · exports [`docs/design/f12/`](../design/f12/)
 > **Status:** 🟡 **Handover Prepared — runtime NOT RUN.** **14 of 14** located design references exported at 2× (780 × 1688): **9 dark + 5 archived light**. Four archived-light references (K05, K06, K08, K09) **were not located** — recorded as a coverage gap, not filled by guesswork. No build, no device pass.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §15.
 ## 1. Feature card
 
 | | |
@@ -304,3 +306,148 @@ These are **requirements**, not observed behaviour. They are listed separately s
 **Client-only checks are not authorization.** The `if session?.role == .admin` gate in `SignedInHomeView` hides an entry point; it enforces nothing. **Subscription limits, per-user consumption, admin overrides and platform-wide configuration are four different things** — the first belongs to F13, the second to `aiUsage/{uid}/days/{day}`, the third to `AIConfiguration.dailyQuotaOverride`, and conflating them is what produced the K07 label/model mismatch.
 
 **Definition of Done:** builds on Simulator and device · `check-strings` + `check-tokens` pass · every K-screen's pass **and** fail scenario demonstrated · the static rules **executed** against emulator (that is the difference between a written rule and a proven one) · Arabic RTL verified for the colour bar and chips · AX5 + VoiceOver walked · dark **and** approved light for the five screens that have one, with the four missing light references recorded as missing · screenshots filed · M4's authorship intact in history · one audit entry per action proven by a test.
+
+## 15. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F12`. Specifications: `docs/design/specifications/f12/`.
+
+### 15.1 Verified references (17)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| K01 | `85:2881` | `DARK_109_Home_Dashboard_Admin_Shahad_202305767` | `K01-home-dashboard-admin-dark-85-2881.png` | `6453bd9c529c` | `DARK-109-Home-Dashboard-Admin-Shahad-202305767__85-2881.json` | canonical | unchanged | — |
+| K02 | `85:2927` | `DARK_110_Admin_Users_List_Shahad_202305767` | `K02-admin-users-list-dark-85-2927.png` | `55d93133d6f7` | `DARK-110-Admin-Users-List-Shahad-202305767__85-2927.json` | canonical | unchanged | — |
+| K03 | `85:2970` | `DARK_111_Admin_User_Detail_Shahad_202305767` | `K03-admin-user-detail-dark-85-2970.png` | `fb40f53da9f1` | `DARK-111-Admin-User-Detail-Shahad-202305767__85-2970.json` | canonical | unchanged | — |
+| K04 | `85:3004` | `DARK_112_Admin_Moderation_Queue_Shahad_202305767` | `K04-admin-moderation-queue-dark-85-3004.png` | `5611c5896de7` | `DARK-112-Admin-Moderation-Queue-Shahad-202305767__85-3004.json` | canonical | unchanged | — |
+| K07 | `85:3040` | `DARK_115_Admin_AIConfig_Settings_Shahad_202305767` | `K07-admin-aiconfig-settings-dark-85-3040.png` | `c79d83fb0f94` | `DARK-115-Admin-AIConfig-Settings-Shahad-202305767__85-3040.json` | canonical | unchanged | — |
+| K05 | `936:1507` | `DARK_113_Admin_FlaggedReports_Shahad_202305767` | `K05-admin-flagged-reports-dark-936-1507.png` | `3b01ca57a9c2` | `DARK-113-Admin-FlaggedReports-Shahad-202305767__936-1507.json` | canonical | unchanged | — |
+| K06 | `936:1550` | `DARK_114_Admin_Taxonomy_Manage_Shahad_202305767` | `K06-admin-taxonomy-manage-dark-936-1550.png` | `70db393d150a` | `DARK-114-Admin-Taxonomy-Manage-Shahad-202305767__936-1550.json` | canonical | unchanged | — |
+| K08 | `936:1604` | `DARK_116_Admin_AuditLog_Shahad_202305767` | `K08-admin-auditlog-dark-936-1604.png` | `d6b6f3f4bba0` | `DARK-116-Admin-AuditLog-Shahad-202305767__936-1604.json` | canonical | unchanged | — |
+| K09 | `936:1646` | `DARK_117_Admin_Broadcast_Shahad_202305767` | `K09-admin-broadcast-notification-dark-936-1646.png` | `033127083c7b` | `DARK-117-Admin-Broadcast-Shahad-202305767__936-1646.json` | canonical | unchanged | — |
+| `111b` (state) | `1915:409` | `DARK_111b_Admin_User_Detail_DrAlhaddad_Shahad_202305767` | `111b-admin-user-detail-dr-alhaddad-dark-1915-409.png` | `12f0ef2e7b97` | `DARK-111b-Admin-User-Detail-DrAlhaddad-Shahad-202305767__1915-409.json` | variant | **new** | — |
+| `111c` (state) | `1915:500` | `DARK_111c_Admin_User_Detail_SpamUser42_Shahad_202305767` | `111c-admin-user-detail-spam-user42-dark-1915-500.png` | `11387976da83` | `DARK-111c-Admin-User-Detail-SpamUser42-Shahad-202305767__1915-500.json` | variant | **new** | — |
+| `111d` (state) | `1915:591` | `DARK_111d_Admin_User_Detail_ShahadAshoor_Shahad_202305767` | `111d-admin-user-detail-shahad-ashoor-dark-1915-591.png` | `ed7f5aa7a839` | `DARK-111d-Admin-User-Detail-ShahadAshoor-Shahad-202305767__1915-591.json` | variant | **new** | — |
+| `113b` (state) | `1915:717` | `DARK_113b_Admin_FlaggedReport_OffTopic_Shahad_202305767` | `113b-admin-flagged-report-off-topic-dark-1915-717.png` | `5835c8c59957` | `DARK-113b-Admin-FlaggedReport-OffTopic-Shahad-202305767__1915-717.json` | variant | **new** | — |
+| `113c` (state) | `1915:772` | `DARK_113c_Admin_FlaggedReport_AbusiveChat_Shahad_202305767` | `113c-admin-flagged-report-abusive-chat-dark-1915-772.png` | `8927a27905f5` | `DARK-113c-Admin-FlaggedReport-AbusiveChat-Shahad-202305767__1915-772.json` | variant | **new** | — |
+| `113d` (state) | `1915:862` | `DARK_113d_Admin_MessageReporter_Shahad_202305767` | `113d-admin-message-reporter-dark-1915-862.png` | `4d3d32ba8ab9` | `DARK-113d-Admin-MessageReporter-Shahad-202305767__1915-862.json` | variant | **new** | — |
+| `114b` (state) | `1937:471` | `DARK_114b_Admin_Subject_Detail_Shahad_202305767` | `114b-admin-subject-detail-dark-1937-471.png` | `6da4182e0880` | `DARK-114b-Admin-Subject-Detail-Shahad-202305767__1937-471.json` | variant | **new** | — |
+| `117b` (state) | `1947:464` | `DARK_117b_Admin_Broadcast_Audience_Shahad_202305767` | `117b-admin-broadcast-audience-dark-1947-464.png` | `5becdb96dd14` | `DARK-117b-Admin-Broadcast-Audience-Shahad-202305767__1947-464.json` | variant | **new** | — |
+
+All 17 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 15.2 What changed against the previous design
+
+Eight references are new — all **data variants** of existing admin screens: user detail (`111b` Dr Alhaddad, `111c` SpamUser42, `111d` Shahad Ashoor), flagged reports (`113b` off-topic, `113c` abusive chat, `113d` message reporter), subject detail (`114b`) and broadcast audience (`117b`). The 9 canonical K01–K09 frames are unchanged.
+
+Newly published here: `111b` (1915:409) · `111c` (1915:500) · `111d` (1915:591) · `113b` (1915:717) · `113c` (1915:772) · `113d` (1915:862) · `114b` (1937:471) · `117b` (1947:464).
+
+### 15.3 Task continuation (no new task ids)
+
+The task ids already used in this handover are **unchanged** — 4 found: `F12-D1`, `F12-D2`, `F12-D3`, `F12-D4`. This sync adds **no** new id, subtask or part.
+
+Where §15.5 adds a state, extend **the task that already owns that screen** rather than opening a new
+one: the screen listed in the group label is the anchor, and the existing task for that screen keeps its id, its
+acceptance line and its commit scope.
+
+### 15.4 Implementation guidance (SwiftUI)
+
+- Populate the existing detail screens from real data; do not create eight new views. A preview fixture per variant proves the layout without seeding production data.
+- **Preserve:** K01–K09 behaviour — these additions are data states, so no screen is replaced.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 15.5 States, navigation and validation
+
+- **User-detail and flagged-report variants (111b–d, 113b–d)** — The same detail layouts with different account and report data, including reporter attribution.
+- **Subject detail (114b) and broadcast audience (117b)** — Subject/taxonomy detail with linked content, and the audience selector with the chosen cohort shown.
+
+### 15.6 Acceptance scenarios for the newly published frames
+
+| # | Pass | Fail |
+|---|---|---|
+| 1 | Each variant renders its data shape: long names wrap, a spam account shows its flags, and a report shows reporter and offending excerpt. | A variant is treated as a new screen, or long names / missing avatars break the layout. |
+| 2 | A subject edit returns to the list with the change visible; a broadcast shows its audience before sending. | The audience is implied rather than shown, or a subject edit creates a duplicate. |
+
+
+### 15.7 Unresolved and flagged
+
+- docs/17 §7 keeps these as unverified candidates; the manifest publishes them as references, not canonical screens.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **14 files mapped** · REUSE 4 · COMPLETE 10 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 17 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 17 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `—` | `1915:409` | variant / unclassified | NOT_APPROVED | `111b-admin-user-detail-dr-alhaddad-dark-1915-409.png` | `DARK-111b-Admin-User-Detail-DrAlhaddad-Shahad-202305767__1915-409.json` |
+| `—` | `1915:500` | variant / unclassified | NOT_APPROVED | `111c-admin-user-detail-spam-user42-dark-1915-500.png` | `DARK-111c-Admin-User-Detail-SpamUser42-Shahad-202305767__1915-500.json` |
+| `—` | `1915:591` | variant / unclassified | NOT_APPROVED | `111d-admin-user-detail-shahad-ashoor-dark-1915-591.png` | `DARK-111d-Admin-User-Detail-ShahadAshoor-Shahad-202305767__1915-591.json` |
+| `—` | `1915:717` | variant / unclassified | NOT_APPROVED | `113b-admin-flagged-report-off-topic-dark-1915-717.png` | `DARK-113b-Admin-FlaggedReport-OffTopic-Shahad-202305767__1915-717.json` |
+| `—` | `1915:772` | variant / unclassified | NOT_APPROVED | `113c-admin-flagged-report-abusive-chat-dark-1915-772.png` | `DARK-113c-Admin-FlaggedReport-AbusiveChat-Shahad-202305767__1915-772.json` |
+| `—` | `1915:862` | variant / unclassified | NOT_APPROVED | `113d-admin-message-reporter-dark-1915-862.png` | `DARK-113d-Admin-MessageReporter-Shahad-202305767__1915-862.json` |
+| `—` | `1937:471` | variant / unclassified | NOT_APPROVED | `114b-admin-subject-detail-dark-1937-471.png` | `DARK-114b-Admin-Subject-Detail-Shahad-202305767__1937-471.json` |
+| `—` | `1947:464` | variant / unclassified | NOT_APPROVED | `117b-admin-broadcast-audience-dark-1947-464.png` | `DARK-117b-Admin-Broadcast-Audience-Shahad-202305767__1947-464.json` |
+| `K01` | `85:2881` | canonical / unclassified | PENDING_REVIEW | `K01-home-dashboard-admin-dark-85-2881.png` | `DARK-109-Home-Dashboard-Admin-Shahad-202305767__85-2881.json` |
+| `K02` | `85:2927` | canonical / unclassified | PENDING_REVIEW | `K02-admin-users-list-dark-85-2927.png` | `DARK-110-Admin-Users-List-Shahad-202305767__85-2927.json` |
+| `K03` | `85:2970` | canonical / unclassified | PENDING_REVIEW | `K03-admin-user-detail-dark-85-2970.png` | `DARK-111-Admin-User-Detail-Shahad-202305767__85-2970.json` |
+| `K04` | `85:3004` | canonical / unclassified | PENDING_REVIEW | `K04-admin-moderation-queue-dark-85-3004.png` | `DARK-112-Admin-Moderation-Queue-Shahad-202305767__85-3004.json` |
+| `K05` | `936:1507` | canonical / unclassified | PENDING_REVIEW | `K05-admin-flagged-reports-dark-936-1507.png` | `DARK-113-Admin-FlaggedReports-Shahad-202305767__936-1507.json` |
+| `K06` | `936:1550` | canonical / unclassified | PENDING_REVIEW | `K06-admin-taxonomy-manage-dark-936-1550.png` | `DARK-114-Admin-Taxonomy-Manage-Shahad-202305767__936-1550.json` |
+| `K07` | `85:3040` | canonical / unclassified | PENDING_REVIEW | `K07-admin-aiconfig-settings-dark-85-3040.png` | `DARK-115-Admin-AIConfig-Settings-Shahad-202305767__85-3040.json` |
+| `K08` | `936:1604` | canonical / unclassified | PENDING_REVIEW | `K08-admin-auditlog-dark-936-1604.png` | `DARK-116-Admin-AuditLog-Shahad-202305767__936-1604.json` |
+| `K09` | `936:1646` | canonical / unclassified | PENDING_REVIEW | `K09-admin-broadcast-notification-dark-936-1646.png` | `DARK-117-Admin-Broadcast-Shahad-202305767__936-1646.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `AdminUsersView.swift`, `AdminUsersViewModel.swift`, `AuditLogView.swift`, `AuditLogViewModel.swift`, `BroadcastComposerView.swift`, `BroadcastComposerViewModel.swift`, `ModerationQueueView.swift`, `ModerationQueueViewModel.swift` ….
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
