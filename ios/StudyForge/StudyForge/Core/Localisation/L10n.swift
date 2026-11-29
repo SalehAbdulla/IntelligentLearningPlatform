@@ -1038,6 +1038,13 @@ enum L10n: String, CaseIterable, Sendable {
     case coachLevelSimply        = "coach.levelSimply"
     case coachLevelStandard      = "coach.levelStandard"
     case coachLevelExam          = "coach.levelExam"
+
+    /// The Arabic answer level (F15's explain-level toggle).
+    ///
+    /// Same defect as `summaryLanguageArabic`: `CoachChatViewModel.levelName` referenced it and the
+    /// key was never declared, so `develop` only compiled where a working copy had quietly dropped
+    /// the line. Declared here so the committed tree builds (docs/21 §2.3).
+    case coachLevelArabic        = "coach.levelArabic"
     case coachCitationsLabel     = "coach.citationsLabel"
     case coachRelevance          = "coach.relevance"
     case coachUngroundedBadge    = "coach.ungroundedBadge"
