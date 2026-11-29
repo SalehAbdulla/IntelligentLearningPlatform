@@ -215,3 +215,70 @@ Never substitute a summary for a diff. Never claim a check you did not run.
 ## 12. Definition of Done, per feature
 
 Builds on Simulator and device · every screen's **pass and fail** scenario demonstrated · the three verification commands pass · Arabic RTL screenshotted · AX5 + VoiceOver walked · dark **and** approved light (with the recorded reference gaps stated, not filled) · screenshots filed in `docs/design/<feature>/` · one file per commit · no second `.strings` catalogue · historical authorship intact · the handover file updated where behaviour differs from what it specifies.
+
+## Design references (M06) — read before implementing
+
+The verified design package is in the repository. Start every session by reading:
+
+```text
+1. docs/design/DESIGN-MANIFEST.json   -> your features: screens, node ids, deep links, PNGs, specs
+2. docs/design/README.md              -> conventions, approval semantics, what is NOT published
+3. docs/handover/<your feature>.md    -> the section "Verified design synchronization (M06)"
+```
+
+Your features: F04 · F12 · F16 · F17.
+
+Before writing code, state for each screen you intend to touch: screen id, node id, whether the reference is
+**new / changed / unchanged**, the existing Swift file you will change, and what you will **not** change. Wait
+for approval of that table.
+
+Hard rules: no Figma coordinates or Inter sizes in SwiftUI (tokens + Dynamic Type only); never implement a screen
+the manifest labels `supplementary`, `deferred` or `rejected`; never treat `PENDING_REVIEW` as approval; F13 Apple
+Pay and paywall changes wait on the J-10 and R25 decisions.
+
+## Design references (M06) — read before implementing
+
+The verified design package is in the repository. Start every session by reading:
+
+```text
+1. docs/design/DESIGN-MANIFEST.json   -> your features: screens, node ids, deep links, PNGs, specs
+2. docs/design/README.md              -> conventions, approval semantics, what is NOT published
+3. docs/handover/<your feature>.md    -> the section "Verified design synchronization (M06)"
+```
+
+Your features: F04 · F12 · F16 · F17.
+
+Before writing code, state for each screen you intend to touch: screen id, node id, whether the reference is
+**new / changed / unchanged**, the existing Swift file you will change, and what you will **not** change. Wait
+for approval of that table.
+
+Hard rules: no Figma coordinates or Inter sizes in SwiftUI (tokens + Dynamic Type only); never implement a screen
+the manifest labels `supplementary`, `deferred` or `rejected`; never treat `PENDING_REVIEW` as approval; F13 Apple
+Pay and paywall changes wait on the J-10 and R25 decisions.
+
+<!-- MEMBER-REFRESH-2026-11-29 -->
+## Reconciliation available (2026-11-29)
+
+Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
+Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
+exists in the file). Read both before writing code.
+
+Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
+task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
+recreating existing working code. `docs/design/ANNOTATION-1070-4-CORRECTION.md` lists the only dangling
+repository references. Figma simulation is not implementation evidence.
+
+<!-- FINAL-GATE-MEMBERS -->
+## Final guidance (2026-11-29)
+
+**The 10 TODO items in `docs/SWIFT-FILE-MAPPING.md` are evidence-backed tasks, not the remaining backlog.**
+A feature with no TODO marker is **not** complete: requirements without a type, screens without a view, and
+behaviours that deviate from a rule all produce no marker. Existing requirements, tasks, subtasks and parts
+stay in force in full.
+
+**F04:** the TODO at `FlashcardReviewViewModel.swift:119` keeps its historical M2 attribution; current
+implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Authorship is never transferred.
+
+**Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
+frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+not implementation evidence.
