@@ -375,3 +375,24 @@ an earlier document, and no claim of verbatim fidelity is made or should be infe
 
 
 
+
+## Clarification — commit hygiene and `design` commits (2026-11-30)
+
+*Applies to the existing commit-hygiene and pre-commit rules above. **No new rule id is created; the 68 rules keep
+their ids.***
+
+- `design` is an accepted type **for `docs/design/**` artefacts only** (`.png`, `.json`, `.md`, `.svg`), enforced in
+  both the helper and the checker; renamed and copied paths must be inside that scope on **both** sides; symlinks,
+  submodules and empty commits are refused.
+- `ci` is an accepted type for **pipeline and workflow changes** (`.github/workflows/**` and the scripts CI runs), added
+  2026-11-29 (D-1129-12). An accepted type is not a relaxed type: identity, lane, secret and batch rules apply unchanged,
+  and the vocabulary stays closed — an unlisted type is still a message failure.
+- Commit ranges are judged in **bounded batches of 200**, with exact-coverage proof (two enumerations, uniqueness,
+  `judged exactly once`). Any failed batch fails the run.
+- CI loads its rules from the **base branch**. A policy change takes effect only after it is merged to `develop`.
+- **Run the official checker before pushing.** A custom script passing is not the rule passing.
+
+**Enforcement status is not uniform.** Design scope, empty-commit refusal, and rejection of symlinks (`120000`) and
+gitlinks (`160000`) are **implemented in both** the helper and the checker. Verification differs: the checker is
+verified end-to-end for both modes; the helper is verified end-to-end for `120000` only, because on Windows staging
+refuses a gitlink fixture before the mode gate. That is **NOT REACHED**, not a pass.
