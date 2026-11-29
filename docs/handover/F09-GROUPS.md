@@ -344,3 +344,9 @@ and nothing below is verified against them. The published-state claim stands:
 
 **Scope:** the *creation flow* only. The rest of F09 (list `I08`, invitations `I09`, host rules `I10`) has extracted
 references and is **not blocked**. No specification is invented; no task id is created.
+
+## §19 Package 4 readiness (2026-11-29)
+
+Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F09**: **13** reference entries (**9** canonical, **1** design-only), **13** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **14** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **2** item(s) in the ten-item evidence-backed queue.
+
+**Status: documentation and design evidence reconciled — no runtime claim.** `2 == 0` does **not** mean the feature is complete; it means no `TODO` marker was found. Owner and pending decisions are in the readiness document §1 and §4.
