@@ -50,11 +50,14 @@ View → ViewModel → Store (actor) → Mapper (pure) → Firestore
 | Streaming (only where needed) | `func stream() -> AsyncStream<[T]>`: one `addSnapshotListener`, cancelled on termination |
 | Selection | `AppContainer.live()` picks the Firestore store; the `File*Store` remains for offline and for tests |
 
-### Persistent cache, switched on with this work
+### Cache settings: no code change needed — checked, not assumed
 
-`FirebaseBootstrap` currently sets `MemoryCacheSettings()`, which means **nothing survives a
-relaunch** and offline reads always fail. Real builds move to `PersistentCacheSettings()`; the
-emulator keeps memory so test data cannot leak between runs.
+The plan said this work would "switch on the persistent cache". Reading `FirebaseBootstrap` shows
+that is **already true for real builds**: `MemoryCacheSettings()` is set **only inside
+`connectEmulators()`**, so the emulator path keeps memory (correct — test data must not survive a
+run) while a real-project build keeps Firestore's default, which is the persistent SQLite cache.
+Offline reads therefore already survive a relaunch. Recorded here so nobody later "fixes" the
+emulator setting to persistent and starts leaking seeded data between runs.
 
 ---
 
