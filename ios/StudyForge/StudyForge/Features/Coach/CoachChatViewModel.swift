@@ -2,7 +2,7 @@
 //  CoachChatViewModel.swift
 //  StudyForge
 //
-//  F15 — H02/H03/H07: the conversation, the depth control and the feedback sheet.
+//  F15, H02/H03/H07: the conversation, the depth control and the feedback sheet.
 //
 
 import Foundation
@@ -18,7 +18,7 @@ final class CoachChatViewModel {
     private(set) var isThinking = false
     private(set) var error: AppError?
 
-    /// True when no tier could answer — H08's condition.
+    /// True when no tier could answer, H08's condition.
     private(set) var isUnavailable = false
 
     /// H03's depth control, applied to the next question and to a re-ask.
@@ -67,7 +67,6 @@ final class CoachChatViewModel {
         case .explainSimply: L10n.coachLevelSimply.string
         case .standard: L10n.coachLevelStandard.string
         case .examLevel: L10n.coachLevelExam.string
-        case .arabic: L10n.coachLevelArabic.string
         }
     }
 
@@ -97,7 +96,7 @@ final class CoachChatViewModel {
 
     /// H03: re-asks the last question at a new depth, appending a NEW answer.
     ///
-    /// A new message rather than rewriting the old one — see `CoachThread` for why the level is
+    /// A new message rather than rewriting the old one, see `CoachThread` for why the level is
     /// stored per message.
     func reask() async {
         guard let question = thread.messages.last(where: { $0.role == .student })?.text else { return }

@@ -2,13 +2,13 @@
 //  ManageSubscriptionView.swift
 //  StudyForge
 //
-//  L10 + B13 — `127_Subscription_Manage_Cancel_{M3}` and `23_Settings_Subscription_{M1}`
+//  L10 + B13, `127_Subscription_Manage_Cancel_{M3}` and `23_Settings_Subscription_{M1}`
 //  (docs/03 §L / §B). The current plan panel, the payment methods on file, billing history
 //  and the cancel-at-period-end action behind a retention dialog.
 //
 //  WHY THE ROW AND THE SCREEN ARE THE SAME VIEW
 //  --------------------------------------------
-//  B13 says the settings row "leads to the subscription screen" — they are not two designs,
+//  B13 says the settings row "leads to the subscription screen", they are not two designs,
 //  they are one. Rendering the same content from the same view model means a change to the
 //  cancellation rules cannot land in one place and not the other.
 //
@@ -133,9 +133,10 @@ struct ManageSubscriptionView: View {
                     Spacer(minLength: Spacing.s2)
 
                     if viewModel.defaultMethod == method {
-                        Text(viewModel.defaultBadge)
-                            .font(.sfCaption)
-                            .foregroundStyle(ColorTokens.primary)
+                        SFBadge(
+                            title: viewModel.defaultBadge,
+                            systemImage: "checkmark.seal.fill"
+                        )
                     } else {
                         Button(viewModel.makeDefaultTitle) {
                             viewModel.makeDefault(method)
@@ -210,7 +211,7 @@ struct ManageSubscriptionView: View {
 
 // MARK: - Previews
 
-#Preview("B13 / L10 Subscription — free") {
+#Preview("B13 / L10 Subscription: free") {
     NavigationStack {
         ManageSubscriptionView(container: .previewing())
     }

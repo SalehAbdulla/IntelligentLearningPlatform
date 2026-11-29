@@ -43,8 +43,14 @@ rows = re.findall(r"^\| ([A-O]\d{2}) \| `(\d{2,3})_([^`]+)` \| ([^|]*)\| (P\d) \
 nums = sorted(int(n) for _, n, *_ in rows)
 tiers = collections.Counter(r[4] for r in rows)
 print("2. frames listed         :", len(rows))
-contig = nums == list(range(1, len(nums) + 1))
-print("   contiguous 1..N       :", contig, "(max %d)" % (nums[-1] if nums else 0))
+# Frames deliberately removed from the inventory. 139 was the RTL Arabic example,
+# removed on 13 Nov 2026 when the product became English-only. The number stays missing
+# on purpose; only gaps outside this set are a failure.
+REMOVED_FRAMES = {139}
+gaps = sorted(set(range(1, (nums[-1] if nums else 0) + 1)) - set(nums))
+unexpected_gaps = [n for n in gaps if n not in REMOVED_FRAMES]
+contig = not unexpected_gaps
+print("   contiguous 1..N       :", contig, "(max %d, gaps %s)" % (nums[-1] if nums else 0, gaps or "none"))
 dups = [n for n, c in collections.Counter(nums).items() if c > 1]
 print("   duplicate numbers     :", dups or "none")
 print("   tier split            :", dict(tiers))
@@ -137,7 +143,7 @@ if mismatch:
 # ─────────────────────────────────────────────── 4. member roster sanity
 # M5 is a real member since 14 Oct 2026 (Fatema Ghareeb, 202304804), so a mention of M5 is
 # no longer stale in itself. What IS stale is a sentence that still asserts the fifth SEAT is
-# empty or removed WITHOUT framing that historically — those sentences were true between
+# empty or removed WITHOUT framing that historically - those sentences were true between
 # 28 Sep and 14 Oct and must now read as history, not as the current state.
 #
 # The phrases are deliberately narrow. A bare "removed"/"deleted" is NOT evidence of a stale

@@ -30,7 +30,7 @@ enum AppError: Error, Equatable, Identifiable {
     /// that already has an account. `reason` is the specific, actionable part.
     case authInvalidInput(reason: String)
 
-    /// Authentication failed in a way the user can retry — bad credentials, rate
+    /// Authentication failed in a way the user can retry, bad credentials, rate
     /// limiting. Kept separate from `authInvalidInput` because the user's next action
     /// differs: fix the input, or wait and retry.
     case authFailed(reason: String)
@@ -82,7 +82,7 @@ enum AppError: Error, Equatable, Identifiable {
         case .offline:
             "StudyForge works offline for your saved material. Reconnect to sync your latest changes."
         case .timedOut:
-            "The request didn't finish in time. Your work is safe — try again."
+            "The request didn't finish in time. Your work is safe. Try again."
         case .server(let reference):
             "We've logged the problem. If it keeps happening, quote reference \(reference)."
         case .authInvalidInput(let reason):
@@ -137,7 +137,7 @@ extension AppError {
 
         // And for the profile write: `writeRejected` in particular must not decay to
         // `.unknown`, because it is the one failure that means the field allowlist and
-        // the app disagree — a bug worth naming rather than a generic apology.
+        // the app disagree, a bug worth naming rather than a generic apology.
         if let profileError = error as? ProfileError { return profileError.asAppError }
 
         // Same reasoning again for the material store: failing to read the student's OWN library
@@ -170,7 +170,7 @@ extension AppError {
         if let bookmarkError = error as? BookmarkError { return bookmarkError.asAppError }
 
         // And for the group store. `codeNotFound` and `alreadyAMember` are not storage faults in the
-        // same sense — they are the join-code outcomes I09 designs an error state for, which is why
+        // same sense, they are the join-code outcomes I09 designs an error state for, which is why
         // they map to their own copy rather than to a generic server apology.
         if let groupError = error as? GroupError { return groupError.asAppError }
 
@@ -183,7 +183,7 @@ extension AppError {
         if let adminError = error as? AdminError { return adminError.asAppError }
 
         // And for the payment layer: a refused checkout (already subscribed, bad plan) is a
-        // designed outcome, not an apology — `PaymentError` carries the sentence the screen
+        // designed outcome, not an apology, `PaymentError` carries the sentence the screen
         // should show.
         if let paymentError = error as? PaymentError { return paymentError.asAppError }
 
@@ -195,8 +195,8 @@ extension AppError {
         // defect, so it carries a reference and a retry rather than a generic apology.
         if let tutorError = error as? TutorError { return tutorError.asAppError }
 
-        // And for the review layer. The two cases here are RULES, not faults — a rejection with no
-        // reason is refused on purpose — so they carry their own reference rather than decaying to
+        // And for the review layer. The two cases here are RULES, not faults, a rejection with no
+        // reason is refused on purpose, so they carry their own reference rather than decaying to
         // the generic apology, which would hide the rule the feature exists to enforce.
         if let reviewError = error as? ReviewError { return reviewError.asAppError }
 

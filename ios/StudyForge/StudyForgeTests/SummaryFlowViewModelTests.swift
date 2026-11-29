@@ -4,8 +4,8 @@
 //
 //  Tests for F03's generation and save flow.
 //
-//  The two that matter are `shortSourceIsRefused` — a material under 200 words must fail with a
-//  reason the student can act on, not a generic apology — and `quotaExceededSurfacesTheQuotaError`,
+//  The two that matter are `shortSourceIsRefused`, a material under 200 words must fail with a
+//  reason the student can act on, not a generic apology, and `quotaExceededSurfacesTheQuotaError`,
 //  because D07's whole promise is "never a raw error".
 //
 
@@ -13,7 +13,7 @@ import Foundation
 import Testing
 @testable import StudyForge
 
-/// A provider that claims to be available but always fails with an exhausted quota — the
+/// A provider that claims to be available but always fails with an exhausted quota, the
 /// "cloud allowance spent" case the router must turn into a specific, actionable error.
 private struct QuotaExhaustedProvider: AIProvider {
     let tier: AITier = .onDevice
@@ -46,7 +46,7 @@ struct SummaryFlowViewModelTests {
     """
 
     private func material(text: String? = nil) -> Material {
-        Material(title: "Lecture 4 — Normalisation", source: .text, text: text ?? sampleText)
+        Material(title: "Lecture 4: Normalisation", source: .text, text: text ?? sampleText)
     }
 
     private func model(
@@ -206,6 +206,5 @@ struct SummaryFlowViewModelTests {
 
         #expect(viewModel.lengthTitle(.short) == L10n.summaryLengthShort.string)
         #expect(viewModel.styleTitle(.narrative) == L10n.summaryStyleNarrative.string)
-        #expect(viewModel.languageTitle(.arabic) == L10n.summaryLanguageArabic.string)
     }
 }

@@ -2,13 +2,13 @@
 //  ProfileSetupCompleteViewModel.swift
 //  StudyForge
 //
-//  Presentation logic for B04 (`14_ProfileSetup_Complete_{M1}`, docs/03 §B, P1) — the
+//  Presentation logic for B04 (`14_ProfileSetup_Complete_{M1}`, docs/03 §B, P1), the
 //  wizard's confirmation screen.
 //
 //  WHAT IT IS FOR
 //  --------------
 //  The screen's job is to prove the app heard the student, so it builds one summary line per
-//  answer the wizard actually collected — nothing more and nothing invented. A line whose
+//  answer the wizard actually collected, nothing more and nothing invented. A line whose
 //  answer is missing (a wizard opened partway through) is simply not built, which is why
 //  every field of `ProfileSetupAnswers` is optional.
 //
@@ -16,7 +16,7 @@
 //  ------------------------------------------
 //  `AcademicProfile` stores course IDS, not names: the id is the durable key and the name is
 //  institutional, so a rename must never orphan a student's material. To SHOW the choice the
-//  id has to be resolved back through the same catalogue B01 offered —
+//  id has to be resolved back through the same catalogue B01 offered,
 //  `AcademicCatalogue.courseNames(for:)`, so this screen and B06's profile view cannot resolve
 //  the same ids two different ways. When an id is not in the catalogue the id itself is shown:
 //  a code is honest, a guessed name is not, and it is the same convention docs/03 §B already
@@ -58,7 +58,7 @@ final class ProfileSetupCompleteViewModel {
             // Shown even when the list is empty: "no courses chosen" is itself something a
             // student would want to correct, and silently dropping the row would hide it.
             // B01 requires at least one course, so the empty case only appears via the DEBUG
-            // step hatch — but it is handled rather than asserted away.
+            // step hatch, but it is handled rather than asserted away.
             rows.append(DetailRow(
                 id: "courses",
                 label: L10n.profileCompleteCourses.string,
@@ -78,7 +78,7 @@ final class ProfileSetupCompleteViewModel {
             rows.append(DetailRow(
                 id: "hours",
                 label: L10n.profileCompleteHours.string,
-                // The SAME readout B03's slider shows, including the Arabic plural form —
+                // The SAME readout B03's slider shows, including the plural form,
                 // the summary must not read back a different number from the one the student
                 // set.
                 value: WeekHoursReadout.string(for: goals.weeklyStudyGoalHours)
@@ -87,7 +87,7 @@ final class ProfileSetupCompleteViewModel {
                 id: "grade",
                 label: L10n.profileCompleteGrade.string,
                 // A grade letter is notation, not prose, so it comes from the type rather
-                // than the catalogue — exactly as on B03.
+                // than the catalogue, exactly as on B03.
                 value: goals.targetGrade.displayName
             ))
         }

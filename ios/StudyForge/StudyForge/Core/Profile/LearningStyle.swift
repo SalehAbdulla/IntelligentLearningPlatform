@@ -2,7 +2,7 @@
 //  LearningStyle.swift
 //  StudyForge
 //
-//  How a student prefers material to be presented — a stored profile attribute that the AI
+//  How a student prefers material to be presented, a stored profile attribute that the AI
 //  layer reads.
 //
 //  MOVED HERE FROM Core/AI (B02)
@@ -14,7 +14,7 @@
 //
 //  One type still serves both halves, deliberately. A picker that could store a style the
 //  prompt builder does not handle would surface later as "the AI ignores my choice", and
-//  the fix would be a mapping between two enums — which is the bug, not the fix.
+//  the fix would be a mapping between two enums, which is the bug, not the fix.
 //
 //  WHY THE STORED VALUE IS NOT `rawValue`
 //  -------------------------------------
@@ -28,7 +28,7 @@
 import Foundation
 
 /// The learning-style profile that changes the SHAPE of generated content, not just its
-/// wording — the concrete answer to the brief's "support different learning styles"
+/// wording, the concrete answer to the brief's "support different learning styles"
 /// question (docs/00 §2).
 enum LearningStyle: String, Sendable, CaseIterable, Identifiable {
 
@@ -73,7 +73,7 @@ enum LearningStyle: String, Sendable, CaseIterable, Identifiable {
 
     /// The non-localised name, for diagnostics and logs.
     ///
-    /// B02 shows a LOCALISED name instead — an Arabic student must not be offered "Read /
+    /// B02 shows a LOCALISED name instead, a student must not be offered "Read /
     /// write". Keep this for anything that cannot be localised; do not use it as screen copy.
     var displayName: String {
         switch self {
