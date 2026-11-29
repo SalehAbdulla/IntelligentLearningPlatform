@@ -54,15 +54,33 @@ struct SFOfflineBanner: View {
 }
 
 /// Watches connectivity so the banner can appear and disappear.
+///
+/// WHY A PATH MONITOR ALONE WAS NOT ENOUGH
+/// --------------------------------------
+/// `NWPathMonitor` reports the *device's* view of the network, which on the Simulator can be
+/// `unsatisfied` while traffic still flows - observed on 29 Nov 2026: the banner said "You're
+/// offline", the network was demonstrably up, and a profile write plus a material import both
+/// reached Firestore. A banner that lies during a demo is worse than no banner, because it teaches
+/// the room to ignore the app's warnings.
+///
+/// So an "offline" verdict is now CONFIRMED before it is shown: when the path monitor says the
+/// network is gone, one short HTTP request decides whether that is true. A satisfied path still
+/// clears the banner immediately, with no request at all - that direction costs nothing and is
+/// never wrong.
 @MainActor
 @Observable
 final class OfflineMonitor {
 
-    /// True while the device reports no usable path to the network.
+    /// True only while the network is BOTH reported unusable and demonstrably unreachable.
     private(set) var isOffline = false
 
     @ObservationIgnored private var monitor: NWPathMonitor?
     @ObservationIgnored private let queue = DispatchQueue(label: "com.studyforge.connectivity")
+    @ObservationIgnored private let probe: any ConnectivityProbe
+
+    init(probe: any ConnectivityProbe = HTTPConnectivityProbe()) {
+        self.probe = probe
+    }
 
     /// Starts watching. Idempotent, calling it twice does not install two monitors.
     func start() {
@@ -70,11 +88,11 @@ final class OfflineMonitor {
 
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in
-            let offline = path.status != .satisfied
+            let satisfied = path.status == .satisfied
             // The handler runs on the monitor's own queue, so the state change is hopped to the main
             // actor rather than written across threads.
             Task { @MainActor [weak self] in
-                self?.isOffline = offline
+                await self?.apply(pathIsSatisfied: satisfied)
             }
         }
         monitor.start(queue: queue)
@@ -85,6 +103,59 @@ final class OfflineMonitor {
     func stop() {
         monitor?.cancel()
         monitor = nil
+    }
+
+    /// Applies one path verdict, confirming an "offline" one with a real request first.
+    ///
+    /// Internal rather than private so a test can drive both directions without a real network
+    /// stack: `NWPathMonitor` cannot be made to report a chosen state, but this method can.
+    func apply(pathIsSatisfied: Bool) async {
+        guard !pathIsSatisfied else {
+            isOffline = false
+            return
+        }
+
+        // The path says gone; ask the network itself before telling the student so.
+        let reachable = await probe.isReachable()
+        isOffline = !reachable
+    }
+}
+
+/// Answers one question: can this device reach the internet right now?
+///
+/// A protocol rather than a URLSession call inlined into the monitor, so the confirmation step is
+/// testable without opening a socket.
+protocol ConnectivityProbe: Sendable {
+
+    /// True when a short request completed against the probe host.
+    func isReachable() async -> Bool
+}
+
+/// Probes with one HEAD request to a host the app already depends on.
+///
+/// Firestore's own API host, because if that is unreachable then the banner's sentence - "changes
+/// will sync when you're back" - is literally true. Any HTTP status counts as reachable: a 404 still
+/// proves the request crossed the network and came back.
+struct HTTPConnectivityProbe: ConnectivityProbe {
+
+    /// Seconds to wait before concluding the network is gone, so the banner is not delayed by a
+    /// request that would never finish anyway.
+    static let timeout: TimeInterval = 3
+
+    func isReachable() async -> Bool {
+        guard let url = URL(string: "https://firestore.googleapis.com") else { return false }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "HEAD"
+        request.timeoutInterval = Self.timeout
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+
+        do {
+            _ = try await URLSession.shared.data(for: request)
+            return true
+        } catch {
+            return false
+        }
     }
 }
 
