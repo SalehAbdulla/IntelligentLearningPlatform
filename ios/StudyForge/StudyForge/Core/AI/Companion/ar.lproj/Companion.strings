@@ -1,5 +1,6 @@
 "companion.home.title" = "رفيق المذاكرة";
 "companion.home.subtitle" = "مبني على موادك أنت";
+"companion.home.seeOptions" = "الذكاء على الجهاز غير متاح؟ اعرض الخيارات";
 "companion.home.tryAsking" = "جرّب أن تسأل";
 "companion.home.askPlaceholder" = "اسأل أي شيء عن موادك…";
 "companion.home.ask" = "اسأل";
