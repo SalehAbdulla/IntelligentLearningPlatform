@@ -88,6 +88,29 @@ struct ProfileSetupFlowView: View {
         // because the last transition is step -> confirmation rather than step -> step.
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: model.step)
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: model.isComplete)
+        // The only way back through the wizard. It lives here rather than in a toolbar because
+        // the steps own their own full-screen layout and the flow is not always inside a
+        // navigation container; `safeAreaInset` adds the control without disturbing either.
+        // Observed missing on a real device: from step 2 the only exits were finishing the
+        // wizard or force-quitting the app.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if model.canGoBack {
+                HStack {
+                    Button {
+                        model.goBack()
+                    } label: {
+                        Label(L10n.commonBack.string, systemImage: "chevron.left")
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                    }
+                    .accessibilityHint(L10n.profileBackHint.string)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, Layout.screenMargin)
+                .background(ColorTokens.surface)
+            }
+        }
     }
 }
 
