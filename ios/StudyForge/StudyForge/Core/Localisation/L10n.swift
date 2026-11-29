@@ -184,6 +184,12 @@ enum L10n: String, CaseIterable, Sendable {
     /// sentence three times, and the first one edited would be the only one that changed.
     case profileStep = "profile.step"
 
+    /// The accessibility hint on the wizard's Back control.
+    ///
+    /// Says what back does NOT do: a student who has just saved step 2 needs to know that going
+    /// back to step 1 will not discard it, or the control looks like a way to lose work.
+    case profileBackHint = "profile.backHint"
+
     // MARK: B02 Profile setup, learning style
     case profileLearningStyleTitle           = "profile.learningStyle.title"
     case profileLearningStyleSubtitle        = "profile.learningStyle.subtitle"
