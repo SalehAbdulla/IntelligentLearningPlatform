@@ -187,3 +187,16 @@ repo's rules: **greener tests, staler production.**
 
 The lesson worth carrying into the VIVA: **a green test suite proves the repository, not the
 deployment.** Rules, indexes and function code all have a deployed half that no unit test touches.
+
+### 7.1 A banner that lied (found in the same session)
+
+Once the rules were fixed, the wizard completed and a material import reached Firestore — while the
+app displayed **"You're offline. Changes will sync when you're back."** The banner was driven by
+`NWPathMonitor`, which on the Simulator reports an `unsatisfied` path when there is no IPv6 route
+even though IPv4 traffic works. The consequence is subtle and bad: the app told the student their
+work had not synced when it had, which is exactly the warning a demo audience learns to ignore.
+
+Fixed in `OfflineMonitor`: a satisfied path clears the banner with no request; an **unsatisfied**
+path is now confirmed with one 3-second HEAD to `firestore.googleapis.com` before the banner is
+shown. Two tests pin it (`OfflineMonitorTests`): a working network costs zero requests and never
+shows the banner, and a genuinely dead network still does.
