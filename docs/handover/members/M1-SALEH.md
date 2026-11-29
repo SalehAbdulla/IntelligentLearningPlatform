@@ -2,6 +2,7 @@
 
 > **Owns:** **F01** Authentication & Onboarding · **F11** Tutor Content Studio · **F14** Notifications & Settings
 > **Standard:** [doc 19](../../19-FEATURE-MVVM-HANDOVER.md) · **Ownership:** [doc 02](../../02-FEATURE-LIST-OWNERSHIP.md) §2, §4 · **Index:** [README](../README.md)
+> **Registers:** decision status in [doc 20](../../20-DECISION-REGISTER.md) · feature seams in [doc 21](../../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Status:** 🟡 Handover Prepared — F01 published earlier; F11 and F14 written now; **runtime verification NOT RUN** for all three.
 
 ## 1. Feature files
@@ -72,3 +73,95 @@ You are responsible for coordinating the required macOS/Xcode verification and e
 > 10. Produce a detailed changes report with the exact diff, then stop for explicit commit approval. Push and PR each require separate explicit approval, and protected branches are never pushed directly.
 >
 > Standing rules: one file per commit; M1 and M3 hold repository-wide edit access; Saleh alone merges; historical contributions are preserved; D29 Exam Boost and D30 Study-to-Unlock remain excluded; the recommended order in section 5 is advisory, not authorization.
+
+---
+
+## Sprint plan — 29 November → 5 December 2026 (final submission 5 Dec)
+
+> **You start implementing today.** The deadline is the submission date, not the start date. Everything below is
+> grounded in existing documents and existing code; **nothing here asks you to rebuild working code**
+> (`OWN-19`, `TASK-15`).
+
+**Your features (doc 02 §2, authoritative): F01 · F11 · F14.** Testing: F03, F05, F08, F09.
+
+| # | Work | Existing id / reference | Reuse (do not recreate) | Decision state |
+|---|---|---|---|---|
+| 1 | **M14 sign-out confirmation** — highest value, smallest change | `T-F01-01` (F01 §14) | `SettingsView` already calls `signOut()`; add a `confirmationDialog`, keep `isSigningOut` | none — **start now** |
+| 2 | Sign-up guard test: a role or plan field cannot be reintroduced | `T-F01-06` | `AuthViewModelTests` | none — **start now** |
+| 3 | Session restoration evidence: cold start, background→foreground, sign-out clears session **and** `profileStatus` | `T-F01-07` | `AuthService`, `ProfileStatus` | none |
+| 4 | F14 inbox + permission states | F14 §2/§8/§9 | `NotificationInboxView`, `NotificationPermissionView` | none |
+| 5 | F14 settings rows that lead somewhere real | F14 §8 | `SettingsView`, `Appearance` | `B10–B13` tag **CONFLICTING** (`PRIV-9`) |
+| 6 | **Privacy-mode rows** — describe, do not choose a default | F14 §11 `PRIV-1…PRIV-10` | `SettingsView` | **U4 default is OPEN** — do not hard-code |
+| 7 | F11: verify **J02** before extending it | F11 §10 ("unverified — PR #168 only") | `TutorDashboardView`, `ReviewQueueView` | verify first |
+| 8 | F11 review queue: approve / edit / reject **with a recorded reason** | F11 §5/§10 | `ReviewQueueViewModel` | bulk approval eligibility **U7 pending**; single decisions unblocked |
+| 9 | F11 course editor validation (end-before-start refused) | F11 §5 | `CourseEditorView(Model)` | enrolment change **U6 pending** |
+
+**Daily objectives**
+
+| Date | Deliverable |
+|---|---|
+| **29 Nov** | items 1 and 2 committed, one file per commit; contribution-log row |
+| **30 Nov** | items 3 and 4; `bash tools/check-lane.sh M1` clean |
+| **1 Dec** | item 5 + item 6 rows described (not implemented against a default) |
+| **2 Dec** | items 7 and 8 — J02 verified **in writing** before any extension |
+| **3 Dec** | item 9 + fix whatever items 1–8 broke; test output pasted |
+| **4 Dec** | screenshots, Arabic RTL pass, AX5 pass, demo rehearsal |
+| **5 Dec** | submit |
+
+**Dependencies you must coordinate:** F01's `B02/B03/B04` answers feed **F03 (M2)** and **F06 (M3)** — confirm the stored shapes with them before changing a field. F11 shows mastery from **F05/F07 (M2/M3)**; do not compute it. F14 hosts the **M14 seam** whose semantics are F01's.
+
+**Pass/fail you must be able to demonstrate:** tap sign-out → dialog appears, Cancel keeps the session · cold start restores a session with no login flash · permission-denied shows guidance and does **not** re-prompt · a rejection records exactly one reason · an invalid date range is refused **before** the write.
+
+**Genuine evidence only:** one commit per file with a Conventional message, a contribution-log row per session with hashes, and pasted `xcodebuild`/test output. **A Figma prototype is not evidence of app behaviour** (`TRACE-10`).
+
+**Outside this sprint:** F11 cohort progress detail, gradebook export polish, F01 `A05` legal links (**blocked** until the documents exist), `A04` privacy wording (**blocked** on the routing decision).
+
+---
+
+## Design synchronization (M06) — start here
+
+> Appended by the design-sync pass; nothing above changed. This block tells you where the **verified** design
+> references for your features live, so a fresh Cline session can start from the repository alone.
+
+| Feature | Verified refs | New frames | Specifications | Handover |
+|---|---|---|---|---|
+| F01 | 37 | 22 | `docs/design/specifications/f01/` | [F01-AUTHENTICATION](../F01-AUTHENTICATION.md) |
+| F11 | 11 | 0 | `docs/design/specifications/f11/` | [F11-TUTOR](../F11-TUTOR.md) |
+| F14 | 9 | 0 | `docs/design/specifications/f14/` | [F14-NOTIFICATIONS-SETTINGS](../F14-NOTIFICATIONS-SETTINGS.md) |
+
+**Read these two first, then the handover section named "Verified design synchronization (M06)":**
+
+- [`docs/design/DESIGN-MANIFEST.json`](../../design/DESIGN-MANIFEST.json) — feature → screen → node id → deep link
+  → PNG → specification → approval status → conflicts.
+- [`docs/design/README.md`](../../design/README.md) — naming conventions, approval semantics, what is **not** published.
+
+**Unchanged and still binding:** your feature lane, your tester assignment and your documented tasks. Design
+extraction is **not** approval; D29/D30 stay rejected; a frame that contradicts an approved requirement is listed
+as *Figma Update Required* and the requirement wins.
+
+<!-- MEMBER-REFRESH-2026-11-29 -->
+## Reconciliation available (2026-11-29)
+
+Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
+Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
+exists in the file). Read both before writing code.
+
+Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
+task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
+recreating existing working code. `docs/design/ANNOTATION-1070-4-CORRECTION.md` lists the only dangling
+repository references. Figma simulation is not implementation evidence.
+
+<!-- FINAL-GATE-MEMBERS -->
+## Final guidance (2026-11-29)
+
+**The 10 TODO items in `docs/SWIFT-FILE-MAPPING.md` are evidence-backed tasks, not the remaining backlog.**
+A feature with no TODO marker is **not** complete: requirements without a type, screens without a view, and
+behaviours that deviate from a rule all produce no marker. Existing requirements, tasks, subtasks and parts
+stay in force in full.
+
+**F04:** the TODO at `FlashcardReviewViewModel.swift:119` keeps its historical M2 attribution; current
+implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Authorship is never transferred.
+
+**Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
+frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+not implementation evidence.
