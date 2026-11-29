@@ -3,9 +3,11 @@
 > **Implementation owner:** **M5 Fatema** · **Primary tester:** **M2 Mohammed** (doc 02 §2.3)
 > **Historical authorship:** the `N` frames (`142`–`147`, `…_Saleh_202300540`) are **M1 Saleh's**; the two supplementary frames (`181`, `182`, `…_Fatema_202304804`) are **M5's own**; the third supplementary frame (`142b`, `…_Tasbeeh_202305409`) is **M3 Tasbeeh's**, derived from Saleh's `142` and named by the person who drew it. Code in `Core/Groups/Moderation` is M5's; `Core/Groups/StudyGroup.swift` and `Features/Groups/*` are **M4 Shahad's** (F09) and are **read, never rewritten** here.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Group N · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2.3
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Figma:** `uzTHnydXGeZSmImS5k2cLv` · dark `83:2` · light (archived) `1:4` · exports [`docs/design/f16/`](../design/f16/)
 > **Status:** 🟡 **Handover Prepared — runtime NOT RUN.** **15** design references exported at 2× (780 × 1688): **6 canonical dark (N01–N06) + 6 archived light (N01–N06) + 3 supplementary dark (142b, 181, 182)**. The former "no dark N01" evidence gap is **closed** (§2, T-F16-01): the dark banner frame `163:2` was recovered, repaired and re-parented into `Section 1`, and is now the canonical N01 reference. **Prototype connectors were read on 2026-11-26 and the six screens passed a user-run Present Mode checklist 6/6** (§3.0) — that is *interaction* evidence, not runtime, server or enforcement evidence. No build, no device pass.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §13.
 ## 1. Feature card
 
 | | |
@@ -296,3 +298,126 @@ The repository argues — in `GroupModeration.swift`'s header and in `firestore.
 **Not a deferral.** Slow mode and mute stay in scope; what remains open is *how* the restriction is enforced (F16-D2's rules path), not *whether* the learner is told about it. A client-side countdown is presentation, not enforcement, and must never be described as the latter.
 
 **Definition of Done:** builds on Simulator and device · `check-strings` + `check-tokens` pass · every N-screen's pass **and** fail scenario demonstrated · **rules emulator executed** (the only acceptable basis for the permanence claim) · Arabic RTL verified · AX5 + VoiceOver walked · dark **and** approved light, with the dark N01 reference **obtained and exported** on 2026-11-26 · screenshots filed · M1's frame authorship and M4's `Features/Groups` code untouched · the supplementary screens either implemented under F16-D4 (181/182) and T-F16-13 (142b) or listed as evidence only.
+
+## 13. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F16`. Specifications: `docs/design/specifications/f16/`.
+
+### 13.1 Verified references (9)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| N181 | `950:184` | `DARK_181_GroupChat_ReportMessage_Fatema_202304804` | `N181-report-message-dark-950-184.png` | `6c2555b7f6a1` | `DARK-181-GroupChat-ReportMessage-Fatema-202304804__950-184.json` | supplementary | unchanged | C05 |
+| N182 | `950:220` | `DARK_182_GroupChat_MessageActions_Fatema_202304804` | `N182-message-actions-dark-950-220.png` | `898c82956cac` | `DARK-182-GroupChat-MessageActions-Fatema-202304804__950-220.json` | supplementary | unchanged | C05 |
+| N02 | `163:43` | `DARK_143_GroupChat_Message_Moderation_Menu_Saleh_202300540` | `N02-message-moderation-menu-dark-163-43.png` | `1880630065f5` | `DARK-143-GroupChat-Message-Moderation-Menu-Saleh-202300540__163-43.json` | canonical | unchanged | — |
+| N03 | `163:75` | `DARK_144_GroupChat_Hidden_Message_Placeholder_Saleh_202300540` | `N03-hidden-message-placeholder-dark-163-75.png` | `3a38561f5be7` | `DARK-144-GroupChat-Hidden-Message-Placeholder-Saleh-202300540__163-75.json` | canonical | unchanged | — |
+| N04 | `163:105` | `DARK_145_GroupChat_Moderation_Reason_Sheet_Saleh_202300540` | `N04-moderation-reason-sheet-dark-163-105.png` | `120e11d405b9` | `DARK-145-GroupChat-Moderation-Reason-Sheet-Saleh-202300540__163-105.json` | canonical | unchanged | — |
+| N05 | `163:141` | `DARK_146_GroupChat_SlowMode_Muted_Notice_Saleh_202300540` | `N05-slow-mode-muted-notice-dark-163-141.png` | `3e38531c0972` | `DARK-146-GroupChat-SlowMode-Muted-Notice-Saleh-202300540__163-141.json` | canonical | unchanged | — |
+| N06 | `163:175` | `DARK_147_GroupChat_Moderation_Audit_Entry_Saleh_202300540` | `N06-moderation-audit-entry-dark-163-175.png` | `d0e1d13428cc` | `DARK-147-GroupChat-Moderation-Audit-Entry-Saleh-202300540__163-175.json` | canonical | unchanged | — |
+| N01 | `163:2` | `DARK_142_GroupChat_Moderator_Presence_Banner_Saleh_202300540` | `N01-moderator-presence-banner-dark-163-2.png` | `875f518b0a90` | `DARK-142-GroupChat-Moderator-Presence-Banner-Saleh-202300540__163-2.json` | canonical | unchanged | — |
+| N01b | `2306:11` | `DARK_142b_Moderator_Info_Tasbeeh_202305409` | `N01b-moderator-info-sheet-dark-2306-11.png` | `d6d54bd9930c` | `DARK-142b-Moderator-Info-Tasbeeh-202305409__2306-11.json` | supplementary | unchanged | — |
+
+All 9 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 13.2 What changed against the previous design
+
+No new or changed references: all 9 frames (6 canonical + 3 supplementary: N01b, N181, N182) are byte-identical.
+
+### 13.3 Task continuation (no new task ids)
+
+The task ids already used in this handover are **unchanged** — 5 found: `F16-D1`, `F16-D2`, `F16-D3`, `F16-D4`, `F16-D5`. This sync adds **no** new id, subtask or part.
+
+Where §13.5 adds a state, extend **the task that already owns that screen** rather than opening a new
+one: the screen listed in the group label is the anchor, and the existing task for that screen keeps its id, its
+acceptance line and its commit scope.
+
+### 13.4 Implementation guidance (SwiftUI)
+
+- N01b/N181/N182 stay supplementary — they are not additional N-screens and must not be counted as such.
+- **Preserve:** The six moderation screens and the three supplementary sheets; the protégé evidence recorded in this handover stands unchanged.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 13.5 States, navigation and validation
+
+No state, navigation, validation or business rule changed for this feature: the sections above stand as
+written. The verified references exist so an agent can measure copy and spacing from the specification
+rather than from a screenshot.
+
+### 13.6 Acceptance scenarios for the newly published frames
+
+No new frame requires a new scenario. Re-run the pass/fail scenarios already listed above for this feature.
+
+### 13.7 Unresolved and flagged
+
+- C05 — frames `950:184` / `950:220` carry an author suffix not on the roster; authorship is preserved as drawn and nothing is renamed.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **21 files mapped** · REUSE 21 · COMPLETE 0 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 9 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 9 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `N01` | `163:2` | canonical / unclassified | PENDING_REVIEW | `N01-moderator-presence-banner-dark-163-2.png` | `DARK-142-GroupChat-Moderator-Presence-Banner-Saleh-202300540__163-2.json` |
+| `N01b` | `2306:11` | supplementary / unclassified | PENDING_REVIEW | `N01b-moderator-info-sheet-dark-2306-11.png` | `DARK-142b-Moderator-Info-Tasbeeh-202305409__2306-11.json` |
+| `N02` | `163:43` | canonical / unclassified | PENDING_REVIEW | `N02-message-moderation-menu-dark-163-43.png` | `DARK-143-GroupChat-Message-Moderation-Menu-Saleh-202300540__163-43.json` |
+| `N03` | `163:75` | canonical / unclassified | PENDING_REVIEW | `N03-hidden-message-placeholder-dark-163-75.png` | `DARK-144-GroupChat-Hidden-Message-Placeholder-Saleh-202300540__163-75.json` |
+| `N04` | `163:105` | canonical / unclassified | PENDING_REVIEW | `N04-moderation-reason-sheet-dark-163-105.png` | `DARK-145-GroupChat-Moderation-Reason-Sheet-Saleh-202300540__163-105.json` |
+| `N05` | `163:141` | canonical / unclassified | PENDING_REVIEW | `N05-slow-mode-muted-notice-dark-163-141.png` | `DARK-146-GroupChat-SlowMode-Muted-Notice-Saleh-202300540__163-141.json` |
+| `N06` | `163:175` | canonical / unclassified | PENDING_REVIEW | `N06-moderation-audit-entry-dark-163-175.png` | `DARK-147-GroupChat-Moderation-Audit-Entry-Saleh-202300540__163-175.json` |
+| `N181` | `950:184` | supplementary / unclassified | PENDING_REVIEW | `N181-report-message-dark-950-184.png` | `DARK-181-GroupChat-ReportMessage-Fatema-202304804__950-184.json` |
+| `N182` | `950:220` | supplementary / unclassified | PENDING_REVIEW | `N182-message-actions-dark-950-220.png` | `DARK-182-GroupChat-MessageActions-Fatema-202304804__950-220.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
