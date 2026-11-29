@@ -3,7 +3,9 @@
 > **Developer:** M4 Shahad Abdulla (`202305767`) · **Primary tester:** **M2 Mohammed** (`docs/02` §7)
 > **Handover status: Handover Prepared — Visual Verification Pending.** All 5 dark defaults, 4 archived light frames and 4 dark variants are verified and exported (§3–§5); **no runtime evidence exists**. Nothing here is a `Verified Pass`.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) §I, §M · **Index:** [README](README.md)
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §8.
 ## 1. Feature card
 
 | | |
@@ -139,3 +141,147 @@ All 390 × 844, exported to `docs/design/f10/`. **Measurements from these (verif
 ## 7. Outstanding
 
 M05 ownership wording · offline-availability badge semantics (which items are truly offline) · no runtime evidence.
+
+## 8. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F10`. Specifications: `docs/design/specifications/f10/`.
+
+### 8.1 Verified references (9)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| I15 | `85:1321` | `DARK_95_Bookmarks_Collections_Shahad_202305767` | `I15-bookmarks-collections-dark-85-1321.png` | `cddbba59b21a` | `DARK-95-Bookmarks-Collections-Shahad-202305767__85-1321.json` | canonical | unchanged | — |
+| I16 | `85:1350` | `DARK_96_Bookmark_Collection_Detail_Shahad_202305767` | `I16-collection-detail-dark-85-1350.png` | `2d001e01ce03` | `DARK-96-Bookmark-Collection-Detail-Shahad-202305767__85-1350.json` | canonical | unchanged | — |
+| I17 | `85:1382` | `DARK_97_Bookmark_Save_Sheet_Shahad_202305767` | `I17-bookmark-save-sheet-dark-85-1382.png` | `ad75d8110620` | `DARK-97-Bookmark-Save-Sheet-Shahad-202305767__85-1382.json` | canonical | unchanged | — |
+| I18 | `936:1483` | `DARK_98_Bookmarks_EmptyState_Shahad_202305767` | `I18-bookmarks-empty-state-dark-936-1483.png` | `5e7cc022c688` | `DARK-98-Bookmarks-EmptyState-Shahad-202305767__936-1483.json` | canonical | unchanged | — |
+| I16 | `1863:391` | `DARK_95b_Bookmark_Collection_Formulas_Shahad_202305767` | `I16-bookmark-collection-dark-1863-391.png` | `80f9b60a85c4` | `DARK-95b-Bookmark-Collection-Formulas-Shahad-202305767__1863-391.json` | canonical | unchanged | — |
+| I15 | `1863:458` | `DARK_95c_Bookmark_CreateCollection_Shahad_202305767` | `I15-bookmark-create-collection-dark-1863-458.png` | `7933fa0b2dd3` | `DARK-95c-Bookmark-CreateCollection-Shahad-202305767__1863-458.json` | canonical | unchanged | — |
+| I16 | `1863:526` | `DARK_96b_Bookmark_NotesViewer_Shahad_202305767` | `I16-bookmark-notes-viewer-dark-1863-526.png` | `e96271173d69` | `DARK-96b-Bookmark-NotesViewer-Shahad-202305767__1863-526.json` | canonical | unchanged | — |
+| I16 | `1874:385` | `DARK_95d_Bookmark_Collection_MustRevisit_Shahad_202305767` | `I16-bookmark-must-revisit-dark-1874-385.png` | `fe918da9f744` | `DARK-95d-Bookmark-Collection-MustRevisit-Shahad-202305767__1874-385.json` | canonical | unchanged | — |
+| M05 | `85:2446` | `DARK_132_Global_Search_Saleh_202300540` | `M05-global-search-dark-85-2446.png` | `dcf058a32539` | `DARK-132-Global-Search-Saleh-202300540__85-2446.json` | canonical | unchanged | — |
+
+All 9 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 8.2 What changed against the previous design
+
+No new or changed references: all 9 frames are byte-identical.
+
+### 8.3 Task continuation (no new task ids)
+
+This handover records its tasks as table rows without stable ids. They are **unchanged**: this sync adds no task,
+subtask or part, and renumbers nothing. Where §8.5 adds a state, extend the existing row that owns the
+screen named in the group label.
+
+### 8.4 Implementation guidance (SwiftUI)
+
+- M05 is counted here once; do not add it to another feature's screen list.
+- **Preserve:** Bookmark collections, collection detail, save sheet, notes viewer and the shared M05 global search.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 8.5 States, navigation and validation
+
+No state, navigation, validation or business rule changed for this feature: the sections above stand as
+written. The verified references exist so an agent can measure copy and spacing from the specification
+rather than from a screenshot.
+
+### 8.6 Acceptance scenarios for the newly published frames
+
+No new frame requires a new scenario. Re-run the pass/fail scenarios already listed above for this feature.
+
+### 8.7 Unresolved and flagged
+
+- None specific to this feature.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+---
+
+## 9. Continuation instructions — what to do next, in order
+
+> **This is the thinnest handover of the seventeen** (two acceptance statements, one continuation line before
+> this section). The steps below are therefore deliberately mechanical: they say what to read, what to reuse
+> and what to refuse, so a new developer is not left guessing.
+
+| # | Step | Stop if |
+|---|---|---|
+| 1 | Read **§3** (verified findings — replaces the earlier filename-level table), **§4a** (variant progress record), **§5** (M05 shared search) and **§7** (outstanding) first | you are inferring behaviour from a filename |
+| 2 | Reuse `BookmarkCollectionsView`, `BookmarkStore`, `BookmarkCollectionDetailView`, `BookmarkNotesViewer`, `BookmarkSaveSheet` | a second bookmark store is needed |
+| 3 | **M05 (`GlobalSearchView`) is F10-canonical and shared with F02/F08 — implement it once, here.** F02 and F08 cross-reference it; they must not build their own search | you are adding search to another feature |
+| 4 | Notes are **read-only in the viewer**; editing happens at the source (§4). Do not add editing to the notes viewer | the design appears to invite editing there |
+| 5 | Saving twice to the same collection must be **idempotent** — a duplicate bookmark row is a defect | a second save creates a second row |
+| 6 | **I18 is unverified** and has no light frame. Treat it as unverified in any report; do not claim it works | you are about to sign I18 off |
+| 7 | Verify: create a collection (appears once), save a resource (membership visible), open the notes viewer, mark must-revisit (survives relaunch), and the empty state | must-revisit does not persist |
+
+**Cross-feature boundary:** bookmarks point at content owned by other features (materials, summaries,
+quizzes). F10 stores the **reference and the collection membership**, never a copy of the artefact. The
+Batch 04 proposals for F10 (`docs/23` §T-F10-*) remain **provisional and unapplied**.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **12 files mapped** · REUSE 8 · COMPLETE 4 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 9 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 9 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `I15` | `85:1321` | canonical / unclassified | PENDING_REVIEW | `I15-bookmarks-collections-dark-85-1321.png` | `DARK-95-Bookmarks-Collections-Shahad-202305767__85-1321.json` |
+| `I15` | `1863:458` | canonical / unclassified | PENDING_REVIEW | `I15-bookmark-create-collection-dark-1863-458.png` | `DARK-95c-Bookmark-CreateCollection-Shahad-202305767__1863-458.json` |
+| `I16` | `85:1350` | canonical / unclassified | PENDING_REVIEW | `I16-collection-detail-dark-85-1350.png` | `DARK-96-Bookmark-Collection-Detail-Shahad-202305767__85-1350.json` |
+| `I16` | `1863:391` | canonical / unclassified | PENDING_REVIEW | `I16-bookmark-collection-dark-1863-391.png` | `DARK-95b-Bookmark-Collection-Formulas-Shahad-202305767__1863-391.json` |
+| `I16` | `1863:526` | canonical / unclassified | PENDING_REVIEW | `I16-bookmark-notes-viewer-dark-1863-526.png` | `DARK-96b-Bookmark-NotesViewer-Shahad-202305767__1863-526.json` |
+| `I16` | `1874:385` | canonical / unclassified | PENDING_REVIEW | `I16-bookmark-must-revisit-dark-1874-385.png` | `DARK-95d-Bookmark-Collection-MustRevisit-Shahad-202305767__1874-385.json` |
+| `I17` | `85:1382` | canonical / unclassified | PENDING_REVIEW | `I17-bookmark-save-sheet-dark-85-1382.png` | `DARK-97-Bookmark-Save-Sheet-Shahad-202305767__85-1382.json` |
+| `I18` | `936:1483` | canonical / unclassified | PENDING_REVIEW | `I18-bookmarks-empty-state-dark-936-1483.png` | `DARK-98-Bookmarks-EmptyState-Shahad-202305767__936-1483.json` |
+| `M05` | `85:2446` | canonical / unclassified | PENDING_REVIEW | `M05-global-search-dark-85-2446.png` | `DARK-132-Global-Search-Saleh-202300540__85-2446.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `BookmarkSaveSheet.swift`, `BookmarkSaveViewModel.swift`, `CollectionListView.swift`, `CollectionListViewModel.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
