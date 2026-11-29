@@ -143,29 +143,32 @@ struct CompanionHomeView: View {
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: suggestionColumns, spacing: Spacing.s2) {
+            VStack(spacing: Spacing.s2) {
                 ForEach(model.suggestions, id: \.self) { suggestion in
                     Button {
                         open(question: suggestion)
                     } label: {
-                        Text(suggestion)
-                            .font(.sfFootnote.weight(.semibold))
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .multilineTextAlignment(.leading)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
-                            .padding(Spacing.s3)
-                            .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
-                            .summaryGlass(strong: true)
-                            .contentShape(Rectangle())
+                        HStack(spacing: Spacing.s3) {
+                            Text(suggestion)
+                                .font(.sfCallout.weight(.semibold))
+                                .foregroundStyle(ColorTokens.textPrimary)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "chevron.forward")
+                                .font(.sfFootnote.weight(.semibold))
+                                .foregroundStyle(ColorTokens.textSecondary)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, Spacing.s4)
+                        .padding(.vertical, Spacing.s3)
+                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget + Spacing.s2)
+                        .summaryGlass(strong: true)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
-    }
-
-    private var suggestionColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: Spacing.s2), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
     }
 
     private var tools: some View {
