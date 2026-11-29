@@ -2,6 +2,7 @@
 
 > **Owners:** **M3 Tasbeeh** (implementation) · **M5 Fatema** (primary tester) · **M2 Mohammed** (secondary tester) — [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2.3, §7
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) (G10–G13, B05) · **Figma map:** [doc 17](../17-FIGMA-FEATURE-MAP.md)
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Design source:** Figma `uzTHnydXGeZSmImS5k2cLv`, page **6 · Screens (dark, default)** — read-only. **6 dark references are prepared locally** in [`docs/design/f07/`](../design/f07/) at 2× (780 × 1688) — **exported 2026, uncommitted at the time of writing**; the index is §2.1. **No archived-light reference exists for F07** — Light Mode is a **required later workstream**, not an exclusion.
 > **Status:** 🟡 **Handover Prepared.** One screen implemented; three drawn but unbuilt; two blocked on product rules.
 >
@@ -9,6 +10,7 @@
 >
 > **GitHub Projects reconciliation: PENDING** — the `read:project` scope was not obtained, so no Project task has been read. Written from the repository register per the approved fallback.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §14.
 ## 1. Ownership, testers, evidence basis
 
 | Item | Value |
@@ -95,6 +97,81 @@ Features/Home/      1 file    SignedInHomeView.swift   (B05)
 **Approved:** nothing is fabricated — `ProgressSnapshot` is derived; `streak` tolerates "yesterday but not yet today"; `masteryPercent` guards small samples; `1142:2` itself draws `— / Not tracked` for an untracked subject, which is the **approved empty value**.
 
 **Not approved — blocked:** the subject source for G10a (J-5), whether `+Plan` pre-scopes a subject (J-6), **what "earned" means for a badge — no rule exists anywhere** (J-7), the export format (J-8), streak authority (J-9).
+
+### 6.1 Decision Package 02 — the single shared student progress contract
+
+> **Approval status.** **PRELIMINARILY APPROVED by Tasbeeh.** Not team-approved, **not implemented**, **not
+> tested**. It **adds** to §6 above and changes no existing rule. Mastery formulas and thresholds are
+> **not** redefined here — §5 records the maths that already exists, and **that maths must be verified
+> before anything is changed**.
+>
+> **Status column.** `DIRECTION` = preliminary planning direction · `PENDING VALUE` = direction agreed,
+> number is not, so **no threshold may be invented**.
+
+| ID | Rule | Status |
+|---|---|---|
+| **P02-B1** | **One shared student progress contract.** Every surface reads the same contract; no feature computes its own mastery or its own streak. | DIRECTION |
+| **P02-B2** | **Preserve** `ProgressCalculator`, `ProgressSnapshot`, `CohortSnapshot`, the exporter and their tests. Extend them; replace none. **Verify the existing formulas and thresholds first** — a change is proposed only after that verification is written down. | DIRECTION |
+| **P02-B3** | **"No assessment" is not "zero mastery".** An empty state is its own value, rendered *not yet measured*, never 0 %. | DIRECTION |
+| **P02-B4** | **Never infer weakness from absent evidence.** A missing attempt is not a weak topic; only recorded evidence may lower mastery. | DIRECTION |
+| **P02-B5** | **Student-linked subjects** list with **independent filters** for *planning*, *tracking* and *assessment* state — the three are not one status. | DIRECTION |
+| **P02-B6** | **F05 evaluates** (quiz scoring); **F06 plans** (scheduling). Progress **aggregates and presents** — it never re-scores an answer or re-plans a session. | DIRECTION |
+| **P02-B7** | **Achievements are evidence-based**: an award requires the recorded evidence named in its definition. | DIRECTION |
+| **P02-B8** | **Historical achievements are preserved** and a **duplicate award is impossible** — awarding is idempotent per user per achievement. | DIRECTION |
+| **P02-B9** | Proposed achievement **thresholds are unverified** and must not ship as requirement values. | PENDING VALUE |
+| **P02-B10** | **One shared global streak contract**, distinct from **F17's recall streak**. Two counters, two meanings, never merged. | DIRECTION |
+| **P02-B11** | **Not study activity:** login, opening the app, a **skipped** session, duplicate events, and **AI generation alone**. None may create study minutes or advance a streak. | DIRECTION |
+| **P02-B12** | **Local-first student metrics**; any aggregation beyond the device is **authorized derived aggregation** only, with its scope stated. | DIRECTION |
+| **P02-B13** | **Report export** = customizable **PDF preview** + **native sharing**, with a stated privacy position and a **temporary-file lifecycle** (created, shared, removed — never left in a shareable temp path). | DIRECTION |
+| **P02-B14** | **Preserve** historical progress, session history, assessment evidence and contribution records. A correction appends; it never rewrites the past. | DIRECTION |
+
+#### 6.2 Edge cases
+
+| Case | Required behaviour |
+|---|---|
+| No attempts at all | dashboard shows *not yet measured*; no 0 % mastery, no weakest-topic callout |
+| Evidence exists for one subject only | other subjects show their own empty state; no ranking against them |
+| A session is **skipped** | adds no minutes, neither breaks nor extends the streak, not counted as a missed period |
+| Duplicate activity event delivered twice | counted once (idempotent event identity) |
+| Achievement already earned, evidence reappears | no second award, no duplicate badge, no duplicate history row |
+| Streak crosses a timezone boundary / DST | **policy pending** — must be decided, not guessed (§6.4) |
+| Report exported over an empty range | preview states the emptiness; no empty PDF is presented as a report |
+| User deletes an account or subject | **policy pending** — archive/delete semantics unresolved (§6.4) |
+
+#### 6.3 Acceptance criteria — pass / fail
+
+| # | **Pass** | **Fail** |
+|---|---|---|
+| B1 | A brand-new student sees *not yet measured* everywhere | A new student is shown 0 % mastery or a "weakest subject" |
+| B2 | Two features display the same mastery number for the same topic | They disagree because each computed its own |
+| B3 | A correct attempt raises mastery through the **existing** calculator | A new formula appears without verification |
+| B4 | A quiz score change never re-plans a study session | Progress edited a plan |
+| B5 | Completing a session adds minutes; skipping adds none | Skipping adds minutes or advances the streak |
+| B6 | Re-running achievement evaluation awards nothing twice | The same achievement appears twice |
+| B7 | Study streak and recall streak can differ, and both are explained | One number is presented for both |
+| B8 | PDF preview is customizable, sharing is native, temp file is gone afterwards | The report is left in a public temp path |
+| B9 | A correction appends and the prior value stays auditable | History is overwritten |
+
+#### 6.4 Still pending — no value or policy may be assumed
+
+| Pending | Affects |
+|---|---|
+| **Timezone / day boundary** for streaks and daily totals | P02-B10, P02-B11 |
+| **Archive** semantics (subject / plan / achievement) | P02-B14 |
+| **Deletion** semantics (what may be deleted, and what survives) | P02-B14 |
+| **Correction** semantics (re-score, retro-edit, invalidate) | P02-B2, P02-B14 |
+| **Synchronization** policy (local-first → derived aggregation) | P02-B12 |
+| **Aggregation** policy (what is computed where, on what schedule) | P02-B12 |
+| Achievement **thresholds** | P02-B9 |
+
+**Existing implementation to reuse:** §5 records that the maths already exists
+(`ProgressCalculator`, `ProgressSnapshot`, `CohortSnapshot`, exporter, tests). **Read it before writing a
+line** — the task here is to expose and verify that maths, not to write a second one.
+
+**Cross-feature contracts touched:** `docs/21` **C-05** (F05 → F07 mastery), **C-06** (F06 → F07 minutes and
+the global streak), **C-04** (the F17 recall streak is deliberately a *different* counter).
+
+
 
 ## 7. States
 
@@ -235,3 +312,125 @@ Reuse the six suites in §5. Add: subject-details projection, radar ordering (we
 | **J-9** | Is F07 the single streak authority (M5's I-3)? Is a server roll-up required? | Saleh + M5 |
 
 **None may be resolved by an agent.** **B05 delivered ≠ F07 complete:** one of six screens is implemented.
+
+## 14. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F07`. Specifications: `docs/design/specifications/f07/`.
+
+### 14.1 Verified references (7)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| G10 | `85:2237` | `DARK_69_Progress_Dashboard_Tasbeeh_202305409` | `G10-progress-dashboard-dark-85-2237.png` | `589143b63b0b` | `DARK-69-Progress-Dashboard-Tasbeeh-202305409__85-2237.json` | canonical | unchanged | — |
+| G11 | `85:2291` | `DARK_70_Progress_WeaknessRadar_Tasbeeh_202305409` | `G11-weakness-radar-dark-85-2291.png` | `5224f6814dbb` | `DARK-70-Progress-WeaknessRadar-Tasbeeh-202305409__85-2291.json` | canonical | unchanged | — |
+| B05 | `85:236` | `DARK_15_Home_Dashboard_Student_Saleh_202300540` | `B05-home-dashboard-student-dark-85-236.png` | `7d282558820b` | `DARK-15-Home-Dashboard-Student-Saleh-202300540__85-236.json` | canonical | **new** | — |
+| G10a | `1142:2` | `DARK_69a_Progress_SubjectDetails_Tasbeeh_202305409` | `G10a-subject-details-dark-1142-2.png` | `7928ed60c99c` | `DARK-69a-Progress-SubjectDetails-Tasbeeh-202305409__1142-2.json` | variant | unchanged | — |
+| G12 | `1152:2` | `DARK_71_Progress_Achievements_Tasbeeh_202305409` | `G12-achievements-dark-1152-2.png` | `4445b0823dbd` | `DARK-71-Progress-Achievements-Tasbeeh-202305409__1152-2.json` | canonical | unchanged | — |
+| G13 | `1159:2` | `DARK_72_Progress_ExportReport_Tasbeeh_202305409` | `G13-export-report-dark-1159-2.png` | `339e4e2db7fc` | `DARK-72-Progress-ExportReport-Tasbeeh-202305409__1159-2.json` | canonical | unchanged | — |
+| G13s | `1159:96` | `DARK_72a_Progress_ExportReport_PrototypeOnly_Tasbeeh_202305409` | `G13s-export-report-prototype-only-dark-1159-96.png` | `d2d76286e452` | `DARK-72a-Progress-ExportReport-PrototypeOnly-Tasbeeh-202305409__1159-96.json` | supplementary | unchanged | — |
+
+All 7 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 14.2 What changed against the previous design
+
+One reference is new: `B05` (`DARK_15_Home_Dashboard_Student`) — the student home F01's B04 has been waiting for. The other 6 progress frames are unchanged.
+
+Newly published here: `B05` (85:236).
+
+### 14.3 Task continuation (no new task ids)
+
+The task ids already used in this handover are **unchanged** — 7 found: `F07-N1`, `F07-N2`, `F07-N3`, `F07-N4`, `F07-N5`, `F07-N6`, `F07-N7`. This sync adds **no** new id, subtask or part.
+
+Where §14.5 adds a state, extend **the task that already owns that screen** rather than opening a new
+one: the screen listed in the group label is the anchor, and the existing task for that screen keeps its id, its
+acceptance line and its commit scope.
+
+### 14.4 Implementation guidance (SwiftUI)
+
+- B05 is F07's screen: build it in `Features/Home/SignedInHomeView.swift`; F01's `T-F01-B4` then unblocks. Keep the "no plan ⇒ no card" rule — never render 0 for a failed read.
+- **Preserve:** The progress dashboard, radar, achievements and export screens (G10–G13).
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 14.5 States, navigation and validation
+
+- **B05 · student home** — Greeting header, streak flame + count, "today's plan" card, due-cards badge, quick-action tiles and the 5-tab bar.
+
+### 14.6 Acceptance scenarios for the newly published frames
+
+| # | Pass | Fail |
+|---|---|---|
+| 1 | A signed-in student lands on B05; the plan card shows today's sessions or an empty state, and the due-cards badge matches the queue. | The card shows 0 when the read failed, or a tab leads to a blank screen. |
+
+
+### 14.7 Unresolved and flagged
+
+- F01 depends on this screen (task `T-F01-B4`).
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **3 files mapped** · REUSE 3 · COMPLETE 0 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 7 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 7 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `B05` | `85:236` | canonical / unclassified | PENDING_REVIEW | `B05-home-dashboard-student-dark-85-236.png` | `DARK-15-Home-Dashboard-Student-Saleh-202300540__85-236.json` |
+| `G10` | `85:2237` | canonical / unclassified | APPROVED_REFERENCE | `G10-progress-dashboard-dark-85-2237.png` | `DARK-69-Progress-Dashboard-Tasbeeh-202305409__85-2237.json` |
+| `G10a` | `1142:2` | variant / unclassified | APPROVED_REFERENCE | `G10a-subject-details-dark-1142-2.png` | `DARK-69a-Progress-SubjectDetails-Tasbeeh-202305409__1142-2.json` |
+| `G11` | `85:2291` | canonical / unclassified | APPROVED_REFERENCE | `G11-weakness-radar-dark-85-2291.png` | `DARK-70-Progress-WeaknessRadar-Tasbeeh-202305409__85-2291.json` |
+| `G12` | `1152:2` | canonical / unclassified | APPROVED_REFERENCE | `G12-achievements-dark-1152-2.png` | `DARK-71-Progress-Achievements-Tasbeeh-202305409__1152-2.json` |
+| `G13` | `1159:2` | canonical / unclassified | APPROVED_REFERENCE | `G13-export-report-dark-1159-2.png` | `DARK-72-Progress-ExportReport-Tasbeeh-202305409__1159-2.json` |
+| `G13s` | `1159:96` | supplementary / unclassified | APPROVED_REFERENCE | `G13s-export-report-prototype-only-dark-1159-96.png` | `DARK-72a-Progress-ExportReport-PrototypeOnly-Tasbeeh-202305409__1159-96.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
