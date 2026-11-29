@@ -2,6 +2,7 @@
 
 > **Owners:** **M3 Tasbeeh** (implementation) · **M5 Fatema** (primary tester) · **M1 Saleh** (secondary tester) — [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2.3, §7
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) (G01–G09) · **Figma map:** [doc 17](../17-FIGMA-FEATURE-MAP.md)
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Design source:** Figma `uzTHnydXGeZSmImS5k2cLv`, page **6 · Screens (dark, default)** — read-only. **20 dark references are prepared locally** in [`docs/design/f06/`](../design/f06/) at 2× (780 × 1688) — **exported 2026, uncommitted at the time of writing**; the index is §2.2. **No archived-light reference exists for F06** — Light Mode is a **required later workstream**, not an exclusion (see §13).
 > **Status:** 🟡 **Handover Prepared — implementation in progress.** Three historical work items are delivered; the availability model is the open spine.
 >
@@ -9,6 +10,7 @@
 >
 > **GitHub Projects reconciliation: PENDING.** The `read:project` scope could not be obtained, so no Project task has been read. This file is written from the **repository register** per the approved fallback. If a Project item later contradicts anything here, this file is corrected before any related description is edited.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §24.
 ## 1. Ownership, testers, evidence basis
 
 | Item | Value |
@@ -218,6 +220,103 @@ Recurrence (`975:2`), project splitting (`949:2`), the "why" panel (`964:110`), 
 | PR #154, merged | *"Suppresses reminders whose fire time falls inside quiet hours (**suppression, never delay**)"* — **suppression** |
 
 **Delay and suppression are different behaviours.** The merged implementation (`ReminderSyncingStudyPlanStore` + `StudyReminderScheduler`) is **not modified by this document** and is not described as wrong. The F14 quiet-hours rule is M1's, so resolution belongs to **J-19 (Saleh + M1)**.
+
+### 9.5 Decision Package 01 — planner rules and session lifecycle
+
+> **Approval status.** **PRELIMINARILY APPROVED by Tasbeeh.** Not team-approved, **not implemented**, **not
+> tested**. Transferred here from the Final Team Approval Package so the direction is repository-resident
+> instead of living in a conversation. **It does not change §9.1** (approved/shipped) **or §9.2**
+> (decision-gated — still *do not implement*): where a rule below touches a §9.2 item, the J-decision still
+> governs and the item stays gated.
+>
+> **Status column.** `DIRECTION` = preliminary planning direction, buildable only after team approval ·
+> `SHIPPED` = already in a merged PR, evidence named · `PENDING VALUE` = direction agreed, number is not, so
+> **no default may be invented** · `GATED` = blocked by a §9.2 / J-decision.
+
+#### 9.5.1 Business rules
+
+| ID | Rule | Status | Enforcement point (target) |
+|---|---|---|---|
+| **P01-B1** | A plan may only be **finalised** when the availability is valid. | DIRECTION | wizard validation before `StudyPlanner.plan(from:now:)` |
+| **P01-B2** | An **empty draft may exist** — a draft is never a final plan, and a draft never produces one. | DIRECTION | draft vs final state in the store |
+| **P01-B3** | Weekly study hours act as a **target *and* a cap** — never a floor to exceed, never a ceiling to silently exceed. | DIRECTION | capacity arithmetic (`F06-B`) |
+| **P01-B4** | **Actual capacity and subject deadlines constrain** scheduling; requested hours never override them. | DIRECTION | planner input (`StudyPlanInput`) |
+| **P01-B5** | A **blocked day overrides availability without destroying the retained slots** — slots survive the block and return when it is lifted. | DIRECTION | availability model (`F06-A`) |
+| **P01-B6** | An **overnight period** requires **complete interval validation** and **correct day/week accounting** — one logical session, counted **once** in study totals, visible on both dates. | DIRECTION · supports J-13 | session interval arithmetic |
+| **P01-B7** | **Study intensity is a scheduling preference, not permission to violate a constraint** — it may change *which* feasible plan is chosen, never whether one is valid. | DIRECTION | planner scoring, after validation |
+| **P01-B8** | **Breaks are excluded from study minutes.** A break is never study time in any total. | DIRECTION | minute aggregation (`F06-B`, F07 rollup) |
+| **P01-B9** | **Prefer a full feasible plan.** A partial plan is the fallback, never the preference. | DIRECTION | planner objective |
+| **P01-B10** | If time is insufficient, present a **partial-plan preview** with explicit **confirmation, adjustment, or cancellation** — never a silent partial write. | DIRECTION · J-4 related | `F06-C` |
+| **P01-B11** | **Never save an empty plan.** Zero scheduled sessions is a failure state, not a plan. | DIRECTION | store write guard |
+| **P01-B12** | **Preserve the previous valid plan** if generation fails or is cancelled — a failed attempt never costs the working plan. | DIRECTION | store write guard + rollback |
+
+#### 9.5.2 Session lifecycle, manual completion, recurrence, replanning
+
+| ID | Rule | Status |
+|---|---|---|
+| **P01-L1** | A session moves `planned → in-progress → completed`, or `planned → missed`, or `planned → skipped`. A transition is never inferred from the clock alone. | DIRECTION |
+| **P01-L2** | **Manual completion is an explicit user action** with its own confirmation; it records *completed*, never *timer-verified*, and it fabricates no elapsed focus time. | DIRECTION |
+| **P01-L3** | **Recurrence produces independent occurrences**: each has its own state, one occurrence failing does not change its siblings, and a series always has a bounded end. | GATED (`F06-F`, J-22) |
+| **P01-L4** | **Replanning never rewrites completed history.** Completed and missed sessions are immutable inputs to the new plan. | DIRECTION · the intent of `F06-N1` |
+| **P01-L5** | Historical integrity: a replan creates a new plan version; the superseded version stays readable. | DIRECTION |
+
+#### 9.5.3 Reminders — reuse F14, never re-implement
+
+| ID | Rule | Status |
+|---|---|---|
+| **P01-R1** | **Reuse the existing F14 notification services**; do not add a second scheduling path. | DIRECTION |
+| **P01-R2** | **Quiet hours are evaluated on the notification's fire time**, not when the plan was created. | DIRECTION · the *suppression policy* is **CONFLICTING** — §9.4, J-19 |
+| **P01-R3** | **Do not automatically request** notification permission. | DIRECTION |
+| **P01-R4** | **Do not defer a suppressed reminder** into another slot automatically · **do not delete plans on scheduling failure** · **do not affect unrelated reminders**. | DIRECTION |
+
+#### 9.5.4 The F01 → F06 profile-default contract (cross-feature, C-01)
+
+| Field | Value |
+|---|---|
+| Producer | **F01** writes `users/{uid}.weeklyStudyGoalHours` (1–40, default 12) and `targetGrade` (Q11/Q12, D25 allowlist) |
+| Consumer | **F06** — a *new* plan with no explicit override seeds from the profile value |
+| Binding rule | A **profile default never overwrites an explicit plan value or a saved draft** |
+| Verified gap | the F01 handover records that **nothing reads these fields yet** — documented, **not present** |
+| Acceptance | changing the profile goal never retro-edits a saved plan · a fresh plan uses the profile value · an absent goal falls back to the documented default, never to 0 |
+
+#### 9.5.5 Acceptance criteria — pass / fail
+
+| # | **Pass** | **Fail** |
+|---|---|---|
+| A1 | No availability → the wizard refuses to finalise; a draft is still saveable | A final plan is created with empty availability |
+| A2 | 20 h requested in a 12 h-capable week produces a **feasible** plan or an explicit shortfall | The planner schedules 20 h by ignoring the cap |
+| A3 | Blocking a day removes its sessions and **restores** them when unblocked | Blocking destroys the slots permanently |
+| A4 | A 22:30–01:00 session counts **once** in the period total and appears on both dates | It is counted twice, or dropped from one date |
+| A5 | Breaks appear on the timeline but **not** in study minutes | Break time is added to study totals |
+| A6 | Insufficient time → preview with confirm / adjust / cancel; cancel writes nothing | A partial plan is saved without asking |
+| A7 | A failed generation leaves the previous plan intact and readable | The previous plan is deleted or truncated |
+| A8 | An empty result is refused with a stated reason | An empty plan is persisted |
+| A9 | Manual completion records *completed* and invents no focus seconds | Manual completion reports timer-verified time |
+| A10 | A quiet-hours reminder is evaluated on fire time and unrelated reminders are untouched | Reminders are silently rescheduled or dropped everywhere |
+
+#### 9.5.6 Existing implementation to reuse — do not create a second path
+
+Per §5 and §10, the working pipeline is already
+`StudyPlanWizardViewModel → StudyPlanInput → StudyPlanner.plan(from:now:) → StudyPlan + [StudySession] → StudyPlanStore (decorated by ReminderSyncingStudyPlanStore) → StudyPlanViewModel → StudyPlanView / StudySessionDetailView`.
+**Extend that chain; introduce no parallel planner, no second session model, no second reminder
+scheduler.** `StudyPlanInput` is the single crossing point for `F06-A`. The nine existing test suites are
+the regression net — **no planner test may be weakened**; P01 adds cases and replaces none.
+
+#### 9.5.7 Cross-feature contracts touched
+
+`docs/21` **C-01** (profile goals) · **C-06** (sessions → F07 minutes and the global streak) · **C-07**
+(reminders → F14) · **C-08** (F15 study paths validated by this planner).
+
+#### 9.5.8 Still pending — no value may be assumed
+
+| Pending | Blocks |
+|---|---|
+| Exact default weekly-hours influence and any per-plan override storage | P01-B3, C-01 |
+| Recurrence limits (maximum occurrences, end conditions) | P01-L3, `F06-F`, J-22 |
+| Partial-replan policy: what carries over, what is re-offered, what is discarded | P01-B10, P01-L4, J-4 |
+| Quiet-hours suppression policy | P01-R2, §9.4, J-19 |
+
+
 
 ## 10. Models, services and data flow
 
@@ -579,3 +678,182 @@ Verify repo/branch/HEAD → read this file + doc 19 §1–§5 → audit existing
 ---
 
 **F06 register total: 16 items** — 3 historical IDs · 2 historical subdivisions · 6 proposed (`F06-A`…`F06-F`) · 5 new requirements (`N1`–`N6`, with `N3`+`N4` counted separately). **Ten decision gates** apply: J-1, J-2, J-3, J-4, J-12, J-13, J-19, J-20, J-21, J-22.
+
+## 24. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F06`. Specifications: `docs/design/specifications/f06/`.
+
+### 24.1 Verified references (34)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| G01 | `85:1984` | `DARK_60_StudyPlan_Wizard_Subjects_Tasbeeh_202305409` | `G01-subjects-wizard-dark-85-1984.png` | `678990b7f059` | `DARK-60-StudyPlan-Wizard-Subjects-Tasbeeh-202305409__85-1984.json` | canonical | unchanged | — |
+| G02 | `85:2015` | `DARK_61_StudyPlan_Wizard_Availability_Tasbeeh_202305409` | `G02-availability-wizard-dark-85-2015.png` | `722f527ce8ea` | `DARK-61-StudyPlan-Wizard-Availability-Tasbeeh-202305409__85-2015.json` | canonical | unchanged | — |
+| G03 | `85:2091` | `DARK_62_StudyPlan_Wizard_Deadlines_Tasbeeh_202305409` | `G03-deadlines-wizard-dark-85-2091.png` | `09369891a03f` | `DARK-62-StudyPlan-Wizard-Deadlines-Tasbeeh-202305409__85-2091.json` | canonical | unchanged | — |
+| G04 | `85:2124` | `DARK_63_StudyPlan_Wizard_Intensity_Tasbeeh_202305409` | `G04-intensity-wizard-dark-85-2124.png` | `1984220630ee` | `DARK-63-StudyPlan-Wizard-Intensity-Tasbeeh-202305409__85-2124.json` | canonical | unchanged | — |
+| G05 | `85:2153` | `DARK_64_StudyPlan_Generating_Tasbeeh_202305409` | `G05-generating-dark-85-2153.png` | `ccba1be3bb56` | `DARK-64-StudyPlan-Generating-Tasbeeh-202305409__85-2153.json` | canonical | unchanged | — |
+| G06 | `85:2175` | `DARK_65_StudyPlan_Calendar_Week_Tasbeeh_202305409` | `G06-calendar-week-dark-85-2175.png` | `227f91d71a0d` | `DARK-65-StudyPlan-Calendar-Week-Tasbeeh-202305409__85-2175.json` | canonical | unchanged | — |
+| G08 | `85:2217` | `DARK_68_StudyPlan_Session_Detail_Tasbeeh_202305409` | `G08-session-detail-dark-85-2217.png` | `74a3ebee930d` | `DARK-68-StudyPlan-Session-Detail-Tasbeeh-202305409__85-2217.json` | canonical | unchanged | C02 |
+| S03 | `712:2` | `DARK_65b_StudyPlan_Calendar_Accepted_Tasbeeh_202305409` | `S03-calendar-accepted-dark-712-2.png` | `e9cffbf46546` | `DARK-65b-StudyPlan-Calendar-Accepted-Tasbeeh-202305409__712-2.json` | canonical | unchanged | — |
+| S04 | `772:2` | `DARK_65c_StudyPlan_Calendar_SessionAdded_Tasbeeh_202305409` | `S04-calendar-session-added-dark-772-2.png` | `f145e6cbaff4` | `DARK-65c-StudyPlan-Calendar-SessionAdded-Tasbeeh-202305409__772-2.json` | canonical | unchanged | — |
+| S01 | `731:2` | `DARK_66_StudyPlan_FocusSession_Tasbeeh_202305409` | `S01-focus-session-dark-731-2.png` | `8c74a983a7eb` | `DARK-66-StudyPlan-FocusSession-Tasbeeh-202305409__731-2.json` | canonical | unchanged | C01 C02 |
+| G07 | `841:2` | `DARK_65d_StudyPlan_Calendar_Month_Tasbeeh_202305409` | `G07-calendar-month-dark-841-2.png` | `7e7bfcfb22f5` | `DARK-65d-StudyPlan-Calendar-Month-Tasbeeh-202305409__841-2.json` | canonical | unchanged | C02 |
+| `65e` (state) | `843:2` | `DARK_65e_StudyPlan_Day_Thu_Tasbeeh_202305409` | `65e-study-plan-day-thu-dark-843-2.png` | `1471c9896cac` | `DARK-65e-StudyPlan-Day-Thu-Tasbeeh-202305409__843-2.json` | variant | **new** | C02 |
+| `65e` (state) | `843:24` | `DARK_65e_StudyPlan_Day_Fri_Tasbeeh_202305409` | `65e-study-plan-day-fri-dark-843-24.png` | `e72e36bb5216` | `DARK-65e-StudyPlan-Day-Fri-Tasbeeh-202305409__843-24.json` | variant | **new** | C02 |
+| `65e` (state) | `843:42` | `DARK_65e_StudyPlan_Day_Sat_Tasbeeh_202305409` | `65e-study-plan-day-sat-dark-843-42.png` | `837c0fc91bea` | `DARK-65e-StudyPlan-Day-Sat-Tasbeeh-202305409__843-42.json` | variant | **new** | C02 |
+| `65e` (state) | `843:60` | `DARK_65e_StudyPlan_Day_Sun_Tasbeeh_202305409` | `65e-study-plan-day-sun-dark-843-60.png` | `f2f48509bc37` | `DARK-65e-StudyPlan-Day-Sun-Tasbeeh-202305409__843-60.json` | variant | **new** | C02 |
+| S02 | `733:2` | `DARK_67_StudyPlan_FocusSummary_Tasbeeh_202305409` | `S02-focus-summary-dark-733-2.png` | `2b18a43350c3` | `DARK-67-StudyPlan-FocusSummary-Tasbeeh-202305409__733-2.json` | canonical | unchanged | C01 C02 |
+| G09 | `703:2` | `DARK_68b_StudyPlan_MissedSession_Reschedule_Tasbeeh_202305409` | `G09-missed-session-reschedule-dark-703-2.png` | `c802ba3bf5a0` | `DARK-68b-StudyPlan-MissedSession-Reschedule-Tasbeeh-202305409__703-2.json` | canonical | unchanged | C02 |
+| `68c` (state) | `728:2` | `DARK_68c_StudyPlan_Session_Detail_Accepted_Tasbeeh_202305409` | `68c-study-plan-session-detail-accepted-dark-728-2.png` | `1d355e120f5e` | `DARK-68c-StudyPlan-Session-Detail-Accepted-Tasbeeh-202305409__728-2.json` | variant | **new** | C02 |
+| `68d` (state) | `778:2` | `DARK_68d_StudyPlan_Session_Detail_Saved_Tasbeeh_202305409` | `68d-study-plan-session-detail-saved-dark-778-2.png` | `03d9815f9565` | `DARK-68d-StudyPlan-Session-Detail-Saved-Tasbeeh-202305409__778-2.json` | variant | **new** | C02 |
+| S05 | `748:2` | `DARK_70_StudyPlan_AddSession_Tasbeeh_202305409` | `S05-add-session-dark-748-2.png` | `e5acbabe3164` | `DARK-70-StudyPlan-AddSession-Tasbeeh-202305409__748-2.json` | canonical | unchanged | C01 C02 |
+| `70b` (state) | `792:2` | `DARK_70b_StudyPlan_AddSession_Suggestion_Tasbeeh_202305409` | `70b-study-plan-add-session-suggestion-dark-792-2.png` | `ad0fa8ef992f` | `DARK-70b-StudyPlan-AddSession-Suggestion-Tasbeeh-202305409__792-2.json` | variant | **new** | C02 |
+| `70s` (state) | `889:2` | `DARK_70s_StudyPlan_AddSessionP1_19-00_Tasbeeh_202305409` | `70s-study-plan-add-session-p1-19-00-dark-889-2.png` | `3e730bee96ee` | `DARK-70s-StudyPlan-AddSessionP1-19-00-Tasbeeh-202305409__889-2.json` | variant | **new** | C02 |
+| `70t` (state) | `889:41` | `DARK_70t_StudyPlan_AddSessionP1_18-00_Tasbeeh_202305409` | `70t-study-plan-add-session-p1-18-00-dark-889-41.png` | `45b13fc93088` | `DARK-70t-StudyPlan-AddSessionP1-18-00-Tasbeeh-202305409__889-41.json` | variant | **new** | C02 |
+| `70u` (state) | `889:80` | `DARK_70u_StudyPlan_AddSessionP1_18-30_Tasbeeh_202305409` | `70u-study-plan-add-session-p1-18-30-dark-889-80.png` | `dacd02750787` | `DARK-70u-StudyPlan-AddSessionP1-18-30-Tasbeeh-202305409__889-80.json` | variant | **new** | C02 |
+| `70v` (state) | `889:119` | `DARK_70v_StudyPlan_AddSessionP1_20-00_Tasbeeh_202305409` | `70v-study-plan-add-session-p1-20-00-dark-889-119.png` | `f8456cac38c4` | `DARK-70v-StudyPlan-AddSessionP1-20-00-Tasbeeh-202305409__889-119.json` | variant | **new** | C02 |
+| `70w` (state) | `889:158` | `DARK_70w_StudyPlan_PickStartTimeP1_Tasbeeh_202305409` | `70w-study-plan-pick-start-time-p1-dark-889-158.png` | `b3347067d056` | `DARK-70w-StudyPlan-PickStartTimeP1-Tasbeeh-202305409__889-158.json` | variant | **new** | C02 |
+| `70x` (state) | `889:179` | `DARK_70x_StudyPlan_AvailableP1_18-00_Tasbeeh_202305409` | `70x-study-plan-available-p1-18-00-dark-889-179.png` | `0c0040266a4d` | `DARK-70x-StudyPlan-AvailableP1-18-00-Tasbeeh-202305409__889-179.json` | variant | **new** | C02 |
+| `70y` (state) | `889:200` | `DARK_70y_StudyPlan_AvailableP1_20-00_Tasbeeh_202305409` | `70y-study-plan-available-p1-20-00-dark-889-200.png` | `11bd301ff405` | `DARK-70y-StudyPlan-AvailableP1-20-00-Tasbeeh-202305409__889-200.json` | variant | **new** | C02 |
+| `70z` (state) | `889:221` | `DARK_70z_StudyPlan_ConflictP1_Tasbeeh_202305409` | `70z-study-plan-conflict-p1-dark-889-221.png` | `720b48a3bfda` | `DARK-70z-StudyPlan-ConflictP1-Tasbeeh-202305409__889-221.json` | variant | **new** | C02 |
+| `71a` (state) | `889:242` | `DARK_71a_StudyPlan_SuggestedP1_Tasbeeh_202305409` | `71a-study-plan-suggested-p1-dark-889-242.png` | `c58aba92d786` | `DARK-71a-StudyPlan-SuggestedP1-Tasbeeh-202305409__889-242.json` | variant | **new** | C02 |
+| `65f` (state) | `889:263` | `DARK_65f_StudyPlan_Calendar_AddedP1_18-00_Tasbeeh_202305409` | `65f-study-plan-calendar-added-p1-18-00-dark-889-263.png` | `b0a1deee1373` | `DARK-65f-StudyPlan-Calendar-AddedP1-18-00-Tasbeeh-202305409__889-263.json` | variant | **new** | C02 |
+| `65g` (state) | `889:312` | `DARK_65g_StudyPlan_Calendar_AddedP1_20-00_Tasbeeh_202305409` | `65g-study-plan-calendar-added-p1-20-00-dark-889-312.png` | `8327335be661` | `DARK-65g-StudyPlan-Calendar-AddedP1-20-00-Tasbeeh-202305409__889-312.json` | variant | **new** | C02 |
+| `68e` (state) | `889:361` | `DARK_68e_StudyPlan_Session_Detail_AddedP1_18-00_Tasbeeh_202305409` | `68e-study-plan-session-detail-added-p1-18-00-dark-889-361.png` | `716a860f7d68` | `DARK-68e-StudyPlan-Session-Detail-AddedP1-18-00-Tasbeeh-202305409__889-361.json` | variant | **new** | C02 |
+| `68f` (state) | `889:381` | `DARK_68f_StudyPlan_Session_Detail_AddedP1_20-00_Tasbeeh_202305409` | `68f-study-plan-session-detail-added-p1-20-00-dark-889-381.png` | `b91d9fc75448` | `DARK-68f-StudyPlan-Session-Detail-AddedP1-20-00-Tasbeeh-202305409__889-381.json` | variant | **new** | C02 |
+
+All 34 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 24.2 What changed against the previous design
+
+Twenty references are new, all **state frames** of screens that already exist: four calendar day views (`65e` ×4), session-detail states (`68c`, `68d`, `68e`, `68f`), the add-session time picker and its conflict/availability states (`70b`, `70s`–`70z`), a suggestion state (`71a`) and calendar-added states (`65f`, `65g`). The 14 canonical frames are unchanged.
+
+Newly published here: `65e` (843:2) · `65e` (843:24) · `65e` (843:42) · `65e` (843:60) · `68c` (728:2) · `68d` (778:2) · `70b` (792:2) · `70s` (889:2) · `70t` (889:41) · `70u` (889:80) · `70v` (889:119) · `70w` (889:158) · `70x` (889:179) · `70y` (889:200) · `70z` (889:221) · `71a` (889:242) · `65f` (889:263) · `65g` (889:312) · `68e` (889:361) · `68f` (889:381).
+
+### 24.3 Task continuation (no new task ids)
+
+The task ids already used in this handover are **unchanged** — 12 found: `F06-N1`, `F06-N2`, `F06-N3`, `F06-N4`, `F06-N5`, `F06-N6`, `F06-S1`, `F06-S2`, `F06-S3`, `F06-S4`, `F06-S5`, `F06-S6`. This sync adds **no** new id, subtask or part.
+
+Where §24.5 adds a state, extend **the task that already owns that screen** rather than opening a new
+one: the screen listed in the group label is the anchor, and the existing task for that screen keeps its id, its
+acceptance line and its commit scope.
+
+### 24.4 Implementation guidance (SwiftUI)
+
+- Implement the new states inside the existing planner views and view models (`Features/Planner`), not as new screens. The conflict rule must live in the planner service so a UI bypass cannot create it.
+- **Preserve:** The wizard (G01–G04), the generator (G05), the week/month calendar (G06/G07) and the reschedule flow (G09) exactly as they are — the new frames are states, not replacements.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 24.5 States, navigation and validation
+
+- **Calendar day views (65e ×4) and calendar-added states (65f, 65g)** — A single-day view (Thu/Fri/Sat/Sun) with the same session blocks as the week view, plus "session added" confirmations at 18:00 and 20:00.
+- **Session-detail states (68c–68f) and add-session flow (70b, 70s–70z, 71a)** — Accepted / saved / added session detail sheets, the start-time picker (18:00, 18:30, 19:00, 20:00), availability-filtered slots, the conflict state, and the suggested-session state.
+
+### 24.6 Acceptance scenarios for the newly published frames
+
+| # | Pass | Fail |
+|---|---|---|
+| 1 | Switching to a day shows only that day's sessions; adding a session at either illustrated time updates the day and the week consistently. | A day view shows another day's sessions, or adding a session duplicates it in the week grid. |
+| 2 | Each illustrated time is reachable; a conflicting slot is refused with the conflict state rather than silently moved; the suggestion opens pre-filled and still validates. | A slot outside availability is accepted, or the conflict state can be bypassed. |
+
+
+### 24.7 Unresolved and flagged
+
+- C02 — doc 03 numbers 66/67/68 differently from Figma; the manifest follows the Figma numbers.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **12 files mapped** · REUSE 9 · COMPLETE 3 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 34 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 34 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `—` | `728:2` | variant / unclassified | PENDING_REVIEW | `68c-study-plan-session-detail-accepted-dark-728-2.png` | `DARK-68c-StudyPlan-Session-Detail-Accepted-Tasbeeh-202305409__728-2.json` |
+| `—` | `778:2` | variant / unclassified | PENDING_REVIEW | `68d-study-plan-session-detail-saved-dark-778-2.png` | `DARK-68d-StudyPlan-Session-Detail-Saved-Tasbeeh-202305409__778-2.json` |
+| `—` | `792:2` | variant / unclassified | PENDING_REVIEW | `70b-study-plan-add-session-suggestion-dark-792-2.png` | `DARK-70b-StudyPlan-AddSession-Suggestion-Tasbeeh-202305409__792-2.json` |
+| `—` | `843:2` | variant / unclassified | PENDING_REVIEW | `65e-study-plan-day-thu-dark-843-2.png` | `DARK-65e-StudyPlan-Day-Thu-Tasbeeh-202305409__843-2.json` |
+| `—` | `843:24` | variant / unclassified | PENDING_REVIEW | `65e-study-plan-day-fri-dark-843-24.png` | `DARK-65e-StudyPlan-Day-Fri-Tasbeeh-202305409__843-24.json` |
+| `—` | `843:42` | variant / unclassified | PENDING_REVIEW | `65e-study-plan-day-sat-dark-843-42.png` | `DARK-65e-StudyPlan-Day-Sat-Tasbeeh-202305409__843-42.json` |
+| `—` | `843:60` | variant / unclassified | PENDING_REVIEW | `65e-study-plan-day-sun-dark-843-60.png` | `DARK-65e-StudyPlan-Day-Sun-Tasbeeh-202305409__843-60.json` |
+| `—` | `889:2` | variant / unclassified | PENDING_REVIEW | `70s-study-plan-add-session-p1-19-00-dark-889-2.png` | `DARK-70s-StudyPlan-AddSessionP1-19-00-Tasbeeh-202305409__889-2.json` |
+| `—` | `889:41` | variant / unclassified | PENDING_REVIEW | `70t-study-plan-add-session-p1-18-00-dark-889-41.png` | `DARK-70t-StudyPlan-AddSessionP1-18-00-Tasbeeh-202305409__889-41.json` |
+| `—` | `889:80` | variant / unclassified | PENDING_REVIEW | `70u-study-plan-add-session-p1-18-30-dark-889-80.png` | `DARK-70u-StudyPlan-AddSessionP1-18-30-Tasbeeh-202305409__889-80.json` |
+| `—` | `889:119` | variant / unclassified | PENDING_REVIEW | `70v-study-plan-add-session-p1-20-00-dark-889-119.png` | `DARK-70v-StudyPlan-AddSessionP1-20-00-Tasbeeh-202305409__889-119.json` |
+| `—` | `889:158` | variant / unclassified | PENDING_REVIEW | `70w-study-plan-pick-start-time-p1-dark-889-158.png` | `DARK-70w-StudyPlan-PickStartTimeP1-Tasbeeh-202305409__889-158.json` |
+| `—` | `889:179` | variant / unclassified | PENDING_REVIEW | `70x-study-plan-available-p1-18-00-dark-889-179.png` | `DARK-70x-StudyPlan-AvailableP1-18-00-Tasbeeh-202305409__889-179.json` |
+| `—` | `889:200` | variant / unclassified | PENDING_REVIEW | `70y-study-plan-available-p1-20-00-dark-889-200.png` | `DARK-70y-StudyPlan-AvailableP1-20-00-Tasbeeh-202305409__889-200.json` |
+| `—` | `889:221` | variant / unclassified | PENDING_REVIEW | `70z-study-plan-conflict-p1-dark-889-221.png` | `DARK-70z-StudyPlan-ConflictP1-Tasbeeh-202305409__889-221.json` |
+| `—` | `889:242` | variant / unclassified | PENDING_REVIEW | `71a-study-plan-suggested-p1-dark-889-242.png` | `DARK-71a-StudyPlan-SuggestedP1-Tasbeeh-202305409__889-242.json` |
+| `—` | `889:263` | variant / unclassified | PENDING_REVIEW | `65f-study-plan-calendar-added-p1-18-00-dark-889-263.png` | `DARK-65f-StudyPlan-Calendar-AddedP1-18-00-Tasbeeh-202305409__889-263.json` |
+| `—` | `889:312` | variant / unclassified | PENDING_REVIEW | `65g-study-plan-calendar-added-p1-20-00-dark-889-312.png` | `DARK-65g-StudyPlan-Calendar-AddedP1-20-00-Tasbeeh-202305409__889-312.json` |
+| `—` | `889:361` | variant / unclassified | PENDING_REVIEW | `68e-study-plan-session-detail-added-p1-18-00-dark-889-361.png` | `DARK-68e-StudyPlan-Session-Detail-AddedP1-18-00-Tasbeeh-202305409__889-361.json` |
+| `—` | `889:381` | variant / unclassified | PENDING_REVIEW | `68f-study-plan-session-detail-added-p1-20-00-dark-889-381.png` | `DARK-68f-StudyPlan-Session-Detail-AddedP1-20-00-Tasbeeh-202305409__889-381.json` |
+| `G01` | `85:1984` | canonical / unclassified | APPROVED_REFERENCE | `G01-subjects-wizard-dark-85-1984.png` | `DARK-60-StudyPlan-Wizard-Subjects-Tasbeeh-202305409__85-1984.json` |
+| `G02` | `85:2015` | canonical / unclassified | APPROVED_REFERENCE | `G02-availability-wizard-dark-85-2015.png` | `DARK-61-StudyPlan-Wizard-Availability-Tasbeeh-202305409__85-2015.json` |
+| `G03` | `85:2091` | canonical / unclassified | APPROVED_REFERENCE | `G03-deadlines-wizard-dark-85-2091.png` | `DARK-62-StudyPlan-Wizard-Deadlines-Tasbeeh-202305409__85-2091.json` |
+| `G04` | `85:2124` | canonical / unclassified | APPROVED_REFERENCE | `G04-intensity-wizard-dark-85-2124.png` | `DARK-63-StudyPlan-Wizard-Intensity-Tasbeeh-202305409__85-2124.json` |
+| `G05` | `85:2153` | canonical / unclassified | APPROVED_REFERENCE | `G05-generating-dark-85-2153.png` | `DARK-64-StudyPlan-Generating-Tasbeeh-202305409__85-2153.json` |
+| `G06` | `85:2175` | canonical / unclassified | APPROVED_REFERENCE | `G06-calendar-week-dark-85-2175.png` | `DARK-65-StudyPlan-Calendar-Week-Tasbeeh-202305409__85-2175.json` |
+| `G07` | `841:2` | canonical / unclassified | APPROVED_REFERENCE | `G07-calendar-month-dark-841-2.png` | `DARK-65d-StudyPlan-Calendar-Month-Tasbeeh-202305409__841-2.json` |
+| `G08` | `85:2217` | canonical / unclassified | APPROVED_REFERENCE | `G08-session-detail-dark-85-2217.png` | `DARK-68-StudyPlan-Session-Detail-Tasbeeh-202305409__85-2217.json` |
+| `G09` | `703:2` | canonical / unclassified | APPROVED_REFERENCE | `G09-missed-session-reschedule-dark-703-2.png` | `DARK-68b-StudyPlan-MissedSession-Reschedule-Tasbeeh-202305409__703-2.json` |
+| `S01` | `731:2` | canonical / unclassified | APPROVED_REFERENCE | `S01-focus-session-dark-731-2.png` | `DARK-66-StudyPlan-FocusSession-Tasbeeh-202305409__731-2.json` |
+| `S02` | `733:2` | canonical / unclassified | APPROVED_REFERENCE | `S02-focus-summary-dark-733-2.png` | `DARK-67-StudyPlan-FocusSummary-Tasbeeh-202305409__733-2.json` |
+| `S03` | `712:2` | canonical / unclassified | APPROVED_REFERENCE | `S03-calendar-accepted-dark-712-2.png` | `DARK-65b-StudyPlan-Calendar-Accepted-Tasbeeh-202305409__712-2.json` |
+| `S04` | `772:2` | canonical / unclassified | APPROVED_REFERENCE | `S04-calendar-session-added-dark-772-2.png` | `DARK-65c-StudyPlan-Calendar-SessionAdded-Tasbeeh-202305409__772-2.json` |
+| `S05` | `748:2` | canonical / unclassified | APPROVED_REFERENCE | `S05-add-session-dark-748-2.png` | `DARK-70-StudyPlan-AddSession-Tasbeeh-202305409__748-2.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `StudyPlanViewModel.swift`, `StudyPlanWizardView.swift`, `StudyPlanWizardViewModel.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
