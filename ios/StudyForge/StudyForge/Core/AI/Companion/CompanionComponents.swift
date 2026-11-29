@@ -118,3 +118,23 @@ struct CompanionTypewriter: View {
             .accessibilityLabel(text)
     }
 }
+
+struct CompanionSectionHeader: View {
+    let title: String
+    var trailing: String?
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            if let trailing {
+                Text(trailing)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+        }
+    }
+}
