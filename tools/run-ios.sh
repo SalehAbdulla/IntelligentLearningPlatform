@@ -9,6 +9,14 @@
 #   bash tools/run-ios.sh                  # build + install + launch (iPhone 17)
 #   bash tools/run-ios.sh "iPhone Air"     # pick the simulator by name
 #
+# ⚠️ RUN THIS AFTER ANY `xcodebuild test`
+#   A test run installs the app under test with `CODE_SIGNING_ALLOWED=NO`, which replaces a signed
+#   install with an UNSIGNED one. An unsigned bundle has no keychain entitlement, so FirebaseAuth
+#   cannot read or save a session and every sign-in fails - the switcher shows the generic
+#   "Something went wrong", and the log carries `SecItemCopyMatching (-34018)`.
+#   Observed on 29 Nov 2026: a green test run broke manual testing minutes later.
+#   Rule: tests on one simulator, demo on another, or re-run this script before tapping anything.
+#
 # Environment:
 #   SIM_RUNTIME  runtime used only when the device has to be created
 #                (default com.apple.CoreSimulator.SimRuntime.iOS-27-0)
@@ -76,6 +84,18 @@ APP_PATH="$(xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Debu
 
 step "Installing $(basename "$APP_PATH")"
 xcrun simctl install "$UDID" "$APP_PATH"
+
+# ── 3a. prove the install can use the keychain ────────────────────────────
+# Sign-in needs the keychain. A bundle with no signature has no keychain entitlement, and the
+# failure surfaces as the app's generic "Something went wrong" plus `SecItemCopyMatching (-34018)`
+# in the log - which reads like a credentials problem and is not one. Cheap to check, expensive
+# to diagnose from a screenshot.
+if codesign -dv "$APP_PATH" >/dev/null 2>&1; then
+  ok "bundle is signed (keychain available to FirebaseAuth)"
+else
+  printf '\033[31m⚠ the bundle is NOT signed: sign-in will fail with keychain error -34018.\033[0m\n'
+  printf '  This happens when a `xcodebuild test` run installed an unsigned copy; re-run this script.\n'
+fi
 
 # ── 3b. runtime keys ──────────────────────────────────────────────────────
 # `simctl launch` forwards an environment variable to the app only when it is
