@@ -20,16 +20,13 @@ struct CompanionHomeView: View {
             preferences: UserDefaultsCompanionPreferences()
         )
         let quizzes = container.quizzes
+        let decks = container.decks
         _model = State(initialValue: CompanionHomeModel(
             engine: engine,
             store: container.coach,
             notes: FileCompanionNoteStore.shared,
             mastery: {
-                await CompanionMastery.load(
-                    quizzes: quizzes,
-                    quizLog: FileQuizAttemptLog.shared,
-                    reviewLog: FileFlashcardReviewLog.shared
-                )
+                await CompanionMastery.load(quizzes: quizzes, decks: decks)
             }
         ))
     }
