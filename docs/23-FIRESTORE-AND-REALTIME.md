@@ -81,7 +81,7 @@ nobody is looking at is the most common way a free-tier Firestore bill appears.
 
 | # | Collection | Shape | Owner | Store | Stream | Effort |
 |---|---|---|---|---|---|---|
-| 1 | `materials` | flat + `textHash`, `storagePath` (D29) | M1 | `FirestoreMaterialStore` | no | 5 h |
+| 1 | `materials` ✅ **built** | flat + `textHash`, `storagePath` (D29) | M1 | `FirestoreMaterialStore` | no | 5 h |
 | 2 | `summaries` | flat, provenance map | M2 | `FirestoreSummaryStore` | no | 4 h |
 | 3 | `decks` + `cards` | parent + subcollection | M2 | `FirestoreDeckStore` | no | 7 h |
 | 4 | `quizzes` + `questions` | parent + subcollection | M2 | `FirestoreQuizStore` | no | 7 h |
@@ -95,6 +95,20 @@ nobody is looking at is the most common way a free-tier Firestore bill appears.
 
 **Rule for all eleven:** the protocol does not change. If a migration needs to change a protocol,
 that protocol was wrong for a single device too, and that is a separate review with its own decision.
+
+### 3.1 `materials`, built 29 Nov — and the three things checked before claiming it works
+
+| Check | Result |
+|---|---|
+| Composite index for `ownerUid == uid` ordered by `createdAt desc` | **already present** in `backend/firestore.indexes.json` (line 4), no index change needed |
+| `create` allowed | rule needs `ownerUid == uid()` **and** `textHash is string`; the mapper always writes both |
+| `update` allowed | rule requires `keeps('createdAt')` and `keeps('byUid')`; `createdAt` is a `let` on `Material`, and `byUid` is always written as the owner, so an edit cannot drift either |
+| Read path | `ownerUid` filter matches the rule's `isOwner()`, so the query is provably inside the policy |
+
+What is **not** yet proven: an actual read and write against a live project or the emulator. The
+store is written, compiles, and is selected by `AppContainer.live()` when a real project is
+configured; that first live exercise is the acceptance test for §4 item 2, and the one-line revert
+(`return FileMaterialStore()`) is the escape hatch if it fails under demo pressure.
 
 ---
 
