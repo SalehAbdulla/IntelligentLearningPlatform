@@ -117,6 +117,20 @@ the string now exist, the reference is restored, and `check-strings.py` reports 
 parity. This is the single best argument for the C0 check being in the definition of done: a
 green local suite proves the working directory, not the repository.
 
+**One decision this exposes, for the team rather than for me.** Two consistent states now exist,
+and they disagree on whether Arabic output is supported:
+
+| Where | `OutputLanguage` | The F03/F15 references | Builds? |
+|---|---|---|---|
+| **Committed** (`develop` + this branch) | `.english`, `.arabic` | both cases, using the two keys this sprint declared | ✅ verified from a detached worktree |
+| **Working tree** (the 101 pending files) | `.english` only, with a lenient decoder that falls back for old documents | Arabic cases removed | ✅ 966 tests green |
+
+Neither is broken any more — that is the repair. But the app cannot ship saying both, so this is
+**F03/F15's call**: either land the Arabic-removal (the local direction: drop the two keys again
+and keep the lenient decoder), or keep Arabic and give it a real `ar.lproj`. The wrong answer is
+the previous one, where `develop` referenced a feature that only existed in somebody's working
+directory.
+
 ---
 
 ## 3. Decision D29, cloud media without Firebase Storage
