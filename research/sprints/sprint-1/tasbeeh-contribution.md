@@ -36,3 +36,14 @@
 | Sprint review recording | — missing for S1 (no recording in `research/sprints/sprint-1/`) |
 | Figma frames named `Tasbeeh_202305409` | — none dated within S1; the frame set (`LF_77`, `LF_78`, `LF_148`–`LF_154`) is listed in the [Sprint 2 log](../sprint-2/tasbeeh-contribution.md) |
 | Published attribution evidence | [contribution ledger](../../contributions/README.md) — these 7 commits classify as Sprint 1, and **all seven carry the documented historical email** `202300549@student.polytechnic.bh`; [attribution audit](../../contributions/M3-Tasbeeh-attribution-audit.md) |
+## Verification addendum — 29 November 2026
+
+Read-only re-verification against the repository and the GitHub API. **No row above was rewritten and no date was
+changed.**
+
+- The seven 18 Oct commits all exist, are authored `Tasbeeh Saeed`, and fall inside S1 (5–18 Oct).
+- PR #130 merges as `196bf0b` on 22 Oct (S2); CI run `39458663881` **completed/success** on head `649a1c3e`.
+- Attribution: GitHub lists author login `Tasbeeh37`; the raw address is the historical alias, reconciled by `.mailmap`
+  and audited in `research/contributions/` (27 commits — unchanged at the 29 Nov refresh).
+- **Not found in the audited sources** (which is not the same as "never produced anywhere"): the F02/F08/F10/F14
+  tester logs, the emulator rules-test result, and any S1 review recording.
