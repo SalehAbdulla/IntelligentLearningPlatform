@@ -3,9 +3,11 @@
 > **Implementation owner:** **M5 Fatema** · **Primary tester:** **M4 Shahad** (doc 02 §2.3)
 > **Historical authorship:** the `O` frames (`148`–`154`, `…_Tasbeeh_202305409`) are **M3 Tasbeeh's** design; the `Core/Recall` engine is **M5's own code**. Neither is reattributed.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Group O · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2.3
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Figma:** `uzTHnydXGeZSmImS5k2cLv` · dark `83:2` · light (archived) `1:4` · exports [`docs/design/f17/`](../design/f17/)
 > **Status:** 🟡 **Handover Prepared — runtime NOT RUN.** **14 of 14** references exported at 2× (780 × 1688): **7 dark + 7 archived light**. The engine exists; **the UI does not exist in this tree**. No build, no device pass.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §13.
 ## 1. Feature card
 
 | | |
@@ -248,3 +250,122 @@ Two concentric discs (200 / 120) with a check glyph; **`Nothing due right now`**
 **Shared with F04:** F17-D1 is the same decision F04's T-F04-05 waits on. It is recorded once here and cross-referenced there; it must not be resolved twice, in two directions. The recommendation is **no engine change** — M2's `SpacedRepetition` and its authorship stay untouched.
 
 **Definition of Done:** builds on Simulator and device · `check-strings` + `check-tokens` pass · every O-screen's pass **and** fail scenario demonstrated · the queue proven to gather from more than one deck · a full learning-step → graduation session demonstrated · Arabic RTL verified (heatmap and rating order specifically) · AX5 + VoiceOver walked · dark **and** approved light · screenshots filed · `SpacedRepetition` unedited · M3's frame authorship and M5's branch authorship both intact.
+
+## 13. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F17`. Specifications: `docs/design/specifications/f17/`.
+
+### 13.1 Verified references (7)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| O02 | `163:270` | `DARK_149_RecallSpace_Session_Front_Tasbeeh_202305409` | `O02-recall-space-session-front-dark-163-270.png` | `9b853ff55f8d` | `DARK-149-RecallSpace-Session-Front-Tasbeeh-202305409__163-270.json` | canonical | unchanged | — |
+| O03 | `163:293` | `DARK_150_RecallSpace_Session_Back_Rate_Tasbeeh_202305409` | `O03-recall-space-session-back-rate-dark-163-293.png` | `e2b3fea73007` | `DARK-150-RecallSpace-Session-Back-Rate-Tasbeeh-202305409__163-293.json` | canonical | unchanged | — |
+| O04 | `163:326` | `DARK_151_RecallSpace_Daily_Limits_Tasbeeh_202305409` | `O04-recall-space-daily-limits-dark-163-326.png` | `c5b1f15be10f` | `DARK-151-RecallSpace-Daily-Limits-Tasbeeh-202305409__163-326.json` | canonical | unchanged | — |
+| O05 | `163:361` | `DARK_152_RecallSpace_Stats_Tasbeeh_202305409` | `O05-recall-space-stats-dark-163-361.png` | `014f946e3cc9` | `DARK-152-RecallSpace-Stats-Tasbeeh-202305409__163-361.json` | canonical | unchanged | — |
+| O06 | `163:434` | `DARK_153_RecallSpace_Filter_By_Deck_Tasbeeh_202305409` | `O06-recall-space-filter-by-deck-dark-163-434.png` | `8acdfec70e9f` | `DARK-153-RecallSpace-Filter-By-Deck-Tasbeeh-202305409__163-434.json` | canonical | unchanged | — |
+| O07 | `163:469` | `DARK_154_RecallSpace_EmptyState_Tasbeeh_202305409` | `O07-recall-space-empty-state-dark-163-469.png` | `8fb6f77e57ab` | `DARK-154-RecallSpace-EmptyState-Tasbeeh-202305409__163-469.json` | canonical | unchanged | — |
+| O01 | `164:2` | `DARK_148_RecallSpace_Home_DueToday_Tasbeeh_202305409` | `O01-recall-space-home-due-today-dark-164-2.png` | `e60701d4c8eb` | `DARK-148-RecallSpace-Home-DueToday-Tasbeeh-202305409__164-2.json` | canonical | unchanged | — |
+
+All 7 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 13.2 What changed against the previous design
+
+No new or changed references: all 7 frames are byte-identical.
+
+### 13.3 Task continuation (no new task ids)
+
+The task ids already used in this handover are **unchanged** — 2 found: `F17-D1`, `F17-D2`. This sync adds **no** new id, subtask or part.
+
+Where §13.5 adds a state, extend **the task that already owns that screen** rather than opening a new
+one: the screen listed in the group label is the anchor, and the existing task for that screen keeps its id, its
+acceptance line and its commit scope.
+
+### 13.4 Implementation guidance (SwiftUI)
+
+- Specifications exist per frame; the SM-2 rating buttons are the part that must match exactly (interval labels included).
+- **Preserve:** Recall home, session front/back, daily limits, stats, deck filter and empty state.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 13.5 States, navigation and validation
+
+No state, navigation, validation or business rule changed for this feature: the sections above stand as
+written. The verified references exist so an agent can measure copy and spacing from the specification
+rather than from a screenshot.
+
+### 13.6 Acceptance scenarios for the newly published frames
+
+No new frame requires a new scenario. Re-run the pass/fail scenarios already listed above for this feature.
+
+### 13.7 Unresolved and flagged
+
+- None specific to this feature.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **No dedicated module.** The feature's engine is not isolated in its own directory; F16 and F17 are **source-presence only** in this repository — presence of a module is *not* evidence that the feature renders or runs. Treat every item as VERIFY until a build/test run proves otherwise.
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 7 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 7 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `O01` | `164:2` | canonical / unclassified | PENDING_REVIEW | `O01-recall-space-home-due-today-dark-164-2.png` | `DARK-148-RecallSpace-Home-DueToday-Tasbeeh-202305409__164-2.json` |
+| `O02` | `163:270` | canonical / unclassified | PENDING_REVIEW | `O02-recall-space-session-front-dark-163-270.png` | `DARK-149-RecallSpace-Session-Front-Tasbeeh-202305409__163-270.json` |
+| `O03` | `163:293` | canonical / unclassified | PENDING_REVIEW | `O03-recall-space-session-back-rate-dark-163-293.png` | `DARK-150-RecallSpace-Session-Back-Rate-Tasbeeh-202305409__163-293.json` |
+| `O04` | `163:326` | canonical / unclassified | PENDING_REVIEW | `O04-recall-space-daily-limits-dark-163-326.png` | `DARK-151-RecallSpace-Daily-Limits-Tasbeeh-202305409__163-326.json` |
+| `O05` | `163:361` | canonical / unclassified | PENDING_REVIEW | `O05-recall-space-stats-dark-163-361.png` | `DARK-152-RecallSpace-Stats-Tasbeeh-202305409__163-361.json` |
+| `O06` | `163:434` | canonical / unclassified | PENDING_REVIEW | `O06-recall-space-filter-by-deck-dark-163-434.png` | `DARK-153-RecallSpace-Filter-By-Deck-Tasbeeh-202305409__163-434.json` |
+| `O07` | `163:469` | canonical / unclassified | PENDING_REVIEW | `O07-recall-space-empty-state-dark-163-469.png` | `DARK-154-RecallSpace-EmptyState-Tasbeeh-202305409__163-469.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
