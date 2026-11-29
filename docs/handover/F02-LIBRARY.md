@@ -3,7 +3,9 @@
 > **Developer:** M4 Shahad Abdulla (`202305767`) · **Primary tester:** **M2 Mohammed** (`docs/02` §7)
 > **Handover status: Handover Prepared — Visual Verification Pending.** All 11 dark frames and 10 archived light frames are verified and exported (§3c, §3f); **no runtime evidence exists**. Nothing here is a `Verified Pass`.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) §C · **Index:** [README](README.md) · Figma `uzTHnydXGeZSmImS5k2cLv`
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §7.
 ## 1. Feature card
 
 | | |
@@ -304,10 +306,146 @@ I checked the assumption behind my earlier recommendation, and it does **not hol
 
 **Also confirmed for A1's sibling question:** `BookmarkStore` integration is unaffected — bookmarking references a material **id**, and it already works for text-only materials.
 
+## 7. Verified design synchronization (M06)
 
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F02`. Specifications: `docs/design/specifications/f02/`.
 
+### 7.1 Verified references (11)
 
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| C02 | `85:439` | `DARK_25_Course_Detail_Saleh_202300540` | `C02-course-detail-dark-85-439.png` | `11e7e9d4c383` | `DARK-25-Course-Detail-Saleh-202300540__85-439.json` | canonical | unchanged | — |
+| C10 | `85:614` | `DARK_33_Material_Detail_Viewer_Saleh_202300540` | `C10-material-detail-viewer-dark-85-614.png` | `d8ccc33a6304` | `DARK-33-Material-Detail-Viewer-Saleh-202300540__85-614.json` | canonical | unchanged | — |
+| C01 | `85:394` | `DARK_24_Courses_List_Saleh_202300540` | `C01-courses-list-dark-85-394.png` | `71c22dc88e5f` | `DARK-24-Courses-List-Saleh-202300540__85-394.json` | canonical | unchanged | — |
+| C03 | `85:471` | `DARK_26_MaterialUpload_SourcePicker_Saleh_202300540` | `C03-material-upload-source-picker-dark-85-471.png` | `db3ea739696a` | `DARK-26-MaterialUpload-SourcePicker-Saleh-202300540__85-471.json` | canonical | unchanged | — |
+| C04 | `85:490` | `DARK_27_MaterialUpload_Compress_Progress_Saleh_202300540` | `C04-compress-progress-dark-85-490.png` | `b97f9fb0f964` | `DARK-27-MaterialUpload-Compress-Progress-Saleh-202300540__85-490.json` | canonical | unchanged | — |
+| C05 | `85:509` | `DARK_28_MaterialUpload_Processing_OCR_Saleh_202300540` | `C05-processing-ocr-dark-85-509.png` | `c1e61f360129` | `DARK-28-MaterialUpload-Processing-OCR-Saleh-202300540__85-509.json` | canonical | unchanged | — |
+| C06 | `85:529` | `DARK_29_MaterialUpload_Success_Saleh_202300540` | `C06-upload-success-dark-85-529.png` | `4dbfab6dac8f` | `DARK-29-MaterialUpload-Success-Saleh-202300540__85-529.json` | canonical | unchanged | — |
+| C07 | `85:549` | `DARK_30_MaterialUpload_Error_UnsupportedFormat_Saleh_202300540` | `C07-unsupported-format-dark-85-549.png` | `43ddfc537dc2` | `DARK-30-MaterialUpload-Error-UnsupportedFormat-Saleh-202300540__85-549.json` | canonical | unchanged | — |
+| C08 | `85:565` | `DARK_31_Library_Materials_List_Saleh_202300540` | `C08-library-materials-dark-85-565.png` | `5d1e8983ed15` | `DARK-31-Library-Materials-List-Saleh-202300540__85-565.json` | canonical | unchanged | — |
+| C11 | `85:637` | `DARK_34_Material_GenerateActionSheet_Saleh_202300540` | `C11-generate-action-sheet-dark-85-637.png` | `2e0c6f732e51` | `DARK-34-Material-GenerateActionSheet-Saleh-202300540__85-637.json` | canonical | unchanged | — |
+| C09 | `936:1404` | `DARK_32_Library_Search_Filter_Saleh_202300540` | `C09-search-filter-dark-936-1404.png` | `a718f6a7cce6` | `DARK-32-Library-Search-Filter-Saleh-202300540__936-1404.json` | canonical | unchanged | — |
 
+All 11 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
 
+### 7.2 What changed against the previous design
 
+No new or changed references: all 11 dark frames were already published and are byte-identical to the verified exports. This is a confirmation pass, not a redraw.
 
+### 7.3 Task continuation (no new task ids)
+
+This handover records its tasks as table rows without stable ids. They are **unchanged**: this sync adds no task,
+subtask or part, and renumbers nothing. Where §7.5 adds a state, extend the existing row that owns the
+screen named in the group label.
+
+### 7.4 Implementation guidance (SwiftUI)
+
+- Use §3c/§D of this handover as before; the manifest now gives each screen a specification file for exact spacing, copy and fill values.
+- **Preserve:** The upload → compress → OCR → success/error chain and its current copy; no frame changed.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 7.5 States, navigation and validation
+
+No state, navigation, validation or business rule changed for this feature: the sections above stand as
+written. The verified references exist so an agent can measure copy and spacing from the specification
+rather than from a screenshot.
+
+### 7.6 Acceptance scenarios for the newly published frames
+
+No new frame requires a new scenario. Re-run the pass/fail scenarios already listed above for this feature.
+
+### 7.7 Unresolved and flagged
+
+- None specific to this feature.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+---
+
+## 8. Continuation instructions — what to do next, in order
+
+| # | Step | Stop if |
+|---|---|---|
+| 1 | Read **§3a** (per-screen specifications), **§3d** (corrected technical conclusions) and **§3h** (C10 feasibility) before opening Xcode. §3a supersedes the older §3 summary — do not work from the summary | you are planning from the §3 table |
+| 2 | Reuse what exists: `ImportMaterialViewModel`, `TextExtractor`, `FileMaterialStore`, `MaterialLibraryView`, `MaterialLibraryViewModel`. **Extend them; do not fork a second import path** | a change would need a second material store |
+| 3 | Implement the two genuinely missing surfaces: `MaterialDetailView` (**text viewer over `Material.text` + page markers — never a PDFKit viewer**) and `MaterialFilterSheet` | you are about to build a file viewer (`F02-DC1` is unresolved) |
+| 4 | Keep the D24 boundary absolute: `Material` stores **text + pageCount only**, no Cloud Storage, no file retention. Every downstream feature (F03/F04/F05/F15) depends on this | a requirement appears to need the original file |
+| 5 | Treat **compression** as an open decision (`F02-DC2`): the code path that runs at import must match the recorded policy, and compression must not change the extracted text | you must choose a quality or a threshold |
+| 6 | Verify the import chain end-to-end with a supported file and an unsupported file (refusal with a named reason), then record the two results | only one path was exercised |
+| 7 | For C10, follow §3h: a **text viewer is feasible; a PDFKit viewer is not**. Offer only actions the store can perform | an action is offered that the store cannot honour |
+
+**Requirements remain fully documented without new identifiers.** Every step above cites an existing
+section, not a proposed id; the Batch 04 proposals for F02 (`docs/23` §T-F02-*, owner fields as recorded)
+stay **provisional and unapplied**.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **12 files mapped** · REUSE 9 · COMPLETE 3 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 11 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 11 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `C01` | `85:394` | canonical / unclassified | PENDING_REVIEW | `C01-courses-list-dark-85-394.png` | `DARK-24-Courses-List-Saleh-202300540__85-394.json` |
+| `C02` | `85:439` | canonical / unclassified | PENDING_REVIEW | `C02-course-detail-dark-85-439.png` | `DARK-25-Course-Detail-Saleh-202300540__85-439.json` |
+| `C03` | `85:471` | canonical / unclassified | PENDING_REVIEW | `C03-material-upload-source-picker-dark-85-471.png` | `DARK-26-MaterialUpload-SourcePicker-Saleh-202300540__85-471.json` |
+| `C04` | `85:490` | canonical / unclassified | PENDING_REVIEW | `C04-compress-progress-dark-85-490.png` | `DARK-27-MaterialUpload-Compress-Progress-Saleh-202300540__85-490.json` |
+| `C05` | `85:509` | canonical / unclassified | PENDING_REVIEW | `C05-processing-ocr-dark-85-509.png` | `DARK-28-MaterialUpload-Processing-OCR-Saleh-202300540__85-509.json` |
+| `C06` | `85:529` | canonical / unclassified | PENDING_REVIEW | `C06-upload-success-dark-85-529.png` | `DARK-29-MaterialUpload-Success-Saleh-202300540__85-529.json` |
+| `C07` | `85:549` | canonical / unclassified | PENDING_REVIEW | `C07-unsupported-format-dark-85-549.png` | `DARK-30-MaterialUpload-Error-UnsupportedFormat-Saleh-202300540__85-549.json` |
+| `C08` | `85:565` | canonical / unclassified | PENDING_REVIEW | `C08-library-materials-dark-85-565.png` | `DARK-31-Library-Materials-List-Saleh-202300540__85-565.json` |
+| `C09` | `936:1404` | canonical / unclassified | PENDING_REVIEW | `C09-search-filter-dark-936-1404.png` | `DARK-32-Library-Search-Filter-Saleh-202300540__936-1404.json` |
+| `C10` | `85:614` | canonical / unclassified | PENDING_REVIEW | `C10-material-detail-viewer-dark-85-614.png` | `DARK-33-Material-Detail-Viewer-Saleh-202300540__85-614.json` |
+| `C11` | `85:637` | canonical / unclassified | PENDING_REVIEW | `C11-generate-action-sheet-dark-85-637.png` | `DARK-34-Material-GenerateActionSheet-Saleh-202300540__85-637.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `ImportMaterialView.swift`, `ImportMaterialViewModel.swift`, `MaterialLibraryViewModel.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
