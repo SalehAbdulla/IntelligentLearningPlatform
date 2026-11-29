@@ -1004,6 +1004,7 @@
 "coach.levelSimply"               = "Explain simply";
 "coach.levelStandard"             = "Standard";
 "coach.levelExam"                 = "Exam level";
+"coach.levelArabic"               = "Arabic";
 "coach.citationsLabel"            = "Sources";
 "coach.relevance"                 = "Relevance %d%%";
 "coach.ungroundedBadge"           = "Not in your materials";
