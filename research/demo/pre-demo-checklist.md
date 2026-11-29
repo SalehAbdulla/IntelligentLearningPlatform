@@ -20,6 +20,11 @@
       ```
       An **unsigned** build has no keychain entitlement, so **sign-in fails** — the cause of the
       `-34018` hunt (fixed in PR #162; do not run a build that predates that merge).
+      ⚠️ **Anyone who has run `xcodebuild test` on this simulator since: re-run `run-ios.sh` first.**
+      The test host installs an UNSIGNED copy over the signed one, and the only symptom is that
+      every sign-in fails with "Something went wrong" (found the hard way on 29 Nov 2026 —
+      `SecItemCopyMatching (-34018)` in the log). Tests on one simulator, demo on another.
+
 - [ ] **Four demo accounts sign in.** Key icon (top-right) → tap each: **student · tutor · group · admin**.
       If one fails, reset them:
       ```bash
