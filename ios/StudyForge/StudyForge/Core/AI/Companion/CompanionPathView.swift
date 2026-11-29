@@ -8,13 +8,10 @@ struct CompanionPathView: View {
 
     init(container: AppContainer) {
         let quizzes = container.quizzes
+        let decks = container.decks
         _model = State(initialValue: CompanionPathModel(
             mastery: {
-                await CompanionMastery.load(
-                    quizzes: quizzes,
-                    quizLog: FileQuizAttemptLog.shared,
-                    reviewLog: FileFlashcardReviewLog.shared
-                )
+                await CompanionMastery.load(quizzes: quizzes, decks: decks)
             },
             plans: container.studyPlans
         ))
