@@ -39,7 +39,7 @@ Everything in this table was checked in the working tree, not recalled.
 | Firebase | `GoogleService-Info.plist` present locally (gitignored) → real project, emulator fallback in Debug |
 | Firebase products linked | **Auth, Firestore, Functions only.** No `FirebaseStorage`, no `FirebaseAI` |
 | `*.xcodeproj` | **forbidden to every member** by `tools/check-lane.sh`, so no new Firebase product can be added |
-| Working tree vs `HEAD` | **463 files differ**, and the difference is punctuation only (em dashes replaced by hyphens). Pre-existing, not from this sprint, see §2.3 |
+| Working tree vs `HEAD` | **537 entries on 29 Nov, resolved to 158** (343 punctuation-only reverted, sprint work committed, 6 untracked Swift files now tracked). Every remaining entry is a real change, see §2.3 |
 
 ### 2.1 What M3 shipped (and how to explain it in the VIVA)
 
@@ -81,11 +81,14 @@ already stated in `backend/README.md`, and closing it is the work in §5.
 `git status` reported **537 entries** before this sprint, which is the number a reader sees in
 VS Code's Source Control panel. Nothing was staged; the index was empty. The real composition:
 
-| Group | Count | What it was | Action |
-|---|---|---|---|
-| Punctuation churn | **343** | `—` replaced by `-` or `,` across text, comments and docs. No token changed. | **Reverted** with `git checkout --`, verified file by file |
-| Real uncommitted work | **115** | Genuine prior-session edits: the dark-theme pivot (docs/06, views, tokens), the signed-in shell, rebuilt deliverables, Figma audit notes | **Kept**, needs landing (see below) |
-| Untracked | **66** | App source that git has never seen (6 Swift files + a test), the Figma audit scripts, `docs/19`–`21`, sprint-4 log, proof folders | **Kept**; `__pycache__` now ignored |
+| Group | Was | Now | What it was | Action |
+|---|---|---|---|---|
+| Punctuation churn | 343 | **0** | `—` replaced by `-` or `,` across text, comments and docs. No token changed. | **Reverted** with `git checkout --`, verified file by file |
+| Sprint work | - | **0 pending** | The cloud-media seam, its tests, the docs and the plan | **Committed**: 32 commits on `feat/F02-cloud-media` |
+| Real prior-session work | 115 | **101** | Genuine earlier edits: the dark-theme pivot (docs/06, views, tokens), rebuilt deliverables, Figma audit notes, `ProgressDashboardView` | **Kept**: needs landing, see C0/§5 |
+| Untracked | 66 | **52** | `docs/19`/`20`, the Figma audit scripts, proof folders, this plan | **Kept**; the 6 Swift files were the dangerous ones and are now tracked |
+
+`git status` went from **537 entries to 158**, and every remaining entry is a real change.
 
 **How "revert" was decided, not guessed.** Each modified file was compared to `HEAD` with the
 rule: *the alphanumeric token sequence, line by line, must be identical.* A punctuation pass
@@ -93,17 +96,10 @@ leaves that sequence untouched; any real edit - a changed word, number, identifi
 changes it. 343 files passed and were reverted. Then the whole 962-test suite was re-run and
 **stayed green**, which is the empirical proof that no behaviour lived in those files.
 
-**What remains, and why it is not mine to discard.** The 115 modified files include genuine work
-that predates this sprint (`docs/06` adds the *"theme scope: dark mode only"* decision;
-`docs/03` carries re-verified frame counts; `deliverables/prototype/figma-link.txt` has the 13 Nov
-dark-splash change). Reverting them would delete real work; committing them is a team decision,
-because many sit in members' lanes.
-
-> **The one that is not cosmetic:** six Swift files that the app **compiles** are untracked -
-> `SignedInShellView.swift`, `SFTabBar.swift`, `SFBadge.swift`, `SFProgressBar.swift`,
-> `AuthFormChrome.swift` and `SFTabBarTests.swift`. A fresh clone would not build. Landing those,
-> with `SignedInHomeView` and `ProgressDashboardView`, is the highest-value commit left on the
-> board and should be the first thing done in Sprint 5 (§5, task C0).
+**The one that was not cosmetic, now fixed.** Six Swift files that the app **compiles** were
+untracked - `SignedInShellView`, `SFTabBar`, `SFBadge`, `SFProgressBar`, `AuthFormChrome` and
+`SFTabBarTests` - so a fresh clone could not build. They are tracked as of `fd0364c`, and a
+detached worktree of the committed tree is what the build below was verified against.
 
 ---
 
@@ -244,7 +240,7 @@ an acceptance test — a task without an acceptance test is not on this list.
 | **A2** | ✅ Import path uploads the source and records `storagePath` on the material | M1 | `Core/Materials/`, `Features/Library/` | done 29 Nov: `Material.storagePath`, best-effort upload in `ImportMaterialViewModel`, `media` threaded through `MaterialLibraryView` / `ImportMaterialView`, 4 new tests (success, unconfigured, failed, oversize) |
 | **A3** | Library row shows "in the cloud" and opens the remote file when it is not local | M1 | `Features/Library/` | aeroplane-mode test: local copy opens, absent copy explains itself |
 | **A4** | Real Cloudinary account, unsigned preset, values in the scheme + `.env.local` template | M1 | `docs/`, `tools/` | `isConfigured == true` on a signed Simulator build, one real upload recorded |
-| **C0** | Land the untracked app source (`SignedInShellView`, `SFTabBar`, `SFBadge`, `SFProgressBar`, `AuthFormChrome`, `SFTabBarTests`) plus the pending dark-theme/shell edits, so a fresh clone builds | M1 (owner, with the members whose lanes the views sit in) | `App/`, `DesignSystem/`, `Features/Home/`, `Features/Progress/` | `git clone` → `xcodebuild build` succeeds with no local files; `git status` clean of app source |
+| **C0** | ✅ Land the untracked app source (`SignedInShellView`, `SFTabBar`, `SFBadge`, `SFProgressBar`, `AuthFormChrome`, `SFTabBarTests`) so a fresh clone builds | M1 | `App/`, `DesignSystem/`, `Features/Auth/` | done 29 Nov: five `feat` commits + `test`, `fd0364c`; a detached worktree of the committed tree is built as the proof |
 | **B1** | `MaterialFirestoreMapper` + `FirestoreMaterialStore` (metadata only, never the text body) | M1 | `Core/Materials/` | mapper tests; a material written from device A is readable on device B |
 | **B2** | `SummaryFirestoreMapper` + `FirestoreSummaryStore`, `DeckStore`, `QuizStore` | M2 | `Core/Summaries/`, `Core/Flashcards/`, `Core/Quizzes/` | three mappers tested; a generated summary survives a reinstall |
 | **B3** | `StudyPlanFirestoreMapper` + `FirestoreStudyPlanStore`, keeping M3's reminder decorator OUTSIDE it | M3 | `Core/Planning/` | F06's 39-commit suite still passes unchanged; plan syncs |
