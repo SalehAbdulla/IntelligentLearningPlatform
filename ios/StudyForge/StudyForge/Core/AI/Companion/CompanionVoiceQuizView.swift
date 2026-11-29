@@ -80,9 +80,12 @@ struct CompanionVoiceQuizView: View {
                 .accessibilityHidden(true)
             if let current = model.current {
                 Text(verbatim: CompanionLayout.quoted(current.prompt))
-                    .font(.sfTitleM)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
                     .multilineTextAlignment(.center)
+                    .padding(Spacing.s4)
+                    .frame(maxWidth: .infinity)
+                    .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
             }
             if case .feedback(let credit) = model.phase {
                 Label(model.lastSpoken, systemImage: credit == .full ? "checkmark.circle.fill" : credit == .half ? "circle.lefthalf.filled" : "xmark.circle.fill")
