@@ -9,6 +9,7 @@
 > [doc 02](02-FEATURE-LIST-OWNERSHIP.md) §2 and §7 for ownership and the test rotation,
 > and **[CONTRIBUTING.md](../CONTRIBUTING.md)** for the full guide: setup, conventions,
 > testing, evidence, troubleshooting and VIVA readiness.
+> **Registers:** decision status in [doc 20](20-DECISION-REGISTER.md) · feature seams in [doc 21](21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](23-TASK-ID-REGISTER.md) · project rules in [doc 24](24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
 ---
 
@@ -431,3 +432,74 @@ distinctly, e.g. `F01-shahad.md`, so nobody collides).
 
 
 
+
+## Design references (M06) — read before implementing
+
+The verified design package is in the repository. Start every session by reading:
+
+```text
+1. docs/design/DESIGN-MANIFEST.json   -> your features: screens, node ids, deep links, PNGs, specs
+2. docs/design/README.md              -> conventions, approval semantics, what is NOT published
+3. docs/handover/<your feature>.md    -> the section "Verified design synchronization (M06)"
+```
+
+Your features: F02 · F08 · F09 · F10.
+
+Before writing code, state for each screen you intend to touch: screen id, node id, whether the reference is
+**new / changed / unchanged**, the existing Swift file you will change, and what you will **not** change. Wait
+for approval of that table.
+
+Hard rules: no Figma coordinates or Inter sizes in SwiftUI (tokens + Dynamic Type only); never implement a screen
+the manifest labels `supplementary`, `deferred` or `rejected`; never treat `PENDING_REVIEW` as approval; F13 Apple
+Pay and paywall changes wait on the J-10 and R25 decisions.
+
+> **F08 design gap (added 2026-11-29):** there is **no verified design** for folder *rename / colour / delete*.
+> `docs/handover/F08-FOLDERS.md` §13 has the operation-by-operation matrix and three proposed states that are
+> **not approved**. Do not build them; ask first.
+
+---
+
+> ## SPRINT — 29 Nov → 5 Dec 2026 · **5 December is the submission deadline, not the start date**
+>
+> **You start implementing today.** Your full backlog, daily objectives, dependencies, pass/fail scenarios and
+> evidence requirements are in `docs/handover/members/M4-SHAHAD.md` §**Sprint plan**. Read that section before writing code.
+>
+> **Your features:** F02 · F08 · F09 · F10 · **You test:** F04, F15, F17
+>
+> **Start-today items:**
+> > 1) F02 import pipeline (named refusal for unsupported) · 2) F09 idempotent join-by-code
+>
+> **Hard boundaries:** **`Core/Groups/Moderation` is M5's** · **`M05 GlobalSearchView` is F10-canonical — build once** · never claim folder permissions are *enforced*
+>
+> **Never:** rebuild working code, weaken a test to make a build pass, or claim app behaviour from a Figma
+> simulation. **Evidence per day:** one commit per file (Conventional message), a contribution-log row with hashes,
+> pasted `xcodebuild`/test output.
+>
+> **Blocked, do not invent:** F08-DC1 numeric rules · U10 survival policy · U9 host lifecycle · U5 group permissions
+
+<!-- MEMBER-REFRESH-2026-11-29 -->
+## Reconciliation available (2026-11-29)
+
+Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
+Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
+exists in the file). Read both before writing code.
+
+Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
+task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
+recreating existing working code. `docs/design/ANNOTATION-1070-4-CORRECTION.md` lists the only dangling
+repository references. Figma simulation is not implementation evidence.
+
+<!-- FINAL-GATE-MEMBERS -->
+## Final guidance (2026-11-29)
+
+**The 10 TODO items in `docs/SWIFT-FILE-MAPPING.md` are evidence-backed tasks, not the remaining backlog.**
+A feature with no TODO marker is **not** complete: requirements without a type, screens without a view, and
+behaviours that deviate from a rule all produce no marker. Existing requirements, tasks, subtasks and parts
+stay in force in full.
+
+**F04:** the TODO at `FlashcardReviewViewModel.swift:119` keeps its historical M2 attribution; current
+implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Authorship is never transferred.
+
+**Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
+frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+not implementation evidence.
