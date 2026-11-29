@@ -4,6 +4,7 @@
 > **Your consolidated package:** [`members/M5/`](M5/) — [Complete Implementation Report](M5/StudyForge-M5-Fatema-Complete-Implementation-Report.md) · [Master Cline Prompt](M5/StudyForge-M5-Fatema-Master-Cline-Prompt.md). The package **indexes** the feature handovers; it is not a second source of requirements.
 > **Snapshot these files describe:** branch `feat/ios-native-polish` · HEAD `bff775900637e96865f81acb5a1467b263131aaf`.
 > **Status of all four features:** 🟡 **Handover Prepared — runtime NOT RUN.**
+> **Registers:** decision status in [doc 20](../../20-DECISION-REGISTER.md) · feature seams in [doc 21](../../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
 **Identity — verify this before committing anything**
 
@@ -140,3 +141,84 @@ Builds on Simulator and device · every screen's pass **and** fail scenario demo
 ## 10. Master prompt for your Cline agent
 
 Copy **[StudyForge-M5-Fatema-Master-Cline-Prompt.md](M5/StudyForge-M5-Fatema-Master-Cline-Prompt.md)** into Cline on your own machine. It is standalone: it names the snapshot, the four features, the 61 references, the 13 open decisions, the task registers and the gates, and it tells the agent what it must never do.
+
+## Sprint plan — 29 November → 5 December 2026 (final submission 5 Dec)
+
+> **Start today.** Nothing here asks you to rebuild working code (`OWN-19`, `TASK-15`). Two of your features have a
+> **finished engine and no UI** — that is the best possible starting position in this sprint.
+
+**Your features: F04 · F12 · F16 · F17.** Testing: F06, F07, F13.
+
+| # | Work | Existing id / reference | Reuse (do not recreate) | Decision state |
+|---|---|---|---|---|
+| 1 | **F17 `Features/Recall` does not exist and the engine is not in `AppContainer`** — build the screen and wire it | F17 §{recall}; a recall engine is **present in `Core/Recall`** (recorded at ~318 lines — a **file-presence fact, not a verified-complete claim**) | that engine — **verify it compiles and its tests pass before relying on it**; do not rewrite it | `F17-D1/D2` pending |
+| 2 | F17 due-today queue across **every** deck; counts by card state | F17 §4 O01 | `recallSettings`, engine's due query | daily limits **pending** |
+| 3 | F17 rating (Again/Hard/Good/Easy) with the next interval shown | F17 §4 O03/O04 | engine's scheduler | `F17-D1` shared with F04 |
+| 4 | **F16 has a model + policy and no UI** — build the moderation surface | `F16-D2…D5` pending; C-11 | `Core/Groups/Moderation` (**262 lines exist**), `GroupChat*` | first: read C-11's tombstone requirement |
+| 5 | F16: a hidden message becomes a tombstone for everyone; owner cannot demote the moderator | C-11 + F16 §policy | moderation policy already encodes this | `F16-D2–D5` pending |
+| 6 | F04: review + rating flow; ⚠️ **E08 lives on PR #169 (M2's)** — verify it exists before extending | `F04-*` / F04 §E08 | `FlashcardStore`, SM-2 engine | `F04-D1–D3` pending |
+| 7 | F12: user list → user detail (role/suspend with a reason) | `F12-*` / `T-F12` | `AdminUserListView`, audit log | `F12-D1–D4` pending |
+| 8 | F12: audit-log entry for every moderation action | F12 §audit | append-only log | **rules are static/unexecuted** — do not claim enforcement |
+
+**Truthfulness rules for your features:** the F17 engine is **present as source only** — *present* is not *working*: verify it builds and its tests pass, then wire it. F16's moderation model/policy is **source only** too ("written twice, executed zero times" is the recorded finding) — your work is what makes it executed. **F12's Firebase rules are written but never run** — do not describe admin actions as server-enforced. **No engine or policy above is claimed complete, tested or working.**
+
+**Daily objectives:** **29 Nov** item 1 skeleton + item 6 verification committed · **30 Nov** items 2 and 3 · **1 Dec** items 4 and 5 · **2 Dec** item 7 · **3 Dec** item 8 + regressions · **4 Dec** screenshots, RTL, AX5, demo · **5 Dec** submit.
+
+**Dependencies:** F17 shares the scheduler with **F04** (`F17-D1`) — one decision, two features. F16's chat surface is **F09 (M4)** — you render the tombstone, M4 owns the chat. F04/F17 progress must reach **F07 (M3)** without duplicate counting (`FC-09`).
+
+**Pass/fail to demonstrate:** nothing due → next due time, not an empty screen · a rating shows the next interval and persists · a hidden message shows a tombstone to every member · the group owner cannot demote the moderator (refused **with the reason shown**) · a suspended user's action appears in the audit log.
+
+**Evidence:** one commit per file, contribution-log rows with hashes, pasted test output incl. the recalled engine tests. **Figma simulation is not app evidence** (`TRACE-10`).
+
+**Outside this sprint:** F16 announcement pinning, F17 heatmap/streak polish, F12 taxonomy management, F04 cross-device sync.
+
+---
+
+## Design synchronization (M06) — start here
+
+> Appended by the design-sync pass; nothing above changed. This block tells you where the **verified** design
+> references for your features live, so a fresh Cline session can start from the repository alone.
+
+| Feature | Verified refs | New frames | Specifications | Handover |
+|---|---|---|---|---|
+| F04 | 10 | 1 | `docs/design/specifications/f04/` | [F04-FLASHCARDS](../F04-FLASHCARDS.md) |
+| F12 | 17 | 8 | `docs/design/specifications/f12/` | [F12-ADMIN](../F12-ADMIN.md) |
+| F16 | 9 | 0 | `docs/design/specifications/f16/` | [F16-MODERATION](../F16-MODERATION.md) |
+| F17 | 7 | 0 | `docs/design/specifications/f17/` | [F17-RECALL](../F17-RECALL.md) |
+
+**Read these two first, then the handover section named "Verified design synchronization (M06)":**
+
+- [`docs/design/DESIGN-MANIFEST.json`](../../design/DESIGN-MANIFEST.json) — feature → screen → node id → deep link
+  → PNG → specification → approval status → conflicts.
+- [`docs/design/README.md`](../../design/README.md) — naming conventions, approval semantics, what is **not** published.
+
+**Unchanged and still binding:** your feature lane, your tester assignment and your documented tasks. Design
+extraction is **not** approval; D29/D30 stay rejected; a frame that contradicts an approved requirement is listed
+as *Figma Update Required* and the requirement wins.
+
+<!-- MEMBER-REFRESH-2026-11-29 -->
+## Reconciliation available (2026-11-29)
+
+Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
+Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
+exists in the file). Read both before writing code.
+
+Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
+task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
+recreating existing working code. `docs/design/ANNOTATION-1070-4-CORRECTION.md` lists the only dangling
+repository references. Figma simulation is not implementation evidence.
+
+<!-- FINAL-GATE-MEMBERS -->
+## Final guidance (2026-11-29)
+
+**The 10 TODO items in `docs/SWIFT-FILE-MAPPING.md` are evidence-backed tasks, not the remaining backlog.**
+A feature with no TODO marker is **not** complete: requirements without a type, screens without a view, and
+behaviours that deviate from a rule all produce no marker. Existing requirements, tasks, subtasks and parts
+stay in force in full.
+
+**F04:** the TODO at `FlashcardReviewViewModel.swift:119` keeps its historical M2 attribution; current
+implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Authorship is never transferred.
+
+**Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
+frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+not implementation evidence.
