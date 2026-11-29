@@ -1121,3 +1121,19 @@ git fetch origin && git rebase origin/develop
 
 
 
+
+## Commit types: `design`
+
+`design(Fxx): …` is a first-class type for **design artefacts only** — Figma specifications (`sf.designspec/4`),
+screen exports, design-system asset files and prototype references. It may touch **nothing but** `docs/design/**`
+(`.png`, `.json`, `.md`, `.svg`); both sides of a rename must be inside that scope; empty commits are refused.
+Swift, tests and backend code use `feat` / `fix` / `test`, and are still lane-checked.
+
+`ci(scope): …` is a first-class type for **pipeline and workflow changes** — `.github/workflows/**` and the scripts CI
+runs. It is an ordinary Conventional Commit type: identity, lane and secret checks all still apply to it.
+
+Before pushing, run the repository check on your outgoing range — not a private script:
+
+```bash
+bash tools/check-commits.sh --range origin/develop..HEAD --branch "$(git branch --show-current)"
+```
