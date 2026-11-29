@@ -115,6 +115,18 @@ authoritative grouping for assessment: **ten groups, two per member as developer
 **Coverage:** F01 F02 F03 F04 F05 F06 F07 F08 F09 F10 F11 F12 F13 F14 F15 F16 F17 — **17 of 17, each in
 exactly one group.**
 
+> **Proposed redistribution — recorded elsewhere, NOT applied here.** A proposal to move **F02 → M1**,
+> **F11 → M2** and **F12 → M4** (with **F09 staying with M4**) is written up in
+> [doc 22 · Ownership change proposal](22-OWNERSHIP-CHANGE-PROPOSAL.md). It is **PRELIMINARILY APPROVED by
+> one member and not team-approved**, so **every table in this document — §2 roster, §2.3 groups, §3
+> rationale, §4 master table and §7 testing rotation — remains exactly as recorded and authoritative.**
+> Nothing above was renumbered, re-worded or re-attributed for it, and no frame is renamed by it: per
+> [doc 03 §1](03-SCREEN-INVENTORY.md), a frame suffix records **who drew the frame**, never who owns the
+> feature. If the proposal is ever approved it applies as one reviewed diff (§5 of doc 22), and **only**
+> after Saleh confirms that a two-developer **M-B** and **M-H** remains compatible with the assessment
+> requirements.
+
+
 > **Current development responsibility does NOT transfer historical authorship or contribution credit.**
 > The `Historical contributors` column names who wrote the code, verified from `git log --author`
 > and the file paths. A new developer inherits *responsibility to review, extend and own* that code —
