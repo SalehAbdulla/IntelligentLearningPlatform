@@ -858,6 +858,22 @@ they were independently re-checked with `sha256sum -c` (6/6 OK). Logs: `…\Temp
 own policy applied to the branch’s own commits. It is **not** official trusted-policy CI, which judges the same
 commits with `origin/develop`’s policy and cannot pass until D-2 lands (§4.6.2).
 
+### Workflow defect fixed 2026-11-29 — `JUDGE_HEAD` on the push path
+
+The `pull_request` branch set `JUDGE_HEAD`; the `push` branch never did, and `--expect-head "$JUDGE_HEAD"` then aborted
+with `JUDGE_HEAD: unbound variable` under `set -u` **before a single commit was judged**. That is why, on `19230b77`,
+one of the two runs died at the step's line 26 while the other reached the checker and reported the legacy-policy
+dependency. Do not read the two red runs as one cause.
+
+Both paths now initialise `JUDGE_HEAD` and validate it with `git cat-file -e` before any use, `BASE_REF`/`HEAD_REF`/
+`REF_NAME` are read as `${VAR:-}` so a missing event variable fails closed with a message instead of an unbound-variable
+crash, and `--expect-base-ref` is passed **only** on the `pull_request` path — on push the judged base is the
+merge-base, not `origin/$BASE`, so that assertion would refuse as soon as `develop` advances.
+
+Verified at runtime, not by `bash -n`: push, pull_request and unset-variable executions behave as described; a wrong
+`--expect-head` still exits 2 (`REFUSING: range ends at …`) and a non-tip `--expect-base-ref` still exits 2
+(`REFUSING: base … is not origin/develop`).
+
 ### Maintenance items — non-blocking, deliberately deferred
 
 1. **The 199- and 201-commit fixtures run twice in full mode.** `SIZES=(0 1 199 201)` plus a second
