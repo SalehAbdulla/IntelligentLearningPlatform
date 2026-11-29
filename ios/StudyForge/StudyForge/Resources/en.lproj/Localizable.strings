@@ -173,6 +173,7 @@
 
 /* ── Profile wizard, shared across steps ──────────────────────────────── */
 "profile.step"                           = "Step %d of %d";
+"profile.backHint"                       = "Goes back one step. What you have already saved stays saved.";
 
 /* ── B02 Profile setup, learning style (docs/03 §B, step 2 of 3) ──────── */
 "profile.learningStyle.title"            = "How you learn best";
