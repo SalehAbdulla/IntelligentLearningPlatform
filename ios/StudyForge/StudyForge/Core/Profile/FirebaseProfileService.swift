@@ -70,7 +70,21 @@ final class FirebaseProfileService: ProfileService, @unchecked Sendable {
 
             // No document is a state, not a failure: a new account's `createdAt` write may
             // not have landed yet, and the gate treats it as "no profile yet".
-            guard let document = snapshot.data() else { return nil }
+            //
+            // BUT a cache-only answer is not evidence of anything. Offline, the SDK serves the
+            // read from its local cache and can report "no document" for one that exists on the
+            // server. Treating that as "no profile" sends a COMPLETED student back into an empty
+            // wizard - observed on a real device on 29 Nov 2026, minutes after the wizard had
+            // saved: the app reopened at Step 1 with blank fields while the document on the server
+            // still held university, major, learningStyle and goals. So a missing document that
+            // came from the cache is reported as "we could not ask" (`.offline`), which the gate
+            // maps to `.failed` and lets the student through, rather than as a missing profile.
+            guard let document = snapshot.data() else {
+                if snapshot.metadata.isFromCache {
+                    throw ProfileError.offline
+                }
+                return nil
+            }
             return StoredProfile(document: document)
         } catch {
             // A denied READ is a different defect from a denied write — it means the app
