@@ -220,7 +220,7 @@ struct CompanionHomeView: View {
     private var recentThreads: some View {
         if !model.threads.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                TutorSectionHeader(title: CompanionCopy.recentTitle)
+                CompanionSectionHeader(title: CompanionCopy.recentTitle)
                 ForEach(model.threads.prefix(5)) { thread in
                     Button {
                         activeChat = CompanionChatRoute(thread: thread, question: nil)
@@ -265,7 +265,7 @@ struct CompanionHomeView: View {
     private var savedNotes: some View {
         if !model.notes.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                TutorSectionHeader(title: CompanionCopy.savedTitle)
+                CompanionSectionHeader(title: CompanionCopy.savedTitle)
                 ForEach(model.notes.prefix(5)) { note in
                     Button {
                         openNote = note
