@@ -679,3 +679,33 @@ not implementation evidence.
    after publication: nobody ran the rule that judges them.
 6. Approval boundaries are unchanged: explicit approval before commits, separate approval before push, separate
    approval before a pull request.
+
+## Sprint 1–2 evidence audit — verified 2026-11-29
+
+Read-only audit of my own sprint evidence (`research/sprints/sprint-1|2/tasbeeh-contribution.md`), the ledger in
+`research/contributions/` and the live GitHub API. Nothing was moved between sprints and nothing was backdated.
+
+**Verified against the repository and GitHub** — 13 commits, all `Tasbeeh Saeed` under the historical alias
+`202300549@…` that `.mailmap` canonicalises: S1 `4ca72a6` `9472e06` `e280843` `50335f6` `5c16fca` `8a420e3`
+`72e1f39` (18 Oct); S2 `50ae6ae` `649a1c3` (20 Oct), `1bc7d7b` `1200751` `da71d06` (22 Oct), `0852bed` (28 Oct).
+Three merges confirmed (`196bf0b` #130, `afd293f` #133, `a65d4e5` #147), five PR reviews confirmed (#131 #134 #135
+#145 #146), and **five** distinct CI runs for S1–S2 confirmed `completed/success` on those exact heads:
+`39458663881`, `39854890334`, `39857494140`, `40700044119`, `40700198017`. A sixth, `42450771081`, is PR #165’s run
+— **later work**, not S1/S2 evidence.
+
+**Design authorship, counted separately from implementation** — 79 `sf.designspec/4` documents carry my name:
+F06 34 · F07 6 · F13 29 · F15 2 (= 71, my own and co-owned features) **plus** F16 1 · F17 7 (= 8, drawn for
+M4/M5-owned features). The 8 are design work, **not** implementation ownership.
+
+**Evidence that does not exist** (recorded, not invented): the 28 Oct F13 subscription-stack audit has no commit
+and no artefact — nothing on 28–29 Oct touches `docs/` or `deliverables/`; the F02/F08/F10/F14 tester logs and the
+emulator rules-test result were never produced; S1/S2 review recordings and demo artefacts are absent; the
+"what I learned" sections are deliberately blank.
+
+**Recorded discrepancy:** the Sprint 2 log says R25 was *closed* by `0852bed`; `docs/09` still reads that R25
+*remains open* because Q14 answered the decision but the implementation was not done. The test pins the budget
+reset; it does not implement R25 Option 2. The log entry needs correcting, not the test.
+
+**Publication status:** the seven sprint-evidence commits (`8869c4c8` `c79d32c2` `f092ab56` `85f7e0e6`
+`a2b1d4dd` `fe329275` `9c0e1006`) are published on `feat/ios-native-polish`; PR #164 carries only the first four
+and is open; `develop` has none of them.
