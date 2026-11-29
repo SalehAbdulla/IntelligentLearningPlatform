@@ -1,7 +1,11 @@
 # Contribution evidence — M3 · Tasbeeh Saeed
 
-> **Snapshot:** branch `feat/ios-native-polish` @ `afd136570ff3e2eb4b39be645f7136c7bc5bb7ad`
-> **Extracted:** 26 November 2026 · **Rows:** 395 · **Format:** UTF-8 CSV, one row per unique published commit.
+> **Snapshot:** branch `feat/ios-native-polish` @ `c24b5fddecc94918964329eafd0bda8ca34f6d3f`
+> **Extracted:** 29 November 2026 · **Rows:** 880 · **Format:** UTF-8 CSV, one row per unique published commit.
+>
+> **Refresh history:** the first extraction was @ `afd13657` on 26 November 2026 (395 rows). On 29 November
+> 485 rows were **appended** for commits published afterwards — the tail of the design/documentation package and
+> the 19 commit-hygiene repair commits. No earlier row was rewritten; no history was rewritten to match a count.
 >
 > **This is evidence, not a scoreboard.** The individual Sprints mark is read from attributable, timestamped
 > work; this directory exists so the attribution can be checked instead of trusted. It records **who authored
@@ -36,8 +40,8 @@ Both are recorded, because they answer different questions:
 | `raw_author_name` / `raw_author_email` | exactly what the commit object stores — never rewritten |
 | `canonical_author_name` / `canonical_author_email` | what `.mailmap` resolves it to (`%aN`/`%aE`) |
 
-`.mailmap` is a **display layer**: it makes `git shortlog` show one identity (395) while the raw history still
-holds two addresses (368 + 27). The ledger keeps both so an alias can never mask a discrepancy again — which
+`.mailmap` is a **display layer**: it makes `git shortlog` show one identity (880) while the raw history still
+holds two addresses (853 + 27). The ledger keeps both so an alias can never mask a discrepancy again — which
 is exactly what happened in the earlier temporary ledger, whose `email` column was raw but was read as
 canonical.
 
@@ -232,3 +236,30 @@ This directory answers *"who wrote what, and did it reach the published reposito
 with their own status — see `docs/18` §"What each environment can actually verify". A green ledger row says
 nothing about whether a feature is implemented, wired or runtime-verified.
 
+## Counting scopes — refreshed 2026-11-29
+
+The same author has four different commit counts depending on what is being counted. They are **not** in
+conflict; each answers a different question, and quoting one as another is how a contribution claim becomes
+wrong.
+
+| Scope | Count | Definition |
+|---|---|---|
+| **A. Branch history** | **829** | non-merge commits authored by M3, reachable from `HEAD` of `feat/ios-native-polish` |
+| **B. PR #167 range** | **798** | non-merge commits in `4a7ab1b3..c24b5fdd` — every one of them authored by M3 |
+| **C. Already on `develop`** | **31** | `A − B`: authored earlier and merged before the PR base |
+| **D. All published branches** | **880** | union across every `refs/remotes/origin/*`, deduplicated by full SHA — the ledger population |
+| **E. Published design/documentation package** | **402** | `1bb9a86d..86aa8b33` |
+| **F. Commit-hygiene repair increment** | **19** | `86aa8b33..c24b5fdd` |
+
+**Arithmetic that must hold:** `829 = 798 + 31` ✔ (`git rev-list --count` on each scope). `880 − 829 = 51` are
+commits on the other F06 feature branches, which is why the ledger is larger than the branch history. The ledger
+records scope **D**, so a row count of 880 is not a claim that 880 commits sit on this branch.
+
+## Refresh log — 29 November 2026
+
+- **Appended:** 485 rows (3 on 26 Nov, 49 on 27 Nov, 348 on 29 Nov), all `outside_verified_period`, all `pr_numbers=167`.
+- **Attribution re-queried:** GitHub lists author login `Tasbeeh37` for 853 of 880 rows; the 27 historical-alias
+  commits remain `confirmed_unlinked`, unchanged.
+- **Unchanged:** raw author strings and timestamps are never rewritten; the alias set is still exactly 27.
+- **Not re-queried:** committer-side global email association (the account-email endpoint was unavailable at the
+  original extraction and was not retried).
