@@ -3,9 +3,11 @@
 > **Implementation owner:** M1 Saleh · **Tester:** M3 Tasbeeh (`docs/02` §4, M-G)
 > **Design authorship:** **M2 Mohammed** — every J-frame is named `…_Mohammed_202401702`; **the historical F11 code is also M2's** (written before the 23 Nov reassignment) and is preserved, never reattributed.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Group J · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Figma:** `uzTHnydXGeZSmImS5k2cLv` · dark **"6 · Screens (dark, default)"** · light **"3 · Light screens (archived, out of scope)"** · exports [`docs/design/f11/`](../design/f11/)
 > **Status:** 🟡 Handover Prepared — 11 frames verified, **11/11 layer-inspected**, 22 exported — complete (11 dark + 11 light), **runtime NOT RUN**.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §11.
 ## 1. Ownership and access
 
 | Item | Value |
@@ -152,3 +154,158 @@ Observed Figma evidence below; implementation requirements are proposed and must
 | J08 | unverified - bars not radar; encouragement logging unproven | from J04 | topic mastery bars for a taught student | student outside tutor courses shown | required |
 | J09 | AnnouncementComposeView + ViewModel | from J01 | send now posts once | un-enrolled individual accepted | AnnouncementComposeViewModelTests |
 | J10 | GradebookExporter (CSV verified); frame footer is a prototype note, not proof export is absent | from J01 | CSV scoped to the course | export includes other courses | GradebookExporterTests |
+
+## 11. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F11`. Specifications: `docs/design/specifications/f11/`.
+
+### 11.1 Verified references (11)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| J01 | `85:1948` | `DARK_99_Home_Dashboard_Tutor_Mohammed_202401702` | `J01_tutor-dashboard_dark_85-1948.png` | `5dfe975e1d5b` | `DARK-99-Home-Dashboard-Tutor-Mohammed-202401702__85-1948.json` | canonical | unchanged | — |
+| J03 | `85:2541` | `DARK_101_Tutor_Course_Create_Edit_Mohammed_202401702` | `J03_tutor-course-create-edit_dark_85-2541.png` | `0d870156f584` | `DARK-101-Tutor-Course-Create-Edit-Mohammed-202401702__85-2541.json` | canonical | unchanged | — |
+| J04 | `85:2574` | `DARK_102_Tutor_Course_Roster_Mohammed_202401702` | `J04_tutor-course-roster_dark_85-2574.png` | `82e0b1e3707c` | `DARK-102-Tutor-Course-Roster-Mohammed-202401702__85-2574.json` | canonical | unchanged | — |
+| J05 | `85:2615` | `DARK_103_Tutor_Material_Publish_Mohammed_202401702` | `J05_tutor-material-publish_dark_85-2615.png` | `c864e08eb096` | `DARK-103-Tutor-Material-Publish-Mohammed-202401702__85-2615.json` | canonical | unchanged | — |
+| J06 | `85:2644` | `DARK_104_Tutor_AI_Content_ReviewQueue_Mohammed_202401702` | `J06_tutor-review-queue_dark_85-2644.png` | `ed2e4d26e166` | `DARK-104-Tutor-AI-Content-ReviewQueue-Mohammed-202401702__85-2644.json` | canonical | unchanged | — |
+| J07 | `85:2686` | `DARK_105_Tutor_AI_Content_EditApprove_Mohammed_202401702` | `J07_tutor-edit-approve_dark_85-2686.png` | `c541e694863d` | `DARK-105-Tutor-AI-Content-EditApprove-Mohammed-202401702__85-2686.json` | canonical | unchanged | — |
+| J08 | `815:153` | `DARK_106_Tutor_StudentProgress_Detail_Mohammed_202401702` | `J08_tutor-student-progress_dark_815-153.png` | `fdf3902eb452` | `DARK-106-Tutor-StudentProgress-Detail-Mohammed-202401702__815-153.json` | canonical | unchanged | — |
+| J09 | `815:214` | `DARK_107_Tutor_Announcement_Compose_Mohammed_202401702` | `J09_tutor-announcement-compose_dark_815-214.png` | `1205e03df6a8` | `DARK-107-Tutor-Announcement-Compose-Mohammed-202401702__815-214.json` | canonical | unchanged | — |
+| J02 | `950:294` | `DARK_100_Tutor_Course_List_Mohammed_202401702` | `J02_tutor-course-list_dark_950-294.png` | `23d3c21675e1` | `DARK-100-Tutor-Course-List-Mohammed-202401702__950-294.json` | canonical | unchanged | — |
+| J10 | `950:329` | `DARK_108_Tutor_Gradebook_Export_Mohammed_202401702` | `J10_tutor-gradebook-export_dark_950-329.png` | `5b09ba5fa8e2` | `DARK-108-Tutor-Gradebook-Export-Mohammed-202401702__950-329.json` | canonical | unchanged | — |
+| J07b | `1739:215` | `DARK_105b_Tutor_Reject_Reason_Mohammed_202401702` | `J07b_tutor-reject-reason_dark_1739-215.png` | `f2c7ffa799eb` | `DARK-105b-Tutor-Reject-Reason-Mohammed-202401702__1739-215.json` | variant | unchanged | — |
+
+All 11 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 11.2 What changed against the previous design
+
+No new or changed references: all 11 frames are byte-identical.
+
+### 11.3 Task continuation (no new task ids)
+
+This handover records its tasks as table rows without stable ids. They are **unchanged**: this sync adds no task,
+subtask or part, and renumbers nothing. Where §11.5 adds a state, extend the existing row that owns the
+screen named in the group label.
+
+### 11.4 Implementation guidance (SwiftUI)
+
+- Specifications exist for the review queue and approve screens — use them for the diff view rather than approximating the layout.
+- **Preserve:** Tutor dashboard, course list/create/roster, material publish, review queue, edit/approve, reject reason, student progress, announcement and gradebook export.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 11.5 States, navigation and validation
+
+No state, navigation, validation or business rule changed for this feature: the sections above stand as
+written. The verified references exist so an agent can measure copy and spacing from the specification
+rather than from a screenshot.
+
+### 11.6 Acceptance scenarios for the newly published frames
+
+No new frame requires a new scenario. Re-run the pass/fail scenarios already listed above for this feature.
+
+### 11.7 Unresolved and flagged
+
+- None specific to this feature.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+---
+
+## 12. Continuation instructions — what to do next, in order
+
+| # | Step | Stop if |
+|---|---|---|
+| 1 | Read **§4** (existing code and navigation, branch-qualified), **§5** (business rules and permissions), **§7** (MVVM mapping and owner decisions) and **§10** (acceptance matrix) first | you cannot name which branch the file you are reading lives on |
+| 2 | Understand what is actually on the branch: **13 files** here, **41 files in PR #168 — M2's historical work**, internally connected but **application-unreachable**. §4 is branch-qualified for exactly this reason; do not assume the PR's code is live | you are extending code that only exists in the PR |
+| 3 | **Verify J02 before extending it**: its evidence is recorded as *"unverified — PR #168 only"* (§10). Verification first, extension second | you are building on an unverified screen |
+| 4 | **Provenance is fixed and stays fixed:** the J-frames and the historical F11 code are **M2's**; ownership moved to M1 on 23 Nov 2026 and **no attribution is rewritten**. Design authorship is M2's — do not redesign a frame | a redesign feels easier than implementing the frame |
+| 5 | Reuse `TutorDashboardView`, `CourseEditorView`, `CourseRosterView`, `MaterialPublishView`, `GradebookExportView`, `ReviewQueueView`, `TutorStudentProgressView`, `AnnouncementComposeView` | a second tutor surface is being created |
+| 6 | Enforce §5's permissions: a **student must not reach** any tutor screen, and a draft is **invisible until published** | a gate is only visual and not enforced |
+| 7 | Verify per §10: dashboard KPIs, one approve/edit/reject cycle with a recorded reason, a scheduled announcement not delivered early, and a CSV export matching the on-screen gradebook row for row | the export and the screen disagree |
+
+**Cross-feature boundary:** grades and mastery shown here come from **F05/F07** (C-05); courses are shared with
+**F02** (C-02). F11 presents them and reimplements neither. The Batch 04 proposals for F11 (`docs/23`
+§T-F11-*) remain **provisional and unapplied** — and their `implementationOwner` field still names **M1**, the
+owner of record; it would change only if `docs/22` is formally approved.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **32 files mapped** · REUSE 19 · COMPLETE 13 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 21 references are live-verified for this
+   feature (0 production, 10 sample, 0 test-only, 11 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `J01` | `85:1948` | canonical / unclassified | PENDING_REVIEW | `J01_tutor-dashboard_dark_85-1948.png` | `DARK-99-Home-Dashboard-Tutor-Mohammed-202401702__85-1948.json` |
+| `J02` | `950:294` | canonical / unclassified | PENDING_REVIEW | `J02_tutor-course-list_dark_950-294.png` | `DARK-100-Tutor-Course-List-Mohammed-202401702__950-294.json` |
+| `J03` | `85:2541` | canonical / unclassified | PENDING_REVIEW | `J03_tutor-course-create-edit_dark_85-2541.png` | `DARK-101-Tutor-Course-Create-Edit-Mohammed-202401702__85-2541.json` |
+| `J04` | `85:2574` | canonical / unclassified | PENDING_REVIEW | `J04_tutor-course-roster_dark_85-2574.png` | `DARK-102-Tutor-Course-Roster-Mohammed-202401702__85-2574.json` |
+| `J05` | `85:2615` | canonical / unclassified | PENDING_REVIEW | `J05_tutor-material-publish_dark_85-2615.png` | `DARK-103-Tutor-Material-Publish-Mohammed-202401702__85-2615.json` |
+| `J06` | `85:2644` | canonical / unclassified | PENDING_REVIEW | `J06_tutor-review-queue_dark_85-2644.png` | `DARK-104-Tutor-AI-Content-ReviewQueue-Mohammed-202401702__85-2644.json` |
+| `J07` | `85:2686` | canonical / unclassified | PENDING_REVIEW | `J07_tutor-edit-approve_dark_85-2686.png` | `DARK-105-Tutor-AI-Content-EditApprove-Mohammed-202401702__85-2686.json` |
+| `J07b` | `1739:215` | variant / unclassified | PENDING_REVIEW | `J07b_tutor-reject-reason_dark_1739-215.png` | `DARK-105b-Tutor-Reject-Reason-Mohammed-202401702__1739-215.json` |
+| `J08` | `815:153` | canonical / unclassified | PENDING_REVIEW | `J08_tutor-student-progress_dark_815-153.png` | `DARK-106-Tutor-StudentProgress-Detail-Mohammed-202401702__815-153.json` |
+| `J09` | `815:214` | canonical / unclassified | PENDING_REVIEW | `J09_tutor-announcement-compose_dark_815-214.png` | `DARK-107-Tutor-Announcement-Compose-Mohammed-202401702__815-214.json` |
+| `J10` | `950:329` | canonical / unclassified | PENDING_REVIEW | `J10_tutor-gradebook-export_dark_950-329.png` | `DARK-108-Tutor-Gradebook-Export-Mohammed-202401702__950-329.json` |
+| `SAMPLE_F11_ai-review-complexity` | `2460:501` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_ai-review-complexity-dark-2460-501.png` | `DARK-F11-AIReview-Complexity-SAMPLE__2460-501.json` |
+| `SAMPLE_F11_ai-review-sorting` | `2460:487` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_ai-review-sorting-dark-2460-487.png` | `DARK-F11-AIReview-Sorting-SAMPLE__2460-487.json` |
+| `SAMPLE_F11_ai-review-trees` | `2460:467` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_ai-review-trees-dark-2460-467.png` | `DARK-F11-AIReview-Trees-SAMPLE__2460-467.json` |
+| `SAMPLE_F11_bulk-approval-pending` | `2462:467` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_bulk-approval-pending-dark-2462-467.png` | `DARK-F11-BulkApproval-Pending-SAMPLE__2462-467.json` |
+| `SAMPLE_F11_course-roster-cs101` | `2458:476` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_course-roster-cs101-dark-2458-476.png` | `DARK-F11-CourseRoster-CS101-SAMPLE__2458-476.json` |
+| `SAMPLE_F11_course-roster-cs310` | `2458:467` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_course-roster-cs310-dark-2458-467.png` | `DARK-F11-CourseRoster-CS310-SAMPLE__2458-467.json` |
+| `SAMPLE_F11_student-progress-casey` | `2457:650` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_student-progress-casey-dark-2457-650.png` | `DARK-F11-StudentProgress-Casey-SAMPLE__2457-650.json` |
+| `SAMPLE_F11_student-progress-jamie` | `2457:528` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_student-progress-jamie-dark-2457-528.png` | `DARK-F11-StudentProgress-Jamie-SAMPLE__2457-528.json` |
+| `SAMPLE_F11_student-progress-morgan` | `2457:467` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_student-progress-morgan-dark-2457-467.png` | `DARK-F11-StudentProgress-Morgan-SAMPLE__2457-467.json` |
+| `SAMPLE_F11_student-progress-riley` | `2457:589` | variant / sample | PENDING_REVIEW | `SAMPLE_F11_student-progress-riley-dark-2457-589.png` | `DARK-F11-StudentProgress-Riley-SAMPLE__2457-589.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `AIProvider.swift`, `AIRouter.swift`, `AITier.swift`, `GeminiCloudProvider.swift`, `PromptTemplates.swift`, `AnnouncementComposeView.swift`, `AnnouncementComposeViewModel.swift`, `CourseDetailView.swift` ….
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
