@@ -711,3 +711,15 @@ reset; it does not implement R25 Option 2. The log entry needs correcting, not t
 **Publication status:** the seven sprint-evidence commits (`8869c4c8` `c79d32c2` `f092ab56` `85f7e0e6`
 `a2b1d4dd` `fe329275` `9c0e1006`) are published on `feat/ios-native-polish`; PR #164 carries only the first four
 and is open; `develop` has none of them.
+
+## Package 4 roadmap (2026-11-29)
+
+Authority: [`IMPLEMENTATION-READINESS-2026-11-29.md`](IMPLEMENTATION-READINESS-2026-11-29.md) §3. **Assigned features (M3):** F06, F07, F13, F15 (doc 02, authoritative). **Queue items you own:** 2 of the ten. **Implementation order:** F06 (PR #165 time blocks) → F07 remainder → F13 R25 → F15 shared boundary.
+
+Readiness counts (refs / indexed files / pending approvals): F06 34/12/20 · F07 7/3/1 · F13 29/26/7 · F15 8/19/8.
+
+A missing `TODO`, an existing screen or a green build is **not** completion. F02/F11/F12 reassignments stay **inactive**; D29/D30 stay **rejected**; `docs/23` ids stay **provisional**.
+
+**Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
+`docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+section holding each acceptance criterion.
