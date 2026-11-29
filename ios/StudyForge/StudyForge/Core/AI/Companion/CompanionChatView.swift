@@ -109,9 +109,9 @@ struct CompanionChatView: View {
                 Spacer(minLength: Spacing.s10)
                 Text(verbatim: message.text)
                     .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.onError)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
                     .padding(Spacing.s3)
-                    .background(ColorTokens.primary, in: .rect(cornerRadius: 18))
+                    .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: 18))
                     .textSelection(.enabled)
             }
         } else {
