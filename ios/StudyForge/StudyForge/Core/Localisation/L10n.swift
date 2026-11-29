@@ -307,15 +307,6 @@ enum L10n: String, CaseIterable, Sendable {
     case summaryStyleCornell     = "summary.style.cornell"
     case summaryLanguageLabel    = "summary.languageLabel"
     case summaryLanguageEnglish  = "summary.language.english"
-
-    /// The Arabic output language (F03's language toggle).
-    ///
-    /// This key was referenced by `SummaryScreenModels`' `OutputLanguage.optionTitle` while it did
-    /// not exist in this enum, which meant `develop` compiled only because a working tree happened
-    /// to delete the reference locally. A detached build of the committed tree caught it, which is
-    /// exactly what that check is for (docs/21 §2.3). No `ar.lproj` exists yet, so the value is the
-    /// English name of the language, which is how a language picker should read to everyone.
-    case summaryLanguageArabic   = "summary.language.arabic"
     case summaryFocusLabel       = "summary.focusLabel"
     case summaryFocusPlaceholder = "summary.focusPlaceholder"
     case summaryGenerate         = "summary.generate"
@@ -1038,13 +1029,6 @@ enum L10n: String, CaseIterable, Sendable {
     case coachLevelSimply        = "coach.levelSimply"
     case coachLevelStandard      = "coach.levelStandard"
     case coachLevelExam          = "coach.levelExam"
-
-    /// The Arabic answer level (F15's explain-level toggle).
-    ///
-    /// Same defect as `summaryLanguageArabic`: `CoachChatViewModel.levelName` referenced it and the
-    /// key was never declared, so `develop` only compiled where a working copy had quietly dropped
-    /// the line. Declared here so the committed tree builds (docs/21 §2.3).
-    case coachLevelArabic        = "coach.levelArabic"
     case coachCitationsLabel     = "coach.citationsLabel"
     case coachRelevance          = "coach.relevance"
     case coachUngroundedBadge    = "coach.ungroundedBadge"

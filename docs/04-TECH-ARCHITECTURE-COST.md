@@ -305,7 +305,7 @@ ios/StudyForge/
 │   ├── Features/
 │   │   └── <FeatureName>/      <Feature>View.swift · <Feature>ViewModel.swift · <Feature>Repository.swift
 │   ├── DesignSystem/           ColorTokens.swift · TypeScale.swift · Spacing.swift · Components/
-│   └── Resources/              Assets.xcassets · Localizable.strings (en, ar) · SampleMaterials/
+│   └── Resources/              Assets.xcassets · Localizable.strings (en) · SampleMaterials/
 └── StudyForgeTests/            (unit-test target, Swift Testing)
     ├── AICostGovernorTests.swift
     ├── AIRouterTests.swift

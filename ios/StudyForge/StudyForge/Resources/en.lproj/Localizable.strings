@@ -290,7 +290,6 @@
 "summary.style.cornell"      = "Cornell notes";
 "summary.languageLabel"      = "Language";
 "summary.language.english"   = "English";
-"summary.language.arabic"    = "Arabic";
 "summary.focusLabel"         = "Focus topics";
 "summary.focusPlaceholder"   = "e.g. normalisation, indexes";
 "summary.generate"           = "Generate summary";
@@ -1004,7 +1003,6 @@
 "coach.levelSimply"               = "Explain simply";
 "coach.levelStandard"             = "Standard";
 "coach.levelExam"                 = "Exam level";
-"coach.levelArabic"               = "Arabic";
 "coach.citationsLabel"            = "Sources";
 "coach.relevance"                 = "Relevance %d%%";
 "coach.ungroundedBadge"           = "Not in your materials";
