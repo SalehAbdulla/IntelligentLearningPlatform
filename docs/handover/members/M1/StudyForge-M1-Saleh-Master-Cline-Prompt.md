@@ -285,3 +285,15 @@ not implementation evidence.
    after publication: nobody ran the rule that judges them.
 6. Approval boundaries are unchanged: explicit approval before commits, separate approval before push, separate
    approval before a pull request.
+
+## Package 4 roadmap (2026-11-29)
+
+Authority: [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../../../IMPLEMENTATION-READINESS-2026-11-29.md) §3. **Assigned features (M1):** F01, F11, F14 — per the authoritative ownership table (doc 02). **Queue items you own:** 0 of the ten. **Implementation order:** F01 → F11 → F14 → policy activation → U1–U10.
+
+Readiness counts (refs / indexed files / pending approvals): F01 37/47/37 · F11 21/32/21 · F14 9/17/9.
+
+**Do not read** a missing `TODO`, an existing screen, or a green build as completion. The proposed F02/F11/F12 reassignments remain **inactive**; D29 Exam Boost and D30 Study-to-Unlock remain **rejected**; task identifiers in `docs/23` remain **provisional**. For M3 the order above is mandatory: F06 → F07 → F13 → shared F15.
+
+**Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](../../../IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
+`docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+section holding each acceptance criterion.
