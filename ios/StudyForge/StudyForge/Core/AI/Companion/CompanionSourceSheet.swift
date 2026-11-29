@@ -28,10 +28,12 @@ struct CompanionSourceSheet: View {
                         .font(.sfCallout)
                         .foregroundStyle(ColorTokens.textPrimary)
                         .padding(Spacing.s4)
+                        .padding(.leading, Spacing.s1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(ColorTokens.warning.opacity(0.16), in: .rect(cornerRadius: Radius.m))
+                        .summaryGlass(strong: true)
                         .overlay(alignment: .leading) {
-                            Rectangle().fill(ColorTokens.warning).frame(width: 3)
+                            Capsule().fill(ColorTokens.success).frame(width: 4)
+                                .padding(.vertical, Spacing.s2)
                                 .accessibilityHidden(true)
                         }
                         .textSelection(.enabled)
