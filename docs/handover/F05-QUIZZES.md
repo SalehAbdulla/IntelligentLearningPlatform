@@ -2,9 +2,11 @@
 
 > **Owner:** M2 Mohammed · **Primary tester:** M1 Saleh · **Secondary:** M3 Tasbeeh
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) (E01–E09 + E08b) · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2, §7
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Design source:** Figma `uzTHnydXGeZSmImS5k2cLv`, page **6 · Screens (dark, default)** — read-only, exported to [`docs/design/f05/`](../design/f05/).
 > **Status:** 🟡 Handover Prepared — frame layer content inspected; **runtime visual verification pending**.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §23.
 ## 1. Ownership, testers, evidence basis
 
 | Item | Value |
@@ -206,5 +208,144 @@ Gaps to close against the frames:
 
 **E09 Review Answers** — `Review answers` (22), then per question: `Q1` (13), the question (15), `✓ Correct answer: …` (13), `✓ Your answer: …` (13) or `✕ Your answer: …`, the explanation (12), a `p.12 cite` chip (11) and a **topic tag** `#Traversal` (12); Q2 uses `#Tree basics`. Reference: [dark](../design/f05/E09_quiz-review-answers_dark_85-1915.png) · [light, reference-only](../design/f05/E09_quiz-review-answers_light-archived_1-1370.png). Acceptance: correct and wrong answers are visually distinct on the same card; topic tags match E08's topics; every explanation carries a page when the source had one.
 
+## 23. Verified design synchronization (M06)
 
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F05`. Specifications: `docs/design/specifications/f05/`.
 
+### 23.1 Verified references (10)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| E05 | `85:1406` | `DARK_55_Quiz_Feedback_Correct_Mohammed_202401702` | `E05_quiz-feedback-correct_dark_85-1406.png` | `a6b6d228fce7` | `DARK-55-Quiz-Feedback-Correct-Mohammed-202401702__85-1406.json` | canonical | unchanged | C01 |
+| E06 | `85:1435` | `DARK_56_Quiz_Feedback_Incorrect_Mohammed_202401702` | `E06_quiz-feedback-incorrect_dark_85-1435.png` | `fd0a35f16949` | `DARK-56-Quiz-Feedback-Incorrect-Mohammed-202401702__85-1435.json` | canonical | unchanged | C01 |
+| E07 | `85:1730` | `DARK_57_Quiz_Submit_Confirm_Mohammed_202401702` | `E07_quiz-submit-confirm_dark_85-1730.png` | `8645e2c83460` | `DARK-57-Quiz-Submit-Confirm-Mohammed-202401702__85-1730.json` | canonical | unchanged | C01 |
+| E01 | `85:1744` | `DARK_51_Quizzes_List_Mohammed_202401702` | `E01_quizzes-list_dark_85-1744.png` | `3144215f4733` | `DARK-51-Quizzes-List-Mohammed-202401702__85-1744.json` | canonical | unchanged | C01 |
+| E02 | `85:1787` | `DARK_52_Quiz_Generate_Config_Mohammed_202401702` | `E02_quiz-generate-config_dark_85-1787.png` | `4d2b9f274556` | `DARK-52-Quiz-Generate-Config-Mohammed-202401702__85-1787.json` | canonical | unchanged | C01 |
+| E03 | `85:1822` | `DARK_53_Quiz_Generating_Mohammed_202401702` | `E03_quiz-generating_dark_85-1822.png` | `061ea5c7c578` | `DARK-53-Quiz-Generating-Mohammed-202401702__85-1822.json` | canonical | unchanged | C01 |
+| E04 | `85:1848` | `DARK_54_Quiz_Take_MCQ_Mohammed_202401702` | `E04_quiz-take-mcq_dark_85-1848.png` | `eed9bf05d899` | `DARK-54-Quiz-Take-MCQ-Mohammed-202401702__85-1848.json` | canonical | unchanged | C01 |
+| E08 | `85:1879` | `DARK_58_Quiz_Results_Scorecard_Mohammed_202401702` | `E08_quiz-scorecard_dark_85-1879.png` | `a63a49729483` | `DARK-58-Quiz-Results-Scorecard-Mohammed-202401702__85-1879.json` | canonical | unchanged | C01 |
+| E09 | `85:1915` | `DARK_59_Quiz_Review_Answers_Explanations_Mohammed_202401702` | `E09_quiz-review-answers_dark_85-1915.png` | `93e552538a8b` | `DARK-59-Quiz-Review-Answers-Explanations-Mohammed-202401702__85-1915.json` | canonical | unchanged | C01 |
+| E08b | `815:2` | `DARK_58b_Quiz_All_Attempts_Mohammed_202401702` | `E08b_quiz-all-attempts_dark_815-2.png` | `5b523df689b0` | `DARK-58b-Quiz-All-Attempts-Mohammed-202401702__815-2.json` | variant | unchanged | — |
+
+All 10 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 23.2 What changed against the previous design
+
+No new or changed references: all 10 frames (including the `E08b` variant) are byte-identical.
+
+### 23.3 Task continuation (no new task ids)
+
+This handover records its tasks as table rows without stable ids. They are **unchanged**: this sync adds no task,
+subtask or part, and renumbers nothing. Where §23.5 adds a state, extend the existing row that owns the
+screen named in the group label.
+
+### 23.4 Implementation guidance (SwiftUI)
+
+- Screen ids stay `E01`–`E09` in this directory even though doc 03 labels them `F01`–`F09` — the manifest records both (conflict C01). Use the manifest, not the doc-03 column, for paths.
+- **Preserve:** The quiz list → generate → take → feedback → scorecard → review chain; do not restructure it.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 23.5 States, navigation and validation
+
+No state, navigation, validation or business rule changed for this feature: the sections above stand as
+written. The verified references exist so an agent can measure copy and spacing from the specification
+rather than from a screenshot.
+
+### 23.6 Acceptance scenarios for the newly published frames
+
+No new frame requires a new scenario. Re-run the pass/fail scenarios already listed above for this feature.
+
+### 23.7 Unresolved and flagged
+
+- C01 — two screen-code schemes for F05 (cosmetic in the app, a hazard in cross-references).
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+---
+
+## 24. Continuation instructions — what to do next, in order
+
+| # | Step | Stop if |
+|---|---|---|
+| 1 | Read **§5** (existing source), **§7** (required changes), **§8** (business rules) and **§11** (states) first. §6 separates *develop* from *unmerged* — do not treat PR-only work as present | you cannot say which of the two the file you are editing belongs to |
+| 2 | Reuse `QuizListView`, `QuizGenerateViewModel`, `QuizSessionViewModel`, `QuizFeedbackView`, `QuizScorecardView`, `QuizReviewView`. **Extend them; do not add a second quiz engine** | a second session model becomes necessary |
+| 3 | Keep feedback **inline under the chosen option**, not a modal, and keep the **timer authoritative on submit** (§8) | a design pressure suggests a modal |
+| 4 | Two **overlapping view pairs** are flagged in §7 and their canonical surface is a **pending owner decision**. Do not delete either side to "tidy up" | you must choose the canonical surface |
+| 5 | Respect conflict **C01**: docs/03 Group F uses `F01`–`F09`, while this handover, docs/17 §4 and `docs/design/f05/` use `E01`–`E09`. **Both schemes stay; nothing is renamed** | a rename looks tempting — that is a documentation decision, not a code change |
+| 6 | Every attempt writes mastery only through the F07 contract (C-05): **F05 evaluates, F07 aggregates.** No mastery maths here | you are computing a mastery percentage |
+| 7 | Verify a full attempt: answer → inline feedback → submit → scorecard → review, plus a skipped-question case | skipped answers are unrepresented in review |
+
+**Cross-feature contract:** `docs/21` **C-05** (F05 → F07 mastery). The Batch 04 proposals for F05
+(`docs/23`) remain **provisional and unapplied** — including the separate provisional item whose only purpose
+is reconciling `C01`.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **10 files mapped** · REUSE 8 · COMPLETE 2 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 10 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 10 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `E01` | `85:1744` | canonical / unclassified | PENDING_REVIEW | `E01_quizzes-list_dark_85-1744.png` | `DARK-51-Quizzes-List-Mohammed-202401702__85-1744.json` |
+| `E02` | `85:1787` | canonical / unclassified | PENDING_REVIEW | `E02_quiz-generate-config_dark_85-1787.png` | `DARK-52-Quiz-Generate-Config-Mohammed-202401702__85-1787.json` |
+| `E03` | `85:1822` | canonical / unclassified | PENDING_REVIEW | `E03_quiz-generating_dark_85-1822.png` | `DARK-53-Quiz-Generating-Mohammed-202401702__85-1822.json` |
+| `E04` | `85:1848` | canonical / unclassified | PENDING_REVIEW | `E04_quiz-take-mcq_dark_85-1848.png` | `DARK-54-Quiz-Take-MCQ-Mohammed-202401702__85-1848.json` |
+| `E05` | `85:1406` | canonical / unclassified | PENDING_REVIEW | `E05_quiz-feedback-correct_dark_85-1406.png` | `DARK-55-Quiz-Feedback-Correct-Mohammed-202401702__85-1406.json` |
+| `E06` | `85:1435` | canonical / unclassified | PENDING_REVIEW | `E06_quiz-feedback-incorrect_dark_85-1435.png` | `DARK-56-Quiz-Feedback-Incorrect-Mohammed-202401702__85-1435.json` |
+| `E07` | `85:1730` | canonical / unclassified | PENDING_REVIEW | `E07_quiz-submit-confirm_dark_85-1730.png` | `DARK-57-Quiz-Submit-Confirm-Mohammed-202401702__85-1730.json` |
+| `E08` | `85:1879` | canonical / unclassified | PENDING_REVIEW | `E08_quiz-scorecard_dark_85-1879.png` | `DARK-58-Quiz-Results-Scorecard-Mohammed-202401702__85-1879.json` |
+| `E08b` | `815:2` | variant / unclassified | PENDING_REVIEW | `E08b_quiz-all-attempts_dark_815-2.png` | `DARK-58b-Quiz-All-Attempts-Mohammed-202401702__815-2.json` |
+| `E09` | `85:1915` | canonical / unclassified | PENDING_REVIEW | `E09_quiz-review-answers_dark_85-1915.png` | `DARK-59-Quiz-Review-Answers-Explanations-Mohammed-202401702__85-1915.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `QuizGenerateView.swift`, `QuizGenerateViewModel.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
