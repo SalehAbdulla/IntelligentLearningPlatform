@@ -8,6 +8,7 @@ struct CompanionHomeView: View {
     @State private var activeChat: CompanionChatRoute?
     @State private var isPickingScope = false
     @State private var openNote: CompanionNote?
+    @State private var isShowingEngineOptions = false
     @FocusState private var isAskFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -82,6 +83,22 @@ struct CompanionHomeView: View {
         }
         .sheet(item: $openNote) { note in
             noteSheet(note)
+        }
+        .sheet(isPresented: $isShowingEngineOptions) {
+            NavigationStack {
+                ZStack {
+                    SummaryBackdrop()
+                    CompanionFallbackView { choice in
+                        model.choose(choice)
+                        isShowingEngineOptions = false
+                    }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(L10n.commonCancel.string) { isShowingEngineOptions = false }
+                    }
+                }
+            }
         }
     }
 
@@ -302,17 +319,37 @@ struct CompanionHomeView: View {
     }
 
     private var askBar: some View {
-        HStack(spacing: Spacing.s2) {
-            TextField(CompanionCopy.askPlaceholder, text: $model.askText, axis: .vertical)
-                .font(.sfCallout)
-                .lineLimit(1...4)
-                .focused($isAskFocused)
-                .submitLabel(.send)
-                .onSubmit { open(question: nil) }
-                .padding(.horizontal, Spacing.s4)
-                .padding(.vertical, Spacing.s3)
-                .background(SummaryGlass.fill.opacity(0.8), in: .rect(cornerRadius: 22))
-            CompanionSendButton(isEnabled: model.canAsk) { open(question: nil) }
+        VStack(spacing: Spacing.s1) {
+            HStack(spacing: Spacing.s2) {
+                TextField(CompanionCopy.askPlaceholder, text: $model.askText, axis: .vertical)
+                    .font(.sfCallout)
+                    .lineLimit(1...4)
+                    .focused($isAskFocused)
+                    .submitLabel(.send)
+                    .onSubmit { open(question: nil) }
+                    .padding(.horizontal, Spacing.s4)
+                    .padding(.vertical, Spacing.s3)
+                    .background(SummaryGlass.fill.opacity(0.8), in: .rect(cornerRadius: 22))
+                CompanionSendButton(isEnabled: model.canAsk) { open(question: nil) }
+            }
+            if model.hasLoaded && !model.isOnDeviceAvailable {
+                Button {
+                    isShowingEngineOptions = true
+                } label: {
+                    HStack(spacing: Spacing.s1) {
+                        Image(systemName: "bolt.fill")
+                            .accessibilityHidden(true)
+                        Text(CompanionCopy.seeOptions)
+                        Image(systemName: "chevron.forward")
+                            .accessibilityHidden(true)
+                    }
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .frame(minHeight: Layout.minTouchTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, CompanionLayout.margin)
         .padding(.vertical, Spacing.s3)
