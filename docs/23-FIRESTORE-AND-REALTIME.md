@@ -200,3 +200,26 @@ Fixed in `OfflineMonitor`: a satisfied path clears the banner with no request; a
 path is now confirmed with one 3-second HEAD to `firestore.googleapis.com` before the banner is
 shown. Two tests pin it (`OfflineMonitorTests`): a working network costs zero requests and never
 shows the banner, and a genuinely dead network still does.
+
+### 7.2 "Something went wrong" on sign-in was an unsigned install
+
+Tapping the developer account switcher failed with the app's generic
+`Something went wrong — Please try again` while all four demo accounts signed in perfectly against
+the Identity Toolkit API. The log had the answer:
+
+```
+[FirebaseAuth] Error loading saved user … Code=17995
+SecItemCopyMatching (-34018) A required entitlement is not present
+```
+
+**The running app was unsigned.** A `xcodebuild test` run installs the app under test with
+`CODE_SIGNING_ALLOWED=NO`, which replaces the signed copy `tools/run-ios.sh` had installed. Without
+a signature there is no keychain entitlement, so FirebaseAuth cannot read or save a session and
+*every* sign-in fails — looking exactly like wrong credentials.
+
+| | |
+|---|---|
+| **Trap** | a green test run silently breaks manual testing minutes later |
+| **Guard** | `tools/run-ios.sh` now prints `✓ bundle is signed (keychain available to FirebaseAuth)` or a red warning naming `-34018` |
+| **Habit** | tests on one simulator, demo on another; or re-run `run-ios.sh` before tapping anything |
+| **Recorded in** | `research/demo/pre-demo-checklist.md` §A, so it cannot bite during the VIVA |
