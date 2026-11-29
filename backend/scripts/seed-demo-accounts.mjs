@@ -53,6 +53,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 // ── the four accounts docs/08 demo3 asks for ───────────────────────────────────
 //
@@ -205,6 +206,24 @@ for (const account of ACCOUNTS) {
   }
 
   await auth.setCustomUserClaims(user.uid, account.claims);
+
+  // The `users/{uid}` document. `onUserCreate` would have written it and is not deployed, and
+  // `firestore.rules` only lets a client CREATE a document whose role is `student` - so an admin or
+  // tutor document can only come from Admin credentials, exactly like the custom claim above.
+  //
+  // WHY THIS WAS MISSING MATTERS: on 29 Nov 2026 signing in as admin@studyforge.test, which had an
+  // account and a claim but no document, put the admin into the STUDENT profile wizard, because
+  // "no document" and "no profile yet" are the same answer to the gate. Seeded accounts now start
+  // complete.
+  const profile = {
+    displayName: account.displayName,
+    email: account.email.toLowerCase(),
+    role: account.claims.role,
+    plan: account.claims.plan ?? 'free',
+  };
+  if (created) profile.createdAt = FieldValue.serverTimestamp();
+  await getFirestore().collection('users').doc(user.uid).set(profile, { merge: true });
+
   results.push({ ...account, uid: user.uid, created });
 }
 
