@@ -665,3 +665,17 @@ implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Auth
 **Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
 frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
 not implementation evidence.
+
+## Commit hygiene — required before you push (2026-11-30)
+
+1. **Read the rules first.** `tools/commit.sh` (accepted types), `tools/check-commits.sh` (what CI judges),
+   `tools/check-lane.sh` (your lane), `.mailmap` (identity).
+2. `design(Fxx): …` is **artefacts only** — `docs/design/**` `.png/.json/.md/.svg`, never code, never an empty
+   commit; both sides of a rename must be in scope.
+3. Commit with the helper: `bash tools/commit.sh <path> "type(Fxx): subject"`.
+4. **Before pushing, run the official check** on your outgoing range and paste its output into your PR:
+   `bash tools/check-commits.sh --range origin/develop..HEAD --branch "$(git branch --show-current)"`.
+5. **Never substitute your own assertions for the official check.** That is how 350 legitimate commits were rejected
+   after publication: nobody ran the rule that judges them.
+6. Approval boundaries are unchanged: explicit approval before commits, separate approval before push, separate
+   approval before a pull request.
