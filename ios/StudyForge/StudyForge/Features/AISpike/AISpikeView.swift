@@ -2,7 +2,7 @@
 //  AISpikeView.swift
 //  StudyForge
 //
-//  The S0 spike screen — a RUNNABLE proof of the AI layer, not a mock-up.
+//  The S0 spike screen, a RUNNABLE proof of the AI layer, not a mock-up.
 //
 //  It answers the three spike questions on the device you are holding:
 //    1. Is the on-device model available here, and if not, precisely why?
@@ -151,8 +151,11 @@ struct AISpikeView: View {
         case .loaded(let value):
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 HStack(spacing: Spacing.s2) {
-                    badge("\(value.summary.tier.displayName) · \(value.summary.duration.formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated)))")
-                    badge(value.summary.provenance.citationLabel)
+                    badge(
+                        "\(value.summary.tier.displayName) · \(value.summary.duration.formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated)))",
+                        systemImage: "bolt.fill"
+                    )
+                    badge(value.summary.provenance.citationLabel, systemImage: "doc.text.magnifyingglass")
                 }
                 Text(value.summary.value.tldr)
                     .font(.sfBody)
@@ -208,7 +211,7 @@ struct AISpikeView: View {
                 Text("Plan \(governor.plan.rawValue) · used \(governor.usedToday) of \(governor.limit) cloud generations today")
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
-                Text("On-device generation is unlimited and free, so it never counts against this — which is what keeps the free tier viable.")
+                Text("On-device generation is unlimited and free, so it never counts against this, which is what keeps the free tier viable.")
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -284,8 +287,8 @@ struct AISpikeView: View {
         )
     }
 
-    private func badge(_ text: String) -> some View {
-        Text(text)
+    private func badge(_ text: String, systemImage: String) -> some View {
+        Label(text, systemImage: systemImage)
             .font(.sfCaption)
             .foregroundStyle(ColorTokens.onAccent)
             .padding(.horizontal, Spacing.s2)
@@ -301,5 +304,5 @@ struct AISpikeView: View {
     }
 }
 
-#Preview("AI spike — Simulator") { AISpikeView() }
+#Preview("AI spike: Simulator") { AISpikeView() }
 

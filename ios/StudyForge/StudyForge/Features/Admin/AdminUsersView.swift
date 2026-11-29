@@ -2,7 +2,7 @@
 //  AdminUsersView.swift
 //  StudyForge
 //
-//  K02 + K03 — `110_Admin_Users_List_{M4}` and `111_Admin_User_Detail_{M4}` (docs/03 §K, P0/P1). The
+//  K02 + K03, `110_Admin_Users_List_{M4}` and `111_Admin_User_Detail_{M4}` (docs/03 §K, P0/P1). The
 //  roster, and the two decisions an admin makes about one account.
 //
 //  WHY THE DETAIL IS A SHEET THAT RE-READS
@@ -119,8 +119,12 @@ struct AdminUsersView: View {
             Spacer(minLength: Spacing.s2)
 
             VStack(alignment: .trailing, spacing: Spacing.s1) {
-                pill(user.role.displayName, tinted: false)
-                pill(viewModel.statusTitle(user), tinted: user.isSuspended)
+                pill(user.role.displayName, systemImage: roleSymbol(user.role), tinted: false)
+                pill(
+                    viewModel.statusTitle(user),
+                    systemImage: user.status == .suspended ? "pause.circle.fill" : "checkmark.circle.fill",
+                    tinted: user.isSuspended
+                )
             }
         }
         .padding(.vertical, Spacing.s2)
@@ -128,8 +132,16 @@ struct AdminUsersView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func pill(_ text: String, tinted: Bool) -> some View {
-        Text(text)
+    private func roleSymbol(_ role: AppRole) -> String {
+        switch role {
+        case .student: "person.fill"
+        case .tutor:   "person.crop.rectangle.stack.fill"
+        case .admin:   "person.badge.key.fill"
+        }
+    }
+
+    private func pill(_ text: String, systemImage: String, tinted: Bool) -> some View {
+        Label(text, systemImage: systemImage)
             .font(.sfCaption)
             .foregroundStyle(tinted ? ColorTokens.error : ColorTokens.onPrimaryContainer)
             .padding(.horizontal, Spacing.s2)
@@ -138,6 +150,7 @@ struct AdminUsersView: View {
                 tinted ? ColorTokens.error.opacity(0.15) : ColorTokens.primaryContainer,
                 in: .capsule
             )
+            .accessibilityLabel(text)
     }
 
     private var emptyState: some View {

@@ -2,7 +2,7 @@
 //  GroupModeration.swift
 //  StudyForge
 //
-//  F16 — the admin-moderated group chat: the moderator who is ALWAYS in the space, the actions
+//  F16, the admin-moderated group chat: the moderator who is ALWAYS in the space, the actions
 //  they can take, and the rules that make the guarantee real (docs/03 §N, N01–N06).
 //
 //  WHY "ALWAYS THERE" IS A RULE AND NOT A BADGE
@@ -11,7 +11,7 @@
 //  would satisfy the screenshot and nothing else: the group owner could remove the moderator, or
 //  an admin could delete the moderator document by accident, and the chat would quietly stop
 //  being moderated while still claiming that it was. So the permanence lives in two places that
-//  cannot be bypassed by a client — the security rules (`firestore.rules`, where a moderator
+//  cannot be bypassed by a client, the security rules (`firestore.rules`, where a moderator
 //  member document refuses every update and delete) and this file, which is where the decision is
 //  expressed, named and tested. `ModerationPolicy.canRemoveModerator` is deliberately a function
 //  that returns `false` rather than an omission, so the answer to "can the moderator be removed?"
@@ -81,7 +81,7 @@ enum ModerationReason: String, Sendable, Equatable, CaseIterable, Codable, Ident
     var id: String { rawValue }
 }
 
-/// One recorded moderation action — the local mirror of the append-only `groups/{id}/moderation`
+/// One recorded moderation action, the local mirror of the append-only `groups/{id}/moderation`
 /// collection and the source of N06's audit row.
 struct ModerationAction: Identifiable, Equatable, Sendable, Codable {
     let id: String
@@ -118,8 +118,8 @@ struct ModerationAction: Identifiable, Equatable, Sendable, Codable {
 ///
 /// Named `ChatModerationError` rather than `ModerationError` because that name is already taken:
 /// `Core/Admin/ModerationStore.swift` declares `typealias ModerationError = AdminError` for F12's
-/// content-report queue. Two different concerns — reporting content to an admin, and a moderator
-/// acting inside a group chat — and they must not share a name.
+/// content-report queue. Two different concerns, reporting content to an admin, and a moderator
+/// acting inside a group chat, and they must not share a name.
 enum ChatModerationError: Error, Equatable {
     /// The person attempting the action is not the moderator.
     case notTheModerator
@@ -127,12 +127,12 @@ enum ChatModerationError: Error, Equatable {
     case reasonRequiresNote
 
     // TODO(M5 · F16): Map these to `AppError` with localised copy, in the same commit that adds
-    // the moderation strings to both `Localizable.strings` files. Done when: the refusal on N02
-    // renders in English and Arabic and `python3 tools/check-strings.py` still reports parity.
+    // the moderation strings to `Localizable.strings`. Done when: the refusal on N02 renders in
+    // English and `python3 tools/check-strings.py` still passes.
     //
     // Deliberately NOT mapped yet. `AppError` takes its user-facing reason as a String, so
-    // mapping these without the keys would mean hard-coded English appearing inside an app that
-    // ships Arabic — visible in the one place a learner is being told "no".
+    // mapping these without the keys would mean hard-coded copy inside an app that ships one
+    // language, visible in the one place a learner is being told "no".
 }
 
 /// The moderation state of one group's chat.
@@ -223,8 +223,8 @@ struct ChatModerationState: Equatable, Sendable, Codable {
     }
 }
 
-/// The moderation rules. Pure functions, so the one guarantee the feature makes — that the
-/// moderator is always there — is stated in code and covered by a test rather than assumed.
+/// The moderation rules. Pure functions, so the one guarantee the feature makes, that the
+/// moderator is always there, is stated in code and covered by a test rather than assumed.
 enum ModerationPolicy {
 
     /// Whether the moderator may be removed from the group. **Never**, for anyone.
@@ -232,7 +232,7 @@ enum ModerationPolicy {
     /// Written as a function that returns `false` rather than left unstated so that the answer is
     /// visible to a reviewer and cannot be changed by accident in a view. The same guarantee is
     /// enforced server-side in `firestore.rules`, where a moderator member document refuses every
-    /// update and delete — including by an admin, because an admin deleting the moderator is the
+    /// update and delete, including by an admin, because an admin deleting the moderator is the
     /// one write that would break the promise silently.
     static func canRemoveModerator() -> Bool { false }
 
@@ -253,8 +253,8 @@ enum ModerationPolicy {
         reason == .other
     }
 
-    // TODO(M5 · F16): Build the N01–N06 screens on top of this state — the presence banner, the
-    // long-press action sheet, the reason sheet, the tombstone and the audit row — and extend
+    // TODO(M5 · F16): Build the N01–N06 screens on top of this state, the presence banner, the
+    // long-press action sheet, the reason sheet, the tombstone and the audit row, and extend
     // `GroupChatView`/`GroupChatViewModel` to render `visibleBody(of:)` rather than
     // `message.text`. Add the localisation keys in the same commit.
     // Done when: a hidden message renders as a tombstone, the reason is visible, and a test

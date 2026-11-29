@@ -59,7 +59,7 @@ struct DesignSystemGallery: View {
                 ("warningText", ColorTokens.warningText),
             ])
             HStack(spacing: Spacing.s3) {
-                Text("Correct")
+                Label("Correct", systemImage: "checkmark.circle.fill")
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.onAccent)
                     .padding(.horizontal, Spacing.s3)
@@ -80,10 +80,10 @@ struct DesignSystemGallery: View {
                 Text("Title L").font(.sfTitleL)
                 Text("Title M").font(.sfTitleM)
                 Text("Title S").font(.sfTitleS)
-                Text("Body — the default reading size.").font(.sfBody)
-                Text("Callout — secondary body.").font(.sfCallout)
-                Text("Footnote — metadata.").font(.sfFootnote)
-                Text("CAPTION — CHIPS").font(.sfCaption)
+                Text("Body: the default reading size.").font(.sfBody)
+                Text("Callout: secondary body.").font(.sfCallout)
+                Text("Footnote: metadata.").font(.sfFootnote)
+                Text("CAPTION: CHIPS").font(.sfCaption)
                 Text("482913").font(.sfMono)
             }
             .foregroundStyle(ColorTokens.textPrimary)
@@ -92,7 +92,7 @@ struct DesignSystemGallery: View {
     }
 
     private var spacingSection: some View {
-        section("Spacing — 4 pt grid") {
+        section("Spacing: 4 pt grid") {
             VStack(alignment: .leading, spacing: Spacing.s2) {
                 ForEach(spacingSamples, id: \.0) { name, value in
                     HStack(spacing: Spacing.s3) {
@@ -131,13 +131,13 @@ struct DesignSystemGallery: View {
                     )
 
                 HStack(spacing: Spacing.s3) {
-                    Text("F04")
+                    Label("F04", systemImage: "sparkles")
                         .font(.sfMono)
                         .foregroundStyle(ColorTokens.onAccent)
                         .padding(.horizontal, Spacing.s2)
                         .padding(.vertical, Spacing.s1)
                         .background(ColorTokens.accent, in: Capsule())
-                    Text("Due today")
+                    Label("Due today", systemImage: "clock.fill")
                         .font(.sfCaption)
                         .foregroundStyle(ColorTokens.textPrimary)
                         .padding(.horizontal, Spacing.s2)
