@@ -35,6 +35,7 @@ final class CompanionHomeModel {
     var hasLibrary: Bool { !materials.isEmpty }
     var canAsk: Bool { hasLibrary && !askText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     var needsFallbackChoice: Bool { engine.needsFallbackChoice }
+    var isOnDeviceAvailable: Bool { engine.isOnDeviceAvailable }
     var answersOffline: Bool { engine.answersOffline }
     var engineChoice: CompanionEngineChoice { engine.engineChoice }
 
