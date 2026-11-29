@@ -697,10 +697,12 @@ Three merges confirmed (`196bf0b` #130, `afd293f` #133, `a65d4e5` #147), five PR
 F06 34 · F07 6 · F13 29 · F15 2 (= 71, my own and co-owned features) **plus** F16 1 · F17 7 (= 8, drawn for
 M4/M5-owned features). The 8 are design work, **not** implementation ownership.
 
-**Evidence that does not exist** (recorded, not invented): the 28 Oct F13 subscription-stack audit has no commit
-and no artefact — nothing on 28–29 Oct touches `docs/` or `deliverables/`; the F02/F08/F10/F14 tester logs and the
-emulator rules-test result were never produced; S1/S2 review recordings and demo artefacts are absent; the
-"what I learned" sections are deliberately blank.
+**Evidence not found in the audited sources** (recorded, not invented, and **not** proof that it never existed):
+the 28 Oct F13 subscription-stack audit has no commit and no artefact — nothing on 28–29 Oct touches `docs/` or
+`deliverables/`; the F02/F08/F10/F14 tester logs and the emulator rules-test result were **not found**; S1/S2 review
+recordings and demo artefacts were **not found**; the "what I learned" sections are deliberately blank. Each may
+still exist outside the audited sources — a chat record, a notebook, a screen recording — and producing it later
+would be evidence, while inventing it here would not.
 
 **Recorded discrepancy:** the Sprint 2 log says R25 was *closed* by `0852bed`; `docs/09` still reads that R25
 *remains open* because Q14 answered the decision but the implementation was not done. The test pins the budget
