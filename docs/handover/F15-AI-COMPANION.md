@@ -2,9 +2,11 @@
 
 > **Owners:** **M2 Mohammed + M3 Tasbeeh (shared)** — no file-level split is approved; see §19 · **Primary tester:** M4 Shahad
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) (H01–H08) · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2, §7
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Design source:** Figma `uzTHnydXGeZSmImS5k2cLv`, page **6 · Screens (dark, default)** — read-only, exported to [`docs/design/f15/`](../design/f15/). Frames **77 and 78 are authored by M3 Tasbeeh** and remain hers.
 > **Status:** 🟡 Handover Prepared — frame layer content inspected; **one functional failure recorded (§8)**; runtime visual verification pending.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §25.
 ## 1. Ownership, testers, evidence basis
 
 | Item | Value |
@@ -243,6 +245,243 @@ Strings via `L10n` and the companion/`Coach` tables; the frames are **English**,
 **No M2/M3 file-level split is approved** (§20.2) — M3 does not edit `Core/AI/`, `Core/Coach/`, `Features/Coach/{CoachHome,CoachChat,CitationSheet}*`, and M2 does not edit `StudyPath*`. A `Citation` or `StudyPath` contract change is raised **before code**.
 **A change to H05's computed total formula is an interface change** and is raised with M2 first.
 
+## 25. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F15`. Specifications: `docs/design/specifications/f15/`.
+
+### 25.1 Verified references (8)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| H03 | `85:1015` | `DARK_75_Coach_ExplainLevel_Toggle_Mohammed_202401702` | `H03_coach-explain-level_dark_85-1015.png` | `4f5caeb0fad8` | `DARK-75-Coach-ExplainLevel-Toggle-Mohammed-202401702__85-1015.json` | canonical | unchanged | — |
+| H04 | `85:1037` | `DARK_76_Coach_Citation_SourceSheet_Mohammed_202401702` | `H04_coach-citation-source-sheet_dark_85-1037.png` | `783aff5bd636` | `DARK-76-Coach-Citation-SourceSheet-Mohammed-202401702__85-1037.json` | canonical | unchanged | — |
+| H05 | `85:1053` | `DARK_77_Coach_StudyPath_Recommended_Tasbeeh_202305409` | `H05_coach-study-path_dark_85-1053.png` | `2638f8d69562` | `DARK-77-Coach-StudyPath-Recommended-Tasbeeh-202305409__85-1053.json` | canonical | unchanged | — |
+| H06 | `85:1094` | `DARK_78_Coach_QuizMe_Voice_Tasbeeh_202305409` | `H06_coach-quizme-voice_dark_85-1094.png` | `12b03280d158` | `DARK-78-Coach-QuizMe-Voice-Tasbeeh-202305409__85-1094.json` | canonical | **changed** | — |
+| H01 | `85:2336` | `DARK_73_Coach_Home_Mohammed_202401702` | `H01_coach-home_dark_85-2336.png` | `f84894f2b66a` | `DARK-73-Coach-Home-Mohammed-202401702__85-2336.json` | canonical | unchanged | — |
+| H02 | `85:2365` | `DARK_74_Coach_Chat_Conversation_Mohammed_202401702` | `H02_coach-chat_dark_85-2365.png` | `32d4251f2d72` | `DARK-74-Coach-Chat-Conversation-Mohammed-202401702__85-2365.json` | canonical | unchanged | — |
+| H07 | `815:67` | `DARK_79_Coach_RateResponse_Mohammed_202401702` | `H07_coach-rate-response_dark_815-67.png` | `6ffa434e4517` | `DARK-79-Coach-RateResponse-Mohammed-202401702__815-67.json` | canonical | unchanged | — |
+| H08 | `815:111` | `DARK_80_Coach_OnDeviceUnavailable_Fallback_Mohammed_202401702` | `H08_coach-ondevice-unavailable_dark_815-111.png` | `bccf7d951f68` | `DARK-80-Coach-OnDeviceUnavailable-Fallback-Mohammed-202401702__815-111.json` | canonical | unchanged | — |
+
+All 8 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 25.2 What changed against the previous design
+
+No new references, but **one frame changed visually**: `H06` (`85:1094`, quiz-me voice) differs from the published export in a single 59 × 59 region that the specification identifies as the `🎤` emoji text node `85:1105`. It is a glyph-rendering difference, not a layout change, and the refreshed PNG was **not published** (excluded pending separate approval). The other 7 frames are byte-identical.
+
+Visually changed: `H06` (85:1094) — see §25.4.
+
+### 25.3 Task continuation (no new task ids)
+
+This handover records its tasks as table rows without stable ids. They are **unchanged**: this sync adds no task,
+subtask or part, and renumbers nothing. Where §25.5 adds a state, extend the existing row that owns the
+screen named in the group label.
+
+### 25.4 Implementation guidance (SwiftUI)
+
+- Do not change the voice screen for this difference. If the emoji is replaced at all, do it as a copy/system-image change, not a layout change.
+- **Preserve:** H01–H08 behaviour; the three explanation levels, citations and the on-device fallback.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 25.5 States, navigation and validation
+
+- **H06 · quiz-me voice (emoji-only difference)** — No state change: the same voice UI with a different emoji rendering in the mic badge.
+
+### 25.6 Acceptance scenarios for the newly published frames
+
+| # | Pass | Fail |
+|---|---|---|
+| 1 | The voice screen matches the published reference; the mic badge is legible at AX5. | A layout change is inferred from the emoji difference, or the badge is replaced with a custom image. |
 
 
+### 25.7 Unresolved and flagged
 
+- The F15 H06 PNG refresh awaits separate approval (optional commit G15b).
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+---
+
+## 26. Decision Package 04 — one shared feature, grounded paths, privacy-aware routing
+
+> **Approval status.** **PRELIMINARILY APPROVED by Tasbeeh.** Not team-approved, **not implemented**, **not
+> tested**. It adds to §9/§17/§20/§24 and overrides none of them. **No engine is chosen, removed, merged or
+> rewritten** by this section.
+>
+> **Status column.** `DIRECTION` · `PENDING POLICY` (behaviour agreed, rule value unknown) ·
+> `CONFLICTING` (two applied records disagree) · `OPEN` (no decision exists).
+
+### 26.1 One feature, two existing halves, no unilateral merge
+
+| ID | Rule | Status |
+|---|---|---|
+| **P04-S1** | **F15 is one shared feature.** Both the **Coach** and **Companion** implementations exist and **both historical contributions are preserved**. | DIRECTION |
+| **P04-S2** | **Do not choose, remove, merge or rewrite an engine or a shared file without an approved architecture decision.** The duplication is recorded as `CONFLICTING` in §20 and doc 20 §6 — it is *not* resolved here. | **CONFLICTING** |
+| **P04-S3** | Ownership split: **Mohammed (M2) primarily owns H01–H04 and H07–H08**; **Tasbeeh (M3) primarily owns H05–H06**. | DIRECTION |
+| **P04-S4** | **Shared contracts require coordination between both developers** — neither may change an interface the other consumes without agreement (see §24.2). | DIRECTION |
+
+### 26.2 Adaptive Study Path (H05 is M3's design — do not redesign)
+
+| ID | Rule | Status |
+|---|---|---|
+| **P04-P1** | The path is built from **authorized learning evidence** plus **F07 metrics** — never from inference about topics the student has not been assessed on. | DIRECTION |
+| **P04-P2** | **Missing assessment is not proof of weakness.** An unassessed topic may be *suggested as new material*, never labelled weak. | DIRECTION |
+| **P04-P3** | Use **local-first planning** where supported. | DIRECTION |
+| **P04-P4** | **Path duration is calculated from the actual planned activities** (the sum of their own durations) — the §23 evidence shows 8+6+10+5 = 29 min, so the total **must be computed, not hard-coded**. | DIRECTION |
+| **P04-P5** | **"Add all to plan" routes through F06**: validation → preview → confirmation → de-duplication → historical protection. It never writes sessions directly. | DIRECTION · contract C-08 |
+
+### 26.3 Guided Voice Quiz (H06 is M3's surface)
+
+| ID | Rule | Status |
+|---|---|---|
+| **P04-V1** | **A text fallback must exist** for every voice step — the quiz is usable with the microphone unavailable or refused. | DIRECTION |
+| **P04-V2** | **Microphone permission is explicit** and requested in context; the mic never listens without a visible state. | DIRECTION |
+| **P04-V3** | The **transcription is editable** before it is used. | DIRECTION |
+| **P04-V4** | **Confirmation is required before evaluation** — the transcript, not the audio, is what gets answered. | DIRECTION |
+| **P04-V5** | **A speech-recognition failure is never graded as an incorrect answer.** It is a retry state with the text fallback offered. | DIRECTION |
+| **P04-V6** | **Reuse the existing contracts**: F05 for evaluation, F07 for progress, F06 for study time — **without duplicate accounting** (one answer scores once, one minute is counted once). | DIRECTION · contracts C-05, C-06 |
+
+### 26.4 Grounding and source scope
+
+| ID | Rule | Status |
+|---|---|---|
+| **P04-G1** | Answers are grounded in **authorized sources only** — the student's own material in the current scope. | DIRECTION |
+| **P04-G2** | **Distinguish three states:** *all materials*, *selected materials*, and an **empty selection**. An empty selection is a state, not a silent widening to everything. | DIRECTION |
+| **P04-G3** | **Never silently widen the source scope**, and **never invent a citation**. A claim without a supporting chunk is dropped (§10's `droppedSentences` is the mechanism). | DIRECTION |
+| **P04-G4** | **No cloud fallback may fabricate evidence when no authorized source exists** — the correct answer is "no source found", not a plausible paragraph. | DIRECTION |
+| **P04-G5** | Because D24 means **no original file survives import**, a citation resolves to a **text excerpt and page marker** — never to "open the PDF". | DIRECTION · contract C-03 |
+
+### 26.5 Privacy-aware routing — the three modes
+
+| ID | Rule | Status |
+|---|---|---|
+| **P04-R1** | Routing is **privacy-aware**: the tier is chosen with the student's privacy setting, not only on availability. | DIRECTION |
+| **P04-R2** | The three modes are **`On-device Only` · `Ask Before Using Cloud` · `Allow Cloud Fallback`**. | DIRECTION |
+| **P04-R3** | **The default mode is not confirmed** and must not be assumed — it is `OPEN` in doc 20 §7 and §9. | **OPEN** |
+| **P04-R4** | **Never automatically upload raw materials or raw audio.** Only what the mode permits leaves the device, and the UI states which tier answered. | DIRECTION |
+| **P04-R5** | No silent tier switch: if on-device cannot answer, the student is told and chooses. | DIRECTION |
+
+### 26.6 The shared allowance (owned by F13, consumed here)
+
+| ID | Rule | Status |
+|---|---|---|
+| **P04-A1** | **Reuse the shared F13 allowance** — `AICostGovernor` + `AIRouter`. No private counter, no second refusal message. | DIRECTION · contract C-09 |
+| **P04-A2** | **A local (on-device) generation costs no allowance.** A cache hit costs no allowance. A cancelled cloud generation releases its reservation. | DIRECTION |
+| **P04-A3** | Cloud **processing** is not cloud **synchronization** — D24 governs data residence, and neither may be described as the other. | DIRECTION |
+
+### 26.7 Feedback — optional, never automatic
+
+| ID | Rule | Status |
+|---|---|---|
+| **P04-F1** | Feedback is **optional** on every answer. | DIRECTION |
+| **P04-F2** | Feedback **must not automatically attach private conversation content**; what is attached is chosen. | DIRECTION |
+| **P04-F3** | Feedback **does not automatically change prompts**. Any prompt change is a deliberate, reviewed act. | DIRECTION |
+
+### 26.8 "Delete AI Data" — an explicit scope
+
+| ID | Rule | Status |
+|---|---|---|
+| **P04-D1** | Deletion has an **explicit, stated scope**, shown before it runs. | DIRECTION |
+| **P04-D2** | It **must not delete unrelated learning records** (plans, cards, attempts, progress, materials' text). | DIRECTION |
+| **P04-D3** | It **must not reset the allowance** and must not restore usage. | DIRECTION |
+| **P04-D4** | **A late cloud response must not resurrect deleted content** — a deleted thread stays deleted when a response lands after deletion. | DIRECTION |
+| **P04-D5** | **`D24` is preserved**: derived data may live in Firestore; raw materials never become a cloud copy. | DIRECTION |
+
+### 26.9 Acceptance criteria — pass / fail
+
+| # | **Pass** | **Fail** |
+|---|---|---|
+| P1 | Path duration equals the sum of its steps and changes when a step changes | A fixed total is displayed regardless of steps |
+| P2 | "Add all to plan" opens F06's preview and writes nothing on cancel | Sessions appear without confirmation, or duplicates are created |
+| P3 | An unassessed topic is offered as new material, never as "weak" | A missing attempt ranks a topic as the weakest |
+| P4 | With the mic denied, the voice quiz works through the text fallback | The quiz is unusable, or the failure is scored wrong |
+| P5 | The transcript is editable and confirmed before evaluation | Audio is answered automatically |
+| P6 | An empty material selection says so | Answers silently draw on every material |
+| P7 | A claim with no chunk is dropped; a citation never points at a non-existent source | A citation is invented or a deleted material is cited |
+| P8 | `On-device Only` never reaches a network path and says so when it cannot answer | A cloud call happens anyway |
+| P9 | A local answer costs no allowance | Local answers consume the daily allowance |
+| P10 | Deleting AI data removes the stated scope only, and a late response does not recreate it | Deletion clears progress or resurrects content |
+| P11 | Feedback stays optional and prompt behaviour is unchanged by it | Feedback is attached automatically or alters prompts |
+
+### 26.10 Still pending — no engine and no policy may be inferred
+
+| Pending | Blocks |
+|---|---|
+| **Engine/architecture decision** for the Coach ⇄ Companion duplication | P04-S2, any shared-file edit |
+| **Default privacy mode** | P04-R3 |
+| Provider **retention**, **deletion capability**, **storage policy** | P04-D1, P04-D5 |
+| **Shared-file architecture** between the two halves | P04-S4 |
+| `F15-D2` / `F15-D4` copy and fallback behaviour | §20, doc 20 §6 |
+
+**Existing implementation to reuse:** §10 records the pipeline
+`Material (F02) → CompanionIndex → CompanionEngine.ask(question, scope, level, engine) → retrieval → CompanionGrounding → CompanionAnswer → H02/H04 → optional CompanionRatingSheet`,
+and that **study path and voice quiz read the same index**. **No new AI service is introduced**; no second
+index, no second grounding layer.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **19 files mapped** · REUSE 15 · COMPLETE 4 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 8 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 8 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `H01` | `85:2336` | canonical / unclassified | PENDING_REVIEW | `H01_coach-home_dark_85-2336.png` | `DARK-73-Coach-Home-Mohammed-202401702__85-2336.json` |
+| `H02` | `85:2365` | canonical / unclassified | PENDING_REVIEW | `H02_coach-chat_dark_85-2365.png` | `DARK-74-Coach-Chat-Conversation-Mohammed-202401702__85-2365.json` |
+| `H03` | `85:1015` | canonical / unclassified | PENDING_REVIEW | `H03_coach-explain-level_dark_85-1015.png` | `DARK-75-Coach-ExplainLevel-Toggle-Mohammed-202401702__85-1015.json` |
+| `H04` | `85:1037` | canonical / unclassified | PENDING_REVIEW | `H04_coach-citation-source-sheet_dark_85-1037.png` | `DARK-76-Coach-Citation-SourceSheet-Mohammed-202401702__85-1037.json` |
+| `H05` | `85:1053` | canonical / unclassified | PENDING_REVIEW | `H05_coach-study-path_dark_85-1053.png` | `DARK-77-Coach-StudyPath-Recommended-Tasbeeh-202305409__85-1053.json` |
+| `H06` | `85:1094` | canonical / unclassified | PENDING_REVIEW | `H06_coach-quizme-voice_dark_85-1094.png` | `DARK-78-Coach-QuizMe-Voice-Tasbeeh-202305409__85-1094.json` |
+| `H07` | `815:67` | canonical / unclassified | PENDING_REVIEW | `H07_coach-rate-response_dark_815-67.png` | `DARK-79-Coach-RateResponse-Mohammed-202401702__815-67.json` |
+| `H08` | `815:111` | canonical / unclassified | PENDING_REVIEW | `H08_coach-ondevice-unavailable_dark_815-111.png` | `DARK-80-Coach-OnDeviceUnavailable-Fallback-Mohammed-202401702__815-111.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `CoachChatView.swift`, `CoachChatViewModel.swift`, `CoachHomeView.swift`, `CoachHomeViewModel.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
