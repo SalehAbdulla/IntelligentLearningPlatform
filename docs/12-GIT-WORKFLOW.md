@@ -223,6 +223,7 @@ Conventional Commits, with a **scope that names the feature or area**.
 | `fix` | Bug fix | `fix(F13): verify Tap webhook signature before writing entitlement` |
 | `test` | Tests only | `test(F12): add negative security-rules test for subscription writes` |
 | `docs` | Documentation | `docs(F06): plan wizard flow diagram and acceptance criteria` |
+| `ci` | Pipeline, workflow and CI-only scripts | `ci(ios): build and test every batch on a macOS runner` |
 | `refactor` | Restructure, no behaviour change | `refactor(F02): extract OCR chunking into MaterialExtractor` |
 | `chore` | Config, dependencies, tooling | `chore: enable Firebase emulator suite locally` |
 | `style` | Formatting only (rarely justified) | `style: apply swift-format to Features/Auth` |
@@ -391,6 +392,10 @@ git log --follow ios/StudyForge/StudyForge/Features/Flashcards/FlashcardsViewMod
 git log --grep="F04" --oneline
 git shortlog -sn                              # commits per author
 git diff develop...feat/F04-sm2-scheduling    # what this branch adds
+
+# ── the two long checks: run by hand, 12–20 min each, see §4.4 ────────
+bash tools/tests/check-commits.test.sh         # full commit-hygiene regression suite
+gh pr view 167 --json baseRefOid -q .baseRefOid  # PR endpoints; then run Command 2 of §4.4
 
 # ── recover ───────────────────────────────────────────────────────────
 git restore <file>                            # discard uncommitted changes
@@ -651,4 +656,78 @@ A name-based count does **not** establish GitHub profile attribution.
 When a feature changes owner, earlier commits, frames, tests and evidence stay attributed to their
 authors. Do **not** rewrite, reattribute, delete or revert historical contributions because ownership
 changed, and do **not** inflate any count with empty, trivial or duplicated commits.
+
+
+## 4.2 `design` commits and large ranges (2026-11-30)
+
+**Incident.** Publishing the 402-commit design handover exposed two policy defects at once: **350 legitimate
+`design(...)` commits were rejected** because `design` was not an accepted type, and the checker **refused the
+range outright** (`RANGE_LIMIT=200`) before evaluating a single commit. The official checker was **not run before
+that publication**, which is why both surfaced only in CI.
+
+**Root causes, all confirmed:** the type list in `tools/commit.sh`; the range-size guard; CI loading its rules
+through `--rules-ref` (**the base branch**), so a rule change on a feature branch cannot judge that branch; a
+test-harness defect that ran the helper outside the fixture repository; a vacuous-pass defect where a fixture with
+zero commits returned success; and a **bash syntax error** — an unquoted `)` inside `[[ … =~ … ]]` — that
+`bash -n` rejects.
+
+**`design` type.** Allowed subject: `design(Fxx): …`. Permitted paths **only** `docs/design/**` with `.png`,
+`.json`, `.md`, `.svg`. Enforced in **both** `tools/commit.sh` and `tools/check-commits.sh`, so a `design` subject
+cannot carry code, a symlink or a submodule, and cannot be an empty commit. Renames and copies must have **both**
+sides inside the scope.
+
+**Bounded batching.** Ranges are judged in batches of at most **200** commits. Every commit is judged exactly once,
+proven by two independent enumerations compared with `cmp`, a uniqueness count, and a `judged exactly once` total.
+Any failed batch fails the run; nothing is skipped silently.
+
+**Trusted endpoints.** `--expect-head` must resolve to the range end; `--expect-base-sha` must be an **ancestor** of
+the judged base (an advanced base is legitimate); `--expect-base-ref <name>` requires the judged base to be **exactly**
+`origin/<name>`; and when `--rules-ref` and `--expect-base-ref` are given together, `--rules-ref` must resolve to the
+judged base. A base that does not contain the event's base commit is refused.
+
+**Corrected 2026-11-29 — the sentence that stood here was wrong.** It claimed an advanced base is *accepted*. The
+`--expect-base-ref` check is strict equality, so a range based on a commit **older** than `origin/develop` is refused
+with `REFUSING: base 'base0' is not origin/develop` (exit 2). The regression suite asserts the opposite. One of the two
+is wrong and the choice is **pending** (§4.5, blocker 2). Do not quote an "advanced base is accepted" guarantee until
+it is settled.
+
+**Validate before committing, and before pushing:**
+
+```bash
+bash tools/check-lane.sh M3                      # your lane
+bash tools/commit.sh <path> "type(Fxx): subject" # the commit itself
+bash tools/check-commits.sh --range origin/develop..HEAD --branch "$(git branch --show-current)"
+```
+
+**Never substitute your own assertions for an official check.** A passing private script is not a passing
+repository rule — that is exactly how the 350 rejections reached CI.
+
+## 4.3 Validation evidence — measured, 2026-11-29
+
+| Evidence | Value |
+|---|---|
+| Published package | `1bb9a86d..86aa8b33` — **402 commits** (350 `design`, 52 `docs`) |
+| **Version A** candidate (pre-mode-fix, pre-optimisation) | **`VERDICT: log OK`** — 402 judged exactly once, batches 200/200/2, 0 identity, 0 message, 0 design/mode, 0 exempt, **lane SKIPPED** |
+| **Version A** installed | **`VERDICT: log OK`** — 402/402, same counters |
+| **Version B** (both-mode fields, batched metadata, trusted CI head) | **NOT YET COMPLETE** — runner reached stage 2; stages 3–4 outstanding. Superseded by §4.5 |
+| Object-mode focused suite | **11 passed · 1 failed** — helper symlink PASS (rc=1, mode diagnostic); **helper/gitlink `160000` NOT REACHED** end-to-end (staging refuses before the mode gate on Windows); the checker verifies both `120000` and `160000` |
+| Regression suite | 37 pass · 1 pre-fix failure (superseded fixture). Superseded by the 2026-11-29 run in §4.5, which is itself invalidated |
+
+**Checksums of the frozen Version B implementation** — 2026-11-28 values, **superseded**; the current checksums are in §4.5.
+
+```
+157d6c022e6048b8010937d87372f4715fef846a13db4fb5d5f9bfe290d4c9ec  tools/check-commits.sh
+0fe3bb45a20fe455a2f5096dff483e7798ed47d3dfc668bf928a0d7ad904bb4f  tools/commit.sh
+7c08c23f2892a69e8dd51dd17ea3094a4ef5ab708d12f55773eadb1e2b3b367c  .github/workflows/ios.yml
+4daad6008a5afb6d960456f1225f8ff8e46ed9e42219028fef4b7e6886e32eee  tools/tests/check-commits.test.sh
+```
+
+**Defect found by the object-mode test:** both scripts read only `$1` (old mode) of `git diff --raw`, so an added
+`120000` symlink read as `000000` and passed. Both now read `$1` **and** `$2`.
+
+**Runtime.** Version A ≈3 s/commit (≈20 min for 402). Version B batches metadata and caches `.mailmap` identity;
+the after-figure is **outstanding** and must not be quoted until the runner reports.
+
+**Status vocabulary:** PASS / FAIL / SKIPPED / NOT REACHED reported separately; a SKIPPED lane is never a PASS.
+**Official GitHub CI remains PENDING**; local candidate validation does not establish it.
 
