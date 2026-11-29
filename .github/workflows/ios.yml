@@ -152,6 +152,14 @@ jobs:
       - name: English and Arabic string parity
         run: python3 tools/check-strings.py
 
+      # The other half of localisation: `check-strings.py` proves the CATALOGUE is
+      # consistent with itself, this proves the SWIFT code only references keys that
+      # exist. Added 29 Nov 2026 after a detached build of `develop` failed on
+      # `L10n.summaryLanguageArabic`, a key that had been referenced for weeks without
+      # ever being declared - invisible locally because working copies deleted the line.
+      - name: Localisation references resolve
+        run: python3 tools/check-l10n-refs.py
+
       - name: Colour-token parity
         run: bash tools/check-tokens.sh
 
