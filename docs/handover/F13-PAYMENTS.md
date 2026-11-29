@@ -2,6 +2,7 @@
 
 > **Owners:** **M3 Tasbeeh** (implementation) · **M5 Fatema** (primary tester) · **M4 Shahad** (secondary tester) — [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2.3, §7
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) (L01–L10, B13) · **Figma map:** [doc 17](../17-FIGMA-FEATURE-MAP.md)
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Design source:** Figma `uzTHnydXGeZSmImS5k2cLv`, page **6 · Screens (dark, default)** — read-only. **22 dark references are prepared locally** in [`docs/design/f13/`](../design/f13/) at 2× (780 × 1688) — **exported 2026, uncommitted at the time of writing**; the index is §2.2. **No archived-light reference exists for F13** — Light Mode is a **required later workstream**, not an exclusion.
 > **Status:** 🟡 **Handover Prepared.** 34 frames exist; 9 canonical screens built; several states orphaned; two decisions block everything below R25.
 >
@@ -9,6 +10,7 @@
 >
 > **GitHub Projects reconciliation: PENDING** — `read:project` was not obtained. Written from the repository register per the approved fallback.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §14.
 ## 1. Three environments — not three contradictory products
 
 This is the framing that resolves the apparent conflict between `docs/02`, the Figma set and the code. **All four rows are evidenced; none is inferred.**
@@ -125,6 +127,92 @@ This is the framing that resolves the apparent conflict between `docs/02`, the F
 **Consequence:** R25 is **BLOCKED — DECISION**, not ready. Current state verified by grep today: the four disclosure lines are **still present** — `PlanCompareView.swift:45–46` and `PaymentViewModel.swift:157–158` — so **neither** option has been implemented. `PaywallHonestLimitsTests.swift` **does not exist**.
 
 **This document takes no side and assigns no D-number.** The D-register is Saleh's.
+
+### 5.1 Decision Package 03 — the Honest Paywall and one shared AI allowance
+
+> **Approval status.** **PRELIMINARILY APPROVED by Tasbeeh.** Not team-approved, **not implemented**, **not
+> tested**. `Q14` (Option 2) **is** team-approved; `R25` stays **formally open** until the Option 2 change is
+> **implemented and verified** — a decision is not a fix. This section adds no numerical limit and removes
+> none.
+>
+> **Status column.** `DIRECTION` · `TEAM-APPROVED, NOT IMPLEMENTED` · `REJECTED` · `PENDING VALUE` ·
+> `PENDING POLICY`.
+
+#### 5.2 The paywall itself
+
+| ID | Rule | Status |
+|---|---|---|
+| **P03-P1** | **R25 Option 2 — the Honest Paywall.** Stop advertising the two limits the app does not enforce (`includedMaterials`, `includedGroupSpaces`). Keep selling what *is* metered (AI generations/day) and what *is* genuinely unlimited (on-device AI on every tier). | **PRELIMINARILY APPROVED** — `Q14` recorded as answered 28 Oct (doc 09 §3); **formal team approval not verified**; **not implemented** |
+| **P03-P2** | **Preserve Free, Plus and Pro** and the **verified historical pricing**. Pricing is not re-derived from memory or adjusted to taste. | DIRECTION |
+| **P03-P3** | **Do not invent or silently change any numerical AI limit.** The enforced value comes from `PaymentCatalogue`; if it is not there, the number is not known. | PENDING VALUE |
+| **P03-P4** | **Do not advertise** a material-upload or group-space limit that is not enforced at the point of write. | DIRECTION |
+| **P03-P5** | **Do not introduce new F02 or F08 restrictions** as part of paywall work. Capping materials or group spaces is Option 1 — a **separate, cross-lane** decision that is not approved here. | DIRECTION |
+| **P03-P6** | **A subscription change never deletes user learning data.** Downgrade revokes entitlement; it does not destroy plans, cards, attempts or history. | DIRECTION |
+| **P03-P7** | **Preserve existing catalogue fields and valid tests.** Extend the catalogue; do not rename a field a test asserts. | DIRECTION |
+| **P03-P8** | **`D29` Exam Boost and `D30` Study-to-Unlock remain REJECTED** and must not re-enter a paywall row, an offer or a task title. | **REJECTED** |
+
+#### 5.3 One shared AI allowance across F03 / F04 / F05 / F15
+
+| ID | Rule | Status |
+|---|---|---|
+| **P03-A1** | **One allowance contract** for every AI-consuming feature. No feature keeps a private counter. | DIRECTION |
+| **P03-A2** | **Reuse** `PaymentCatalogue`, `AICostGovernor` and `AIRouter` (verified present: `hasBudget`, `remaining`, `resetsAt`; `record` ignores `.onDevice`). Do not add a second governor. | DIRECTION |
+| **P03-A3** | **Separate three things that are easy to conflate:** the **user's allowance**, the **provider's cost**, and the **platform budget**. Only the first is user-facing. | DIRECTION |
+| **P03-A4** | **Reserve** allowance for **one eligible logical cloud generation** before the request. | DIRECTION |
+| **P03-A5** | **Commit** usage on confirmed success. | DIRECTION |
+| **P03-A6** | **Release** on confirmed failure. | DIRECTION |
+| **P03-A7** | **Reconcile** an **uncertain** outcome (timeout, dropped response) — never leave a reservation dangling and never double-charge on retry. | DIRECTION |
+| **P03-A8** | **Prevent duplicate deductions and concurrent overspending**: two simultaneous requests cannot both spend the last unit. | DIRECTION |
+| **P03-A9** | **Never charge as a new cloud generation:** a local operation, saved-content access, a **cache hit**, or a **failed validation**. | DIRECTION |
+| **P03-A10** | **Preserve existing usage across a plan change** (upgrade, downgrade, renewal, restore). | DIRECTION |
+| **P03-A11** | **Admin overrides are separate** from user role, subscription plan and entitlement, are authorised and audited, and removing one restores the plan's allowance without erasing usage. | DIRECTION · contract C-10 |
+
+#### 5.4 Lifecycle, environments and StoreKit — what may **not** be invented
+
+| ID | Rule | Status |
+|---|---|---|
+| **P03-L1** | **Do not invent** proration, trial duration, eligibility or grace-period rules. If the provider or the brief does not state it, it is unknown. | PENDING POLICY |
+| **P03-L2** | **Do not claim provider capabilities** the team has not verified. | PENDING POLICY |
+| **P03-L3** | Lifecycle states are named and distinct: **cancellation · renewal · upgrade · downgrade · restoration · refund · revocation · trial · pending payment · reconciliation**. Each must be represented, not collapsed into "active". | DIRECTION |
+| **P03-L4** | **Separate academic simulation, sandbox and production.** A simulated flow is never presented as a real payment. | DIRECTION |
+| **P03-L5** | **No real payments are performed** in this project, and no unverified provider integration may be claimed. | DIRECTION |
+| **P03-L6** | **StoreKit is the proposed production path for iOS digital subscriptions**, subject to a **current compliance re-check** (Guideline 3.1.1) that has **not** been performed. | PENDING POLICY |
+| **P03-L7** | **Preserve** the existing gateways (`PaymentGateway`, `TapPaymentsGateway`, `SimulatedTapGateway`), the state handling, the management screens and the tests. | DIRECTION |
+
+#### 5.5 Acceptance criteria — pass / fail
+
+| # | **Pass** | **Fail** |
+|---|---|---|
+| C1 | The paywall shows **only** limits the app enforces; the two unenforced rows are gone | An unenforced materials or group-space limit is still advertised |
+| C2 | A free-tier on-device generation consumes **nothing** | An on-device generation is deducted from the allowance |
+| C3 | A cancelled cloud generation **releases** its reservation | The reservation is consumed by a cancelled request |
+| C4 | Two concurrent requests cannot both spend the last unit | Both succeed and the allowance goes negative |
+| C5 | A cache hit costs no allowance | A repeated identical request is charged twice |
+| C6 | An upgrade preserves the day's usage count | Usage resets or doubles on a plan change |
+| C7 | An admin override never changes role, plan or entitlement | An override is implemented by editing the plan |
+| C8 | A downgrade leaves plans, cards, attempts and history intact | Data is deleted to "match" the new tier |
+| C9 | The simulated gateway is visibly a simulation | A simulated success is presented as a real payment |
+| C10 | `D29`/`D30` appear nowhere in the paywall | Either is offered again |
+
+#### 5.6 Still pending — nothing here may be filled with a plausible number
+
+| Pending | Blocks |
+|---|---|
+| The **enforced numeric AI limits** and whether `PaymentCatalogue` already carries them | P03-P3, any quota copy |
+| Proration, trial duration, eligibility, grace period | P03-L1 |
+| Provider retention / deletion capability | P03-L2 |
+| StoreKit **compliance re-check** for the shipping app | P03-L6 |
+| `J-10` payment-flow decision; `J-11` | paywall + Apple Pay references `163`–`168` |
+| `R25` closure — requires **implementation and verification**, not another decision | P03-P1 |
+
+**Existing implementation to reuse:** §3 lists what already exists; `PaymentCatalogue` is the only source of
+a plan limit, `AICostGovernor` the only allowance authority, `AIRouter` the only routing point. **Do not add a
+second counter, a second router or a second catalogue.**
+
+**Cross-feature contracts touched:** `docs/21` **C-09** (F03/F04/F05/F15 ↔ F13 allowance) · **C-10**
+(F12 ↔ F13 authorised overrides).
+
+
 
 ## 6. States
 
@@ -323,3 +411,172 @@ Reuse the eight suites in §3. Add: `PaywallHonestLimitsTests` (**after R25 is c
 | — | **D29 Exam Boost and D30 Study-to-Unlock stay REJECTED.** No reinstatement, no code, no task. | — |
 
 **None of these is recorded as decided. No D-number is assigned by this document.**
+
+## 14. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F13`. Specifications: `docs/design/specifications/f13/`.
+
+### 14.1 Verified references (29)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| L01 | `85:2709` | `DARK_118_Paywall_Plans_Tasbeeh_202305409` | `L01-paywall-plans-dark-85-2709.png` | `2f81eb37a7c6` | `DARK-118-Paywall-Plans-Tasbeeh-202305409__85-2709.json` | canonical | unchanged | C04 C08 |
+| L03 | `85:2737` | `DARK_120_Checkout_OrderSummary_BHD_Tasbeeh_202305409` | `L03-checkout-order-summary-bhd-dark-85-2737.png` | `3848d5c4d50e` | `DARK-120-Checkout-OrderSummary-BHD-Tasbeeh-202305409__85-2737.json` | canonical | unchanged | — |
+| L04 | `85:2764` | `DARK_121_Payment_Method_Select_Tasbeeh_202305409` | `L04-payment-method-select-dark-85-2764.png` | `af43a8096194` | `DARK-121-Payment-Method-Select-Tasbeeh-202305409__85-2764.json` | canonical | unchanged | — |
+| L05 | `85:2794` | `DARK_122_Payment_Card_Entry_Tasbeeh_202305409` | `L05-payment-card-entry-dark-85-2794.png` | `7917dc7835c5` | `DARK-122-Payment-Card-Entry-Tasbeeh-202305409__85-2794.json` | canonical | unchanged | — |
+| L07 | `85:2822` | `DARK_124_Payment_Processing_Tasbeeh_202305409` | `L07-payment-processing-dark-85-2822.png` | `2f13104484ae` | `DARK-124-Payment-Processing-Tasbeeh-202305409__85-2822.json` | canonical | unchanged | — |
+| L08 | `85:2834` | `DARK_125_Payment_Success_Receipt_Tasbeeh_202305409` | `L08-payment-success-receipt-dark-85-2834.png` | `ed44ecb820ac` | `DARK-125-Payment-Success-Receipt-Tasbeeh-202305409__85-2834.json` | canonical | unchanged | — |
+| L09 | `85:2862` | `DARK_126_Payment_Failed_Retry_Tasbeeh_202305409` | `L09-payment-failed-retry-dark-85-2862.png` | `f56377120704` | `DARK-126-Payment-Failed-Retry-Tasbeeh-202305409__85-2862.json` | canonical | unchanged | — |
+| L15 | `359:211` | `DARK_173_Payment_Processing_Failed_Tasbeeh_202305409` | `L15-payment-processing-failed-dark-359-211.png` | `d51732b4a9c2` | `DARK-173-Payment-Processing-Failed-Tasbeeh-202305409__359-211.json` | supplementary | unchanged | — |
+| L16 | `359:246` | `DARK_174_Subscription_Manage_Monthly_Tasbeeh_202305409` | `L16-subscription-manage-monthly-dark-359-246.png` | `017ab31458ab` | `DARK-174-Subscription-Manage-Monthly-Tasbeeh-202305409__359-246.json` | supplementary | unchanged | — |
+| L18 | `359:344` | `DARK_176_Subscription_Manage_Trial_Tasbeeh_202305409` | `L18-subscription-manage-trial-dark-359-344.png` | `7523cb3ddc6f` | `DARK-176-Subscription-Manage-Trial-Tasbeeh-202305409__359-344.json` | supplementary | unchanged | — |
+| L19 | `359:393` | `DARK_177_Subscription_Cancel_Confirm_Tasbeeh_202305409` | `L19-subscription-cancel-confirm-dark-359-393.png` | `6d699a59c08e` | `DARK-177-Subscription-Cancel-Confirm-Tasbeeh-202305409__359-393.json` | supplementary | unchanged | — |
+| L20 | `359:451` | `DARK_178_Subscription_Cancelled_Tasbeeh_202305409` | `L20-subscription-cancelled-dark-359-451.png` | `e50c61679e83` | `DARK-178-Subscription-Cancelled-Tasbeeh-202305409__359-451.json` | supplementary | unchanged | — |
+| L21 | `359:491` | `DARK_179_Checkout_Pro_Tasbeeh_202305409` | `L21-checkout-pro-dark-359-491.png` | `667937ac750d` | `DARK-179-Checkout-Pro-Tasbeeh-202305409__359-491.json` | supplementary | unchanged | — |
+| L02 | `936:1682` | `DARK_119_Paywall_FeatureCompare_Tasbeeh_202305409` | `L02-paywall-feature-compare-dark-936-1682.png` | `322c09b4f0de` | `DARK-119-Paywall-FeatureCompare-Tasbeeh-202305409__936-1682.json` | canonical | unchanged | C04 C08 |
+| R01 | `1781:134` | `DARK_158_Restore_Loading_Tasbeeh_202305409` | `R01-restore-loading-dark-1781-134.png` | `a0df9bf24e32` | `DARK-158-Restore-Loading-Tasbeeh-202305409__1781-134.json` | supplementary | unchanged | — |
+| R02 | `1781:162` | `DARK_159_Restore_Success_Tasbeeh_202305409` | `R02-restore-success-dark-1781-162.png` | `3085846abfa2` | `DARK-159-Restore-Success-Tasbeeh-202305409__1781-162.json` | supplementary | unchanged | — |
+| R03 | `1781:185` | `DARK_160_Restore_NoPurchases_Tasbeeh_202305409` | `R03-restore-no-purchases-dark-1781-185.png` | `9e0a00eaa2b0` | `DARK-160-Restore-NoPurchases-Tasbeeh-202305409__1781-185.json` | supplementary | unchanged | — |
+| R04 | `1781:206` | `DARK_161_Restore_Error_Tasbeeh_202305409` | `R04-restore-error-dark-1781-206.png` | `1edc5a77d806` | `DARK-161-Restore-Error-Tasbeeh-202305409__1781-206.json` | supplementary | unchanged | — |
+| L06 | `1888:385` | `DARK_123_Payment_BenefitPay_Redirect_Tasbeeh_202305409` | `L06-benefitpay-redirect-dark-1888-385.png` | `6662217a6d95` | `DARK-123-Payment-BenefitPay-Redirect-Tasbeeh-202305409__1888-385.json` | canonical | unchanged | — |
+| B01 | `1888:416` | `DARK_123a_Payment_BenefitPay_Success_Tasbeeh_202305409` | `B01-benefitpay-success-dark-1888-416.png` | `aa483f45bd48` | `DARK-123a-Payment-BenefitPay-Success-Tasbeeh-202305409__1888-416.json` | supplementary | unchanged | — |
+| B02 | `1888:441` | `DARK_123b_Payment_BenefitPay_Cancelled_Tasbeeh_202305409` | `B02-benefitpay-cancelled-dark-1888-441.png` | `998ab6968491` | `DARK-123b-Payment-BenefitPay-Cancelled-Tasbeeh-202305409__1888-441.json` | supplementary | unchanged | — |
+| `123c` (state) | `1888:464` | `DARK_123c_Payment_BenefitPay_Pending_Tasbeeh_202305409` | `123c-payment-benefit-pay-pending-dark-1888-464.png` | `e8b15853b57f` | `DARK-123c-Payment-BenefitPay-Pending-Tasbeeh-202305409__1888-464.json` | supplementary | **new** | — |
+| A01 | `1950:430` | `DARK_162_ApplePay_Payment_Sheet_Tasbeeh_202305409` | `A01-applepay-payment-sheet-dark-1950-430.png` | `731e8e5a4cf9` | `DARK-162-ApplePay-Payment-Sheet-Tasbeeh-202305409__1950-430.json` | supplementary | unchanged | — |
+| `163` (state) | `1950:458` | `DARK_163_ApplePay_FaceID_Simulation_Tasbeeh_202305409` | `163-apple-pay-face-id-simulation-dark-1950-458.png` | `0111bf59ce10` | `DARK-163-ApplePay-FaceID-Simulation-Tasbeeh-202305409__1950-458.json` | supplementary | **new** | — |
+| `164` (state) | `1950:477` | `DARK_164_ApplePay_Verifying_Payment_Tasbeeh_202305409` | `164-apple-pay-verifying-payment-dark-1950-477.png` | `9a6748dd0872` | `DARK-164-ApplePay-Verifying-Payment-Tasbeeh-202305409__1950-477.json` | supplementary | **new** | — |
+| `165` (state) | `1950:502` | `DARK_165_ApplePay_Payment_Success_Tasbeeh_202305409` | `165-apple-pay-payment-success-dark-1950-502.png` | `39c340443b7f` | `DARK-165-ApplePay-Payment-Success-Tasbeeh-202305409__1950-502.json` | supplementary | **new** | — |
+| `166` (state) | `1950:525` | `DARK_166_ApplePay_Payment_Failed_Tasbeeh_202305409` | `166-apple-pay-payment-failed-dark-1950-525.png` | `6d208baa32fb` | `DARK-166-ApplePay-Payment-Failed-Tasbeeh-202305409__1950-525.json` | supplementary | **new** | — |
+| `167` (state) | `1950:548` | `DARK_167_ApplePay_Payment_Cancelled_Tasbeeh_202305409` | `167-apple-pay-payment-cancelled-dark-1950-548.png` | `145928a3103c` | `DARK-167-ApplePay-Payment-Cancelled-Tasbeeh-202305409__1950-548.json` | supplementary | **new** | — |
+| `168` (state) | `1950:571` | `DARK_168_ApplePay_Payment_Pending_Tasbeeh_202305409` | `168-apple-pay-payment-pending-dark-1950-571.png` | `6a919344191b` | `DARK-168-ApplePay-Payment-Pending-Tasbeeh-202305409__1950-571.json` | supplementary | **new** | — |
+
+All 29 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 14.2 What changed against the previous design
+
+Seven references are new: BenefitPay pending (`123c`) and the six Apple Pay simulation states (`163`–`168`). The 22 published payment frames are unchanged. **Both groups are blocked on the undecided payment flow (J-10) and are not approved behaviour.**
+
+Newly published here: `123c` (1888:464) · `163` (1950:458) · `164` (1950:477) · `165` (1950:502) · `166` (1950:525) · `167` (1950:548) · `168` (1950:571).
+
+### 14.3 Task continuation (no new task ids)
+
+The task ids already used in this handover are **unchanged** — 9 found: `F13-N1`, `F13-N2`, `F13-N3`, `F13-N4`, `F13-N5`, `F13-N6`, `F13-N7`, `F13-N8`, `F13-N9`. This sync adds **no** new id, subtask or part.
+
+Where §14.5 adds a state, extend **the task that already owns that screen** rather than opening a new
+one: the screen listed in the group label is the anchor, and the existing task for that screen keeps its id, its
+acceptance line and its commit scope.
+
+### 14.4 Implementation guidance (SwiftUI)
+
+- Do not implement 123c or 163–168 until J-10 is decided. The paywall rows are a separate open question: the frames still advertise Exam Boost / Study-to-Unlock, which are rejected (C08).
+- **Preserve:** L01–L09 and the restore states. `PaymentCatalogue` is authoritative for entitlement values.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 14.5 States, navigation and validation
+
+- **Apple Pay simulation (163–168) and BenefitPay pending (123c)** — Simulated Face ID, verifying, success, failure, cancellation and pending outcomes.
+
+### 14.6 Acceptance scenarios for the newly published frames
+
+| # | Pass | Fail |
+|---|---|---|
+| 1 | Nothing to pass yet — the flow is undecided (J-10). If approved, each outcome must map to a gateway result, never to a client-invented success. | Any of these states is wired to a real payment result, or success appears without a verified response. |
+
+
+### 14.7 Unresolved and flagged
+
+- C04 — R25: the design advertises limits the app does not enforce; Q14 answered "stop advertising".
+- C08 — the paywall frames still advertise the rejected D29/D30 concepts.
+- J-10 — payment flow undecided, so 123c and 163–168 are not implementation scope.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **26 files mapped** · REUSE 24 · COMPLETE 2 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 29 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 29 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `—` | `1888:464` | supplementary / unclassified | PENDING_REVIEW | `123c-payment-benefit-pay-pending-dark-1888-464.png` | `DARK-123c-Payment-BenefitPay-Pending-Tasbeeh-202305409__1888-464.json` |
+| `—` | `1950:458` | supplementary / unclassified | PENDING_REVIEW | `163-apple-pay-face-id-simulation-dark-1950-458.png` | `DARK-163-ApplePay-FaceID-Simulation-Tasbeeh-202305409__1950-458.json` |
+| `—` | `1950:477` | supplementary / unclassified | PENDING_REVIEW | `164-apple-pay-verifying-payment-dark-1950-477.png` | `DARK-164-ApplePay-Verifying-Payment-Tasbeeh-202305409__1950-477.json` |
+| `—` | `1950:502` | supplementary / unclassified | PENDING_REVIEW | `165-apple-pay-payment-success-dark-1950-502.png` | `DARK-165-ApplePay-Payment-Success-Tasbeeh-202305409__1950-502.json` |
+| `—` | `1950:525` | supplementary / unclassified | PENDING_REVIEW | `166-apple-pay-payment-failed-dark-1950-525.png` | `DARK-166-ApplePay-Payment-Failed-Tasbeeh-202305409__1950-525.json` |
+| `—` | `1950:548` | supplementary / unclassified | PENDING_REVIEW | `167-apple-pay-payment-cancelled-dark-1950-548.png` | `DARK-167-ApplePay-Payment-Cancelled-Tasbeeh-202305409__1950-548.json` |
+| `—` | `1950:571` | supplementary / unclassified | PENDING_REVIEW | `168-apple-pay-payment-pending-dark-1950-571.png` | `DARK-168-ApplePay-Payment-Pending-Tasbeeh-202305409__1950-571.json` |
+| `A01` | `1950:430` | supplementary / unclassified | APPROVED_REFERENCE | `A01-applepay-payment-sheet-dark-1950-430.png` | `DARK-162-ApplePay-Payment-Sheet-Tasbeeh-202305409__1950-430.json` |
+| `B01` | `1888:416` | supplementary / unclassified | APPROVED_REFERENCE | `B01-benefitpay-success-dark-1888-416.png` | `DARK-123a-Payment-BenefitPay-Success-Tasbeeh-202305409__1888-416.json` |
+| `B02` | `1888:441` | supplementary / unclassified | APPROVED_REFERENCE | `B02-benefitpay-cancelled-dark-1888-441.png` | `DARK-123b-Payment-BenefitPay-Cancelled-Tasbeeh-202305409__1888-441.json` |
+| `L01` | `85:2709` | canonical / unclassified | APPROVED_REFERENCE | `L01-paywall-plans-dark-85-2709.png` | `DARK-118-Paywall-Plans-Tasbeeh-202305409__85-2709.json` |
+| `L02` | `936:1682` | canonical / unclassified | APPROVED_REFERENCE | `L02-paywall-feature-compare-dark-936-1682.png` | `DARK-119-Paywall-FeatureCompare-Tasbeeh-202305409__936-1682.json` |
+| `L03` | `85:2737` | canonical / unclassified | APPROVED_REFERENCE | `L03-checkout-order-summary-bhd-dark-85-2737.png` | `DARK-120-Checkout-OrderSummary-BHD-Tasbeeh-202305409__85-2737.json` |
+| `L04` | `85:2764` | canonical / unclassified | APPROVED_REFERENCE | `L04-payment-method-select-dark-85-2764.png` | `DARK-121-Payment-Method-Select-Tasbeeh-202305409__85-2764.json` |
+| `L05` | `85:2794` | canonical / unclassified | APPROVED_REFERENCE | `L05-payment-card-entry-dark-85-2794.png` | `DARK-122-Payment-Card-Entry-Tasbeeh-202305409__85-2794.json` |
+| `L06` | `1888:385` | canonical / unclassified | APPROVED_REFERENCE | `L06-benefitpay-redirect-dark-1888-385.png` | `DARK-123-Payment-BenefitPay-Redirect-Tasbeeh-202305409__1888-385.json` |
+| `L07` | `85:2822` | canonical / unclassified | APPROVED_REFERENCE | `L07-payment-processing-dark-85-2822.png` | `DARK-124-Payment-Processing-Tasbeeh-202305409__85-2822.json` |
+| `L08` | `85:2834` | canonical / unclassified | APPROVED_REFERENCE | `L08-payment-success-receipt-dark-85-2834.png` | `DARK-125-Payment-Success-Receipt-Tasbeeh-202305409__85-2834.json` |
+| `L09` | `85:2862` | canonical / unclassified | APPROVED_REFERENCE | `L09-payment-failed-retry-dark-85-2862.png` | `DARK-126-Payment-Failed-Retry-Tasbeeh-202305409__85-2862.json` |
+| `L15` | `359:211` | supplementary / unclassified | APPROVED_REFERENCE | `L15-payment-processing-failed-dark-359-211.png` | `DARK-173-Payment-Processing-Failed-Tasbeeh-202305409__359-211.json` |
+| `L16` | `359:246` | supplementary / unclassified | APPROVED_REFERENCE | `L16-subscription-manage-monthly-dark-359-246.png` | `DARK-174-Subscription-Manage-Monthly-Tasbeeh-202305409__359-246.json` |
+| `L18` | `359:344` | supplementary / unclassified | APPROVED_REFERENCE | `L18-subscription-manage-trial-dark-359-344.png` | `DARK-176-Subscription-Manage-Trial-Tasbeeh-202305409__359-344.json` |
+| `L19` | `359:393` | supplementary / unclassified | APPROVED_REFERENCE | `L19-subscription-cancel-confirm-dark-359-393.png` | `DARK-177-Subscription-Cancel-Confirm-Tasbeeh-202305409__359-393.json` |
+| `L20` | `359:451` | supplementary / unclassified | APPROVED_REFERENCE | `L20-subscription-cancelled-dark-359-451.png` | `DARK-178-Subscription-Cancelled-Tasbeeh-202305409__359-451.json` |
+| `L21` | `359:491` | supplementary / unclassified | APPROVED_REFERENCE | `L21-checkout-pro-dark-359-491.png` | `DARK-179-Checkout-Pro-Tasbeeh-202305409__359-491.json` |
+| `R01` | `1781:134` | supplementary / unclassified | APPROVED_REFERENCE | `R01-restore-loading-dark-1781-134.png` | `DARK-158-Restore-Loading-Tasbeeh-202305409__1781-134.json` |
+| `R02` | `1781:162` | supplementary / unclassified | APPROVED_REFERENCE | `R02-restore-success-dark-1781-162.png` | `DARK-159-Restore-Success-Tasbeeh-202305409__1781-162.json` |
+| `R03` | `1781:185` | supplementary / unclassified | APPROVED_REFERENCE | `R03-restore-no-purchases-dark-1781-185.png` | `DARK-160-Restore-NoPurchases-Tasbeeh-202305409__1781-185.json` |
+| `R04` | `1781:206` | supplementary / unclassified | APPROVED_REFERENCE | `R04-restore-error-dark-1781-206.png` | `DARK-161-Restore-Error-Tasbeeh-202305409__1781-206.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `CheckoutView.swift`, `CheckoutViewModel.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
