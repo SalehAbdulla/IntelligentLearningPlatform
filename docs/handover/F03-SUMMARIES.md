@@ -2,9 +2,11 @@
 
 > **Owner:** M2 Mohammed · **Primary tester:** M1 Saleh
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) (D01–D07) · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2, §7
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Design source:** Figma `uzTHnydXGeZSmImS5k2cLv`, page **6 · Screens (dark, default)** — read-only, exported to [`docs/design/f03/`](../design/f03/).
 > **Status:** 🟡 Handover Prepared — frame layer content inspected; **runtime visual verification pending**.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §23.
 ## 1. Ownership, testers, evidence basis
 
 | Item | Value |
@@ -33,6 +35,9 @@
 
 Frame links: `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=85-658` (dash form; e.g. `85-721`, `812-2`, `812-47`).
 **Inventory: 12 PNG (7 dark + 5 light)**, all **2× PNG, 780×1688**. Light frames are **reference-only** — current approval is not evidenced. **No light frame was located in the inspected Figma scope for D05 and D06** (their light counterparts are not present in the two screen pages inspected); they are unlocated, not asserted to be absent.
+
+**Supplementary states (added 2026-11-29 — see §24): `D05b` rename sheet (`946:88`) and `D03b` delete confirmation (`946:66`).**
+Total F03 references are now **9 = 7 canonical + 2 supplementary** (14 PNG on disk: 9 dark + 5 light). Neither supplementary frame has a light counterpart.
 
 ## 3. Latest design requirements (from inspected layer content)
 
@@ -201,3 +206,223 @@ Design tokens only; no hard-coded hex; nothing that breaks dark mode.
 **D05 Summary Edit / Rename** — `Edit summary` (22) with an `AI-drafted` badge (11); `Title` label (12) over an editable field containing `Trees — Summary` (13); `Summary` label (12) over a body editor seeded with `TL;DR — A tree is a hierarchy…` (13); two 12 pt notes stating that the AI-drafted label is kept and that citation chips stay attached; an `On` toggle (11) for that badge; then **four** actions: `Regenerate part` (15), `Regenerate all` (15), `Save changes` (15), `Discard` (15). Reference: [dark](../design/f03/D05_summary-edit-rename_dark_812-2.png). Existing: `SummaryEditSheet.swift`. Acceptance: manual edits survive a regenerate with an explicit confirmation; citation chips are never dropped by an edit; Discard restores the cached body (`SummaryResponseCache`).
 
 **D06 Summary Save to Folder** — `Save to folder` (22), `Search folders…` field (12), rows showing name (14) + meta (11) + state chip: `CS201 · Data Structures` / `12 items · Private` / `Selected`, `Exam revision` / `8 items · Private`, `Study group — Trees` / `5 members can see it` / `Shared`; `+ Create new folder` (14); footer `Private by default` (11) and `Shared folders show who will see it` (12); actions `Save here` (15) and `Cancel` (15). Reference: [dark](../design/f03/D06_summary-save-to-folder_dark_812-47.png). Existing: `SummaryFolderSheet.swift` + `SummaryFolderPickerViewModel.swift` (F08 `FolderStore`). Acceptance: single-select; shared rows disclose the audience before saving; create-new returns to the list with the new folder selected; no folder ⇒ the create row is the only enabled action. **Additional light reference exported:** [D04 provenance, light](../design/f03/D04_summary-provenance-citation_light-archived_1-987.png) (reference-only).
+
+## 23. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F03`. Specifications: `docs/design/specifications/f03/`.
+
+### 23.1 Verified references (7)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| D01 | `85:658` | `DARK_35_Summary_Configure_Mohammed_202401702` | `D01_summary-configure_dark_85-658.png` | `54c42844c0e3` | `DARK-35-Summary-Configure-Mohammed-202401702__85-658.json` | canonical | unchanged | — |
+| D02 | `85:690` | `DARK_36_Summary_Generating_Mohammed_202401702` | `D02_summary-generating_dark_85-690.png` | `4136de729017` | `DARK-36-Summary-Generating-Mohammed-202401702__85-690.json` | canonical | unchanged | — |
+| D03 | `85:721` | `DARK_37_Summary_Result_Mohammed_202401702` | `D03_summary-result_dark_85-721.png` | `55b1f123882e` | `DARK-37-Summary-Result-Mohammed-202401702__85-721.json` | canonical | unchanged | — |
+| D04 | `85:761` | `DARK_38_Summary_Provenance_Citation_Mohammed_202401702` | `D04_summary-provenance-citation_dark_85-761.png` | `a0142acf4b96` | `DARK-38-Summary-Provenance-Citation-Mohammed-202401702__85-761.json` | canonical | unchanged | — |
+| D07 | `85:780` | `DARK_41_Summary_Error_QuotaExceeded_Mohammed_202401702` | `D07_summary-quota-error_dark_85-780.png` | `9ad3e499e2a4` | `DARK-41-Summary-Error-QuotaExceeded-Mohammed-202401702__85-780.json` | canonical | unchanged | — |
+| D05 | `812:2` | `DARK_39_Summary_Edit_Rename_Mohammed_202401702` | `D05_summary-edit-rename_dark_812-2.png` | `fccbd4692658` | `DARK-39-Summary-Edit-Rename-Mohammed-202401702__812-2.json` | canonical | unchanged | — |
+| D06 | `812:47` | `DARK_40_Summary_SaveToFolder_Mohammed_202401702` | `D06_summary-save-to-folder_dark_812-47.png` | `13c625ab9944` | `DARK-40-Summary-SaveToFolder-Mohammed-202401702__812-47.json` | canonical | unchanged | — |
+
+All 7 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 23.2 What changed against the previous design
+
+No new or changed references: all 7 frames are byte-identical to what is already published.
+
+### 23.3 Task continuation (no new task ids)
+
+This handover records its tasks as table rows without stable ids. They are **unchanged**: this sync adds no task,
+subtask or part, and renumbers nothing. Where §23.5 adds a state, extend the existing row that owns the
+screen named in the group label.
+
+### 23.4 Implementation guidance (SwiftUI)
+
+- Specifications are now available per frame; use them to verify the citation sheet and the quota error copy rather than re-deriving it.
+- **Preserve:** The summary configure → generating → result → provenance flow, and the quota error state.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 23.5 States, navigation and validation
+
+No state, navigation, validation or business rule changed for this feature: the sections above stand as
+written. The verified references exist so an agent can measure copy and spacing from the specification
+rather than from a screenshot.
+
+### 23.6 Acceptance scenarios for the newly published frames
+
+No new frame requires a new scenario. Re-run the pass/fail scenarios already listed above for this feature.
+
+### 23.7 Unresolved and flagged
+
+- None specific to this feature.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+---
+
+## 24. Supplementary states recovered — `D05b` rename sheet and `D03b` delete confirmation
+
+> **Added 2026-11-29.** Two frames deferred as *"no documented screen ID AND no documented feature assignment"*
+> were read from the **existing** extraction chunks and verified to belong to **F03**. They are recorded as
+> **supplementary references**, not canonical screens: **no canonical screen id was created and `docs/03` was not
+> modified** (that needs separate approval).
+
+| Ref | Frame | Node | PNG | Specification | Class | Approval |
+|---|---|---|---|---|---|---|
+| **`D05b`** | `DARK_187_Rename_Sheet_Saleh_202300540` | **`946:88`** | [`D05b_summary-rename-sheet_dark_946-88.png`](../design/f03/D05b_summary-rename-sheet_dark_946-88.png) | `DARK-187-Rename-Sheet-Saleh-202300540__946-88.json` | **supplementary** — state of **D05** (`812:2`) | `PENDING_REVIEW` |
+| **`D03b`** | `DARK_186_Delete_Confirm_Saleh_202300540` | **`946:66`** | [`D03b_summary-delete-confirm_dark_946-66.png`](../design/f03/D03b_summary-delete-confirm_dark_946-66.png) | `DARK-186-Delete-Confirm-Saleh-202300540__946-66.json` | **supplementary** — state of **D03** (`85:721`) | `PENDING_REVIEW` |
+
+**Why F03, on evidence rather than resemblance.** Each frame's own prototype wiring returns to an F03 screen:
+`D05b`'s *Save name* CTA and its scrim both `NAVIGATE → 812:2` (**D05**), and `D03b`'s *Cancel* CTA and label
+both `NAVIGATE → 85:721` (**D03**). The renamed entity is a **summary** (`"Trees - Summary"`) and the delete copy
+speaks only about a summary. Neither references a folder, so neither belongs to F08.
+
+**Authorship preserved:** both carry `_Saleh_202300540`, and that is the authorship recorded. The **current
+implementation owner of F03 is M2 Mohammed** — a different fact, kept separate.
+
+### 24.1 Verified interactions (nothing inferred)
+
+| Frame | Control | Node | Trigger | Destination | Screen |
+|---|---|---|---|---|---|
+| `D05b` | Scrim (dismiss) | `946:102` | `ON_CLICK` | `812:2` | D05 |
+| `D05b` | **"Save name"** CTA | `946:109` | `ON_CLICK` | `812:2` | D05 |
+| `D05b` | Primary label | `946:110` | `ON_CLICK` | `812:2` | D05 |
+| `D05b` | **"Cancel"** | — | **no reaction** | — | **unwired** |
+| `D03b` | Hit area · Cancel CTA | `988:270` | `ON_CLICK` | `85:721` | D03 |
+| `D03b` | **Cancel CTA** | `946:86` | `ON_CLICK` | `85:721` | D03 |
+| `D03b` | Cancel label | `946:87` | `ON_CLICK` | `85:721` | D03 |
+| `D03b` | **"Delete"** | — | **no reaction** | — | **unwired** |
+
+**Precisely what is missing:** `D05b`'s **Cancel** and `D03b`'s **Delete** are drawn but carry no prototype
+action. The post-delete destination, and whether Cancel discards or persists the edited name, are therefore
+**unverified** — do not infer them from the frame.
+
+**Verified text:** `D05b` — *"Rename"* · field `"Trees - Summary"` · counter `"16 / 60"` · `"Save name"` ·
+`"Cancel"`. `D03b` — *"Delete this summary?"* · *"The summary is removed from your library. Materials, decks and
+quizzes made from the same source stay where they are."* · `"Delete"` · `"Cancel"`.
+
+### 24.2 Business behaviour — evidence versus proposal
+
+| Behaviour | Status |
+|---|---|
+| Opening the rename sheet from D05's Rename action | **PARTIALLY VERIFIED** — `D05b` exists as the sheet state and D05 owns the entry; the opening action itself is not re-verified here |
+| Editing the summary name in a text field | **VERIFIED** — a field node holds `"Trees - Summary"` |
+| **60-character limit** | **VERIFIED as displayed** (`"16 / 60"`). The number is **evidence of the designed limit, not an approved rule** — treat 60 as *designed*, pending owner confirmation |
+| **Save name** → returns to D05 | **VERIFIED** (`946:109 → 812:2`) |
+| Cancel | **UNWIRED** — no reaction; behaviour unverified |
+| Opening the delete confirmation from D03 | **PARTIALLY VERIFIED** — `D03b`'s Cancel returns to `85:721`, implying entry from D03; the opening action is not itself re-verified |
+| Confirming deletion | **UNWIRED** — no reaction on `946:66`'s Delete; post-delete destination **unverified** |
+| Cancelling deletion → returns to D03 | **VERIFIED** (`946:86 → 85:721`) |
+| Source materials, decks and quizzes preserved | **VERIFIED as designed copy only** — the alert says they *stay where they are*. **Designed wording, not an executed deletion policy**; no implementation claim |
+
+**Proposed SwiftUI navigation — a proposal, not Figma wiring:** present `D05b` as a `.sheet` over D05 and `D03b`
+as a `.confirmationDialog`/`.alert` over D03, so dismissal returns to the originating screen as the prototype
+shows; *Save name* returns to D05, *Cancel* returns to D05 without writing. For **Delete — do not invent a
+destination**; the prototype has none.
+
+### 24.3 Existing SwiftUI to reuse (read before writing anything)
+
+| Layer | Existing |
+|---|---|
+| View | `SummaryEditSheet.swift` — the D05 sheet already implements a rename `TextField` + body `TextEditor` with Cancel/Save (§11, §22) |
+| Store / cache | `SummaryStore` · `SummaryResponseCache` (cached body restored on Discard; citation chips preserved across edits) |
+| Rules already in force | Manual edits survive a regenerate **with explicit confirmation**; **citation chips are never dropped by an edit** |
+| Components | `SFPrimaryButton`, `SFTextField`, `SFErrorBanner`, and the sheet chrome D05 already uses |
+
+**Do not create a second rename sheet.** `D05b` is a *state* of the existing D05 edit surface — extend
+`SummaryEditSheet`; do not fork it. The same applies to deletion: `D03b` is a confirmation state, not a new screen.
+
+### 24.4 Acceptance criteria (proposed — not executed)
+
+| # | Pass | Fail |
+|---|---|---|
+| 1 | `D05b` presents over D05 and *Save name* returns to D05 | The sheet returns nowhere, or to a screen the prototype does not name |
+| 2 | The name field is pre-filled with the current title; the counter reflects typed length against the **designed** 60 | The field starts empty, or a limit other than the designed one is enforced without approval |
+| 3 | *Cancel* dismisses **without** changing the stored title | Cancel persists the typed name |
+| 4 | `D03b` presents over D03; *Cancel* returns to D03 | Cancel navigates elsewhere |
+| 5 | The deletion copy states that source materials, decks and quizzes survive | The copy implies a cascade the design does not claim |
+| 6 | Citation chips and the AI-drafted flag survive a rename | A rename drops provenance |
+| 7 | Nothing claims the delete path was executed or verified | The unverified delete destination is presented as designed |
+
+**Runtime status: none.** No F03 screen has been executed; these are criteria, not results.
+
+### 24.5 Inventory reconciliation — no historical count was rewritten
+
+- **252** dark frames were extracted and remain the recorded extraction total.
+- **233** references were previously published; the two added frames were always **inside the 252** and were
+  withheld only because no feature had been assigned to them.
+- **233 → 235 published · deferred 14 → 12 · rejected 5 unchanged.** The 252 total is **not** altered, and neither
+  frame was re-extracted from Figma: their specifications were **assembled from the existing M02 chunks** and
+  validated — 24/24 and 23/23 records, **all coverage checks passing**, and `frames2.tsv` sha256
+  `340560aa…` identical to the value recorded in every published specification.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **22 files mapped** · REUSE 17 · COMPLETE 5 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 11 references are live-verified for this
+   feature (0 production, 0 sample, 2 test-only, 9 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `D01` | `85:658` | canonical / unclassified | PENDING_REVIEW | `D01_summary-configure_dark_85-658.png` | `DARK-35-Summary-Configure-Mohammed-202401702__85-658.json` |
+| `D02` | `85:690` | canonical / unclassified | PENDING_REVIEW | `D02_summary-generating_dark_85-690.png` | `DARK-36-Summary-Generating-Mohammed-202401702__85-690.json` |
+| `D03` | `85:721` | canonical / unclassified | PENDING_REVIEW | `D03_summary-result_dark_85-721.png` | `DARK-37-Summary-Result-Mohammed-202401702__85-721.json` |
+| `D03b` | `946:66` | supplementary / unclassified | PENDING_REVIEW | `D03b_summary-delete-confirm_dark_946-66.png` | `DARK-186-Delete-Confirm-Saleh-202300540__946-66.json` |
+| `D04` | `85:761` | canonical / unclassified | PENDING_REVIEW | `D04_summary-provenance-citation_dark_85-761.png` | `DARK-38-Summary-Provenance-Citation-Mohammed-202401702__85-761.json` |
+| `D05` | `812:2` | canonical / unclassified | PENDING_REVIEW | `D05_summary-edit-rename_dark_812-2.png` | `DARK-39-Summary-Edit-Rename-Mohammed-202401702__812-2.json` |
+| `D05b` | `946:88` | supplementary / unclassified | PENDING_REVIEW | `D05b_summary-rename-sheet_dark_946-88.png` | `DARK-187-Rename-Sheet-Saleh-202300540__946-88.json` |
+| `D06` | `812:47` | canonical / unclassified | PENDING_REVIEW | `D06_summary-save-to-folder_dark_812-47.png` | `DARK-40-Summary-SaveToFolder-Mohammed-202401702__812-47.json` |
+| `D07` | `85:780` | canonical / unclassified | PENDING_REVIEW | `D07_summary-quota-error_dark_85-780.png` | `DARK-41-Summary-Error-QuotaExceeded-Mohammed-202401702__85-780.json` |
+| `TEST_f03_delete-harness` | `2440:85` | design-only / test-only | PENDING_REVIEW | `TEST_f03_delete-harness-dark-2440-85.png` | `TEST-ONLY-F03-Delete-Harness__2440-85.json` |
+| `TEST_f03_rename-validation-harness` | `2403:2` | design-only / test-only | PENDING_REVIEW | `TEST_f03_rename-validation-harness-dark-2403-2.png` | `TEST-ONLY-F03-Rename-Validation-Harness__2403-2.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `SummaryConfigureView.swift`, `SummaryCopy.swift`, `SummaryFlowView.swift`, `SummaryFlowViewModel.swift`, `SummaryFolderSheet.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
