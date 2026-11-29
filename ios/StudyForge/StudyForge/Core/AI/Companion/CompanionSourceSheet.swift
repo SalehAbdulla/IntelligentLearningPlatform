@@ -38,8 +38,8 @@ struct CompanionSourceSheet: View {
                         }
                         .textSelection(.enabled)
                     Text(CompanionCopy.relevance(Double(citation.score), confidence))
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textSecondary)
+                        .font(.sfFootnote.weight(.semibold))
+                        .foregroundStyle(ColorTokens.successText)
                         .monospacedDigit()
                     SFPrimaryButton(title: CompanionCopy.openInViewer, isEnabled: material != nil) {
                         isShowingViewer = true
