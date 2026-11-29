@@ -39,7 +39,7 @@ Everything in this table was checked in the working tree, not recalled.
 | Firebase | `GoogleService-Info.plist` present locally (gitignored) → real project, emulator fallback in Debug |
 | Firebase products linked | **Auth, Firestore, Functions only.** No `FirebaseStorage`, no `FirebaseAI` |
 | `*.xcodeproj` | **forbidden to every member** by `tools/check-lane.sh`, so no new Firebase product can be added |
-| Working tree vs `HEAD` | **537 entries on 29 Nov, resolved to 158** (343 punctuation-only reverted, sprint work committed, 6 untracked Swift files now tracked). Every remaining entry is a real change, see §2.3 |
+| Working tree vs `HEAD` | **537 entries on 29 Nov, resolved to 0**: 343 punctuation-only reverted, 26 sprint files committed, the remaining prior work landed in grouped commits (**D32**), six untracked Swift files tracked. See §2.3 |
 
 ### 2.1 What M3 shipped (and how to explain it in the VIVA)
 
@@ -84,11 +84,12 @@ VS Code's Source Control panel. Nothing was staged; the index was empty. The rea
 | Group | Was | Now | What it was | Action |
 |---|---|---|---|---|
 | Punctuation churn | 343 | **0** | `—` replaced by `-` or `,` across text, comments and docs. No token changed. | **Reverted** with `git checkout --`, verified file by file |
-| Sprint work | - | **0 pending** | The cloud-media seam, its tests, the docs and the plan | **Committed**: 32 commits on `feat/F02-cloud-media` |
-| Real prior-session work | 115 | **101** | Genuine earlier edits: the dark-theme pivot (docs/06, views, tokens), rebuilt deliverables, Figma audit notes, `ProgressDashboardView` | **Kept**: needs landing, see C0/§5 |
-| Untracked | 66 | **52** | `docs/19`/`20`, the Figma audit scripts, proof folders, this plan | **Kept**; the 6 Swift files were the dangerous ones and are now tracked |
+| Sprint work | - | **0 pending** | The cloud-media seam, its tests, the docs and the plan | **Committed** on `feat/F02-cloud-media` |
+| Real prior-session work | 115 | **0** | Genuine earlier edits: the dark-theme pivot, the `SFBadge`/`AuthFormChrome` adoption, `ProgressDashboardView`, rebuilt deliverables, Figma notes | **Landed** in grouped commits (**D32**) |
+| Untracked | 66 | **0** | Six Swift files the app compiled, `docs/19`/`20`, the Figma audit scripts, proof folders | **Tracked**, plus `__pycache__` now ignored |
 
-`git status` went from **537 entries to 158**, and every remaining entry is a real change.
+`git status` went from **537 entries to 0**. Every file above was either reverted because it
+carried no change, or committed because it did.
 
 **How "revert" was decided, not guessed.** Each modified file was compared to `HEAD` with the
 rule: *the alphanumeric token sequence, line by line, must be identical.* A punctuation pass
@@ -110,26 +111,17 @@ Features/Summaries/SummaryScreenModels.swift:145:28: error: type 'L10n' has no m
 ```
 
 `SummaryScreenModels`' `OutputLanguage.optionTitle` referenced a localisation key that had never
-been declared in `L10n`. **`develop` has not built from a clean checkout since that commit
+been declared in `L10n`. **`develop` had not built from a clean checkout since that commit
 (`c60f3b07`, F03) landed**, and nobody noticed because every working copy "fixed" it locally by
-deleting the `.arabic` line. Two commits repair it for real (`46f81f38`, `d2d5c99f`): the key and
-the string now exist, the reference is restored, and `check-strings.py` reports **924 keys** in
-parity. This is the single best argument for the C0 check being in the definition of done: a
-green local suite proves the working directory, not the repository.
+deleting the `.arabic` line. This is the single best argument for the C0 check being in the
+definition of done: a green local suite proves the working directory, not the repository.
 
-**One decision this exposes, for the team rather than for me.** Two consistent states now exist,
-and they disagree on whether Arabic output is supported:
-
-| Where | `OutputLanguage` | The F03/F15 references | Builds? |
-|---|---|---|---|
-| **Committed** (`develop` + this branch) | `.english`, `.arabic` | both cases, using the two keys this sprint declared | ✅ verified from a detached worktree |
-| **Working tree** (the 101 pending files) | `.english` only, with a lenient decoder that falls back for old documents | Arabic cases removed | ✅ 966 tests green |
-
-Neither is broken any more — that is the repair. But the app cannot ship saying both, so this is
-**F03/F15's call**: either land the Arabic-removal (the local direction: drop the two keys again
-and keep the lenient decoder), or keep Arabic and give it a real `ar.lproj`. The wrong answer is
-the previous one, where `develop` referenced a feature that only existed in somebody's working
-directory.
+**Resolved as D31: one language.** The two states disagreed - the committed tree had `.arabic`
+plus (now) its keys, the working tree had removed Arabic entirely. The team's call was
+**descope**, so the branch now has a single language: `OutputLanguage` is `.english` only, the
+lenient decoder still accepts an old document that says `arabic`, the two keys are gone, and
+`ar` is out of `knownRegions`. `check-strings.py` reports **923 keys**, `check-l10n-refs.py`
+reports every reference resolving, and the guard runs in CI so a dangling key cannot come back.
 
 ---
 
@@ -296,6 +288,96 @@ store stays as the offline fallback and as the thing the tests use. Nothing is m
 - Rewriting the file stores.
 - Adding Firebase Storage (impossible: Blaze + lane guard, D24/D29).
 - A combined "big fix" branch. One task, one branch, one PR — that is the sprint evidence.
+
+---
+
+## 5A. Finishing the app end-to-end: the single path to "done"
+
+The sprint backlog in §5 is organised by *who does what*. This section reorganises the same work
+by **what the app must do**, in the order that finishes it, so nothing can be skipped and nothing
+double-counted. Six gates, each with a binary acceptance test; the app is "done" when all six pass
+on a device that was freshly installed.
+
+```
+G1 clean repo  →  G2 cloud media  →  G3 database  →  G4 the loop  →  G5 hardening  →  G6 VIVA
+```
+
+### G1 · The repository builds what we demo (29 Nov — **passed**)
+
+| | |
+|---|---|
+| **What** | A clone of `feat/F02-cloud-media` builds and tests with no local files beyond `GoogleService-Info.plist` and `.env.local`. |
+| **Why first** | Everything else is measured against this. It was failing: `develop` referenced two localisation keys that never existed (D31). |
+| **Proof** | detached worktree build → **BUILD SUCCEEDED**; `git status` → **0 entries**; suite → **966 tests / 142 suites**. |
+| **Owner** | M1. |
+| **Test** | `git worktree add --detach /tmp/x HEAD && xcodebuild build` exits 0. |
+
+### G2 · An imported file reaches the cloud (30 Nov — credentials half done)
+
+| | |
+|---|---|
+| **What** | Cloudinary unsigned preset live; an imported PDF appears in the Media Library and its `storagePath` is on the material; the library shows which items are in the cloud and can open a remote one (A3, A4). |
+| **Blocker today** | The **preset name** in `.env.local` is a 36-character token, not a preset. Create one: Settings → Upload → *Add upload preset* → **Signing Mode: Unsigned** → name `studyforge_unsigned`. |
+| **Proof** | `bash tools/check-cloudinary.sh` → `PASS`. |
+| **Owner** | M1. |
+| **Test** | Import a PDF on the Simulator; the material's `storagePath` is non-nil and `res.cloudinary.com/<cloud>/raw/upload/...` opens in Safari on another device. |
+
+### G3 · The database is real, not declared (1–5 Dec)
+
+The eleven collections in §2.2 that the app writes to a JSON file instead of Firestore. Each one is
+the same shape of task, which is why they can run in parallel across members:
+
+1. a pure `*FirestoreMapper` (document ⇄ domain), tested with no Firebase;
+2. a `Firestore*Store` behind the **existing** protocol;
+3. `AppContainer.live()` chooses it; the `File*Store` stays as the offline fallback;
+4. rules tests in `backend/` before any deploy.
+
+| Order | Collection | Owner | Why this order |
+|---|---|---|---|
+| 1 | `materials` | M1 | Every other artefact cites a material |
+| 2 | `summaries`, `decks`, `quizzes` | M2 | Append-only, identical shape, his own features |
+| 3 | `studyPlans` + sessions | M3 | F06 just churned the model; her suite is the regression test |
+| 4 | `folders`, `groups` | M4 + M5 | Needs the members subcollection first |
+| 5 | `progress`, `aiUsage` | M1 | Read by the dashboard; write once the rest exist |
+
+**Gate:** two accounts, two devices — a material imported on A is summarised on B, and the tutor
+account sees the review queue entry.
+
+### G4 · The core loop runs end-to-end on a fresh install (6–9 Dec)
+
+Sign in → import → extract → summarise → make cards → review → make a quiz → take it → plan
+generated → dashboard populated → remind → coach answers with a citation. No dead ends, no
+placeholder values, and every number traceable to a store.
+
+| | |
+|---|---|
+| **Test** | The pre-demo checklist (`research/demo/pre-demo-checklist.md`), walked twice, on an erased Simulator and on a physical device. |
+| **Owner** | All; M1 runs it. |
+| **Failure it catches** | The classic: works on the machine that built it, fails on a clean install with no seeded data. |
+
+### G5 · Hardening (10–12 Dec)
+
+| Task | Owner | Acceptance |
+|---|---|---|
+| Aeroplane-mode pass over every screen | M1 | Each screen renders a real state, none hangs |
+| Accessibility pass (VoiceOver, AX5, contrast) | M4 | Every control announces a label; layout survives AX5 |
+| Rules deployed and the audit re-run | M1 | `backend npm test` green, then `firebase deploy --only firestore:rules` |
+| Zero warnings, suite recorded | M1 | Build log has no warnings; count in `ios/README.md` |
+| Feature freeze | all | Tag `demo-v1`; only `fix/` branches after |
+
+### G6 · VIVA readiness (13 Dec)
+
+Every member presents **two features they can defend** and their own `git log --author` trail. The
+questions to rehearse are in [doc 11](11-APP-IMPLEMENTATION-VIVA.md); the two this document adds are
+*"why is the file in a cloud host instead of Firebase Storage"* (D29) and *"why did the repository
+not build, and what stops it happening again"* (D31, `tools/check-l10n-refs.py`).
+
+### What "done" does not include
+
+Arabic output (D31), real Tap payments (needs Blaze + a merchant account), Firebase Storage,
+offline write-sync beyond the file-store fallback, and the admin/tutor collections in Firestore.
+Each is written down as a decision or a limitation, which is the difference between a scoped
+project and an unfinished one.
 
 ---
 
