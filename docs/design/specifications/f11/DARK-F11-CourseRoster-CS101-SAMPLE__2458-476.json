@@ -1,0 +1,630 @@
+{
+ "schema": "sf.designspec/4",
+ "frameId": "2458:476",
+ "frameName": "DARK_F11_CourseRoster_CS101_SAMPLE",
+ "width": 390,
+ "height": 844,
+ "source": {
+  "fileKey": "uzTHnydXGeZSmImS5k2cLv",
+  "pageId": "83:2",
+  "extractedAt": "2026-11-29 (live M02 extraction via tools/figma-cli.js)",
+  "assembledFromChunks": true,
+  "assembledNote": "Assembled from pages extracted by the M02 pipeline on 2026-11-29; every coverage check executed at assembly time."
+ },
+ "fingerprint": "2458:476|DARK_F11_CourseRoster_CS101_SAMPLE|390x844|5",
+ "coverage": {
+  "frameId": "2458:476",
+  "frameName": "DARK_F11_CourseRoster_CS101_SAMPLE",
+  "width": 390,
+  "height": 844,
+  "expectedNodes": 5,
+  "assembledNodes": 5,
+  "uniqueNodeIds": 5,
+  "duplicates": 0,
+  "parentsMissing": 1,
+  "childOrderViolations": 0,
+  "dfsOrderViolations": 0,
+  "chunks": 1,
+  "chunkBytes": 6376,
+  "dictionaryNodeCount": 5,
+  "texts": 4,
+  "reactions": 1,
+  "reactiveNodes": 1,
+  "actions": 1,
+  "distinctStyleRefs": 0,
+  "distinctVariables": 0,
+  "collections": 0,
+  "modesUsed": {},
+  "unresolvedStyleRefs": [],
+  "unresolvedVariableRefs": [],
+  "checks": {
+   "totalRecordsMatches": true,
+   "noDuplicateRecords": true,
+   "rootMatchesFrame": true,
+   "allParentsPresent": true,
+   "childOrderComplete": true,
+   "dfsOrderConsistent": true,
+   "pagesContiguous": true,
+   "dictionaryComplete": true,
+   "styleRefsResolved": true,
+   "variableRefsResolved": true,
+   "fingerprintStable": true,
+   "lastPageDone": true
+  },
+  "failedChecks": [],
+  "fingerprint": "2458:476|DARK_F11_CourseRoster_CS101_SAMPLE|390x844|5"
+ },
+ "dictionary": {
+  "frameId": "2458:476",
+  "frameName": "DARK_F11_CourseRoster_CS101_SAMPLE",
+  "width": 390,
+  "height": 844,
+  "totalRecords": 5,
+  "fingerprint": "2458:476|DARK_F11_CourseRoster_CS101_SAMPLE|390x844|5",
+  "counts": {
+   "nodes": 5,
+   "textNodes": 4,
+   "styledSegmentNodes": 4,
+   "styledSegments": 4,
+   "instances": 0,
+   "components": 0,
+   "componentSets": 0,
+   "vectorNodes": 0,
+   "reactions": 1,
+   "actions": 1,
+   "nodesWithReactions": 1,
+   "nodesWithBoundVariables": 0,
+   "variableRefs": 0,
+   "nodesWithStyleRefs": 0,
+   "styleRefs": 0,
+   "nodesWithVariableModes": 0,
+   "distinctStyles": 0,
+   "distinctVariables": 0,
+   "unresolvedStyles": 0,
+   "unresolvedVariables": 0,
+   "variablesFromStyles": 0
+  },
+  "modesUsed": {},
+  "styles": {},
+  "styleErrors": {},
+  "variables": {},
+  "variableErrors": {},
+  "collections": {},
+  "unsupported": {
+   "pluginData": "node.getPluginData / sharedPluginData not read",
+   "devResources": "node.devResources not extracted",
+   "annotations": "node.annotations not extracted",
+   "cssComputed": "getCSSAsync computed cascade not extracted (derivable from captured properties)",
+   "videoFillMedia": "VIDEO fill media captured as imageHash only",
+   "overlayZOrder": "prototype overlay z-order is not exposed by the plugin API",
+   "remoteVariableModes": "modes of remote/library variables not enabled in this file are not resolved",
+   "reactionMediaHitTime": "media hit time applies only to media prototypes"
+  }
+ },
+ "records": [
+  {
+   "id": "2458:476",
+   "parentId": "83:2",
+   "childIndex": 0,
+   "type": "FRAME",
+   "name": "DARK_F11_CourseRoster_CS101_SAMPLE",
+   "visible": true,
+   "opacity": 1,
+   "x": 30390,
+   "y": 13000,
+   "width": 390,
+   "height": 844,
+   "layout": {
+    "m": "NONE",
+    "ps": "AUTO",
+    "cs": "FIXED",
+    "pa": "MIN",
+    "ca": "MIN",
+    "is": 0,
+    "csp": 0,
+    "pt": 0,
+    "pr": 0,
+    "pb": 0,
+    "pl": 0,
+    "wg": "NO_WRAP",
+    "gr": 0,
+    "ga": "INHERIT",
+    "gp": "AUTO",
+    "sh": "FIXED",
+    "sv": "FIXED"
+   },
+   "cornerRadius": 0,
+   "fills": [
+    {
+     "t": "SOLID",
+     "color": {
+      "r": 0.04313725605607033,
+      "g": 0.07058823853731155,
+      "b": 0.125490203499794
+     },
+     "opacity": 1,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "strokeWeight": 1,
+   "strokeAlign": "INSIDE",
+   "clipsContent": true,
+   "constraints": {
+    "h": "MIN",
+    "v": "MIN"
+   },
+   "scroll": {
+    "od": "NONE",
+    "sb": null
+   }
+  },
+  {
+   "id": "2458:477",
+   "parentId": "2458:476",
+   "childIndex": 0,
+   "type": "TEXT",
+   "name": "Course roster",
+   "visible": true,
+   "opacity": 1,
+   "x": 28,
+   "y": 60,
+   "width": 334,
+   "height": 44,
+   "layout": {
+    "gr": 0,
+    "ga": "INHERIT",
+    "gp": "AUTO",
+    "sh": "FIXED",
+    "sv": "FIXED"
+   },
+   "cornerRadii": {
+    "tl": null,
+    "tr": null,
+    "br": null,
+    "bl": null
+   },
+   "fills": [
+    {
+     "t": "SOLID",
+     "color": {
+      "r": 0.9399999976158142,
+      "g": 0.9599999785423279,
+      "b": 0.9800000190734863
+     },
+     "opacity": 1,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "strokeWeight": 1,
+   "strokeAlign": "OUTSIDE",
+   "constraints": {
+    "h": "MIN",
+    "v": "MIN"
+   },
+   "text": {
+    "characters": "Course roster",
+    "fontSize": 16,
+    "fontName": {
+     "family": "Inter",
+     "style": "Regular",
+     "variationSettings": {
+      "wght": 400,
+      "slnt": 0
+     }
+    },
+    "fontWeight": 400,
+    "lineHeight": {
+     "unit": "AUTO"
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    },
+    "textAlignHorizontal": "LEFT",
+    "textAlignVertical": "TOP",
+    "textAutoResize": "NONE",
+    "textCase": "ORIGINAL",
+    "textDecoration": "NONE",
+    "paragraphSpacing": 0,
+    "paragraphIndent": 0,
+    "textTruncation": "DISABLED",
+    "segments": [
+     {
+      "start": 0,
+      "end": 13,
+      "fontName": {
+       "family": "Inter",
+       "style": "Regular",
+       "variationSettings": {
+        "wght": 400,
+        "slnt": 0
+       }
+      },
+      "fontSize": 16,
+      "fontWeight": 400,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "letterSpacing": {
+       "unit": "PERCENT",
+       "value": 0
+      },
+      "lineHeight": {
+       "unit": "AUTO"
+      },
+      "fills": [
+       {
+        "t": "SOLID",
+        "color": {
+         "r": 0.9399999976158142,
+         "g": 0.9599999785423279,
+         "b": 0.9800000190734863
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "2458:478",
+   "parentId": "2458:476",
+   "childIndex": 1,
+   "type": "TEXT",
+   "name": "CS101 · Programming I",
+   "visible": true,
+   "opacity": 1,
+   "x": 28,
+   "y": 130,
+   "width": 334,
+   "height": 44,
+   "layout": {
+    "gr": 0,
+    "ga": "INHERIT",
+    "gp": "AUTO",
+    "sh": "FIXED",
+    "sv": "FIXED"
+   },
+   "cornerRadii": {
+    "tl": null,
+    "tr": null,
+    "br": null,
+    "bl": null
+   },
+   "fills": [
+    {
+     "t": "SOLID",
+     "color": {
+      "r": 0.9399999976158142,
+      "g": 0.9599999785423279,
+      "b": 0.9800000190734863
+     },
+     "opacity": 1,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "strokeWeight": 1,
+   "strokeAlign": "OUTSIDE",
+   "constraints": {
+    "h": "MIN",
+    "v": "MIN"
+   },
+   "text": {
+    "characters": "CS101 · Programming I",
+    "fontSize": 16,
+    "fontName": {
+     "family": "Inter",
+     "style": "Regular",
+     "variationSettings": {
+      "wght": 400,
+      "slnt": 0
+     }
+    },
+    "fontWeight": 400,
+    "lineHeight": {
+     "unit": "AUTO"
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    },
+    "textAlignHorizontal": "LEFT",
+    "textAlignVertical": "TOP",
+    "textAutoResize": "NONE",
+    "textCase": "ORIGINAL",
+    "textDecoration": "NONE",
+    "paragraphSpacing": 0,
+    "paragraphIndent": 0,
+    "textTruncation": "DISABLED",
+    "segments": [
+     {
+      "start": 0,
+      "end": 21,
+      "fontName": {
+       "family": "Inter",
+       "style": "Regular",
+       "variationSettings": {
+        "wght": 400,
+        "slnt": 0
+       }
+      },
+      "fontSize": 16,
+      "fontWeight": 400,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "letterSpacing": {
+       "unit": "PERCENT",
+       "value": 0
+      },
+      "lineHeight": {
+       "unit": "AUTO"
+      },
+      "fills": [
+       {
+        "t": "SOLID",
+        "color": {
+         "r": 0.9399999976158142,
+         "g": 0.9599999785423279,
+         "b": 0.9800000190734863
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "2458:479",
+   "parentId": "2458:476",
+   "childIndex": 2,
+   "type": "TEXT",
+   "name": "Sample only — student records unavailable",
+   "visible": true,
+   "opacity": 1,
+   "x": 28,
+   "y": 200,
+   "width": 334,
+   "height": 44,
+   "layout": {
+    "gr": 0,
+    "ga": "INHERIT",
+    "gp": "AUTO",
+    "sh": "FIXED",
+    "sv": "FIXED"
+   },
+   "cornerRadii": {
+    "tl": null,
+    "tr": null,
+    "br": null,
+    "bl": null
+   },
+   "fills": [
+    {
+     "t": "SOLID",
+     "color": {
+      "r": 0.9399999976158142,
+      "g": 0.9599999785423279,
+      "b": 0.9800000190734863
+     },
+     "opacity": 1,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "strokeWeight": 1,
+   "strokeAlign": "OUTSIDE",
+   "constraints": {
+    "h": "MIN",
+    "v": "MIN"
+   },
+   "text": {
+    "characters": "Sample only — student records unavailable",
+    "fontSize": 16,
+    "fontName": {
+     "family": "Inter",
+     "style": "Regular",
+     "variationSettings": {
+      "wght": 400,
+      "slnt": 0
+     }
+    },
+    "fontWeight": 400,
+    "lineHeight": {
+     "unit": "AUTO"
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    },
+    "textAlignHorizontal": "LEFT",
+    "textAlignVertical": "TOP",
+    "textAutoResize": "NONE",
+    "textCase": "ORIGINAL",
+    "textDecoration": "NONE",
+    "paragraphSpacing": 0,
+    "paragraphIndent": 0,
+    "textTruncation": "DISABLED",
+    "segments": [
+     {
+      "start": 0,
+      "end": 41,
+      "fontName": {
+       "family": "Inter",
+       "style": "Regular",
+       "variationSettings": {
+        "wght": 400,
+        "slnt": 0
+       }
+      },
+      "fontSize": 16,
+      "fontWeight": 400,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "letterSpacing": {
+       "unit": "PERCENT",
+       "value": 0
+      },
+      "lineHeight": {
+       "unit": "AUTO"
+      },
+      "fills": [
+       {
+        "t": "SOLID",
+        "color": {
+         "r": 0.9399999976158142,
+         "g": 0.9599999785423279,
+         "b": 0.9800000190734863
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "2458:480",
+   "parentId": "2458:476",
+   "childIndex": 3,
+   "type": "TEXT",
+   "name": "Back to courses",
+   "visible": true,
+   "opacity": 1,
+   "x": 28,
+   "y": 270,
+   "width": 334,
+   "height": 44,
+   "layout": {
+    "gr": 0,
+    "ga": "INHERIT",
+    "gp": "AUTO",
+    "sh": "FIXED",
+    "sv": "FIXED"
+   },
+   "cornerRadii": {
+    "tl": null,
+    "tr": null,
+    "br": null,
+    "bl": null
+   },
+   "fills": [
+    {
+     "t": "SOLID",
+     "color": {
+      "r": 0.9399999976158142,
+      "g": 0.9599999785423279,
+      "b": 0.9800000190734863
+     },
+     "opacity": 1,
+     "visible": true,
+     "blendMode": "NORMAL"
+    }
+   ],
+   "strokeWeight": 1,
+   "strokeAlign": "OUTSIDE",
+   "constraints": {
+    "h": "MIN",
+    "v": "MIN"
+   },
+   "text": {
+    "characters": "Back to courses",
+    "fontSize": 16,
+    "fontName": {
+     "family": "Inter",
+     "style": "Regular",
+     "variationSettings": {
+      "wght": 400,
+      "slnt": 0
+     }
+    },
+    "fontWeight": 400,
+    "lineHeight": {
+     "unit": "AUTO"
+    },
+    "letterSpacing": {
+     "unit": "PERCENT",
+     "value": 0
+    },
+    "textAlignHorizontal": "LEFT",
+    "textAlignVertical": "TOP",
+    "textAutoResize": "NONE",
+    "textCase": "ORIGINAL",
+    "textDecoration": "NONE",
+    "paragraphSpacing": 0,
+    "paragraphIndent": 0,
+    "textTruncation": "DISABLED",
+    "segments": [
+     {
+      "start": 0,
+      "end": 15,
+      "fontName": {
+       "family": "Inter",
+       "style": "Regular",
+       "variationSettings": {
+        "wght": 400,
+        "slnt": 0
+       }
+      },
+      "fontSize": 16,
+      "fontWeight": 400,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "letterSpacing": {
+       "unit": "PERCENT",
+       "value": 0
+      },
+      "lineHeight": {
+       "unit": "AUTO"
+      },
+      "fills": [
+       {
+        "t": "SOLID",
+        "color": {
+         "r": 0.9399999976158142,
+         "g": 0.9599999785423279,
+         "b": 0.9800000190734863
+        },
+        "opacity": 1,
+        "visible": true,
+        "blendMode": "NORMAL"
+       }
+      ]
+     }
+    ]
+   },
+   "reactions": [
+    {
+     "trigger": {
+      "type": "ON_CLICK"
+     },
+     "actions": [
+      {
+       "type": "NODE",
+       "destinationId": "950:294",
+       "navigation": "NAVIGATE",
+       "transition": null,
+       "resetVideoPosition": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "chunks": [
+  {
+   "file": "2458-476.n000000.json",
+   "start": 0,
+   "count": 5
+  }
+ ]
+}
