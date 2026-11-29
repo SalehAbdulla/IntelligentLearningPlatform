@@ -1,5 +1,6 @@
 "companion.home.title" = "Study Companion";
 "companion.home.subtitle" = "Grounded in your own materials";
+"companion.home.seeOptions" = "On-device AI not available? See options";
 "companion.home.tryAsking" = "Try asking";
 "companion.home.askPlaceholder" = "Ask anything about your materials…";
 "companion.home.ask" = "Ask";
