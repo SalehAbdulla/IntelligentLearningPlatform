@@ -55,3 +55,19 @@
 - [ ] Does my evidence appear **throughout** the sprint, not clustered on the last day?
 - [ ] Did I actually **demo** my own work at the review, rather than describing it?
 - [ ] Is there at least one piece of work I did **without** an AI tool?
+## Verification addendum and one correction — 29 November 2026
+
+**Correction — R25.** The 28 Oct row and the summary above said R25 was *closed*. That overstates it. `0852bed`
+delivered the clock-pinned regression test for the AI daily-budget reset, and that test is merged and green. **R25
+itself — the paywall advertising two limits the app does not enforce — remains open** in the current decision record
+(`docs/09`, "still PENDING"): Q14 chose Option 2 (stop advertising the limits) and that change was never implemented.
+Both phrases now read "test completed, decision still open".
+
+**Verified, unchanged:** the six commits and their dates; merges `196bf0b`, `afd293f`, `a65d4e5`; **five distinct CI
+runs** for this period — `39458663881`, `39854890334`, `39857494140`, `40700044119`, `40700198017` — all
+`completed/success` on the exact heads named above; the five PR reviews of `2026-10-28T13:35:32Z`. Run `42450771081`
+belongs to PR #165 and is **later work**, not S2 evidence.
+
+**Not found in the audited sources:** the 28 Oct F13 subscription-stack audit (no commit; nothing on 28–29 Oct touches
+`docs/` or `deliverables/`), the four tester logs, the emulator rules-test result, and any S2 review recording.
+The reflection sections remain deliberately unwritten.
