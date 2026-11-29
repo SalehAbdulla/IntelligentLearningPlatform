@@ -52,35 +52,35 @@ struct CompanionFallbackView: View {
     private func choice(title: String, detail: String, badge: String?, symbol: String, isPrimary: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Spacing.s3) {
+                Capsule()
+                    .fill(ColorTokens.success)
+                    .frame(width: 4)
+                    .accessibilityHidden(true)
                 Image(systemName: symbol)
                     .font(.sfBody)
-                    .foregroundStyle(isPrimary ? ColorTokens.onError : ColorTokens.primary)
+                    .foregroundStyle(ColorTokens.primary)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: Spacing.s2) {
-                        Text(title)
-                            .font(.sfSubhead)
-                        if let badge {
-                            Text(badge)
-                                .font(.sfCaption.weight(.semibold))
-                                .padding(.horizontal, Spacing.s2)
-                                .background(ColorTokens.onError.opacity(0.2), in: .capsule)
-                        }
-                    }
+                    Text(title)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textPrimary)
                     Text(detail)
                         .font(.sfCaption)
-                        .opacity(0.85)
+                        .foregroundStyle(ColorTokens.textSecondary)
                 }
-                .foregroundStyle(isPrimary ? ColorTokens.onError : ColorTokens.textPrimary)
                 Spacer(minLength: 0)
+                if let badge {
+                    Text(badge)
+                        .font(.sfCaption.weight(.semibold))
+                        .foregroundStyle(ColorTokens.onPrimaryContainer)
+                        .padding(.horizontal, Spacing.s3)
+                        .frame(minHeight: 24)
+                        .background(ColorTokens.primaryContainer, in: .capsule)
+                }
             }
-            .padding(Spacing.s4)
+            .padding(Spacing.s3)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(isPrimary ? ColorTokens.primary : SummaryGlass.fill.opacity(0.7), in: .rect(cornerRadius: Radius.m))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
-                    .strokeBorder(isPrimary ? Color.clear : SummaryGlass.border, lineWidth: 1)
-            )
+            .summaryGlass(strong: isPrimary)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
