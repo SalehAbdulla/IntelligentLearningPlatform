@@ -69,6 +69,15 @@ struct RootView: View {
     ///    shipping build can never fabricate a profile-setup state, which matters here,
     ///    because the screen writes to `users/{uid}`.
     ///  · `hasCompletedProfileSetup`, so finishing the wizard stays finished for the session.
+    ///
+    ///  · **the role**, because this wizard collects a STUDENT's academic profile: university,
+    ///    major, year, enrolled courses, learning style, study goals. Sending a tutor or an admin
+    ///    through it asks them to describe a course of study they are not on, and then stores that
+    ///    answer on an account whose role is not `student`. Observed on a real device on 29 Nov
+    ///    2026: signing in as `admin@studyforge.test`, which has no `users/{uid}` document, put the
+    ///    admin straight into "Step 1 of 3 - Your studies". The gate is about a student's profile,
+    ///    so only a student is gated by it; the role-specific screens that follow are the admin's
+    ///    own concern.
     private var showsProfileSetup: Bool {
         if hasCompletedProfileSetup { return false }
 
@@ -76,6 +85,7 @@ struct RootView: View {
         if ProcessInfo.processInfo.arguments.contains("-seedProfileSetup") { return true }
         #endif
 
+        guard container.session?.role == .student else { return false }
         return container.profileStatus == .incomplete
     }
 
