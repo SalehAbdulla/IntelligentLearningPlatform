@@ -481,16 +481,29 @@ extension AppContainer {
             ? MockProfileService(latency: .zero)
             : FirebaseProfileService()
 
-        // The library is local either way, there is no project to configure for it, because
-        // D24 keeps materials on the device. `-seedLibrary` fills it with sample materials so the
-        // screen can be shown without importing anything by hand (DEBUG only, like the other
-        // hatches: a shipping build must never fabricate content).
+        // THE LIBRARY, AND WHY THIS IS NO LONGER FILE-ONLY
+        // ------------------------------------------------
+        // D24 kept materials on the device because there was nowhere else to put them. D29 added the
+        // cloud copy of the SOURCE FILE, and D34 makes the RECORD live in `materials/{id}`, so a
+        // material is now visible on a second device and to the tutor screens that cite it.
+        //
+        // The file store does not go away: with no real project configured - the emulator, or a test
+        // host - there is no Firestore to write to, and the file store is the honest fallback that
+        // keeps the app runnable. `-seedLibrary` still wins, because a seeded demo must not depend on
+        // whatever is in the database today.
+        //
+        // The ordering matters: seed hatch first (DEBUG only), then the real project, then the file
+        // store. A shipping build can never be seeded, and can never fall back to a file silently
+        // while claiming to be a Firestore build.
         let materials: any MaterialStore = {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-seedLibrary") {
                 return InMemoryMaterialStore(seededWith: Material.samples)
             }
             #endif
+            if source == .realProject {
+                return FirestoreMaterialStore(auth: auth)
+            }
             return FileMaterialStore()
         }()
 
