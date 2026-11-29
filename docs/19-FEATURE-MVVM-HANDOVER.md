@@ -3,6 +3,7 @@
 > **Status:** approved project direction for **every** feature, F01–F17.
 > **Owner:** M1 Saleh Abdalla (architecture) · every developer applies it to their own feature.
 > **Related:** [doc 04](04-TECH-ARCHITECTURE-COST.md) (system architecture, AI router, costs) · [doc 06](06-DESIGN-SYSTEM.md) (tokens, components, accessibility) · [doc 12](12-GIT-WORKFLOW.md) (branches, commits) · [handover/](handover/README.md) (one specification per feature).
+> **Companions added in the current synchronization:** [doc 20](20-DECISION-REGISTER.md) (decision status and approval evidence) · [doc 21](21-CROSS-FEATURE-CONTRACTS.md) (the seams between features) · [doc 23](23-TASK-ID-REGISTER.md) (proposed task identifiers) · [`design/TRACEABILITY-INDEX.md`](design/TRACEABILITY-INDEX.md) (frame → screen → task). **This document stays authoritative for structure**; those four record status, seams, ids and traceability without changing a single rule here.
 
 This document defines **the structure every feature follows**, the rules that keep it consistent, and the format of the per-feature handover files. It does **not** claim the code already complies: §12 states exactly where it does and does not.
 
