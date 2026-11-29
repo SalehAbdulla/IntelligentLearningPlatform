@@ -320,5 +320,69 @@ enum Radius  { static let s: CGFloat = 8; static let m: CGFloat = 12
                static let l: CGFloat = 16; static let xl: CGFloat = 24 }
 ```
 
+---
+
+## 7. Native iOS conventions — project-wide, F01–F17
+
+> **Status: PRELIMINARILY APPROVED direction, recorded for coordination — nothing here was applied to
+> Figma or to SwiftUI by writing this section.** These are the conventions every feature must follow so
+> seventeen features built by five people read as **one app**. Where a convention is not yet decided, the
+> row says so instead of inventing a rule.
+
+### 7.1 Appearance
+
+| Convention | Rule | State |
+|---|---|---|
+| **Dark Mode is the default appearance** | `AppAppearance.default == .dark`; dark is reviewed first and is the submitted prototype's primary canvas | **in force** |
+| **Light Mode stays in scope** | Light is **not** removed from the application's final scope. Archived light references are historical evidence — preserved, never deleted, never assumed approved | **in force** |
+| Semantic colours only | `ColorTokens` names describe a **role** (`surface`, `textPrimary`, `error`), never a hue. A screen never hard-codes a hex | **in force** |
+| Contrast | Text meets WCAG 2.2 AA on its own surface; a **fill** hue is not used as **text** (`accent`, `secondary`, `success`, `warning` all fail as text and have text-safe variants) | **in force** |
+| **Open:** `R24` | `ColorTokens.onError` is standing in for a missing `onPrimary`; the dark label on `primary` measures 3.6:1 | **PENDING — unowned** |
+
+### 7.2 Navigation and chrome
+
+| Convention | Rule | State |
+|---|---|---|
+| Navigation bars | `NavigationStack` with the **system** bar; no custom height, no replaced title bar | **in force** |
+| Back control | The system back control, or one explicit tappable region of **≥ 44 × 44 pt** when a custom label is drawn. Never a 3-layer chevron/hit-target/label stack (see the F07 Subject-Details note in the handover) | **in force** |
+| **Shared bottom navigation** | The design carries a shared tab-bar component instance (Home `85:236` · Library `85:565` · Study `85:2336`); the app renders **none today** | **PENDING — a shared, one-time decision.** Until it exists: no feature adds a private tab bar, and no handover may assume one is present |
+| Sheets and dialogs | System `sheet` / `confirmationDialog` / `alert`. A destructive action asks first (M14 is the model) | **in force** |
+| Deep links | One route table in `App/`; a screen never parses its own URL | **in force** (A09's associated domain is blocked by **R22**) |
+
+### 7.3 Icons, touch targets, safe areas
+
+| Convention | Rule |
+|---|---|
+| Icons | **SF Symbols** only, with a text label wherever the symbol's meaning is not universal; an icon-only control carries an accessibility label |
+| Minimum target | **44 × 44 pt** for every interactive element, including rows whose visible text is shorter |
+| Safe areas | Respect all safe areas; nothing fixed-position over the home indicator or notch. A bottom bar uses `safeAreaInset`, never a hard-coded offset |
+| Content width | `Layout.maxContentWidth` — **640 pt** on iPad (Q6); no separate iPad layout |
+
+### 7.4 Type, languages and states
+
+| Convention | Rule |
+|---|---|
+| Typography | System font (SF Pro) through `TypeScale` only — **never** a literal point size, and never Inter (Inter is the design tool's font; §1 already decided this) |
+| **Dynamic Type** | Every text scales to **AX5** without clipping or overlap; no fixed-height label containers; a layout that fails at AX5 is a defect, not a variant |
+| **English LTR** | Default layout direction; leading/trailing, never left/right |
+| **Arabic RTL** | Full mirroring; `tools/check-strings.py` gates key parity (both catalogues) and the Arabic plural rules declare all six CLDR categories. A screen signed off in English is **not** signed off in Arabic |
+| **VoiceOver** | Order matches visual order; `.isHeader` on headings; decorative images hidden; no state conveyed by colour alone; a custom control exposes a trait and a label |
+| **UI states** | Every screen states all five: **loading · empty · error · success · disabled**. Reuse `SFLoadingView`, `SFEmptyStateView`, `SFErrorView`/`SFErrorBanner` — no ad-hoc error UI (doc 19 §5) |
+
+### 7.5 Reuse before you build
+
+| Rule | Why |
+|---|---|
+| Check `DesignSystem/Components/` (23 components) **and** the feature handovers' "reuse" rows before adding a component | Two near-identical cards in one app is the most common drift |
+| A new shared component needs a stated owner and a second consumer | A component with one consumer belongs in its feature |
+| A `DesignSystem` component must never know a feature or a screen name | doc 19 §2 |
+| Cross-feature visual decisions belong in this document, not in a feature's code | Otherwise the next feature re-decides them |
+
+**What this section does *not* claim:** that any of it currently renders correctly. Dark/Light, Dynamic
+Type to AX5, VoiceOver and Arabic RTL are all **verified only on macOS with Xcode**, and no such result is
+recorded in this repository.
+
+
+
 
 
