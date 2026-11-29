@@ -40,12 +40,13 @@ struct CompanionCitationChip: View {
 
     var body: some View {
         Button(action: action) {
-            Label(CompanionCopy.citeChip(citation.pageLabel ?? CompanionCopy.source), systemImage: "doc.text")
+            Text(CompanionCopy.citeChip(citation.pageLabel ?? CompanionCopy.source))
                 .font(.sfCaption.weight(.semibold))
-                .foregroundStyle(ColorTokens.primary)
-                .padding(.horizontal, Spacing.s3)
+                .foregroundStyle(CompanionInk.onSuccess)
+                .lineLimit(1)
+                .padding(.horizontal, Spacing.s4)
                 .frame(minHeight: 28)
-                .background(ColorTokens.primary.opacity(0.12), in: .capsule)
+                .background(ColorTokens.success, in: .capsule)
                 .frame(minHeight: Layout.minTouchTarget)
                 .contentShape(Rectangle())
         }
