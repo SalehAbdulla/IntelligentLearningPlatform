@@ -17,6 +17,22 @@ struct CompanionPathView: View {
         ))
     }
 
+    private func badgeFill(_ activity: StudyActivity) -> Color {
+        switch activity {
+        case .read: ColorTokens.primary
+        case .flashcards: ColorTokens.secondary
+        case .quiz: ColorTokens.success
+        case .review: ColorTokens.warning
+        }
+    }
+
+    private func badgeInk(_ activity: StudyActivity) -> Color {
+        switch activity {
+        case .read: CompanionInk.onPrimary
+        case .flashcards, .quiz, .review: CompanionInk.onSuccess
+        }
+    }
+
     var body: some View {
         ZStack {
             SummaryBackdrop()
@@ -86,11 +102,11 @@ struct CompanionPathView: View {
                 stepLayout {
                     Text(item.number.formatted())
                         .font(.sfSubhead)
-                        .foregroundStyle(ColorTokens.onError)
+                        .foregroundStyle(badgeInk(item.step.activity))
                         .frame(width: badgeSize, height: badgeSize)
-                        .background(ColorTokens.primary, in: .circle)
+                        .background(badgeFill(item.step.activity), in: .rect(cornerRadius: Radius.s))
                     Image(systemName: item.step.activity.symbolName)
-                        .foregroundStyle(ColorTokens.primary)
+                        .foregroundStyle(ColorTokens.textSecondary)
                         .accessibilityHidden(true)
                     Text(CompanionCopy.stepTitle(item.step))
                         .font(.sfCallout)
