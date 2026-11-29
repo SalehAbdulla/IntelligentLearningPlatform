@@ -4,6 +4,7 @@
 > **Status: handover prepared — no runtime verification has been performed.** Nothing in this batch is "delivered"; every screen is *prepared*, not *verified*.
 > **How this reaches you:** through the approved team workflow — Saleh commits and pushes the feature branch, then the PR into `develop`. A handover that exists only on a local disk or an unmerged branch is **not yet available** to members.
 > **Ownership is not access:** owning F02/F08/F09/F10 as developer does not grant merge rights or protected-branch access; **Saleh alone merges into `develop`/`main`.**
+> **Registers:** decision status in [doc 20](../../20-DECISION-REGISTER.md) · feature seams in [doc 21](../../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
 ## 1. Ownership and testers (verified, `docs/02` §2 and §7)
 
@@ -127,3 +128,110 @@ Never push to `develop` or `main`, never force-push, never rewrite history. Sale
 For F04/F15/F17 testing: write research/testing/ logs with pass and fail evidence. Never claim a pass
 you did not run. Never claim live multiplayer for F09 — other players are simulated.
 ```
+
+## Sprint plan — 29 November → 5 December 2026 (final submission 5 Dec)
+
+> **Start today.** Nothing here asks you to rebuild working code (`OWN-19`, `TASK-15`). You own the largest surface;
+> finish small and correct rather than broad and broken.
+
+**Your features: F02 · F08 · F09 · F10.** Testing: F04, F15, F17.
+
+| # | Work | Existing id / reference | Reuse (do not recreate) | Decision state |
+|---|---|---|---|---|
+| 1 | **F02 import pipeline**: supported file imports once, unsupported is refused with a named reason | `T-F02-01` | `ImportMaterialViewModel`, `TextExtractor`, `FileMaterialStore` | none — **start now** |
+| 2 | F02 library list + search; empty is not a failed read | `T-F02-02` | `MaterialLibraryView(Model)` | none |
+| 3 | **F08 I03b edit folder** — fresh design exists (`2442:57`) | F08 §13 (`I03b`) | `FolderListView` create sheet, `FolderStore.add` | colour/icon + course fields **need a model decision** |
+| 4 | **F08 I03c delete-folder confirmation** — fresh design exists (`2446:49`) | F08 §13 (`I03c`) | `FolderStore.delete(id:)` | survival policy **U10 pending** |
+| 5 | F08 member permissions persist; owner row locked | `T-F08-02` + §11 `A4` | `FolderDetailView`, `setPermission` | owner-only default `A8` *preliminary* |
+| 6 | F08 **I05 invite code**: design is published (`85:1262`), implementation absent | `T-F08-03` — **BLOCKED** | nothing yet | `F08-DC1` Option C **preliminary**; numeric rules **need approval** |
+| 7 | F08 access-denied + remove-member states (fresh: `2448:49`, `2449:52`) | §13 + `PR06` | `SFErrorView` / `SFEmptyStateView` | revocation copy **U10** |
+| 8 | F09 group join by code, idempotent | `T-F09-01` | `GroupStore`, `GroupListView` | none — **start now** |
+| 9 | F09 shared quiz: one accepted answer per participant per question | `T-F09-03` | `SharedQuizViewModel` | host lifecycle **U9** |
+| 10 | F10 collections, save sheet, must-revisit persistence | `T-F10-01…03` | `BookmarkStore`, `BookmarkSaveSheet` | none |
+
+**Hard boundaries:** **`Core/Groups/Moderation` is F16 (M5)** — read, never rewrite. **`M05 GlobalSearchView` is F10-canonical** and shared with F02/F08: build it once. **Folder membership does not authorise sharing raw materials** (`PR09`, D24). Never describe folder permissions as *enforced* — per-user authorization is **absent** (`A1–A13` are the contract, not the code).
+
+**Daily objectives:** **29 Nov** items 1 and 8 committed · **30 Nov** items 2 and 9 · **1 Dec** items 3 and 4 · **2 Dec** items 5, 7, 10 · **3 Dec** item 6 **only if** `F08-DC1` rules are approved, else spend the day on regressions · **4 Dec** screenshots, RTL, AX5, demo · **5 Dec** submit.
+
+**Dependencies:** F02 owns the `Material` shape that F03/F04/F05/F15 consume. F08 shares `Core/Folders` with **F09** — agree the item model before changing it. F10's search is consumed by F02/F08. F16 moderation is M5's.
+
+**Pass/fail to demonstrate:** unsupported file → named refusal, no partial record · empty library → empty state, not an error · editing a folder persists after relaunch · deleting asks first and states what survives · a duplicate join adds no second membership · a skipped quiz question still appears in review · must-revisit survives relaunch.
+
+**Evidence:** one commit per file, contribution-log rows with hashes, pasted test output (`FolderStoreTests`, `FolderViewModelTests`). **A working prototype is not a working app** (`TRACE-10`).
+
+**Outside this sprint:** F08 Phase-2 server invitations, F08 per-user authorization enforcement, F09 live realtime backend, F02 PDFKit viewer (impossible under D24), F10 I18 verification.
+
+---
+
+## Design synchronization (M06) — start here
+
+> Appended by the design-sync pass; nothing above changed. This block tells you where the **verified** design
+> references for your features live, so a fresh Cline session can start from the repository alone.
+
+| Feature | Verified refs | New frames | Specifications | Handover |
+|---|---|---|---|---|
+| F02 | 11 | 0 | `docs/design/specifications/f02/` | [F02-LIBRARY](../F02-LIBRARY.md) |
+| F08 | 8 | 0 | `docs/design/specifications/f08/` | [F08-FOLDERS](../F08-FOLDERS.md) |
+| F09 | 10 | 0 | `docs/design/specifications/f09/` | [F09-GROUPS](../F09-GROUPS.md) |
+| F10 | 9 | 0 | `docs/design/specifications/f10/` | [F10-BOOKMARKS](../F10-BOOKMARKS.md) |
+
+**Read these two first, then the handover section named "Verified design synchronization (M06)":**
+
+- [`docs/design/DESIGN-MANIFEST.json`](../../design/DESIGN-MANIFEST.json) — feature → screen → node id → deep link
+  → PNG → specification → approval status → conflicts.
+- [`docs/design/README.md`](../../design/README.md) — naming conventions, approval semantics, what is **not** published.
+
+**Unchanged and still binding:** your feature lane, your tester assignment and your documented tasks. Design
+extraction is **not** approval; D29/D30 stay rejected; a frame that contradicts an approved requirement is listed
+as *Figma Update Required* and the requirement wins.
+
+---
+
+## Design gap you must respect — no folder edit/rename/delete design exists (2026-11-29)
+
+The F08 design coverage was re-verified operation by operation. The result is recorded in
+[`F08-FOLDERS.md`](../F08-FOLDERS.md) **§13** and it constrains what you may build:
+
+| Operation | Design status |
+|---|---|
+| Create folder · name field | **VERIFIED DESIGN** — `85:1203` |
+| Colour/icon picker · course selector · visibility control | **PARTIALLY DESIGNED** — named in `docs/03`, not implemented |
+| **Rename folder · change colour · save changes** | **DESIGN MISSING** |
+| **Delete folder · delete confirmation** | **DESIGN MISSING for folders** — the recovered confirmation frame is for **summaries** (F03), not folders |
+| Edit existing folder (general) | **UNRESOLVED** — the frame is *named* `Create_Edit`, but neither the doc-03 row nor the code implements an edit path |
+
+**Do not build an edit/delete folder flow from imagination.** Three missing states are specified for review in
+§13.4 (`I03b` edit sheet, `I03c` delete confirmation) and they are **not approved**. Before any of them can be
+implemented: a scope decision, an approved frame, a model decision (colour/icon + course link), and a survival
+policy for members/items on deletion.
+
+**Also unchanged and still binding:** I05's design **is** published (`85:1262`) even though its implementation is
+absent, `F08-DC1` Option C is **preliminarily** approved only, and I06's per-user authorization is still absent.
+See `F08-FOLDERS.md` §10–§11.
+
+<!-- MEMBER-REFRESH-2026-11-29 -->
+## Reconciliation available (2026-11-29)
+
+Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
+Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
+exists in the file). Read both before writing code.
+
+Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
+task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
+recreating existing working code. `docs/design/ANNOTATION-1070-4-CORRECTION.md` lists the only dangling
+repository references. Figma simulation is not implementation evidence.
+
+<!-- FINAL-GATE-MEMBERS -->
+## Final guidance (2026-11-29)
+
+**The 10 TODO items in `docs/SWIFT-FILE-MAPPING.md` are evidence-backed tasks, not the remaining backlog.**
+A feature with no TODO marker is **not** complete: requirements without a type, screens without a view, and
+behaviours that deviate from a rule all produce no marker. Existing requirements, tasks, subtasks and parts
+stay in force in full.
+
+**F04:** the TODO at `FlashcardReviewViewModel.swift:119` keeps its historical M2 attribution; current
+implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Authorship is never transferred.
+
+**Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
+frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+not implementation evidence.
