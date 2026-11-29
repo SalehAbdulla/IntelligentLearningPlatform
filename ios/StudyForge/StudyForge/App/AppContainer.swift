@@ -21,7 +21,7 @@ enum AppEnvironment: String, Sendable, CaseIterable {
     ///
     /// Debug builds are Development, which is what permits the local-emulator Firebase
     /// configuration. A Release build is Production and therefore REQUIRES a real
-    /// `GoogleService-Info.plist` — `FirebaseBootstrap` stops the app at launch rather
+    /// `GoogleService-Info.plist`, `FirebaseBootstrap` stops the app at launch rather
     /// than let a release build run against a fake project.
     static var current: AppEnvironment {
         #if DEBUG
@@ -44,11 +44,11 @@ enum AppEnvironment: String, Sendable, CaseIterable {
 ///
 /// Modelled on `hasResolvedAuth` for the same reason: the app must be able to tell "we have
 /// not asked yet" apart from "they have no profile". Collapsing the two is what makes an app
-/// flash the wrong screen at launch — here, either the wizard at a student who finished it
+/// flash the wrong screen at launch, here, either the wizard at a student who finished it
 /// months ago, or the home screen at one who has never seen it.
 enum ProfileStatus: Sendable, Equatable {
 
-    /// Not asked yet — a fresh container, or a user has just signed out.
+    /// Not asked yet, a fresh container, or a user has just signed out.
     case unknown
 
     /// A read is in flight.
@@ -65,7 +65,7 @@ enum ProfileStatus: Sendable, Equatable {
     /// Deliberately distinct from `.incomplete`, because the two call for opposite behaviour:
     /// a failed read must NOT send a student into a wizard that will try to write over a
     /// profile the app could not read. `RootView` treats this like `.complete` and lets the
-    /// student through — being unable to confirm the profile must not lock anybody out of
+    /// student through, being unable to confirm the profile must not lock anybody out of
     /// their own account.
     case failed
 
@@ -116,8 +116,18 @@ final class AppContainer {
     /// touch no disk at all.
     let materials: any MaterialStore
 
+    /// The media host that stores a material's SOURCE FILE (F02).
+    ///
+    /// Local-first is unchanged for the record and for the extracted text, `materials` still
+    /// owns both. This service exists for the one thing D24 accepted it could not do: let an
+    /// imported file reach a second device and the other members of a shared folder. Firebase
+    /// Storage stays closed to this project (D24, `OR_BACR2_59`), so the bytes go to a media
+    /// host over HTTPS instead, see `MediaStorageService`. Protocol-backed so a preview and a
+    /// test upload into `InMemoryMediaStorageService` and touch no network.
+    let media: any MediaStorageService
+
     /// The student's saved AI summaries (F03). LOCAL-FIRST, like `materials`, and owned by the
-    /// same "no source file leaves the device" decision — a summary is derived from text that
+    /// same "no source file leaves the device" decision, a summary is derived from text that
     /// already lives here. Protocol-backed so a screen can be previewed and tested with
     /// `InMemorySummaryStore`.
     let summaries: any SummaryStore
@@ -148,7 +158,7 @@ final class AppContainer {
     let folders: any FolderStore
 
     /// The student's bookmark collections (F10). LOCAL-FIRST, like the other derived artefacts, so a
-    /// collection is usable with no connection at all — which is the offline-first story I18 tells.
+    /// collection is usable with no connection at all, which is the offline-first story I18 tells.
     /// Protocol-backed so screens can be previewed and tested with `InMemoryBookmarkStore`.
     let bookmarks: any BookmarkStore
 
@@ -220,7 +230,7 @@ final class AppContainer {
     /// other derived stores, so the companion is demonstrable before a Firebase project exists.
     let coach: any CoachStore
 
-    /// The on-device retrieval index (F15). The vectors never leave the device — see
+    /// The on-device retrieval index (F15). The vectors never leave the device, see
     /// `LocalRetrievalService` for why that is a privacy decision rather than a storage one.
     let retrieval: any RetrievalService
 
@@ -236,7 +246,7 @@ final class AppContainer {
     var session: UserSession?
 
     /// True once auth has answered for the first time. Distinguishes "not signed in"
-    /// from "we don't know yet" — the difference between a correct launch and a
+    /// from "we don't know yet", the difference between a correct launch and a
     /// sign-in screen that flashes and disappears.
     var hasResolvedAuth: Bool
 
@@ -265,8 +275,8 @@ final class AppContainer {
 
     /// The auth-state observation task.
     ///
-    /// Held behind a `Mutex` and marked `nonisolated` so `deinit` — which is not
-    /// main-actor isolated — can cancel it. A plain `@MainActor var` cannot be touched
+    /// Held behind a `Mutex` and marked `nonisolated` so `deinit`, which is not
+    /// main-actor isolated, can cancel it. A plain `@MainActor var` cannot be touched
     /// from `deinit` under strict concurrency.
     private nonisolated let authObservation = Mutex<Task<Void, Never>?>(nil)
 
@@ -278,6 +288,7 @@ final class AppContainer {
         courseCatalogue: any CourseCatalogueStore = SeededCourseCatalogueStore(),
         // Defaulted so a container built for a preview or a test needs no disk: see `materials`.
         materials: any MaterialStore = InMemoryMaterialStore(),
+        media: any MediaStorageService = InMemoryMediaStorageService(),
         summaries: any SummaryStore = InMemorySummaryStore(),
         // Tier 1 is the real Gemini engine, not the mock: the demo runs in the Simulator, where
         // tier 0 cannot run, so a mock here would make every summary, card and quiz stand-in
@@ -303,7 +314,7 @@ final class AppContainer {
         taxonomy: any TaxonomyStore = InMemoryTaxonomyStore(),
         broadcasts: any BroadcastStore = InMemoryBroadcastStore(),
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
-        // simulated gateway — no disk, no network, no Firebase project.
+        // simulated gateway, no disk, no network, no Firebase project.
         subscriptions: any SubscriptionStore = InMemorySubscriptionStore(),
         payments: (any PaymentGateway)? = nil,
         courses: any CourseStore = InMemoryCourseStore(),
@@ -319,6 +330,7 @@ final class AppContainer {
         self.profile = profile
         self.courseCatalogue = courseCatalogue
         self.materials = materials
+        self.media = media
         self.summaries = summaries
         self.ai = ai
         self.decks = decks
@@ -419,7 +431,7 @@ final class AppContainer {
             profileStatus = (stored?.isComplete == true) ? .complete : .incomplete
         } catch {
             // "We could not ask" is an answer, not a reason to wait forever. The gate
-            // deliberately does not block on it — see `ProfileStatus.failed`.
+            // deliberately does not block on it, see `ProfileStatus.failed`.
             storedProfile = nil
             profileStatus = .failed
         }
@@ -442,8 +454,8 @@ final class AppContainer {
     }
 
     deinit {
-        // Cancelled explicitly: without this, a container created and discarded — as
-        // previews and tests do — would leave a task awaiting a stream forever.
+        // Cancelled explicitly: without this, a container created and discarded, as
+        // previews and tests do, would leave a task awaiting a stream forever.
         authObservation.withLock { $0?.cancel() }
     }
 }
@@ -454,7 +466,7 @@ extension AppContainer {
 
     /// The container the app launches with.
     ///
-    /// Configures Firebase and selects the real auth service — except in a unit-test
+    /// Configures Firebase and selects the real auth service, except in a unit-test
     /// host, where Firebase is not configured at all and the mock is used instead. That
     /// keeps tests fast and hermetic: they assert on protocols and mocks, never on a
     /// live project or a running emulator.
@@ -469,7 +481,7 @@ extension AppContainer {
             ? MockProfileService(latency: .zero)
             : FirebaseProfileService()
 
-        // The library is local either way — there is no project to configure for it, because
+        // The library is local either way, there is no project to configure for it, because
         // D24 keeps materials on the device. `-seedLibrary` fills it with sample materials so the
         // screen can be shown without importing anything by hand (DEBUG only, like the other
         // hatches: a shipping build must never fabricate content).
@@ -486,7 +498,7 @@ extension AppContainer {
         // profile is FINISHED, so the gate does not send them to the wizard, with a library that
         // is already populated. The run sheet's step 1 is *"sign in as a student → dashboard with
         // real seeded data"*, and without this the only way to reach that state is to complete the
-        // wizard and import a PDF by hand on every fresh simulator — which is also why the app is
+        // wizard and import a PDF by hand on every fresh simulator, which is also why the app is
         // normally left signed in before a demo rather than signed into.
         //
         // Same kind of hatch as the two below, and DEBUG-only for the same reason: it FABRICATES
@@ -509,7 +521,7 @@ extension AppContainer {
         // B01 is arguably the hardest screen in F01 to reach by hand: it sits BEHIND a
         // verified account, so getting there honestly means creating an account against a
         // live project and then opening a real verification email. It also seeds a
-        // VERIFIED session, which is what `.preview` is for — hence a separate flag from
+        // VERIFIED session, which is what `.preview` is for, hence a separate flag from
         // `-seedUnverifiedSession`, whose whole point is the unverified state.
         //
         // Both use the mock service, so nothing is written to any project, and both are
@@ -529,7 +541,7 @@ extension AppContainer {
         // A06 is otherwise the hardest screen in F01 to look at: reaching it honestly means
         // completing sign-up against a live project and then finding a real verification
         // email. This is the same kind of escape hatch as `-onboardingPage`, and it is
-        // compiled out of Release for the same reason — it FABRICATES a session, and a
+        // compiled out of Release for the same reason, it FABRICATES a session, and a
         // shipping build must never do that.
         //
         // It swaps in the mock rather than mutating a Firebase session, so no account is
@@ -549,7 +561,7 @@ extension AppContainer {
 
         // F06 session reminders: the production plan store is wrapped so every persisted
         // change reconciles dated reminders; the F14 graph below is shared with the
-        // wrapper (one store/authorizer instance each — no duplicate services).
+        // wrapper (one store/authorizer instance each, no duplicate services).
         let sharedNotificationStore = FileNotificationStore()
         let sharedNotificationAuthorizer = SystemNotificationAuthorizer()
         return AppContainer(
@@ -558,6 +570,7 @@ extension AppContainer {
             auth: auth,
             profile: profile,
             materials: materials,
+            media: CloudinaryMediaStorageService(),
             summaries: FileSummaryStore(),
             decks: FileDeckStore(),
             quizzes: FileQuizStore(),
@@ -613,7 +626,7 @@ extension AppContainer {
     }
 
     #if DEBUG
-    /// A signed-in session whose email is NOT verified — the state A06 exists to render.
+    /// A signed-in session whose email is NOT verified, the state A06 exists to render.
     ///
     /// Uses `example.test` rather than a real domain so a screenshot of this screen cannot
     /// be mistaken for a real student's address.
@@ -633,7 +646,7 @@ extension AppContainer {
     ///
     /// This is the ONLY way a preview should obtain a container. Reaching for
     /// `FirebaseAuthService()` inside a `#Preview` would make previews depend on a
-    /// Firebase project — precisely the coupling the protocol exists to prevent.
+    /// Firebase project, precisely the coupling the protocol exists to prevent.
     ///
     /// - Parameter hasCompletedOnboarding: defaults to `true`, so a preview of a
     ///   post-onboarding screen does not suddenly show the pager. Pass `false` to preview
@@ -652,7 +665,7 @@ extension AppContainer {
         let profile = MockProfileService(latency: .zero)
         // The gate reads the profile service, so a preview that claims `.complete` must have a
         // document behind it. Otherwise the preview would render one screen while the gate
-        // logic saw another — a preview that lies about the state it is demonstrating.
+        // logic saw another, a preview that lies about the state it is demonstrating.
         if profileStatus == .complete { profile.seed(.preview) }
 
         let container = AppContainer(
@@ -668,8 +681,8 @@ extension AppContainer {
         // resolved state immediately, not flash a loading state first.
         container.hasResolvedAuth = true
         container.profileStatus = profileStatus
-        // The document goes with the status: a preview of a screen that READS the profile —
-        // B07's editor — would otherwise open empty while the gate claimed it was complete.
+        // The document goes with the status: a preview of a screen that READS the profile,
+        // B07's editor, would otherwise open empty while the gate claimed it was complete.
         if profileStatus == .complete { container.storedProfile = .preview }
         return container
     }
