@@ -1343,6 +1343,224 @@ All 23 files below were confirmed present. The handover's §9 lists **20** as F0
 **Sequencing rule:** T-F01-01 first (it closes a real defect and needs no decision), then the evidence tasks (T-F01-03/04/05/07) so the runtime record exists, then the blocked set as decisions land. **No commit, push or PR without separate explicit approval**, and never to `main` or `develop`.
 
 
+### 7.6.3 Task detail cards (M04)
+
+> **Added by M04, not yet applied.** The tables in §7.6.1–§7.6.2 above are unchanged and remain authoritative for the task ids. This subsection adds what a fresh implementation agent needs and the tables could not hold: the screens each task touches, its parts, its validation and — most importantly — **when to stop**. Screen ids, node ids and design paths come from the verified M01–M03 package; the full mapping is in `docs/handover/F01-AUTHENTICATION.md` §14 and `docs/design/_fresh/m04-f01/F01-TASK-SCREEN-MAP.md`.
+
+**Register totals:** 12 tasks · 7 actionable · 5 blocked · 42 parts · 8 legacy ids (T1–T8, 2 of them Figma-only) · 5 owner decisions (D1–D5) · **15 of 15 canonical screens referenced**.
+
+**What F01 verified in the design package:** 37 F01 frames — 15 canonical, 2 adjacent (B06/B07, conflict C03), 20 state frames — with 22 new dark PNGs and 37 specifications staged. **No runtime evidence was produced by any milestone**, so every task below still ends in a recorded run, not in a claim.
+
+#### T-F01-01 — Ship the M14 sign-out confirmation (the one confirmed F01 defect).
+
+| | |
+|---|---|
+| Status | **actionable now** |
+| Screens | M14 (`85:2527`) |
+| Files | `Features/Notifications/SettingsView.swift`<br>`Resources/en.lproj/Localizable.strings`<br>`Resources/ar.lproj/Localizable.strings` |
+| Acceptance | Tap → dialog; Cancel keeps the session; confirm ends the session once. |
+| Tests | none without UI automation (manual walkthrough recorded) |
+| Commit | feat(F01): add sign-out confirmation dialog + feat(F01): add sign-out confirmation strings (2) |
+| **Stop if** | Stop if the dialog would need a new shared component or a change to AuthService. |
+
+Parts:
+1. Replace the direct signOut() call with confirmationDialog/alert
+2. Add Title + destructive "Sign out" + Cancel to both catalogues
+3. Cancel performs no call and leaves session and profileStatus intact
+4. Keep the existing isSigningOut progress state and destructive row role
+
+#### T-F01-02 — Rule on D1 (A01 splash dots) and record it.
+
+| | |
+|---|---|
+| Status | **actionable now** |
+| Screens | A01 (`84:13`) |
+| Files | `docs/handover/F01-AUTHENTICATION.md` |
+| Acceptance | Ruling recorded in writing. |
+| Tests | — |
+| Commit | docs(F01): rule on A01 splash dots (1) |
+| **Stop if** | Stop unless the ruling comes from M1 — it is an owner decision. |
+
+Parts:
+1. Decide remove-or-keep for the three dots
+2. Record the ruling in the design-state table
+3. Change no Swift either way
+
+#### T-F01-03 — Verify the onboarding dots against 84:24 — verify, do not rebuild.
+
+| | |
+|---|---|
+| Status | **actionable now** |
+| Screens | A02 (`84:24`) · A03 (`84:42`) · A04 (`84:69`) |
+| Files | `evidence only` |
+| Acceptance | All four hold, screenshot recorded. |
+| Tests | OnboardingTests |
+| Commit | docs(F01): record onboarding dot verification (1) |
+| **Stop if** | Stop before changing SFPageDots. |
+
+Parts:
+1. Count and order
+2. Active-dot treatment
+3. Tap-to-switch
+4. Swipe never completes onboarding (EN + AR)
+
+#### T-F01-04 — Record the A03 arrangement finding (dark horizontal vs light vertical).
+
+| | |
+|---|---|
+| Status | **actionable now** |
+| Screens | A03 (`84:42`) |
+| Files | `docs/handover/F01-AUTHENTICATION.md` |
+| Acceptance | Note added; no second diagram. |
+| Tests | — |
+| Commit | docs(F01): record A03 diagram comparison (1) |
+| **Stop if** | Stop if a second diagram is the proposed fix. |
+
+Parts:
+1. Name the reference appearance
+2. Record that the vertical rail is approved
+3. Build no second diagram
+
+#### T-F01-05 — Verify the A06 link flow on device (real inbox round-trip).
+
+| | |
+|---|---|
+| Status | **actionable now** |
+| Screens | A06 (`85:27`) |
+| Files | `evidence only` |
+| Acceptance | Pass/fail recorded with screenshots. |
+| Tests | EmailVerificationTests |
+| Commit | docs(F01): record A06 verification (1) |
+| **Stop if** | Stop before any OTP work — it is not authorised. |
+
+Parts:
+1. Real inbox round-trip
+2. Countdown observed
+3. Wrong-address sign-out
+4. Server-side re-check is the only source of truth
+
+#### T-F01-06 — Add a guard test proving sign-up sends no role and no plan.
+
+| | |
+|---|---|
+| Status | **actionable now** |
+| Screens | A05 (`85:2`) · A07 (`85:44`) · A10 (`85:99`) |
+| Files | `ios/StudyForge/StudyForgeTests/AuthViewModelTests.swift` |
+| Acceptance | Test fails if a role field is introduced. |
+| Tests | AuthViewModelTests |
+| Commit | test(F01): assert sign-up sends no role or plan (1) |
+| **Stop if** | Stop if the payload shape has to change to make the test pass. |
+
+Parts:
+1. Assert the payload carries only email/password/name
+2. Assert no role field is written
+3. Assert the test fails if a role field is introduced
+
+#### T-F01-07 — Verify session restoration end to end.
+
+| | |
+|---|---|
+| Status | **actionable now** |
+| Screens | A01 (`84:13`) · A07 (`85:44`) |
+| Files | `evidence only` |
+| Acceptance | No log-in flash; one destination. |
+| Tests | ProfileGateTests |
+| Commit | docs(F01): record session restoration (1) |
+| **Stop if** | Stop if AppContainer.start() needs a behavioural change. |
+
+Parts:
+1. Cold start with a persisted session
+2. Background → foreground
+3. Sign-out clears session **and** profileStatus
+
+#### T-F01-B1 — Publish and wire the legal links on A05.
+
+| | |
+|---|---|
+| Status | **blocked** by D3 |
+| Screens | A05 (`85:2`) |
+| Files | `Features/Auth/SignUpView.swift`<br>`both Localizable.strings`<br>`possibly Core/Config/LegalLinks.swift` |
+| Acceptance | Two working links; Arabic wraps correctly. |
+| Tests | manual |
+| Commit | feat(F01): make legal links tappable + feat(F01): remove terms-unavailable copy (2) |
+| **Stop if** | Stop if the documents do not exist yet — placeholders are not publishable. |
+
+Parts:
+1. Publish Terms and Privacy
+2. Replace inert styled ranges with real Link/openURL targets
+3. Remove auth.signUp.termsUnavailable
+4. Keep the single-sentence construction for RTL
+
+#### T-F01-B2 — Resolve the A04 privacy copy so one policy is stated and it matches the router.
+
+| | |
+|---|---|
+| Status | **blocked** by D2 |
+| Screens | A04 (`84:69`) |
+| Files | `Resources/en.lproj/Localizable.strings`<br>`Resources/ar.lproj/Localizable.strings` |
+| Acceptance | Two visible claims can no longer contradict. |
+| Tests | copy review · screenshots |
+| Commit | docs(F01): record A04 privacy wording decision + feat(F01): align A04 privacy copy (2) |
+| **Stop if** | Stop at the wording decision — it is an owner decision, not an implementation choice. |
+
+Parts:
+1. Rule the policy (data vs material, cloud fallback)
+2. Rewrite body + claims
+3. Keep the three-claim card structure
+4. Align the headline only if the frame is approved
+
+#### T-F01-B3 — Ship or defer the M14 offline-copies control.
+
+| | |
+|---|---|
+| Status | **blocked** by D4 |
+| Screens | M14 (`85:2527`) |
+| Files | `Features/Notifications/SettingsView.swift` |
+| Acceptance | No control that pretends to work. |
+| Tests | manual |
+| Commit | feat(F14): add offline-copies control (1) or none |
+| **Stop if** | Stop if the capability behind the control does not exist. |
+
+Parts:
+1. Ship a labelled control only with a real capability
+2. or omit it entirely
+3. Never ship a control that pretends to work
+
+#### T-F01-B4 — Re-point B04's destination at F07's dashboard when B05 lands.
+
+| | |
+|---|---|
+| Status | **blocked** by F07 B05 |
+| Screens | B01 (`85:123`) · B02 (`85:157`) · B03 (`85:185`) · B04 (`85:214`) |
+| Files | `Features/ProfileSetup/ProfileSetupCompleteView.swift`<br>`App/RootView.swift` |
+| Acceptance | Button lands on the real dashboard. |
+| Tests | ProfileGateTests |
+| Commit | feat(F01): point B04 at the progress dashboard (1) |
+| **Stop if** | Stop while B05 does not exist — do not stub a dashboard. |
+
+Parts:
+1. Confirm B05 exists and is routed
+2. Change the destination only
+3. Keep the label "Go to dashboard"
+4. Keep the completion latch and resolveProfile() call
+
+#### T-F01-B5 — Approve light-mode sign-off for F01, per screen.
+
+| | |
+|---|---|
+| Status | **blocked** by D5 |
+| Screens | A01 (`84:13`) · A02 (`84:24`) · A03 (`84:42`) · A04 (`84:69`) · A05 (`85:2`) · A06 (`85:27`) · A07 (`85:44`) · A08 (`85:67`) · A09 (`85:85`) · A10 (`85:99`) · B01 (`85:123`) · B02 (`85:157`) · B03 (`85:185`) · B04 (`85:214`) · M14 (`85:2527`) |
+| Files | `docs/handover/F01-AUTHENTICATION.md` |
+| Acceptance | Every screen has a stated light position. |
+| Tests | — |
+| Commit | docs(F01): rule on light-mode scope (1) |
+| **Stop if** | Stop if the ruling would exclude light by default. |
+
+Parts:
+1. Classify every light frame approved / archived-only
+2. Record it per screen
+3. Change no Swift
+
 ## 7.7 F01 testing and academic demonstration
 
 **Nothing in this subsection was executed.** No macOS build, simulator run, device run or test invocation was performed while writing this report; every result column below is a **scenario to run**, not an observed outcome.
