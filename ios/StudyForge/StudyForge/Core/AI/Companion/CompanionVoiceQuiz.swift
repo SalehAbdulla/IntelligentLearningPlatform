@@ -90,11 +90,11 @@ enum VoiceQuizBuilder {
         for quiz in quizzes {
             for question in quiz.questions {
                 guard question.options.indices.contains(question.correctOptionIndex) else { continue }
-                let kind = QuizQuestionKind(question)
+                let isTrueFalse = question.options.count == 2
                 let answer = question.options[question.correctOptionIndex]
-                let prompt = kind == .trueFalse ? question.stem : question.stem.components(separatedBy: "\n").first ?? question.stem
+                let prompt = question.stem.components(separatedBy: "\n").first ?? question.stem
                 let key = prompt.lowercased()
-                guard kind != .trueFalse, !answer.isEmpty, seen.insert(key).inserted else { continue }
+                guard !isTrueFalse, !answer.isEmpty, seen.insert(key).inserted else { continue }
                 result.append(VoiceQuizItem(id: question.id, prompt: prompt, answer: answer, topic: question.topic))
                 if result.count >= limit { return result }
             }
@@ -110,7 +110,7 @@ final class CompanionVoiceQuizModel {
     enum Phase: Equatable {
         case idle
         case asking
-        case feedback(QuizCredit)
+        case feedback(CompanionCredit)
         case finished
     }
 
@@ -133,7 +133,10 @@ final class CompanionVoiceQuizModel {
     var current: VoiceQuizItem? { items.indices.contains(index) ? items[index] : nil }
     var isEmpty: Bool { hasLoaded && items.isEmpty }
     var progressText: String { CompanionCopy.voiceProgress(min(index + 1, max(items.count, 1)), items.count) }
-    var scoreText: String { QuizInsights.scoreText(earned: score, total: items.count) }
+    var scoreText: String {
+        let earned = score.rounded() == score ? Int(score).formatted() : score.formatted(.number.precision(.fractionLength(1)))
+        return "\(earned)/\(items.count.formatted())"
+    }
 
     func load() async {
         items = VoiceQuizBuilder.items(from: (try? await quizzes.all()) ?? [])
@@ -163,7 +166,7 @@ final class CompanionVoiceQuizModel {
             finish()
         case .answer(let text):
             guard phase == .asking, let current, !text.isEmpty else { return }
-            let credit = QuizAnswerMarker.credit(for: text, expected: current.answer)
+            let credit = CompanionAnswerMarker.credit(for: text, expected: current.answer)
             score += credit.points
             phase = .feedback(credit)
             switch credit {
