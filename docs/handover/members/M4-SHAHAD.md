@@ -235,3 +235,15 @@ implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Auth
 **Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
 frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
 not implementation evidence.
+
+## Package 4 roadmap (2026-11-29)
+
+Authority: [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../../IMPLEMENTATION-READINESS-2026-11-29.md) §3. **Assigned features (M4):** F02, F08, F09, F10 — per the authoritative ownership table (doc 02). **Queue items you own:** 2 of the ten. **Implementation order:** F09 presence seam → F09 reconnect/resync → F08 permissions → F02/F10 verification.
+
+Readiness counts (refs / indexed files / pending approvals): F02 11/12/11 · F08 20/8/20 · F09 13/14/13 · F10 9/12/9.
+
+**Do not read** a missing `TODO`, an existing screen, or a green build as completion. The proposed F02/F11/F12 reassignments remain **inactive**; D29 Exam Boost and D30 Study-to-Unlock remain **rejected**; task identifiers in `docs/23` remain **provisional**. For M3 the order above is mandatory: F06 → F07 → F13 → shared F15.
+
+**Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](../../IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
+`docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+section holding each acceptance criterion.
