@@ -2986,10 +2986,10 @@
    "featureId": "F08",
    "title": "Shared Study Folders",
    "counts": {
-    "references": 8,
+    "references": 17,
     "canonical": 7,
-    "supplementary": 0,
-    "variant": 1,
+    "supplementary": 4,
+    "variant": 6,
     "shared": 0,
     "flagged": 0
    },
@@ -3421,10 +3421,10 @@
    "featureId": "F09",
    "title": "Group Revision Spaces",
    "counts": {
-    "references": 10,
+    "references": 12,
     "canonical": 9,
     "supplementary": 0,
-    "variant": 1,
+    "variant": 3,
     "shared": 0,
     "flagged": 0
    },
@@ -3913,10 +3913,10 @@
    "featureId": "F11",
    "title": "Tutor Content Studio",
    "counts": {
-    "references": 11,
+    "references": 21,
     "canonical": 10,
     "supplementary": 0,
-    "variant": 1,
+    "variant": 11,
     "shared": 0,
     "flagged": 0
    },
