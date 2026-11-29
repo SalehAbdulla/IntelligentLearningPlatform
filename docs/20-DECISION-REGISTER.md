@@ -296,3 +296,21 @@ here is a test result.** "Continue" means *documentation/Swift work that no pend
 **F13's rejected scope is not a pending decision.** `D29` Exam Boost and `D30` Study-to-Unlock are **REJECTED**
 (`docs/02`, `docs/09`, `TRACE-08`, `FC-13`); removing their claims from a design or a paywall is a **correction**,
 not a decision.
+
+## 12. 2026-11-29 — commit-hygiene repair decisions
+
+| id | Decision | Status | Evidence |
+|---|---|---|---|
+| D-1129-01 | Repair scope for commit hygiene (design type, batching, endpoints, performance) | **user-approved; Saleh-approved scope**; not team-approved | `docs/12` §4.2–4.3 |
+| D-1129-02 | `design` type restricted to `docs/design/**` `.png/.json/.md/.svg` | approved · implemented · partially verified | `tools/commit.sh` |
+| D-1129-03 | Artefact-only: code, symlinks, gitlinks, empty commits refused | approved · implemented · checker verified both modes; helper `120000` only | §4.3 |
+| D-1129-04 | Bounded batching (200) + exact coverage (two enumerations, uniqueness, judged-once) | approved · implemented · **verified on 402 real commits** | `real402.log` |
+| D-1129-05 | Trusted CI endpoints: range ends at the PR-head event SHA, head fetched, `cat-file -e` fail-closed, `--expect-head` kept | approved · implemented · semantic test pending | `ios.yml:142-152` |
+| D-1129-06 | Old/new mode correction (read `$1` and `$2`) | approved · implemented · checker verified | mode suite 11/12 |
+| D-1129-07 | Performance: batched metadata + cached identity | approved · implemented · **runtime unmeasured** | `tools/check-commits.sh` |
+| D-1129-08 | Fixture corrections: cwd, vacuous passes, bash regex, exit-code expectation | approved · implemented | suite history |
+| D-1129-09 | Official checker must run before publication | approved · documented | `docs/12` §4.2, 5 entry points |
+| D-1129-10 | Preserve all 402 commits, SHAs, authorship, timestamps | **in force** | `86aa8b33` |
+| D-1129-11 | #164/#165 green and mergeable; #167 blocked by policy only | recorded | `docs/TEAM-READINESS-REPORT.md` §12 |
+| D-1129-12 | `ci` is an accepted commit type (`.github/workflows/**` and CI-only scripts); vocabulary unchanged otherwise | **approved (Tasbeeh, 2026-11-29) · implemented · targeted tests PASS** | `docs/12` §4, §4.6.1 |
+| R-1129-01 | Exam Boost and Study-to-Unlock remain **rejected** | **rejected, unchanged** | §11, `docs/02` |
