@@ -34,12 +34,12 @@ The exhaustive element-by-element legend for every one of the 130 wireframes is 
 | 02 | `02_Onboarding_ValueProp_Saleh_202300540` | Onboarding slide 1 of 3: state the value in one line. | **Illustration** block, **headline**, **page dots**, **Skip** text button, **Next** primary. |
 | 03 | `03_Onboarding_HowItWorks_Saleh_202300540` | Slide 2 of 3: explain the pipeline before asking for anything. | Four numbered **step cards** (upload → generate → plan → practise) with **numbered labels**, **page dots**, **Next**. |
 | 04 | `04_Onboarding_AIPrivacy_Saleh_202300540` | Slide 3 of 3: where AI runs, and why it is private. Trust is the conversion step. | **Privacy icon**, **on-device vs cloud explainer**, **Get started** primary CTA. |
-| 05 | `05_SignUp_Email_Saleh_202300540` | Create the account. | **Email field**, **password field** with **strength meter**, **Create account** primary, **Continue with Apple** (documented as deliberately not built), **ToS/Privacy** links. |
-| 06 | `06_SignUp_OTP_Verify_Saleh_202300540` | Prove the address is real. | **Envelope icon**, **6-digit code entry**, **"I've verified — continue"** primary, **Resend link** with a live countdown. |
+| 05 | `05_SignUp_Email_Saleh_202300540` | Create the account. | **Email field**, **password field** with **strength meter**, **Create account** primary, **ToS/Privacy** links (no third-party login - D-6; the Apple button was removed from the frame on 13 Nov 2026). |
+| 06 | `06_SignUp_OTP_Verify_Saleh_202300540` | Prove the address is real. | **Envelope icon**, **6-digit code entry**, **"I've verified - continue"** primary, **Resend link** with a live countdown. |
 | 07 | `07_Login_Saleh_202300540` | Returning-user sign-in, including the failure path. | **Email field**, **password field**, **Log in** primary, inline **error example** ("Incorrect email or password"), **Forgot password** link, **Face ID** affordance. |
 | 08 | `08_ForgotPassword_Request_Saleh_202300540` | Start a password reset. | **Email field**, **Send reset link** primary. |
 | 09 | `09_ForgotPassword_Confirm_Saleh_202300540` | Confirm the link was sent, and set the expectation. | **Check mark**, **"Check your inbox"**, **60-minute expiry** note, **Back to log in**. |
-| 10 | `10_RoleSelect_Saleh_202300540` | Choose the role that routes the whole app. **Three roles are selectable here** — the fourth role the brief counts, Study Group Member, is a capability layered on Student rather than a separate account, so it is not a card (Design Document §6). | Three **role cards** (Student, Tutor, Admin) each with a one-line description and an icon, **Continue as student** primary. |
+| 10 | `10_RoleSelect_Saleh_202300540` | Choose the role that routes the whole app. **Three roles are selectable here** - the fourth role the brief counts, Study Group Member, is a capability layered on Student rather than a separate account, so it is not a card (Design Document §6). | Three **role cards** (Student, Tutor, Admin) each with a one-line description and an icon, **Continue as student** primary. |
 
 ---
 
@@ -139,7 +139,7 @@ The exhaustive element-by-element legend for every one of the 130 wireframes is 
 |---|---|---|---|
 | 73 | `73_Coach_Home_Mohammed_202401702` | The entry point to the advanced feature, with the searchable scope stated up front. | **Library-scope chip** ("Searching: 4 materials · 82 pages"), four **prompt-suggestion cards**, **ask bar**, **send** button. |
 | 74 | `74_Coach_Chat_Conversation_Mohammed_202401702` | The conversation, with every answer traceable. | **Message bubbles**, **"grounded"** badge, **citation chips** (p.12 cite) under the answer, the **reaction row** (👍 👎 ⧉ copy), **explanation-level segmented control**, **follow-up ask bar**. |
-| 75 | `75_Coach_ExplainLevel_Toggle_Mohammed_202401702` | Re-render the same answer at a different depth, including Arabic. | **Segmented control** (Like I'm 12 · Standard · Exam · العربية), and the **same content re-explained** at two levels side by side. |
+| 75 | `75_Coach_ExplainLevel_Toggle_Mohammed_202401702` | Re-render the same answer at a different depth. | **Segmented control** (Like I'm 12 · Standard · Exam), and the **same content re-explained** at two levels side by side. |
 | 76 | `76_Coach_Citation_SourceSheet_Mohammed_202401702` | Show exactly which passage supports the answer. | **Source header** (material · page), **highlighted snippet**, **relevance and confidence** readout, **Open in viewer**. |
 | 77 | `77_Coach_StudyPath_Recommended_Tasbeeh_202305409` | Turn weakness data into an ordered plan. | **Ordered step cards** (Read → Flashcards → Quiz → Review) each with an estimated time, and **Add all to plan**. |
 | 78 | `78_Coach_QuizMe_Voice_Tasbeeh_202305409` | An accessibility and learning-style alternative to typing. | **Microphone** button with a **waveform**, **live transcript** of the question read aloud, **Stop**. |
@@ -206,7 +206,7 @@ The exhaustive element-by-element legend for every one of the 130 wireframes is 
 | 125 | `125_Payment_Success_Receipt_Tasbeeh_202305409` | Confirm the purchase and receipt it properly. | **Success check**, **Receipt card** (Amount BHD 1.900, Method Visa ·· 4242, Reference TAP-8841-2210), **unlocked-features list**, **Done**. |
 | 126 | `126_Payment_Failed_Retry_Tasbeeh_202305409` | A declined payment must not read as a dead end. | **Error mark**, **"Nothing has been charged"** reassurance, **retry guidance**, and the two actions **Retry** and **Try another method**. |
 
-**The F13 set was reworked on 24 October 2026.** The seven screens above were the first cut, and their wireframes (`LF_118`, `LF_120`–`LF_122`, `LF_124`–`LF_126`) are kept on page 5 as the record of that pass. The feature now has eleven screens that follow the **simulated** payment flow end to end — study-to-unlock and trial, a one-time Exam Boost purchase, a monthly Pro checkout, the processing-then-failure state, and subscription management through to cancellation. Every one of them says, on screen, that no real charge is made and no payment provider is contacted.
+**The F13 set was reworked on 24 October 2026.** The seven screens above were the first cut, and their wireframes (`LF_118`, `LF_120`–`LF_122`, `LF_124`–`LF_126`) are kept on page 5 as the record of that pass. The feature now has eleven screens that follow the **simulated** payment flow end to end - study-to-unlock and trial, a one-time Exam Boost purchase, a monthly Pro checkout, the processing-then-failure state, and subscription management through to cancellation. Every one of them says, on screen, that no real charge is made and no payment provider is contacted.
 
 | # | Screen | Purpose | Layout and key labelled elements |
 |---|---|---|---|
@@ -231,10 +231,9 @@ The exhaustive element-by-element legend for every one of the 130 wireframes is 
 | 128 | `128_Notifications_Inbox_Saleh_202300540` | All notifications in one place, so a missed push is never lost. | **Notification list grouped by day**, **type icons**, **unread dots**, **mark-read** affordance. |
 | 129 | `129_Notification_Permission_Request_Saleh_202300540` | The primer shown *before* the system prompt, which is what actually improves opt-in. | **Value explanation** ("so your plan keeps you on track"), **Enable** primary, **Not now** secondary. |
 | 132 | `132_Global_Search_Saleh_202300540` | One search across every artefact type. | **Query field**, **scope chips**, **result rows** each labelled with its type (Material, Summary, Deck, Quiz, Folder). |
-| 133 | `133_Error_NoInternet_OfflineBanner_Saleh_202300540` | Keep the app honest and usable when the network goes. | **Offline banner** with a **queue indicator** ("3 changes will sync"), **cached** / **Available offline** badges, **"Not downloaded — tap to save"** rows, and the sync explanation. |
+| 133 | `133_Error_NoInternet_OfflineBanner_Saleh_202300540` | Keep the app honest and usable when the network goes. | **Offline banner** with a **queue indicator** ("3 changes will sync"), **cached** / **Available offline** badges, **"Not downloaded - tap to save"** rows, and the sync explanation. |
 | 134 | `134_Error_Server_Retry_Saleh_202300540` | A server failure with a recovery action and a reference to quote. | **Error mark**, **Retry** primary, **reference code** (SF-2026-4471). |
-| 138 | `138_Accessibility_LargeText_Example_Saleh_202300540` | Prove the layout survives large text rather than just claiming it does. | The progress dashboard re-rendered at **AX3**, with the annotation "Layout stays intact — nothing clips". |
-| 139 | `139_RTL_Arabic_Example_Saleh_202300540` | Prove the app is genuinely localised, including right-to-left mirroring. | The sign-in screen in **Arabic**, fully mirrored, including the localised inline error. |
+| 138 | `138_Accessibility_LargeText_Example_Saleh_202300540` | Prove the layout survives large text rather than just claiming it does. | The progress dashboard re-rendered at **AX3**, with the annotation "Layout stays intact - nothing clips". |
 | 141 | `141_Logout_Confirm_Saleh_202300540` | Ask before a destructive sign-out, and state what is lost. | **Confirmation dialog**, **Keep offline copies** option, **"You can still review downloaded cards offline"** explanation, **Sign out** destructive and **Cancel**. |
 
 ---
@@ -246,9 +245,9 @@ The exhaustive element-by-element legend for every one of the 130 wireframes is 
 | 142 | `142_GroupChat_Moderator_Presence_Banner_Saleh_202300540` | Make the moderator's permanent presence visible, which is the literal "admin always there" requirement. | **Moderator banner** ("Moderated by Haetham", "Admin is always in this space"), **message rows** each with the author's initials, a **pinned announcement** ("Pinned by moderator", "Exam moved to 2 November"), and the **composer**. |
 | 143 | `143_GroupChat_Message_Moderation_Menu_Saleh_202300540` | Give the moderator actions that each name their own consequence. | Long-press **action sheet**: **Hide for everyone** ("Members see a tombstone with your reason"), **Delete** ("Removes it for everyone, permanently"), **Pin to board** ("Makes it the group announcement"), **Flag to admin** ("Raises it to the moderation queue"), with the footnote "Only the moderator sees these options." |
 | 144 | `144_GroupChat_Hidden_Message_Placeholder_Saleh_202300540` | Never let the room silently lose history. | **Tombstone** in place of the body ("Removed by a moderator", "Reason: unsafe content · Haetham · 14:02"), the surrounding messages intact, the footnote "Moderated messages stay in the audit log", and the composer. |
-| 145 | `145_GroupChat_Moderation_Reason_Sheet_Saleh_202300540` | Capture a reason before the action commits. | **Reason sheet** ("Why remove this message?", "The reason is shown to the group and kept in the log"), four reasons (**Spam or advertising**, **Off-topic**, **Unsafe or harmful**, **Other — needs a note**), the **Add a note (optional)** field, **Hide for everyone** primary, and "Recorded in the audit log with your name and the time." |
+| 145 | `145_GroupChat_Moderation_Reason_Sheet_Saleh_202300540` | Capture a reason before the action commits. | **Reason sheet** ("Why remove this message?", "The reason is shown to the group and kept in the log"), four reasons (**Spam or advertising**, **Off-topic**, **Unsafe or harmful**, **Other - needs a note**), the **Add a note (optional)** field, **Hide for everyone** primary, and "Recorded in the audit log with your name and the time." |
 | 146 | `146_GroupChat_SlowMode_Muted_Notice_Saleh_202300540` | Explain a restriction instead of failing silently. | **Slow mode** banner ("Slow mode is on", "You can post again in 30 s", a 0:30 countdown), the messages, a **You are muted** banner ("A moderator muted you for 1 hour. You can still read the chat."), "Muted by Haetham · until 15:30", and a composer reading "Muted until 15:30". |
-| 147 | `147_GroupChat_Moderation_Audit_Entry_Saleh_202300540` | Show the append-only record the moderation actions write. | **Moderation log** heading, "Every action taken in this group, newest first", four **audit rows** (HIDDEN / PINNED / FLAGGED, the target message, the reason, the moderator and the time), and the footnote "Append-only — nothing here can be rewritten". |
+| 147 | `147_GroupChat_Moderation_Audit_Entry_Saleh_202300540` | Show the append-only record the moderation actions write. | **Moderation log** heading, "Every action taken in this group, newest first", four **audit rows** (HIDDEN / PINNED / FLAGGED, the target message, the reason, the moderator and the time), and the footnote "Append-only - nothing here can be rewritten". |
 
 ---
 
@@ -257,7 +256,7 @@ The exhaustive element-by-element legend for every one of the 130 wireframes is 
 | # | Screen | Purpose | Layout and key labelled elements |
 |---|---|---|---|
 | 148 | `148_RecallSpace_Home_DueToday_Tasbeeh_202305409` | One queue across every deck, the way Anki's due count works. | **42 cards due today**, **Next due in 3 h**, **state counters** (New 12, Learning 6, Young 18, Mature 6), **Start session** primary, **DECKS IN THE QUEUE** rows with per-deck due counts, "New and review limits apply across all decks". |
-| 149 | `149_RecallSpace_Session_Front_Tasbeeh_202305409` | Ask the question, and say how to see the answer. | **7 of 20 · Learning**, the deck label **CHEMISTRY · TOPIC 4**, the question, "Tap anywhere to reveal the answer", **Reveal answer** primary, "Card 7 of 20 · Chemistry deck", "Close any time — your progress is saved". |
+| 149 | `149_RecallSpace_Session_Front_Tasbeeh_202305409` | Ask the question, and say how to see the answer. | **7 of 20 · Learning**, the deck label **CHEMISTRY · TOPIC 4**, the question, "Tap anywhere to reveal the answer", **Reveal answer** primary, "Card 7 of 20 · Chemistry deck", "Close any time - your progress is saved". |
 | 150 | `150_RecallSpace_Session_Back_Rate_Tasbeeh_202305409` | Show the answer and the four ratings, each with the interval it will write. | The answer, its explanation, "Source: p.12", the four ratings **Again <1m · Hard 10m · Good 1d · Easy 1d**, "Each button shows when the card comes back", "Intervals come from the SM-2 engine". |
 | 151 | `151_RecallSpace_Daily_Limits_Tasbeeh_202305409` | Expose the scheduling settings in the app's own vocabulary. | **New cards / day 20**, **Maximum reviews / day 200**, **Learning steps 1m → 10m**, **Graduate after 1 day**, **Mature after 21 days**, **Save options**, and "Defaults match Anki: 1 min then 10 min, 20 new cards." |
 | 152 | `152_RecallSpace_Stats_Tasbeeh_202305409` | Retention and maturity, measured rather than asserted. | **86% True retention over 30 days**, **CARD MATURITY** counters (Mature 134, Young 88), "222 cards in the Recall Space", a **REVIEWS THIS MONTH** heatmap ("Darker means more cards reviewed"), and a **7-day streak** card with the longest streak this term. |
@@ -268,7 +267,7 @@ The exhaustive element-by-element legend for every one of the 130 wireframes is 
 
 ## A.17 Coverage audit
 
-Every one of the 17 features has at least three screens, and every built screen now has a low-fidelity wireframe: **the table below describes the 130 wireframes in this appendix, and the Figma file holds 123 frames.** The gap recorded on 15 October 2026 — that the 13 F16/F17 frames had no wireframe — was **closed on 24 October 2026**, together with the eleven F13 subscription-state screens that replaced group L's first cut.
+Every one of the 17 features has at least three screens, and every built screen now has a low-fidelity wireframe: **the table below describes the 130 wireframes in this appendix, and the Figma file holds 123 frames.** The gap recorded on 15 October 2026 - that the 13 F16/F17 frames had no wireframe - was **closed on 24 October 2026**, together with the eleven F13 subscription-state screens that replaced group L's first cut.
 
 | Group | Area | Owner | Screens | Frames |
 |---|---|---|---|---|
@@ -291,7 +290,7 @@ Every one of the 17 features has at least three screens, and every built screen 
 
 **Wireframes per developer**, matching the ownership in `docs/02-FEATURE-LIST-OWNERSHIP.md`. These
 count the **130 low-fidelity wireframes**, not the prototype (the Figma file holds **123** frames).
-Naming follows the brief's rule, which is **by developer**, not by feature owner — so the F16/F17
+Naming follows the brief's rule, which is **by developer**, not by feature owner - so the F16/F17
 wireframes carry the members who drew them (see the note under the table):
 
 | Member | Student ID | Wireframes | Feature areas |
@@ -300,17 +299,17 @@ wireframes carry the members who drew them (see the note under the table):
 | M2 Mohammed Almadhoon | `202401702` | 31 | F03, F04, F05, F11, F15 (co) |
 | M3 Tasbeeh Saeed | `202305409` | 36 | F06, F07, F13, F15 (co), **F17 wireframes** |
 | M4 Shahad Ashoor | `202305767` | 21 | F08, F09, F10, F12 |
-| M5 Fatema Ghareeb | `202304804` | 0 | no wireframes — F16 and F17 are her features, and her **13 prototype screens (142–154) are the source** M1 and M3 drew from |
+| M5 Fatema Ghareeb | `202304804` | 0 | no wireframes - F16 and F17 are her features, and her **13 prototype screens (142–154) are the source** M1 and M3 drew from |
 | | | **130** | the five rows above |
 
 > **Why M5's frame count is zero while F16/F17 are her features.** The brief requires every frame
 > to be *"clearly named by developer"*, and this file applies that literally: F15, the other
 > multi-contributor feature, is split the same way (`LF_73`–`LF_76` Mohammed, `LF_77`–`LF_78`
-> Tasbeeh). The whole F16/F17 Figma set — the 13 prototype screens (`142`–`154`), their 13 dark
-> variants and the 13 wireframes — was drawn by **M1 (F16)** and **M3 (F17)**, so those frames
+> Tasbeeh). The whole F16/F17 Figma set - the 13 prototype screens (`142`–`154`), their 13 dark
+> variants and the 13 wireframes - was drawn by **M1 (F16)** and **M3 (F17)**, so those frames
 > carry those two names. M5 owns both **features**, and her contribution is recorded where it
 > lies: two net-new Swift modules (`Core/Groups/Moderation/`, `Core/Recall/`) and a full
-> three-feature testing rotation (F01, F05, F13) — see `docs/02` §2.1.
+> three-feature testing rotation (F01, F05, F13) - see `docs/02` §2.1.
 
 **State coverage required by the brief** (loading · empty · error · success · offline · permission):
 
@@ -324,7 +323,7 @@ wireframes carry the members who drew them (see the note under the table):
 | Permission | `129` (notification primer) |
 | Corrective feedback | `55` (correct), `56` (incorrect), with the explanation and citation for each |
 | Confirmation before loss | `57` (submit with unanswered), `141` (sign out), `177` (cancel the demo subscription) |
-| Accessibility proof | `138` (large text AX3), `139` (Arabic RTL) |
+| Accessibility proof | `138` (large text AX3) |
 
 ---
 
@@ -341,7 +340,7 @@ Figure numbering: the 17 flows are Figures 9.1 to 9.17, the states panel is Figu
 
 The exports are counted and checked by `bash tools/check-submission.sh`, and the measurements behind them are recorded in `../../prototype/figma-audit.md`.
 
-The high-fidelity, interactive version is the same file's page `3 · Screens (all features)`; it is delivered as the Project Prototype, not as document figures, so the document stays a **low-fidelity** mockups section as the brief intends. Page `6 · Dark Mode Variants (P9-12)` holds **130** dark variants: one for each of the **123 built screens**, plus the **7 retained** from the superseded F13 first cut (`DARK_118`, `DARK_120`–`DARK_122`, `DARK_124`–`DARK_126`), kept as the record of that pass exactly as their wireframes are on page 5. Each is a clone of its light screen with the `Dark` mode of the `Color` variable collection set explicitly and the dark canvas gradient applied; the eleven F13 screens added in the 24 October rework (`155`–`157`, `172`–`179`) were given their variants the same day.
+The high-fidelity, interactive version is the same file's page `3 · Light screens (archived, out of scope)`; it is delivered as the Project Prototype, not as document figures, so the document stays a **low-fidelity** mockups section as the brief intends. Page `6 · Screens (dark, default)` holds **130** dark variants: one for each of the **123 built screens**, plus the **7 retained** from the superseded F13 first cut (`DARK_118`, `DARK_120`–`DARK_122`, `DARK_124`–`DARK_126`), kept as the record of that pass exactly as their wireframes are on page 5. Each is a clone of its light screen with the `Dark` mode of the `Color` variable collection set explicitly and the dark canvas gradient applied; the eleven F13 screens added in the 24 October rework (`155`–`157`, `172`–`179`) were given their variants the same day.
 
 
 
