@@ -4,6 +4,19 @@ enum CompanionInk {
     static let onSuccess = ColorTokens.onAccent
     static let onWarning = ColorTokens.onAccent
     static let onPrimary = Color(light: 0xFFFFFF, dark: 0x0F172A)
+    static let onError = Color(light: 0xFFFFFF, dark: 0x0F172A)
+}
+
+struct CompanionStopButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.sfSubhead.weight(.semibold))
+            .foregroundStyle(CompanionInk.onError)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(ColorTokens.error, in: .rect(cornerRadius: Radius.m))
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
 }
 
 enum CompanionLayout {
