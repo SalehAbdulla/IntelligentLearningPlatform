@@ -485,3 +485,10 @@ Figma simulation is not implementation evidence.*
 17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
     `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
 18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
+
+### 15.1 H06 live verification gap (recorded 2026-11-29)
+
+`H06` — node **`85:1094`** (`DARK_78_Coach_QuizMe_Voice_Tasbeeh_202305409`) — is **not independently live-verified**:
+the read failed (`Invalid fileKey argument`, RPC `-32602`). A local SHA-256 recomputed from the existing PNG repaired
+manifest arithmetic; it is **not** live Figma evidence. The reference stays published and `PENDING_REVIEW`;
+**no visual parity is claimed.**
