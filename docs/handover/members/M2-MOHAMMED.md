@@ -2,6 +2,7 @@
 
 > **Owner of:** **F03** AI Summary & Notes · **F05** Quiz Generation & Analytics · **F15** AI Study Companion *(shared with M3 Tasbeeh)*
 > **Standard:** [doc 19](../../19-FEATURE-MVVM-HANDOVER.md) · **Ownership:** [doc 02](../../02-FEATURE-LIST-OWNERSHIP.md) §2, §7 · **Index:** [README](../README.md)
+> **Registers:** decision status in [doc 20](../../20-DECISION-REGISTER.md) · feature seams in [doc 21](../../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Status:** 🟡 Handover Prepared — all three feature specs written, frames and content inspected, **runtime verification pending**.
 
 ## 1. Assigned features
@@ -96,3 +97,107 @@ They are **stacked** (#169 ⊂ #170 ⊂ #168), all target **`main`**, and each i
 >
 > Rules: never claim a test passes without output; never weaken a failing assertion; never invent design values not in the frames; raise ambiguities instead of deciding them.
 
+## Sprint plan — 29 November → 5 December 2026 (final submission 5 Dec)
+
+> **Start today.** The deadline is the submission date. Nothing here asks you to rebuild working code
+> (`OWN-19`, `TASK-15`).
+
+**Your features: F03 · F05 · shared F15.** Testing: F02, F10, F12, F16.
+
+| # | Work | Existing id / reference | Reuse (do not recreate) | Decision state |
+|---|---|---|---|---|
+| 1 | **F03 rename**: 60-character limit, empty/whitespace refused, Save and Cancel | F03 §16 D05 + **§24 `D05b`** | `SummaryEditSheet` **already** has a rename `TextField` + Cancel/Save — **extend it, do not fork it** | 60 is *designed*, not an approved rule — implement as the design shows, note it |
+| 2 | **F03 delete**: confirmation, success and failure copy; materials/decks/quizzes survive | F03 §16 D03 + **§24 `D03b`** | `SummaryStore` delete path | retention/comment policy **U10 pending** — implement the copy's claim only |
+| 3 | F03: citation chips and the AI-drafted flag survive a rename | F03 §16 D05 rule | `SummaryResponseCache` | none |
+| 4 | F05: quiz session — inline feedback under the option, timer authoritative on submit | `T-F05-02` (provisional) | `QuizSessionViewModel`, `QuizFeedbackView`, `QuizScorecardView` | none — **start now** |
+| 5 | F05: review lists **every** question including unanswered | `T-F05-03` | `QuizReviewView` | none |
+| 6 | F05: keep **both** screen-code schemes; rename nothing | `C01` + `T-F05-04` | — | documentation decision; do not renumber |
+| 7 | F15: retrieval → grounding → citation chips (H01–H04, H07) | F15 §10 pipeline, §26.4 | `CompanionIndex`, `CompanionEngine`, `CompanionGrounding`, `CompanionAnswer` | **U3** quota numbers; **U4** default mode |
+| 8 | F15: an answer with no supporting chunk is **dropped**, never invented | F15 §26.4 `P04-G3`/`G4` | `droppedSentences` | none |
+| 9 | F15: `On-device Only` must not reach the network, and says so | F15 §26.5 `P04-R5` | `AIRouter` | default mode **U4 OPEN** — implement the mode, not a default |
+
+**Critical boundary:** **H05 (study path) and H06 (voice quiz) are M3's** — coordinate, do not redesign. The Coach ⇄ Companion duplication is **CONFLICTING**: **do not merge, delete or rewrite either engine** until an architecture decision exists (`P04-S2`).
+
+**Daily objectives:** **29 Nov** items 1 and 4 committed · **30 Nov** items 2 and 5 · **1 Dec** items 3 and 6 · **2 Dec** items 7 and 8 · **3 Dec** item 9 + fix regressions · **4 Dec** screenshots, Arabic RTL, AX5, demo · **5 Dec** submit.
+
+**Dependencies:** F03 consumes **F02 materials (M4)** — never assume a file survives import (D24). F15 needs **F07 mastery (M3)** and **F06 study time (M3)**; do not duplicate either. Your F15 half must not change an interface M3 consumes without agreeing it.
+
+**Pass/fail to demonstrate:** a 61-character name is refused **with a reason** · Cancel leaves the stored title unchanged · a delete confirmation states exactly what survives · a wrong answer shows inline feedback, not a modal · a viewer-mode question with no chunk gets *"no source found"*, not a paragraph.
+
+**Evidence:** one commit per file, a contribution-log row per session with hashes, pasted test output. **Figma simulation is not app evidence** (`TRACE-10`).
+
+**Outside this sprint:** F15 voice quiz, F15 study-path generation, F05 cross-device sync, F03 bulk regeneration.
+
+---
+
+## Design synchronization (M06) — start here
+
+> Appended by the design-sync pass; nothing above changed. This block tells you where the **verified** design
+> references for your features live, so a fresh Cline session can start from the repository alone.
+
+| Feature | Verified refs | New frames | Specifications | Handover |
+|---|---|---|---|---|
+| F03 | 7 | 0 | `docs/design/specifications/f03/` | [F03-SUMMARIES](../F03-SUMMARIES.md) |
+| F05 | 10 | 0 | `docs/design/specifications/f05/` | [F05-QUIZZES](../F05-QUIZZES.md) |
+| F15 | 8 | 0 | `docs/design/specifications/f15/` | [F15-AI-COMPANION](../F15-AI-COMPANION.md) |
+
+**Read these two first, then the handover section named "Verified design synchronization (M06)":**
+
+- [`docs/design/DESIGN-MANIFEST.json`](../../design/DESIGN-MANIFEST.json) — feature → screen → node id → deep link
+  → PNG → specification → approval status → conflicts.
+- [`docs/design/README.md`](../../design/README.md) — naming conventions, approval semantics, what is **not** published.
+
+**Unchanged and still binding:** your feature lane, your tester assignment and your documented tasks. Design
+extraction is **not** approval; D29/D30 stay rejected; a frame that contradicts an approved requirement is listed
+as *Figma Update Required* and the requirement wins.
+
+---
+
+## Design references added 2026-11-29 — F03 supplementary states (read before editing D05/D03)
+
+Two frames that had been deferred were recovered from the existing extraction chunks and are now **F03
+supplementary references**. They describe behaviour **your** feature owns, and neither needs a new screen:
+
+| Ref | State | Node | Reference | Specification |
+|---|---|---|---|---|
+| **`D05b`** | Rename sheet — *state of **D05*** | `946:88` | [`D05b_summary-rename-sheet_dark_946-88.png`](../../design/f03/D05b_summary-rename-sheet_dark_946-88.png) | `docs/design/specifications/f03/DARK-187-Rename-Sheet-Saleh-202300540__946-88.json` |
+| **`D03b`** | Delete confirmation — *state of **D03*** | `946:66` | [`D03b_summary-delete-confirm_dark_946-66.png`](../../design/f03/D03b_summary-delete-confirm_dark_946-66.png) | `docs/design/specifications/f03/DARK-186-Delete-Confirm-Saleh-202300540__946-66.json` |
+
+**What to do with them:** *extend* `SummaryEditSheet.swift` rather than building a second rename surface; present
+`D03b` as a confirmation state over D03. Full detail, verified prototype wiring and proposed acceptance criteria are
+in [`F03-SUMMARIES.md`](../F03-SUMMARIES.md) **§24**.
+
+**Two things the prototype does *not* say, so do not implement a guess:**
+- `D05b`'s **Cancel** and `D03b`'s **Delete** carry **no prototype action** — the post-delete destination is
+  unverified.
+- The **`16 / 60`** counter shows a *designed* 60-character limit; it is **design evidence, not an approved rule**.
+
+**Authorship:** both frames are `_Saleh_202300540`. That is the design author, recorded as-is. You remain F03's
+implementation owner — the two are different facts (`OWN-08`, `OWN-09`).
+
+<!-- MEMBER-REFRESH-2026-11-29 -->
+## Reconciliation available (2026-11-29)
+
+Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
+Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
+exists in the file). Read both before writing code.
+
+Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
+task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
+recreating existing working code. `docs/design/ANNOTATION-1070-4-CORRECTION.md` lists the only dangling
+repository references. Figma simulation is not implementation evidence.
+
+<!-- FINAL-GATE-MEMBERS -->
+## Final guidance (2026-11-29)
+
+**The 10 TODO items in `docs/SWIFT-FILE-MAPPING.md` are evidence-backed tasks, not the remaining backlog.**
+A feature with no TODO marker is **not** complete: requirements without a type, screens without a view, and
+behaviours that deviate from a rule all produce no marker. Existing requirements, tasks, subtasks and parts
+stay in force in full.
+
+**F04:** the TODO at `FlashcardReviewViewModel.swift:119` keeps its historical M2 attribution; current
+implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Authorship is never transferred.
+
+**Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
+frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+not implementation evidence.
