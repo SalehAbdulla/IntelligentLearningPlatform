@@ -89,10 +89,10 @@ struct CompanionGroundedBadge: View {
         Label(isGrounded ? CompanionCopy.grounded : CompanionCopy.notGrounded,
               systemImage: isGrounded ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
             .font(.sfCaption.weight(.semibold))
-            .foregroundStyle(isGrounded ? ColorTokens.successText : ColorTokens.warningText)
-            .padding(.horizontal, Spacing.s2)
-            .frame(minHeight: 24)
-            .background((isGrounded ? ColorTokens.success : ColorTokens.warning).opacity(0.16), in: .capsule)
+            .foregroundStyle(isGrounded ? CompanionInk.onSuccess : CompanionInk.onWarning)
+            .padding(.horizontal, Spacing.s3)
+            .frame(minHeight: 26)
+            .background(isGrounded ? ColorTokens.success : ColorTokens.warning, in: .capsule)
     }
 }
 
