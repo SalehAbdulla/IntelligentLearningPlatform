@@ -3,9 +3,11 @@
 > **Implementation owner:** **M5 Fatema** (reassigned from **M2 Mohammed**, 23 Nov 2026) · **Primary tester:** **M4 Shahad** (doc 02 §2.3)
 > **Historical authorship:** the `E` frames (`…_Mohammed_202401702`) **and** the flashcards code in **PR #169** are **M2's**; they are preserved, never reattributed.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Group E · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2.3
+> **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Figma:** `uzTHnydXGeZSmImS5k2cLv` · dark **"6 · Screens (dark, default)"** (`83:2`) · light **"3 · Light screens (archived, out of scope)"** (`1:4`) · exports [`docs/design/f04/`](../design/f04/)
 > **Status:** 🟡 **Handover Prepared — runtime NOT RUN.** 9 dark + 9 archived-light frames located, **18 of 18** design references exported at 2× (780 × 1688) and layer-inspected. No build, no simulator, no device pass.
 
+> **Latest design sync (M06):** verified frame identity, change notes and acceptance scenarios are in §13.
 ## 1. Feature card
 
 | | |
@@ -228,3 +230,132 @@ Every row is a build gate. "Observed" refers to §3; a criterion the frame does 
 **Definition of Done:** builds on Simulator and device · `check-strings` + `check-tokens` pass · every screen's pass **and** fail scenario demonstrated · Arabic RTL verified · AX5 + VoiceOver walked · dark **and** approved light (SHARED-D1) · the nine screenshots filed · this file updated if behaviour differs · no second `.strings` catalogue · the five §3 design defects resolved by decision or recorded as accepted deviations.
 
 
+
+## 13. Verified design synchronization (M06)
+
+> **Added by the design-sync pass.** Everything above is preserved unchanged; this section records the
+> verified frame identity, what changed against the previous design, and the implementation guidance that
+> follows from it. Machine index: [`docs/design/DESIGN-MANIFEST.json`](../design/DESIGN-MANIFEST.json) →
+> feature `F04`. Specifications: `docs/design/specifications/f04/`.
+
+### 13.1 Verified references (10)
+
+| Screen | Node | Figma frame | PNG (permanent path) | sha256 | Specification | Class | Status | Conflicts |
+|---|---|---|---|---|---|---|---|---|
+| E01 | `85:800` | `DARK_42_Decks_List_Mohammed_202401702` | `E01-decks-list-dark-85-800.png` | `f5a4cb99eafb` | `DARK-42-Decks-List-Mohammed-202401702__85-800.json` | canonical | unchanged | — |
+| E02 | `85:850` | `DARK_43_Flashcards_Generate_Config_Mohammed_202401702` | `E02-flashcards-generate-config-dark-85-850.png` | `68664f4efd4f` | `DARK-43-Flashcards-Generate-Config-Mohammed-202401702__85-850.json` | canonical | unchanged | — |
+| E03 | `85:885` | `DARK_44_Flashcards_Generating_Mohammed_202401702` | `E03-flashcards-generating-dark-85-885.png` | `152251848076` | `DARK-44-Flashcards-Generating-Mohammed-202401702__85-885.json` | canonical | unchanged | — |
+| E04 | `85:904` | `DARK_45_Deck_Detail_Mohammed_202401702` | `E04-deck-detail-dark-85-904.png` | `86a4db17bdbf` | `DARK-45-Deck-Detail-Mohammed-202401702__85-904.json` | canonical | unchanged | — |
+| E05 | `85:946` | `DARK_46_Flashcard_Review_Front_Mohammed_202401702` | `E05-flashcard-review-front-dark-85-946.png` | `a53e5c69a02c` | `DARK-46-Flashcard-Review-Front-Mohammed-202401702__85-946.json` | canonical | unchanged | — |
+| E06 | `85:962` | `DARK_47_Flashcard_Review_Back_Rate_Mohammed_202401702` | `E06-flashcard-review-back-rate-dark-85-962.png` | `5188343f0cfe` | `DARK-47-Flashcard-Review-Back-Rate-Mohammed-202401702__85-962.json` | canonical | unchanged | — |
+| E07 | `85:988` | `DARK_48_Flashcard_Session_Summary_Mohammed_202401702` | `E07-flashcard-session-summary-dark-85-988.png` | `fbf757874c40` | `DARK-48-Flashcard-Session-Summary-Mohammed-202401702__85-988.json` | canonical | unchanged | — |
+| `44b` (state) | `812:98` | `DARK_44b_Flashcards_Review_Generated_Mohammed_202401702` | `44b-flashcards-review-generated-dark-812-98.png` | `9476b8d348b3` | `DARK-44b-Flashcards-Review-Generated-Mohammed-202401702__812-98.json` | variant | **new** | — |
+| E08 | `812:158` | `DARK_49_Flashcard_Manual_Create_Edit_Mohammed_202401702` | `E08-flashcard-manual-create-edit-dark-812-158.png` | `4ecc2e2f8205` | `DARK-49-Flashcard-Manual-Create-Edit-Mohammed-202401702__812-158.json` | canonical | unchanged | — |
+| E09 | `812:206` | `DARK_50_Flashcards_Offline_EmptyState_Mohammed_202401702` | `E09-flashcards-offline-empty-state-dark-812-206.png` | `f5084336cb40` | `DARK-50-Flashcards-Offline-EmptyState-Mohammed-202401702__812-206.json` | canonical | unchanged | — |
+
+All 10 links use the Figma deep-link form `https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/?node-id=<node>`;
+the full URL, `sha256`, approval status and conflict detail per screen are in the manifest.
+
+### 13.2 What changed against the previous design
+
+One reference is new: `44b` (`DARK_44b_Flashcards_Review_Generated`) — a *generated-cards review* state that was in the Figma file but never published. The other 9 are unchanged.
+
+Newly published here: `44b` (812:98).
+
+### 13.3 Task continuation (no new task ids)
+
+The task ids already used in this handover are **unchanged** — 4 found: `F04-D1`, `F04-D2`, `F04-D3`, `F17-D1`. This sync adds **no** new id, subtask or part.
+
+Where §13.5 adds a state, extend **the task that already owns that screen** rather than opening a new
+one: the screen listed in the group label is the anchor, and the existing task for that screen keeps its id, its
+acceptance line and its commit scope.
+
+### 13.4 Implementation guidance (SwiftUI)
+
+- Treat 44b as a state of the generation flow, not a new screen: reuse the existing card row and the generator view model, add only the review step if the flow lacks it.
+- **Preserve:** The existing generation config (E02), progress (E03) and deck detail (E04) behaviour.
+- **Tokens and components only.** Build with `ColorTokens`, `TypeScale`, `Spacing` and the components this
+  feature already uses. The frames are Inter at 390 × 844; the app is SF Pro with Dynamic Type to AX5 and
+  Arabic mirroring, so read a frame for relationship and emphasis — never for an x/y to copy.
+- **A design export is not approval.** Only `APPROVED_REFERENCE` files are linked by a handover; the rest are
+  verified references awaiting a decision. Extraction never confers approval.
+
+### 13.5 States, navigation and validation
+
+- **44b · generated review state** — The generated deck is shown for review before it is saved; the same card list as the generator preview, with the review action enabled.
+
+### 13.6 Acceptance scenarios for the newly published frames
+
+| # | Pass | Fail |
+|---|---|---|
+| 1 | After generation, 44b is reachable and the cards shown match what the generator produced; continuing saves once and opens E04. | The review state is skipped entirely, or saving from it creates a second deck. |
+
+
+### 13.7 Unresolved and flagged
+
+- None specific to this feature.
+- **Rejected, never implementation scope:** D29 Exam Boost · D30 Study-to-Unlock (doc 02, doc 17 §8). Their
+  frames are listed in the manifest under `rejected` and carry no permanent path.
+- **Deferred frames** (no documented screen id or feature) are listed under `deferred` in the manifest and are
+  deliberately unpublished.
+
+<!-- RECON-2026-11-29 -->
+## 15. Sprint reconciliation — 2026-11-29 (18 points)
+
+*Reconciled from repository evidence — manifest, specifications, Swift sources, git history. Not runtime-verified;
+Figma simulation is not implementation evidence.*
+
+1. **Requirements and approved decisions.** §4 stands unchanged. No item reconciled below depends on an unresolved
+   decision (`docs/20-DECISION-REGISTER.md` §11 `U1–U10`); the design of every reference below already exists, so the
+   work can start now. Implementing a `U` item's outcome without a recorded decision is out of scope.
+2. **Authoritative ownership.** §3 stands unchanged and is the only authority. `docs/22-OWNERSHIP-CHANGE-PROPOSAL.md`
+   is **not in force** and grants nobody anything.
+3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
+   ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
+4. **Existing implementation and history.** **13 files mapped** · REUSE 10 · COMPLETE 3 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+   Historical authorship and commit history are untouched by this reconciliation.
+5. **Previous versus updated Figma.** 10 references are live-verified for this
+   feature (0 production, 0 sample, 0 test-only, 10 unclassified legacy). Amendment
+   `SUPPLEMENTARY-27` in `DESIGN-MANIFEST.json` records the 27 frames added on this date; nothing was removed.
+6. **Screens, node ids and direct links.** Every row below resolves on disk; the Figma link is
+   `https://www.figma.com/design/uzTHnydXGeZSmIm5k2cLv/?node-id=<node with `-` for `:`>`.
+
+| Screen | Node | Class | Approval | PNG | Spec |
+|---|---|---|---|---|---|
+| `—` | `812:98` | variant / unclassified | PENDING_REVIEW | `44b-flashcards-review-generated-dark-812-98.png` | `DARK-44b-Flashcards-Review-Generated-Mohammed-202401702__812-98.json` |
+| `E01` | `85:800` | canonical / unclassified | PENDING_REVIEW | `E01-decks-list-dark-85-800.png` | `DARK-42-Decks-List-Mohammed-202401702__85-800.json` |
+| `E02` | `85:850` | canonical / unclassified | PENDING_REVIEW | `E02-flashcards-generate-config-dark-85-850.png` | `DARK-43-Flashcards-Generate-Config-Mohammed-202401702__85-850.json` |
+| `E03` | `85:885` | canonical / unclassified | PENDING_REVIEW | `E03-flashcards-generating-dark-85-885.png` | `DARK-44-Flashcards-Generating-Mohammed-202401702__85-885.json` |
+| `E04` | `85:904` | canonical / unclassified | PENDING_REVIEW | `E04-deck-detail-dark-85-904.png` | `DARK-45-Deck-Detail-Mohammed-202401702__85-904.json` |
+| `E05` | `85:946` | canonical / unclassified | PENDING_REVIEW | `E05-flashcard-review-front-dark-85-946.png` | `DARK-46-Flashcard-Review-Front-Mohammed-202401702__85-946.json` |
+| `E06` | `85:962` | canonical / unclassified | PENDING_REVIEW | `E06-flashcard-review-back-rate-dark-85-962.png` | `DARK-47-Flashcard-Review-Back-Rate-Mohammed-202401702__85-962.json` |
+| `E07` | `85:988` | canonical / unclassified | PENDING_REVIEW | `E07-flashcard-session-summary-dark-85-988.png` | `DARK-48-Flashcard-Session-Summary-Mohammed-202401702__85-988.json` |
+| `E08` | `812:158` | canonical / unclassified | PENDING_REVIEW | `E08-flashcard-manual-create-edit-dark-812-158.png` | `DARK-49-Flashcard-Manual-Create-Edit-Mohammed-202401702__812-158.json` |
+| `E09` | `812:206` | canonical / unclassified | PENDING_REVIEW | `E09-flashcards-offline-empty-state-dark-812-206.png` | `DARK-50-Flashcards-Offline-EmptyState-Mohammed-202401702__812-206.json` |
+
+7. **PNG and JSON specifications.** Every `darkPng` and `specification` above exists, and its SHA-256 is recorded in
+   the manifest and re-verified after this edit (0 missing, 0 mismatched).
+8. **Business rules.** §5 stands unchanged. The reconciled frames add *presentation* of states already governed by
+   those rules; no new rule is inferred from a picture.
+9. **Validation and authorization.** Unchanged. Where a state exists only in a supplementary frame, authority still
+   comes from the rule and the server, never from the mock.
+10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
+    (`C09`) mean a screen id is only meaningful together with its feature id.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
+    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
+    files marked `REUSE` need verification and tests only.
+
+    Unfinished today: `FlashcardGenerateView.swift`, `FlashcardGenerateViewModel.swift`, `FlashcardReviewViewModel.swift`.
+12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
+    layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
+    destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
+13. **Pending decisions.** None blocking the above. Items that would change *scope* are `U1–U10`; do not pre-empt.
+14. **Definition of Done.** Screens implemented to spec · unfinished markers removed · tests added for each state ·
+    no new business rule invented · design references cited by node id · ownership and task ids unchanged.
+15. **December 5 deliverables.** The screens in point 6 that this feature owns, their states, and passing tests;
+    everything in point 16 stays out of the sprint.
+16. **Later work.** Re-extraction/hash diff of frames not re-verified in this pass, manual Present-Mode testing, and
+    any feature work blocked on `U1–U10`.
+17. **Evidence.** `docs/design/DESIGN-MANIFEST.json` (262 refs), `docs/design/specifications/**`, `git log`,
+    `docs/design/_fresh/recon-audit.json` (audit result), `docs/SWIFT-FILE-MAPPING.md` (full file-level table).
+18. **Status.** *Reconciled — documentation and design evidence only. No runtime claim, no authorization claim.*
