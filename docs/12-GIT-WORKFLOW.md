@@ -826,3 +826,124 @@ exit 0. It proves the properties in §4.6.2: an exemption recorded on the truste
 on the feature branch is ignored, a legacy trusted policy judges instead of aborting, an allowlisted design subject
 still cannot escape a missing scope, and a policy that accepts `design` without `DESIGN_PATHS` is refused.
 
+## 4.5 Measured state — 2026-11-29 (Task 1.10, final)
+
+**Frozen candidate:** the six commit-hygiene files and the CI workflow at the checksums below. Nothing in the table was
+measured on another version unless the row says so.
+
+| Check | Result | Status |
+|---|---|---|
+| `bash -n` on the five scripts | 5 of 5, exit **0** | PASS |
+| `git diff --check` (with `--no-pager`) | exit **0**, no whitespace errors | PASS |
+| `tools/verify-docs.py` — tracked content only | exit **0**, `broken internal links : none`, `VERDICT: ALL CHECKS PASSED` | PASS |
+| `tools/verify-docs.py` — whole local directory | exit **1**, 586 broken links, **all** under untracked `docs/design/_fresh/**` | local scratch only |
+| Trusted-policy suite (`4a71d0b3…`) | **17 passed · 0 failed**, exit **0**, 35 s | PASS |
+| Object-mode suite (`48e4a70b…`) | **11 passed · 0 failed**, exit **0**, 7 s | PASS |
+| Regression suite, `SUITE_FAST=1` (`8484dd77…`) | **55 passed · 0 failed**, exit **0**, 176 s; 3 fixtures SKIPPED | PASS except the three skipped |
+| Regression suite, full **Command 1** (`8484dd77…`) | **71 passed · 0 failed · 0 skipped**, exit **0**, **2025 s** | **PASS** |
+| PR #167 range, candidate policy (`e71f5d81…`) | **`VERDICT: log OK`** — 779 judged once, 0 identity / 0 message / 0 design-mode / 0 exempt, exit **0**, **757 s** | **PASS** |
+| 402-commit package, inside that run | **402 of 402 present, 0 missing, 0 duplicated** (ANSI-stripped membership) | **PASS** — no separate run needed |
+| Official trusted-policy CI | not run | **PENDING — blocked by D-2** |
+
+**D-1 applied 2026-11-29 (D-1129-12).** `ci` is accepted by the helper and by the checker; `tools/check-commits.sh`
+needed no edit because it reads `CONV_RE` from `tools/commit.sh`. Coverage added: `ci` in the type loop, a `ci(ios)`
+commit using the exact published subject shape, and an unlisted-type rejection (`build(ios): …`) through both the helper
+and the checker. The vocabulary stays closed.
+
+**Validation completed on the frozen candidate (2026-11-29, Tasks 1.9–1.10).** Both long runs finished against
+exactly the checksums above. Each log records the candidate checksums at start **and** at end — identical — and
+they were independently re-checked with `sha256sum -c` (6/6 OK). Logs: `…\Temp\ccfix\t19-suite.log`
+(`RESULT: 71 passed, 0 failed`, `RESULT_EXIT=0`, 2025 s) and `…\Temp\ccfix\t19-pr167.log`
+(`VERDICT: log OK.`, `CHECKER_EXIT=0`, 757 s). What that establishes is **local candidate validation**: the branch’s
+own policy applied to the branch’s own commits. It is **not** official trusted-policy CI, which judges the same
+commits with `origin/develop`’s policy and cannot pass until D-2 lands (§4.6.2).
+
+### Maintenance items — non-blocking, deliberately deferred
+
+1. **The 199- and 201-commit fixtures run twice in full mode.** `SIZES=(0 1 199 201)` plus a second
+   `for n in 199 201` inside the `SUITE_FAST` `else` branch: the log shows `range of 199` at lines 153–155 **and**
+   168–170, and `range of 201` at 160–163 **and** 175–178. Seven duplicate assertions (71 instead of 64) and
+   2025 s instead of roughly 1400 s. Nothing fails — it is waste. Fixing it changes a frozen file, so it needs a
+   re-freeze and one re-run; that is why it is deferred rather than done here.
+2. **Cosmetic policy header.** The line prints `design scope declared` immediately followed by the scope regular
+   expression, so it renders as one run-on value: `${DESIGN_PATHS:+declared}` is followed by the regex instead of
+   standing alone. The information is right, the rendering is not. Same re-freeze cost as item 1, so both are
+   deferred together.
+3. **The checker colourises its output.** Anything that parses its log must strip ANSI first; Command 2 now does
+   (`sed 's/\x1b\[[0-9;]*m//g'`). The first attempt at the 402-subset check reported all 402 SHAs missing before
+   that was fixed.
+
+**Checksums of the frozen candidate** — full manifest of every script under `tools/` is
+`…\Temp\ccfix\t18-manifest.txt`. Verify these before quoting any figure above:
+
+```
+e71f5d811810d6a0c6f5dff7c3bafe3adc526e095c10827a55750867c5f3879c  tools/check-commits.sh
+675215c67b69694deec3c4f10184b1bff1173d5be160a676ecdc1f9d248df8f7  tools/commit.sh
+8484dd77a000f3b5895fd57ff10788a39a694f4152670b71882d655f2a083cfb  tools/tests/check-commits.test.sh
+48e4a70b2437049108a5b53cb6a796e58324da6345f9035a74c0730ad55c9f5b  tools/tests/object-mode.test.sh
+4a71d0b39c7805509e82ecf036ee3910d2af808717cfe8cea6814370a518d2a6  tools/tests/rules-ref.test.sh
+7c08c23f2892a69e8dd51dd17ea3094a4ef5ab708d12f55773eadb1e2b3b367c  .github/workflows/ios.yml
+```
+
+**Candidate policy is not trusted policy.** Commands 1 and 2 judge with the **working tree** policy — the one this branch
+proposes. Official CI judges the same commits with the **trusted** policy of `origin/develop` (`--rules-ref`). Until D-2
+puts that policy on `develop`, a green Command 2 does **not** imply green CI, and a red CI does not imply the branch is
+wrong. They answer different questions, and both have to be reported.
+
+### Blockers and decisions
+
+1. **RESOLVED — `ci` type.** Approved 2026-11-29 (D-1129-12) and applied; `8a7d58bf` now passes under the candidate
+   policy with no history rewrite and no commit-specific exemption.
+2. **RESOLVED — advanced base.** The assertion matches the documented contract (strict equality, plus the accepted case).
+3. **PENDING (maintainer) — policy activation on `develop`.** D-2, outside this branch's authority: §4.6.2. No
+   protected-branch, integration or CI operation was performed.
+4. **RESOLVED — the symlink fixture** (real `120000`) **and trusted-policy compatibility** (allowlist read from the rules
+   ref, legacy policy judges instead of aborting, design-without-scope refused).
+5. **PENDING — Command 1 and Command 2 on the frozen files**, and official GitHub CI.
+6. **PENDING — untracked scratch.** 2694 untracked paths, none ignored (§4.5 above).
+
+## 4.6 The `ci` type and trusted-policy activation
+
+### 4.6.1 `ci` as a supported Conventional Commit type (APPROVED 2026-11-29 — APPLIED)
+
+**Status: approved by Tasbeeh Saeed and applied in this branch.** `ci` is a standard Conventional Commit type, and this
+repository already contains a published commit that uses it; neither the helper nor the checker accepted it, so that
+commit failed the rule it was written under. Adding `ci` is a vocabulary expansion, not a relaxation: `ci` commits carry
+no design scope, are still identity-checked, still refused if they touch a secret, still counted per batch, and still
+lane-checked. No historical commit was rewritten and no commit-specific exemption was created.
+
+The change, if approved, is one policy line plus the documentation that must agree with it:
+
+| File | Change |
+|---|---|
+| `tools/commit.sh` | `CONV_RE` gains one alternative, `ci`, immediately after `design`, so the type list reads feat fix test docs design ci refactor chore style perf |
+| `tools/commit.sh` | the `check_message` help line lists `ci` among the types |
+| `tools/check-commits.sh` | **no change**: it reads `CONV_RE` from `commit.sh`, so one edit governs both |
+| `tools/tests/check-commits.test.sh` | the type loop becomes `feat fix test docs ci refactor chore style perf` |
+| `docs/12` §4, `CONTRIBUTING.md`, `docs/24` | the accepted-type lists gain `ci` |
+
+Effect: `8a7d58bf` now passes without rewriting history and without a commit-specific exemption. The alternative — naming
+that one commit in `tools/commit-hygiene-allowlist.txt` — would be narrower, but leaves the vocabulary wrong for the next
+`ci` commit. Applied in: `tools/commit.sh` (`CONV_RE` and the help line), `tools/tests/check-commits.test.sh` (type loop,
+a `ci(ios)` case that reproduces the published subject, and an unlisted-type rejection case), `CONTRIBUTING.md`, §4 above,
+`docs/24`, and `docs/20` D-1129-12.
+
+### 4.6.2 Activation on `develop` (DEPENDENCY — not performed here)
+
+CI judges with `--rules-ref "origin/$BASE"`, and the policy at base `4a7ab1b3` predates the `design` type. That is the
+whole dependency: **a branch cannot be judged by a policy that has not landed.** With the compatibility fix CI no longer
+aborts — it reports each `design(...)` commit as a message failure under the trusted rule and stops, which is the correct
+answer rather than a crash.
+
+Closing it needs the policy itself on `develop`, which is a protected branch:
+
+- **Option A (one small PR):** `tools/commit.sh`, `tools/commit-hygiene-allowlist.txt` and the tests merge to `develop`
+  first; #167 then judges itself against the new trusted policy. This keeps `--rules-ref` intact.
+- **Option B:** #167 is split, so the policy lands as its own pull request before the 402-commit package.
+
+Either needs the repository owner (M1) and team approval. **No protected-branch operation, force-push, history rewrite or
+CI change was performed.** Do not "solve" this by dropping `--rules-ref`: a pull request that changes a rule would then
+decide whether that rule applies, which is exactly what the flag prevents.
+
+Two properties are now enforced by `tools/tests/rules-ref.test.sh` and must stay true after activation: an exemption
+recorded on the trusted ref is honoured, and one added on the feature branch is not.
