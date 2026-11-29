@@ -35,7 +35,7 @@ A feature with none may still be incomplete. "Recorded work items" quotes the ha
 - **Indexed source files:** 22 rows in `docs/SWIFT-FILE-MAPPING.md` (index size, not completeness)
 - **Task identifiers:** T-F03-01…03 (provisional)
 - **Self-declared gap:** none in the indexed files — this is *not* a completeness claim
-- **Recorded work items (handover § Required changes):** 1. Verify D03/D04 render the **numeric confidence** (`0.92`) and the **word** (`high`) exactly as the frame shows; the grounding model must supply both. 2. Verify the **`p.12 cite` chip** is present on the result header and on every key point that has a page, 
+- **Recorded work items (handover § Required changes):** 1. Verify D03/D04 render the **numeric confidence** (`0.92`) and the **word** (`high`) exactly as the frame shows; the grounding model must supply both. 2. Verify the **`p.12 cite` chip** is present on the result header and on every key point that has a page,
 - **Acceptance criteria / pass-fail:** handover §7 (states incl. empty/error), §8 (tests), §9 (rules).
 
 ## F04 — Flashcards & spaced repetition · owner M5
@@ -152,7 +152,7 @@ A feature with none may still be incomplete. "Recorded work items" quotes the ha
 - **Indexed source files:** 19 rows in `docs/SWIFT-FILE-MAPPING.md` (index size, not completeness)
 - **Task identifiers:** T-F15-01…04 (provisional; T-F15-03 = M3)
 - **Self-declared gap:** items 1,2 — `AITier.swift:114`, `PromptTemplates.swift:22` (M2)
-- **Recorded work items (handover § Required changes):** 1. **Trace entry points** for `Features/Coach` vs `Core/AI/Companion` and report the reachable graph — required before any canon decision (§20.6). 2. **Fix or formally accept the offline grounding failure** (§8) — do not mark the feature green while it fails. 
+- **Recorded work items (handover § Required changes):** 1. **Trace entry points** for `Features/Coach` vs `Core/AI/Companion` and report the reachable graph — required before any canon decision (§20.6). 2. **Fix or formally accept the offline grounding failure** (§8) — do not mark the feature green while it fails.
 - **Acceptance criteria / pass-fail:** handover §7 (states incl. empty/error), §8 (tests), §9 (rules).
 
 ## F16 — Admin-moderated group chat · owner M5
@@ -182,4 +182,3 @@ A feature with none may still be incomplete. "Recorded work items" quotes the ha
 - **F06 ↔ F14** — quiet-hours conflict J-19 crosses both; agree one rule.
 - **F13 ↔ F05/F11** — entitlement/quota contracts; one side changed is a cross-feature decision.
 - **F16 ↔ F09** — moderation sits on group state; `C-05` records the 950:184/950:220 authorship wrinkle.
-
