@@ -101,6 +101,22 @@ untracked - `SignedInShellView`, `SFTabBar`, `SFBadge`, `SFProgressBar`, `AuthFo
 `SFTabBarTests` - so a fresh clone could not build. They are tracked as of `fd0364c`, and a
 detached worktree of the committed tree is what the build below was verified against.
 
+**What that build then found, and why it matters more than the cleanup.** Building the *committed*
+tree - not the working directory - failed:
+
+```
+Features/Summaries/SummaryScreenModels.swift:145:28: error: type 'L10n' has no member 'summaryLanguageArabic'
+** BUILD FAILED **
+```
+
+`SummaryScreenModels`' `OutputLanguage.optionTitle` referenced a localisation key that had never
+been declared in `L10n`. **`develop` has not built from a clean checkout since that commit
+(`c60f3b07`, F03) landed**, and nobody noticed because every working copy "fixed" it locally by
+deleting the `.arabic` line. Two commits repair it for real (`46f81f38`, `d2d5c99f`): the key and
+the string now exist, the reference is restored, and `check-strings.py` reports **924 keys** in
+parity. This is the single best argument for the C0 check being in the definition of done: a
+green local suite proves the working directory, not the repository.
+
 ---
 
 ## 3. Decision D29, cloud media without Firebase Storage
