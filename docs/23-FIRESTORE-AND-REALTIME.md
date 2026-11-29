@@ -150,3 +150,40 @@ convention.
   12-hour feature with no demo value this term.
 - No realtime for the one-shot surfaces, and no listener that outlives its screen.
 - No protocol changes.
+
+---
+
+## 7. What a stale deployment looks like (found on a real device, 29 Nov 2026)
+
+The first time the profile wizard was driven against the **live** project, step 2 failed with
+`Something went wrong on our side … reference profile-write-denied`. The app was correct, the
+mapper was correct, and the rules *in the repository* were correct. What was wrong was that the
+**deployed** ruleset had last been updated on **30 September**:
+
+```
+release      : projects/studyforge-it8108/releases/cloud.firestore
+updateTime   : 2026-09-30T04:01:03Z          ← two months stale
+deployed bytes: 19284                        (repo: 23563)
+
+function editableProfileFields() {           ← deployed
+  return ['displayName','university','major','year','courseIds','avatarUrl','updatedAt'];
+}
+function editableProfileFields() {           ← repo
+  return [..., 'learningStyle', 'weeklyStudyGoalHours', 'targetGrade', ...];
+}
+```
+
+So every step after the first wrote a field the live allowlist did not contain, and the server
+answered `PERMISSION_DENIED`. The emulator suite could never catch it, because the emulator runs the
+repo's rules: **greener tests, staler production.**
+
+| | |
+|---|---|
+| **Symptom** | a write the app legitimately makes is denied, on the real project only |
+| **Diagnosis** | `node tools/check-deployed-rules.js` → names the first differing line and the deploy time |
+| **Fix** | `cd backend && npm test` (71 rules tests) then `firebase deploy --only firestore:rules` |
+| **Guard** | the tool exits non-zero on drift, so it can be added to the pre-demo checklist and to CI (it needs the service account, so it runs locally) |
+| **Second defect it exposed** | the wizard had **no way back** from step 2 — finishing or force-quitting were the only exits. Fixed in the same session: `ProfileSetupStep.previous`, `ProfileSetupFlowModel.goBack()`, and a Back control with an accessibility hint that says saved answers are kept. |
+
+The lesson worth carrying into the VIVA: **a green test suite proves the repository, not the
+deployment.** Rules, indexes and function code all have a deployed half that no unit test touches.
