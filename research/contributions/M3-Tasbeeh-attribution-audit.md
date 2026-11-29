@@ -186,4 +186,25 @@ is not presented as uniform integration.
 If the owner of the `Tasbeeh37` account ever links the historical address to it, the API association may
 change; refreshing the ledger's two status columns at that point is M3's decision, not an action taken here,
 and no automatic attribution or contribution-graph credit is promised.
+## 8. Refresh — 29 November 2026
 
+The audit above was taken at `afd13657` (26 November, 395 rows). It was re-run against the published state at
+`c24b5fdd` by **appending** rows, never by rewriting one.
+
+| Measure | 26 Nov (`afd13657`) | 29 Nov (`c24b5fdd`) |
+|---|---|---|
+| Ledger rows (published, deduplicated by SHA) | 395 | **880** |
+| Rows the GitHub API attributes to `Tasbeeh37` | 368 | **853** |
+| Rows `confirmed_unlinked` | 27 | **27** — unchanged |
+| Raw alias `202300549@…` | 27 | **27** — unchanged |
+| Raw canonical `202305409@…` | 368 | **853** |
+
+**The alias set did not grow.** Every commit added after 26 November used the correct address, so the 27 historical
+commits remain the complete exception list and the reconciliation in §1 still holds without amendment.
+
+**Scopes, so the numbers cannot be confused again** (full table in the ledger README §"Counting scopes"): **829** is
+what `HEAD` reaches, **798** is the PR #167 range, **31** is already on `develop`, **880** is the union across all
+published branches. `829 = 798 + 31` holds exactly, and the ledger records the 880-row population, not the 829.
+
+**What the refresh did not do:** it did not re-query the account-email endpoint, did not retry committer-side global
+association, did not alter any of the 27 historical rows, and did not touch git history.
