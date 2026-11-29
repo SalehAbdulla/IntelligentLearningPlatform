@@ -596,6 +596,13 @@ Five things stay separate and none implies another: **current implementation own
 · **assigned testing responsibility** (`docs/02` §7) · **original design authorship** (frame suffix and
 design history) · **actual contribution authorship** (Git) · **repository edit access** (the lane guard).
 
+**Where the numbered rules live.** The consolidated project rules — `OWN-01…20`, `TASK-01…18`,
+`TRACE-01…10`, `FC-01…20` — are maintained in a single destination,
+[doc 24 · Project Rules](24-PROJECT-RULES.md). They are **not** reproduced here, and this section does not
+restate them: this section records only how attribution, ownership and access differ from one another.
+Doc 24's own status header is the authority for which of its 68 rows are filled, and its §4 lists the
+existing material each rule may overlap so that a future rule does not silently become a second source.
+
 #### Repository access
 
 `tools/check-lane.sh` sets `PROJECT_WIDE=1` for the repository **owner (M1)** and for **M3**, each recorded
