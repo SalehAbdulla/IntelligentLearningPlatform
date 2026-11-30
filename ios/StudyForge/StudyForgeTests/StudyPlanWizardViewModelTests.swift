@@ -195,4 +195,21 @@ struct StudyPlanWizardClockTests {
         )
     }
 
+    /// EXPECTED TO FAIL BEFORE THE CORRECTION. Boundary: the deadline IS today, so `StudyPlanner`
+    /// clamps its horizon to a single day (`max(1, daySpan)`) and every session must stay on the
+    /// injected day. This is existing planner behaviour, asserted — not a new rule.
+    @Test("A deadline of today keeps every session on the injected day")
+    func sameDayDeadlineStaysOnTheInjectedDay() async throws {
+        let (viewModel, _) = makeWizard()
+        configureGeneration(viewModel)
+        viewModel.hasDeadline = true
+        viewModel.deadline = today
+
+        await viewModel.generate()
+
+        let plan = try #require(viewModel.savedPlan)
+        #expect(!plan.sessions.isEmpty, "a one-day horizon still schedules the requested sessions")
+        #expect(sessionDays(plan) == [today])
+    }
+
 }
