@@ -131,9 +131,12 @@ as *Figma Update Required* and the requirement wins.
 <!-- MEMBER-REFRESH-2026-11-29 -->
 ## Reconciliation available (2026-11-29)
 
-Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
-Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
-exists in the file). Read both before writing code.
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
 
 Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
 task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
@@ -165,4 +168,22 @@ Readiness counts (refs / indexed files / pending approvals): F06 34/12/20 · F07
 
 **Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](../../IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
 `docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — open these first
+
+| Feature | Register | In one line |
+|---|---|---|
+| **F06** | `F06-STUDY-PLANNER.md` **§23** + **§25** (verification) | the reminder decorator **already implements** 30-min lead time, prefix-scoped cancellation, no-cancel-of-unrelated-F14 and "denied ⇒ nothing scheduled"; `StudyPlanViewModel.insufficientCapacity` **refuses and saves nothing**. **Still absent:** the time-block model (`WeeklyAvailabilityGrid` → 0 hits), the capacity *arithmetic*, block placement, collisions, month view. The **8 warning keys are merged and unused** |
+| **F07** | `F07-PROGRESS.md` **§15** (and the §4 correction) | **the radar is built** — it is a section of `G10`, not a missing screen; weakness cards, goal bar and weekly bars render. **Genuinely absent:** `G10a`, `G12`, `G13`. `J-7` (what "earned" means) and `J-8` (export format) block the last two |
+| **F13** | `F13-PAYMENTS.md` **§15** | R25 **confirmed unimplemented**: the four lines are still at `PaymentViewModel:157–158` and `PlanCompareView:45–46`. The allowance has `hasBudget`/`remaining`/`record` but **no reserve/commit/release** — so "two concurrent requests cannot both spend the last unit" is **not** guaranteed by the current shape. Do not invent a limit |
+| **F15** | `F15-AI-COMPANION.md` **§27** | **two units are independent and unblocked today**: `AITier.swift:114` and `PromptTemplates.swift:22` (both tagged `TODO(M2 · F15)` and indexed under F11 — they are **F15** work). H05's total is **computed**, not hard-coded. H06 has no baseline view. Engine choice and the M2/M3 split are unapproved |
+
+**Two corrections to carry forward:** the "four F09 group-creation frames with no specification" line was **right in
+substance and is now precisely recorded** — the frames **exist as `design-only`, deferred, unpublished references**
+(`950:137`, `2057:470`, `2057:575`, `2084:440`), so they have **no PNG, no specification and no approval**, and
+`create(ownerName:)` exists in code without the "who can join"/"course" fields. The "F07 has no radar" line is
+**retracted** — see F07 §15. **Nothing in these registers authorises a planner, session model, reminder scheduler,
+allowance or streak weakening**; the nine existing F06 suites must stay green.
+
+
 section holding each acceptance criterion.
