@@ -105,3 +105,35 @@ through `StudyPlanStore`. The generated plan is not deterministic as a whole: se
 only for equivalent inputs **and equivalent calendar conditions**, because the planner works in the local
 calendar.
 
+## 5. The seven test cases — all NOT RUN
+
+New suite `Wizard clock injection (F06)` in `StudyForgeTests/StudyPlanWizardViewModelTests.swift`, pinned to
+`Date(timeIntervalSince1970: 1_773_000_000)` = **2026-03-08T20:00:00Z**. That instant falls on a different local
+calendar day depending on the machine's time zone, so no assertion names a calendar date: each is written against
+`startOfDay(reference)` — the **pinned local day** — in the same `Calendar.current` the view model uses.
+
+| # | Case | What it actually asserts | Type | EXPECTED on the historical code | EXPECTED after |
+|---|---|---|---|---|---|
+| 1 | `examDateSeedUsesTheInjectedClock` | the seeded date is not nil **and** its day equals the pinned local day + 7 | proof | fail | pass |
+| 2 | `existingExamDateSurvivesReEnable` | a date set by the student is unchanged after re-enabling | regression | pass | pass |
+| 3 | `disablingClearsTheExamDate` | a date exists after enabling, then is nil after disabling | regression | pass | pass |
+| 4 | `generateSchedulesFromTheInjectedClock` | the plan is non-empty; **the pinned local day is among the session days**; **every** session day satisfies `today ≤ day < today + 3` (so sessions lie in a three-day window that begins on the pinned day — **not** that each of those days is occupied) | proof | fail | pass |
+| 5 | `sameDayDeadlineStaysOnTheInjectedDay` | the plan is non-empty **and** the set of session days is exactly `[pinned local day]` (the planner clamps a same-day horizon to one day) | boundary | fail | pass |
+| 6 | `generationUsesOneSnapshotAcrossMidnight` | the fixture's premises; the plan is non-empty; the set of session days is exactly `[pinned local day]`; **and the clock was read exactly once** | proof | fail | pass |
+| 7 | `repeatedGenerationIsStable` | the plan is non-empty and two generations from the same pinned clock produce identical session timestamps and subjects (identifiers and `createdAt`/`updatedAt` are deliberately **not** compared) | stabiliser, not proof | pass | pass |
+
+**Fixture detail worth recording.** `init` reads the injected clock once to seed its default deadline, so a
+two-instant sequence armed at construction would be spent before `generate()` ran. The midnight case therefore
+starts with a **steady** clock, **re-arms** it (resetting the read counter) immediately after construction and
+setup, asserts the fixture's own premises (the first instant is before midnight, the second on the far side of it,
+the deadline is legal against the first and illegal against the second) and asserts exactly one generation-time
+read.
+
+**Why the historical code is *expected* to fail — and the conditions that qualify that.** Cases 1, 4, 5 and 6
+compare against a **pinned** day while the historical code read the wall clock. They are therefore expected to
+fail on any execution date whose local day differs from the pinned local day — which is every ordinary run — and
+the outcome also depends on the fixture holding (pinned instant, `Calendar.current`, one subject, eight weekly
+hours, balanced intensity). If a run happened to execute on the pinned local day itself, some of these assertions
+could pass by coincidence on the historical code. That is precisely why every outcome above is labelled
+**EXPECTED**: none of it is an executed result, and none of it is guaranteed without a run.
+
