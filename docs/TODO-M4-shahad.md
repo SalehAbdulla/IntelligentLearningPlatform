@@ -480,9 +480,12 @@ Pay and paywall changes wait on the J-10 and R25 decisions.
 <!-- MEMBER-REFRESH-2026-11-29 -->
 ## Reconciliation available (2026-11-29)
 
-Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
-Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
-exists in the file). Read both before writing code.
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
 
 Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
 task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
@@ -528,4 +531,16 @@ A missing `TODO`, an existing screen or a green build is **not** completion. F02
 
 **Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
 `docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — the entry point moved
+
+The per-task truth for your features is now in the handovers, not here:
+**F02** → `docs/handover/F02-LIBRARY.md` **§24** · **F08** → `F08-FOLDERS.md` **§14** · **F09** → `F09-GROUPS.md` **§14** ·
+**F10** → `F10-BOOKMARKS.md` **§14**.
+
+**The F08 §13 "DESIGN MISSING" rows are superseded**: the folder edit/delete/access-denied/remove-member **designs are
+published** (`2442:57`, `2446:49`, `2448:49`, `2449:52`) as `supplementary`/`production` states — existence verified,
+approval **not** granted, implementation **absent**. Runtime is **`NOT RUN`** everywhere.
+
+
 section holding each acceptance criterion.
