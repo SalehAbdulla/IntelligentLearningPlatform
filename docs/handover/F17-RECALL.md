@@ -326,7 +326,7 @@ Figma simulation is not implementation evidence.*
    is **not in force** and grants nobody anything.
 3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
    ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
-4. **Existing implementation and history.** **No dedicated module.** The feature's engine is not isolated in its own directory; F16 and F17 are **source-presence only** in this repository — presence of a module is *not* evidence that the feature renders or runs. Treat every item as VERIFY until a build/test run proves otherwise.
+4. **Existing implementation and history.** **No dedicated module** is **not** the correct description. `Core/Recall` exists in this tree: `RecallQueue.swift` (146 lines) and `RecallSettings.swift` (172 lines), plus `Core/Scheduling/SpacedRepetition.swift`. What does **not** exist is a surface: `Features/Recall/` is absent and `AppContainer` wires neither `RecallQueue` nor `RecallSettings` (verified by `grep`). Presence of a module is still not evidence that the feature renders or runs, so every item stays **unverified at runtime** until a build/test run proves otherwise — but "source-presence only" must not be read as "nothing is implemented". It remains the accurate description for **F16**, whose model and policy exist with no UI.
    Historical authorship and commit history are untouched by this reconciliation.
 5. **Previous versus updated Figma.** 7 references are live-verified for this
    feature (0 production, 0 sample, 0 test-only, 7 unclassified legacy). Amendment
@@ -352,9 +352,7 @@ Figma simulation is not implementation evidence.*
    comes from the rule and the server, never from the mock.
 10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
     (`C09`) mean a screen id is only meaningful together with its feature id.
-11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
-    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
-    files marked `REUSE` need verification and tests only.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. A file is **never** classed from the absence of a marker (`docs/SWIFT-FILE-MAPPING.md` revision 2). The real work queue is the **two markers above** (`RecallQueue.swift:141` → O01 and its counters; `RecallSettings.swift:51` → localised O01 state labels plus the settings surface) and the **`T-F17-*` register in §9**, whose status column — not its readiness column — records what exists.
 
 12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
     layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
@@ -374,4 +372,4 @@ Figma simulation is not implementation evidence.*
 
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F17**: **7** reference entries (**7** canonical, **0** design-only), **7** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **2** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **2** item(s) in the ten-item evidence-backed queue.
 
-**Status: documentation and design evidence reconciled — no runtime claim.** `2 == 0` does **not** mean the feature is complete; it means no `TODO` marker was found. Owner and pending decisions are in the readiness document §1 and §4.
+**Status: documentation and design evidence reconciled — no runtime claim.** **Two** self-declared markers exist (`RecallQueue.swift:141` O01, `RecallSettings.swift:51` localised counters), and the absence of a marker would still not have meant completeness. Owner and pending decisions are in the readiness document §1 and §4.
