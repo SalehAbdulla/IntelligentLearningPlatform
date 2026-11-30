@@ -80,6 +80,39 @@ struct StudyPlanWizardViewModelTests {
 
 // MARK: Clock injection (F06 correction, 30 November 2026)
 
+/// A clock whose reads can be re-armed, so a test can measure only the reads the command makes.
+///
+/// WHY IT IS RE-ARMABLE: `StudyPlanWizardViewModel.init` reads the injected clock once to seed its
+/// default deadline (`self.deadline = … + 7 days to now()`). A counter started at construction would
+/// therefore measure setup as well as the command under test, and a two-instant sequence would be
+/// consumed before `generate()` ran at all. `arm(_:)` installs the sequence and resets the counter
+/// AFTER construction, which is what makes “exactly one generation-time read” meaningful.
+private final class MovingClock {
+    private var instants: [Date]
+    private let steady: Date
+    private(set) var reads = 0
+
+    /// Starts steady: every read returns `instant` until `arm(_:)` is called.
+    init(steady instant: Date) {
+        self.instants = [instant]
+        self.steady = instant
+    }
+
+    /// Install the sequence the command under test should see, and reset the counter to zero.
+    func arm(_ sequence: [Date]) {
+        instants = sequence.isEmpty ? [steady] : sequence
+        reads = 0
+    }
+
+    /// The first armed instant once, then the last one for ever after — so a second read would
+    /// return an instant on the far side of midnight.
+    func read() -> Date {
+        reads += 1
+        guard instants.count > 1 else { return instants.first ?? steady }
+        return instants.removeFirst()
+    }
+}
+
 /// The wizard takes its clock as an injected dependency (`init(store:now:)`). Two call sites used to
 /// read `Date.now` directly — the exam-date default and the plan generation — and that is the
 /// deviation this suite pins.
@@ -210,6 +243,49 @@ struct StudyPlanWizardClockTests {
         let plan = try #require(viewModel.savedPlan)
         #expect(!plan.sessions.isEmpty, "a one-day horizon still schedules the requested sessions")
         #expect(sessionDays(plan) == [today])
+    }
+
+    /// EXPECTED TO FAIL BEFORE THE CORRECTION. Two readings two seconds apart, one either side of
+    /// midnight: the deadline is legal against the first and illegal against the second, so validation
+    /// and scheduling can only agree if `generate()` snapshotted the clock once — and the schedule uses
+    /// that same instant.
+    @Test("Validation and scheduling share one clock reading across midnight")
+    func generationUsesOneSnapshotAcrossMidnight() async throws {
+        let lateEvening = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: today) ?? today
+        let nextMorning = calendar.date(bySettingHour: 0, minute: 0, second: 1, of: day(1)) ?? day(1)
+
+        // The fixture's own premises, asserted so the test cannot pass on a mistaken setup.
+        #expect(lateEvening < nextMorning, "the second read is on the far side of midnight")
+        #expect(calendar.startOfDay(for: lateEvening) == today)
+        #expect(calendar.startOfDay(for: nextMorning) == day(1))
+
+        let clock = MovingClock(steady: today)
+        let store = InMemoryStudyPlanStore()
+        let viewModel = StudyPlanWizardViewModel(store: store, now: { clock.read() })
+        configureGeneration(viewModel)
+        viewModel.hasDeadline = true
+        viewModel.deadline = today
+
+        // The rule at each instant: legal against the first, illegal against the second. This reads
+        // the stored `deadline`, not the clock, so it cannot consume the sequence below.
+        #expect(viewModel.deadline >= calendar.startOfDay(for: lateEvening))
+        #expect(viewModel.deadline < calendar.startOfDay(for: nextMorning))
+
+        // Arm AFTER construction and setup. `init` already spent one read seeding its default
+        // deadline, and nothing between this line and `generate()` reads the clock — so `reads`
+        // measures the generation alone.
+        clock.arm([lateEvening, nextMorning])
+
+        await viewModel.generate()
+
+        #expect(viewModel.savedPlan != nil, "the deadline is legal against the first instant")
+        let plan = try #require(viewModel.savedPlan)
+        #expect(!plan.sessions.isEmpty, "a non-vacuous schedule, or the day assertion proves nothing")
+        #expect(
+            sessionDays(plan) == [today],
+            "the schedule is anchored at the instant the deadline was judged against"
+        )
+        #expect(clock.reads == 1, "one clock read for the whole generation")
     }
 
 }
