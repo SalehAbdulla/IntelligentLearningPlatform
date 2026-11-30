@@ -195,3 +195,85 @@ Neither is claimed.
 this PR. The correction routes it through the injected clock that PR #151 later introduced. No exam-date behaviour
 changes, and PR #130 never asserted the seed's clock source — that gap is what test cases 1–3 now cover.
 
+## 8. Verification actually performed (30 November 2026)
+
+| Check | Command | Result |
+|---|---|---|
+| Localisation parity | `python tools/check-strings.py` | see the Stage 1 report — recorded verbatim there |
+| Design tokens | `bash tools/check-tokens.sh` | see the Stage 1 report |
+| Whitespace / conflict markers | `git diff --check` | see the Stage 1 report |
+| Patch applies cleanly to the base | `git apply --check` before applying | **exit 0** |
+| Transferred content equals the reviewed content | byte comparison against the original working tree | **identical, both files** |
+| Swift compilation | `xcodebuild` | **NOT RUN** — no Xcode toolchain on Windows |
+| Swift tests (7 new, plus the existing F06 suites) | `xcodebuild test` | **NOT RUN** |
+
+## 9. Limitations
+
+1. **No compilation and no test execution** for any state — before, after, or any intermediate commit. Every
+   predicted outcome in this document is EXPECTED.
+2. `StudyPlan.createdAt` / `updatedAt` still come from the wall clock; recorded, out of scope, and deliberately not
+   compared by the tests.
+3. The same `.now` pattern in `StudyPlanViewModel` (`:149`, `:166`, `:287`) is **not** corrected here; it is a
+   separate, recorded task.
+4. **The three shared documents are not updated by this branch.** Their corrected substance is recorded in §6; the
+   edits themselves remain uncommitted in a local working tree and are **not published**.
+5. My university email is **not yet verified** as associated with the `Tasbeeh37` GitHub account — the GitHub API
+   scope available to the tooling is insufficient. Recorded as **NOT VERIFIED**, not assumed.
+6. PR #130 has no register row; §7 records it without creating one, and no task identifier is invented.
+
+## 10. Assessment evidence — submission 5 December 2026, explanation 6 December 2026
+
+### 10.1 Explanation for the lecturer
+
+The study-plan wizard has to answer “what is today?” twice: once to refuse a deadline in the past, and once to lay
+sessions onto the calendar. The class already receives that answer as an injected dependency — a closure returning
+a date — which is why the deadline rule can be tested against a fixed date instead of the machine's clock. Two
+call sites still read the system clock directly: the default exam-date seed and the scheduler call. That meant the
+validator and the scheduler could disagree about which day it is — a real, if narrow, production inconsistency
+across midnight — and a generated plan could not be reproduced from a pinned clock. The correction routes both call
+sites through the dependency and gives one generation a single clock snapshot, so the deadline it checks and the
+schedule it builds are judged against the same instant. The approved business rules are untouched.
+
+### 10.2 Demonstration — every outcome below is EXPECTED, not executed
+
+| Scenario | How to demonstrate | EXPECTED result |
+|---|---|---|
+| Pass — scheduling | run suite `Wizard clock injection (F06)` → `generateSchedulesFromTheInjectedClock` | passes; the pinned local day is among the session days and every session day is inside the three-day window that starts there |
+| Pass — seeding | `examDateSeedUsesTheInjectedClock` | passes; the seeded day is the pinned local day + 7 |
+| Pass — single snapshot | `generationUsesOneSnapshotAcrossMidnight` | passes; a non-empty plan, every session on the pinned local day, and exactly one clock read |
+| Boundary | `sameDayDeadlineStaysOnTheInjectedDay` | passes; every session on the single pinned local day |
+| Failure A — clock source (a **partial mutation**) | temporarily restore **only** `to: .now` and `now: .now` in the working file, re-run the suite, then restore the correction | cases 1, 4, 5 and 6 are EXPECTED to fail on an execution date whose local day differs from the pinned day. This mutates the corrected code; it does **not** reproduce the historical file, which also lacked the `at instant:` forms and the snapshot |
+| Failure B — the shared snapshot (conceptual, **not executed**) | described only: a variant that keeps the injected clock at both call sites but re-reads it in the guard and again for scheduling | the schedule could be anchored at a **later instant** than the one the deadline was judged against — exactly what the snapshot prevents. No file, branch or history is changed for this demonstration |
+| Regression | `existingExamDateSurvivesReEnable`, `disablingClearsTheExamDate`, `repeatedGenerationIsStable` | EXPECTED to pass before **and** after — they guard behaviour this change must not disturb |
+
+**Nothing published is reverted and no branch is altered to demonstrate failure.** The failure paths are a
+temporary local mutation and a description.
+
+### 10.3 Viva questions and answers
+
+1. *Why inject a closure rather than a `Date`?* A `Date` is frozen at construction; a closure is evaluated per call,
+   so a long-lived view model still sees time move.
+2. *Why does the computed property still call `now()` while the command does not?* SwiftUI may evaluate
+   `deadlineIsValid` many times per render and needs live time; `generate()` makes two decisions that must agree,
+   so it snapshots once.
+3. *What exactly was the midnight defect?* Two independent clock reads — the guard's and the planner's. Across
+   midnight the deadline could be validated against day *N* while sessions were placed on day *N+1*.
+4. *Is production behaviour unchanged?* The business rules and the default dependency are unchanged; one
+   inconsistency is removed. That is a reasoned expectation, not an observed result here.
+5. *Is `generate()` a pure function?* No — it mutates `isSaving`, `savedPlan` and `error` and persists through
+   `StudyPlanStore`.
+6. *Why does the midnight test re-arm its clock?* `init` already spends one read seeding its default deadline.
+7. *Which two assertions would you trust most?* The session-days comparison **and** `clock.reads == 1`: the schedule
+   is anchored at the one instant the deadline was judged against.
+
+### 10.4 Personal reflection prompts — to be completed by M3, not by this document
+
+1. Which dependency in this feature would you inject next, and what would it buy?
+2. Have you seen a bug where the same time was read twice in one operation? What went wrong, and how was it found?
+3. Why is a test that passes both before and after dangerous if presented as proof of a change?
+4. When is it right to leave a known inconsistency unfixed in a scoped task?
+5. How would you explain “deterministic test” to a first-year student in one sentence?
+
+
+
+
