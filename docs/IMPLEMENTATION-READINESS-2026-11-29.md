@@ -54,6 +54,30 @@ source `TODO`s · **Rej.** = frames in the manifest's `rejected` array.
   the backlog is empty.
 - **F13's five rejected frames** are the D29 Exam Boost / D30 Study-to-Unlock family: excluded by decision.
 
+### 1.1 What the 262 references actually are (added 2026-11-30)
+
+`refs` counts **references**, not screens. Computed from `DESIGN-MANIFEST.json`:
+
+| Axis | Values | Total |
+|---|---|---|
+| **`assetClass`** — the shape of the artefact | **155 canonical** (a documented screen) · **71 variant** (a state of a screen) · **30 supplementary** (supports a screen, is not one) · **6 design-only** (not a screen at all) | 262 |
+| **`usageClass`** — what the artefact is *for* | **235 unclassified** (legacy reference, no evidence it shipped) · **17 sample** (populated demonstration content) · **6 test-only** (harnesses, never app screens) · **4 production** | 262 |
+
+**Consequences for planning, stated because they have been misread:**
+
+- **The implementation scope in screens is 155**, not 262 — and even that is an upper bound, because no frame is
+  `APPROVED_REFERENCE` unless a handover links it (42 are; 212 are `PENDING_REVIEW`, 8 `NOT_APPROVED`).
+- **17 `sample` frames are not screens.** They are the same screen with example data (F11 10 · F08 5 · F09 2). A member
+  must not create a view per sample.
+- **6 `test-only` frames are never shipped** (F03 2 · F08 3 · F09 1) and are `assetClass design-only`.
+- **The 4 `production` frames are all F08** (`I03b`, `I03c`, `I06b`, `I02b`) — the folder edit/delete/access-denied/
+  remove-member **states**. They close the design gap F08 §13 used to record, and they are **states of existing
+  screens**, so they create **no new task** (`TASK-05`).
+- **No frame has been shown to be a shipped screen on a device.** `production` is a usage classification, not runtime
+  evidence; `usageClass` is *what the frame is for*, `implementationApproval` is *whether a handover may rely on it*, and
+  neither is a build result.
+
+
 ## 2. Self-declared `TODO` queue — a signal, not the backlog
 
 Authority: `docs/SWIFT-FILE-MAPPING.md` §"The 10 genuine continuation items". Each row is a `TODO` **written in the
