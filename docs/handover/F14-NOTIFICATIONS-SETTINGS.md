@@ -297,3 +297,62 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F14**: **9** reference entries (**9** canonical, **0** design-only), **9** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **17** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F14's indexed files, and that is **not** evidence of completeness — the `B10–B13` tag conflict is the open item. Owner and pending decisions are in the readiness document §1 and §4.
+
+
+## 13. Implementation register — requirement-level audit (2026-11-30)
+
+**Identifier status.** F14 has **no authoritative task identifier**; `docs/23`'s `T-F14-01…04` are **not activated**.
+Nine canonical references, all `PENDING_REVIEW`. **Runtime `NOT RUN`.**
+
+### Appearance: Dark / Light / System Default — **IMPLEMENTED-UNVERIFIED, and the default is `.dark`**
+- **The approved default, from evidence:** `DesignSystem/Appearance.swift` — *"Rule A — dark mode is the base and the
+  default"*, `static let default: AppAppearance = .dark`. This is the only place a default is declared, deliberately:
+  *"`@AppStorage` returns the value declared at the property when the key has never been written"*.
+- **The three cases:** `enum AppAppearance { dark, light, system }` with `colorScheme` mapping `system → nil` (SwiftUI's
+  "no opinion, follow the system"), and display names from `L10n`.
+- **Persistence:** one key, `studyforge.appearance`, written by the Settings picker
+  (`Features/Notifications/SettingsView.swift:35`) and **read by the root**: `App/RootView.swift:58`
+  (`@AppStorage(...) = AppAppearance.default`) applied at `:172` (`.preferredColorScheme(appearance.colorScheme)`) with the
+  comment *"Rule A. `AppAppearance.system` maps to `nil` here"*.
+- **Therefore:** appearance switching across the app **is implemented** — Dark (default), Light, System Default — and it
+  survives relaunch. It is `IMPLEMENTED-UNVERIFIED` because nothing was launched. **Do not redesign, audit or re-extract
+  Light Mode** (`FC-15`, `TRACE-09`): the light frames stay archived reference.
+- **Acceptance:** first launch is dark regardless of the device; switching to Light changes the root without relaunch;
+  System Default follows the device; a relaunch keeps the choice; a stale stored raw value falls back to **dark** (the
+  file states this is the safe direction). **Pass/Fail** accordingly.
+
+### Quiet Hours and notification preferences — **IMPLEMENTED-UNVERIFIED (mechanism) · POLICY OPEN**
+- `Core/Notifications/NotificationPreferences.swift`: `studyReminders`, `quizDue`, `groupActivity`, and
+  `quietHoursEnabled` (**default `false`**), `quietStartHour = 22`, `quietEndHour = 7` (`:41–43`), with the documented
+  first-run intention (*"the study-related kinds on, quiet hours off"*).
+- `NotificationReminderPlanner.reminders(...)` is **pure** and the file says it exists so *"the quiet-hours wrap"* can be
+  tested without a store, clock or screen. **Rebuild is forbidden; reuse it.**
+- **What is unresolved is the policy, not the code:** for a reminder that falls inside quiet hours, is it **held until
+  `quietEndHour`** (what the exploratory `F06-S5-NOTIF-SUPPRESSED` frame implies) or handled as PR #154 does? That is
+  **`J-19`, open**, and it crosses **F06** (C-07). **Implement nothing** until one rule is recorded, and never let a
+  suppressed reminder change the plan.
+
+### Permission states, inbox and preferences screens — **PARTIAL**
+- `NotificationAuthorizer` / `SystemNotificationAuthorizer` / `InMemoryNotificationAuthorizer` +
+  `NotificationPermissionView(Model)` + `NotificationsInboxView(Model)` (sections) exist → the **permission-denied**
+  state and the **inbox** have surfaces.
+- **Rule:** a denied permission is a **visible state with guidance**, and must **not** re-prompt. Verify it rather than
+  re-implement; `NotificationStoreTests`, `NotificationViewModelTests` exist.
+
+### Settings rows that lead somewhere real — **PARTIAL · `B10–B13` CONFLICTING**
+`SettingsView` renders an appearance section + footer, then labelled `NavigationLink` sections
+(`:42,56,64,78,86`) and a destructive sign-out row. **`B10–B13`'s feature tag is CONFLICTING** (`docs/03` tags `−`,
+`docs/17` §6 records the ambiguity) — so **which feature owns the AI-privacy row is not settled**. Present the rows;
+**do not choose an owner or a default**.
+
+### AI privacy modes — **DOCUMENTED, NOT IMPLEMENTED · `U4` OPEN**
+Three modes (`On-device Only` · `Ask Before Using Cloud` · `Allow Cloud Fallback`) are specified in `§11` and `C-12`, and
+**the default is explicitly unconfirmed**. Describe the modes; **do not hard-code a default**; `P04-R3` forbids assuming
+one. F15 obeys whatever is stored, and neither feature may invent it.
+
+### The M14 seam — **F01-owned**
+The sign-out row on this screen is F01's `T-F01-01` (no confirmation dialog yet — see F01 §24). Do not implement M14's
+confirmation here as a second copy; it is one control on this screen with an F01 task.
+
+**Not inspected:** `NotificationsInboxViewModel` sorting/sectioning internals, `FileNotificationStore` beyond its
+protocol, `ProfileEditView(Model)` (indexed under F14).
