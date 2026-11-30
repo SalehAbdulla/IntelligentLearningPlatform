@@ -373,3 +373,45 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F17**: **7** reference entries (**7** canonical, **0** design-only), **7** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **2** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **2** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **Two** self-declared markers exist (`RecallQueue.swift:141` O01, `RecallSettings.swift:51` localised counters), and the absence of a marker would still not have meant completeness. Owner and pending decisions are in the readiness document §1 and §4.
+
+## 16. Requirement-level verification of `T-F17-01…14` (2026-11-30)
+
+**Identifiers preserved; status column in §9 stays authoritative.** This section adds what the **engine** does today, read
+directly. **Runtime `NOT RUN`.**
+
+### The engine, as it is
+- `Core/Recall/RecallQueue.swift` (146 lines): `RecallQueueItem(id, deckId, deckTitle, card, state, learningStep)`;
+  `RecallQueue(items, counts, deferredByLimit, isEmpty, count(of:))`; `RecallQueueBuilder.build(decks:settings:
+  learningSteps:now:deckFilter:)` — sorts decks by title, admits a card only if `card.sr.isDue(now:)` **or** it is
+  learning, orders **learning → reviews (oldest due first) → new**, caps reviews by `maxReviewsPerDay` and new by
+  `newCardsPerDay`, and reports overflow as **`deferredByLimit`**. Learning cards are deliberately **not** capped.
+- `Core/Recall/RecallSettings.swift` (172 lines): `RecallCardState {new, learning, young, mature}`; five clamped fields;
+  `state(for:isLearning:)`; `RecallLearning.Outcome {stay, graduate, restart}`, `outcome(step:rating:settings:)`,
+  `firstStep`.
+- `Core/Scheduling/SpacedRepetition.swift` is **called, never edited** (`F17-D1`).
+
+### Task-by-task
+| ID | Status now | Why |
+|---|---|---|
+| `T-F17-01` O01 screen | **B** — view only on the branch | engine complete; no `Features/Recall` in baseline |
+| `T-F17-02` O02 front | **B** | same |
+| `T-F17-03` O03 ratings + computed intervals | **B** · engine-signed | intervals come from `RecallLearning` + `SpacedRepetition`; **`F17-D1` gates any change** |
+| `T-F17-04` O04 settings | **B** | `RecallSettings` is `Codable`; **no store in baseline** |
+| `T-F17-05` O05 statistics | **D — nothing anywhere** | no retention, maturity split, heatmap or streak. The **formula is a proposal, not an approved definition** (`(reviews − Again) / reviews` over 30 days) |
+| `T-F17-06` O06 multi-deck filter | **C — ready** | `build(...deckFilter: String?)` takes **one** deck; the frame permits multi-select (live count 14+9=23). A real model/design mismatch |
+| `T-F17-07` O07 empty state | **B** | `isEmpty` + `nextDueAt` + `deferredByLimit` exist |
+| `T-F17-08` learning-step durability | **C — ready** | `learningSteps` is **passed into** `build` and **never persisted**, so O02's *"close any time — your progress is saved"* is **currently untrue for learning cards**. This is the single most important gap in the feature |
+| `T-F17-09` surface `deferredByLimit` | **B** | the engine exposes it; no view |
+| `T-F17-10` localisation | **C** | O05 copy depends on the retention definition, so it follows `T-F17-05` |
+| `T-F17-11` `AppContainer` wiring + reachability | **C** | verified: `AppContainer` references **neither** `RecallQueue` nor `RecallSettings` |
+| `T-F17-12` mid-session deletion / settings change | **B** | tests exist on the branch |
+| `T-F17-13` device verification | **I — partially actionable** | the graduated half can run once the views are integrated |
+| `T-F17-14` port, don't rewrite | **B** | already authored on `0fe41b9`; the work is **integration** |
+
+**Rules to preserve:** learning cards are never capped; reviews are capped and the overflow **surfaced**, not hidden;
+`Again` restarts the step; `Easy` graduates immediately; settings are clamped so an impossible combination is
+unreachable; the **recall streak is not F07's study streak** (C-04, `P02-B10`) — two counters, never merged.
+**Persistence reality:** `recallSettings/{uid}` is owner-only in the rules and **unexecuted**; the store is local.
+
+**Not inspected:** `Core/Scheduling/SpacedRepetition.swift` body and `RecallQueue`'s builder body beyond its signature
+lines, and the branch-only views.
