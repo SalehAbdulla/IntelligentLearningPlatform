@@ -21,8 +21,8 @@
 |---|---|---|
 | **F02** Material Upload & Course Library | M4 Shahad | [F02-LIBRARY.md](../F02-LIBRARY.md) |
 | **F10** Resource Bookmarking | M4 Shahad | [F10-BOOKMARKS.md](../F10-BOOKMARKS.md) |
-| **F12** Admin Content Management | M5 Fatema | not yet written |
-| **F16** Admin-Moderated Group Chat | M5 Fatema | not yet written |
+| **F12** Admin Content Management | M5 Fatema | [F12-ADMIN.md](../F12-ADMIN.md) — 459 lines |
+| **F16** Admin-Moderated Group Chat | M5 Fatema | [F16-MODERATION.md](../F16-MODERATION.md) — 429 lines |
 
 Testing means: run the owner's pass **and** fail scenarios, record evidence, and report — **never** "looks fine".
 
@@ -178,9 +178,12 @@ implementation owner — the two are different facts (`OWN-08`, `OWN-09`).
 <!-- MEMBER-REFRESH-2026-11-29 -->
 ## Reconciliation available (2026-11-29)
 
-Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
-Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
-exists in the file). Read both before writing code.
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
 
 Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
 task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
@@ -212,4 +215,19 @@ Readiness counts (refs / indexed files / pending approvals): F03 11/22/11 · F05
 
 **Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](../../IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
 `docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — open these first
+
+Read your features' **Implementation registers** before the sprint table; they state what exists, what is missing and the
+pass/fail, per task.
+
+| Feature | Register | In one line |
+|---|---|---|
+| **F03** | `F03-SUMMARIES.md` **§25** | grounding, provenance and quota are **implemented and readable** (`SummaryGrounding`, `SummaryQuotaView`); the **60-character rename limit is not implemented** and is **design evidence, not an approved rule**; **delete has no confirmation** (`D03b` is a published state, the dialog is absent) |
+| **F05** | `F05-QUIZZES.md` **§14** | the take-engine is the strongest unit: **idempotent submit** and a **timer that submits rather than discards** (`QuizTakeViewModel:200–216`); **`E08b` and `E09` have no view at all** — review must list every question, including unanswered |
+| **F15** | `F15-AI-COMPANION.md` **§27** | **two units are independent and unblocked today**: the tier engine (`AITier.swift:114`) and the prompt store (`PromptTemplates.swift:22`); the **§8 red test lives in `Core/AI/Companion`, which is not in this tree**, so it cannot be reproduced here; H06 has **no baseline view**; engine choice (`P04-S2`) and the M2/M3 split are **unapproved** |
+
+**Do not** merge, delete or rewrite either engine (`P04-S2`); **do not** treat `H05/H06` as yours to redesign (M3's design
+authorship); **do not** add a second retrieval, index or allowance. `U3` (numbers) and `U4` (default privacy mode) are
+open — implement the **mode**, never a default.
 section holding each acceptance criterion.
