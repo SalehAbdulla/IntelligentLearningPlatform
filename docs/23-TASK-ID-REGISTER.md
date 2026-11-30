@@ -28,11 +28,11 @@ other eight features already carry ids and are therefore **out of scope**:
 
 | Feature | Existing id scheme | In Batch 04? |
 |---|---|---|
-| F01 | `T-F01-01`…`05` + `T-F01-B1`…`B5` | no |
+| F01 | `T-F01-01`…`07` + `T-F01-B1`…`B5` | no |
 | F04 | 12 `T-F04-*` ids | no |
 | F12 | 14 `T-F12-*` ids | no |
 | F16 | 13 `T-F16-*` ids | no |
-| F17 | 15 `T-F17-*` ids | no |
+| F17 | 14 `T-F17-*` ids | no |
 | **F02, F03, F05, F08, F09, F10, F11, F14, F15** | **none** | **yes** |
 
 > **The "87" figure is a different population.** A separately prepared readiness report counts **87 task
