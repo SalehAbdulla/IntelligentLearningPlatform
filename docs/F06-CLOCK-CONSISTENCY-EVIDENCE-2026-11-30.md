@@ -151,3 +151,47 @@ edits declared in §1).
 | M3's F06 commit total | per-PR statements only | **78 unique SHAs** = **27 merged** (PR #130 9 · #151 3 · #152 6 · #153 5 · #154 4) + **13** (PR #165) + **38** (hardening branch); **plus 12 documentation commits**, counted separately and not folded in |
 | Reminder work, previously conflated | one item | the **38** commits on `feat/F06-session-reminders-granular` are **test-only** (one file, +39/−39); the **production** reminder behaviour is **PR #154** (`c99ed1e5`, `dbfd0c92`, `b45d7b44`, tests `dd541418`, `710e3ecd`) |
 
+## 7. Historical record — PR #130 “Exam Dates”
+
+Attribution record for merged work that has never had a register row of its own. It is **not** a task identifier
+and adds no item to the F06 register.
+
+| Field | Value |
+|---|---|
+| Feature | **F06** — Study Plan & Adaptive Re-planning |
+| Contributor | **Tasbeeh Saeed** — academic ID **`202305409`** — **M3** |
+| Original branch | `feat/F06-exam-dates` |
+| Pull request | **#130**, from `Tasbeeh37/feat/F06-exam-dates` |
+| Merge commit | **`196bf0b45b877121402bcb4af3d33e3b6bc5a494`**, merged **22 October 2026, 15:51 (UTC+03:00)** by **SalehAbdulla** |
+| Base | `develop` |
+| Commits | **9**, all authored by **Tasbeeh Saeed** |
+| Status | **MERGED** — historical; not re-run; runtime **NOT RUN** |
+
+| # | Commit | Authored (UTC+03:00) | Message | File |
+|---|---|---|---|---|
+| 1 | `4ca72a6525824aaa90b3e3a577101a7e0ecfeddc` | 2026-10-18 21:03:37 | feat(F06): store per-course exam dates on the plan | `Core/Planning/StudyPlan.swift` |
+| 2 | `9472e06e06e9cf8880e6431710bf003c467745cb` | 2026-10-18 21:03:40 | feat(F06): never schedule a subject on or after its exam | `Core/Planning/StudyPlanner.swift` |
+| 3 | `e280843e5d22b25749dae96797ff63a936bf9a56` | 2026-10-18 21:03:42 | feat(F06): collect per-course exam dates in the wizard | `Features/StudyPlan/StudyPlanWizardViewModel.swift` |
+| 4 | `50335f660e8b668e14d5b8a352911a4a3aff2d4b` | 2026-10-18 21:03:44 | feat(F06): capture per-subject exam dates on the deadline step | `Features/StudyPlan/StudyPlanWizardView.swift` |
+| 5 | `5c16fcaec4fa8220e37f2d4fe2503763e3d89102` | 2026-10-18 21:03:49 | test(F06): prove the planner respects and reacts to exam dates | `StudyForgeTests/StudyPlannerTests.swift` |
+| 6 | `8a420e3c6640f00bf329ab864faef203810c501b` | 2026-10-18 21:03:51 | test(F06): cover exam-date storage and wizard capture | `StudyForgeTests/ExamDateTests.swift` |
+| 7 | `649a1c3e28e4fea148ca2bf77c5dbe024f6aff35` | 2026-10-20 17:54:33 | test(F06): cover exam-date changes and fix identity comparisons | `StudyForgeTests/StudyPlannerTests.swift` |
+| 8 | `72e1f39fdf19511f5cd6eeadaf0f39cd67d9fec8` | 2026-10-18 21:09:34 | docs(F06): drop a stray doc line left above `CourseExam` | `Core/Planning/StudyPlan.swift` |
+| 9 | `50ae6ae416e799a69c254cd5acaacde486689406` | 2026-10-20 17:54:10 | docs(F06): remove stale exam-date TODO | `Core/Planning/StudyPlan.swift` |
+
+**What it implemented.** `CourseExam` and `StudyPlanInput.examDates` on the plan, with hand-written decoding
+(`decodeIfPresent ?? []`) so plans written before the field existed still load; per-subject planner horizons with
+a `lastDay` clamp so no session lands on or after a subject's exam, and a reached exam constraining nothing; wizard
+capture with a seven-day default, preservation of a chosen date and clearing on disable; the per-subject rows on
+the deadline step.
+
+**Verification that exists:** the merge commit above; the F06 handover records the merge and the rules (“exam dates
+live on the plan, not the profile; decoding is legacy-safe”, and determinism attributed to the PR #130 review); the
+M3 backlog records it as done.
+**Verification that does not exist:** a CI run identifier scoped to #130, and any runtime, simulator or device run.
+Neither is claimed.
+
+**Relationship to this correction.** The first “before” fragment in §3 is the seed default written by commit 3 of
+this PR. The correction routes it through the injected clock that PR #151 later introduced. No exam-date behaviour
+changes, and PR #130 never asserted the seed's clock source — that gap is what test cases 1–3 now cover.
+
