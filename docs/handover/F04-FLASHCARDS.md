@@ -365,3 +365,34 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F04**: **10** reference entries (**9** canonical, **0** design-only), **10** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **13** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **1** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **One** self-declared marker exists (`FlashcardReviewViewModel.swift:119`, the SM-2 "Hard" gap) and the other twelve files are `NOT ANALYSED`; the absence of further markers would not have meant completeness. Owner and pending decisions are in the readiness document §1 and §4.
+
+## 14. Implementation register — requirement-level audit (2026-11-30)
+
+**Unit = one `T-F04-*` id; all twelve are preserved and none renumbered.** §9's *readiness* column says what may
+happen next; this register records what **exists** (code read) and is a separate question. **Runtime `NOT RUN`.**
+
+| ID | Status | Code evidence (read 2026-11-30) | Missing / next |
+|---|---|---|---|
+| `T-F04-01` | **BLOCKED-DECISION** (`F04-D1`) | this tree has `Features/Flashcards` (8) + `Core/Flashcards` (5); PR #169 is **not reachable offline**, so a per-file diff was **not** performed | the diff itself. Do not port blind |
+| `T-F04-02` | **MISSING (evidence of a search)** · `BLOCKED-DECISION` | a name search for `FlashcardEditorSheet` returns **no matches** in the app target or the tests — that is *no symbol under that name*, not proof that no editor exists; widen the search to `Features/Flashcards` views before starting. `E08` exists as a frame (`812:158`) | the editor sheet + `FlashcardEdit` model, unless the widened search finds one |
+| `T-F04-03` | **IMPLEMENTED-UNVERIFIED** | `FlashcardGenerateViewModel.swift` (`:24` `.configuring`, `:81` material gate, `:104` difficulty titles, `:128` `generate()`, `:161` `saveDeck()`) | verify the overflowing config echo (`E02` §3.4) |
+| `T-F04-04` | **IMPLEMENTED-UNVERIFIED** | `FlashcardReviewViewModel.swift:105–106` `reveal()`; `:30` `isShowingAnswer`; `:125` resets after a rating | 44 pt on the four ratings is a **view** check (`FlashcardReviewView`) |
+| `T-F04-05` | **PARTIAL** · `BLOCKED-DECISION` (`F17-D1`) | interval labels are **computed** — `rate()` calls `SpacedRepetition.nextState(card.sr, rating:now:)` (`:112`) and a formatter renders days/months | the **learning-step ladder** belongs to F17; until `F17-D1` is answered the labels must not be changed to a second ladder |
+| `T-F04-06` | **IMPLEMENTED-UNVERIFIED** | `DeckDetailViewModel.swift:38–41` `dueCount`/`newCount`/`learningCount`/`masteredCount` from `Deck` | — |
+| `T-F04-07` | **PARTIAL** | `FlashcardReviewViewModel` `.summary` phase (`:24`, `:137`) + `progress` guarded at 0 (`:56`) | **no `hardCount`**: `if rating != .again { correctCount += 1 }` folds Hard into correct — the §9 "Hard" gap |
+| `T-F04-08` | **IMPLEMENTED-UNVERIFIED** | `.empty` phase when nothing is due (`:45`, `:150`); no sync claim in the copy | verify the AR copy does not promise sync |
+| `T-F04-09` | **MISSING** · `BLOCKED-DECISION` | `grep FlashcardImagePreparer` → **0 hits** | image attach on `E08` |
+| `T-F04-10` | **MISSING** · `BLOCKED-DECISION` | `grep FlashcardReviewLog` → **0 hits**; the deck itself is rewritten after **every** rating (`:127–133`), so a closed session keeps its progress but there is no review log to summarise | the log type + the summary's source |
+| `T-F04-11` | **PARTIAL** · `BLOCKED-DECISION` | `L10n.deckDueLabel` etc. exist; the feature uses the **shared** catalogue (no feature-local `.strings`) | audit which of the twelve new strings are still untranslated |
+| `T-F04-12` | **MISSING EVIDENCE** | nothing executed; no reachability trace exists in the repository | trace from the signed-in home, then the §12 matrix on device |
+
+**The SM-2 "Hard" unit in detail (the one self-declared marker).** `FlashcardReviewViewModel.swift:119` carries a
+`TODO(M2 · F04)` — written by **M2**, owned now by **M5**, authorship never transferred. The code's own *Done when* is:
+a `hardCount` is exposed, shown on the summary, and **a test asserts "Hard" increments `hardCount` and not
+`correctCount`**. Implement exactly that; the rating is still written by `SpacedRepetition.nextState` unchanged.
+
+**Preserve:** `SpacedRepetition` (M2's, shared with F17 — `F17-D1` forbids an engine change), the per-rating persist,
+the `AppError` mapping via `AppError.from(_:)`. **Do not** create a second scheduler, a second log or a feature-local
+string catalogue (the PR #169 mistake §12 warns about).
+
+**Not inspected:** `DeckListView(Model)`, `FlashcardGenerateView`, `Core/Flashcards` store bodies — `NOT ANALYSED`.
