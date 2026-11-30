@@ -288,4 +288,23 @@ struct StudyPlanWizardClockTests {
         #expect(clock.reads == 1, "one clock read for the whole generation")
     }
 
+    /// REGRESSION / STABILISER — EXPECTED to pass both before and after (both runs share one wall
+    /// clock), so it is recorded as a guard, not as proof of the correction.
+    @Test("Two generations from the same pinned clock agree on every session date")
+    func repeatedGenerationIsStable() async throws {
+        let (first, _) = makeWizard()
+        let (second, _) = makeWizard()
+        configureGeneration(first)
+        configureGeneration(second)
+
+        await first.generate()
+        await second.generate()
+
+        let a = try #require(first.savedPlan)
+        let b = try #require(second.savedPlan)
+
+        #expect(!a.sessions.isEmpty, "a non-vacuous plan, or equal empty arrays prove nothing")
+        #expect(a.sessions.map(\.scheduledAt) == b.sessions.map(\.scheduledAt))
+        #expect(a.sessions.map(\.subject) == b.sessions.map(\.subject))
+    }
 }
