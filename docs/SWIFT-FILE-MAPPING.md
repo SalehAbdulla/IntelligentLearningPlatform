@@ -52,7 +52,23 @@ the owner's first task, recorded in their PR.
 
 ## Per-feature file index
 
-### F01 — 47 files · 0 production screens
+**Measured totals (recomputed 2026-11-30 from the rows below and the working tree).** The per-feature tables
+index **284** Swift files. The app target contains **333** `.swift` files, so **49** files are *not* in any
+feature index and are accounted for in "Shared dependencies" at the end of this file
+(DesignSystem 29 · App 3 · Localisation 3 · other 14 = 49). `284 + 49 = 333`.
+
+| Measure | Value | How it was obtained |
+|---|---|---|
+| Files indexed by feature | **284** | rows whose path begins `ios/StudyForge` in §"Per-feature file index" |
+| Files carrying a real `// TODO`/`// FIXME` | **10** | the ten `NEXT-STEP` rows below, cited by file:line |
+| Files the requirement comparison has **not** been made against | **274** | `284 − 10` — every row marked `NOT ANALYSED` |
+
+**A note on the two shared-tagged markers.** `Core/AI/AITier.swift:114` and `Core/AI/PromptTemplates.swift:22`
+are indexed under **F11** (they are part of its 32 rows) but both markers are tagged **`TODO(M2 · F15)`** and are
+counted as **F15** work in the ten-item queue. They are one pair of files, not four. Nothing is double-counted:
+the ten unique marker files are distributed F04 1 · F09 2 · F15 2 · F16 3 · F17 2.
+
+### F01 — 47 files · 0 self-declared markers · 47 NOT ANALYSED
 
 | File | Declares | funcs | Classification |
 |---|---|---|---|
