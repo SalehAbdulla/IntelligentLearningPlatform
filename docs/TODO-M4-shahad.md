@@ -9,6 +9,7 @@
 > [doc 02](02-FEATURE-LIST-OWNERSHIP.md) §2 and §7 for ownership and the test rotation,
 > and **[CONTRIBUTING.md](../CONTRIBUTING.md)** for the full guide: setup, conventions,
 > testing, evidence, troubleshooting and VIVA readiness.
+> **Registers:** decision status in [doc 20](20-DECISION-REGISTER.md) · feature seams in [doc 21](21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](23-TASK-ID-REGISTER.md) · project rules in [doc 24](24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
 ---
 
@@ -38,7 +39,7 @@
 **Then the other two, both in your lane and both already marked:** `Core/Groups/StudyGroup.swift:34` (the `PresenceProvider` seam) and `Core/Groups/LiveQuizSession.swift:16` (reconnect and resync for a disconnected player) — both **F09**, which is yours too.
 
 **And the two things only you can do:**
-- **Your test logs.** You are the named tester for **F01, F04, F05 and F11**, and `research/testing/` holds **no log from you** (only M1's four). One log per feature, from a real run.
+- **Your test logs.** You are the named tester for **F04, F15 and F17**, and `research/testing/` holds **no log from you** (only M1's four). One log per feature, from a real run.
 - **The sprint review recording.** [Doc 13 §M4](13-PER-MEMBER-TASKS.md) assigns you coordinating it, and it is one of the three artefacts missing from **every** sprint folder (`board.png`, `review.mp4`, `retro.md`). Every member must be filmed demoing their own work — which the VIVA (60%, must pass) needs as much as the sprint does.
 
 ---
@@ -107,7 +108,7 @@ things must never happen, because both cost the team marks and hours:
 One branch **per feature**, branched from `develop`. Only these patterns are yours:
 
 ```
-feat/F08-<slug>    feat/F09-<slug>    feat/F10-<slug>    feat/F12-<slug>
+feat/F02-<slug>    feat/F08-<slug>    feat/F09-<slug>    feat/F10-<slug>
 ```
 
 ```bash
@@ -123,7 +124,7 @@ Never `git switch develop` to "just quickly fix something". Never `git push orig
 
 | Area | Yours |
 |---|---|
-| **F08 · F09 · F10 · F12 — everything in these directories** | `Core/Admin/` · `Core/Bookmarks/` · `Core/Folders/` · `Features/Admin/` · `Features/Bookmarks/` · `Features/Folders/` · `Features/Groups/` |
+| **F02 · F08 · F09 · F10 — everything in these directories** | `Core/Bookmarks/` · `Core/Folders/` · `Core/Materials/` · `Features/Bookmarks/` · `Features/Folders/` · `Features/Library/` · `Features/Groups/` |
 | F09 group stores (top level of `Core/Groups/`) | `StudyGroup.swift` · `LiveQuizSession.swift` · `GroupStore.swift` · `FileGroupStore.swift` · `InMemoryGroupStore.swift` |
 | Tests | `StudyForgeTests/BookmarkStoreTests.swift` · `BookmarkViewModelTests.swift` · `GroupViewModelTests.swift` · `GroupStoreTests.swift` · `AdminTests.swift` |
 | **NOT yours, inside your own directories** | `Core/Admin/AIConfiguration.swift` is **M2's** (F15) · `Features/Groups/GroupChatView.swift`, `GroupChatViewModel.swift` and `Features/Groups/Moderation/` are **M5's** (F16) |
@@ -131,7 +132,8 @@ Never `git switch develop` to "just quickly fix something". Never `git push orig
 > **Corrected 22 Oct 2026 — your lane used to be a list of individual files, and it was too small.**
 > An audit of the tracked tree found **167 of the 394 app files were in no lane at all**, including
 > your whole `Features/Admin/` screen set, `Features/Bookmarks/`, `Features/Folders/` and all twenty
-> `Core/Admin/` files — so the F12 work your brief describes could not be started. Your lane is now
+> `Core/Admin/` files — since 23 Nov 2026 `Core/Admin/` and `Features/Admin/` are **Fatema's (F12)**,
+> and `Core/Materials/` + `Features/Library/` are **yours (F02)**. Your lane is now
 > the **directories** your four features live in, existing files and new ones alike, with the three
 > exceptions named in the last row above. Full detail: [doc 14 §2](14-COLLEAGUE-AI-AGENT-PROMPTS.md).
 
@@ -210,10 +212,14 @@ line I claim. Then read: `docs/12-GIT-WORKFLOW.md`, `docs/13-PER-MEMBER-TASKS.md
 
 | ID | Feature |
 |---|---|
+| **F02** | Material Upload & Course Library *(moved from M1, 23 Nov 2026)* |
 | **F08** | Shared Study Folders |
 | **F09** | Group Revision Spaces — *realtime collaboration, my most complex feature* |
 | **F10** | Resource Bookmarking |
-| **F12** | Admin Content Management |
+
+> **Ownership changed 23 Nov 2026.** **F12** moved to **Fatema (M5)**; **F02** moved to you from
+> **Saleh (M1)**. The submitted Figma allocation is authoritative. F12's TODOs stay in §3 below as
+> history — not yours to action, and `check-lane.sh M4` will refuse those files.
 
 > **HARD ACCEPTANCE CRITERION.** By the end, **at least TWO** of the features above must
 > carry a real, tested, committed change authored under my git identity. Touching only
@@ -371,7 +377,7 @@ Never commit a red build. If CI or a test fails, fix it first.
 | Artefact | What goes in it |
 |---|---|
 | `research/sprints/sprint-1/shahad-contribution.md` | one row per work session, with the commit hash. Fill it in for what I actually did. **Never back-fill a whole sprint in one go**, and never claim more than the commits show |
-| `research/testing/F01-*.md`, `F04-*.md`, `F05-*.md`, `F11-*.md` | test logs. **I am the primary tester for F01, F04, F05 and F11** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
+| `research/testing/F04-*.md`, `F15-*.md`, `F17-*.md` | test logs. **I am the primary tester for F04, F15 and F17** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
 | `research/reviews/*` | notes on the AI-generated code I reviewed and corrected. Also where I write up any design or accessibility problem I find in the Figma file |
 | `research/cheatsheets/shahad.md` | keep the quick-reference current for my features |
 
@@ -420,9 +426,121 @@ distinctly, e.g. `F01-shahad.md`, so nobody collides).
 [ ] The satisfied TODO markers were deleted, in their own commit
 [ ] `bash tools/todos.sh` shows a lower open count for M4
 [ ] My contribution log has a row per session, with commit hashes
-[ ] Test logs exist for F01, F04, F05 and F11
+[ ] Test logs exist for F04, F15 and F17
 [ ] I have told the team anything in this checklist that was NOT achieved
 ```
 
 
 
+
+## Design references (M06) — read before implementing
+
+The verified design package is in the repository. Start every session by reading:
+
+```text
+1. docs/design/DESIGN-MANIFEST.json   -> your features: screens, node ids, deep links, PNGs, specs
+2. docs/design/README.md              -> conventions, approval semantics, what is NOT published
+3. docs/handover/<your feature>.md    -> the section "Verified design synchronization (M06)"
+```
+
+Your features: F02 · F08 · F09 · F10.
+
+Before writing code, state for each screen you intend to touch: screen id, node id, whether the reference is
+**new / changed / unchanged**, the existing Swift file you will change, and what you will **not** change. Wait
+for approval of that table.
+
+Hard rules: no Figma coordinates or Inter sizes in SwiftUI (tokens + Dynamic Type only); never implement a screen
+the manifest labels `supplementary`, `deferred` or `rejected`; never treat `PENDING_REVIEW` as approval; F13 Apple
+Pay and paywall changes wait on the J-10 and R25 decisions.
+
+> **F08 design gap (added 2026-11-29):** there is **no verified design** for folder *rename / colour / delete*.
+> `docs/handover/F08-FOLDERS.md` §13 has the operation-by-operation matrix and three proposed states that are
+> **not approved**. Do not build them; ask first.
+
+---
+
+> ## SPRINT — 29 Nov → 5 Dec 2026 · **5 December is the submission deadline, not the start date**
+>
+> **You start implementing today.** Your full backlog, daily objectives, dependencies, pass/fail scenarios and
+> evidence requirements are in `docs/handover/members/M4-SHAHAD.md` §**Sprint plan**. Read that section before writing code.
+>
+> **Your features:** F02 · F08 · F09 · F10 · **You test:** F04, F15, F17
+>
+> **Start-today items:**
+> > 1) F02 import pipeline (named refusal for unsupported) · 2) F09 idempotent join-by-code
+>
+> **Hard boundaries:** **`Core/Groups/Moderation` is M5's** · **`M05 GlobalSearchView` is F10-canonical — build once** · never claim folder permissions are *enforced*
+>
+> **Never:** rebuild working code, weaken a test to make a build pass, or claim app behaviour from a Figma
+> simulation. **Evidence per day:** one commit per file (Conventional message), a contribution-log row with hashes,
+> pasted `xcodebuild`/test output.
+>
+> **Blocked, do not invent:** F08-DC1 numeric rules · U10 survival policy · U9 host lifecycle · U5 group permissions
+
+<!-- MEMBER-REFRESH-2026-11-29 -->
+## Reconciliation available (2026-11-29)
+
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
+
+Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
+task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
+recreating existing working code. `docs/design/ANNOTATION-1070-4-CORRECTION.md` lists the only dangling
+repository references. Figma simulation is not implementation evidence.
+
+<!-- FINAL-GATE-MEMBERS -->
+## Final guidance (2026-11-29)
+
+**The 10 TODO items in `docs/SWIFT-FILE-MAPPING.md` are evidence-backed tasks, not the remaining backlog.**
+A feature with no TODO marker is **not** complete: requirements without a type, screens without a view, and
+behaviours that deviate from a rule all produce no marker. Existing requirements, tasks, subtasks and parts
+stay in force in full.
+
+**F04:** the TODO at `FlashcardReviewViewModel.swift:119` keeps its historical M2 attribution; current
+implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Authorship is never transferred.
+
+**Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
+frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+not implementation evidence.
+
+## Commit hygiene — required before you push (2026-11-30)
+
+1. **Read the rules first.** `tools/commit.sh` (accepted types), `tools/check-commits.sh` (what CI judges),
+   `tools/check-lane.sh` (your lane), `.mailmap` (identity).
+2. `design(Fxx): …` is **artefacts only** — `docs/design/**` `.png/.json/.md/.svg`, never code, never an empty
+   commit; both sides of a rename must be in scope.
+3. Commit with the helper: `bash tools/commit.sh <path> "type(Fxx): subject"`.
+4. **Before pushing, run the official check** on your outgoing range and paste its output into your PR:
+   `bash tools/check-commits.sh --range origin/develop..HEAD --branch "$(git branch --show-current)"`.
+5. **Never substitute your own assertions for the official check.** That is how 350 legitimate commits were rejected
+   after publication: nobody ran the rule that judges them.
+6. Approval boundaries are unchanged: explicit approval before commits, separate approval before push, separate
+   approval before a pull request.
+
+## Package 4 roadmap (2026-11-29)
+
+Authority: [`IMPLEMENTATION-READINESS-2026-11-29.md`](IMPLEMENTATION-READINESS-2026-11-29.md) §3. **Assigned features (M4):** F02, F08, F09, F10 (doc 02, authoritative). **Queue items you own:** 2 of the ten. **Implementation order:** F09 presence seam → F09 reconnect/resync → F08 permissions → F02/F10 verification.
+
+Readiness counts (refs / indexed files / pending approvals): F02 11/12/11 · F08 20/8/20 · F09 13/14/13 · F10 9/12/9.
+
+A missing `TODO`, an existing screen or a green build is **not** completion. F02/F11/F12 reassignments stay **inactive**; D29/D30 stay **rejected**; `docs/23` ids stay **provisional**.
+
+**Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
+`docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — the entry point moved
+
+The per-task truth for your features is now in the handovers, not here:
+**F02** → `docs/handover/F02-LIBRARY.md` **§24** · **F08** → `F08-FOLDERS.md` **§14** · **F09** → `F09-GROUPS.md` **§14** ·
+**F10** → `F10-BOOKMARKS.md` **§14**.
+
+**The F08 §13 "DESIGN MISSING" rows are superseded**: the folder edit/delete/access-denied/remove-member **designs are
+published** (`2442:57`, `2446:49`, `2448:49`, `2449:52`) as `supplementary`/`production` states — existence verified,
+approval **not** granted, implementation **absent**. Runtime is **`NOT RUN`** everywhere.
+
+
+section holding each acceptance criterion.

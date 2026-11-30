@@ -31,7 +31,7 @@
 "common.delete"             = "Delete";
 
 /* ── A01 Splash ─────────────────────────────────────────────────────────── */
-"auth.splash.tagline"       = "Study smarter, not longer";
+"auth.splash.tagline"       = "Turn any material into mastery.";
 "auth.splash.checking"      = "Checking your session…";
 
 /* ── A07 Log in ─────────────────────────────────────────────────────────── */
@@ -84,6 +84,41 @@
 "auth.forgot.successBody"    = "If an account exists for %@, a reset link is on its way. Open it to choose a new password — it expires in one hour.";
 "auth.forgot.backToLogin"    = "Back to log in";
 "auth.forgot.errorTitle"     = "We couldn't send the link";
+
+/* ── Auth errors (D1) ───────────────────────────────────────────────────── */
+"auth.error.invalidEmail"        = "Please enter a valid email address.";
+"auth.error.nameRequired"        = "Please enter your name.";
+"auth.error.emailInUse"          = "An account already exists with this email address.";
+"auth.error.wrongCredentials"    = "The email address or password is incorrect.";
+"auth.error.tooManyAttempts"     = "Too many attempts. Please try again later.";
+"auth.error.passwordTooShort"    = "Your password must contain at least %d characters.";
+"auth.error.weakPassword"        = "Please choose a stronger password.";
+
+/* ── Error presentation (D1b) ───────────────────────────────────────────── */
+"error.offline.title"            = "You're offline";
+"error.offline.body"             = "StudyForge works offline for your saved material. Reconnect to sync your latest changes.";
+"error.timedOut.title"           = "That took too long";
+"error.timedOut.body"            = "The request didn't finish in time. Your work is safe — try again.";
+"error.server.title"             = "Something went wrong on our side";
+"error.server.body"              = "We've logged the problem. If it keeps happening, quote reference %@.";
+"error.authInput.title"          = "Check your details";
+"error.authInput.action"         = "Edit and try again";
+"error.authFailed.title"         = "We couldn't sign you in";
+"error.quota.title"              = "You've reached today's AI limit";
+"error.quota.body"               = "Your daily AI quota resets at %@.";
+"error.quota.action"             = "Use on-device instead";
+"error.onDevice.title"           = "On-device AI isn't available";
+"error.onDevice.body"            = "This device can't run the private on-device model. You can use the cloud model instead, or keep working offline.";
+"error.onDevice.action"          = "Use the cloud model";
+"error.material.title"           = "We couldn't read that file";
+"error.material.body"            = "%@ Try a PDF or a clearer scan.";
+"error.material.action"          = "Choose another file";
+"error.payment.title"            = "Payment issue";
+"error.payment.action"           = "Try another method";
+"error.notPermitted.title"       = "You don't have access to this";
+"error.notPermitted.body"        = "Your account doesn't have permission for this. If you think that's wrong, contact your tutor.";
+"error.unknown.title"            = "Something went wrong";
+"error.unknown.body"             = "Please try again. If it happens again, let us know.";
 
 /* ── A02–A04 Onboarding ─────────────────────────────────────────────────── */
 "onboarding.skip"                = "Skip";
@@ -585,6 +620,21 @@
 
 /* ── F14 Notifications & reminders (docs/03 §M/B, M01–M02, B08–B09) ────── */
 "notification.inboxTitle"        = "Notifications";
+/* ── Appearance ─────────────────────────────────────────────────────────── */
+
+"appearance.title"           = "Appearance";
+"appearance.dark"            = "Dark";
+"appearance.light"           = "Light";
+"appearance.system"          = "System";
+"appearance.footer"          = "StudyForge opens in dark mode. Choose System to follow your device setting.";
+
+/* ── Discard guard ──────────────────────────────────────────────────────── */
+
+"discard.title"              = "Discard changes?";
+"discard.message"            = "Your progress on this screen will be lost.";
+"discard.confirm"            = "Discard";
+"discard.keepEditing"        = "Keep editing";
+
 "notification.settingsTitle"     = "Settings";
 "notification.settingsAccount"   = "Account";
 "notification.emptyTitle"        = "Nothing new";

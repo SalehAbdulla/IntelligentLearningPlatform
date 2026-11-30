@@ -28,9 +28,13 @@ Contrast ratios below are computed against the WCAG 2.2 relative-luminance formu
 | `warningText` | `#B45309` | Amber **text** (quota, at-risk stats) | 5.0:1 | ✅ AA |
 | `warning` | `#F59E0B` | Quota warnings, low-confidence flags | 2.2:1 | ⚠️ fill only |
 | `error` | `#DC2626` | Destructive actions, incorrect answers | 4.8:1 | ✅ AA |
-| `onError` | `#FFFFFF` | Label on filled buttons and the loading spinner. **Named `onError` but used on `primary`, not on `error`** — see [docs/09 R24](../docs/09-RISKS-OPEN-QUESTIONS.md) | 5.8:1 on `primary` | ✅ AA |
+| `onError` | `#FFFFFF` | Label on `primaryFill` buttons and the loading spinner. **Not used on `error`** — a filled destructive surface uses `onDanger` | 5.8:1 on `primaryFill` | ✅ AA |
+| `primaryFill` | `#0062CC` | The fill behind a white label (primary buttons). Separate from `primary`, which is a *text* colour | 5.8:1 with `onError` | ✅ AA |
+| `errorText` | `#B91C1C` | Error **text**: field feedback, banner title. `error` itself is only 4.16:1 on the banner's own 10 % tint | 6.5:1 | ✅ AA |
+| `onDanger` | `#FFFFFF` | Label on an `error` **fill**: filled destructive button, error badges | 4.8:1 on `error` | ✅ AA |
 | `surface` | `#FFFFFF` | Base background | - | - |
 | `surfaceVariant` | `#F8FAFC` | Cards, grouped sections | - | - |
+| `surfaceElevated` | `#FFFFFF` | Inputs, popovers, nested cards. Light-mode elevation is white-on-grey plus the outline, not a shadow | - | - |
 | `outline` | `#E2E8F0` | Dividers, input borders | - | - |
 | `textPrimary` | `#0F172A` | Headings, body | **17.9:1** | ✅ AAA |
 | `textSecondary` | `#475569` | Supporting copy | 7.6:1 | ✅ AAA |
@@ -52,21 +56,37 @@ The decorative backdrop glows are restricted to one cool family (blue `#0062CC` 
 
 **Dark mode**
 
-| Token | Hex | Contrast on `#0B1220` | WCAG |
+> **Dark is the DEFAULT appearance** (Rule A, `AppAppearance.default == .dark`), so this table
+> — not the light one — describes the primary canvas. Surfaces were re-pointed from the navy
+> family (`#0B1220`/`#131C2E`/`#263149`) to **true-black neutrals** so that elevation is
+> carried by surface colour alone, with no shadow or glow. The light column is unchanged.
+> Every ratio below was **re-measured against `#000000`** on 8 Nov 2026; text on a darker
+> background scores higher than it did on navy, which is why several verdicts improved.
+
+| Token | Hex | Contrast on `#000000` | WCAG |
 |---|---|---|---|
-| `surface` | `#0B1220` | - | - |
-| `surfaceVariant` | `#131C2E` | - | - |
-| `outline` | `#263149` | - | - |
-| `primary` | `#0A84FF` | 5.1:1 | ✅ AA |
+| `surface` | `#000000` | - | - |
+| `surfaceVariant` | `#1C1C1E` | - | - |
+| `surfaceElevated` | `#2C2C2E` | - | - |
+| `outline` | `#38383A` | 1.8:1 | separator only, never text |
+| `primary` | `#0A84FF` | 5.8:1 | ✅ AA |
 | `accent` | `#FB923C` | fill only | - |
-| `textPrimary` | `#F1F5F9` | 16.9:1 | ✅ AAA |
-| `textSecondary` | `#CBD5E1` | 11.2:1 | ✅ AAA |
-| `success` | `#34D399` | 8.6:1 | ✅ AA |
-| `secondaryText` | `#5EEAD4` | 12.7:1 | ✅ AAA |
-| `accentText` | `#FDBA74` | 11.1:1 | ✅ AAA |
-| `warningText` | `#FCD34D` | 13.0:1 | ✅ AAA |
-| `error` | `#F87171` | 6.7:1 | ✅ AA |
-| `onError` | `#FFFFFF` | 3.6:1 on `primary` | ⚠️ **large text only** |
+| `textPrimary` | `#F1F5F9` | 19.2:1 | ✅ AAA |
+| `textSecondary` | `#CBD5E1` | 14.1:1 | ✅ AAA |
+| `textTertiary` | `#64748B` | 4.4:1 | ⚠️ disabled/decorative only |
+| `success` | `#34D399` | 10.9:1 | ✅ AAA |
+| `secondaryText` | `#5EEAD4` | 14.2:1 | ✅ AAA |
+| `accentText` | `#FDBA74` | 12.5:1 | ✅ AAA |
+| `warningText` | `#FCD34D` | 14.6:1 | ✅ AAA |
+| `error` | `#F87171` | 7.6:1 | ✅ AAA |
+| `onError` | `#FFFFFF` | 5.8:1 on `primaryFill` | ✅ AA |
+| `primaryFill` | `#0062CC` | 5.8:1 with `onError`. Apple's `#0A84FF` was rejected as a button fill because white on it is 3.65:1 | ✅ AA |
+| `errorText` | `#F87171` | 7.6:1 (6.4:1 on the banner's own tint) | ✅ AAA |
+| `onDanger` | `#0F172A` | 6.5:1 on `error` — white on the bright dark-mode red is only 2.8:1 | ✅ AA |
+
+Body text on a card rather than on the background: `textSecondary` on `surfaceVariant`
+measures **11.5:1** and `textPrimary` on `surfaceElevated` measures **12.7:1**, so both
+grouped-row and input placements clear AA comfortably.
 
 **Subject colour coding** (used by course tags, calendar blocks, radar axes, 8 hues, all AA against both surfaces when used as fills with `onAccent` labels): blue, teal, rose, amber, mint, cyan, lime, slate. Deliberately excludes violet and pink, so a stack of course tags still cannot assemble itself into an AI-looking gradient.
 
@@ -299,6 +319,70 @@ enum Spacing { static let s1: CGFloat = 4;  static let s2: CGFloat = 8
 enum Radius  { static let s: CGFloat = 8; static let m: CGFloat = 12
                static let l: CGFloat = 16; static let xl: CGFloat = 24 }
 ```
+
+---
+
+## 7. Native iOS conventions — project-wide, F01–F17
+
+> **Status: PRELIMINARILY APPROVED direction, recorded for coordination — nothing here was applied to
+> Figma or to SwiftUI by writing this section.** These are the conventions every feature must follow so
+> seventeen features built by five people read as **one app**. Where a convention is not yet decided, the
+> row says so instead of inventing a rule.
+
+### 7.1 Appearance
+
+| Convention | Rule | State |
+|---|---|---|
+| **Dark Mode is the default appearance** | `AppAppearance.default == .dark`; dark is reviewed first and is the submitted prototype's primary canvas | **in force** |
+| **Light Mode stays in scope** | Light is **not** removed from the application's final scope. Archived light references are historical evidence — preserved, never deleted, never assumed approved | **in force** |
+| Semantic colours only | `ColorTokens` names describe a **role** (`surface`, `textPrimary`, `error`), never a hue. A screen never hard-codes a hex | **in force** |
+| Contrast | Text meets WCAG 2.2 AA on its own surface; a **fill** hue is not used as **text** (`accent`, `secondary`, `success`, `warning` all fail as text and have text-safe variants) | **in force** |
+| **Open:** `R24` | `ColorTokens.onError` is standing in for a missing `onPrimary`; the dark label on `primary` measures 3.6:1 | **PENDING — unowned** |
+
+### 7.2 Navigation and chrome
+
+| Convention | Rule | State |
+|---|---|---|
+| Navigation bars | `NavigationStack` with the **system** bar; no custom height, no replaced title bar | **in force** |
+| Back control | The system back control, or one explicit tappable region of **≥ 44 × 44 pt** when a custom label is drawn. Never a 3-layer chevron/hit-target/label stack (see the F07 Subject-Details note in the handover) | **in force** |
+| **Shared bottom navigation** | The design carries a shared tab-bar component instance (Home `85:236` · Library `85:565` · Study `85:2336`); the app renders **none today** | **PENDING — a shared, one-time decision.** Until it exists: no feature adds a private tab bar, and no handover may assume one is present |
+| Sheets and dialogs | System `sheet` / `confirmationDialog` / `alert`. A destructive action asks first (M14 is the model) | **in force** |
+| Deep links | One route table in `App/`; a screen never parses its own URL | **in force** (A09's associated domain is blocked by **R22**) |
+
+### 7.3 Icons, touch targets, safe areas
+
+| Convention | Rule |
+|---|---|
+| Icons | **SF Symbols** only, with a text label wherever the symbol's meaning is not universal; an icon-only control carries an accessibility label |
+| Minimum target | **44 × 44 pt** for every interactive element, including rows whose visible text is shorter |
+| Safe areas | Respect all safe areas; nothing fixed-position over the home indicator or notch. A bottom bar uses `safeAreaInset`, never a hard-coded offset |
+| Content width | `Layout.maxContentWidth` — **640 pt** on iPad (Q6); no separate iPad layout |
+
+### 7.4 Type, languages and states
+
+| Convention | Rule |
+|---|---|
+| Typography | System font (SF Pro) through `TypeScale` only — **never** a literal point size, and never Inter (Inter is the design tool's font; §1 already decided this) |
+| **Dynamic Type** | Every text scales to **AX5** without clipping or overlap; no fixed-height label containers; a layout that fails at AX5 is a defect, not a variant |
+| **English LTR** | Default layout direction; leading/trailing, never left/right |
+| **Arabic RTL** | Full mirroring; `tools/check-strings.py` gates key parity (both catalogues) and the Arabic plural rules declare all six CLDR categories. A screen signed off in English is **not** signed off in Arabic |
+| **VoiceOver** | Order matches visual order; `.isHeader` on headings; decorative images hidden; no state conveyed by colour alone; a custom control exposes a trait and a label |
+| **UI states** | Every screen states all five: **loading · empty · error · success · disabled**. Reuse `SFLoadingView`, `SFEmptyStateView`, `SFErrorView`/`SFErrorBanner` — no ad-hoc error UI (doc 19 §5) |
+
+### 7.5 Reuse before you build
+
+| Rule | Why |
+|---|---|
+| Check `DesignSystem/Components/` (23 components) **and** the feature handovers' "reuse" rows before adding a component | Two near-identical cards in one app is the most common drift |
+| A new shared component needs a stated owner and a second consumer | A component with one consumer belongs in its feature |
+| A `DesignSystem` component must never know a feature or a screen name | doc 19 §2 |
+| Cross-feature visual decisions belong in this document, not in a feature's code | Otherwise the next feature re-decides them |
+
+**What this section does *not* claim:** that any of it currently renders correctly. Dark/Light, Dynamic
+Type to AX5, VoiceOver and Arabic RTL are all **verified only on macOS with Xcode**, and no such result is
+recorded in this repository.
+
+
 
 
 

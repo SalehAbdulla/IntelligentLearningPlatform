@@ -55,24 +55,54 @@ enum AppError: Error, Equatable, Identifiable {
     /// Catch-all for anything unmapped.
     case unknown
 
-    var id: String { title + (recoveryAction ?? "") }
+    /// Stable, language-independent identity.
+    ///
+    /// WHY NOT DERIVED FROM `title` (D1b)
+    /// ----------------------------------
+    /// It used to be `title + recoveryAction`. Now that both come from the catalogue, a
+    /// derived id would change with the app language — the one thing an `Identifiable`
+    /// identifier must never do. The case tag below is exactly as granular as the old
+    /// value (two `.server` errors shared an id before, and still do), it just stops
+    /// depending on user-facing copy. Nothing in the app reads this today; it is fixed
+    /// now so a future `alert(item:)` cannot inherit a language-dependent id.
+    var id: String {
+        switch self {
+        case .offline: "offline"
+        case .timedOut: "timedOut"
+        case .server: "server"
+        case .authInvalidInput: "authInvalidInput"
+        case .authFailed: "authFailed"
+        case .aiQuotaExceeded: "aiQuotaExceeded"
+        case .onDeviceAIUnavailable: "onDeviceAIUnavailable"
+        case .materialUnreadable: "materialUnreadable"
+        case .paymentFailed: "paymentFailed"
+        case .notPermitted: "notPermitted"
+        case .unknown: "unknown"
+        }
+    }
 
     // MARK: - Presentation
 
     /// Short, plain-language title. No jargon (docs/06-DESIGN-SYSTEM.md §4.3).
+    ///
+    /// D1b: these were English literals; the heading now comes from the catalogue, so an
+    /// Arabic user reads an Arabic heading. The BODY is only fully Arabic where the reason
+    /// is one of D1's catalogue strings (the two auth cases) — `.materialUnreadable` and
+    /// `.paymentFailed` still carry a producer sentence, and those stay English until the
+    /// producer-reason follow-up. This change does not make every banner fully Arabic.
     var title: String {
         switch self {
-        case .offline: "You're offline"
-        case .timedOut: "That took too long"
-        case .server: "Something went wrong on our side"
-        case .authInvalidInput: "Check your details"
-        case .authFailed: "We couldn't sign you in"
-        case .aiQuotaExceeded: "You've reached today's AI limit"
-        case .onDeviceAIUnavailable: "On-device AI isn't available"
-        case .materialUnreadable: "We couldn't read that file"
-        case .paymentFailed: "Payment didn't go through"
-        case .notPermitted: "You don't have access to this"
-        case .unknown: "Something went wrong"
+        case .offline: L10n.errorOfflineTitle.string
+        case .timedOut: L10n.errorTimedOutTitle.string
+        case .server: L10n.errorServerTitle.string
+        case .authInvalidInput: L10n.errorAuthInputTitle.string
+        case .authFailed: L10n.errorAuthFailedTitle.string
+        case .aiQuotaExceeded: L10n.errorQuotaTitle.string
+        case .onDeviceAIUnavailable: L10n.errorOnDeviceTitle.string
+        case .materialUnreadable: L10n.errorMaterialTitle.string
+        case .paymentFailed: L10n.errorPaymentTitle.string
+        case .notPermitted: L10n.errorNotPermittedTitle.string
+        case .unknown: L10n.errorUnknownTitle.string
         }
     }
 
@@ -80,40 +110,59 @@ enum AppError: Error, Equatable, Identifiable {
     var message: String {
         switch self {
         case .offline:
-            "StudyForge works offline for your saved material. Reconnect to sync your latest changes."
+            L10n.errorOfflineBody.string
         case .timedOut:
-            "The request didn't finish in time. Your work is safe — try again."
+            L10n.errorTimedOutBody.string
         case .server(let reference):
-            "We've logged the problem. If it keeps happening, quote reference \(reference)."
+            // The reference is support-facing, so it travels as a placeholder rather than
+            // being dropped: it is the only thing that ties the user to a server log entry.
+            L10n.errorServerBody.string(reference)
         case .authInvalidInput(let reason):
             reason
         case .authFailed(let reason):
             reason
         case .aiQuotaExceeded(let resetsAt):
-            "Your free AI generations reset at \(resetsAt.formatted(date: .omitted, time: .shortened))."
+            // Formatted HERE, in the active locale, and passed as a string: a raw Date
+            // through `String(format:)` would ignore the user's locale entirely.
+            L10n.errorQuotaBody.string(resetsAt.formatted(date: .omitted, time: .shortened))
         case .onDeviceAIUnavailable:
-            "This device can't run the private on-device model. You can use the cloud model instead, or keep working offline."
+            L10n.errorOnDeviceBody.string
         case .materialUnreadable(let reason):
-            "\(reason) Try a PDF or a clearer scan."
+            L10n.errorMaterialBody.string(reason)
         case .paymentFailed(let reason):
-            "\(reason) No money has left your account."
+            // D1b · PAYMENT COPY, DELIBERATELY NARROWER THAN BEFORE
+            // --------------------------------------------------
+            // This used to append "No money has left your account." to every payment
+            // failure. That sentence is not knowable here: for "we couldn't reach the
+            // payment service" the app cannot know whether the gateway captured a charge,
+            // and for "this order was already paid" money HAS left the account (just not
+            // twice). The producers are NOT uniform: two state the charge status they know,
+            // two say nothing about it at all, and two assert it in windows where it cannot
+            // be known — which is exactly why this layer must not add a third, blanket
+            // version of the claim. The reason is returned unchanged, and the producers' own
+            // claims are a separate F13 safety review (see D1b.1 §6, items 1-3).
+            reason
         case .notPermitted:
-            "Your account doesn't have permission for this. If you think that's wrong, contact your tutor."
+            L10n.errorNotPermittedBody.string
         case .unknown:
-            "Please try again. If it happens again, let us know."
+            L10n.errorUnknownBody.string
         }
     }
 
     /// The primary recovery affordance, or `nil` when there is nothing useful to offer.
+    ///
+    /// D1b: five of these were the identical literal "Try again", so they all reuse
+    /// `common.retry` instead of duplicating a key. `.notPermitted` still returns `nil` on
+    /// purpose — offering "Try again" on a permission failure invites a pointless retry.
     var recoveryAction: String? {
         switch self {
-        case .offline, .timedOut, .server, .unknown: "Try again"
-        case .authInvalidInput: "Edit and try again"
-        case .authFailed: "Try again"
-        case .aiQuotaExceeded: "Use on-device instead"
-        case .onDeviceAIUnavailable: "Use the cloud model"
-        case .materialUnreadable: "Choose another file"
-        case .paymentFailed: "Try another method"
+        case .offline, .timedOut, .server, .unknown: L10n.commonRetry.string
+        case .authInvalidInput: L10n.errorAuthInputAction.string
+        case .authFailed: L10n.commonRetry.string
+        case .aiQuotaExceeded: L10n.errorQuotaAction.string
+        case .onDeviceAIUnavailable: L10n.errorOnDeviceAction.string
+        case .materialUnreadable: L10n.errorMaterialAction.string
+        case .paymentFailed: L10n.errorPaymentAction.string
         case .notPermitted: nil
         }
     }

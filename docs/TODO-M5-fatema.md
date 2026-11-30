@@ -10,6 +10,7 @@
 > [doc 14](14-COLLEAGUE-AI-AGENT-PROMPTS.md) §2 for the lane map, and
 > **[CONTRIBUTING.md](../CONTRIBUTING.md)** for the full guide: setup, conventions,
 > testing, evidence, troubleshooting and VIVA readiness.
+> **Registers:** decision status in [doc 20](20-DECISION-REGISTER.md) · feature seams in [doc 21](21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](23-TASK-ID-REGISTER.md) · project rules in [doc 24](24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
 ---
 
@@ -184,15 +185,16 @@ Exit 0 = safe to commit and push. Exit 1 = stop and fix.
 | | |
 |---|---|
 | **Handle** | M5 |
-| **Features** | **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
-| **Primary tester for** | **F01** (M1's auth) · **F05** (M2's quiz) · **F13** (M3's payments) |
-| **Figma frames** | **None carry your name.** The F16/F17 frames — screens `142`–`154`, their dark variants and their wireframes — were drawn by **M1 (F16)** and **M3 (F17)** on 24 Oct 2026 and are named for them. You own both features; the frames are credited to whoever drew them |
-| **Team role** | Collaboration & Recall lead |
+| **Features** | **F04** Flashcard Generation & Spaced Repetition · **F12** Admin Content Management & Moderation · **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
+| **Primary tester for** | **F06** (M3's study plan) · **F07** (M3's progress) · **F13** (M3's payments) |
+| **Figma frames** | **F16/F17 carry no frame with your name.** Those frames — screens `142`–`154`, their dark variants and wireframes — were drawn by **M1 (F16)** and **M3 (F17)** and are credited to whoever drew them. **F04 and F12 frames were drawn by M2 and M4.** See [doc 03](03-SCREEN-INVENTORY.md) for the screens and who drew each frame |
+| **Team role** | Recall, Admin & Content lead |
 
-You own **two** features, the rubric's minimum, and both are **net-new**: each brings its own
-Swift module, its own Figma frame group, its own security rules and its own tests. You also
-carry a full three-feature testing rotation. Effort, not feature count, is what is balanced —
-see [doc 02 §3](02-FEATURE-LIST-OWNERSHIP.md).
+You own **four** features. **F16 and F17 are net-new** — each brings its own Swift module, frame
+group, security rules and tests. **F04 and F12 arrived on 23 Nov 2026** from the submitted Figma
+allocation (F04 from M2, F12 from M4); they already have working code and tests, so your work is
+to review, extend and own them rather than author from scratch — the legitimate route described in
+[doc 13 §0](13-PER-MEMBER-TASKS.md). You also carry a full three-feature testing rotation.
 
 ### F16 · Admin-Moderated Group Chat (P0)
 
@@ -393,3 +395,111 @@ distinctly (e.g. `F01-fatema.md`) so nobody collides.
 [ ] Test logs exist for F01, F05 and F13
 [ ] I have told the team anything in this checklist that was NOT achieved
 ```
+
+## Design references (M06) — read before implementing
+
+The verified design package is in the repository. Start every session by reading:
+
+```text
+1. docs/design/DESIGN-MANIFEST.json   -> your features: screens, node ids, deep links, PNGs, specs
+2. docs/design/README.md              -> conventions, approval semantics, what is NOT published
+3. docs/handover/<your feature>.md    -> the section "Verified design synchronization (M06)"
+```
+
+Your features: F04 · F12 · F16 · F17.
+
+Before writing code, state for each screen you intend to touch: screen id, node id, whether the reference is
+**new / changed / unchanged**, the existing Swift file you will change, and what you will **not** change. Wait
+for approval of that table.
+
+Hard rules: no Figma coordinates or Inter sizes in SwiftUI (tokens + Dynamic Type only); never implement a screen
+the manifest labels `supplementary`, `deferred` or `rejected`; never treat `PENDING_REVIEW` as approval; F13 Apple
+Pay and paywall changes wait on the J-10 and R25 decisions.
+
+---
+
+> ## SPRINT — 29 Nov → 5 Dec 2026 · **5 December is the submission deadline, not the start date**
+>
+> **You start implementing today.** Your full backlog, daily objectives, dependencies, pass/fail scenarios and
+> evidence requirements are in `docs/handover/members/M5-FATEMA.md` §**Sprint plan**. Read that section before writing code.
+>
+> **Your features:** F04 · F12 · F16 · F17 · **You test:** F06, F07, F13
+>
+> **Start-today items:**
+> > 1) F17 build `Features/Recall` UI and wire the **existing complete engine** into `AppContainer` · 2) verify F04's E08 (PR #169) before extending it
+>
+> **Hard boundaries:** **do not rewrite the recall engine or the F16 moderation policy** · **F12 rules are unexecuted — do not claim enforcement**
+>
+> **Never:** rebuild working code, weaken a test to make a build pass, or claim app behaviour from a Figma
+> simulation. **Evidence per day:** one commit per file (Conventional message), a contribution-log row with hashes,
+> pasted `xcodebuild`/test output.
+>
+> **Blocked, do not invent:** F17-D1/D2 · F16-D2–D5 · F04-D1–D3 · F12-D1–D4
+
+<!-- MEMBER-REFRESH-2026-11-29 -->
+## Reconciliation available (2026-11-29)
+
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
+
+Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
+task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
+recreating existing working code. `docs/design/ANNOTATION-1070-4-CORRECTION.md` lists the only dangling
+repository references. Figma simulation is not implementation evidence.
+
+<!-- FINAL-GATE-MEMBERS -->
+## Final guidance (2026-11-29)
+
+**The 10 TODO items in `docs/SWIFT-FILE-MAPPING.md` are evidence-backed tasks, not the remaining backlog.**
+A feature with no TODO marker is **not** complete: requirements without a type, screens without a view, and
+behaviours that deviate from a rule all produce no marker. Existing requirements, tasks, subtasks and parts
+stay in force in full.
+
+**F04:** the TODO at `FlashcardReviewViewModel.swift:119` keeps its historical M2 attribution; current
+implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Authorship is never transferred.
+
+**Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
+frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+not implementation evidence.
+
+## Commit hygiene — required before you push (2026-11-30)
+
+1. **Read the rules first.** `tools/commit.sh` (accepted types), `tools/check-commits.sh` (what CI judges),
+   `tools/check-lane.sh` (your lane), `.mailmap` (identity).
+2. `design(Fxx): …` is **artefacts only** — `docs/design/**` `.png/.json/.md/.svg`, never code, never an empty
+   commit; both sides of a rename must be in scope.
+3. Commit with the helper: `bash tools/commit.sh <path> "type(Fxx): subject"`.
+4. **Before pushing, run the official check** on your outgoing range and paste its output into your PR:
+   `bash tools/check-commits.sh --range origin/develop..HEAD --branch "$(git branch --show-current)"`.
+5. **Never substitute your own assertions for the official check.** That is how 350 legitimate commits were rejected
+   after publication: nobody ran the rule that judges them.
+6. Approval boundaries are unchanged: explicit approval before commits, separate approval before push, separate
+   approval before a pull request.
+
+## Package 4 roadmap (2026-11-29)
+
+Authority: [`IMPLEMENTATION-READINESS-2026-11-29.md`](IMPLEMENTATION-READINESS-2026-11-29.md) §3. **Assigned features (M5):** F04, F12, F16, F17 (doc 02, authoritative). **Queue items you own:** 6 of the ten. **Implementation order:** F16 N01–N06 (3 items) → F17 O01 (2 items) → F12 → F04 with M2.
+
+Readiness counts (refs / indexed files / pending approvals): F04 10/13/10 · F12 17/14/9 · F16 9/21/9 · F17 7/2/7.
+
+A missing `TODO`, an existing screen or a green build is **not** completion. F02/F11/F12 reassignments stay **inactive**; D29/D30 stay **rejected**; `docs/23` ids stay **provisional**.
+
+**Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
+`docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — the entry point moved
+
+The per-task truth for your features is now in the handovers, not here:
+**F04** → `docs/handover/F04-FLASHCARDS.md` **§14** · **F12** → `F12-ADMIN.md` **§14** · **F16** → `F16-MODERATION.md`
+**§14** · **F17** → `F17-RECALL.md` **§16**.
+
+Two of your §11 rows were **corrected against the code**: F12 suspend **is** implemented (`toggleSuspension` with
+confirmation copy) and F12's **mandatory decision reason is enforced** in `ModerationQueueViewModel` (`reasonError`). The
+F17 engine is real; `Features/Recall` and the `AppContainer` wiring are not. Runtime is **`NOT RUN`** everywhere.
+
+
+section holding each acceptance criterion.

@@ -120,6 +120,8 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           REF_NAME: ${{ github.ref_name }}
           BASE_REF: ${{ github.base_ref }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           # `set -e` matters: without it a failed fetch is invisible and the range silently
           # becomes something other than this branch. The tool refuses an implausible range as
@@ -132,15 +134,42 @@ jobs:
           BASE="${BASE_REF:-develop}"
           git fetch --no-tags origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
           echo "origin/$BASE resolves to $(git rev-parse --short "origin/$BASE")"
-          if [ -n "$BASE_REF" ]; then
-            RANGE="origin/$BASE..HEAD"
+          if [ -n "${BASE_REF:-}" ]; then
+            # DECISION 01: judge the range that ends at the TRUSTED PR head, not at the
+            # merge commit this job checked out. The head object is fetched explicitly;
+            # the build/test checkout behaviour is unchanged.
+            [ -n "${HEAD_REF:-}" ] || { echo "::error::pull_request event with no head_ref"; exit 2; }
+            git fetch --no-tags origin "refs/heads/$HEAD_REF:refs/remotes/origin/$HEAD_REF"
+            JUDGE_HEAD="${EVENT_HEAD_SHA:-$(git rev-parse HEAD)}"
+            RANGE="origin/$BASE..$JUDGE_HEAD"
             BRANCH="$HEAD_REF"
           else
+            # PUSH: a push event carries no pull_request payload, so JUDGE_HEAD has to come
+            # from the checkout. It used to be left unset on this path, and the
+            # `--expect-head "$JUDGE_HEAD"` below then died with
+            # "JUDGE_HEAD: unbound variable" under `set -u` before any commit was judged.
+            JUDGE_HEAD="$(git rev-parse HEAD)"
             RANGE="$(git merge-base "origin/$BASE" HEAD)..HEAD"
-            BRANCH="$REF_NAME"
+            BRANCH="${REF_NAME:-}"
           fi
+          # FIX: fail closed on BOTH paths, once, before anything is judged.
+          [ -n "${JUDGE_HEAD:-}" ] || { echo "::error::JUDGE_HEAD resolved empty"; exit 2; }
+          git cat-file -e "${JUDGE_HEAD}^{commit}" || { echo "::error::trusted head $JUDGE_HEAD is not available"; exit 2; }
           echo "judging $RANGE — $(git rev-list --no-merges --count "$RANGE") non-merge commits on '$BRANCH'"
-          bash tools/check-commits.sh --range "$RANGE" --branch "$BRANCH" --rules-ref "origin/$BASE"
+          if [ -n "${BASE_REF:-}" ]; then
+            # pull_request: the judged base IS origin/$BASE, so the base-ref assertion applies.
+            bash tools/check-commits.sh --range "$RANGE" --branch "$BRANCH" --rules-ref "origin/$BASE" \
+              --expect-head "$JUDGE_HEAD" \
+              --expect-base-sha "${EVENT_BASE_SHA:-}" \
+              --expect-base-ref "$BASE"
+          else
+            # push: the judged base is the MERGE-BASE, not origin/$BASE. Passing
+            # `--expect-base-ref "$BASE"` here would refuse the run as soon as develop
+            # advances past the merge-base, so the base-ref assertion belongs to the
+            # pull_request path only; `--expect-head` keeps the endpoint fail-closed.
+            bash tools/check-commits.sh --range "$RANGE" --branch "$BRANCH" --rules-ref "origin/$BASE" \
+              --expect-head "$JUDGE_HEAD"
+          fi
 
       - uses: actions/setup-python@v5
         with:

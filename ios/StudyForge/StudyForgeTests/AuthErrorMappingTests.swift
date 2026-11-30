@@ -79,7 +79,7 @@ struct AuthErrorMappingTests {
     func everyErrorHasUsableCopy() {
         let errors: [AuthError] = [
             .invalidEmail,
-            .weakPassword(reason: "Use at least 8 characters."),
+            .weakPassword(reason: L10n.authErrorWeakPassword.string),
             .emailAlreadyInUse,
             .wrongCredentials,
             .userDisabled,
@@ -89,10 +89,42 @@ struct AuthErrorMappingTests {
             .missingDisplayName,
             .unknown(underlying: "x"),
         ]
+
+        // WHY NOT A MINIMUM LENGTH
+        // ------------------------
+        // This used to assert `message.count >= 20`. That was a proxy for "somebody wrote a
+        // sentence", and it was safe only while every reason was an English literal inside
+        // `Core/Auth`. Now that the reasons come from the catalogue, the same assertion
+        // measures how many characters English needs rather than whether the copy is usable:
+        // the Arabic `auth.error.nameRequired` is 18 characters and says everything it must.
+        // A character count is the wrong invariant — it rejects good Arabic while accepting
+        // English padding, and it would fail on any device whose language is not English.
+        //
+        // The invariants below are language-independent AND stricter about the three
+        // failures that actually reach a student:
+        //   · empty or whitespace-only copy  -> a banner with nothing in it
+        //   · the raw localisation key       -> `NSLocalizedString` returns the key when the
+        //                                       entry is missing, and "auth.error.invalidEmail"
+        //                                       on screen is the exact bug L10nTests guards
+        //   · punctuation only, any script   -> looks like copy, says nothing
+        let keys = Set(L10n.allCases.map(\.rawValue))
+
+        func expectUsable(_ text: String, _ what: String, for error: AuthError) {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            #expect(!trimmed.isEmpty, "\(error) has an empty \(what)")
+            #expect(!keys.contains(text), "\(error) leaks the localisation key as its \(what)")
+            #expect(
+                text.unicodeScalars.contains { CharacterSet.alphanumerics.contains($0) },
+                "\(error) has a \(what) with no letter or digit in any script"
+            )
+        }
+
         for error in errors {
             let appError = error.asAppError
-            #expect(appError.title.count >= 10, "\(error) needs a real title")
-            #expect(appError.message.count >= 20, "\(error) needs to explain what happened")
+            expectUsable(appError.title, "title", for: error)
+            expectUsable(appError.message, "message", for: error)
+            // English-only jargon guard, kept from before: the word "Error" must never reach a
+            // student. It cannot fire in another language, which is why it is not the only check.
             #expect(!appError.message.contains("Error"), "\(error) must not leak the word 'Error'")
         }
     }
@@ -104,5 +136,103 @@ struct AuthErrorMappingTests {
         #expect(AppError.from(AuthError.networkUnavailable) == .offline)
         #expect(AppError.from(AuthError.userDisabled) == .notPermitted)
         #expect(AppError.from(AuthError.invalidEmail) != .unknown)
+    }
+
+    // MARK: - D1 · the reasons come from the catalogue
+
+    /// The reason carried by either auth failure case, or `nil` for the cases that
+    /// carry no reason of their own (`.offline`, `.notPermitted`, `.unknown`).
+    private func reason(of error: AuthError) -> String? {
+        switch error.asAppError {
+        case .authInvalidInput(let reason), .authFailed(let reason): reason
+        default: nil
+        }
+    }
+
+    @Test("Every reason is the catalogue's copy, not an English literal")
+    func reasonsComeFromTheCatalogue() {
+        // Before D1 these were six literals inside `AuthError.asAppError`, so an Arabic
+        // user read an English sentence. Equality with `L10n` is the regression guard:
+        // re-introducing a literal fails here even though the sentence still "reads fine".
+        #expect(reason(of: .invalidEmail) == L10n.authErrorInvalidEmail.string)
+        #expect(reason(of: .missingDisplayName) == L10n.authErrorNameRequired.string)
+        #expect(reason(of: .emailAlreadyInUse) == L10n.authErrorEmailInUse.string)
+        #expect(reason(of: .wrongCredentials) == L10n.authErrorWrongCredentials.string)
+        #expect(reason(of: .tooManyRequests) == L10n.authErrorTooManyAttempts.string)
+    }
+
+    @Test("D1 cannot silently regress to the English literals it removed")
+    func reasonsAreNotTheFormerLiterals() {
+        // WHY THIS EXISTS ALONGSIDE THE EQUALITY TEST
+        // -------------------------------------------
+        // `reasonsComeFromTheCatalogue` compares the reason with `L10n.…string` — but on an
+        // ENGLISH run a re-hardcoded English sentence is byte-identical to the English
+        // catalogue value, so that test alone cannot see the regression coming back.
+        // These are the exact sentences D1 deleted; naming them makes undoing D1 fail in the
+        // same language it was written in.
+        let former: [(AuthError, String)] = [
+            (.invalidEmail, "That doesn't look like an email address."),
+            (.missingDisplayName, "Please enter your name so your tutor can identify you."),
+            (.emailAlreadyInUse, "An account already exists for that email. Try signing in instead."),
+            (.wrongCredentials, "We couldn't find an account with those details."),
+            (.tooManyRequests, "Too many attempts. Please wait a few minutes and try again."),
+        ]
+
+        for (error, literal) in former {
+            #expect(reason(of: error) != literal,
+                    "\(error) has regressed to the English literal D1 removed")
+        }
+    }
+
+    @Test("The weak-password sentence is built from the rule that enforces it")
+    func weakPasswordReasonUsesTheRealMinimum() {
+        // Taken from the REAL validator, not a fixture: a sentence that says "8" while
+        // `AuthInput.minimumPasswordLength` moved to 10 would pass a hand-written test.
+        var validatorReason: String?
+        do {
+            try AuthInput.validate(email: "sara@studyforge.test", password: "short")
+            Issue.record("expected a weakPassword error from the validator")
+        } catch let error as AuthError {
+            validatorReason = reason(of: error)
+        } catch {
+            Issue.record("expected an AuthError, got \(error)")
+        }
+
+        let expected = L10n.authErrorPasswordTooShort.string(AuthInput.minimumPasswordLength)
+        #expect(validatorReason == expected)
+        #expect(validatorReason?.contains("\(AuthInput.minimumPasswordLength)") == true,
+                "the sentence must state the minimum the validator actually applies")
+    }
+
+    @Test("A provider weak-password reason travels through the mapping unchanged")
+    func providerWeakPasswordReasonPassesThrough() {
+        // LIMIT, stated so the name does not over-promise: this does NOT exercise the
+        // producer. `FirebaseAuthService` maps `AuthErrorCode.weakPassword` to
+        // `.weakPassword(reason: L10n.authErrorWeakPassword.string)`, but reaching that
+        // function would mean linking Firebase into the test bundle, and docs/09 D23
+        // deliberately keeps the suite hermetic (no vendor SDK, no network).
+        //
+        // So this asserts the half that IS reachable from here: whatever reason the producer
+        // supplies reaches the banner verbatim, and it still lands in the fixable-input
+        // bucket rather than the retry bucket. The producer half is guarded by the absence of
+        // the former literal in shipped source and by the catalogue gate on the key.
+        let supplied = L10n.authErrorWeakPassword.string
+
+        guard case .authInvalidInput(let carried) = AuthError.weakPassword(reason: supplied).asAppError else {
+            Issue.record("a weak password must map to .authInvalidInput, not a retryable failure")
+            return
+        }
+        #expect(carried == supplied)
+    }
+
+    @Test("The wrong-credentials copy never hints that an address is unregistered")
+    func wrongCredentialsCopyStaysNeutral() {
+        // Account-enumeration protection is behavioural (unknown account and wrong
+        // password are the same error) AND textual: copy that says "no account found"
+        // leaks the same fact the merged error exists to hide.
+        let message = L10n.authErrorWrongCredentials.string.lowercased()
+        for hint in ["no account", "not found", "doesn't exist", "unregistered", "unknown email"] {
+            #expect(!message.contains(hint), "the copy must not hint at account existence: '\(hint)'")
+        }
     }
 }

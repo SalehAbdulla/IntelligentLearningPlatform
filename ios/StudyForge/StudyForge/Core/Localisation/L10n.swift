@@ -138,6 +138,63 @@ enum L10n: String, CaseIterable, Sendable {
     case verifyNotYetTitle  = "auth.verify.notYetTitle"
     case verifyNotYetBody   = "auth.verify.notYetBody"
 
+    // MARK: Auth errors (D1)
+    /// The specific reason carried by `AppError.authInvalidInput` / `.authFailed`.
+    ///
+    /// Until 24 Nov 2026 these were English literals inside `Core/Auth`, so an Arabic
+    /// user read an English sentence inside an otherwise translated banner. They live
+    /// here for the same reason every other string does: `check-strings.py` proves the
+    /// two catalogues agree, and `L10nTests` proves the enum and the catalogue agree.
+    ///
+    /// The *classification* is untouched — `AuthError` still decides whether a failure
+    /// is a fixable input (`authInvalidInput`) or a retryable one (`authFailed`), and
+    /// `wrongCredentials` still covers both "no such account" and "wrong password".
+    case authErrorInvalidEmail     = "auth.error.invalidEmail"
+    case authErrorNameRequired     = "auth.error.nameRequired"
+    case authErrorEmailInUse       = "auth.error.emailInUse"
+    case authErrorWrongCredentials = "auth.error.wrongCredentials"
+    case authErrorTooManyAttempts  = "auth.error.tooManyAttempts"
+    case authErrorPasswordTooShort = "auth.error.passwordTooShort"
+    case authErrorWeakPassword     = "auth.error.weakPassword"
+
+    // MARK: Error presentation (D1b)
+    /// The shared `AppError` surface: every title, body and recovery action in the app.
+    ///
+    /// These were English literals inside `Core/State/AppError.swift` until D1b. They live
+    /// here so the same two gates that cover every other string cover the error screen too:
+    /// `check-strings.py` proves the catalogues agree, and `L10nTests` proves the enum and
+    /// the catalogue agree.
+    ///
+    /// Two deliberate shapes:
+    ///  · **No `.payment.body`.** `.paymentFailed` returns its producer's sentence, because
+    ///    this type cannot know whether money moved — see the note in `AppError.message`.
+    ///  · **"Try again" is not a new key.** Five cases shared that literal, so they reuse
+    ///    `common.retry`.
+    case errorOfflineTitle       = "error.offline.title"
+    case errorOfflineBody        = "error.offline.body"
+    case errorTimedOutTitle      = "error.timedOut.title"
+    case errorTimedOutBody       = "error.timedOut.body"
+    case errorServerTitle        = "error.server.title"
+    case errorServerBody         = "error.server.body"
+    case errorAuthInputTitle     = "error.authInput.title"
+    case errorAuthInputAction    = "error.authInput.action"
+    case errorAuthFailedTitle    = "error.authFailed.title"
+    case errorQuotaTitle         = "error.quota.title"
+    case errorQuotaBody          = "error.quota.body"
+    case errorQuotaAction        = "error.quota.action"
+    case errorOnDeviceTitle      = "error.onDevice.title"
+    case errorOnDeviceBody       = "error.onDevice.body"
+    case errorOnDeviceAction     = "error.onDevice.action"
+    case errorMaterialTitle      = "error.material.title"
+    case errorMaterialBody       = "error.material.body"
+    case errorMaterialAction     = "error.material.action"
+    case errorPaymentTitle       = "error.payment.title"
+    case errorPaymentAction      = "error.payment.action"
+    case errorNotPermittedTitle  = "error.notPermitted.title"
+    case errorNotPermittedBody   = "error.notPermitted.body"
+    case errorUnknownTitle       = "error.unknown.title"
+    case errorUnknownBody        = "error.unknown.body"
+
     // MARK: Session
     case sessionSignedInAs        = "session.signedInAs"
     case sessionSignOut           = "session.signOut"
@@ -612,6 +669,21 @@ enum L10n: String, CaseIterable, Sendable {
 
     // MARK: F14 Notifications & reminders
     case notificationInboxTitle        = "notification.inboxTitle"
+    // MARK: Appearance (Rule A — dark is the base appearance and the default)
+
+    case appearanceTitle               = "appearance.title"
+    case appearanceDark                = "appearance.dark"
+    case appearanceLight               = "appearance.light"
+    case appearanceSystem              = "appearance.system"
+    case appearanceFooter              = "appearance.footer"
+
+    // MARK: Discard guard (Rule D — one vocabulary for losing work)
+
+    case discardTitle                  = "discard.title"
+    case discardMessage                = "discard.message"
+    case discardConfirm                = "discard.confirm"
+    case discardKeepEditing            = "discard.keepEditing"
+
     case notificationSettingsTitle     = "notification.settingsTitle"
     case notificationSettingsAccount    = "notification.settingsAccount"
     case notificationEmptyTitle        = "notification.emptyTitle"

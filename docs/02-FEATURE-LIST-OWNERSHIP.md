@@ -35,12 +35,12 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 
 ## 2. Team roster
 
-> ✅ **Group size: 5 members, the brief's own default.** The brief states *"each group should consist of 5 members only."* Between 28 Sep and 14 Oct the group ran with **four** (the tutor confirmed four was acceptable, decision D16), and the fifth seat was **empty**. On **14 Oct 2026 Fatema Ghareeb joined**, filling that seat, so the group now **matches the brief's default exactly** and the earlier four-member deviation is closed. The features that were redistributed while the seat was empty (F11→M2, F12→M4, F13→M3) **stay redistributed**; M5 owns the two features added with her, **F16** and **F17** (§2.1). **Record the tutor's approval of the fifth member here for the audit trail:** `Approved by: ____________ on ____________`.
+> ✅ **Group size: 5 members, the brief's own default.** The brief states *"each group should consist of 5 members only."* Between 28 Sep and 14 Oct the group ran with **four** (the tutor confirmed four was acceptable, decision D16), and the fifth seat was **empty**. On **14 Oct 2026 Fatema Ghareeb joined**, filling that seat, so the group now **matches the brief's default exactly** and the earlier four-member deviation is closed. The features redistributed while the seat was empty were **F11→M2, F12→M4, F13→M3** *(superseded 23 Nov 2026 by the submitted allocation — see the box below)*; M5 also owns the two features added with her, **F16** and **F17** (§2.1). **Record the tutor's approval of the fifth member here for the audit trail:** `Approved by: ____________ on ____________`.
 
 | Handle | Name | Student ID | Role in team | Features owned | Frame suffix | Count |
 |---|---|---|---|---|---|---|
-| **M1** | **Saleh Abdulla** | `202300540` | Data, Auth & Admin lead | F01, F02, F14 | `Saleh_202300540` | 3 |
-| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F04, F05, **F11**, **F15 (co)** | `Mohammed_202401702` | 4 + shared |
+| **M1** | **Saleh Abdulla** | `202300540` | Data, Auth & Tutor lead | F01, F11, F14 | `Saleh_202300540` | 3 |
+| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML lead | F03, F05, **F15 (co)** | `Mohammed_202401702` | 2 + shared |
 | **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, **F13**, **F15 (co)** | `Tasbeeh_202305409` | 3 + shared |
 
 > **M3's student ID — the one value to read carefully.** Her ID was recorded as `202300549` until
@@ -50,10 +50,94 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 > **`.mailmap` is the deliberate exception:** her twelve merged commits are authored under
 > `202300549@student.polytechnic.bh`, and rewriting merged history is not an option, so that address
 > is kept as an **alias** so `git shortlog` still credits her. Deleting it would orphan all twelve.
-| **M4** | **Shahad Ashoor** | `202305767` | UI/UX, Collaboration & Admin lead | F08, F09, F10, **F12** | `Shahad_202305767` | 4 |
-| **M5** | **Fatema Ghareeb** | `202304804` | Collaboration & Recall lead | **F16**, **F17** | — (owns both features; the F16/F17 frames were drawn by M1 and M3) | 2 |
+| **M4** | **Shahad Ashoor** | `202305767` | UI/UX, Collaboration & Library lead | **F02**, F08, F09, F10 | `Shahad_202305767` | 4 |
+| **M5** | **Fatema Ghareeb** | `202304804` | Recall, Admin & Content lead | **F04**, **F12**, **F16**, **F17** | — (owns four features; their frames were drawn by the original authors) | 4 |
 
-**How the assignment was made:** the two heaviest workstreams (the F01/F02 data foundation and the F15 advanced feature) were matched to technical fit rather than spread evenly, and the two members sharing F15 (M2 + M3) were deliberately given **disjoint** feature areas so neither can block the other. Every member owns at least two features, above the rubric's minimum, and the four feature areas map cleanly onto the four rubric roles (Student = M1, Tutor = M2, Admin = M1/M4, Study Group Member = M4/M5).
+**How the assignment was made:** the two heaviest workstreams (the F01/F02 data foundation and the F15 advanced feature) were matched to technical fit rather than spread evenly, and the two members sharing F15 (M2 + M3) were deliberately given **disjoint** feature areas so neither can block the other. Every member owns at least two features, above the rubric's minimum, and the four feature areas map cleanly onto the four rubric roles (Student = M1, Tutor = M2, Admin = M5, Study Group Member = M4/M5).
+
+> **SUPERSEDED 23 Nov 2026 — the assignment below is the submitted one, and it differs in four places.**
+> The **submitted Figma PDF** is authoritative for feature ownership. Four features changed hands:
+> **F02** M1 → **M4**, **F04** M2 → **M5**, **F11** M2 → **M1**, **F12** M4 → **M5**.
+> The paragraph above and the §3 rationale rows for F11/F12 record the *previous* allocation and are kept
+> as history, not as instructions. `tools/check-lane.sh`, the master table (§4), the rotation table (§7),
+> [doc 13](13-PER-MEMBER-TASKS.md), [doc 14](14-COLLEAGUE-AI-AGENT-PROMPTS.md) and the four
+> `TODO-Mx` files all carry the submitted assignment. Anyone reading only §3 should read this box first.
+
+### 2.1 Editing access is not the same as ownership (recorded 23 Nov 2026)
+
+**Two people may edit any file in the repository.** M1 (Saleh) and M3 (Tasbeeh) hold
+**project-wide editing access** — every feature `F01`–`F17`, `Core/`, `StudyForgeTests/`, `docs/`,
+`deliverables/`, `tools/`, `backend/`, `research/`, `.github/` and the root project files. **This
+changes permissions only.** Implementation ownership above is untouched: M3 still develops F06,
+F07, F13 and her half of F15; she can now also review, fix or unblock anyone else's code.
+
+**The two are granted by different mechanisms, and that is deliberate:**
+
+- **M1 — `OWNER_MODE=1` plus the `OWNED_DIRS` array.** His lane already owns the project level
+  (`docs/`, `deliverables/`, `tools/`, `research/`, `backend/`, `.github/`, `.vscode/` and the five
+  root files); the change adds `ios/StudyForge/StudyForge/` and `ios/StudyForge/StudyForgeTests/`
+  to `OWNED_DIRS`. No `PROJECT_WIDE` flag is needed for him, and setting one would be misleading.
+- **M3 — `PROJECT_WIDE=1` plus her `DIRS` array.** She is a *member* lane, and the matcher evaluates
+  `DIRS` only when `OWNER_MODE` is 0 — so the same roots are added to `DIRS`, and the flag does the
+  two things a member lane otherwise could not: it relaxes the member `FORBIDDEN_RE` (which blocks
+  `docs/`, `deliverables/`, `backend/`, `tools/`, `.github/`) and it lifts the feature carve-out
+  veto, both **for her alone**. `FEATURES` still prints F06/F07/F13/F15.
+
+Two things stay exactly as they were: `.xcodeproj` and `.xcworkspace` are refused to both of them,
+and `main`/`develop` remain closed to everyone but the owner with `--allow-protected`. M2, M4 and M5
+keep their feature-specific lanes unchanged. **One limit survives inside the broad grant:** the
+`research/sprints/` and `research/cheatsheets/` rules run *before* the directory check, so M3 may
+still edit only **her own** contribution log and cheat sheet — another member's evidence stays
+refused to her, as it does for everyone else. **GitHub-side rights are separate from this local
+script:** neither `PROJECT_WIDE` nor `OWNER_MODE` grants a push, a review or a merge; merging into
+`develop`/`main` remains Saleh's alone, and these local changes reach the team only after an
+approved push and merge.
+
+### 2.3 Approved submission feature groups (M-A – M-J)
+
+This is the allocation in the **submitted Prototype Submission README (page 2)** and it is the
+authoritative grouping for assessment: **ten groups, two per member as developer, two as tester**.
+§4's per-feature `Tester` column and §7's rotation table were realigned to this table on 23 Nov 2026, so all three agree; if they diverge again, **this table governs**.
+
+| Group | Features | Developer | Tester | Historical contributors (verified evidence) |
+|---|---|---|---|---|
+| **M-A** | F01 + F14 | **M1** Saleh | **M3** Tasbeeh | F01 `App/`, `Features/Auth/` (12 files), `Onboarding/`, `ProfileSetup/` — **M1**; F14 `Features/Notifications/` — **M1** |
+| **M-B** | F02 + F10 | **M4** Shahad | **M2** Mohammed | F02 `Core/Materials/`, `Features/Library/` — **M1** (code written before reassignment); F10 `Core/Bookmarks/`, `Features/Bookmarks/` — **M4** |
+| **M-C** | F03 + F05 | **M2** Mohammed | **M1** Saleh | F03 `Features/Summaries/` (20 files), F05 `Features/Quizzes/` — **M2** |
+| **M-D** | F04 + F17 | **M5** Fatema | **M4** Shahad | F04 `Core/Flashcards/`, `Features/Flashcards/` (8) — **M2**; F17 `Core/Recall/` — **M5** (25 commits, `FatemaGhareeb`) |
+| **M-E** | F06 + F07 | **M3** Tasbeeh | **M5** Fatema | F06 `Core/Planning/`, `Features/StudyPlan/`; F07 `Core/Progress/` — **M3** |
+| **M-F** | F08 + F09 | **M4** Shahad | **M1** Saleh | F08 `Core/Folders/`; F09 `Core/Groups/`, `Features/Groups/` — **M4** |
+| **M-G** | F11 | **M1** Saleh | **M3** Tasbeeh | F11 `Core/Tutor/`, `Features/Tutor/` (13 files) + 8 test files — **M2** (code written before reassignment) |
+| **M-H** | F12 + F16 | **M5** Fatema | **M2** Mohammed | F12 `Core/Admin/`, `Features/Admin/` (14) — **M4**; F16 `Core/Groups/Moderation/`, `GroupChat*` — **M5** |
+| **M-I** | F13 | **M3** Tasbeeh | **M5** Fatema | F13 `Core/Payments/` (17 files), `Features/Subscription/` — **M3** |
+| **M-J** | F15 | **M2 + M3** (shared) | **M4** Shahad | Coach home / chat / citation / retrieval — **M2**; study-path view + view model — **M3** |
+
+**Coverage:** F01 F02 F03 F04 F05 F06 F07 F08 F09 F10 F11 F12 F13 F14 F15 F16 F17 — **17 of 17, each in
+exactly one group.**
+
+> **Proposed redistribution — recorded elsewhere, NOT applied here.** A proposal to move **F02 → M1**,
+> **F11 → M2** and **F12 → M4** (with **F09 staying with M4**) is written up in
+> [doc 22 · Ownership change proposal](22-OWNERSHIP-CHANGE-PROPOSAL.md). It is **PRELIMINARILY APPROVED by
+> one member and not team-approved**, so **every table in this document — §2 roster, §2.3 groups, §3
+> rationale, §4 master table and §7 testing rotation — remains exactly as recorded and authoritative.**
+> Nothing above was renumbered, re-worded or re-attributed for it, and no frame is renamed by it: per
+> [doc 03 §1](03-SCREEN-INVENTORY.md), a frame suffix records **who drew the frame**, never who owns the
+> feature. If the proposal is ever approved it applies as one reviewed diff (§5 of doc 22), and **only**
+> after Saleh confirms that a two-developer **M-B** and **M-H** remains compatible with the assessment
+> requirements.
+
+
+> **Current development responsibility does NOT transfer historical authorship or contribution credit.**
+> The `Historical contributors` column names who wrote the code, verified from `git log --author`
+> and the file paths. A new developer inherits *responsibility to review, extend and own* that code —
+> the legitimate route in [doc 13 §0](13-PER-MEMBER-TASKS.md) — not authorship of it. Commits already
+> in history stay attributed to their author, and no commit, author or `.mailmap` entry was changed
+> to produce this allocation. Any attribution that could not be verified from Git is not guessed
+> here; it is left to a verification pass rather than asserted.
+
+> Why record it here rather than only in the script: a guard that grants more than the ownership
+> table admits is a discrepancy a marker finds by reading both. Stated together, the two facts are
+> consistent — broad *editing* access, narrow *ownership*.
 
 **Why M5 owns exactly two, and why that is still fair.** M5 joined mid-project and both of her features are **net-new**: each one brings its own Swift module, its own security rules and its own tests, so there is no existing polished code to inherit. Counted by code she owns **two new modules** (`Core/Groups/Moderation/` and `Core/Recall/`), and by testing she carries a full **three-feature rotation** (F01, F05, F13). **The F16/F17 Figma frames are not counted to her:** the brief requires frames to be named *by developer*, and the 13 screens, their 13 dark variants and the 13 wireframes were drawn by M1 (F16) and M3 (F17), so those frames carry those two names. Effort, not feature count, is the fairness metric here, and §3 makes that auditable.
 
@@ -93,7 +177,7 @@ Counted the way the rubric counts it:
 **Balance rationale (state this in the document, markers reward the reasoning):** feature counts run 3/4/3/4/2 and frame counts 54/41/32/27/0, counted **by who drew each frame** as the brief's naming rule requires. The spread is intentional rather than accidental:
 
 - **M1** carries the most frames (54) because Groups A, B, C and M are the most interconnected, **plus the six F16 frames he drew**; **13 of those (Group B) are settings forms and 14 (Group M) are shared state/kit frames**, both low-complexity. Excluding them, M1's genuinely bespoke screens number ~27.
-- **M2** carries the most features (4) plus a share of F15, so their frame count (41) is held moderate by keeping their individual feature groups (D, E, F, J) mid-sized, the largest of which is 10 frames. Three of those four features (F03, F05, F11) share **one** AI generation pipeline, so the marginal cost of the fourth is small.
+- **M2** carries the most features (4) plus a share of F15, so their frame count (41) is held moderate by keeping their individual feature groups (D, E, F, J) mid-sized, the largest of which is 10 frames. Three of those features (F03, F05, and at the time F11) shared **one** AI generation pipeline, so the marginal cost of the fourth was small. *(Written before 23 Nov 2026: F11 has since moved to M1 and F04 to M5, leaving M2 on F03, F05 and F15 — the frame-count argument above is unchanged, only the names.)*
 - **M3** carries 32 frames and co-owns F15, the highest-risk workstream, and owns F13, the only feature with an external financial dependency and the only one requiring server-side payment verification; the seven F17 frames are hers.
 - **M4** owns the most interaction-heavy group (I: 18 frames with realtime and permission states) plus the admin moderation surface (K).
 - **M5** owns the fewest features (2) and drew none of the frames, but each feature is **net-new** — a new Swift module, new security rules and new tests — and she carries a full three-feature testing rotation. Feature *count* understates her load, and the frame column deliberately does not inflate it: the frames are credited to whoever drew them.
@@ -114,23 +198,23 @@ Counted the way the rubric counts it:
 
 | ID | Feature | Role | Main task | Flow | Dev | Tester |
 |---|---|---|---|---|---|---|
-| **F01** | Authentication & Role-Based Onboarding | All | Get a verified user onto the correct role-specific home screen | Launch → Splash → Onboarding (3) → Sign up email → Verify email → Role select → Profile wizard → Role home | M1 | M5 |
-| **F02** | Material Upload & Course Library | Student, Tutor | Turn a PDF / photo / scan / link into a searchable, tagged, offline-available library item | Pick source → on-device compress + OCR → upload to Storage → write metadata → item appears in Library → open viewer | M1 | M3 |
+| **F01** | Authentication & Role-Based Onboarding | All | Get a verified user onto the correct role-specific home screen | Launch → Splash → Onboarding (3) → Sign up email → Verify email → Profile wizard → Role home. **There is no role step**, and none may be added: `role` is server-owned, the security rules accept only `student` on create and pin it on update, and tutor/admin roles arrive as custom claims granted out of band. A10's role picker is therefore a recorded deviation rather than a shipped screen (docs/03 §A, A10; docs/09 Q13), and no self-selected privileged role is authorised. | M1 | M3 |
+| **F02** | Material Upload & Course Library | Student, Tutor | Turn a PDF / photo / scan / link into a searchable, tagged, offline-available library item | Pick source → on-device compress + OCR → write metadata to Firestore (D24: the file stays on the device; Cloud Storage is bypassed) → item appears in Library → open viewer | M4 | M2 |
 | **F03** | AI Summary & Notes Generation | Student | Produce an accurate, cited summary of a chosen material | Open material → Generate sheet → choose length / style / language → grounded generation → TL;DR + key points + glossary → provenance chips → save to folder | M2 | M1 |
-| **F04** | Flashcard Generation & Spaced Repetition | Student | Convert material into reviewable cards and have them scheduled automatically | Generate config (count / difficulty / card type) → review + edit cards → start session → flip → rate Again/Hard/Good/Easy → SM-2 writes next due date → session summary | M2 | M4 |
-| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Test recall and expose weak topics | Configure (MCQ / true-false / short answer, count, timer) → generate → answer with immediate feedback → submit → scorecard → review explanations → attempts feed `topicMastery` | M2 | M5 |
-| **F06** | Study Plan Scheduling & Adaptive Re-planning | Student | Get a realistic, exam-aware revision calendar that fixes itself | Wizard (subjects → availability → deadlines → intensity) → AI plan → week/month calendar → session reminders → missed session → offer AI re-plan → accept | M3 | M2 |
-| **F07** | Progress Tracking & Analytics | Student, Tutor | See mastery, streaks and weak areas over time | Activity events recorded → nightly aggregation → dashboard (streak, mastery %, time) → subject breakdown → weakness radar → achievements → export PDF | M3 | M1 |
-| **F08** | Shared Study Folders | Study Group Member | Share resources with a study group, with real permissions | Create folder → invite by code / link / picker → assign view / comment / edit → members add materials and AI artefacts → folder activity feed | M4 | M3 |
+| **F04** | Flashcard Generation & Spaced Repetition | Student | Convert material into reviewable cards and have them scheduled automatically | Generate config (count / difficulty / card type) → review + edit cards → start session → flip → rate Again/Hard/Good/Easy → SM-2 writes next due date → session summary | M5 | M4 |
+| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Test recall and expose weak topics | Configure (MCQ / true-false / short answer, count, timer) → generate → answer with immediate feedback → submit → scorecard → review explanations → attempts feed `topicMastery` | M2 | M1 |
+| **F06** | Study Plan Scheduling & Adaptive Re-planning | Student | Get a realistic, exam-aware revision calendar that fixes itself | Wizard (subjects → availability → deadlines → intensity) → AI plan → week/month calendar → session reminders → missed session → offer AI re-plan → accept | M3 | M5 |
+| **F07** | Progress Tracking & Analytics | Student, Tutor | See mastery, streaks and weak areas over time | Activity events recorded → nightly aggregation → dashboard (streak, mastery %, time) → subject breakdown → weakness radar → achievements → export PDF | M3 | M5 |
+| **F08** | Shared Study Folders | Study Group Member | Share resources with a study group, with real permissions | Create folder → invite by code / link / picker → assign view / comment / edit → members add materials and AI artefacts → folder activity feed | M4 | M1 |
 | **F09** | Group Revision Spaces | Study Group Member | Revise together, synchronously, in real time | Join by code → shared board + pinned resources → group chat → launch live group quiz → real-time progress + leaderboard → results summary | M4 | M1 |
-| **F10** | Resource Bookmarking & Collections | Student | Save anything for later and actually revisit it | Bookmark from any screen (long-press or toolbar) → choose / create collection → offline cache → collection view → resume navigation via deep link | M4 | M3 |
-| **F11** | Tutor Content Studio | Tutor | Publish and manage course material for a cohort | Create course → build roster → publish material → AI content review queue → approve / edit / reject → cohort progress view → send announcement → export gradebook | M2 | M4 |
-| **F12** | Admin Content Management & Moderation | Admin | Keep content correct, safe and compliant | Admin home KPIs → user list → user detail (role change / suspend) → moderation queue → flagged reports → taxonomy manage → AI config → audit log | M4 | M2 |
+| **F10** | Resource Bookmarking & Collections | Student | Save anything for later and actually revisit it | Bookmark from any screen (long-press or toolbar) → choose / create collection → offline cache → collection view → resume navigation via deep link | M4 | M2 |
+| **F11** | Tutor Content Studio | Tutor | Publish and manage course material for a cohort | Create course → build roster → publish material → AI content review queue → approve / edit / reject → cohort progress view → send announcement → export gradebook | M1 | M3 |
+| **F12** | Admin Content Management & Moderation | Admin | Keep content correct, safe and compliant | Admin home KPIs → user list → user detail (role change / suspend) → moderation queue → flagged reports → taxonomy manage → AI config → audit log | M5 | M2 |
 | **F13** | Subscription & Payments | Student | Buy and manage a premium tier securely | Paywall → plan select → compare → order summary (BHD) → Tap card / BenefitPay → processing → server-side verification → entitlement written → receipt → manage / cancel | M3 | M5 |
 | **F14** | Notifications & Reminders | All | Bring the user back at exactly the right moment | Server event or local schedule → relevance / quiet-hours filter → FCM push or local notification → tap → deep link → inbox → preferences | M1 | M3 |
-| **F15** | **ADVANCED** · AI Study Companion (RAG + Adaptive Coach) | Student | Ask anything grounded in *your own* materials and receive a personalised study path | Ask → on-device embedding search over own library → grounded answer with citation chips → adjust explanation level → get recommended study path → rate the response | **M2 + M3** | M1 + M4 |
-| **F16** | Admin-Moderated Group Chat | Admin, Study Group Member | Talk to a study group inside a chat that an admin moderates and is **always present in** | Open group chat → admin presence banner → post / read messages → moderator pins an announcement → any message can be hidden, deleted or flagged with a reason → member sees a tombstone → the action lands in the admin audit log | M5 | M4 |
-| **F17** | Active Recall Space (Anki-style spaced repetition) | Student | Review everything due across **every** deck in one place, the way Anki does | Recall Space home → due-today counts by card state → filter by deck or tag → start session → flip → rate Again/Hard/Good/Easy with the next interval shown → learning steps graduate the card → session summary → retention, heatmap and streak update | M5 | M2 |
+| **F15** | **ADVANCED** · AI Study Companion (RAG + Adaptive Coach) | Student | Ask anything grounded in *your own* materials and receive a personalised study path | Ask → on-device embedding search over own library → grounded answer with citation chips → adjust explanation level → get recommended study path → rate the response | **M2 + M3** | M4 |
+| **F16** | Admin-Moderated Group Chat | Admin, Study Group Member | Talk to a study group inside a chat that an admin moderates and is **always present in** | Open group chat → admin presence banner → post / read messages → moderator pins an announcement → any message can be hidden, deleted or flagged with a reason → member sees a tombstone → the action lands in the admin audit log | M5 | M2 |
+| **F17** | Active Recall Space (Anki-style spaced repetition) | Student | Review everything due across **every** deck in one place, the way Anki does | Recall Space home → due-today counts by card state → filter by deck or tag → start session → flip → rate Again/Hard/Good/Easy with the next interval shown → learning steps graduate the card → session summary → retention, heatmap and streak update | M5 | M4 |
 
 ---
 
@@ -183,7 +267,7 @@ The rubric asks for *"Sub-Tasks/Steps: Describe a brief flow or individual steps
 | ID | Sub-tasks / steps | Edge cases & error handling | Data touched |
 |---|---|---|---|
 | **F01** | 1 Tap "Create account" · 2 Enter email + password (inline validation) · 3 Open the verification link sent to that inbox · 4 Choose role · 5 Complete 3-step profile wizard · 6 Land on role home | Email already registered · address mistyped so the link never arrives (A06 shows the address and offers sign-out) · user clicks the link on another device (A06 re-checks server-side; a cached token still reads unverified) · resend rate-limited by Firebase · weak password · user abandons mid-wizard (resume later) · no network | `users/{uid}`, Auth custom claims |
-| **F02** | 1 Tap Upload · 2 Choose source · 3 Downscale/compress · 4 Run OCR/text extraction with page markers · 5 Upload file to Storage · 6 Write metadata doc · 7 Item appears in Library | Unsupported format · file too large · scan with no detectable text · OCR partially fails · upload interrupted (resume) · duplicate file (hash match → offer replace) | `materials/{id}`, `courses/{id}`, Storage `users/{uid}/materials/` |
+| **F02** | 1 Tap Upload · 2 Choose source · 3 Downscale/compress · 4 Run OCR/text extraction with page markers · 5 Write metadata doc to Firestore (D24: no Storage upload — the file stays on device) · 6 Item appears in Library | Unsupported format · file too large · scan with no detectable text · OCR partially fails · upload interrupted (resume) · duplicate file (hash match → offer replace) | `materials/{id}` (local file reference), `courses/{id}` — D24: no Storage bucket |
 | **F03** | 1 Open material · 2 Choose Generate → Summary · 3 Set length/style/language · 4 Router picks AI tier · 5 Stream generation · 6 Attach provenance chips · 7 Save to folder | Quota exhausted · on-device model unavailable · generation too long (timeout) · user cancels mid-stream · material has <200 words | `summaries/{id}`, `aiCache/{hash}`, `aiUsage/{uid}/{date}` |
 | **F04** | 1 Choose source + card config · 2 Generate cards · 3 Review/edit before saving · 4 Save to deck · 5 Start review session · 6 Flip + rate Again/Hard/Good/Easy · 7 SM-2 computes next due date · 8 Session summary | Zero cards generated · duplicate cards vs existing deck · user rates then closes early (partial save) · offline creation (queue for sync) | `decks/{id}`, `cards/{id}`, `cardReviews/{id}` |
 | **F05** | 1 Configure quiz (type/count/timer) · 2 Generate questions · 3 Answer with immediate feedback · 4 Submit (confirm unanswered) · 5 View scorecard · 6 Review explanations · 7 Attempt writes `topicMastery` | Timer expires mid-quiz (auto-submit) · user backgrounds the app · ambiguous source text → low-confidence questions flagged · offline attempt (queue) | `quizzes/{id}`, `attempts/{id}`, `topicMastery/{uid}/{topic}` |
@@ -211,27 +295,27 @@ The rubric asks for *"Sub-Tasks/Steps: Describe a brief flow or individual steps
 
 | Feature | Developer | Primary tester | Secondary tester (cross-check) |
 |---|---|---|---|
-| F01 Authentication & Onboarding | M1 | **M5** | M3 |
-| F02 Material Upload & Library | M1 | **M3** | M2 |
+| F01 Authentication & Onboarding | M1 | **M3** | M3 |
+| F02 Material Upload & Library | **M4** | **M2** | M2 |
 | F03 AI Summary & Notes | M2 | **M1** | M4 |
-| F04 Flashcards & Spaced Repetition | M2 | **M4** | M1 |
-| F05 Quiz Generation & Analytics | M2 | **M5** | M3 |
-| F06 Study Plan & Adaptive Re-planning | M3 | **M2** | M1 |
-| F07 Progress Tracking | M3 | **M1** | M2 |
-| F08 Shared Study Folders | M4 | **M3** | M1 |
+| F04 Flashcards & Spaced Repetition | **M5** | **M4** | M1 |
+| F05 Quiz Generation & Analytics | M2 | **M1** | M3 |
+| F06 Study Plan & Adaptive Re-planning | M3 | **M5** | M1 |
+| F07 Progress Tracking | M3 | **M5** | M2 |
+| F08 Shared Study Folders | M4 | **M1** | M1 |
 | F09 Group Revision Spaces | M4 | **M1** | M2 |
-| F10 Resource Bookmarking | M4 | **M3** | M2 |
-| F11 Tutor Content Studio | M2 | **M4** | M3 |
-| F12 Admin Content Management | M4 | **M2** | M3 |
+| F10 Resource Bookmarking | M4 | **M2** | M2 |
+| F11 Tutor Content Studio | **M1** | **M3** | M3 |
+| F12 Admin Content Management | **M5** | **M2** | M3 |
 | F13 Subscription & Payments | M3 | **M5** | M4 |
 | F14 Notifications & Reminders | M1 | **M3** | M2 |
-| F15 AI Study Companion *(advanced)* | M2 + M3 | **M1** | M4 |
-| F16 Admin-Moderated Group Chat | M5 | **M4** | M2 |
-| F17 Active Recall Space | M5 | **M2** | M4 |
+| F15 AI Study Companion *(advanced)* | M2 + M3 | **M4** | M1 |
+| F16 Admin-Moderated Group Chat | M5 | **M2** | M2 |
+| F17 Active Recall Space | M5 | **M4** | M4 |
 
 **Coverage check:** **M1 (Saleh) tests 4** · **M2 (Mohammed) tests 3** · **M3 (Tasbeeh) tests 4** · **M4 (Shahad) tests 3** · **M5 (Fatema) tests 3** = all 17 features covered. **Nobody tests a feature they developed**, and every member tests at least three features owned by someone else.
 
-**Why the three changes when M5 joined.** M5 must test at least three features (the rotation principle below), so three primary-testerships moved to her: **F01** and **F05** from M4, and **F13** from M2. That leaves M4 on three (F04, F11, F16) and M2 on three (F06, F12, F17), so no member is left with a disproportionately large testing load, and the two features M5 develops (F16, F17) are tested by M4 and M2 respectively, never by her.
+**Why the three changes when M5 joined.** *(Historical — written 14 Oct 2026, before the submitted allocation; current testers are those in §2.3.)* M5 must test at least three features (the rotation principle below), so three primary-testerships moved to her: **F01** and **F05** from M4, and **F13** from M2. That leaves M4 on three (F04, F11, F16) and M2 on three (F06, F12, F17), so no member is left with a disproportionately large testing load, and the two features M5 developed at the time (F16, F17) are tested by M4 and M2 respectively, never by her. *(Since 23 Nov 2026 M5 develops four — F04, F12, F16, F17 — and still tests none of them.)*
 
 **Handle → name legend for the matrix above:** M1 = Saleh Abdulla · M2 = Mohammed Almadhoon · M3 = Tasbeeh Saeed · M4 = Shahad Ashoor · M5 = Fatema Ghareeb.
 
@@ -248,7 +332,7 @@ This is the table that goes in the Design Document appendix. It lets a marker fo
 | Feature | Screens | Firestore collections | Design Doc section | Rubric areas served |
 |---|---|---|---|---|
 | **F01** Auth & Role Onboarding | A01–A10, B01–B04, M14 | `users`, `users/{uid}/private` | §7, §10 | b (roles) · c (mockups) |
-| **F02** Material Upload & Library | C01–C11 | `materials`, `materials/{id}/chunks`, Storage | §7, §9, §10 | a (accuracy) · b · c |
+| **F02** Material Upload & Library | C01–C11 | `materials`, `materials/{id}/chunks` (no Storage — D24) | §7, §9, §10 | a (accuracy) · b · c |
 | **F03** AI Summary & Notes | D01–D07 | `summaries`, `aiCache`, `aiUsage` | §7, §13, §14 | a · b · c · d |
 | **F04** Flashcards & Spaced Repetition | E01–E09 | `decks`, `decks/{id}/cards` | §7, §13 | a (revisit) · b · c |
 | **F05** Quiz Generation & Analytics | F01–F09 | `quizzes`, `quizzes/{id}/questions`, `quizAttempts`, `topicMastery` | §7, §13 | a · b · c |

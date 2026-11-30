@@ -41,6 +41,164 @@ struct L10nTests {
         )
     }
 
+    /// The catalogue for a SPECIFIC localisation, not the active one.
+    ///
+    /// `catalogue()` above resolves the language the process is running in, which on a CI
+    /// runner is English — so on its own it can never catch an untranslated Arabic entry.
+    /// An untranslated key is exactly the defect D1 fixed (six English sentences shown to
+    /// Arabic users), so the Arabic file is read directly out of the same bundle. The app
+    /// declares `en` and `ar` in `knownRegions`, so both `.lproj` folders are shipped.
+    private func catalogue(for localization: String) throws -> [String: String] {
+        let path = try #require(
+            Bundle.main.path(
+                forResource: "Localizable",
+                ofType: "strings",
+                inDirectory: nil,
+                forLocalization: localization
+            ),
+            "\(localization).lproj/Localizable.strings is not in the app bundle"
+        )
+        return try #require(
+            NSDictionary(contentsOfFile: path) as? [String: String],
+            "\(localization).lproj/Localizable.strings could not be parsed"
+        )
+    }
+
+    @Test("Auth error copy is present and actually translated in both catalogues")
+    func authErrorCopyIsTranslated() throws {
+        let english = try catalogue(for: "en")
+        let arabic = try catalogue(for: "ar")
+
+        // The read above is the load check: `Bundle.path(forLocalization:)` returns nil when
+        // the folder is not in the bundle, so reaching here already proves the REQUESTED
+        // resource was found. The two assertions below then prove it was found intact —
+        // non-empty, and agreeing with English on its key set, so `ar.lproj` cannot silently
+        // ship a subset. `check-strings.py` checks the files in the repository; this checks
+        // what the built bundle actually contains.
+        #expect(!english.isEmpty, "the English catalogue loaded empty")
+        #expect(!arabic.isEmpty, "the Arabic catalogue loaded empty")
+        #expect(Set(english.keys) == Set(arabic.keys),
+                "en.lproj and ar.lproj disagree on their key set")
+
+        let keys: [L10n] = [
+            .authErrorInvalidEmail,
+            .authErrorNameRequired,
+            .authErrorEmailInUse,
+            .authErrorWrongCredentials,
+            .authErrorTooManyAttempts,
+            .authErrorPasswordTooShort,
+            .authErrorWeakPassword,
+        ]
+
+        for key in keys {
+            let en = try #require(english[key.rawValue], "\(key.rawValue) is missing from en")
+            let ar = try #require(arabic[key.rawValue], "\(key.rawValue) is missing from ar")
+
+            #expect(!en.isEmpty, "\(key.rawValue) is empty in en")
+            #expect(!ar.isEmpty, "\(key.rawValue) is empty in ar")
+            #expect(en != ar, "\(key.rawValue) has not been translated")
+            // A copy-paste of the English sentence into ar.lproj would satisfy the
+            // inequality only by accident; requiring Arabic script makes it deliberate.
+            #expect(
+                ar.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) },
+                "\(key.rawValue) contains no Arabic script"
+            )
+        }
+    }
+
+    @Test("The wrong-credentials sentence is neutral in both languages")
+    func wrongCredentialsCopyIsNeutralInBothLanguages() throws {
+        // Account-enumeration protection is behavioural — `AuthError.wrongCredentials` covers
+        // "no such account" and "wrong password" alike, guarded by `MockAuthService`'s
+        // "An unknown account and a wrong password are indistinguishable". It is also
+        // textual: copy that names the missing account leaks the same fact the merged error
+        // exists to hide. Checking only the English sentence would leave the Arabic one
+        // unguarded — and Arabic is a language this banner is expected to be read in.
+        let english = try catalogue(for: "en")
+        let arabic = try catalogue(for: "ar")
+        let key = L10n.authErrorWrongCredentials.rawValue
+
+        let en = try #require(english[key], "\(key) is missing from en")
+        let ar = try #require(arabic[key], "\(key) is missing from ar")
+
+        // Phrases that assert the address is unknown, in each language.
+        let englishHints = [
+            "no account", "not found", "doesn't exist", "does not exist",
+            "unregistered", "unknown email", "no such",
+        ]
+        let arabicHints = [
+            "لا يوجد حساب", "غير موجود", "غير مسجل", "لا يمتلك حساب",
+            "بريد غير معروف", "لا يوجد بريد",
+        ]
+
+        for hint in englishHints {
+            #expect(!en.lowercased().contains(hint),
+                    "the English copy hints at account existence: '\(hint)'")
+        }
+        for hint in arabicHints {
+            #expect(!ar.contains(hint),
+                    "the Arabic copy hints at account existence: '\(hint)'")
+        }
+
+        // Neutrality must not decay into "something went wrong": the sentence still has to
+        // name what was wrong, in both languages.
+        #expect(en.lowercased().contains("email") || en.lowercased().contains("password"),
+                "the English copy must name what was wrong")
+        #expect(ar.contains("البريد") || ar.contains("كلمة المرور"),
+                "the Arabic copy must name what was wrong")
+    }
+
+    @Test("Error presentation copy is present, translated and placeholder-compatible")
+    func errorPresentationCopyIsTranslated() throws {
+        // D1b moved the whole `AppError` surface into the catalogue. This is the only gate
+        // that can see the Arabic values, because the running process resolves one language.
+        let english = try catalogue(for: "en")
+        let arabic = try catalogue(for: "ar")
+
+        let keys: [L10n] = [
+            .errorOfflineTitle, .errorOfflineBody,
+            .errorTimedOutTitle, .errorTimedOutBody,
+            .errorServerTitle, .errorServerBody,
+            .errorAuthInputTitle, .errorAuthInputAction,
+            .errorAuthFailedTitle,
+            .errorQuotaTitle, .errorQuotaBody, .errorQuotaAction,
+            .errorOnDeviceTitle, .errorOnDeviceBody, .errorOnDeviceAction,
+            .errorMaterialTitle, .errorMaterialBody, .errorMaterialAction,
+            .errorPaymentTitle, .errorPaymentAction,
+            .errorNotPermittedTitle, .errorNotPermittedBody,
+            .errorUnknownTitle, .errorUnknownBody,
+        ]
+        #expect(keys.count == 24, "the error surface is 24 keys")
+
+        for key in keys {
+            let en = try #require(english[key.rawValue], "\(key.rawValue) is missing from en")
+            let ar = try #require(arabic[key.rawValue], "\(key.rawValue) is missing from ar")
+
+            #expect(!en.isEmpty, "\(key.rawValue) is empty in en")
+            #expect(!ar.isEmpty, "\(key.rawValue) is empty in ar")
+            #expect(en != ar, "\(key.rawValue) has not been translated")
+            #expect(
+                ar.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) },
+                "\(key.rawValue) contains no Arabic script"
+            )
+            // Placeholder parity: one `%@` too few prints a literal "%@" to the user; one
+            // too many drops a value or crashes `String(format:)`.
+            #expect(
+                en.components(separatedBy: "%@").count == ar.components(separatedBy: "%@").count,
+                "\(key.rawValue) disagrees on its placeholder count between en and ar"
+            )
+        }
+
+        // The three templated bodies must actually carry their placeholder in BOTH files —
+        // this is what keeps the reference, the reset time and the material reason visible.
+        for key in [L10n.errorServerBody, .errorQuotaBody, .errorMaterialBody] {
+            let en = try #require(english[key.rawValue])
+            let ar = try #require(arabic[key.rawValue])
+            #expect(en.contains("%@"), "\(key.rawValue) lost its placeholder in en")
+            #expect(ar.contains("%@"), "\(key.rawValue) lost its placeholder in ar")
+        }
+    }
+
     @Test("Every key in code resolves to real copy", arguments: L10n.allCases)
     func everyKeyResolves(_ key: L10n) {
         let resolved = key.string
@@ -102,10 +260,23 @@ struct L10nTests {
         // `onboarding` did when the pager landed. Growing this is a deliberate edit rather than
         // an implicit consequence of adding a key, so one typo in an area name cannot slip into
         // the catalogue unnoticed.
+        // `appearance` and `discard` joined with the M3 native-polish work: Rule A put a
+        // three-way appearance preference in Settings, and Rule D introduced one discard
+        // vocabulary shared by every screen that can lose work. Both are app-level concepts
+        // with no screen to hang off, so their own area is the honest placement — filing them
+        // under `notification.` (where `settingsTitle` lives) or `common.` would hide what they
+        // are. Growing this list remains a deliberate edit rather than an implicit consequence
+        // of adding a key.
+        // `error` joined with the D1b.1 work that gave `AppError` a localised title, message
+        // and recovery action. Those keys describe an error's *kind*, not one screen — the same
+        // error surfaces in the auth flow, the library and the profile wizard — so filing them
+        // under `auth.` or `common.` would hide what they are, exactly as `appearance` and
+        // `discard` would have been hidden there.
         let knownAreas: Set<String> = [
             "common", "auth", "session", "home", "onboarding", "profile", "library", "material",
             "import", "summary", "deck", "flashcard", "quiz", "plan", "progress", "folder",
             "bookmark", "group", "notification", "search", "admin", "subscription", "tutor", "coach",
+            "appearance", "discard", "error",
         ]
 
         for key in L10n.allCases {

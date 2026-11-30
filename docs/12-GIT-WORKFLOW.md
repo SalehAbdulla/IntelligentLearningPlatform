@@ -135,7 +135,7 @@ What the exemption does **not** change:
 
 **The owner's lane, without any bypass.** `bash tools/check-lane.sh owner` runs the same guard
 against the owner's lane — the project level (`docs/`, `deliverables/`, `tools/`, `research/`,
-`CONTRIBUTING.md`, `README.md`, `.github/`, `.vscode/`) plus the F01/F02/F14 app areas — and
+`CONTRIBUTING.md`, `README.md`, `.github/`, `.vscode/`) plus the F01/F11/F14 app areas — and
 still refuses `backend/` and the `.xcodeproj`. It is the flag-free form, so it is the one to run
 before an ordinary owner commit: it catches a stray edit to a member's feature file (OUT OF LANE,
 exit 1) while leaving the owner's own files green. `--allow-protected` is the only argument that
@@ -223,6 +223,7 @@ Conventional Commits, with a **scope that names the feature or area**.
 | `fix` | Bug fix | `fix(F13): verify Tap webhook signature before writing entitlement` |
 | `test` | Tests only | `test(F12): add negative security-rules test for subscription writes` |
 | `docs` | Documentation | `docs(F06): plan wizard flow diagram and acceptance criteria` |
+| `ci` | Pipeline, workflow and CI-only scripts | `ci(ios): build and test every batch on a macOS runner` |
 | `refactor` | Restructure, no behaviour change | `refactor(F02): extract OCR chunking into MaterialExtractor` |
 | `chore` | Config, dependencies, tooling | `chore: enable Firebase emulator suite locally` |
 | `style` | Formatting only (rarely justified) | `style: apply swift-format to Features/Auth` |
@@ -391,6 +392,10 @@ git log --follow ios/StudyForge/StudyForge/Features/Flashcards/FlashcardsViewMod
 git log --grep="F04" --oneline
 git shortlog -sn                              # commits per author
 git diff develop...feat/F04-sm2-scheduling    # what this branch adds
+
+# ── the two long checks: run by hand, 12–20 min each, see §4.4 ────────
+bash tools/tests/check-commits.test.sh         # full commit-hygiene regression suite
+gh pr view 167 --json baseRefOid -q .baseRefOid  # PR endpoints; then run Command 2 of §4.4
 
 # ── recover ───────────────────────────────────────────────────────────
 git restore <file>                            # discard uncommitted changes
@@ -578,3 +583,383 @@ git log main --format='%an <%ae>' | sort -u     # raw        (ignores mailmap)
 
 All three lines above should agree on the *people* involved. If the third one shows more identities than the first two, an alias is missing from `.mailmap`, add it.
 
+### 12.2 Attribution, ownership and access are different things
+
+**Principle.** Git commits record the authorship of actual repository contributions — code, tests,
+documentation and design-reference preparation. Commit authorship is **distinct** from current feature
+ownership, original design authorship, later design modifications, testing responsibility and repository
+edit permissions.
+
+| Question | Authority |
+|---|---|
+| Who implements this feature now, and who tests it? | [`docs/02`](02-FEATURE-LIST-OWNERSHIP.md) §2.3 — the only ownership and tester authority |
+| Who drew this frame? | the filename suffix (`_Saleh_`, `_Mohammed_`, `_Shahad_`, `_Tasbeeh_`, `_Fatema_`) — an **attribution indicator**, not proof of every later modification |
+| Who authored this contribution? | the commit author, under §12's identity convention |
+| Who may edit this path? | `tools/check-lane.sh` — see "Repository access" below |
+
+Five things stay separate and none implies another: **current implementation ownership** (`docs/02` §2.3)
+· **assigned testing responsibility** (`docs/02` §7) · **original design authorship** (frame suffix and
+design history) · **actual contribution authorship** (Git) · **repository edit access** (the lane guard).
+
+**Where the numbered rules live.** The consolidated project rules — `OWN-01…20`, `TASK-01…18`,
+`TRACE-01…10`, `FC-01…20` — are maintained in a single destination,
+[doc 24 · Project Rules](24-PROJECT-RULES.md). They are **not** reproduced here, and this section does not
+restate them: this section records only how attribution, ownership and access differ from one another.
+Doc 24's own status header is the authority for which of its 68 rows are filled, and its §4 lists the
+existing material each rule may overlap so that a future rule does not silently become a second source.
+
+#### Repository access
+
+`tools/check-lane.sh` sets `PROJECT_WIDE=1` for the repository **owner (M1)** and for **M3**, each recorded
+in the script as approved on **23 Nov 2026**. That grants *file access*; it does **not** transfer feature
+implementation ownership, and each member's `FEATURES` still prints their own set.
+
+That setting is a **local script configuration**. It is not evidence of GitHub branch-permission settings,
+and it does not prove that every enforcement path is active — branch protection lives on GitHub, not here.
+
+Saleh (M1) remains the repository owner and team leader and **alone** merges into protected integration
+branches; the deliberate owner exemption in §3.1 is unchanged. For M3, direct pushes to `develop` and
+`main` remain prohibited.
+
+#### Recording newly authored contributions
+
+Actual work newly authored by M3 is recorded under:
+
+```
+Tasbeeh Saeed <202305409@student.polytechnic.bh>        GitHub: Tasbeeh37
+```
+
+That covers actual contributions to **code, tests, architecture and requirements documentation, design
+documentation and design-reference preparation, feature handovers, member implementation reports, master
+Cline prompts, and contribution/testing evidence** authored by M3.
+
+**Documentation prepared by M3 for another member's feature is M3's documentation contribution** and is
+committed under M3's identity — it is not attributed to the feature's owner. Equally, another member's
+original design, code, tests and historical commits are never attributed to M3, nor to whoever later
+documented or modified the work. Where design history is asserted, rely on verified design history,
+documented evidence and actual Git history.
+
+#### Counting, and what a count proves
+
+Keep three figures distinct and always state the rule beside the number:
+
+| Measure | Means |
+|---|---|
+| **name-based** — `git rev-list --author="Tasbeeh Saeed"` | commits whose recorded author *name* matches |
+| **email-based** — `--author=202305409@student.polytechnic.bh` | commits matching the university identity |
+| **verified GitHub attribution** | commits GitHub has linked to an account — needs the API, never a local count |
+
+A name-based count does **not** establish GitHub profile attribution.
+
+#### History survives reassignment
+
+When a feature changes owner, earlier commits, frames, tests and evidence stay attributed to their
+authors. Do **not** rewrite, reattribute, delete or revert historical contributions because ownership
+changed, and do **not** inflate any count with empty, trivial or duplicated commits.
+
+
+## 4.2 `design` commits and large ranges (2026-11-30)
+
+**Incident.** Publishing the 402-commit design handover exposed two policy defects at once: **350 legitimate
+`design(...)` commits were rejected** because `design` was not an accepted type, and the checker **refused the
+range outright** (`RANGE_LIMIT=200`) before evaluating a single commit. The official checker was **not run before
+that publication**, which is why both surfaced only in CI.
+
+**Root causes, all confirmed:** the type list in `tools/commit.sh`; the range-size guard; CI loading its rules
+through `--rules-ref` (**the base branch**), so a rule change on a feature branch cannot judge that branch; a
+test-harness defect that ran the helper outside the fixture repository; a vacuous-pass defect where a fixture with
+zero commits returned success; and a **bash syntax error** — an unquoted `)` inside `[[ … =~ … ]]` — that
+`bash -n` rejects.
+
+**`design` type.** Allowed subject: `design(Fxx): …`. Permitted paths **only** `docs/design/**` with `.png`,
+`.json`, `.md`, `.svg`. Enforced in **both** `tools/commit.sh` and `tools/check-commits.sh`, so a `design` subject
+cannot carry code, a symlink or a submodule, and cannot be an empty commit. Renames and copies must have **both**
+sides inside the scope.
+
+**Bounded batching.** Ranges are judged in batches of at most **200** commits. Every commit is judged exactly once,
+proven by two independent enumerations compared with `cmp`, a uniqueness count, and a `judged exactly once` total.
+Any failed batch fails the run; nothing is skipped silently.
+
+**Trusted endpoints.** `--expect-head` must resolve to the range end; `--expect-base-sha` must be an **ancestor** of
+the judged base (an advanced base is legitimate); `--expect-base-ref <name>` requires the judged base to be **exactly**
+`origin/<name>`; and when `--rules-ref` and `--expect-base-ref` are given together, `--rules-ref` must resolve to the
+judged base. A base that does not contain the event's base commit is refused.
+
+**Corrected 2026-11-29 — the sentence that stood here was wrong.** It claimed an advanced base is *accepted*. The
+`--expect-base-ref` check is strict equality, so a range based on a commit **older** than `origin/develop` is refused
+with `REFUSING: base 'base0' is not origin/develop` (exit 2). The regression suite asserts the opposite. One of the two
+is wrong and the choice is **pending** (§4.5, blocker 2). Do not quote an "advanced base is accepted" guarantee until
+it is settled.
+
+**Validate before committing, and before pushing:**
+
+```bash
+bash tools/check-lane.sh M3                      # your lane
+bash tools/commit.sh <path> "type(Fxx): subject" # the commit itself
+bash tools/check-commits.sh --range origin/develop..HEAD --branch "$(git branch --show-current)"
+```
+
+**Never substitute your own assertions for an official check.** A passing private script is not a passing
+repository rule — that is exactly how the 350 rejections reached CI.
+
+## 4.3 Validation evidence — measured, 2026-11-29
+
+| Evidence | Value |
+|---|---|
+| Published package | `1bb9a86d..86aa8b33` — **402 commits** (350 `design`, 52 `docs`) |
+| **Version A** candidate (pre-mode-fix, pre-optimisation) | **`VERDICT: log OK`** — 402 judged exactly once, batches 200/200/2, 0 identity, 0 message, 0 design/mode, 0 exempt, **lane SKIPPED** |
+| **Version A** installed | **`VERDICT: log OK`** — 402/402, same counters |
+| **Version B** (both-mode fields, batched metadata, trusted CI head) | **NOT YET COMPLETE** — runner reached stage 2; stages 3–4 outstanding. Superseded by §4.5 |
+| Object-mode focused suite | **11 passed · 1 failed** — helper symlink PASS (rc=1, mode diagnostic); **helper/gitlink `160000` NOT REACHED** end-to-end (staging refuses before the mode gate on Windows); the checker verifies both `120000` and `160000` |
+| Regression suite | 37 pass · 1 pre-fix failure (superseded fixture). Superseded by the 2026-11-29 run in §4.5, which is itself invalidated |
+
+**Checksums of the frozen Version B implementation** — 2026-11-28 values, **superseded**; the current checksums are in §4.5.
+
+```
+157d6c022e6048b8010937d87372f4715fef846a13db4fb5d5f9bfe290d4c9ec  tools/check-commits.sh
+0fe3bb45a20fe455a2f5096dff483e7798ed47d3dfc668bf928a0d7ad904bb4f  tools/commit.sh
+7c08c23f2892a69e8dd51dd17ea3094a4ef5ab708d12f55773eadb1e2b3b367c  .github/workflows/ios.yml
+4daad6008a5afb6d960456f1225f8ff8e46ed9e42219028fef4b7e6886e32eee  tools/tests/check-commits.test.sh
+```
+
+**Defect found by the object-mode test:** both scripts read only `$1` (old mode) of `git diff --raw`, so an added
+`120000` symlink read as `000000` and passed. Both now read `$1` **and** `$2`.
+
+**Runtime.** Version A ≈3 s/commit (≈20 min for 402). Version B batches metadata and caches `.mailmap` identity;
+the after-figure is **outstanding** and must not be quoted until the runner reports.
+
+**Status vocabulary:** PASS / FAIL / SKIPPED / NOT REACHED reported separately; a SKIPPED lane is never a PASS.
+**Official GitHub CI remains PENDING**; local candidate validation does not establish it.
+
+## 4.4 The three permanent regression commands
+
+Three commands decide whether a change to the commit-hygiene tooling is safe. Commands 1 and 2 are **long-running**
+(12–20 minutes); Command 3 takes under a minute. All are run **by hand in an ordinary Git Bash terminal on Windows** —
+not from inside an agent session, whose output is lost when the session ends. Each writes its own persistent log
+and appends the **actual exit code, runtime and finish time**, so a result can be neither lost nor guessed.
+
+**Do not run two copies of the same command at once.** Command 1 writes its diagnostics to the single shared file
+`tools/tests/.out`, so two concurrent Command 1 runs overwrite each other's evidence (Command 3 uses a private temp
+file). Fixtures themselves are isolated (`mktemp -d` per run) and the repository is otherwise untouched.
+
+### Command 1 — full commit-hygiene regression suite
+
+```bash
+cd /c/Users/ABC/Desktop/IntelligentLearningPlatform || exit 9
+unset SUITE_FAST                              # the full suite must not be narrowed
+LOG="/c/Users/ABC/AppData/Local/Temp/ccfix/regression-$(date +%Y%m%d-%H%M%S).log"
+mkdir -p "$(dirname "$LOG")"
+S=$(date +%s)
+bash tools/tests/check-commits.test.sh >"$LOG" 2>&1; rc=$?
+printf 'RESULT_EXIT=%s\nruntime=%ss\nfinished=%s\n' "$rc" "$(( $(date +%s) - S ))" "$(date -u +%FT%TZ)" >>"$LOG"
+printf '\nlog=%s\nexit=%s\n' "$LOG" "$rc"; tail -4 "$LOG"
+```
+
+Pass condition: the tail reads `RESULT: <n> passed, 0 failed` **and** `RESULT_EXIT=0`. Measured 2026-11-29: **1114 s**
+for the then-current file. For a quick affected-case run only, `SUITE_FAST=1 bash tools/tests/check-commits.test.sh`
+skips the 199/201/205-commit fixtures and prints `SKIP` for each; that is stated coverage, never a pass, and never a
+substitute for this command. The suite copies the checker and helper into throw-away fixture repositories, so it exercises
+the two files in `tools/`, not the fixtures.
+
+### Command 2 — PR #167 commit-range validation
+
+```bash
+cd /c/Users/ABC/Desktop/IntelligentLearningPlatform || exit 9
+git fetch --no-tags origin develop feat/ios-native-polish
+BASE=$(gh pr view 167 --json baseRefOid -q .baseRefOid)
+HEAD_SHA=$(gh pr view 167 --json headRefOid -q .headRefOid)
+LOG="/c/Users/ABC/AppData/Local/Temp/ccfix/pr167-$(date +%Y%m%d-%H%M%S).log"
+mkdir -p "$(dirname "$LOG")"
+S=$(date +%s)
+{ echo "base_sha=$BASE"
+  echo "head_sha=$HEAD_SHA"
+  echo "total=$(git rev-list --no-merges --count "$BASE..$HEAD_SHA")"
+  echo "distinct=$(git rev-list --no-merges "$BASE..$HEAD_SHA" | sort -u | wc -l | tr -d ' ')"
+  bash tools/check-commits.sh --range "$BASE..$HEAD_SHA" --branch feat/ios-native-polish \
+    --expect-head "$HEAD_SHA" --expect-base-sha "$BASE" --expect-base-ref develop
+  echo "CHECKER_EXIT=$?"
+} >"$LOG" 2>&1
+printf 'runtime=%ss\nfinished=%s\n' "$(( $(date +%s) - S ))" "$(date -u +%FT%TZ)" >>"$LOG"
+PKG=1bb9a86d72e38b14327f86f7190eaa7d6410b973   # the published 402-commit package base
+# the checker colourises its output: strip ANSI first, or every SHA is read as a miss
+sed 's/\x1b\[[0-9;]*m//g' "$LOG" | awk '$1 ~ /^[0-9a-f]{12}$/ && ($2 == "ok" || $2 ~ /^FAILED:/) {print $1}' | sort > "${LOG%.log}.judged"
+git rev-list --no-merges "$PKG..$HEAD_SHA" | cut -c1-12 | sort -u > "${LOG%.log}.pkg"
+echo "package $PKG..$HEAD_SHA : $(wc -l < "${LOG%.log}.pkg") commits"
+echo "package commits NOT judged in this run: $(comm -23 "${LOG%.log}.pkg" "${LOG%.log}.judged" | wc -l | tr -d ' ')  (must be 0)"
+printf '\nlog=%s\n' "$LOG"; tail -12 "$LOG"
+```
+
+Why these options, and not `--rules-ref`:
+
+- **The endpoints are read from PR #167, not assumed.** On 2026-11-29 `gh pr view 167` reported base
+  `4a7ab1b31c2bf67f181890d9968e40afe1a89c5a` — identical to `origin/develop` **and** to the merge-base, so the PR base has
+  not advanced — and head `86aa8b33631e70aec30c318efb7e6f0ccfd19910`, giving **779** non-merge commits, **779** distinct.
+- **`--rules-ref` is deliberately omitted.** This pull request *changes* the rules, so the range must be judged with the
+  working tree's vocabulary. Adding `--rules-ref origin/develop` makes the checker exit **2** before it judges a single
+  commit (`DESIGN_PATHS missing … failing closed`), because the base commit's `tools/commit.sh` predates the `design`
+  type. That is a measured defect in the CI step, not in this range — §4.5 blocker 3.
+- `--expect-base-ref develop` requires `origin/develop` to be **exactly** `$BASE`. If develop has moved, the run refuses
+  on purpose: re-read `gh pr view 167` and re-derive the endpoints. Do not widen the range to make it pass.
+- Measured 2026-11-29: **709 s**, 4 batches, 779 judged exactly once.
+- **The 402-commit package is proved inside this run, not beside it.** `1bb9a86d..HEAD` is a subset of `$BASE..$HEAD_SHA`,
+  and the last three lines of the block assert that every one of those 402 SHAs appears as a judged line in this same log.
+  When that count is `0`, a separate 402-commit run adds nothing and must not be run.
+
+A result is a result only when the log contains both the `VERDICT:` line and the `CHECKER_EXIT=` line. A run that only
+shows commit lines has not finished — that is exactly how earlier sessions mis-reported this check.
+
+
+### Command 3 — trusted-policy and allowlist suite (under a minute)
+
+```bash
+cd /c/Users/ABC/Desktop/IntelligentLearningPlatform || exit 9
+LOG="/c/Users/ABC/AppData/Local/Temp/ccfix/rules-ref-$(date +%Y%m%d-%H%M%S).log"
+mkdir -p "$(dirname "$LOG")"
+S=$(date +%s)
+bash tools/tests/rules-ref.test.sh >"$LOG" 2>&1; rc=$?
+printf 'RESULT_EXIT=%s\nruntime=%ss\nfinished=%s\n' "$rc" "$(( $(date +%s) - S ))" "$(date -u +%FT%TZ)" >>"$LOG"
+printf '\nlog=%s\nexit=%s\n' "$LOG" "$rc"; tail -3 "$LOG"
+```
+
+Pass condition: `RESULT: <n> passed, 0 failed` and `RESULT_EXIT=0`. Measured 2026-11-29: **17 assertions, 0 failed**,
+exit 0. It proves the properties in §4.6.2: an exemption recorded on the trusted ref is honoured, an exemption added
+on the feature branch is ignored, a legacy trusted policy judges instead of aborting, an allowlisted design subject
+still cannot escape a missing scope, and a policy that accepts `design` without `DESIGN_PATHS` is refused.
+
+## 4.5 Measured state — 2026-11-29 (Task 1.10, final)
+
+**Frozen candidate:** the six commit-hygiene files and the CI workflow at the checksums below. Nothing in the table was
+measured on another version unless the row says so.
+
+| Check | Result | Status |
+|---|---|---|
+| `bash -n` on the five scripts | 5 of 5, exit **0** | PASS |
+| `git diff --check` (with `--no-pager`) | exit **0**, no whitespace errors | PASS |
+| `tools/verify-docs.py` — tracked content only | exit **0**, `broken internal links : none`, `VERDICT: ALL CHECKS PASSED` | PASS |
+| `tools/verify-docs.py` — whole local directory | exit **1**, 586 broken links, **all** under untracked `docs/design/_fresh/**` | local scratch only |
+| Trusted-policy suite (`4a71d0b3…`) | **17 passed · 0 failed**, exit **0**, 35 s | PASS |
+| Object-mode suite (`48e4a70b…`) | **11 passed · 0 failed**, exit **0**, 7 s | PASS |
+| Regression suite, `SUITE_FAST=1` (`8484dd77…`) | **55 passed · 0 failed**, exit **0**, 176 s; 3 fixtures SKIPPED | PASS except the three skipped |
+| Regression suite, full **Command 1** (`8484dd77…`) | **71 passed · 0 failed · 0 skipped**, exit **0**, **2025 s** | **PASS** |
+| PR #167 range, candidate policy (`e71f5d81…`) | **`VERDICT: log OK`** — 779 judged once, 0 identity / 0 message / 0 design-mode / 0 exempt, exit **0**, **757 s** | **PASS** |
+| 402-commit package, inside that run | **402 of 402 present, 0 missing, 0 duplicated** (ANSI-stripped membership) | **PASS** — no separate run needed |
+| Official trusted-policy CI | not run | **PENDING — blocked by D-2** |
+
+**D-1 applied 2026-11-29 (D-1129-12).** `ci` is accepted by the helper and by the checker; `tools/check-commits.sh`
+needed no edit because it reads `CONV_RE` from `tools/commit.sh`. Coverage added: `ci` in the type loop, a `ci(ios)`
+commit using the exact published subject shape, and an unlisted-type rejection (`build(ios): …`) through both the helper
+and the checker. The vocabulary stays closed.
+
+**Validation completed on the frozen candidate (2026-11-29, Tasks 1.9–1.10).** Both long runs finished against
+exactly the checksums above. Each log records the candidate checksums at start **and** at end — identical — and
+they were independently re-checked with `sha256sum -c` (6/6 OK). Logs: `…\Temp\ccfix\t19-suite.log`
+(`RESULT: 71 passed, 0 failed`, `RESULT_EXIT=0`, 2025 s) and `…\Temp\ccfix\t19-pr167.log`
+(`VERDICT: log OK.`, `CHECKER_EXIT=0`, 757 s). What that establishes is **local candidate validation**: the branch’s
+own policy applied to the branch’s own commits. It is **not** official trusted-policy CI, which judges the same
+commits with `origin/develop`’s policy and cannot pass until D-2 lands (§4.6.2).
+
+### Workflow defect fixed 2026-11-29 — `JUDGE_HEAD` on the push path
+
+The `pull_request` branch set `JUDGE_HEAD`; the `push` branch never did, and `--expect-head "$JUDGE_HEAD"` then aborted
+with `JUDGE_HEAD: unbound variable` under `set -u` **before a single commit was judged**. That is why, on `19230b77`,
+one of the two runs died at the step's line 26 while the other reached the checker and reported the legacy-policy
+dependency. Do not read the two red runs as one cause.
+
+Both paths now initialise `JUDGE_HEAD` and validate it with `git cat-file -e` before any use, `BASE_REF`/`HEAD_REF`/
+`REF_NAME` are read as `${VAR:-}` so a missing event variable fails closed with a message instead of an unbound-variable
+crash, and `--expect-base-ref` is passed **only** on the `pull_request` path — on push the judged base is the
+merge-base, not `origin/$BASE`, so that assertion would refuse as soon as `develop` advances.
+
+Verified at runtime, not by `bash -n`: push, pull_request and unset-variable executions behave as described; a wrong
+`--expect-head` still exits 2 (`REFUSING: range ends at …`) and a non-tip `--expect-base-ref` still exits 2
+(`REFUSING: base … is not origin/develop`).
+
+### Maintenance items — non-blocking, deliberately deferred
+
+1. **The 199- and 201-commit fixtures run twice in full mode.** `SIZES=(0 1 199 201)` plus a second
+   `for n in 199 201` inside the `SUITE_FAST` `else` branch: the log shows `range of 199` at lines 153–155 **and**
+   168–170, and `range of 201` at 160–163 **and** 175–178. Seven duplicate assertions (71 instead of 64) and
+   2025 s instead of roughly 1400 s. Nothing fails — it is waste. Fixing it changes a frozen file, so it needs a
+   re-freeze and one re-run; that is why it is deferred rather than done here.
+2. **Cosmetic policy header.** The line prints `design scope declared` immediately followed by the scope regular
+   expression, so it renders as one run-on value: `${DESIGN_PATHS:+declared}` is followed by the regex instead of
+   standing alone. The information is right, the rendering is not. Same re-freeze cost as item 1, so both are
+   deferred together.
+3. **The checker colourises its output.** Anything that parses its log must strip ANSI first; Command 2 now does
+   (`sed 's/\x1b\[[0-9;]*m//g'`). The first attempt at the 402-subset check reported all 402 SHAs missing before
+   that was fixed.
+
+**Checksums of the frozen candidate** — full manifest of every script under `tools/` is
+`…\Temp\ccfix\t18-manifest.txt`. Verify these before quoting any figure above:
+
+```
+e71f5d811810d6a0c6f5dff7c3bafe3adc526e095c10827a55750867c5f3879c  tools/check-commits.sh
+675215c67b69694deec3c4f10184b1bff1173d5be160a676ecdc1f9d248df8f7  tools/commit.sh
+8484dd77a000f3b5895fd57ff10788a39a694f4152670b71882d655f2a083cfb  tools/tests/check-commits.test.sh
+48e4a70b2437049108a5b53cb6a796e58324da6345f9035a74c0730ad55c9f5b  tools/tests/object-mode.test.sh
+4a71d0b39c7805509e82ecf036ee3910d2af808717cfe8cea6814370a518d2a6  tools/tests/rules-ref.test.sh
+7c08c23f2892a69e8dd51dd17ea3094a4ef5ab708d12f55773eadb1e2b3b367c  .github/workflows/ios.yml
+```
+
+**Candidate policy is not trusted policy.** Commands 1 and 2 judge with the **working tree** policy — the one this branch
+proposes. Official CI judges the same commits with the **trusted** policy of `origin/develop` (`--rules-ref`). Until D-2
+puts that policy on `develop`, a green Command 2 does **not** imply green CI, and a red CI does not imply the branch is
+wrong. They answer different questions, and both have to be reported.
+
+### Blockers and decisions
+
+1. **RESOLVED — `ci` type.** Approved 2026-11-29 (D-1129-12) and applied; `8a7d58bf` now passes under the candidate
+   policy with no history rewrite and no commit-specific exemption.
+2. **RESOLVED — advanced base.** The assertion matches the documented contract (strict equality, plus the accepted case).
+3. **PENDING (maintainer) — policy activation on `develop`.** D-2, outside this branch's authority: §4.6.2. No
+   protected-branch, integration or CI operation was performed.
+4. **RESOLVED — the symlink fixture** (real `120000`) **and trusted-policy compatibility** (allowlist read from the rules
+   ref, legacy policy judges instead of aborting, design-without-scope refused).
+5. **PENDING — Command 1 and Command 2 on the frozen files**, and official GitHub CI.
+6. **PENDING — untracked scratch.** 2694 untracked paths, none ignored (§4.5 above).
+
+## 4.6 The `ci` type and trusted-policy activation
+
+### 4.6.1 `ci` as a supported Conventional Commit type (APPROVED 2026-11-29 — APPLIED)
+
+**Status: approved by Tasbeeh Saeed and applied in this branch.** `ci` is a standard Conventional Commit type, and this
+repository already contains a published commit that uses it; neither the helper nor the checker accepted it, so that
+commit failed the rule it was written under. Adding `ci` is a vocabulary expansion, not a relaxation: `ci` commits carry
+no design scope, are still identity-checked, still refused if they touch a secret, still counted per batch, and still
+lane-checked. No historical commit was rewritten and no commit-specific exemption was created.
+
+The change, if approved, is one policy line plus the documentation that must agree with it:
+
+| File | Change |
+|---|---|
+| `tools/commit.sh` | `CONV_RE` gains one alternative, `ci`, immediately after `design`, so the type list reads feat fix test docs design ci refactor chore style perf |
+| `tools/commit.sh` | the `check_message` help line lists `ci` among the types |
+| `tools/check-commits.sh` | **no change**: it reads `CONV_RE` from `commit.sh`, so one edit governs both |
+| `tools/tests/check-commits.test.sh` | the type loop becomes `feat fix test docs ci refactor chore style perf` |
+| `docs/12` §4, `CONTRIBUTING.md`, `docs/24` | the accepted-type lists gain `ci` |
+
+Effect: `8a7d58bf` now passes without rewriting history and without a commit-specific exemption. The alternative — naming
+that one commit in `tools/commit-hygiene-allowlist.txt` — would be narrower, but leaves the vocabulary wrong for the next
+`ci` commit. Applied in: `tools/commit.sh` (`CONV_RE` and the help line), `tools/tests/check-commits.test.sh` (type loop,
+a `ci(ios)` case that reproduces the published subject, and an unlisted-type rejection case), `CONTRIBUTING.md`, §4 above,
+`docs/24`, and `docs/20` D-1129-12.
+
+### 4.6.2 Activation on `develop` (DEPENDENCY — not performed here)
+
+CI judges with `--rules-ref "origin/$BASE"`, and the policy at base `4a7ab1b3` predates the `design` type. That is the
+whole dependency: **a branch cannot be judged by a policy that has not landed.** With the compatibility fix CI no longer
+aborts — it reports each `design(...)` commit as a message failure under the trusted rule and stops, which is the correct
+answer rather than a crash.
+
+Closing it needs the policy itself on `develop`, which is a protected branch:
+
+- **Option A (one small PR):** `tools/commit.sh`, `tools/commit-hygiene-allowlist.txt` and the tests merge to `develop`
+  first; #167 then judges itself against the new trusted policy. This keeps `--rules-ref` intact.
+- **Option B:** #167 is split, so the policy lands as its own pull request before the 402-commit package.
+
+Either needs the repository owner (M1) and team approval. **No protected-branch operation, force-push, history rewrite or
+CI change was performed.** Do not "solve" this by dropping `--rules-ref`: a pull request that changes a rule would then
+decide whether that rule applies, which is exactly what the flag prevents.
+
+Two properties are now enforced by `tools/tests/rules-ref.test.sh` and must stay true after activation: an exemption
+recorded on the trusted ref is honoured, and one added on the feature branch is not.

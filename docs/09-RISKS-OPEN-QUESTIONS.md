@@ -150,5 +150,31 @@ The brief states every member must be able to present and explain *any* part of 
 
 **Answer Q2–Q5 in §3** and the plan is fully unblocked. Everything else has a safe default, so work can start immediately, beginning with [roadmap Phase 0](01-ROADMAP-PHASES-TODOLIST.md).
 
+---
+
+## 7. Current decision *status* now lives in doc 20
+
+**Everything above is preserved unchanged as the historical record.** Nothing in §1–§6 was rewritten when
+this section was added, because a decision log that silently changes is worth less than one that shows its
+own history.
+
+Two pointers, so this file is not read as current instruction where it is not:
+
+1. **§3's "re-measured 28 Oct 2026 — nine of the ten remaining questions are answered"** stands, and the §6
+   sentence above — *"Answer Q2–Q5"* — predates that measurement. **Q2–Q5 were subsequently resolved**, and
+   the only question still open to the institution is **Q9**. Read §3's rows, not §6's sentence.
+2. **Status, approval evidence and remaining verification now live in [doc 20 · Decision Register](20-DECISION-REGISTER.md)** —
+   every `D`, `Q` and `R` identifier, plus the feature-local ids, with the nine statuses (VERIFIED,
+   PRELIMINARILY APPROVED, TEAM APPROVED, PENDING, CONFLICTING, REJECTED, SUPERSEDED, IMPLEMENTED, TESTED)
+   kept as **separate axes**. This file remains authoritative for a decision's **wording**; doc 20 records
+   only how far each one has been carried.
+
+**Unchanged by that split, and worth restating here:** `R24` (the `onPrimary` token) and `R25` (the paywall
+advertising two limits the app does not enforce) are **both still PENDING**, `R25` remains open even though
+`Q14` answered it as a decision on 28 Oct 2026, and `D29` Exam Boost and `D30` Study-to-Unlock remain
+**REJECTED**. The five decision packages supplied with the current assignment are **PRELIMINARILY APPROVED
+only** and are recorded as such in doc 20 §7.
+
+
 
 

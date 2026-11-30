@@ -36,11 +36,62 @@
 
 ## M1, Saleh Abdulla (`202300540`)
 
-**Develops:** F01 (auth and roles), F02 (upload and library), F14 (notifications).
-**Tests:** F03, F07, F09, F15.
+**Develops:** F01 (auth and roles), F11 (tutor content studio), F14 (notifications).
+**Tests:** F03, F05, F08, F09.
 
-- [ ] Keep F01/F02/F14 green; add any missing error and empty states.
-- [ ] Write and commit **test logs** for the four features you test (F03, F07, F09, F15) in `research/testing/`.
+- [ ] Keep F01/F11/F14 green; add any missing error and empty states.
+- [ ] **F01 · task register** — the twelve tasks below are the authoritative breakdown
+  (`docs/handover/members/M1/StudyForge-M1-Saleh-Complete-Implementation-Report.md` §7.6);
+  the screen mapping, refs and hashes are in `docs/handover/F01-AUTHENTICATION.md`
+  §14 and `docs/design/_fresh/m04-f01/F01-TASK-SCREEN-MAP.md`. **Seven are actionable
+  now, five are blocked on a decision or another feature — do not start a blocked one.**
+- [ ] **`T-F01-01` · M14 sign-out confirmation — Not Implemented (actionable).**
+  `ios/StudyForge/StudyForge/Features/Notifications/SettingsView.swift` calls `signOut()` directly.
+  Add a destructive `confirmationDialog`; **Cancel performs no call**; keep the existing
+  `isSigningOut` state. *Frames verified (supersedes the earlier "not located" note):*
+  `DARK_141_Logout_Confirm_Saleh_202300540` `85:2527` dark, `1:882` archived light, both exported to
+  `docs/design/f01/`. *Pass:* tap → dialog, Cancel keeps the session. *Fail:* one tap ends the
+  session. *Stop if:* it needs a new shared component or an `AuthService` change.
+- [ ] **`T-F01-02` / `D1` · A01 splash dots — Pending Owner Decision — M1 (actionable, docs only).**
+  Frames `84:13` (dark) and `1:64` (light, archived page) draw three dots;
+  `SplashView.swift` draws the loading indicator instead. Rule remove-or-keep and record it
+  in the handover design-state table. **No Swift changes either way.**
+- [ ] **`T-F01-03` · A02–A04 page indicators — Implemented, verification pending (actionable).**
+  The dots exist as `SFPageDots` in the `OnboardingView` footer and `TabView`'s own
+  indicator is hidden with `indexDisplayMode: .never` — **do not rebuild them**. Verify
+  count, active treatment, tap-to-switch, swipe-never-completes, EN + AR against `84:24`.
+- [ ] **`T-F01-04` · A03 diagram arrangement (actionable, docs only).** Dark `84:42` arranges the
+  four nodes horizontally; light `1:87` stacks them vertically at 44 pt, which is what
+  `SFPipelineDiagram` renders. Record the light arrangement as the approved adaptation.
+  **Do not commission or build a second diagram.**
+- [ ] **`T-F01-05` · A06 link flow on device (actionable, evidence only).** Real inbox round-trip,
+  countdown observed, wrong-address sign-out, server-side re-check as the only source of truth.
+  `85:27` still draws OTP boxes — **redraw the frame (T5), never build OTP**.
+- [ ] **`T-F01-06` · guard test: sign-up sends no role or plan (actionable).** Extend
+  `AuthViewModelTests` so a role/plan field cannot be reintroduced silently.
+- [ ] **`T-F01-07` · session restoration (actionable, evidence only).** Cold start with a persisted
+  session, background → foreground, and sign-out clearing **session and `profileStatus`**; no
+  log-in flash, one destination.
+- [ ] **`T-F01-B1` / `T3` / `D3` · A05 legal links — Not Implemented, release blocker (blocked).**
+  Terms / Privacy are underlined but not tappable and the sentence says they are not available
+  (`auth.signUp.termsUnavailable`). **Blocked until the documents exist.** Then: real
+  `Link`/`openURL` targets, remove the unavailable copy, keep the single-sentence RTL construction.
+  Also redraw `85:2` (**T6**): name required, third rule is a **symbol** not uppercase.
+- [ ] **`T-F01-B2` / `D2` · A04 privacy wording (blocked).** Frame `84:69` reads "Your data stays
+  yours"; the app reads "Your material stays yours" and claims files are "never uploaded to be
+  processed" — unsupported by `Core/AI/AIRouter`, which falls through to the cloud tiers and sends
+  prompt text built from the material. **Blocked until the policy is ruled**; treat the current copy
+  as unapproved.
+- [ ] **`T-F01-B3` / `D4` · M14 offline-copies control (blocked).** The dialog is `T-F01-01`; the
+  copies control ships only with a real capability, or is omitted. Never a control that pretends to work.
+- [ ] **`T-F01-B4` / F07 · B02 / B03 / B04 integration (blocked on F07 `B05`).** The learning-style
+  answer belongs to F03, the study-goals answers are consumed by F06's planner and nothing reads them
+  yet, and "Go to dashboard" lands on the signed-in home because `B05` is F07's screen. Confirm the
+  stored shapes with M2 and M3, and re-point the button only when `B05` exists.
+- [ ] **`T-F01-B5` / `T8` / `D5` · light-mode sign-off (blocked).** All 15 archived light references are
+  exported and mapped in the handover §8.2; **every screen needs a stated light position** before
+  sign-off. Treating the archived page as an exclusion is not acceptable.
+- [ ] Write and commit **test logs** for the four features you test — **F03, F05, F08, F09** — in `research/testing/`. Those are the features docs/02 §7 assigns to you; F01 is tested by **M3**, F07 by **M5** and F15 by **M4**, so none of those three is yours.
 - [ ] **Split the codebase so others can own it:** hand each member their feature's key files and a 5-line explanation, so they can begin reviewing and correcting.
 - [ ] Author the **sprint review recording** and the per-sprint goal for the current sprint (`research/sprints/sprint-<N>/goal.md`).
 - [ ] Keep the security model current: rules + emulator tests as F12/F13 land.
@@ -48,8 +99,8 @@
 
 ## M2, Mohammed Almadhoon (`202401702`)
 
-**Develops:** F03 (summary), F04 (flashcards and SM-2), F05 (quiz), F11 (tutor studio), F15 (co: RAG and retrieval).
-**Tests:** F06, F12, F13.
+**Develops:** F03 (summary), F05 (quiz), F15 (co: RAG and retrieval). **F04 and F11 are no longer yours** — see the ownership box in [doc 02 §2](02-FEATURE-LIST-OWNERSHIP.md).
+**Tests:** F02, F10, F12, F16.
 
 - [ ] **Take ownership of your five features.** Open each in the app, read the code, and find at least one real improvement per feature; commit it yourself (`git log --author` must show you).
 - [ ] Own the **AI-quality story**: write prompt-evaluation notes and an accuracy review of generated summaries, cards and quiz answers (this is a headline innovation, §13 items 1, 2).
@@ -61,7 +112,7 @@
 ## M3, Tasbeeh Saeed (`202305409`)
 
 **Develops:** F06 (study plan), F07 (progress), F13 (subscription and payments), F15 (co: planner and AI router).
-**Tests:** F02, F08, F10, F14.
+**Tests:** F01, F11, F14.
 
 - [ ] **Take ownership of your four features.** Read the code, make a real change in each, and commit it under your own name.
 - [ ] Own the **architecture and payments** story: document the `PaymentGateway` abstraction and the Tap sandbox flow (the ethics finding in the design document §16.1 is yours to defend).
@@ -73,8 +124,8 @@
 
 ## M4, Shahad Ashoor (`202305767`)
 
-**Develops:** F08 (shared folders), F09 (group spaces), F10 (bookmarks), F12 (admin).
-**Tests:** F01, F04, F05, F11.
+**Develops:** F02 (upload and library), F08 (shared folders), F09 (group spaces), F10 (bookmarks).
+**Tests:** F04, F15, F17.
 
 - [ ] **Take ownership of your four features.** Read the code, make a real change in each, and commit it under your own name.
 - [ ] Own the **UI/UX and accessibility** story: run the VoiceOver, Dynamic Type (AX5), contrast and RTL passes and record the evidence (this is your contribution to the must-pass VIVA and to SDG 10).
@@ -85,8 +136,8 @@
 
 ## M5, Fatema Ghareeb (`202304804`)
 
-**Develops:** F16 (admin-moderated group chat), F17 (active recall space).
-**Tests:** F01, F05, F13.
+**Develops:** F04 (flashcards and SM-2), F12 (admin), F16 (admin-moderated group chat), F17 (active recall space).
+**Tests:** F06, F07, F13.
 
 > **Joined 14 Oct 2026**, filling the brief's default fifth seat. Her two features were added with her and are **net-new**, so she authors them from her first commit — there is no "someone else wrote this" problem to work around, which is the whole point of this file.
 
@@ -130,13 +181,10 @@ A member does not count as having contributed in a sprint until these exist for 
 
 > M1's task in section **M1** is "split the codebase so others can own it". These three briefs do that: each is one real TODO from the code, with the files, the seam, the acceptance criterion and the exact commit to make. The work stays the teammate's to read, change, test and commit, so the git history stays theirs.
 
-### M2: track "Hard" separately from "correct" in SM-2
+### ~~M2: track "Hard" separately from "correct" in SM-2~~ → **moved to M5, 23 Nov 2026**
 
-- **TODO:** `ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewViewModel.swift:119`
-- **What it is:** a "Hard" grade is an SM-2 *success*, but it is not the same as "Good" or "Easy", so the session summary currently folds it into `correctCount`.
-- **Key files:** `FlashcardReviewViewModel.swift` (rating to count), `Core/Scheduling/SpacedRepetition.swift` (the SM-2 maths), `Features/Flashcards/FlashcardReviewView.swift` (the summary that shows the counts).
-- **Done when:** the summary reports Hard distinctly, and a Swift Testing case in `StudyForgeTests/FlashcardReviewViewModelTests.swift` proves a Hard grade is counted separately. Delete the TODO marker.
-- **Suggested:** branch `feat/F04-hard-grade-tracking`; commit `feat(F04): track the Hard grade separately in the session summary`.
+The F04 starter brief is now under **M5** below, because the submitted Figma allocation gives F04
+to Fatema. It is preserved verbatim; nothing was rewritten.
 
 ### M3: per-course exam dates that feed the planner
 
@@ -153,6 +201,15 @@ A member does not count as having contributed in a sprint until these exist for 
 - **Key files:** `Core/Bookmarks/BookmarkStore.swift` (the protocol), `App/AppContainer.swift` (the single injection point), `Features/Bookmarks/*` (already written against the protocol).
 - **Done when:** the implementation exists (`collections/{id}`, `bookmarks/{id}`, owner-only), `AppContainer` can select it, and a test proves a round-trip. Delete the TODO marker.
 - **Suggested:** branch `feat/F10-firestore-bookmarks`; commit `feat(F10): add a Firestore-backed BookmarkStore`.
+
+### M5: track "Hard" separately from "correct" in SM-2 *(F04 — moved from M2 on 23 Nov 2026)*
+
+- **TODO:** `ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewViewModel.swift:119`
+- **What it is:** a "Hard" grade is an SM-2 *success*, but it is not the same as "Good" or "Easy", so the session summary currently folds it into `correctCount`.
+- **Key files:** `FlashcardReviewViewModel.swift` (rating to count), `Core/Scheduling/SpacedRepetition.swift` (the SM-2 maths), `Features/Flashcards/FlashcardReviewView.swift` (the summary that shows the counts).
+- **Done when:** the summary reports Hard distinctly, and a Swift Testing case in `StudyForgeTests/FlashcardReviewViewModelTests.swift` proves a Hard grade is counted separately. Delete the TODO marker.
+- **Suggested:** branch `feat/F04-hard-grade-tracking`; commit `feat(F04): track the Hard grade separately in the session summary`.
+- **Lane:** `bash tools/check-lane.sh M5`. `Features/Flashcards/`, `Core/Flashcards/` and both flashcard test files moved into Fatema's lane on 23 Nov 2026, so this brief is now executable without a carve-out.
 
 > Each brief ends the same way: a reviewed, tested, committed change under the teammate's own git identity, plus a two-line note in `research/sprints/sprint-<N>/<name>-contribution.md`. That is exactly the evidence the "How a marker reads this" section looks for.
 

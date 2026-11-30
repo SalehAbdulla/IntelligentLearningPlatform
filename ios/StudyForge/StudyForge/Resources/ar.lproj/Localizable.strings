@@ -32,7 +32,7 @@
 "common.delete"             = "حذف";
 
 /* ── A01 Splash ─────────────────────────────────────────────────────────── */
-"auth.splash.tagline"       = "ادرس بذكاء، لا لفترة أطول";
+"auth.splash.tagline"       = "حوّل أي مادة إلى إتقان.";
 "auth.splash.checking"      = "جارٍ التحقق من جلستك…";
 
 /* ── A07 تسجيل الدخول ───────────────────────────────────────────────────── */
@@ -85,6 +85,41 @@
 "auth.forgot.successBody"    = "إذا كان هناك حساب مرتبط بـ %@، فسيصل رابط إعادة التعيين قريبًا. افتحه لاختيار كلمة مرور جديدة — تنتهي صلاحيته خلال ساعة.";
 "auth.forgot.backToLogin"    = "العودة لتسجيل الدخول";
 "auth.forgot.errorTitle"     = "تعذّر إرسال الرابط";
+
+/* ── أخطاء المصادقة (D1) ────────────────────────────────────────────────── */
+"auth.error.invalidEmail"        = "يرجى إدخال عنوان بريد إلكتروني صالح.";
+"auth.error.nameRequired"        = "يرجى إدخال اسمك.";
+"auth.error.emailInUse"          = "يوجد حساب مرتبط بهذا البريد الإلكتروني بالفعل.";
+"auth.error.wrongCredentials"    = "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+"auth.error.tooManyAttempts"     = "محاولات كثيرة جدًا. يرجى المحاولة مرة أخرى لاحقًا.";
+"auth.error.passwordTooShort"    = "يجب أن تتكون كلمة المرور من %d أحرف على الأقل.";
+"auth.error.weakPassword"        = "يرجى اختيار كلمة مرور أقوى.";
+
+/* ── عرض الأخطاء (D1b) ─────────────────────────────────────────────────── */
+"error.offline.title"            = "أنت غير متصل بالإنترنت";
+"error.offline.body"             = "يعمل StudyForge دون اتصال بموادك المحفوظة. أعد الاتصال لمزامنة آخر تغييراتك.";
+"error.timedOut.title"           = "استغرق الأمر وقتًا طويلًا";
+"error.timedOut.body"            = "لم يكتمل الطلب في الوقت المحدد. عملك محفوظ — حاول مرة أخرى.";
+"error.server.title"             = "حدث خطأ من جانبنا";
+"error.server.body"              = "سجّلنا المشكلة. إذا تكررت، اذكر المرجع %@.";
+"error.authInput.title"          = "تحقق من بياناتك";
+"error.authInput.action"         = "عدّل وحاول مرة أخرى";
+"error.authFailed.title"         = "تعذّر تسجيل دخولك";
+"error.quota.title"              = "وصلت إلى الحد اليومي للذكاء الاصطناعي";
+"error.quota.body"               = "تتجدد حصتك اليومية من الذكاء الاصطناعي عند الساعة %@.";
+"error.quota.action"             = "استخدم المعالجة على الجهاز";
+"error.onDevice.title"           = "الذكاء الاصطناعي على الجهاز غير متاح";
+"error.onDevice.body"            = "لا يستطيع هذا الجهاز تشغيل النموذج الخاص على الجهاز. يمكنك استخدام النموذج السحابي أو العمل دون اتصال.";
+"error.onDevice.action"          = "استخدم النموذج السحابي";
+"error.material.title"           = "تعذّر قراءة هذا الملف";
+"error.material.body"            = "%@ جرّب ملف PDF أو صورة أوضح.";
+"error.material.action"          = "اختر ملفًا آخر";
+"error.payment.title"            = "مشكلة في الدفع";
+"error.payment.action"           = "جرّب وسيلة دفع أخرى";
+"error.notPermitted.title"       = "ليس لديك صلاحية للوصول إلى هذا";
+"error.notPermitted.body"        = "لا يملك حسابك صلاحية لهذا الإجراء. إذا كنت تعتقد أن هذا خطأ، تواصل مع مدرّسك.";
+"error.unknown.title"            = "حدث خطأ ما";
+"error.unknown.body"             = "حاول مرة أخرى. إذا تكرر ذلك، أخبرنا.";
 
 /* ── A02–A04 شاشات التعريف ──────────────────────────────────────────────── */
 "onboarding.skip"                = "تخطي";
@@ -583,6 +618,21 @@
 
 /* ── F14 Notifications & reminders (docs/03 §M/B, M01–M02, B08–B09) ────── */
 "notification.inboxTitle"        = "الإشعارات";
+/* ── المظهر ─────────────────────────────────────────────────────────────── */
+
+"appearance.title"           = "المظهر";
+"appearance.dark"            = "داكن";
+"appearance.light"           = "فاتح";
+"appearance.system"          = "النظام";
+"appearance.footer"          = "يفتح StudyForge في الوضع الداكن. اختر «النظام» لاتباع إعداد جهازك.";
+
+/* ── حارس التجاهل ───────────────────────────────────────────────────────── */
+
+"discard.title"              = "تجاهل التغييرات؟";
+"discard.message"            = "سيتم فقدان تقدمك في هذه الشاشة.";
+"discard.confirm"            = "تجاهل";
+"discard.keepEditing"        = "متابعة التحرير";
+
 "notification.settingsTitle"     = "الإعدادات";
 "notification.settingsAccount"   = "الحساب";
 "notification.emptyTitle"        = "لا جديد";

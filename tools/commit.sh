@@ -60,8 +60,10 @@ if [[ "$BRANCH" == "main" || "$BRANCH" == "develop" ]]; then
 fi
 
 # ── rule 3: the message must be a meaningful Conventional Commit ─────────
-CONV_RE='^(feat|fix|test|docs|refactor|chore|style|perf)(\([A-Za-z0-9_.-]+\))?: .{8,}'
+CONV_RE='^(feat|fix|test|docs|design|ci|refactor|chore|style|perf)(\([A-Za-z0-9_.-]+\))?: .{8,}'
 BAD_WORDS='^(update|updates|changes?|wip|stuff|final|temp|asdf|save|commit|misc|fixes?|added|done)$'
+# design type: artefacts only (enforced by tools/check-commits.sh)
+DESIGN_PATHS='^docs/design/.*[.]((png)|(json)|(md)|(svg))$'
 
 check_message() {
   local msg="$1" low
@@ -73,7 +75,7 @@ check_message() {
     die "message '$msg' is not a Conventional Commit.
     Expected:  type(scope): subject
     Example:   feat(F04): implement SM-2 interval calculation
-    Types:     feat fix test docs refactor chore style perf
+    Types:     feat fix test docs design ci refactor chore style perf
     See docs/12-GIT-WORKFLOW.md §4"
   fi
 }
@@ -135,7 +137,12 @@ commit_one() {
   check_secret "$path"
 
   git add -- "$path"
+  DESIGN_RE='^design(\([^)]*\))?:'
   if git diff --cached --quiet; then
+    # a design commit with nothing staged is a REFUSAL, not a skip (docs/12 §4.2)
+    if [[ "$msg" =~ $DESIGN_RE ]]; then
+      die "no staged paths — an empty commit cannot be a design commit"
+    fi
     warn "no staged change for '$path' — skipping"
     return 0
   fi
@@ -145,7 +152,37 @@ commit_one() {
   n="$(git diff --cached --name-only | wc -l | tr -d ' ')"
   [[ "$n" -gt 1 ]] && warn "this commit contains $n files — rule 2 prefers one file per commit"
 
-  git commit -q -m "$msg"
+
+gate_object_modes() {
+  # Behaviour is identical to the previous inline block: design scope, empty commit,
+  # then the object-mode branch. Extracted only so it can be unit-tested.
+  # ── design scope, object modes and empty commits (mirrors tools/check-commits.sh) ──
+  DESIGN_RE='^design(\([^)]*\))?:'
+  if [[ "$msg" =~ $DESIGN_RE ]]; then
+    npaths=0; badpath=""
+    while IFS= read -r -d '' st; do
+      case "$st" in
+        R*|C*) IFS= read -r -d '' a; IFS= read -r -d '' b; npaths=$((npaths + 1))
+               { [[ "$a" =~ $DESIGN_PATHS && "$b" =~ $DESIGN_PATHS ]]; } || badpath="${badpath}  $a -> $b"$'\n' ;;
+        *)     IFS= read -r -d '' a; npaths=$((npaths + 1))
+               [[ "$a" =~ $DESIGN_PATHS ]] || badpath="${badpath}  $a"$'\n' ;;
+      esac
+    done < <(git diff --cached -z --name-status -M -C)
+    [[ "$npaths" -eq 0 ]] && die "no staged paths — an empty commit cannot be a design commit"
+    [[ -n "$badpath" ]] && die "a design commit may only change docs/design artefacts:$'\n'$badpath"
+  fi
+  while IFS= read -r m; do
+    case "$m" in
+      100644|100755|000000) : ;;
+      *) die "prohibited object type in the index: $m (symlink or submodule)" ;;
+    esac
+  done < <(git diff --cached --raw | awk '{gsub(/^:/,"",$1); print $1; print $2}')
+  return 0
+}
+gate_object_modes || exit 1
+
+
+  git commit -q -m "$msg" || die "git commit failed — nothing was committed"
   ok "$msg"
 }
 

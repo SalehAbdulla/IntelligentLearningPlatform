@@ -236,3 +236,32 @@ What the tutor **does** require: branches, meaningful commits, and regular pushe
 | **Commits go straight to `main`, or carry meaningless messages**, directly missing the tutor's stated requirement | `tools/commit.sh` refuses protected branches and rejects non-conventional messages · [doc 12](12-GIT-WORKFLOW.md) §3 golden rules · sprint review checks the branch list |
 | **One member's branch history shows almost no commits** | Daily-push rule (golden rule 4); the `git log --author` check in [doc 12 §9.1](12-GIT-WORKFLOW.md) surfaces it before the review |
 
+---
+
+## 11. Final implementation sprint — 29 November to 5 December 2026
+
+> **The implementation phase has started. 5 December 2026 is the submission deadline, not the start date.**
+> This schedule supersedes nothing above; it adds the sprint that the work is now being delivered in.
+
+| Date | Objective | Evidence due at the end of the day |
+|---|---|---|
+| **Sat 29 Nov** | Documentation synchronized and published; every member has an actionable backlog; each member **starts implementation today** | published documentation · each member's first commit on a `feat/Fxx-*` branch |
+| **Sun 30 Nov** | All five actively implementing their **priority-1** items | one commit per file, daily contribution-log row |
+| **Mon 1 – Tue 2 Dec** | Priority-1 complete; cross-feature integration begins | per-feature test output · integration notes |
+| **Wed 3 Dec** | Testing, debugging, correction | test logs, defect list with fixes |
+| **Thu 4 Dec** | Final verification, contribution evidence, demonstration preparation | screenshots, pass/fail walk-through, cheat-sheet updated |
+| **Fri 5 Dec** | **Submission** | submitted artifact + contribution record |
+
+**Priority order for the sprint (all features):** *implementation-critical behaviour* first —
+authorization, persistence, validation and failure states — and **cosmetic prototype polish last**. A member who
+runs out of time must have shipped a smaller correct thing, not a larger broken one.
+
+**Per-member daily deliverables** live in each member handover and its entry point, which now carry the same
+schedule and the same priority rule.
+
+**What must not happen:** no reconstructed implementation of working code (`OWN-19`, `TASK-15`), no test weakened
+to make a build green, no fabricated contribution evidence (`OWN-16`, `OWN-20`), and no commit, push or PR without
+its own approval (`FC-20`).
+
+**Assessment readiness:** each member must be able to explain their own code in the instructor's in-person
+observation — the comprehension contract in §9 is unchanged, and a feature nobody can explain is not done.

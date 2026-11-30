@@ -195,6 +195,60 @@ quote it verbatim, or say that CI has not run yet.
 
 ---
 
+### Approval gates — this is M3's agent-assisted workflow
+
+> **Scope of this section.** The chain below is the **mandatory workflow for Tasbeeh's (M3) agent-assisted
+> sessions** on this repository. It is **recommended** to other members and is **not** presented as a newly
+> approved team-wide policy; team-wide obligations live in [doc 12](12-GIT-WORKFLOW.md) and
+> [CONTRIBUTING](../CONTRIBUTING.md).
+
+Implementation approval is not commit approval; commit approval is not push approval; push approval is not
+approval to open or modify a pull request. **Each gate is a separate decision.**
+
+| # | Gate | Closes when |
+|---|---|---|
+| 1 | Scope agreed | the authorised files and the intent are written down |
+| 2 | **Approval to edit** | the member says *proceed* |
+| 3 | Change implemented | only the approved scope changed |
+| 4 | Checks run | `check-lane`, `verify-docs`, `check-strings`, `check-tokens` as applicable |
+| 5 | Report + exact diff presented | every changed line is visible |
+| 6 | **Approval to commit** | the member says *commit* — **not** implied by gate 2 |
+| 7 | Local commits created | one file per commit; author and committer verified first |
+| 8 | Committed content verified | SHA, path, message, author/committer, blob vs the approved hash |
+| 9 | **Approval to push** | the member says *push* — **not** implied by gate 6 |
+| 10 | Publication verified | live `git ls-remote` SHA, remote-tree reachability, committed blob vs approved |
+| 11 | **Approval for any PR action** | the member says *open/update the PR* |
+
+**An approval must name its scope.** A generic "ok" or "continue" is not approval for a different file, a
+different action, or a later gate. There is **no standing approval** to commit or push automatically: a
+session that stops at gate 5 leaves the work uncommitted — the correct outcome, not a failure.
+
+**Publishing is verified against the remote, not the cache.** A remote-tracking ref (`origin/<branch>`)
+records the last fetch. Confirm the live SHA with `git ls-remote`, prove the commit is reachable from the
+remote branch, and compare the committed blob with the approved content hash.
+
+**Commits stay granular.** One file per commit where the change is separable (doc 12 §3 rule 2 and §5). No
+empty, deliberately broken or meaningless commits, and none created to inflate a count.
+
+### What each environment can actually verify
+
+Verification is **per evidence type**, and a check counts only if it was executed and passed. Report
+**pending** as pending; never convert "not run yet" into "passed".
+
+| Evidence | Needs |
+|---|---|
+| documentation checks — `verify-docs`, `check-strings`, `check-tokens` | any OS with Python and bash; run here |
+| static code and string/token checks | any OS |
+| prototype interaction (Figma Present Mode) | the Figma file — not the app |
+| runtime unit/UI tests | the iOS toolchain |
+| native iOS build and Simulator run | **macOS with Xcode** — M3's current Windows environment cannot run the native Xcode/Simulator workflow locally; **Saleh coordinates macOS/Xcode verification** |
+| device testing | the physical device |
+| accessibility — VoiceOver, Dynamic Type/AX5 | the relevant device or supported environment |
+| Firestore Emulator and rules tests | the emulator tooling — these **can** run on Windows when the required tooling and environment are available; where they have not been executed they are **not** evidence |
+
+Do not quote a fixed localisation-key or token count as a permanent success criterion — those numbers
+legitimately change. Quote the command's verdict instead.
+
 ## What this means day to day
 
 | Cadence | Action |

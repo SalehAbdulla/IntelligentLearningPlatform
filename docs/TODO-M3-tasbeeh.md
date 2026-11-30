@@ -9,6 +9,7 @@
 > [doc 02](02-FEATURE-LIST-OWNERSHIP.md) §2 and §7 for ownership and the test rotation,
 > and **[CONTRIBUTING.md](../CONTRIBUTING.md)** for the full guide: setup, conventions,
 > testing, evidence, troubleshooting and VIVA readiness.
+> **Registers:** decision status in [doc 20](20-DECISION-REGISTER.md) · feature seams in [doc 21](21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](23-TASK-ID-REGISTER.md) · project rules in [doc 24](24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
 ---
 
@@ -396,6 +397,46 @@ the project, and it is F13, your feature.
 > corrected. Both must land on `develop` before they take effect — that is the guard's bootstrap
 > property, not an oversight.
 
+> ### ⚠️ 2026 — R25 now has **two conflicting records**, and the option is NOT settled
+>
+> This section, and [doc 09](09-RISKS-OPEN-QUESTIONS.md) R25/Q14, record **Option 2 — stop
+> advertising the two limits**, as *"DECIDED 28 Oct 2026"*. **A second record exists and was never
+> committed:**
+>
+> | Record | Where | Says |
+> |---|---|---|
+> | **Committed** | this file §3 + `docs/09` R25/Q14 | **Option 2** — remove the rows |
+> | **Stashed, uncommitted** | `stash@{0}` `7caa75d0` (`docs/09` patch) | **`D28` — Option 1, ENFORCE**, explicitly *rejecting* Option 2 |
+>
+> The stash's `D28` **collides with the committed `D28`** (the Group M frame rebalance), and the same
+> stash proposes `D29`/`D30` **approving** Exam Boost and Study-to-Unlock — which Saleh has since
+> **rejected** (`docs/17` §8). **The stash is therefore not authoritative and must not be applied.**
+>
+> **Current code state, verified:** the four disclosure lines are still present —
+> `PlanCompareView.swift:45–46` and `PaymentViewModel.swift:157–158` — and
+> `PaywallHonestLimitsTests.swift` does not exist. **Neither option has been implemented.**
+>
+> **R25 is BLOCKED — DECISION.** Do not implement either option until **Saleh** says which is current.
+> **Do not apply, pop or drop the stash.** Do not assign a D-number yourself.
+
+> ### 📍 2026 — where the M3 job now lives
+>
+> This file remains the **identity, lane and git-contract** brief. The **task register, readiness
+> totals, the 23 open decisions, the frame inventory and the export manifest** have moved to the M3
+> package, and that package — not this file — is the thing to plan from:
+>
+> - [`handover/members/M3-TASBEEH.md`](handover/members/M3-TASBEEH.md) — entry point
+> - [`handover/members/M3/StudyForge-M3-Tasbeeh-Complete-Implementation-Report.md`](handover/members/M3/StudyForge-M3-Tasbeeh-Complete-Implementation-Report.md) — **39 work items**, readiness, J-1…J-23
+> - [`handover/members/M3/StudyForge-M3-Tasbeeh-Master-Cline-Prompt.md`](handover/members/M3/StudyForge-M3-Tasbeeh-Master-Cline-Prompt.md) — the agent brief
+> - [`handover/F06-STUDY-PLANNER.md`](handover/F06-STUDY-PLANNER.md) · [`handover/F07-PROGRESS.md`](handover/F07-PROGRESS.md) · [`handover/F13-PAYMENTS.md`](handover/F13-PAYMENTS.md)
+>
+> **Only `F06 Task 01`, `F06 Task 02` and `F06 Task 03` are historical formal task IDs.** Every other
+> identifier in the package is a proposal or a newly identified requirement, labelled as such.
+>
+> **`F06` and `F07` are not "done"** because the two TODOs in §3 above were delivered: F06 has 6 of 9
+> screens and F07 has 1 of 6. The availability decision package (J-1, J-2, J-3, J-4, J-12, J-13, J-20)
+> gates the rest of F06.
+
 **Planner determinism — non-negotiable.** `StudyPlanner` already has passing tests. NO
 unseeded randomness, and NO reading the machine's clock inside the scheduling maths. If
 the planner needs "now", it must be **injectable** so a test can pin it. Write the test at
@@ -516,8 +557,14 @@ my lane; name files distinctly, e.g. `F02-tasbeeh.md`, so nobody collides).
 - **Stay in my lane** (§0). `Core/Planning/`, `Core/Payments/`, `Features/StudyPlan/`,
   `Features/Progress/`, `Features/Subscription/`, `Features/Home/SignedInHomeView.swift`,
   `Core/Tutor/CohortSnapshot.swift`, plus `research/`.
-- **Do not edit `docs/`, `deliverables/`, `backend/`, `tools/`, or the `.xcodeproj`.**
-  If a doc is wrong, say so rather than editing it.
+- **On `docs/` — corrected.** This line used to read *"Do not edit `docs/`, `deliverables/`,
+  `backend/`, `tools/`, or the `.xcodeproj`. If a doc is wrong, say so rather than editing it."*
+  **That is superseded.** Since **23 Nov 2026** M3 holds **`PROJECT_WIDE=1`**
+  (`tools/check-lane.sh:248–254`; [doc 02](02-FEATURE-LIST-OWNERSHIP.md) §2.1) — every feature, test
+  and doc is in lane, **as a permission and not as feature ownership**. **Still refused to everyone:**
+  `*.xcodeproj` and `*.xcworkspace`. **Still Saleh's alone:** merging into `develop`/`main`, the
+  decision registers, and edits to `docs/03`. If a doc is *wrong*, correct it in its own commit and
+  say why — do not leave it wrong.
 - Match the existing code style: this codebase has heavy, deliberate comments explaining
   **why**. Read three neighbouring files before adding one.
 - Tests use **Swift Testing** (`@Suite` / `@Test`), not XCTest. Follow the existing suites.
@@ -551,3 +598,144 @@ my lane; name files distinctly, e.g. `F02-tasbeeh.md`, so nobody collides).
 ```
 
 
+
+## Design references (M06) — read before implementing
+
+The verified design package is in the repository. Start every session by reading:
+
+```text
+1. docs/design/DESIGN-MANIFEST.json   -> your features: screens, node ids, deep links, PNGs, specs
+2. docs/design/README.md              -> conventions, approval semantics, what is NOT published
+3. docs/handover/<your feature>.md    -> the section "Verified design synchronization (M06)"
+```
+
+Your features: F06 · F07 · F13 · F15.
+
+Before writing code, state for each screen you intend to touch: screen id, node id, whether the reference is
+**new / changed / unchanged**, the existing Swift file you will change, and what you will **not** change. Wait
+for approval of that table.
+
+Hard rules: no Figma coordinates or Inter sizes in SwiftUI (tokens + Dynamic Type only); never implement a screen
+the manifest labels `supplementary`, `deferred` or `rejected`; never treat `PENDING_REVIEW` as approval; F13 Apple
+Pay and paywall changes wait on the J-10 and R25 decisions.
+
+---
+
+> ## SPRINT — 29 Nov → 5 Dec 2026 · **5 December is the submission deadline, not the start date**
+>
+> **You start implementing today.** Your full backlog, daily objectives, dependencies, pass/fail scenarios and
+> evidence requirements are in `docs/handover/members/M3-TASBEEH.md` §**Sprint plan**. Read that section before writing code.
+>
+> **Your features:** F06 · F07 · F13 · shared F15 (H05–H06) · **You test:** F01, F11, F14
+>
+> **Start-today items:**
+> > 1) F06 never-save-empty-plan + preserve-previous-plan · 2) F07 no-assessment ≠ zero mastery
+>
+> **Hard boundaries:** **no planner test may be weakened** · `StudyPlanInput` is the only `F06-A` crossing point · **D29/D30 REJECTED — never re-advertise**
+>
+> **Never:** rebuild working code, weaken a test to make a build pass, or claim app behaviour from a Figma
+> simulation. **Evidence per day:** one commit per file (Conventional message), a contribution-log row with hashes,
+> pasted `xcodebuild`/test output.
+>
+> **Blocked, do not invent:** U1/U2 R25 + entitlements · U3 quota numbers · J-4/J-13/J-19/J-22
+
+<!-- MEMBER-REFRESH-2026-11-29 -->
+## Reconciliation available (2026-11-29)
+
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
+
+Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
+task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
+recreating existing working code. `docs/design/ANNOTATION-1070-4-CORRECTION.md` lists the only dangling
+repository references. Figma simulation is not implementation evidence.
+
+<!-- FINAL-GATE-MEMBERS -->
+## Final guidance (2026-11-29)
+
+**The 10 TODO items in `docs/SWIFT-FILE-MAPPING.md` are evidence-backed tasks, not the remaining backlog.**
+A feature with no TODO marker is **not** complete: requirements without a type, screens without a view, and
+behaviours that deviate from a rule all produce no marker. Existing requirements, tasks, subtasks and parts
+stay in force in full.
+
+**F04:** the TODO at `FlashcardReviewViewModel.swift:119` keeps its historical M2 attribution; current
+implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Authorship is never transferred.
+
+**Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
+frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+not implementation evidence.
+
+## Commit hygiene — required before you push (2026-11-30)
+
+1. **Read the rules first.** `tools/commit.sh` (accepted types), `tools/check-commits.sh` (what CI judges),
+   `tools/check-lane.sh` (your lane), `.mailmap` (identity).
+2. `design(Fxx): …` is **artefacts only** — `docs/design/**` `.png/.json/.md/.svg`, never code, never an empty
+   commit; both sides of a rename must be in scope.
+3. Commit with the helper: `bash tools/commit.sh <path> "type(Fxx): subject"`.
+4. **Before pushing, run the official check** on your outgoing range and paste its output into your PR:
+   `bash tools/check-commits.sh --range origin/develop..HEAD --branch "$(git branch --show-current)"`.
+5. **Never substitute your own assertions for the official check.** That is how 350 legitimate commits were rejected
+   after publication: nobody ran the rule that judges them.
+6. Approval boundaries are unchanged: explicit approval before commits, separate approval before push, separate
+   approval before a pull request.
+
+## Sprint 1–2 evidence audit — verified 2026-11-29
+
+Read-only audit of my own sprint evidence (`research/sprints/sprint-1|2/tasbeeh-contribution.md`), the ledger in
+`research/contributions/` and the live GitHub API. Nothing was moved between sprints and nothing was backdated.
+
+**Verified against the repository and GitHub** — 13 commits, all `Tasbeeh Saeed` under the historical alias
+`202300549@…` that `.mailmap` canonicalises: S1 `4ca72a6` `9472e06` `e280843` `50335f6` `5c16fca` `8a420e3`
+`72e1f39` (18 Oct); S2 `50ae6ae` `649a1c3` (20 Oct), `1bc7d7b` `1200751` `da71d06` (22 Oct), `0852bed` (28 Oct).
+Three merges confirmed (`196bf0b` #130, `afd293f` #133, `a65d4e5` #147), five PR reviews confirmed (#131 #134 #135
+#145 #146), and **five** distinct CI runs for S1–S2 confirmed `completed/success` on those exact heads:
+`39458663881`, `39854890334`, `39857494140`, `40700044119`, `40700198017`. A sixth, `42450771081`, is PR #165’s run
+— **later work**, not S1/S2 evidence.
+
+**Design authorship, counted separately from implementation** — 79 `sf.designspec/4` documents carry my name:
+F06 34 · F07 6 · F13 29 · F15 2 (= 71, my own and co-owned features) **plus** F16 1 · F17 7 (= 8, drawn for
+M4/M5-owned features). The 8 are design work, **not** implementation ownership.
+
+**Evidence not found in the audited sources** (recorded, not invented, and **not** proof that it never existed):
+the 28 Oct F13 subscription-stack audit has no commit and no artefact — nothing on 28–29 Oct touches `docs/` or
+`deliverables/`; the F02/F08/F10/F14 tester logs and the emulator rules-test result were **not found**; S1/S2 review
+recordings and demo artefacts were **not found**; the "what I learned" sections are deliberately blank. Each may
+still exist outside the audited sources — a chat record, a notebook, a screen recording — and producing it later
+would be evidence, while inventing it here would not.
+
+**Recorded discrepancy:** the Sprint 2 log says R25 was *closed* by `0852bed`; `docs/09` still reads that R25
+*remains open* because Q14 answered the decision but the implementation was not done. The test pins the budget
+reset; it does not implement R25 Option 2. The log entry needs correcting, not the test.
+
+**Publication status:** the seven sprint-evidence commits (`8869c4c8` `c79d32c2` `f092ab56` `85f7e0e6`
+`a2b1d4dd` `fe329275` `9c0e1006`) are published on `feat/ios-native-polish`; PR #164 carries only the first four
+and is open; `develop` has none of them.
+
+## Package 4 roadmap (2026-11-29)
+
+Authority: [`IMPLEMENTATION-READINESS-2026-11-29.md`](IMPLEMENTATION-READINESS-2026-11-29.md) §3. **Assigned features (M3):** F06, F07, F13, F15 (doc 02, authoritative). **Queue items you own:** 2 of the ten. **Implementation order:** F06 (PR #165 time blocks) → F07 remainder → F13 R25 → F15 shared boundary.
+
+Readiness counts (refs / indexed files / pending approvals): F06 34/12/20 · F07 7/3/1 · F13 29/26/7 · F15 8/19/8.
+
+A missing `TODO`, an existing screen or a green build is **not** completion. F02/F11/F12 reassignments stay **inactive**; D29/D30 stay **rejected**; `docs/23` ids stay **provisional**.
+
+**Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
+`docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — the entry point moved
+
+The per-task truth for your features is now in the handovers, not here:
+**F06** → `docs/handover/F06-STUDY-PLANNER.md` **§23** (register) + **§25** (verification) · **F07** → `F07-PROGRESS.md`
+**§15** · **F13** → `F13-PAYMENTS.md` **§15** · **F15** → `F15-AI-COMPANION.md` **§27**.
+
+Two claims are **retracted** and must not be repeated: "F07 has no radar" (it is a section of `G10`) and, in its
+over-corrected form, "no F09 group-creation frame exists" — the four frames **do exist** as deferred, unpublished,
+`design-only` entries (`950:137`, `2057:470`, `2057:575`, `2084:440`). Runtime is **`NOT RUN`** everywhere; `NOT ANALYSED`
+is **not** approval.
+
+
+section holding each acceptance criterion.
