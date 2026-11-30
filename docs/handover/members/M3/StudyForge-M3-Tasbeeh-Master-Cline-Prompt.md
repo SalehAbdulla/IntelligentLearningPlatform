@@ -245,4 +245,18 @@ implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Auth
 
 **Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
 frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+
+---
+
+## Requirement-level registers (2026-11-30) — read before the sprint table above
+
+| Your feature | Authoritative instruction | What it now says |
+|---|---|---|
+| **F06** | `docs/handover/F06-STUDY-PLANNER.md` **§23** + **§25** | reminders and "save nothing on refusal" are **implemented**; the **time-block model, capacity arithmetic, block placement and collision prevention are absent** (`grep collision` in `StudyPlanner` → 0); the 8 warning keys are merged and **unused** |
+| **F07** | `docs/handover/F07-PROGRESS.md` **§15** | **the radar is built** inside `G10`; `hasData` backs the "not yet measured" state; **`G10a`, `G12`, `G13` absent**; `J-7`/`J-8` open |
+| **F13** | `docs/handover/F13-PAYMENTS.md` **§15** | R25 **confirmed unimplemented** (4 lines); the allowance has **no reserve/commit/release**, so concurrent overspend is not prevented; entitlement writes are **server-only by construction** (`FirestoreSubscriptionStore`) |
+| **F15** | `docs/handover/F15-AI-COMPANION.md` **§27** | **two units are unblocked today** (`AITier.swift:114`, `PromptTemplates.swift:22`); H05's total is computed; H06 has no baseline view; engine choice and the M2/M3 split are **unapproved** |
+
+Corrected claims you must not repeat: **F09's four creation frames exist** (deferred, unpublished: `950:137`,
+`2057:470`, `2057:575`, `2084:440`); **F07 has a radar**. Reconciled statuses: readiness doc **§1.2** (169 units).
 not implementation evidence.
