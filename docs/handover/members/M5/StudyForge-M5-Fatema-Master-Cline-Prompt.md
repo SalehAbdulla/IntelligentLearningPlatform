@@ -281,4 +281,19 @@ implementation belongs to **M5**, with M2 consulted on the SM-2 write path. Auth
 
 **Design status:** `H06 85:1094` is unverified and must be re-exported before use; the four F09 group-creation
 frames have **no specification**; `946:30` is unresolved — implement nothing against it. Figma simulation is
+
+---
+
+## Requirement-level registers (2026-11-30) — read before the sprint table above
+
+| Your feature | Authoritative instruction | What it now says |
+|---|---|---|
+| **F04** | `docs/handover/F04-FLASHCARDS.md` **§14** | counters and generation built; **`FlashcardEditorSheet`, `FlashcardImagePreparer`, `FlashcardReviewLog` have zero symbols**; the **SM-2 "Hard"** marker keeps its own *Done when*; intervals already come from the shared scheduler — do not add a second ladder |
+| **F12** | `docs/handover/F12-ADMIN.md` **§14** | **two §11 rows corrected**: suspend **is** implemented (`toggleSuspension` + confirmation) and the **mandatory decision reason is enforced** (`reasonError`); self-suspension / last-admin guards genuinely missing; audit seam is typed `any AIConfigurationStore` — verify append-only |
+| **F16** | `docs/handover/F16-MODERATION.md` **§14** | model real (permanent moderator, one `visibleBody`), **no UI**, no store, no log view; slow mode / mute / escalate do not exist |
+| **F17** | `docs/handover/F17-RECALL.md` **§16** | engine real; **`Features/Recall` absent**, `AppContainer` unwired, **`learningSteps` never persisted**, `deckFilter` single-deck |
+
+Do not say in a demo or viva that F12 is *server-enforced*, that F16 hides messages *server-side*, or that F17 is
+*integrated*. Your tester evidence for **F06, F07, F13** is unchanged and `research/testing/` still holds no log for you.
+Reconciled statuses: readiness doc **§1.2** (169 units).
 not implementation evidence.
