@@ -291,3 +291,39 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F10**: **9** reference entries (**9** canonical, **0** design-only), **9** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **12** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F10's indexed files, and that is **not** evidence of completeness — the requirement comparison is still owed. Owner and pending decisions are in the readiness document §1 and §4.
+
+
+## 14. Implementation register — requirement-level audit (2026-11-30)
+
+**Identifier status.** F10 has **no authoritative task identifier**; `docs/23`'s `T-F10-01…04` are **not activated**.
+Units are keyed on screen code. **Runtime `NOT RUN`.**
+
+### `I15` collections list and create · **IMPLEMENTED-UNVERIFIED**
+`CollectionListView`, `CollectionListViewModel` (5 funcs); `BookmarkCollection { name, bookmarks, updatedAt }` with
+`offlineCount`/`hasOffline` derived (`BookmarkCollection.swift:127–130`).
+
+### `I16` collection detail · **PARTIAL — one requirement has no field**
+`CollectionDetailView` (5 funcs), `CollectionDetailViewModel` (9). **`Bookmark` has `kind`, `referenceId`, `title`,
+`savedOffline` (`:70–82`) and the collection has `notes`-style frames (`I16-bookmark-notes-viewer` `1863:526`,
+`I16-bookmark-must-revisit` `1874:385`) — but there is no `mustRevisit` field on `Bookmark`** (`grep mustRevisit` →
+0 hits in `Core/Bookmarks`). "Must revisit" is therefore a **designed state with no model**; record it as a requirement
+gap, do not silently drop it.
+
+### `I17` save sheet · **IMPLEMENTED-UNVERIFIED**
+`BookmarkSaveViewModel.swift` — inline "create new" collection, "also save offline" (I17 `85:1382`),
+`alreadySaved(in:)` (`:101–102`) building on `BookmarkCollection.contains(referenceId:kind:)`, and the stated rule that
+saving twice is *"the expected second tap, not a mistake"*.
+**Pass:** saving the same reference twice yields one bookmark and a checkmark. **Fail:** a duplicate row.
+
+### `I18` empty state · **IMPLEMENTED-UNVERIFIED** (`936:1483`)
+
+### `M05` global search — **shared, build once** · **IMPLEMENTED-UNVERIFIED**
+`Features/Search/GlobalSearchView.swift` + `GlobalSearchViewModel.swift` (7 funcs). **C-13:** this is the single search
+surface shared by **F02 / F08 / F10** — never a second one. Whether it indexes **folder items** is **unstated**
+(C-13 pending) — do not assume it does.
+
+**Offline honesty:** `savedOffline` marks a reference for offline use; the library keeps **text only** (D24), so the
+badge must describe *what is actually available offline*. `M4`-side semantics remain open (`F10` offline-badge wording).
+
+**Preserve:** `BookmarkKind`'s five cases and the `symbolName` mapping that deliberately mirrors `FolderItemKind`.
+**Not inspected:** the two view bodies and `FirestoreBookmarkStore`/`FileBookmarkStore` beyond their protocols.
