@@ -496,3 +496,68 @@ manifest arithmetic; it is **not** live Figma evidence. The reference stays publ
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F15**: **8** reference entries (**8** canonical, **0** design-only), **8** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **19** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **2** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **Two F15-tagged markers** exist (`AITier.swift:114`, `PromptTemplates.swift:22`) and one **recorded failing test** stands (§8); the absence of a marker would still not have meant completeness. Owner and pending decisions are in the readiness document §1 and §4.
+
+## 27. Requirement-level verification — what exists, what is independent, what is blocked (2026-11-30)
+
+**Authorship, preserved:** `Features/Coach` (7 files) and `Core/Coach` (12) plus `Core/AI` predate this register and are
+**M1's**. `Core/AI/Companion` (25 files) is **PR-only** and **not in this tree**. M3's F15 artefacts are the **H05/H06
+designs** (`LF_77`/`LF_78`). Nothing here transfers authorship, and the M2/M3 file split remains **unapproved** (§20.2).
+**Runtime `NOT RUN`.**
+
+### The engine duplication, stated precisely
+- **In this tree:** `Core/Coach/CoachService.swift` — grounding is **enforced**, with the stated contract *"an answer with
+  no supporting chunk is dropped"* / *"answered but cites nothing we supplied → the answer is discarded and the refusal is
+  shown"*; citations are built from `generated.value.citedChunkIds` (`:138–141`).
+  `Core/Coach/LocalRetrievalService.swift` — `index(materialID:chunks:)` (`:42`), `retrieve(query:scope:topK:)` (`:55`),
+  cosine ranking (`:77`), and **`scope.isEmpty` means "search everything"** (`:59–61`).
+- **Not in this tree:** `Core/AI/Companion/CompanionEngine.swift`, i.e. **the type the recorded failing test targets**.
+  **Therefore the §8 failure cannot be reproduced or fixed in this working tree** — it belongs to PR #168's files. The
+  correct statement is: *a recorded red test exists on a branch that is not checked out here; the baseline's `CoachService`
+  is a different implementation.*
+- **Suspected-cause note, now anchored:** `LocalRetrievalService.retrieve` treats an empty `scope` as *"all"*, so an
+  empty-scope call is **not** naturally empty. §8's suspicion ("retrieval returns nothing for the empty `scope: []`
+  offline path") therefore **does not transfer** to this implementation — confirm in `CompanionEngine`, not here.
+
+### Independent work that may proceed **now** (no engine decision needed)
+1. **`AITier.swift:114` — the tier engine.** Owned **M2**, behind the existing `AIProvider` seam; the marker's own *Done
+   when* is a real availability decision replacing the current placeholder. It does not touch `Features/Coach` or
+   `Core/Coach`, so it is **not gated** by `P04-S2`.
+2. **`PromptTemplates.swift:22` — a `PromptTemplateStore` protocol + Firestore-backed store** (D14). Same reasoning.
+3. **H05's computed total.** `StudyPathView`/`StudyPathViewModel` already **sum the steps** (the §23 evidence is
+   8+6+10+5 = 29, and `P04-P4` requires computed, not hard-coded). Verify only; **do not** change the formula (it is an
+   interface change — §24.3).
+4. **`LocalCoachPlanner.studyPath(for:weakTopics:)`** (`:101`) with `minutesAvailable` (default 45) and per-topic
+   `estimatedMinutes` — verify `P04-P1/P2` (no weakness inferred from absent assessment) against
+   `ProgressCalculator.topicMastery`'s skip-unanswered behaviour (F07 §15).
+
+### Blocked — do not start
+| Item | Blocked by |
+|---|---|
+| H06 voice quiz UI (`CompanionVoiceQuizView` is PR-only; **no baseline view**) | `F15` engine decision + `J-15`; the design `85:1094` is also **not live-verified** (§15.1) |
+| Choosing Coach vs Companion as canonical | `P04-S2` **CONFLICTING** — needs an architecture decision (M1) |
+| An M2/M3 file-level split | §20.2 — **no approved split exists** |
+| Default privacy mode (`P04-R3`) | `U4` **OPEN** |
+| Any quota copy or numeric allowance | `U3` **OPEN** |
+| Cloud fallback behaviour that "fabricates evidence" | forbidden outright: `P04-G4` — the correct answer is *"no source found"* |
+
+### Per-screen status against the eight H frames
+| Screen | Status | Evidence |
+|---|---|---|
+| `H01` home | **IMPLEMENTED-UNVERIFIED** (baseline `CoachHomeView`) — the *Companion* home is PR-only | §6 reachability: `SignedInHomeView → CoachHomeView` |
+| `H02` chat | **IMPLEMENTED-UNVERIFIED** (`CoachChatView` 5 funcs, `CoachChatViewModel` 9) | citation + disclaimer obligations from §3 |
+| `H03` explain level | **IMPLEMENTED-UNVERIFIED** (level chips in the chat surface) | §23 requires **four** chips on the frame (`Like I'm 12`/`Standard`/`Exam`/`Arabic`) vs §3's **three** — **a recorded inconsistency; resolve by re-exporting, do not guess** |
+| `H04` citation sheet | **IMPLEMENTED-UNVERIFIED** (`CitationSheetView`) | `Open in viewer` → F02 `C10`, which is **itself blocked** (`F02-DC1`) |
+| `H05` study path | **IMPLEMENTED-UNVERIFIED** (M3's design, M1's code) | computed total verified by reading |
+| `H06` voice quiz | **MISSING** in baseline | view exists only on the PR branch |
+| `H07` rate response | **PARTIAL** — model types exist (`AnswerFeedback`, `FeedbackReason`); no sheet in the baseline | `P04-F1/F2/F3`: optional, nothing auto-attached |
+| `H08` on-device unavailable | **PARTIAL** — `CoachUnavailableView` exists inside `CoachChatView.swift` | two explicit choices + no silent switch (`P04-R5`) |
+
+**Allowance, reused and never duplicated:** `P04-A1` — one governor (`AICostGovernor`), one refusal message. A local
+answer costs nothing (verified: `record` ignores `.onDevice`). **Read F13 §15** before changing quota behaviour: the
+shared seam has no reservation step, and that is a cross-feature change.
+
+**Design parity that must not be overstated:** `H06 85:1094` is `PENDING_REVIEW` and **not live-verified** (§15.1: the
+read failed with `Invalid fileKey argument`, RPC `-32602`). No visual-parity claim may be made for it.
+
+**Not inspected:** `CoachChatViewModel`/`CoachHomeViewModel` bodies, `Core/Coach/{CoachStore,FileCoachStore,
+InMemoryCoachStore,TextChunk,Embedding}` beyond their protocols — `NOT ANALYSED`.
