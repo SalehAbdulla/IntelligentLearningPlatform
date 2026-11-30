@@ -9,7 +9,45 @@ feature handover (§7 states, §8 tests, §9 rules) so each statement has one au
 A feature with none may still be incomplete. "Recorded work items" quotes the handover's *Required changes* list
 **only where that section exists**; its absence is not evidence of completeness and **Package 5 must expand it**.
 
-## F01 — Authentication & role-based onboarding · owner M1
+## 0. Section map — use this instead of the generic pointer in each block
+
+> **Correction, 2026-11-30.** The per-feature blocks below end with the line
+> *"Acceptance criteria / pass-fail: handover §7 (states incl. empty/error), §8 (tests), §9 (rules)."*
+> That line is **wrong for every feature**: §7 means *Required changes* in F03/F05/F06/F15, *States* in F07,
+> *Code inventory* in F01, *Offline/RTL/a11y* in F16 and *MVVM mapping* in F04/F11/F14/F17, and five handovers
+> have no §7 at all. **Use this table; ignore the generic line.** Every feature also gained an
+> **Implementation register** on 2026-11-30 that carries the requirement-level status, the acceptance and the
+> pass/fail for each task — that is the first section to open, not the last.
+
+| F | Required changes / specs | Rules | States | Tests | Acceptance | Pass / fail | **Implementation register** |
+|---|---|---|---|---|---|---|---|
+| F01 | §4 · §9 · §10 · §20 | §5 | §12 | §16 | §15 | §16 | **§24** |
+| F02 | §3a · §3c · §3e | §3d | (in §3a per screen) | §5 (suites) | §3a | §3a | **§24** |
+| F03 | §3 · §7 | §8 | §11 | §15 | §16 | §17 | **§25** |
+| F04 | §3 | §6 | §6 | §11 | §12 | §10 · §12 | **§14** |
+| F05 | §3 · §7 | §8 | §11 | §15 | §16 | §17 | **§14** |
+| F06 | §9 · §23 | §9.5 | §12 | §16 | §17 | §18 | **§23** + **§25** (verification) |
+| F07 | §6 | §6.1 | §7 | §10 | §6.3 | §6.3 | **§12** + **§15** |
+| F08 | §4 · §5 · §6 | §5A | (in §4 per screen) | §6 | §4 | §4 | **§14** |
+| F09 | §6 | §5 | §6 | §11 (suites) | §6 | §10 | **§14** |
+| F10 | §4 | §5 | (in §4 per screen) | §5 (suites) | §4 | §4 | **§14** |
+| F11 | §3 · §8 | §5 | §6 | §8 | §8 | §8 | **§14** |
+| F12 | §3 | §6 · §7 | §6 | §11 | §11 | §11 | **§14** |
+| F13 | §2 · §4 | §4 · §5 | §6 | §10 | §12 | §12 | **§12** + **§15** |
+| F14 | §2 · §3 · §8 | §6 | §6 | §9 | §6 · §9 | §9 | **§13** |
+| F15 | §3 · §7 | §9 · §26 | §12 | §16 | §17 | §18 | **§7** + **§27** |
+| F16 | §3 | §5 | §6 | §11 | §9 | §10 | **§14** |
+| F17 | §2 · §3 | §6 | §6 | §11 | §9 | §10 | **§9** + **§16** |
+
+**How to cite a section now.** Always *feature id + section title* — e.g. "`F06` §9.5 Decision Package 01", never a bare
+"§9". A bare number resolves to a different subject in each file, and the twelve-section format in `docs/19` §14 is the
+**intended** standard, not the current one.
+
+**The workflow to follow once you have found your section** is `docs/19-FEATURE-MVVM-HANDOVER.md` **§17** — eleven ordered
+steps from "read the requirements and decisions" to "update the status and the evidence", plus the gates for security,
+blocked decisions, grep-evidence and historical evidence. It applies to every task in this file, for every member.
+
+
 
 - **Design references:** 37 · 17 canonical · 0 design-only · approval 37 pending / 0 approved / 0 not approved
 - **Indexed source files:** 47 rows in `docs/SWIFT-FILE-MAPPING.md` (index size, not completeness)
