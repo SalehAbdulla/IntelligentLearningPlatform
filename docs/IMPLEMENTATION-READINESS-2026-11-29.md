@@ -77,6 +77,67 @@ source `TODO`s · **Rej.** = frames in the manifest's `rejected` array.
   evidence; `usageClass` is *what the frame is for*, `implementationApproval` is *whether a handover may rely on it*, and
   neither is a build result.
 
+### 1.2 Reconciled task-status matrix (2026-11-30) — every row sums to its unit count
+
+**Unit = one register task, derived from each feature's own register** (F01 §14 · F02 §24 · F03 §25 · F04 §9/§14 ·
+F05 §14 · F06 §23 · F07 §12/§15 · F08 §14 · F09 §14 · F10 §14 · F11 §14 · F12 §11/§14 · F13 §12/§15 · F14 §13 ·
+F15 §7/§27 · F16 §9/§14 · F17 §9/§16). **Exactly one primary status per unit.** Decision blockers, dependencies,
+design approval and testing status are recorded **separately below the table** — never as extra rows, and never as a
+second status. **Rejected frames (D29/D30, 5) are not units.**
+
+| F | Units | IC | IU | NI | P | M | BD | BDep | DOC | DUC | PNM | DD | Σ |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| F01 | 12 | · | 1 | · | 2 | · | 5 | 1 | 3 | · | · | · | **12** |
+| F02 | 6 | · | 1 | · | 3 | 2 | · | · | · | · | · | · | **6** |
+| F03 | 6 | · | 4 | · | 1 | 1 | · | · | · | · | · | · | **6** |
+| F04 | 12 | · | 4 | · | 3 | 3 | 1 | · | 1 | · | · | · | **12** |
+| F05 | 9 | · | 6 | · | 1 | 2 | · | · | · | · | · | · | **9** |
+| F06 | 16 | 2 | 3 | · | 4 | 4 | 1 | · | · | 1 | 1 | · | **16** |
+| F07 | 7 | · | 3 | · | 1 | 3 | · | · | · | · | · | · | **7** |
+| F08 | 12 | · | 4 | · | 4 | 4 | · | · | · | · | · | · | **12** |
+| F09 | 10 | · | 6 | · | 2 | 2 | · | · | · | · | · | · | **10** |
+| F10 | 5 | · | 4 | · | 1 | · | · | · | · | · | · | · | **5** |
+| F11 | 11 | · | 8 | · | 2 | 1 | · | · | · | · | · | · | **11** |
+| F12 | 14 | · | 1 | · | 7 | 3 | 2 | · | 1 | · | · | · | **14** |
+| F13 | 10 | 1 | 2 | · | 3 | · | 3 | · | · | · | · | 1 | **10** |
+| F14 | 5 | · | 2 | · | 2 | 1 | · | · | · | · | · | · | **5** |
+| F15 | 8 | · | 5 | · | 2 | 1 | · | · | · | · | · | · | **8** |
+| F16 | 12 | · | · | · | 2 | 9 | · | · | 1 | · | · | · | **12** |
+| F17 | 14 | · | · | 8 | 3 | 1 | · | 1 | 1 | · | · | · | **14** |
+| **Σ** | **169** | **3** | **54** | **8** | **43** | **37** | **12** | **2** | **7** | **1** | **1** | **1** | **169** |
+
+`IC` implemented, code + CI shown historically (runtime not re-run) · `IU` implemented, source read, never run ·
+`NI` implemented but not integrated · `P` partial · `M` missing · `BD` blocked by a decision · `BDep` blocked by a
+dependency · `DOC` documentation/evidence-only unit · `DUC` delivered, unconsumed · `PNM` published, not merged ·
+`DD` delivered for demo only.
+
+**Verified mechanically, not by eye:** a reconciliation script over these 17 rows printed `F01 12 12 OK … F17 14 14 OK`,
+`TOTAL units 169 sum 169 OK`, `ALL ROWS RECONCILE`.
+
+**F16's 13 → 12, explained:** the register has **13 ids**; `T-F16-01` is a **closed design-evidence row** (*"a
+documentation/design-evidence item, not an implementation task … counted separately"*, `F16` §9), so it is **not** a unit.
+**13 ids − 1 design-evidence row = 12 implementation units.** The id itself is preserved, not renumbered or deleted.
+
+**F17's unit split, explained:** its 14 ids are **8 `NI`** (view/model work exists only on the branch), **3 `P`**
+(single-deck filter, non-persistent learning steps, O05 copy), **1 `M`** (statistics), **1 `BDep`** (AppContainer wiring),
+**1 `DOC`** (device verification). Nothing is counted twice and no status is inferred from a filename.
+
+**Recorded separately — never as statuses:** 12 decision blockers (`BD` rows above map to `D1–D5`, `D1`, `F06-F`,
+`J-7`, `J-8`, `F08-DC1`, `F12-D1`, `F12-D1` again for quota, `U4`) · 2 dependency blockers (`F07 B05`, `#165`) ·
+design approval: **42 `APPROVED_REFERENCE`, 212 `PENDING_REVIEW`, 8 `NOT_APPROVED`** · testing: **0 of 169 units carries
+a run executed during Package 5**; the 92 `StudyForgeTests` files are an **inventory**, and §1.3 records which bodies
+were read.
+
+**What this matrix is, and is not — read before quoting it.** It is a **unit-for-unit statement of what the registers
+record**, not a register of officially approved tasks and **not** a backlog of work that is authorised. **Nine features
+have no historical task identifier at all** (F02, F03, F05, F08, F09, F10, F11, F14, F15): their units are **register
+headings authored during this audit**, preserved with their source section so nothing is lost, and the identifier gap is
+recorded for the owner under `TASK-03`/`TASK-04`. The **72 `T-Fxx-nn` ids** (F01 12, F04 12, F12 14, F16 13, F17 14,
+plus `T-F07-N1…N7`) are **historical identifiers**, preserved and never renumbered; `T-F16-01` is additionally a
+**closed design-evidence row** carried separately and **not** counted as a unit. `docs/23`'s **151 provisional ids remain
+inactive** and none is used here. **No row grants implementation authorisation:** 12 units are blocked by a decision and
+2 by a dependency, and every `MISSING`/`PARTIAL` row is an instruction *only* within its own feature's approval status.
+
 
 ## 2. Self-declared `TODO` queue — a signal, not the backlog
 
