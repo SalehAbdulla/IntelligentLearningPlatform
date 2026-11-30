@@ -109,6 +109,23 @@ struct StudyPlanWizardClockTests {
         return (StudyPlanWizardViewModel(store: store, now: { pinned }), store)
     }
 
+    /// Everything `generate()` requires, set explicitly through the public API so the fixture never
+    /// depends on the view model's current defaults: one subject, weekly hours, intensity.
+    /// `availabilityIsValid` is satisfied because `blockedDays` starts empty, and each case sets
+    /// `hasDeadline`/`deadline` itself.
+    private func configureGeneration(_ viewModel: StudyPlanWizardViewModel) {
+        viewModel.subjectText = "Maths"
+        viewModel.addSubject()
+        viewModel.weeklyHours = 8
+        viewModel.intensity = .balanced
+    }
+
+    /// Session DAYS only — never the generated `id` (a fresh UUID) and never `createdAt`/`updatedAt`
+    /// (stamped from the wall clock by `StudyPlan`'s defaults, deliberately out of this change).
+    private func sessionDays(_ plan: StudyPlan) -> Set<Date> {
+        Set(plan.sessions.map { calendar.startOfDay(for: $0.scheduledAt) })
+    }
+
     // MARK: Exam-date seeding
 
     /// EXPECTED TO FAIL BEFORE THE CORRECTION: the seed was measured from `Date.now`, so its day was
@@ -153,6 +170,29 @@ struct StudyPlanWizardClockTests {
         viewModel.setExamDate(enabled: false, for: "Maths")
 
         #expect(viewModel.examDates["Maths"] == nil, "disabling must clear it, not leave it behind")
+    }
+
+    // MARK: Plan generation
+
+    /// EXPECTED TO FAIL BEFORE THE CORRECTION: the schedule was anchored at the machine's today, so
+    /// neither assertion held on any day other than the pinned one.
+    @Test("generate() anchors the schedule at the injected clock")
+    func generateSchedulesFromTheInjectedClock() async throws {
+        let (viewModel, _) = makeWizard()
+        configureGeneration(viewModel)
+        viewModel.hasDeadline = true
+        viewModel.deadline = day(3)
+
+        await viewModel.generate()
+
+        let plan = try #require(viewModel.savedPlan)
+        let days = sessionDays(plan)
+        #expect(!days.isEmpty)
+        #expect(days.contains(today), "the first scheduled day is the injected today")
+        #expect(
+            days.allSatisfy { $0 >= today && $0 < day(3) },
+            "no session before today, and none on or after the plan deadline"
+        )
     }
 
 }
