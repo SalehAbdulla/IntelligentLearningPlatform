@@ -388,3 +388,53 @@ Both records are preserved; the discrepancy is reported for the owner rather tha
 verified — only "exists in the recorded extraction" is. Consequently the creation flow remains **design-unevidenced for
 implementation**: the code path exists, the screens are unpublished, and no acceptance may be written against a frame
 nobody can open.
+
+### `I08` group list · **IMPLEMENTED-UNVERIFIED**
+`GroupListView` (5 funcs), `GroupListViewModel` (9 funcs: `memberCount`, `onlineCount`, `isLive`,
+`create(ownerName:)` `:105`, `join(as me:)` `:130`).
+
+### Group creation · **IMPLEMENTED-UNVERIFIED · DESIGN PUBLISHED = NO**
+`GroupListViewModel.create(ownerName:)` writes a group through `GroupStore.add(_:)`; `L10n.groupCreate` exists. The
+**four creation frames exist but are unpublished** — `950:137`, `2057:470`, `2057:575`, `2084:440`, all `design-only` and
+`deferred` (see the reconciliation above). So the code path is ahead of the published design: **describe what the code
+writes** (name, owner, membership), mark the visuals *pending design publication*, and **do not invent** the
+"who can join" or "course attachment" states — frames `2057:575`/`2084:440` are recorded evidence that those fields were
+drawn, but they have no specification, no approval and **no model fields** (`StudyGroup` has neither).
+
+### `I09` join by code · **IMPLEMENTED-UNVERIFIED**
+`GroupStore.group(withInviteCode:)` (`:37`) is the lookup seam; `GroupListViewModel.join(as me:)` (`:130`) is the write;
+`joinError` is an **inline** error beside the field rather than a banner (`:31–32`). **Rule:** joining is idempotent —
+verify the "already a member" guard. **Pass:** a duplicate join adds no second membership. **Fail:** two memberships.
+
+### `I10` group board (+ `I10b` members, empty, maths variants) · **IMPLEMENTED-UNVERIFIED**
+`GroupDetailView` (5 funcs), `GroupDetailViewModel` (8). Board items reuse `GroupResource`/`Core/Folders`; the two board
+variants (`1692:135` empty, `1692:236` populated) are **production states of one screen**, not two screens.
+
+### `I11` group chat · **IMPLEMENTED-UNVERIFIED**
+`GroupChatViewModel` — `messages` sorted by `sentAt` (`:44`), `isEmpty` (`:47`), send enablement from the draft (`:50`),
+and the stated design: *"a message is appended to the group and the group rewritten"* (local-first).
+**Boundary:** **F16 owns moderation** — the tombstone is M5's; do not render a hidden message here.
+
+### `I12`/`I13`/`I14` live quiz, lobby and leaderboard · **PARTIAL — this is the "sample vs realtime" line**
+- `LiveQuizSession.swift` states it plainly: your own answering is **real**, **other players are simulated
+  deterministically** (`:11–13`, `simulated accuracy` `:59`), and **sessions are not persisted**.
+- **`TODO(M4 · F09)` at `:16–18`** is therefore accurate: `resync()` is missing, with the code's own *Done when*
+  ("a `resync()` re-reads the answers and leaderboard, and a test drives a [reconnect]").
+- **`U9`** (host disconnect, late join, early termination) is **open** — the leaderboard numbers must not be described as
+  real-time results.
+- **Pass:** one accepted answer per participant per question (idempotency). **Fail:** a resubmission double-counts.
+
+### `M13` group dashboard · **MISSING (no frame, no code)** · `BLOCKED-DEPENDENCY` on F07's dashboard shell.
+
+### Presence seam · **MISSING — the second self-declared marker**
+`TODO(M4 · F09)` at `StudyGroup.swift:34`: a `PresenceProvider` protocol so member presence comes from a seam rather than
+from the simulated `onlineCount`. The code's *Done when* names the protocol and a test. **Do not** wire real presence
+without a backend (`U9`); the protocol is the seam that makes it possible later.
+
+**Preserve:** `GroupStore.group(withInviteCode:)` as the single code lookup (a server index replaces it later);
+`GroupMessage`'s shape (F16 extends it with `hiddenAt`/`hiddenBy`/`hiddenReason`/`pinnedBy` — **C-11**, M5's);
+`Core/Folders` sharing with F08. **Never** write a second quiz scorer (F05 owns scoring) and **never** edit
+`Core/Groups/Moderation` (F16).
+
+**Not inspected:** `LiveQuizView`/`LiveQuizViewModel` bodies beyond their surfaces, `GroupDetailView` body,
+`FileGroupStore`/`InMemoryGroupStore` bodies.
