@@ -165,6 +165,10 @@ table records only status, what it blocks, and what may proceed without it.
   such collision already exists on record (`D28` is both the Group-M decision and an unrelated F13 note),
   so it is documented in doc 23 §6 rather than "fixed" by renumbering either side.
 - **`REJECTED` is not `deferred`.** `D29` Exam Boost and `D30` Study-to-Unlock are **REJECTED** and must
+  not be reintroduced by a frame, a paywall row or a task title; the **12** deferred frames are merely
+  unassigned and remain excluded from implementation scope (`DESIGN-MANIFEST.json → deferred`).
+  *(Corrected 2026-11-30: this line said 14. The F03 amendment of 2026-11-29 moved `946:88` and `946:66` into
+  F03 as `D05b`/`D03b`, taking the deferred count **14 → 12**; `docs/design/README.md` §table already records 12.)*
 
 ---
 
@@ -263,7 +267,6 @@ here is a test result.** "Continue" means *documentation/Swift work that no pend
    `46312875848` / `46312879866` (iOS build + test). What has never been done is a manual run; what was not done in
    Package 5 is any re-execution. Every "implemented" claim above remains a **source read**, not a run. See
    `docs/IMPLEMENTATION-READINESS-2026-11-29.md` §1.3 for the six claims kept apart.
-   in this repository for the app; every "implemented" claim above is a **source read**, not a run.
 2. **A working Figma prototype is not app evidence** (doc 19 §15).
 3. **No formal team-approval artifact exists** for the ownership redistribution or for Decision Packages
    01–05. Only Tasbeeh's preliminary approval is on record.
