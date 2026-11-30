@@ -586,3 +586,60 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F13**: **29** reference entries (**9** canonical, **0** design-only), **7** still `PENDING_REVIEW`, **2** flagged by a manifest conflict, **26** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F13's indexed files; F13's status comes from the §12 register's own status column (two `BLOCKED — DECISION`, one `IMPLEMENTED — SANDBOX UNVERIFIED`, one `COMPLETE — test + CI`, one `DELIVERED — DEMO ONLY`, three `PARTIAL`). Owner and pending decisions are in the readiness document §1 and §4.
+
+## 15. Requirement-level verification of the 10-item register (2026-11-30)
+
+**No code was changed; no price, allowance, tax rule or provider capability is invented here.** The numeric limits stay
+**`U3` — open**. **Runtime `NOT RUN`.**
+
+### `R25` / `Q14` — paywall honesty · **BLOCKED-DECISION, and confirmed unimplemented**
+- **Decision record:** `docs/09` §3 Q14 *"DECIDED 28 Oct 2026 — Option 2"*, with `docs/20` §11 `U1` recording that the
+  evidence is a **doc-09 record, not a team minute** — so the *direction* is preliminarily approved and the **formal**
+  approval is unverified. `U1` also names the owner (M3 + team) and the block (paywall rows; Apple Pay refs 163–168).
+- **Implementation status, verified in code:** the four lines are **still present** —
+  `Features/Subscription/PaymentViewModel.swift:157–158` (`materials`, `groups` rows) and
+  `Features/Subscription/PlanCompareView.swift:45–46` (`featureRow(...)`), reading
+  `PaymentCatalogue.swift:124,133` (`includedMaterials`, `includedGroupSpaces`).
+- **Therefore:** *decided, not approved as a team decision, not implemented*. The Option-2 change is 4 lines + 1 test;
+  Option 1 would cross into `Features/Library` (M1) and `Features/Groups` (M4) and is **not** M3's to write.
+- **Pass (Option 2):** `grep 'includedMaterials|includedGroupSpaces' Features/` returns nothing; the AI-allowance row
+  **remains**; `PaymentCatalogue` values **unchanged**; `PaymentCatalogueTests` green. **Fail:** a catalogue value
+  changes, or the allowance row disappears.
+
+### The shared AI allowance — **PARTIAL, and the concurrency rule is not met by the current shape**
+- **Code:** `Core/AI/AICostGovernor.swift` — `hasBudget` (`:61`), `remaining` (`:66`), `record(tier:task:)` (`:78`,
+  which **ignores `.onDevice`**), `seed(usedToday:)` (`:85`), `resetIfNeeded()` (`:90`, calendar-day), `cacheKey`,
+  `estimatedCostMicros`. `Core/AI/AIRouter.swift` checks `!governor.hasBudget` (`:102`, `:172`) and **records only after
+  the call succeeds** (`:180`).
+- **What that satisfies:** a **local (on-device) generation costs nothing** (`P04-A2`, verified in code); a **failed**
+  cloud call is not charged (record is post-success); the refusal has `resetsAt` to name (C-09).
+- **What it does not satisfy — read this before touching quota:** there is **no `reserve` / `commit` / `release` /
+  `reconcile`**, so the check-then-record shape cannot stop **two concurrent requests both spending the last unit**.
+  C-09's binding rules list exactly that. Adding reservation is **`T-F13`-adjacent work on M3's own lane**, but it
+  changes the shared seam F03/F04/F05/F15 consume — raise it before implementing (`P04-A1`, `FC-09`).
+- **Never** charge a cache hit, a saved-content read or a failed validation as a new generation (C-09); `cacheKey`
+  exists for that distinction.
+
+### Sandbox payment path — **IMPLEMENTED-UNVERIFIED (`F13-N1`)**
+`Core/Payments/SimulatedTapGateway.swift` — injected decline returns a typed `PaymentFailureReason` and **writes no
+entitlement** (`:72–76`), records a failed attempt for an honest history, `forceFailure(_:)` (`:123`) drives L09, and
+`restoreEntitlements(uid:)` (`:116`) exists. `TapPaymentsGateway`/`ChargeCaller` are the real-sandbox path; the
+**webhook delivery, charge creation and function invocation are `NOT RUN`** — never call this "fully verified".
+
+### StoreKit behind the same protocol — **IMPLEMENTED-UNVERIFIED**
+`actor StoreKitGateway: PaymentGateway` (`:24`), with `LiveStoreKitStore`/`StoreKitPurchasing` and
+`StoreKitCatalogue`; `AppContainer` picks the gateway. *(D5, R7.)* The StoreKit **compliance re-check** and product
+identifiers remain **open** — do not invent identifiers.
+
+### Restore, cancel and manage — **IMPLEMENTED-UNVERIFIED**
+`ManageSubscriptionViewModel` (4), `CheckoutViewModel` (3), `PaymentViewModel` (7), `PaywallViewModel` (8),
+`PlanCompareView` (3). `SubscriptionStore` (5) + File/Firestore/InMemory implementations. **Rule:** a plan change must
+**not delete learning data** and must **preserve the day's usage** (C-09) — verify against the store before changing it.
+
+### Rejected scope, unchanged
+**`D29` Exam Boost** and **`D30` Study-to-Unlock** stay **REJECTED**; their 5 frames are excluded in the manifest. The
+`Apple Pay` references (`163`–`168`, `A01`, `B01`, `B02`, `123c`) are tied to those concepts in part — remove a claim
+only as a **correction**, never as a new decision.
+
+**Not inspected:** `FirestoreSubscriptionStore`, `ChargeCaller`, `backend/` function bodies, `PromoCode` semantics.
+`FileSubscriptionStore`/`InMemorySubscriptionStore` beyond their protocols.
