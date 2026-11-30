@@ -142,9 +142,12 @@ as *Figma Update Required* and the requirement wins.
 <!-- MEMBER-REFRESH-2026-11-29 -->
 ## Reconciliation available (2026-11-29)
 
-Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
-Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
-exists in the file). Read both before writing code.
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
 
 Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
 task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
@@ -176,4 +179,20 @@ Readiness counts (refs / indexed files / pending approvals): F01 37/47/37 · F11
 
 **Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](../../IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
 `docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — open these first
+
+Each of your features now carries an **Implementation register** that states what exists, what is missing, what must be
+preserved and what the pass/fail is — read it **before** the sprint table below, because it is the section that answers
+"what do I actually have to build?".
+
+| Feature | Register | In one line |
+|---|---|---|
+| **F01** | `F01-AUTHENTICATION.md` **§24** | `T-F01-01` is **PARTIAL** — the sign-out control exists, the **confirmation dialog does not**, and `try? await signOut()` swallows the failure; `T-F01-06`'s production rule holds but the **guard test is unverified**; `T-F01-07`'s `AuthState.unknown` mechanism exists — check `RootView` before adding anything |
+| **F11** | `F11-TUTOR.md` **§14** | the review queue's **bulk approve is already implemented with a confirmation summary** (`U7` still governs eligibility); `J07`'s mandatory reject reason is implemented; `J03`'s **end-before-start validation must be confirmed in `draftCourse()`**; **10 of 21 references are `sample`** — one screen each, not one view each |
+| **F14** | `F14-NOTIFICATIONS-SETTINGS.md` **§13** | appearance is **implemented at the root**: `AppAppearance.default = .dark`, persisted at `studyforge.appearance`, `RootView:172` applies it, `system → nil`. Quiet hours exist as **mechanism**; the **policy** is `J-19`, open. `U4` forbids choosing a privacy default |
+
+**Rules unchanged and not negotiable:** ownership (`docs/02` §2.3), the 68 rules (`docs/24`), existing identifiers,
+your tester rotation, `D29`/`D30` rejected, `PROJECT_EDITS` — M1 and M3 keep repository-wide editing access; **you alone
+merge**. Nothing in these registers authorises recreating working code (`OWN-19`, `TASK-15`).
 section holding each acceptance criterion.
