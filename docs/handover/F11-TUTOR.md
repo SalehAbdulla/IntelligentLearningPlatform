@@ -315,3 +315,65 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F11**: **21** reference entries (**10** canonical, **0** design-only), **21** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **32** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **F11 declares no marker of its own**; two of its indexed files carry `TODO(M2 · F15)` markers that count under F15, and the remaining 30 files are `NOT ANALYSED`. Owner and pending decisions are in the readiness document §1 and §4.
+
+
+## 14. Implementation register — requirement-level audit (2026-11-30)
+
+**Identifier status.** F11 has **no authoritative task identifier**; `docs/23`'s `T-F11-01…05` are **not activated**.
+Units are keyed on screen code. **Design caution:** **10 of F11's 21 references are `sample` usage**
+(`SAMPLE_F11_student-progress-*`, `SAMPLE_F11_course-roster-*`, `SAMPLE_F11_ai-review-*`,
+`SAMPLE_F11_bulk-approval-pending`) — they show *populated examples*, not new screens; do not build a screen per sample.
+**Runtime `NOT RUN`.**
+
+### `J01` tutor dashboard · **IMPLEMENTED-UNVERIFIED**
+`TutorDashboardView` (4 funcs) + `TutorDashboardViewModel` (7) + `TutorDashboardViewModelTests`. This is the
+**reachable** F11 surface (M2's historical `Tutor Studio` graph in PR #168 is *internally connected but
+application-unreachable* — its root has no non-preview entry point; preserved, never reattributed).
+
+### `J02` course list · **PARTIAL — evidence unverified**
+`Core/Tutor/Course.swift`, `CourseStore` (10 funcs), `FileCourseStore`/`InMemoryCourseStore` (12 each). The handover's
+`J02` evidence is recorded as **unverified**; the list itself is wired from the dashboard. **Read `CourseDetailView`
+before extending `C01`/`C02`** (F02's course screens are served from here).
+
+### `J03`/`J05` course editor and material publish · **IMPLEMENTED-UNVERIFIED**
+`CourseEditorViewModel.swift` — `save() async -> Bool` (`:105`), `draftCourse()` (`:122`) assembling the `Course` in one
+step, mode labelling (`:94`), and the stated rule that a save with no explanation *"is the single most common dead end in
+a form"*. **Required validation:** **end-before-start must be refused before the write** (M1's sprint item 9) — confirm
+it is in `draftCourse()`/`save()`, and if it is missing add it **there**, not in the view.
+**Blocked by `U6`** (who may change enrolment mode) for the *enrolment* row only.
+
+### `J04` course roster · **IMPLEMENTED-UNVERIFIED** (`Enrollment`, `EnrollmentStatus`, `CourseStore`)
+Entry mode is chosen at creation (design); `U6` leaves roster-sync semantics open.
+
+### `J06` review queue · **PARTIAL**
+`ReviewQueueViewModel.swift` — bulk approve **is implemented with a confirmation summary**
+(`bulkConfirmTitle()` `:86`, `bulkConfirmBody` `:90`, `approveAll()` `:107`) rather than a silent background action, which
+is exactly the hazard `docs/02` §6 names. **`U7` (bulk-approval eligibility) is open** — the *path* exists; the
+*eligibility rule* does not.
+
+### `J07` approve / edit / reject · **IMPLEMENTED-UNVERIFIED**
+`ReviewDetailViewModel.swift` — `rejectReason` (`:29`) **required only on a rejection**, `ruleViolation` for fixable
+errors (`:34`), `approve()`/`editAndApprove()`/`reject()` (`:99–101`), and the file states the difference between an
+in-app rule violation and the same rule refused by `firestore.rules`.
+**Pass:** a rejection records exactly one reason; an empty reason is refused **before** the write. **Fail:** a rejection
+with no reason reaches the store.
+
+### `J07b` reject-reason sheet · **IMPLEMENTED-UNVERIFIED** (`1739:215`)
+
+### `J08` cohort progress · **MISSING** (frame `815:153`; 4 `sample` variants). **Rule:** mastery comes from
+**F05/F07 (C-05)** — the tutor view must **read**, never recompute. `Core/Tutor/CohortSnapshot.swift` exists as the
+aggregation seam.
+
+### `J09` announcement compose · **IMPLEMENTED-UNVERIFIED**
+`AnnouncementComposeViewModel` (5) + `Announcement`/`AnnouncementAudience`/`AnnouncementTemplate`. **`U8`** (scheduling
+window, delivery contract) is open: compose may be built, **delivery must not be claimed**.
+
+### `J10` gradebook export · **IMPLEMENTED-UNVERIFIED**
+`Core/Tutor/GradebookExporter.swift` (`GradebookColumn`, 3 funcs) + `GradebookExporterTests`. **Rule:** export with no
+data is a refused/empty state, not an empty file presented as a report.
+
+**Preserve:** `ReviewItem`/`ReviewDecision` semantics, M2's historical authorship of the Tutor code, and the **single**
+AI pipeline (`Core/AI`). **Never** edit `Core/AI/AITier.swift` or `PromptTemplates.swift` for F11 — those two markers are
+**F15** work (`TODO(M2 · F15)`) even though the files sit in this index.
+
+**Not inspected:** the eight `Features/Tutor` view bodies, `CohortSnapshot` internals, `GradebookExporter` internals.
