@@ -256,7 +256,13 @@ here is a test result.** "Continue" means *documentation/Swift work that no pend
 
 ## 10. Evidence gaps this register refuses to paper over
 
-1. **No runtime evidence exists for any feature.** No device, simulator or screenshot result is recorded
+1. **No runtime evidence for the *app* is recorded in this repository.** No device, simulator, screenshot, VoiceOver or
+   RTL result exists for any feature, and none was produced during Package 5. **This is not the same as "no testing
+   evidence exists":** automated suites *did* pass in CI for named work and those results are preserved with their dates,
+   SHAs and scope — `#151` 5/5, `#152` 5/5, `#165` run `42450771081` (956 tests, branch-only), Package 4
+   `46312875848` / `46312879866` (iOS build + test). What has never been done is a manual run; what was not done in
+   Package 5 is any re-execution. Every "implemented" claim above remains a **source read**, not a run. See
+   `docs/IMPLEMENTATION-READINESS-2026-11-29.md` §1.3 for the six claims kept apart.
    in this repository for the app; every "implemented" claim above is a **source read**, not a run.
 2. **A working Figma prototype is not app evidence** (doc 19 §15).
 3. **No formal team-approval artifact exists** for the ownership redistribution or for Decision Packages
