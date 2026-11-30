@@ -35,7 +35,11 @@
 
 > **`G10a` and `G13s` are not in [doc 03](../03-SCREEN-INVENTORY.md)'s canonical G10–G13 set.** `69a` is a real drawn screen (`1142:2`); `72a` is an explicitly *prototype-only* state. Both are recorded as they exist. **No `docs/03` row is added or edited** — that needs separate approval.
 
-### 2.1 Exported design references — 6 dark PNGs in [`docs/design/f07/`](../design/f07/)
+### 2.1 Exported design references — 7 dark PNGs in [`docs/design/f07/`](../design/f07/)
+
+**7 dark PNGs**, of which **6 are F07-authored** (`Tasbeeh_202305409`) and one is `B05`, the **M1-authored** student
+home shared with F01 (`85:236`, indexed under F07 by the manifest). There is **no archived-light reference for F07**.
+The manifest indexes **7 references** = 5 canonical + 1 variant + 1 supplementary.
 
 **2× PNG, 780 × 1688**, exported at scale 2. Naming `<CODE>-<slug>-<mode>-<nodeId>.png`. **Design authorship is M3's** (`Tasbeeh_202305409`); **the export date is not the design date**.
 
@@ -74,7 +78,10 @@ Features/Progress/  3 files   ProgressDashboardView.swift · ProgressDashboardVi
 Features/Home/      1 file    SignedInHomeView.swift   (B05)
 ```
 
-**Implemented: 1 of 6 screens.** No `SubjectDetailView`, no radar, no achievements, no export.
+**Implemented: 1 of 6 screens — but read that sentence carefully, it understates the dashboard.** `G10` is
+**built and includes the radar** (`ProgressDashboardView` §"Topics (the radar)"), the weakness cards, the goal bar,
+the weekly bars and the subject list; `G10a`, `G12` and `G13` have **no view**. *(Corrected 2026-11-30: this line
+previously said "no radar"; the radar is a section of `G10`, not a separate screen — see §15.)*
 
 ## 5. Existing source and reusable code — the maths is already done
 
@@ -391,7 +398,7 @@ Figma simulation is not implementation evidence.*
    is **not in force** and grants nobody anything.
 3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
    ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
-4. **Existing implementation and history.** **3 files mapped** · REUSE 3 · COMPLETE 0 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+4. **Existing implementation and history.** **3 files indexed** · **0** self-declared `TODO`/`FIXME` markers · **3 `NOT ANALYSED`**. The `REUSE`/`COMPLETE` classes this line previously carried were **retracted** by revision 2 of `docs/SWIFT-FILE-MAPPING.md`: a file is never classified from the absence of a marker, and `NOT ANALYSED` records that the requirement-by-requirement comparison has **not** been executed — it is **not** a completeness claim. Three indexed rows is a **narrow index**, not a small feature: `Features/Progress` holds 3 files, `Core/Progress` 2, and six related suites exist. Tests in `ios/StudyForge/StudyForgeTests`: 92 files (shared).
    Historical authorship and commit history are untouched by this reconciliation.
 5. **Previous versus updated Figma.** 7 references are live-verified for this
    feature (0 production, 0 sample, 0 test-only, 7 unclassified legacy). Amendment
