@@ -1263,3 +1263,61 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F01**: **37** reference entries (**17** canonical, **0** design-only), **37** still `PENDING_REVIEW`, **7** flagged by a manifest conflict, **47** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F01's indexed files, and that is **not** evidence of completeness — it means the requirement comparison is still owed. Owner and pending decisions are in the readiness document §1 and §4.
+
+
+## 24. Implementation register — requirement-level audit (2026-11-30)
+
+**Unit = one register task from §14.** Statuses are **mutually exclusive**: `IMPLEMENTED-VERIFIED` (code read *and* a
+named executed check) · `IMPLEMENTED-UNVERIFIED` (code read, no run) · `PARTIAL` (some behaviour present, named
+behaviour absent) · `MISSING` · `BLOCKED-DECISION` · `BLOCKED-DEPENDENCY` · `DOC-ONLY` (documentation/evidence only).
+**Runtime is `NOT RUN` for every row** — no simulator, device or test was executed in this pass, so no row is
+`IMPLEMENTED-VERIFIED`. Original requirements: `docs/02` §4 F01 row and §6 F01 steps. No `U1–U10` decision blocks any
+F01 row.
+
+### `T-F01-01` — ship the M14 sign-out confirmation · **PARTIAL**
+- **Objective:** tapping *Sign out* asks first; Cancel keeps the session; confirm ends it once.
+- **Current requirement:** `docs/02` §6 F01 / M14; frame `DARK_141_Logout_Confirm` `85:2527`.
+- **Existing code:** `Features/Notifications/SettingsView.swift:31` (`@State isSigningOut`), `:88` (the row calls
+  `signOut()`), `:107–111` (`isSigningOut = true; defer { false }; try? await container.auth.signOut()`).
+- **Existing behaviour:** the control exists and ends the session; **there is no `confirmationDialog` anywhere in the
+  file** (`grep -n 'confirmationDialog' SettingsView.swift` → 0 rows), so the M14 confirmation state is absent.
+- **Preserve:** `isSigningOut` and the disabled-during-work guard (`:98`). **Modify:** wrap the action in a
+  `.confirmationDialog` (destructive *Sign out* + `.cancel`); **replace `try?`** so a failed sign-out surfaces an
+  `AppError` instead of silently returning.
+- **Rules:** `TRACE-05` (states), `FC-17` (pass/fail). **Design:** M14 `85:2527`, `PENDING_REVIEW`.
+- **Acceptance:** tap shows the dialog; Cancel leaves `AuthState.signedIn`; confirm signs out exactly once; a failing
+  sign-out shows a banner and keeps the session. **Pass:** all four. **Fail:** immediate sign-out, double sign-out, or a
+  silent failure. **Tests:** none exist; add `SettingsSignOutTests` over `MockAuthService` that throws.
+- **DoD:** builds; four assertions demonstrated; EN+AR copy via `L10n`; one file per commit.
+
+### `T-F01-06` — guard test proving sign-up sends no role and no plan · **PARTIAL**
+- **Requirement:** `role` is server-owned; the rules accept only `student` on create (`docs/02` §4; `docs/09` Q13 —
+  A10 is a recorded deviation).
+- **Existing code:** `Features/Auth/SignUpViewModel.swift` — **no `role` and no `plan` property** (the word appears only
+  in a comment); `AuthInput.minimumPasswordLength` is the authoritative password rule and `PasswordStrength` reads it
+  rather than restating it.
+- **Missing:** the **guard test**. `StudyForgeTests/AuthViewModelTests.swift` exists; whether it asserts the absence of
+  a role field is **unverified** — read it before adding a duplicate.
+- **Acceptance:** the test fails if a role/plan input is introduced. **Pass:** adding a `role` field breaks the suite.
+  **Fail:** the test still passes with such a field present.
+
+### `T-F01-07` — session restoration with no sign-in flash · **IMPLEMENTED-UNVERIFIED**
+- **Requirement:** a restored session must not flash the login screen (`docs/02` §6 F01 step 1).
+- **Existing code:** `Core/Auth/AuthService.swift` — `enum AuthState { unknown, signedOut, signedIn }` with
+  `var isResolved: Bool { self != .unknown }`; the header states that treating "not yet answered" as "signed out"
+  *"is what causes the classic sign-in flash on launch"*. `AuthStateBroadcaster` propagates changes.
+- **Therefore:** the **mechanism** is present and deliberately modelled. Not established: whether `App/RootView.swift`
+  gates on `isResolved`. **Verify `RootView` before changing anything**; do not add a second state machine.
+- **Acceptance:** cold start restores without a flash; background→foreground keeps the session; sign-out clears
+  `session` **and** `profileStatus`. **Tests:** `AuthServiceTests` and `ProfileGateTests` exist; neither covers launch.
+
+### Documentation-only units
+`T-F01-02` (rule on D1 splash dots — `BLOCKED-DECISION`) · `T-F01-04` (record the A03 dark-horizontal/light-vertical
+arrangement — `DOC-ONLY`) · `T-F01-03`, `T-F01-05` (verify dots and the A06 inbox round-trip — `DOC-ONLY`, evidence
+only) · `T-F01-B1` legal links (`BLOCKED-DECISION` D3; the links are inert) · `T-F01-B2` A04 copy
+(`BLOCKED-DECISION` D2) · `T-F01-B3` M14 offline-copies control (`BLOCKED-DECISION` D4) · `T-F01-B4` re-point B04 at
+F07's dashboard (`BLOCKED-DEPENDENCY`: F07 B05) · `T-F01-B5` light sign-off (`BLOCKED-DECISION` D5).
+
+**Indexed but `NOT ANALYSED` (47 files):** `Features/ProfileSetup/*` (7), `Features/Onboarding/*` (4),
+`Core/Profile/*` (13), and the remaining `Features/Auth/*`. Their requirement comparison is the owner's first task,
+not a completeness claim.
