@@ -432,3 +432,71 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F03**: **11** reference entries (**7** canonical, **2** design-only), **11** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **22** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F03's indexed files, and that is **not** evidence of completeness — the requirement comparison is still owed. Owner and pending decisions are in the readiness document §1 and §4.
+
+
+## 25. Implementation register — requirement-level audit (2026-11-30)
+
+**Identifier status.** F03 has **no authoritative task identifier**; `docs/23`'s `T-F03-01…03` are **not activated**
+and must not be cited. Units below carry their screen code as the stable heading. **Runtime `NOT RUN` everywhere.**
+
+### `D01` summary configuration · **IMPLEMENTED-UNVERIFIED**
+- **Requirement:** `docs/02` §6 F03 steps 1–3 (open material → choose length/style/language). **Design:** `D01 85:658`.
+- **Code:** `SummaryConfigureView.swift`, `SummaryScreensViewModel.swift` (15 funcs) + `SummaryScreenModels.swift`
+  (`SummaryStep`, `SummaryEngine`, `SummaryLimits`).
+- **Rule that matters:** a material with no name hides its row rather than showing a blank title (§8). **Verify** it is
+  enforced in `SummaryScreensViewModel`, not in the view.
+- **Acceptance:** Generate is enabled only with a source and a valid length; invalid input is inline.
+
+### `D02`/`D03` generation and grounding · **IMPLEMENTED-UNVERIFIED**
+- **Code:** `SummaryGeneratingView.swift`, `SummaryResultView.swift`, `SummaryGrounding.swift` (9 funcs:
+  `sections(of:)`, `sentences(in:)`, `coverage(of:in:)`, `summary(...)`, `glossary(for:in:)`, `source(...)`,
+  `targetSectionID(for:in:)`), `Features/Summaries/SummaryResponseCache.swift` (actor).
+- **What the code does, read directly:** claims are selected by **coverage against the material's own word set**
+  (`coverage(of:in:)`), glossary confidence is **computed and rounded** from that coverage, and a `SummarySource`
+  resolves to a **page-then-excerpt** (never to "open the PDF" — D24/C-03).
+- **Consequence for acceptance:** the `0.92` numeric confidence **and** the `high` word are both derivable from this
+  code path; the frame's `p.12 cite` chip corresponds to `SummarySource.pageLabel`. Verify both render; do not add a
+  second confidence model.
+- **Pass:** a summary cites its source; cancelling stops the stream and leaves **no partial record**.
+  **Fail:** an ungrounded claim is emitted, or a cancelled run persists a record. **Tests:** `SummaryStoreTests`,
+  `SummaryScreensViewModelTests`.
+
+### `D05`/`D05b` edit and rename · **PARTIAL**
+- **Design:** `D05 812:2` (edit) and `D05b 946:88` (rename sheet) — both `PENDING_REVIEW`; `D05b` is a **state of
+  `D05`**, not a new screen (no new task — `TASK-05`).
+- **Code:** `SummaryEditSheet.swift` — Cancel (`:124`) with a discard confirmation when `hasChanges` (`:125–130`,
+  `:145–148`), Done applies via `viewModel.applyEdits(title:tldr:keyPoints:showsAIDraftLabel:)` (`:134–139`), disabled
+  when `error != nil || !hasChanges` (`:142`), and `interactiveDismissDisabled(hasChanges)` (`:150`). The AI-draft
+  watermark is a preserved toggle (`:106–110`).
+- **What exists:** rename, edit, cancel-with-guard, and preservation of the citation + AI-draft flag across a rename.
+- **What is missing (verified):** the `16 / 60` counter and the **60-character limit**. `grep` finds no `60` anywhere in
+  the sheet or in `SummaryLimits`. Per §24 that limit is **design evidence, not an approved rule** — implement it only
+  as the frame shows, and record it as a design-following decision, never as a business rule.
+- **Pass:** a 61-character name is refused **with a reason** (once the limit is implemented); Cancel leaves the stored
+  title unchanged. **Fail:** rename loses the citation, or Cancel persists an edit.
+
+### `D03b` delete confirmation · **MISSING**
+- **Requirement:** delete asks first and states what survives (`D03b 946:66`). **Code:** a delete control exists
+  (`SummaryEditSheet.swift:88`, `.accessibilityLabel(L10n.commonDelete)`), but **there is no delete
+  `confirmationDialog`** — the only two `confirmationDialog`s in the feature are *discard changes*
+  (`SummaryEditSheet:145`) and *discard* (`SummaryResultView:154`). `SummaryStore` has the delete path.
+- **Missing work:** raise `D03b` as a confirmation over `D03`, with copy that names what survives. **Do not** claim
+  dependent-comment retention (`U10` is **open**): implement the copy's claim only.
+- **Pass:** deleting asks first; a cancelled delete keeps the summary and its citations. **Fail:** a silent delete, or
+  a record left half-removed.
+
+### `D06` save to folder · **IMPLEMENTED-UNVERIFIED**
+- **Code:** `SummaryFolderPickerViewModel.swift` (`:43–51`: `isShared`, `canAdd(to:)`,
+  **`alreadyContains(referenceId:kind:)`**), `SummaryFolderSheet.swift`.
+- **Rule:** saving must not duplicate the summary (contract C-13's `FolderItem` reference model). The
+  `alreadyContains` check is that rule in code.
+- **Acceptance:** saving twice to the same folder yields one item; a folder the student may not write to is refused.
+
+### `D07` quota exhaustion · **IMPLEMENTED-UNVERIFIED**
+- **Code:** `SummaryQuotaView.swift` (`:24–30` title + `resetText(now:)`, `:43` on-device option with a reason
+  subtitle, `:65` upgrade option).
+- **Rule:** the refusal names **when** the allowance returns (C-09, F13's `AICostGovernor.resetsAt`). The code reads the
+  reset time rather than inventing copy. **Numeric limits remain `U3` — open; do not write a number.**
+
+**Not inspected:** `SummaryFlowView`/`SummaryFlowViewModel` streaming internals beyond their public surface, and
+`FileSummaryStore` beyond its protocol. They stay `NOT ANALYSED`.
