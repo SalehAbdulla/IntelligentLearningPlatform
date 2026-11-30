@@ -137,3 +137,17 @@ hours, balanced intensity). If a run happened to execute on the pinned local day
 could pass by coincidence on the historical code. That is precisely why every outcome above is labelled
 **EXPECTED**: none of it is an executed result, and none of it is guaranteed without a run.
 
+## 6. Verified evidence figures recorded by this correction (30 November 2026)
+
+These figures were published elsewhere and are stated here with their provenance. **This document does not edit
+that source material**; the documents that carry the originals are corrected where they live (see the unpublished
+edits declared in §1).
+
+| Item | Previously recorded | Verified on 30 November 2026 |
+|---|---|---|
+| `StudyPlanTimeBlockTests` case count | 10 | **12** at commit `1c2b4d70`; its parent `7c7f0894` already carried 12, so “10” was a documentation miscount rather than an earlier head |
+| CI run `42450771081` head | not recorded | `headSha = 1c2b4d70300904f2f96456b4ab9dce7cd4ec06ad`, branch `feat/F06-availability-time-blocks`, attempt 2, conclusion success; the time-block suite appears as started and passed in the run log |
+| That run's aggregate test count | “956 tests” | **not re-verified**, therefore no longer restated |
+| M3's F06 commit total | per-PR statements only | **78 unique SHAs** = **27 merged** (PR #130 9 · #151 3 · #152 6 · #153 5 · #154 4) + **13** (PR #165) + **38** (hardening branch); **plus 12 documentation commits**, counted separately and not folded in |
+| Reminder work, previously conflated | one item | the **38** commits on `feat/F06-session-reminders-granular` are **test-only** (one file, +39/−39); the **production** reminder behaviour is **PR #154** (`c99ed1e5`, `dbfd0c92`, `b45d7b44`, tests `dd541418`, `710e3ecd`) |
+
