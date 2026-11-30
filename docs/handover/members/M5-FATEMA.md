@@ -41,8 +41,8 @@
 
 | Feature | Handover | Design exports | Count |
 |---|---|---|---|
-| F04 | [F04-FLASHCARDS.md](../F04-FLASHCARDS.md) | [`docs/design/f04/`](../../design/f04/) | **18** (9 dark + 9 archived light) |
-| F12 | [F12-ADMIN.md](../F12-ADMIN.md) | [`docs/design/f12/`](../../design/f12/) | **14** (9 dark + 5 archived light; K05/K06/K08/K09 light **not located**) |
+| F04 | [F04-FLASHCARDS.md](../F04-FLASHCARDS.md) | [`docs/design/f04/`](../../design/f04/) | **19** (9 dark + 9 archived light + 1 `44b` variant) |
+| F12 | [F12-ADMIN.md](../F12-ADMIN.md) | [`docs/design/f12/`](../../design/f12/) | **22** (9 dark + 5 archived light + 8 additional dark states `111b–d`, `113b–d`, `114b`, `117b`; K05/K06/K08/K09 light **not located**) |
 | F16 | [F16-MODERATION.md](../F16-MODERATION.md) | [`docs/design/f16/`](../../design/f16/) | **15** (6 canonical dark + 6 archived light + 3 supplementary dark — the dark N01 banner and the N01b sheet are now included) |
 | F17 | [F17-RECALL.md](../F17-RECALL.md) | [`docs/design/f17/`](../../design/f17/) | **14** (7 dark + 7 archived light) |
 
@@ -102,9 +102,9 @@ The canonical registers live in the feature files — do not fork them:
 | Her own records (`research/cheatsheets/fatema.md` line 13, `research/sprints/sprint-2/fatema-contribution.md` line 18) | say **F01, F05, F13** — **conflict, needs Saleh's confirmation** (doc 02 wins until he rules) |
 | Test logs in `research/testing/` | **none for her**, under either assignment |
 | `research/sprints/sprint-1/` | **no Fatema file** (joined mid-sprint) |
-| `research/sprints/sprint-2/fatema-contribution.md` | **empty template** — zero work rows |
-| `research/sprints/sprint-3/` | **directory does not exist**, though her 3 S3 commits (14 Nov) fall inside 2–15 Nov |
-| Cheat sheet | present (97 lines), only S1 ticked |
+| `research/sprints/sprint-2/fatema-contribution.md` | **present, 54 lines** — a real file, not a bare template *(corrected 2026-11-30: previously described as an "empty template")* |
+| `research/sprints/sprint-3/` | **exists** — it holds `tasbeeh-contribution.md` (156 lines). Her 3 S3 commits (14 Nov) fall inside 2–15 Nov, so the file she owes is `research/sprints/sprint-3/fatema-contribution.md`; the directory does **not** need creating *(corrected 2026-11-30: this row previously said the directory "does not exist")* |
+| Cheat sheet | present (95 lines), only S1 ticked |
 
 **Do not back-date.** The commits above are real and dated; the logs should be written *from* them, after the fact and labelled as reconstructed.
 
@@ -199,9 +199,12 @@ as *Figma Update Required* and the requirement wins.
 <!-- MEMBER-REFRESH-2026-11-29 -->
 ## Reconciliation available (2026-11-29)
 
-Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
-Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
-exists in the file). Read both before writing code.
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
 
 Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
 task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
@@ -233,4 +236,20 @@ Readiness counts (refs / indexed files / pending approvals): F04 10/13/10 · F12
 
 **Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](../../IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
 `docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — open these first
+
+| Feature | Register | In one line |
+|---|---|---|
+| **F04** | `F04-FLASHCARDS.md` **§14** | `T-F04-06` counters and `T-F04-03` generation are built; **`T-F04-02/09/10` have zero symbols in the tree** (`FlashcardEditorSheet`, `FlashcardImagePreparer`, `FlashcardReviewLog` → 0 hits); the **SM-2 "Hard"** marker is at `FlashcardReviewViewModel.swift:119` with its own *Done when*; interval labels are **computed** today — `F17-D1` forbids changing them to a second ladder |
+| **F12** | `F12-ADMIN.md` **§14** — two §11 rows corrected | `T-F12-04` **suspend now exists** (`toggleSuspension` + confirmation copy) and `T-F12-07` **the mandatory reason is enforced in `ModerationQueueViewModel`** (`reasonError`, refusal before write) — both were recorded as "D / not built". `T-F12-05` (self-suspension, last-admin) is genuinely missing. The audit seam is typed `any AIConfigurationStore` — verify it is append-only |
+| **F16** | `F16-MODERATION.md` **§14** | the model is real: **permanent moderator non-optional**, closed reason list, **one `visibleBody(of:)` visibility decision**; **no UI in baseline**, no store, no log view; slow mode/mute/escalate **do not exist in the model** and are decision-gated |
+| **F17** | `F17-RECALL.md` **§16** | the engine is real and readable (queue ordering, caps, `deferredByLimit`, learning never capped, `RecallLearning.outcome`); **`Features/Recall` is absent** and **`AppContainer` wires nothing**; **`learningSteps` is never persisted**, so O02's "progress is saved" is currently untrue for learning cards; **`deckFilter` takes one deck** while O06 wants multi-select |
+
+**Three sentences that must not be said in a demo or a viva:** that F12 admin actions are *server-enforced* (the rules are
+written, unexecuted, and the build writes locally); that F16 hides a message *server-side*; that F17 is *integrated*
+(it is source-only, and the source has not been executed here). **Your evidence duties (F06, F07, F13) are unchanged** —
+`research/testing/` currently holds **no log for you**.
+
+
 section holding each acceptance criterion.
