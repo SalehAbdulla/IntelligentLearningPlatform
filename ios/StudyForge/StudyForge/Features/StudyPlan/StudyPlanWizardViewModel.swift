@@ -203,6 +203,8 @@ final class StudyPlanWizardViewModel {
     }
 
     func generate() async {
+        let clock = now()
+
         // `availabilityIsValid` is re-checked here as well as in `canContinue`, so nothing that
         // reaches the store can carry a week with no studyable day — a caller that skips the
         // availability step cannot bypass the rule.
@@ -227,7 +229,7 @@ final class StudyPlanWizardViewModel {
             intensity: intensity,
             blockedDays: blockedDays
         )
-        let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: .now))
+        let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: clock))
 
         do {
             try await store.add(plan)
