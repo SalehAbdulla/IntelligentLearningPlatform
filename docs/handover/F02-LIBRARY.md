@@ -454,3 +454,76 @@ Figma simulation is not implementation evidence.*
 
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F02**: **11** reference entries (**11** canonical, **0** design-only), **11** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **12** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
+
+## 24. Implementation register — requirement-level audit (2026-11-30)
+
+**Identifier status (recorded, not resolved).** F02 has **no authoritative task identifier** in any applied document.
+`docs/23-TASK-ID-REGISTER.md` proposes `T-F02-01…04` but states they are **not activated** — do not cite them as
+tasks. The units below carry their **source heading** and **provenance**; the identifier gap is recorded as an open
+documentation item for the owner (`TASK-03`/`TASK-04`). **Runtime is `NOT RUN` everywhere;** no unit is
+`IMPLEMENTED-VERIFIED`.
+
+### Material import pipeline — `C03`, `C04`, `C05`, `C06`, `C07` · **PARTIAL**
+- **Provenance:** §3a (per-screen specs) + §5 (Cline instructions); original requirement `docs/02` §4 F02 row, §6 F02
+  steps 1–6; edge cases: unsupported format · no detectable text · OCR partial failure · duplicate.
+- **Existing code:** `Features/Library/ImportMaterialView.swift` (`:61` `.fileImporter`, `:63`
+  `allowedContentTypes: [.pdf]`, `:110–112` the PDF source row) · `ImportMaterialViewModel.swift` (`:111`
+  `importPastedText()`, `:131` `importPDF(at:)`, `:115` title trim, `:153` `pageCount: extracted.pageCount`) ·
+  `Core/Materials/TextExtractor.swift` (`PdfKitTextExtractor`) · `MaterialError.unreadable`/`.noTextFound` mapped to
+  `AppError.materialUnreadable` with **different copy per case** (a blank page is not a broken file).
+- **What exists:** **two** sources — **pasted text** (`.text`) and **PDF** — with page count, title validation, tag
+  parsing, and `C05`/`C06`/`C07` rendered in one sheet.
+- **What is missing — evidence of a search, not proof of absence:** **no image/photo/scan import** (the picker's
+  `allowedContentTypes` is `[.pdf]` and no image source case is offered — this one is a **read** of the picker and its
+  view model, not a grep); **no OCR** — `PdfKitTextExtractor` reads a text layer and `C05` is named *OCR*, so the
+  extractor's own code shows no recogniser, but a second extractor elsewhere in `Core/Materials` was **not** exhaustively
+  ruled out; **no compression** — a `grep compress` over the feature and `Core/Materials` returns nothing, which means
+  *no evidence under that name*, not *proven absent*.
+- **Therefore:** `docs/02` §4's "PDF / photo / scan / link" and §6's "Run OCR" are **not** met. The requirement is not
+  withdrawn — the gap is *photo/scan/link import + OCR*.
+- **Preserve:** the duplicate seam, the error taxonomy, the single-sheet flow. **Do not** add a second importer.
+- **Rules:** `TRACE-05`, `FC-17`, D24 (text + `pageCount` only, no Storage). **Design:** `C03 85:471`, `C05 85:509`,
+  `C06 85:529`, `C07 85:549` — all `PENDING_REVIEW`.
+- **Acceptance:** a supported file imports **once** and its text appears; an unsupported format is refused with a named
+  reason **before** extraction; a blank scan says *no text*, not *unreadable*.
+- **Pass:** a PDF with a text layer → one record, correct `pageCount`. **Fail:** a partial record on failure, or an
+  image accepted and stored empty. **Tests:** `ImportMaterialTests`, `TextExtractorTests`, `MaterialStoreTests` exist.
+
+### Duplicate resolution (hash match → replace or keep both) · **IMPLEMENTED-UNVERIFIED**
+- **Requirement:** `docs/02` §6 F02 edge case — *"duplicate file (hash match → offer replace)"*.
+- **Existing code:** `ImportMaterialViewModel.swift:63–70` (`duplicate`, `isResolvingDuplicate`), `:100–105`
+  (`duplicateTitle`, `duplicateReplaceTitle`, `duplicateKeepBothTitle`, `duplicateBody`); the header states the key is
+  the **extracted-text hash** (`textHash`, the same key the AI cache uses) because the raw file no longer survives
+  import (D24).
+- **Therefore:** the edge case **is implemented**, both resolutions included. Unverified only because nothing was
+  executed in this pass — assert it with the existing suite before writing a new test.
+
+### Course library list, search and empty state — `C01`, `C08`, `C09` · **PARTIAL**
+- **Existing code:** `MaterialLibraryView.swift` (`:92` `.searchable`; sheets for F03/F04/F10/import) ·
+  `MaterialLibraryViewModel.swift` (`:30` `LoadState<[Material]>`, `:51–53` in-memory filter, `:62–70` **empty is
+  distinguished from no-search-match**). Search filters the **list**, never the store.
+- **Missing:** **`C09`'s filter sheet** (no filter UI) and **`C01` course grouping** (the list is flat; no
+  course-scoped library is wired from F02).
+- **Acceptance:** cards show title, course, page count; search narrows; an empty course shows the empty state, not an
+  error; clearing the query restores the list. `MaterialLibraryTests` exists.
+
+### Material viewer — `C10` · **MISSING · BLOCKED-DECISION (`F02-DC1`)**
+- **Requirement:** open a material and read it. **A PDFKit viewer is impossible** under D24 (§3h) — the only feasible
+  viewer renders `Material.text` split by `PageMarker`.
+- **Existing code:** **none** — no `MaterialDetailView`, and no navigation destination from the list.
+  `Features/Summaries/SummaryMaterialViewer.swift` is the nearest text viewer and the reuse candidate.
+- **Blocks nothing else.** Everything above may proceed.
+
+### Compression policy — `C04` · **MISSING · BLOCKED-DECISION (`F02-DC2`)**
+- **Requirement:** `docs/02` §6 F02 step 3 (*"Downscale/compress"*). **Existing code:** none (`grep` → 0 hits).
+- **Note:** under D24 the bytes never leave the device and are not retained, so compression may have **no consumer**;
+  the decision is whether to withdraw the requirement or implement it for the on-device import path only.
+
+### Generate action sheet — `C11` · **PARTIAL**
+- **Existing code:** three separate `.sheet` presentations on the library (`:109` summary, `:117` flashcards,
+  bookmark save). **Missing:** the single `C11` action sheet offering all generation actions from one control.
+- **Acceptance:** one action sheet offers exactly the actions the stores can perform, and never one they cannot.
+
+**Not inspected in this feature:** `GlobalSearchViewModel.swift` (indexed under F02, canonical to F10 — contract C-13)
+and the `FileMaterialStore`/`InMemoryMaterialStore` bodies beyond their protocol.
+**Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F02's indexed files, and that is **not** evidence of completeness — the requirement comparison is still owed. Owner and pending decisions are in the readiness document §1 and §4.
