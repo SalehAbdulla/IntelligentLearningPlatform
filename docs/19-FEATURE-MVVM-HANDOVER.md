@@ -155,3 +155,51 @@ Screen ID and purpose · exact Figma frame name and ID · direct Figma link · d
 
 Do not create `F01`…`F17` folders · duplicate a `Core/` service into a feature · add placeholder classes · put design references inside the app target · implement another member's feature · change ownership or permissions · reintroduce Exam Boost or Study-to-Unlock (rejected, see [doc 02](02-FEATURE-LIST-OWNERSHIP.md)).
 
+## 17. The implementation workflow every task follows (added 2026-11-30)
+
+**This is the policy that connects an audit finding to a member's actual work.** It applies **equally to all five members
+and all seventeen features**, and it is deliberately short because the detail lives in the registers it points at.
+
+### 17.1 Before writing code — in this order
+
+1. **Read the updated requirements and decisions** for the task: the feature's §"Implementation register" (the section
+   index is in `docs/IMPLEMENTATION-TASKS-2026-11-29.md` §0), then the decision status in
+   [doc 20](20-DECISION-REGISTER.md) — a `BLOCKED-DECISION` unit is not started.
+2. **Review the relevant Figma references** by node id: the PNG and the JSON specification named in the register row.
+   A reference is an **implementation input, not an approved requirement** (`TRACE-03`, `TRACE-10`).
+3. **Inspect the existing Swift implementation** — the files and symbols the register names, by `file:line`. Not the
+   filenames, not the folder.
+4. **Review the recorded defects and missing functionality** for that task: the register's `MISSING`/`PARTIAL` notes, the
+   ten self-declared source `TODO`s, and any defect recorded against the task elsewhere. **A defect already covered by an
+   existing task is fixed inside that task** — do not open a parallel task for it (`TASK-15`), and do not renumber or
+   replace the identifier (`TASK-01`, `TASK-02`).
+
+### 17.2 While implementing
+
+5. **Preserve and reuse correct existing code** (`OWN-19`, `FC-04`): extend the view model, service or model that already
+   owns the behaviour; never fork a second one.
+6. **Correct the relevant existing defects** in the same task that owns the affected behaviour.
+7. **Implement only approved, missing functionality.** Unresolved business behaviour — a pending decision, an
+   unapproved design state, a preliminary approval — is **not** implemented, and a provisional identifier is **not**
+   activated (`docs/23` stays `PENDING APPROVAL`).
+8. **Complete the required integrations** (routing, `AppContainer`, cross-feature contract) — a screen that is
+   unreachable is not implemented (`C-01…C-13`).
+
+### 17.3 Before a task is called complete
+
+9. **Implement and execute the relevant tests.** Extending an existing suite is preferred to adding a parallel one; a
+   failing assertion is never weakened to make a task pass.
+10. **Verify pass, fail and boundary scenarios** from the register, on the evidence the environment allows. Anything not
+    run is written **NOT RUN** — never implied as passing.
+11. **Update the task status and the implementation evidence**: the register row, the sprint/contribution log, and the
+    quoted build/test output.
+
+### 17.4 Non-negotiable gates
+
+- **Security, authorization, privacy, payment and data-integrity work is verified before the affected functionality is
+  marked complete.** A written rule that has not been executed supports **no** claim of enforcement; a client-side
+  denial is not a server-side decision (`SEC-F12-*`, `SEC-F17-*`, `F08-PR01…PR10`, C-09).
+- **A pending decision blocks only its own part** (`TASK-16`, `FC-18`); independent approved work continues.
+- **A grep result is evidence of a search, not proof of absence**: widen the search before writing *missing*.
+- **Historical evidence is never restated as current evidence**: a CI result belongs to its SHA, and a green build is not
+  a passed scenario.
