@@ -119,6 +119,17 @@ Everything a feature needs arrives through `AppContainer` (`StudyForge/App/AppCo
 
 ## 14. The handover file format
 
+> **Structural status, measured 2026-11-30 — read before relying on a section number.** The twelve-section
+> format below is the **intended standard** and is **not** what the seventeen applied handovers currently do.
+> They use **sixteen different layouts**, several out of numeric order (`F02` runs 1, 2, **4**, 5, 6, **3a, 3c**,
+> 3d; `F08` has `§5A` and `§6A`; `F10` has **two** `§5`; `F15` has **two** `§15`; `F17` jumps 13 → 15), and
+> consequentially **`§7` means a different thing in every file** (`Required changes` in F03/F05/F06/F15,
+> `States` in F07, `Code inventory` in F01, `Offline/RTL/a11y` in F16, `MVVM mapping` in F04/F11/F14/F17,
+> `Authorization` in F12, absent in F02/F08/F09/F10/F13). **Never cite "§7" or "§8" without the feature id and
+> the section title.** Each handover's own §"Implementation register" (added 2026-11-30) is the navigation
+> target; a mechanical migration to the twelve sections is a **separate, approved task** and must not be
+> simulated by renumbering a file.
+
 Every `docs/handover/Fxx-*.md` uses the same twelve sections, so a reader can jump to the same place in any feature:
 
 1. **Feature card** — ID, name, owner, tester, folders, file counts at a stated commit.
@@ -143,3 +154,4 @@ Screen ID and purpose · exact Figma frame name and ID · direct Figma link · d
 ## 16. Prohibited
 
 Do not create `F01`…`F17` folders · duplicate a `Core/` service into a feature · add placeholder classes · put design references inside the app target · implement another member's feature · change ownership or permissions · reintroduce Exam Boost or Study-to-Unlock (rejected, see [doc 02](02-FEATURE-LIST-OWNERSHIP.md)).
+
