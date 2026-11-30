@@ -349,4 +349,42 @@ references and is **not blocked**. No specification is invented; no task id is c
 
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F09**: **13** reference entries (**9** canonical, **1** design-only), **13** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **14** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **2** item(s) in the ten-item evidence-backed queue.
 
-**Status: documentation and design evidence reconciled — no runtime claim.** `2 == 0` does **not** mean the feature is complete; it means no `TODO` marker was found. Owner and pending decisions are in the readiness document §1 and §4.
+**Status: documentation and design evidence reconciled — no runtime claim.** **Two** self-declared markers exist (`LiveQuizSession.swift:16` reconnect/resync, `StudyGroup.swift:34` presence seam), and the absence of a marker would still not have meant completeness. Owner and pending decisions are in the readiness document §1 and §4.
+
+
+## 14. Implementation register — requirement-level audit (2026-11-30)
+
+**Identifier status.** F09 has **no authoritative task identifier**; `docs/23`'s `T-F09-01…04` are **not activated**.
+Designed surface: **9 canonical screens** (`I08`, `I09`, `I10` ×3, `I11`, `I12`, `I13`, `I14`) + 3 variants
+(`I10b` members, `SAMPLE_F09_group-invite`, `SAMPLE_F09_host-required`) + 1 `design-only` host harness.
+**Runtime `NOT RUN` everywhere.**
+
+### Correction — the four group-creation frames **exist**, unpublished
+
+Earlier text (here and in the member handovers) said *"the four F09 group-creation frames have **no specification**"*, and
+this register's first draft over-corrected it to *"no group-creation frame exists at all"*. **Both statements were partly
+wrong.** Reconciled against `DESIGN-MANIFEST.json → deferred`, `docs/design/DEFERRED-REFERENCES-RESOLUTION.md` and
+`docs/design/PUBLICATION-RECONCILIATION.md` on 2026-11-30:
+
+| Node | Frame | Feature | Classification | Published reference | Published specification | Approval | Swift |
+|---|---|---|---|---|---|---|---|
+| `950:137` | `DARK_180_Group_Create_Shahad_202305767` | F09 | **`design-only`**, **deferred** | **none** | **none** | not applicable (deferred) | `create(ownerName:)` exists |
+| `2057:470` | `DARK_180b_Group_Create_Group_Shahad_202305767` | F09 | design-only, deferred | none | none | — | same entry point |
+| `2057:575` | `DARK_180c_Group_Create_WhoCanJoin_Shahad_202305767` | F09 | design-only, deferred | none | none | — | **no** access-control field |
+| `2084:440` | `DARK_180d_Group_Create_Course_Shahad_202305767` | F09 | design-only, deferred | none | none | — | **no** course link |
+
+**Six things kept apart, as they must be:** the **Figma frames exist** (named, node-id known, authored by
+**M4 Shahad**, which is consistent with her owning F09); they are **not published** (no PNG, no JSON, excluded from every
+commit — `docs/design/PUBLICATION-RECONCILIATION.md:52`); they are **deferred**, not rejected; they are **`design-only`**,
+so they are **not screens** in the reference count; they carry **no approval** of any kind; and **nothing is implemented**
+against them beyond `create(ownerName:)`.
+
+**A recorded attribution conflict, not resolved here:** `docs/17-FIGMA-FEATURE-MAP.md:227` files `2057:470`, `2057:575`
+and `2084:440` under **F16**, while `DEFERRED-REFERENCES-RESOLUTION.md` and the manifest frame names put them under **F09**.
+Both records are preserved; the discrepancy is reported for the owner rather than silently merged.
+
+**Live-existence limitation, stated:** these four were classified from the extraction evidence already in the repository.
+**No live Figma read was performed in this pass** (no credentials), so "exists in the file today" is **not** independently
+verified — only "exists in the recorded extraction" is. Consequently the creation flow remains **design-unevidenced for
+implementation**: the code path exists, the screens are unpublished, and no acceptance may be written against a frame
+nobody can open.
