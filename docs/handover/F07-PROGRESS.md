@@ -446,4 +446,64 @@ Figma simulation is not implementation evidence.*
 
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F07**: **7** reference entries (**5** canonical, **0** design-only), **1** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **3** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
-**Status: documentation and design evidence reconciled — no runtime claim.** `0 == 0` does **not** mean the feature is complete; it means no `TODO` marker was found. Owner and pending decisions are in the readiness document §1 and §4.
+## 15. Implementation register — requirement-level audit (2026-11-30)
+
+**Unit = one `F07-N*` item from §12.** Note on provenance: F07 has **no historical task ids** — every `F07-N*` is a
+**proposed identifier for a newly identified requirement**, not a recovered one (§12 warning, preserved).
+**Runtime `NOT RUN` everywhere.**
+
+### `F07-N1` B05 student home · **IMPLEMENTED-UNVERIFIED**
+`Features/Home/SignedInHomeView.swift` (merged #133) + `StudentHomeViewModel.swift` (4 funcs); `StudentHomeViewModelTests`.
+**Rule:** the home shows a *plan-derived* "today" card and hides the value on a read failure — **never 0** (§7 row B05).
+Verify the hide-not-zero behaviour in the view model before touching the view.
+
+### `F07-N2` G10 progress dashboard · **IMPLEMENTED-UNVERIFIED — broader than previously recorded**
+- **Code:** `ProgressDashboardView.swift` (10 funcs) renders, in this order: stat row (`stat(value:label:caption:)`),
+  weekly bars, subjects list (`subjects(_:)`, `:269`), goal bar, **topic radar** (`:182–193`) and weakness cards.
+  `ProgressDashboardViewModel.swift:21` holds `LoadState<ProgressSnapshot>`, `:50` `showsEmpty` from
+  `state.value?.hasData == false`.
+- **Therefore:** the dashboard, the radar **and** the weakness list are one built screen. "1 of 6 screens" is a
+  *screen-count*, not a measure of breadth.
+- **Empty state:** `showsEmpty` + `emptyTitle`/`emptyBody` exist → the "not yet measured" state has a code path.
+  **Verify** it renders for a brand-new student rather than a zeroed ring (`P02-B3`).
+- **Acceptance (B1):** a new student sees *not yet measured* everywhere. **Fail:** 0 % mastery or a "weakest subject".
+
+### `F07-N3` G10a Subject Details · **MISSING (input exists)**
+`ProgressCalculator.subjectProgress(_ plan:)` (`:278–283`) already returns per-subject completed/total — the screen's
+entire input. **No `SubjectDetailView` exists.** **Rule:** an untracked subject renders `— / Not tracked`, **never 0 %**
+(the `G10a 1142:2` PNG is the evidence for that rule). **Blocked by nothing**; `J-5` decides the subject source.
+
+### `F07-N4` G11 Weakness Radar / Topic Mastery · **IMPLEMENTED-UNVERIFIED (inside G10)**
+- `ProgressCalculator.topicMastery(_:)` (`:199–226`) → weakest-first, **skips unanswered questions** (`:211`), so an
+  unassessed topic yields **no row** — the `P02-B4` anti-rule in code.
+- The radar draws from that list with a documented fallback: *"a radar needs at least three axes to be a shape, so below
+  that the list alone is"* (`ProgressDashboardView:191–193`). That fallback is the empty/insufficient state.
+- **`J-6`** (whether the radar's `+Plan` action pre-scopes a subject) is **open** — the radar is built; the *action's*
+  behaviour is not decided. Do not pre-scope on a guess.
+- **Acceptance:** with no attempts, radar empty + list fallback, no ranking. **Fail:** a zeroed radar is drawn.
+
+### `F07-N5` G12 Achievements · **MISSING · BLOCKED-DECISION (`J-7`)**
+No view, no model, **no rule anywhere for what "earned" means** (§6). `P02-B7`/`B8` require evidence-based, idempotent
+awarding; `P02-B9` forbids shipping a threshold that is not verified. **Nothing may be implemented** before `J-7`;
+the frame `G12 1152:2` exists but approval is `PENDING_REVIEW`.
+
+### `F07-N6` G13 Export Report · **MISSING · BLOCKED-DECISION (`J-8`)**
+No exporter for progress (the F11 `GradebookExporter` is a different feature). `P02-B13` sets the shape — customisable
+**PDF preview** + **native sharing** + a **temporary-file lifecycle** (created, shared, removed). **Blocked by `J-8`**
+(format) and by the privacy statement the export must carry.
+
+### `F07-N7` Aggregation and streak authority · **PARTIAL**
+- **Implemented:** `ProgressCalculator.streak(days:calendar:now:)` (`:129–150`) is **yesterday-tolerant by design**;
+  `currentWeek`, `minutesInCurrentWeek`, `masteryPercent` (small-sample guard, `:255`), `cardStatistics`, `quizStatistics`.
+- **Tests present:** `ProgressCalculatorTests`, `ProgressSnapshotTests`, `ProgressDashboardViewModelTests`,
+  `StudentHomeViewModelTests`, `CohortSnapshotTests`, `WeekHoursReadoutTests` — reuse, never duplicate.
+- **Open:** the **timezone / day-boundary** policy (`P02-B10`, `J-9`) is not decided; the code takes a `Calendar` as a
+  parameter, so the decision can be applied without restructuring. The **global streak ≠ F17's recall streak** rule
+  (`P02-B10`, C-04/C-06) must stay visible in any new surface.
+
+**Rules that bind all seven units:** `FC-06` (F07 is the progress authority), `FC-09` (no double counting), `TRACE-10`
+(a frame is not a run), `TASK-16` (a pending decision blocks only its own part — `J-7` blocks G12 only, `J-8` G13 only).
+
+**Not inspected:** `ProgressSnapshot.swift` body, `CohortSnapshot.swift`, `StudentHomeViewModel` body — `NOT ANALYSED`.
+
+**Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F07's indexed files, and that is **not** evidence of completeness — F07's status comes from the §12 register and the six existing suites. Owner and pending decisions are in the readiness document §1 and §4.
