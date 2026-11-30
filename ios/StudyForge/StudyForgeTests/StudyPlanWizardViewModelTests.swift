@@ -77,3 +77,56 @@ struct StudyPlanWizardViewModelTests {
         #expect(viewModel.stepIndicator == L10n.planStepIndicator.string(1, 4))
     }
 }
+
+// MARK: Clock injection (F06 correction, 30 November 2026)
+
+/// The wizard takes its clock as an injected dependency (`init(store:now:)`). Two call sites used to
+/// read `Date.now` directly — the exam-date default and the plan generation — and that is the
+/// deviation this suite pins.
+///
+/// `1 773 000 000` is **2026-03-08T20:00:00Z**, which falls on a different local calendar day
+/// depending on the machine's time zone. Every assertion is therefore written against
+/// `startOfDay(reference)` in the same `Calendar.current` the view model uses — the *pinned local
+/// day* — and never against a hard-coded calendar date, so the suite holds in any zone, on any
+/// execution date. A wall-clock read is **expected** to differ from that day, which is what makes
+/// the proving cases EXPECTED to fail on the historical code; none of that is proven until executed.
+@Suite("Wizard clock injection (F06)")
+@MainActor
+struct StudyPlanWizardClockTests {
+
+    private let reference = Date(timeIntervalSince1970: 1_773_000_000)
+
+    private var calendar: Calendar { .current }
+    private var today: Date { calendar.startOfDay(for: reference) }
+
+    private func day(_ offset: Int) -> Date {
+        calendar.date(byAdding: .day, value: offset, to: today) ?? today
+    }
+
+    private func makeWizard() -> (StudyPlanWizardViewModel, InMemoryStudyPlanStore) {
+        let store = InMemoryStudyPlanStore()
+        let pinned = reference
+        return (StudyPlanWizardViewModel(store: store, now: { pinned }), store)
+    }
+
+    // MARK: Exam-date seeding
+
+    /// EXPECTED TO FAIL BEFORE THE CORRECTION: the seed was measured from `Date.now`, so its day was
+    /// the machine's today + 7, never the pinned one.
+    @Test("Enabling an exam date seeds it seven days after the injected clock")
+    func examDateSeedUsesTheInjectedClock() {
+        let (viewModel, _) = makeWizard()
+
+        viewModel.setExamDate(enabled: true, for: "Maths")
+
+        let seeded = viewModel.examDates["Maths"]
+        #expect(seeded != nil, "enabling must still seed a date")
+        if let seeded {
+            #expect(
+                calendar.startOfDay(for: seeded) == day(7),
+                "the seven-day default is measured from the injected clock"
+            )
+        }
+    }
+
+}
