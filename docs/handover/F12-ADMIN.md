@@ -456,4 +456,34 @@ Figma simulation is not implementation evidence.*
 
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F12**: **17** reference entries (**9** canonical, **0** design-only), **9** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **14** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
-**Status: documentation and design evidence reconciled — no runtime claim.** `0 == 0` does **not** mean the feature is complete; it means no `TODO` marker was found. Owner and pending decisions are in the readiness document §1 and §4.
+**Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F12's indexed files, and that is **not** evidence of completeness — the authorization gap (§7) and the unexecuted rules are the real open items. Owner and pending decisions are in the readiness document §1 and §4.
+
+## 14. Requirement-level verification of `T-F12-01…14` (2026-11-30)
+
+**No id is renumbered and no status letter is removed** — this section records what the code shows *now*, and corrects
+two rows whose recorded status has moved. **Runtime `NOT RUN`.**
+
+| ID | Recorded (§11) | What the code shows (2026-11-30) | Correction / next |
+|---|---|---|---|
+| `T-F12-01` | D — local-first, UI gate only | confirmed: `FileAdminDirectoryStore` etc.; `SignedInHomeView` gates the link by `role == .admin` | unchanged; **`F12-D1` still blocks** |
+| `T-F12-02` | D — literal KPIs | `AdminDashboardViewModel` (2 funcs) + `AdminDashboardView` | unchanged |
+| `T-F12-03` | **A** — search + role filter wired | `AdminUsersViewModel` (8 funcs), `AdminUsersView` (5) | unchanged; **verify only** |
+| `T-F12-04` | D — role changer only, no suspend | **stale**: `setRole(_:for:)` (`:109`) **and** `toggleSuspension(_:)` (`:120`) exist, with `suspendConfirmTitle`/`suspendConfirmBody` (`:79–80`) | **PARTIAL** — suspend is implemented with a confirmation; the **activity log** is the missing half |
+| `T-F12-05` | D — neither guard exists | confirmed: no self-suspension and no last-admin check in `AdminUsersViewModel` | **MISSING** — an approved requirement, implementable now |
+| `T-F12-06` | D — no `removed`/`dismissed` chips | `ModerationQueueViewModel` holds `ModerationDecision` with a **status per decision** and an `auditAction` | **PARTIAL** — verify the chips render from `decision.status` |
+| `T-F12-07` | **D — "no reason capture"** | **stale**: `ModerationQueueViewModel` has `reasonFilter` (`:69`), **`reasonError`** (`:75–80`) and the file states *"the decision write is refused until a reason [is given]"*; the reason string is held by the detail sheet **on purpose** (*"switching reports cannot carry the previous reason over"*) | **PARTIAL** — the rule is enforced in the view model; verify the sheet + the store write; the **Escalate** affordance stays decision-gated (`F12-D2`) |
+| `T-F12-08` | C — CRUD exists, no merge/usage | `TaxonomyManageViewModel` (15 funcs) + `TaxonomyMergeSheet` | unchanged; merge needs a cascade rule (`F12-D3`) |
+| `T-F12-09` | D — platform-wide override vs per-user label | `AIConfiguration.effectiveQuota(planLimit:)` is the seam; the label/model mismatch stands | **`F12-D1` blocks** |
+| `T-F12-10` | D — cost readout is a literal `≈ BHD 0.000` | **not found** in `AIAdminView`/`AIAdminViewModel` (`grep`) | **re-check `Core/Admin/AIConfiguration.swift`** before building; the claim may describe an older build |
+| `T-F12-11` | C — no filters, no redaction | `AuditLogViewModel` (6 funcs); `ShareLink` export present | unchanged; redaction is `F12-D4` |
+| `T-F12-12` | C — composer exists, send path unused | `BroadcastComposerViewModel` (10 funcs) | unchanged: implement a real send or an explicit *not available in this build* — **never a simulated success** |
+| `T-F12-13` | C — `AuditEntry` 8 actions, emission unverified | **the seam is `any AIConfigurationStore`** in every admin view (`AdminDashboardView:138,159,169,177,185`; `AdminUsersView:27`) | **verify** that this store records **append-only** entries and that it is the intended seam (C-10). One entry per privileged action remains unproven |
+| `T-F12-14` | I — rules suite never executed | `backend/rules-tests/firestore.rules.test.mjs` present; result **NOT RUN** | run it; record verbatim |
+
+**The three-layer authorization statement (§7) is confirmed by code and must be repeated in any demo:** UI gate
+(cosmetic) → stored `CustomClaims.role` (decoded, defaulting to `.student`) → **static, unexecuted** `firestore.rules`.
+Client-side denial is **not** server enforcement, and the shipping build writes admin data locally.
+
+**Authorship:** all F12 code is **M4 Shahad's**; this register adds no authorship claim and no reattribution.
+**Not inspected:** `AuditLogViewModel`, `TaxonomyManageViewModel`, `BroadcastComposerViewModel`, `AIAdminViewModel`
+bodies, and the `Core/Admin` store bodies.
