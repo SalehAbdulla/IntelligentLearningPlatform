@@ -245,7 +245,7 @@ Figma simulation is not implementation evidence.*
    is **not in force** and grants nobody anything.
 3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
    ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
-4. **Existing implementation and history.** **17 files mapped** · REUSE 15 · COMPLETE 2 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+4. **Existing implementation and history.** **17 files indexed** · **0** self-declared `TODO`/`FIXME` markers · **17 `NOT ANALYSED`**. The `REUSE`/`COMPLETE` classes this line previously carried were **retracted** by revision 2 of `docs/SWIFT-FILE-MAPPING.md`: a file is never classified from the absence of a marker, and `NOT ANALYSED` records that the requirement-by-requirement comparison has **not** been executed — it is **not** a completeness claim. Tests in `ios/StudyForge/StudyForgeTests`: 92 files (shared).
    Historical authorship and commit history are untouched by this reconciliation.
 5. **Previous versus updated Figma.** 9 references are live-verified for this
    feature (0 production, 0 sample, 0 test-only, 9 unclassified legacy). Amendment
@@ -296,4 +296,4 @@ Figma simulation is not implementation evidence.*
 
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F14**: **9** reference entries (**9** canonical, **0** design-only), **9** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **17** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
-**Status: documentation and design evidence reconciled — no runtime claim.** `0 == 0` does **not** mean the feature is complete; it means no `TODO` marker was found. Owner and pending decisions are in the readiness document §1 and §4.
+**Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F14's indexed files, and that is **not** evidence of completeness — the `B10–B13` tag conflict is the open item. Owner and pending decisions are in the readiness document §1 and §4.
