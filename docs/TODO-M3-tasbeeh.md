@@ -642,9 +642,12 @@ Pay and paywall changes wait on the J-10 and R25 decisions.
 <!-- MEMBER-REFRESH-2026-11-29 -->
 ## Reconciliation available (2026-11-29)
 
-Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
-Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
-exists in the file). Read both before writing code.
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
 
 Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
 task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
@@ -722,4 +725,17 @@ A missing `TODO`, an existing screen or a green build is **not** completion. F02
 
 **Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
 `docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — the entry point moved
+
+The per-task truth for your features is now in the handovers, not here:
+**F06** → `docs/handover/F06-STUDY-PLANNER.md` **§23** (register) + **§25** (verification) · **F07** → `F07-PROGRESS.md`
+**§15** · **F13** → `F13-PAYMENTS.md` **§15** · **F15** → `F15-AI-COMPANION.md` **§27**.
+
+Two claims are **retracted** and must not be repeated: "F07 has no radar" (it is a section of `G10`) and, in its
+over-corrected form, "no F09 group-creation frame exists" — the four frames **do exist** as deferred, unpublished,
+`design-only` entries (`950:137`, `2057:470`, `2057:575`, `2084:440`). Runtime is **`NOT RUN`** everywhere; `NOT ANALYSED`
+is **not** approval.
+
+
 section holding each acceptance criterion.
