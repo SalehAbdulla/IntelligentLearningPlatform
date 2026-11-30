@@ -312,7 +312,7 @@ Figma simulation is not implementation evidence.*
    is **not in force** and grants nobody anything.
 3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
    ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
-4. **Existing implementation and history.** **13 files mapped** · REUSE 10 · COMPLETE 3 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+4. **Existing implementation and history.** **13 files indexed** · **1** self-declared marker (`FlashcardReviewViewModel.swift:119`) · **12 `NOT ANALYSED`**. The `REUSE`/`COMPLETE` classes this line previously carried were **retracted** by revision 2 of `docs/SWIFT-FILE-MAPPING.md`: a file is never classified from the absence of a marker, and `NOT ANALYSED` records that the requirement-by-requirement comparison has **not** been executed — it is **not** a completeness claim. The remaining 12 files are **not** thereby complete. Tests in `ios/StudyForge/StudyForgeTests`: 92 files (shared).
    Historical authorship and commit history are untouched by this reconciliation.
 5. **Previous versus updated Figma.** 10 references are live-verified for this
    feature (0 production, 0 sample, 0 test-only, 10 unclassified legacy). Amendment
@@ -364,4 +364,4 @@ Figma simulation is not implementation evidence.*
 
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F04**: **10** reference entries (**9** canonical, **0** design-only), **10** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **13** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **1** item(s) in the ten-item evidence-backed queue.
 
-**Status: documentation and design evidence reconciled — no runtime claim.** `1 == 0` does **not** mean the feature is complete; it means no `TODO` marker was found. Owner and pending decisions are in the readiness document §1 and §4.
+**Status: documentation and design evidence reconciled — no runtime claim.** **One** self-declared marker exists (`FlashcardReviewViewModel.swift:119`, the SM-2 "Hard" gap) and the other twelve files are `NOT ANALYSED`; the absence of further markers would not have meant completeness. Owner and pending decisions are in the readiness document §1 and §4.
