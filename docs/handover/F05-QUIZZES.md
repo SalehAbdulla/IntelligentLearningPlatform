@@ -355,3 +355,63 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F05**: **10** reference entries (**9** canonical, **0** design-only), **10** still `PENDING_REVIEW`, **9** flagged by a manifest conflict, **10** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F05's indexed files, and that is **not** evidence of completeness — the requirement comparison is still owed. Owner and pending decisions are in the readiness document §1 and §4.
+
+
+## 14. Implementation register — requirement-level audit (2026-11-30)
+
+**Identifier status.** F05 has **no authoritative task identifier**; `docs/23`'s `T-F05-01…04` are **not activated**.
+Units are keyed on their **screen code**, which is stable and already used by every other document. **Runtime `NOT RUN`.**
+
+### `E01` quizzes list · **IMPLEMENTED-UNVERIFIED**
+`QuizListView.swift`, `QuizListViewModel.swift` (2 funcs). **Acceptance:** lists quizzes with attempt counts; an empty
+list is the empty state, not an error. **Tests:** `QuizStoreTests`.
+
+### `E02`/`E03` generation config and generating state · **IMPLEMENTED-UNVERIFIED**
+`QuizGenerateView.swift` (0 funcs — a pure view), `QuizGenerateViewModel.swift` (6 funcs). `Core/Quizzes/AIProvider`
+types (`QuizQuestionType`) supply the configuration; `Core/AI/GeminiCloudProvider.swift` carries `QuizPayload`.
+**Rule (C-09):** generation spends the **shared** allowance through `AICostGovernor`/`AIRouter` — there is no
+feature-local counter. **Verify** the refusal names the reset time; do not add quota copy of your own.
+
+### `E04` taking the quiz, and the timer · **IMPLEMENTED-UNVERIFIED — the strongest unit in the feature**
+- `QuizTakeViewModel.swift`: `remainingSeconds = quiz.timerMinutes.map { $0 * 60 }` (`:51`), `tick()` (`:200–207`) with
+  the documented rule *"when it reaches zero the attempt is submitted rather than discarded — a student who ran out of
+  time keeps the answers they gave"*, and `submit()` (`:213`) which is **idempotent on purpose**: *"a timer reaching
+  zero and a confirmed submit can race, and only one attempt may ever be recorded"*.
+- **This is the requirement, in code:** the timer is authoritative *and* duplicate submission is prevented. **Pass:**
+  backgrounding past the limit still yields exactly one attempt. **Fail:** two attempts, or a discarded attempt.
+
+### `E05`/`E06` immediate feedback · **IMPLEMENTED-UNVERIFIED**
+Feedback is rendered **in place, after every question** (`:10–11`: *"rather than grading at the end, because the point
+is learning"*), with `correctTitle`/`incorrectTitle` and `correctAnswerTitle`. **Fail:** a modal replaces inline feedback.
+
+### `E07` submit confirmation · **IMPLEMENTED-UNVERIFIED**
+`isConfirmingSubmit` (`:42`), `submitConfirmTitle`, and `submitConfirmBody` (`:110–111`) which states **how much of the
+quiz has been answered** — the "confirm unanswered" requirement. **Acceptance:** unanswered questions are named before
+submission; cancelling returns to the question.
+
+### `E08` scorecard · **IMPLEMENTED-UNVERIFIED**
+`phase = .scorecard` (`:23`), `correctCount` (`:67`), `scorePercent` guarded against `totalCount == 0` (`:69–70`),
+`scoreText`, and per-topic bars (`:75–83`). **Acceptance:** the scorecard's total equals the responses; a zero-question
+quiz shows the scorecard rather than dividing by zero (the view model starts there: `:50`).
+
+### `E08b` all attempts · **MISSING (model present, no surface)**
+`QuizAttempt(responses:)` is inserted at the head of `quiz.attempts` on every submit (`:216`), so the **data** for an
+attempt history exists; **no view renders it** (`Features/Quizzes` has 6 files: list/generate/take and their models).
+**Missing work:** the attempt-history surface. **Blocked by nothing.**
+
+### `E09` review answers and explanations · **MISSING (no surface)**
+No review view exists in `Features/Quizzes`. **Requirement to preserve when it is built:** review lists **every**
+question, **including unanswered ones** — the model already stores `responses` sparsely, so the view must iterate the
+question list, not the responses array. **Pass:** a skipped question appears in review marked unanswered. **Fail:** only
+answered questions appear.
+
+### F07 feed — quiz attempts → mastery · **PARTIAL**
+`ProgressCalculator.topicMastery(_:)` (`:199–226`) aggregates `quiz.attempts`, **skips unanswered questions**
+(`guard let isCorrect = answered[question.id] else { continue }`, `:211`) and returns topics **weakest-first** — so a
+topic with no attempt produces **no row**, which is the "no assessment is not 0 %" rule expressed in code. What is
+**missing** is the cloud projection (`topicMastery/{uid}/{topic}` in `docs/02` §8): today it is computed locally at read
+time. That is a **contract** question for C-05, not a local edit.
+
+**Not inspected:** the PR-only richer surface (`QuizSessionViewModel`, `QuizScorecardView`, `QuizReviewView`,
+`QuizBuilderScreen`) — it is **not in this tree**, so the two overlapping view pairs cannot be resolved offline
+(`C01` conflict). `QuizStore`/`FileQuizStore` bodies beyond the protocol are `NOT ANALYSED`.
