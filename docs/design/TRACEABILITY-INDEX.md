@@ -42,13 +42,60 @@ verification all require **macOS + Xcode** and are not claimed anywhere in this 
 | Measure | Value |
 |---|---|
 | Features | **17** |
-| Design references | **235** |
-| Machine-readable specifications | **235** |
+| Design references | **262** |
+| Machine-readable specifications | **262** |
 | References flagged by a recorded conflict | **46** |
 | Rejected (`D29` / `D30`) | **5** |
 | Deferred (no documented screen id) | **12** |
 
+> **The per-feature tables below were generated when these totals were 235 / 235 / 46 / 5 / 12**
+> (manifest `2026-11-28T17:28:29.714Z`). The `SUPPLEMENTARY-27` amendment of **2026-11-29** published **27**
+> more references, so the per-feature sections are short by exactly those 27 — **F03 +2, F08 +12, F09 +3,
+> F11 +10** — and §2.1 lists every one of them. A mechanical regeneration is a separate commit; the generated
+> tables are not hand-edited into a third shape.
+
 Legend — **Class**: `canonical` (a documented screen) · `supplementary` (supports a screen, not a screen) · `variant` (a state of a documented screen) · `shared` (used by 2+ features). **Approval**: `APPROVED_REFERENCE` · `PENDING_REVIEW` · `NOT_APPROVED` · `REJECTED`.
+
+## 2.1 The 27 references published after this index was generated (2026-11-29)
+
+**All 27 are `PENDING_REVIEW`.** Existence is verified; approval is **not** granted; none is an approved
+requirement, and the six `TEST_ONLY_F03/F08/F09` frames are **never application screens** (`usageClass`
+`test-only`). **F08's four `supplementary`/`production` entries are the folder edit/delete/access-denied/
+remove-member states** — `I03b`, `I03c`, `I06b`, `I02b`. They are **states of I03/I06/I02**, not new screens, so
+they create no new task; they close the "design missing" gap that `F08` §13 and `docs/20` §9 used to record.
+
+| F | Screen | Node | Frame | Class | Usage | PNG | Specification |
+|---|---|---|---|---|---|---|---|
+| F03 | `TEST_f03_rename-validation-harness` | `2403:2` | `TEST_ONLY_F03_Rename_Validation_Harness` | design-only | test-only | `docs/design/f03/TEST_f03_rename-validation-harness-dark-2403-2.png` | `TEST-ONLY-F03-Rename-Validation-Harness__2403-2.json` |
+| F03 | `TEST_f03_delete-harness` | `2440:85` | `TEST_ONLY_F03_Delete_Harness` | design-only | test-only | `docs/design/f03/TEST_f03_delete-harness-dark-2440-85.png` | `TEST-ONLY-F03-Delete-Harness__2440-85.json` |
+| F08 | `I03b` | `2442:57` | `DARK_F08_Folder_Edit_Shahad_202305767` | supplementary | **production** | `docs/design/f08/I03b-folder-edit-dark-2442-57.png` | `DARK-F08-Folder-Edit-Shahad-202305767__2442-57.json` |
+| F08 | `I03c` | `2446:49` | `DARK_F08_Delete_Folder_Confirmation` | supplementary | **production** | `docs/design/f08/I03c-delete-folder-confirm-dark-2446-49.png` | `DARK-F08-Delete-Folder-Confirmation__2446-49.json` |
+| F08 | `I06b` | `2449:52` | `DARK_F08_Remove_Member_Confirmation` | supplementary | **production** | `docs/design/f08/I06b-remove-member-confirm-dark-2449-52.png` | `DARK-F08-Remove-Member-Confirmation__2449-52.json` |
+| F08 | `I02b` | `2448:49` | `DARK_F08_Access_Denied` | supplementary | **production** | `docs/design/f08/I02b-access-denied-dark-2448-49.png` | `DARK-F08-Access-Denied__2448-49.json` |
+| F08 | `SAMPLE_F08_folder-detail-editor` | `2444:84` | `DARK_F08_Folder_Detail_Editor_SAMPLE` | variant | sample | `docs/design/f08/SAMPLE_F08_folder-detail-editor-dark-2444-84.png` | `DARK-F08-Folder-Detail-Editor-SAMPLE__2444-84.json` |
+| F08 | `SAMPLE_F08_folder-detail-viewer` | `2444:98` | `DARK_F08_Folder_Detail_Viewer_SAMPLE` | variant | sample | `docs/design/f08/SAMPLE_F08_folder-detail-viewer-dark-2444-98.png` | `DARK-F08-Folder-Detail-Viewer-SAMPLE__2444-98.json` |
+| F08 | `SAMPLE_F08_joined-viewer` | `2448:53` | `DARK_F08_Joined_Viewer_SAMPLE` | variant | sample | `docs/design/f08/SAMPLE_F08_joined-viewer-dark-2448-53.png` | `DARK-F08-Joined-Viewer-SAMPLE__2448-53.json` |
+| F08 | `SAMPLE_F08_commenter` | `2449:57` | `DARK_F08_Commenter_SAMPLE` | variant | sample | `docs/design/f08/SAMPLE_F08_commenter-dark-2449-57.png` | `DARK-F08-Commenter-SAMPLE__2449-57.json` |
+| F08 | `SAMPLE_F08_content-action` | `2449:63` | `DARK_F08_Content_Action_SAMPLE` | variant | sample | `docs/design/f08/SAMPLE_F08_content-action-dark-2449-63.png` | `DARK-F08-Content-Action-SAMPLE__2449-63.json` |
+| F08 | `TEST_f08_edit-harness` | `2442:58` | `TEST_ONLY_F08_Edit_Harness` | design-only | test-only | `docs/design/f08/TEST_f08_edit-harness-dark-2442-58.png` | `TEST-ONLY-F08-Edit-Harness__2442-58.json` |
+| F08 | `TEST_f08_delete-harness` | `2446:50` | `TEST_ONLY_F08_Delete_Harness` | design-only | test-only | `docs/design/f08/TEST_f08_delete-harness-dark-2446-50.png` | `TEST-ONLY-F08-Delete-Harness__2446-50.json` |
+| F08 | `TEST_f08_access-harness` | `2448:59` | `TEST_ONLY_F08_Access_Harness` | design-only | test-only | `docs/design/f08/TEST_f08_access-harness-dark-2448-59.png` | `TEST-ONLY-F08-Access-Harness__2448-59.json` |
+| F09 | `SAMPLE_F09_group-invite` | `2462:475` | `DARK_F09_GroupInvite_SAMPLE` | variant | sample | `docs/design/f09/SAMPLE_F09_group-invite-dark-2462-475.png` | `DARK-F09-GroupInvite-SAMPLE__2462-475.json` |
+| F09 | `SAMPLE_F09_host-required` | `2462:484` | `DARK_F09_HostRequired_SAMPLE` | variant | sample | `docs/design/f09/SAMPLE_F09_host-required-dark-2462-484.png` | `DARK-F09-HostRequired-SAMPLE__2462-484.json` |
+| F09 | `TEST_f09_host-harness` | `2462:491` | `TEST_ONLY_F09_Host_Harness` | design-only | test-only | `docs/design/f09/TEST_f09_host-harness-dark-2462-491.png` | `TEST-ONLY-F09-Host-Harness__2462-491.json` |
+| F11 | `SAMPLE_F11_student-progress-morgan` | `2457:467` | `DARK_F11_StudentProgress_Morgan_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_student-progress-morgan-dark-2457-467.png` | `DARK-F11-StudentProgress-Morgan-SAMPLE__2457-467.json` |
+| F11 | `SAMPLE_F11_student-progress-jamie` | `2457:528` | `DARK_F11_StudentProgress_Jamie_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_student-progress-jamie-dark-2457-528.png` | `DARK-F11-StudentProgress-Jamie-SAMPLE__2457-528.json` |
+| F11 | `SAMPLE_F11_student-progress-riley` | `2457:589` | `DARK_F11_StudentProgress_Riley_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_student-progress-riley-dark-2457-589.png` | `DARK-F11-StudentProgress-Riley-SAMPLE__2457-589.json` |
+| F11 | `SAMPLE_F11_student-progress-casey` | `2457:650` | `DARK_F11_StudentProgress_Casey_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_student-progress-casey-dark-2457-650.png` | `DARK-F11-StudentProgress-Casey-SAMPLE__2457-650.json` |
+| F11 | `SAMPLE_F11_course-roster-cs310` | `2458:467` | `DARK_F11_CourseRoster_CS310_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_course-roster-cs310-dark-2458-467.png` | `DARK-F11-CourseRoster-CS310-SAMPLE__2458-467.json` |
+| F11 | `SAMPLE_F11_course-roster-cs101` | `2458:476` | `DARK_F11_CourseRoster_CS101_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_course-roster-cs101-dark-2458-476.png` | `DARK-F11-CourseRoster-CS101-SAMPLE__2458-476.json` |
+| F11 | `SAMPLE_F11_ai-review-trees` | `2460:467` | `DARK_F11_AIReview_Trees_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_ai-review-trees-dark-2460-467.png` | `DARK-F11-AIReview-Trees-SAMPLE__2460-467.json` |
+| F11 | `SAMPLE_F11_ai-review-sorting` | `2460:487` | `DARK_F11_AIReview_Sorting_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_ai-review-sorting-dark-2460-487.png` | `DARK-F11-AIReview-Sorting-SAMPLE__2460-487.json` |
+| F11 | `SAMPLE_F11_ai-review-complexity` | `2460:501` | `DARK_F11_AIReview_Complexity_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_ai-review-complexity-dark-2460-501.png` | `DARK-F11-AIReview-Complexity-SAMPLE__2460-501.json` |
+| F11 | `SAMPLE_F11_bulk-approval-pending` | `2462:467` | `DARK_F11_BulkApproval_Pending_SAMPLE` | variant | sample | `docs/design/f11/SAMPLE_F11_bulk-approval-pending-dark-2462-467.png` | `DARK-F11-BulkApproval-Pending-SAMPLE__2462-467.json` |
+
+**Count check:** F03 **2** + F08 **12** + F09 **3** + F11 **10** = **27** ✓ (the F08 block above is 4
+`supplementary` + 5 `sample` + 3 `test-only` = 12 rows).
 
 ---
 
