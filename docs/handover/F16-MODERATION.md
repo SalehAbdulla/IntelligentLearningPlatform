@@ -427,3 +427,46 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F16**: **9** reference entries (**6** canonical, **0** design-only), **9** still `PENDING_REVIEW`, **2** flagged by a manifest conflict, **21** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **3** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **Three** self-declared markers exist (`GroupModeration.swift:68`, `:129`, `:256`) and the other 18 files are `NOT ANALYSED`; the absence of further markers would not have meant completeness. Owner and pending decisions are in the readiness document §1 and §4.
+
+## 14. Requirement-level verification of `T-F16-01…13` (2026-11-30)
+
+**Identifiers preserved; `T-F16-01` stays a closed traceability row (design evidence, not implementation).**
+**Runtime `NOT RUN`.** The model is real and readable; **the surface is not in this tree**.
+
+### What the model actually implements (read directly)
+`Core/Groups/Moderation/GroupModeration.swift`:
+- **Permanent moderator.** `struct` with the documented rule *"There is no initialiser that leaves this out, because a
+  group [must always have one]"* (`:144–148`) — the "the admin is always present" requirement, in the type system.
+- **A closed reason vocabulary** (`ModerationReason`, with `other` + note) so *"the audit log is analysable rather than a
+  pile of free text"* (`:73–74`).
+- **One visibility decision.** `visibleBody(of:)` (`:171–175`) is *"the single place that decides visibility, so no screen
+  can accidentally render a hidden body"*; `isHidden`/`hiddenReason` drive the tombstone. This is the C-11 contract:
+  **F09 renders the tombstone; F16 owns the policy.**
+- **`apply(...)`** (`:185`) mutates state and records the reason (`hidden[messageId] = reason`, `:213`);
+  `ModerationAction`/`AuditAction` supply the audit row (N06).
+- **Not in the model:** slow mode, mute, escalate — none of the three exists (`grep` in the file: absent), which is why
+  `T-F16-07`/`08` are decision-gated rather than merely unbuilt.
+
+### Task-by-task
+| ID | Status | Evidence / next |
+|---|---|---|
+| `T-F16-01` | **CLOSED** (design evidence) | dark `N01 163:2` recovered and exported; **not** an implementation task |
+| `T-F16-02` | **MISSING in baseline** | `ModeratorPresenceBanner` exists only on M5's branch; render from `state.moderator` |
+| `T-F16-03` | **MISSING** | long-press action sheet; per-action consequence copy is `TODO(M5 · F16)` at `:68` |
+| `T-F16-04` | **PARTIAL** | `ModerationReason` + `other`-requires-note live in the model; the **sheet** is absent |
+| `T-F16-05` | **MISSING** · `BLOCKED-DECISION` (`F16-D2`) | render `visibleBody(of:)` in `GroupChatView` (M4's) — the model side is ready |
+| `T-F16-06` | **MISSING** · `F16-D2` | no moderation-log view anywhere |
+| `T-F16-07`/`08` | **BLOCKED-DECISION** (`F16-D3`/`D4`) | slow mode/mute are **drawn only in a supplementary frame** (182) and have no model |
+| `T-F16-09` | **MISSING** · `F16-D2` | no `ModerationStore`; state is in-memory (`ChatModerationState` on the branch) |
+| `T-F16-10` | **MISSING** | localisation keys for every new string; `TODO(M5 · F16)` at `:129` names the `AppError` mapping |
+| `T-F16-11` | **NOT RUN** · `F16-D2` | `backend/rules-tests` exists; **never executed** |
+| `T-F16-12` | **BLOCKED-DECISION** (`F16-D4`) | member report/message actions |
+| `T-F16-13` | **PARTIAL** | `ModeratorInfoSheet` on N01b `2306:11`: explanatory only — **never** described as permanence enforcement |
+
+**Three things that must not be claimed:** that hidden messages are hidden **server-side** (the rule is written,
+unexecuted); that a moderation action **syncs** (no rewrite of F09's chat may imply an offline queue); that the admin
+**cannot** be removed (the *model* says so; enforcement is the unexecuted rule).
+
+**Authorship unchanged:** M5 owns the moderation artefacts; the chat surface is **M4's** and is extended, never rewritten.
+
+**Not inspected:** `GroupChatView`/`GroupChatViewModel` bodies (F09's) and the branch-only views.
