@@ -138,6 +138,55 @@ plus `T-F07-N1…N7`) are **historical identifiers**, preserved and never renumb
 inactive** and none is used here. **No row grants implementation authorisation:** 12 units are blocked by a decision and
 2 by a dependency, and every `MISSING`/`PARTIAL` row is an instruction *only* within its own feature's approval status.
 
+### 1.3 Verification status, stated precisely (2026-11-30)
+
+Six different things have been called "tested" in this repository. They are not interchangeable, and only the first has
+historical evidence behind it.
+
+| Claim | Status | Evidence |
+|---|---|---|
+| **Historical automated suites passed in CI** | **TRUE for the merged PRs named in the handovers** | F06 `#151` 5/5, `#152` 5/5, `#165` run `42450771081` **SUCCESS, 956 tests**; Package 4 `46312875848`, `46312879866` iOS build+test **pass** — preserved as historical, attached to those SHAs, **not** a guarantee about today |
+| **Current source inspected (Stage B)** | **TRUE** at file+symbol level | ~45 files, cited `file:line` in each register |
+| **Test *bodies* inspected** | **PARTIAL — 9 of 92 files** | table below; the other 83 are **filenames only** |
+| **Test filenames discovered** | **TRUE — 92** | `ls ios/StudyForge/StudyForgeTests` |
+| **Tests re-run during Stage B** | **NO** | no macOS/simulator; nothing executed |
+| **Simulator / device / VoiceOver / RTL / AX5** | **NOT PERFORMED** | no such evidence exists for any feature |
+
+**The nine test bodies read in this pass** (case counts and names verified by reading the file):
+
+| Suite | `@Test` | Named cases used as evidence |
+|---|---|---|
+| `StudyPlanWizardValidationTests` | **7** | `deadlineMinimumIsStartOfToday`, `yesterdayIsRejected` — matches F06 §23's "7 cases" |
+| `StudyPlanAvailabilityTests` | **10** | blocked-day coverage — matches §23's "10 cases" |
+| `StudyPlannerTests` | **14** | `isDeterministic`, `sessionCountFollowsIntensity`, `subjectsCycleEvenly` |
+| `ProgressCalculatorTests` | **9** | `noActivityNoStreak`, `streakCountsRun`, `streakResetsAfterAGap`; **no test for "no assessment ≠ 0 %"** — hence F07 §15 records it unproven |
+| `AICostGovernorResetTests` | **1** | `budgetResetIgnoresLastRequestDate` |
+| `GroupModerationTests` | **16** | `theModeratorCanNeverBeRemoved`, `theModeratorCanNeverBeDemoted` |
+| `RecallQueueTests` | **12** | queue ordering and limits |
+| `SpacedRepetitionTests` | **6** | `firstReviewIsOneDay`, `secondReviewIsSixDays`, `intervalGrowsByEase` |
+| `MaterialLibraryTests` | **9** | `emptyLibrary`, `searchMatchesTitleTagsAndText` |
+
+**Consequences recorded, not glossed:** `#165`'s 956-test success does **not** verify availability (its model is absent
+from the baseline: `grep WeeklyAvailabilityGrid|TimeSlot` → 0); F17's ≥48 tests are **branch-only**; **no suite asserts a
+cross-feature contract end to end**; and **"not re-run" is not "failed"** — where a register says `IU`, the code was read
+and a suite exists, but it was not executed.
+
+### 1.4 Targeted source findings from the final pass (each changes an instruction)
+
+> **How every `grep`-based finding in the registers must be read.** A keyword search is **evidence of a search, not proof
+> of absence**: a capability implemented under another name, in another type, or behind a protocol will not be found. Every
+> register finding that rests on a grep is therefore worded as *"no evidence in the file(s) searched"* — never as *"does
+> not exist"* — and each names the scope searched so the owner can widen it. Only a read of the whole path, or a failing
+> test, promotes a grep result to a verified absence.
+
+| Finding | Evidence | Effect |
+|---|---|---|
+| **F06 collision prevention is absent** | `grep 'overlap\|conflict\|collision\|existing' Core/Planning/StudyPlanner.swift` → **0 hits** | `F06-E` stays **MISSING** |
+| **F07's "not yet measured" is code-backed** | `ProgressSnapshot.hasData` (`:106`) → `ProgressDashboardViewModel.showsEmpty` (`:50`) | `G10`'s empty state exists; the rule still lacks a test |
+| **F13 entitlement writes are server-only** | `FirestoreSubscriptionStore`: *"Cloud-Function-write-only … the two write methods therefore throw rather than pretend"* (`:10–11`, `:56–57`) | entitlement boundary **verified in code**; the webhook itself remains `NOT RUN` |
+| **`CoachService` carries no raw material or audio** | read: the service returns `engineTier` and no store/save/audio call appears in the file | **One service, one file — not an application-wide privacy guarantee.** It is consistent with `PRIV-6`, but `PRIV-6` is a requirement on the whole routing path (`P04-R4`), and no grep can establish it. Recorded as *consistent*, never as *satisfied* |
+| **Only F04 calls the shared scheduler** | `grep SpacedRepetition.nextState` → 2 hits, both `FlashcardReviewViewModel:92,112` | **C-04 cannot be violated yet** (F17 has no review path); O02/O03 must call `nextState` |
+| **F09 creation frames are deferred, not absent** | manifest `deferred`: `950:137`, `2057:470`, `2057:575`, `2084:440` | F09 §14 records existence + non-publication + live-read limitation |
 
 ## 2. Self-declared `TODO` queue — a signal, not the backlog
 
