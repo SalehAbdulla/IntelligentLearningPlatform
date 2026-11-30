@@ -30,8 +30,8 @@ Three features, none of them yours. Write each as a **test log in `research/test
 | Feature | Handover | Design references |
 |---|---|---|
 | F02 | [F02-LIBRARY.md](../F02-LIBRARY.md) — 11 specs, ten steps, C10 storage finding | [`f02/`](../../design/f02/) — **21** PNGs (11 dark + 10 archived light) |
-| F08 | [F08-FOLDERS.md](../F08-FOLDERS.md) — 7 specs, ten steps, I06 enforcement finding | [`f08/`](../../design/f08/) — **14** PNGs (7 dark + 6 archived light + join-by-code) |
-| F09 | [F09-GROUPS.md](../F09-GROUPS.md) — 8 specs, ten steps, live-quiz truth | [`f09/`](../../design/f09/) — **17** PNGs (9 dark + 7 archived light + members variant) |
+| F08 | [F08-FOLDERS.md](../F08-FOLDERS.md) — 7 canonical specs + 4 supplementary states, ten steps, I06 enforcement finding | [`f08/`](../../design/f08/) — **26** PNGs (7 canonical dark + 6 archived light + 1 join-by-code variant + 4 supplementary states + 5 sample + 3 test harness) |
+| F09 | [F09-GROUPS.md](../F09-GROUPS.md) — 9 canonical specs, eight steps, live-quiz truth | [`f09/`](../../design/f09/) — **20** PNGs (9 canonical dark + 7 archived light + 1 members variant + 2 sample + 1 test harness) |
 | F10 | [F10-BOOKMARKS.md](../F10-BOOKMARKS.md) — 5 specs, ten steps | [`f10/`](../../design/f10/) — **13** PNGs (5 dark + 4 archived light + 4 variants) |
 
 **65 design references in total.** Light files come from the page Figma titles *"3 · Light screens (archived, out of scope)"* — **reference only, never an approval**.
@@ -212,9 +212,12 @@ See `F08-FOLDERS.md` §10–§11.
 <!-- MEMBER-REFRESH-2026-11-29 -->
 ## Reconciliation available (2026-11-29)
 
-Feature reconciliation **§15** is now present in all 17 handovers, and `docs/SWIFT-FILE-MAPPING.md` maps 282
-Swift files with an evidence-derived class (`REUSE` = verify only; `COMPLETE` = an unfinished marker literally
-exists in the file). Read both before writing code.
+Feature reconciliation **§15** is now present in all 17 handovers. `docs/SWIFT-FILE-MAPPING.md` indexes **284**
+Swift files (49 further files are shared and unassigned; 284 + 49 = 333 = the whole app target) and classes each
+row as **`NEXT-STEP`** (the file itself records unfinished work, cited by file:line — **10** files) or
+**`NOT ANALYSED`** (the requirement-by-requirement comparison has **not** been made — **274** files).
+**`NOT ANALYSED` is not approval and not completeness.** An earlier revision of the same file used
+`REUSE`/`COMPLETE`; those classes were **retracted** and must not be used. Read both before writing code.
 
 Unchanged and not negotiable: ownership (`docs/02` + handover §3 only; `docs/22` is not in force), existing
 task ids, tester assignments, repository-wide access, and the 68 project rules. Nothing here authorizes
@@ -246,4 +249,19 @@ Readiness counts (refs / indexed files / pending approvals): F02 11/12/11 · F08
 
 **Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](../../IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
 `docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+## Requirement-level registers (2026-11-30) — open these first
+
+| Feature | Register | In one line |
+|---|---|---|
+| **F02** | `F02-LIBRARY.md` **§24** | import is **PDF + pasted text only** (`allowedContentTypes: [.pdf]`); **no image/scan import, no OCR, no compression**; **duplicate resolution is implemented** (text-hash + Replace/Keep both); **`C10` viewer and `C09` filter sheet are absent**; library list/search/empty are built |
+| **F08** | `F08-FOLDERS.md` **§14** — **the §13 "DESIGN MISSING" rows are superseded** | **the edit/delete/access-denied/remove-member designs ARE published** (`I03b 2442:57`, `I03c 2446:49`, `I02b 2448:49`, `I06b 2449:52`), classified **`supplementary` states, `usageClass` production**, `PENDING_REVIEW`, **implemented nowhere**. `addMember`/`setPermission`/`removeMember` all exist; **`I05` invite code has no field and no operation**. **Read `canAddItems` (`FolderDetailViewModel:54`): it tests whether *any* member has edit, not whether *you* do** |
+| **F09** | `F09-GROUPS.md` **§14** | the 13 published references all have specifications, **and** the four group-creation frames exist as **deferred, unpublished, `design-only`** entries (`950:137`, `2057:470`, `2057:575`, `2084:440`) — no PNG, no spec, no approval; `create(ownerName:)` **does** exist in code, while "who can join"/"course" have no model fields. Join-by-code seam exists (`group(withInviteCode:)`); live quiz is **your answers real, others simulated** with `resync()` missing |
+| **F10** | `F10-BOOKMARKS.md` **§14** | collections/detail/save-sheet/M05 search exist; `alreadySaved` prevents duplicates; **`mustRevisit` has no model field** though its frame exists — a requirement gap to record, not to invent |
+
+**Boundaries unchanged:** `Core/Groups/Moderation` is **F16 (M5)** — read, never rewrite. `M05 GlobalSearchView` is built
+**once**. Never describe folder permissions as *enforced*. `Material`'s shape is shared with F03/F04/F05/F15 — changing it
+needs their owners' agreement.
+
+
 section holding each acceptance criterion.
