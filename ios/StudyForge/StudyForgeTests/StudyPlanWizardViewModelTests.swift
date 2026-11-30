@@ -143,4 +143,16 @@ struct StudyPlanWizardClockTests {
         #expect(viewModel.examDates["Maths"] == chosen)
     }
 
+    /// REGRESSION — EXPECTED to pass both before and after: disabling clears and seeds nothing.
+    @Test("Disabling an exam date clears it")
+    func disablingClearsTheExamDate() {
+        let (viewModel, _) = makeWizard()
+        viewModel.setExamDate(enabled: true, for: "Maths")
+        #expect(viewModel.examDates["Maths"] != nil, "enabling must produce a date to clear")
+
+        viewModel.setExamDate(enabled: false, for: "Maths")
+
+        #expect(viewModel.examDates["Maths"] == nil, "disabling must clear it, not leave it behind")
+    }
+
 }
