@@ -686,3 +686,81 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F08**: **20** reference entries (**7** canonical, **3** design-only), **20** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **8** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F08's indexed files, and that is **not** evidence of completeness — the requirement comparison is still owed, and the per-user authorization gap is a `grep`-visible fact, not a marker. Owner and pending decisions are in the readiness document §1 and §4.
+
+## 14. Implementation register — requirement-level audit (2026-11-30)
+
+**Identifier status.** F08 has **no authoritative task identifier**; `docs/23`'s `T-F08-01…03` are **not activated** and
+`T-F08-03` is additionally blocked. Units are keyed on screen code. **Runtime `NOT RUN` everywhere.**
+
+### Reconciliation of §13 — the fresh designs are **published**; the classification is what changed
+
+§13's table says *rename/colour/save changes* and *delete confirmation* are **DESIGN MISSING**. That was true when
+written and is **no longer** the state of the design package. Verified against `DESIGN-MANIFEST.json`, 2026-11-30:
+
+| Operation | Design now | Class | Usage | Approval | Implementation |
+|---|---|---|---|---|---|
+| Edit folder (rename/colour/icon) | **`I03b` `2442:57`** `DARK_F08_Folder_Edit_Shahad_202305767` | **supplementary** (state of `I03`) | **production** | `PENDING_REVIEW` | **absent** |
+| Delete folder (confirmation) | **`I03c` `2446:49`** `DARK_F08_Delete_Folder_Confirmation` | supplementary (state of `I03`) | production | `PENDING_REVIEW` | confirmation **absent**; the delete operation **exists** |
+| Remove member (confirmation) | **`I06b` `2449:52`** `DARK_F08_Remove_Member_Confirmation` | supplementary (state of `I06`) | production | `PENDING_REVIEW` | confirmation **absent**; `removeMember` **exists** |
+| Access denied | **`I02b` `2448:49`** `DARK_F08_Access_Denied` | supplementary (state of `I02`) | production | `PENDING_REVIEW` | **absent** |
+| Harnesses | `TEST_f08_{edit,delete,access}-harness` `2442:58`, `2446:50`, `2448:59` | **design-only** | **test-only** | `PENDING_REVIEW` | never app screens |
+
+**Four statements, kept apart:** the design **exists** (node id resolves, PNG + JSON on disk); it is **not approved**;
+it is **not implemented**; its **runtime is `NOT RUN`**. It is also **not a new screen** — each is a `supplementary`
+*state*, so `TASK-05` applies: they extend `I03`/`I06`/`I02` and open no new task.
+
+**Still needing a decision** (unchanged by the design arriving): the **scope decision** to build edit/delete, the
+**model decision** for colour/icon + course link (`SharedFolder` has **no such field** — verified), and the **survival
+policy** on deletion (`U10`, open).
+
+### `I01` folder list · **IMPLEMENTED-UNVERIFIED**
+`FolderListViewModel` (5 funcs: `load`, `create(ownerName:)`, `delete(_:)`, `itemCount`, `memberCount`). The file states
+the honest limit: *"There is no server yet, so every folder on this device was created by the signed-in student"*.
+
+### `I02` folder detail · **IMPLEMENTED-UNVERIFIED**
+`FolderDetailViewModel` — `items` (newest first), `members` (`:41`), `availableMaterials()` (`:97`), `addMaterial(_:)`
+(`:111`), two tabs.
+
+### `I02b` access denied · **MISSING** (design `2448:49`)
+No refusal state. **Rule (`F08-PR06`):** a viewer who may not add sees a stated reason, not a bare disabled control.
+
+### `I03` create folder · **PARTIAL**
+Name-only create (`:77`). **Missing:** colour/icon picker, course selector, visibility control — drawn in `docs/03`,
+**absent** from `SharedFolder`.
+
+### `I03b` edit folder · **MISSING (mechanism present)** — design `2442:57`
+`FolderStore` has no `update`; `add(_ folder:)` **replaces by id** (`FolderStore.swift:28`), so the write path exists
+without a new store method. **Missing:** the sheet itself and the fields to edit.
+
+### `I03c` delete confirmation · **PARTIAL** — design `2446:49`
+`delete(_:)` → `store.delete(id:)` (`:98–100`); **no confirmation state** in `Features/Folders`. Copy states only what
+the code guarantees — `U10` is open.
+
+### `I04` invite by typed name · **IMPLEMENTED-UNVERIFIED**
+`addMember(name:permission:)` (`:126–134`) trims and appends. **Verify** the already-a-member guard before adding one.
+
+### `I05` invite code / share link · **MISSING · BLOCKED-DECISION (`F08-DC1`)**
+`grep inviteCode` across `Core/Folders` and `Features/Folders` → **comments only**; `SharedFolder` has **no code field**
+and `FolderStore` has **no join operation**. Design **is** published (`I05 85:1262`). Option C is **preliminarily**
+approved only. **Do not build it.**
+
+### `I06` per-member permissions · **PARTIAL — read this before editing**
+- **Exists:** `FolderPermission { view, comment, edit }`, `canAddItems == (self == .edit)` (`SharedFolder.swift:26–37`);
+  `setPermission(_:for:)` (`:137–142`); the permission UI.
+- **The defect to read for yourself:** `canAddItems` is
+  `folder?.owner != nil || members.contains { $0.permission.canAddItems }` (`:54`) — it tests whether **any** member has
+  edit, **not whether the current student does**. That is the "display test, not authorisation" in code. **Check what
+  `folder?.owner` holds first**; if it is non-`nil` for any viewer the expression is always true.
+- **Absent:** server enforcement (local JSON via `FileFolderStore`) and any per-user identity check.
+- **Acceptance:** a `view` member cannot add and is told why; an `edit` member can; the owner always can.
+  **Fail:** one member's permission enables everyone.
+
+### `I06b` remove member · **PARTIAL** — design `2449:52`
+`removeMember(_:)` (`:146–148`) exists; **no confirmation state**.
+
+### `I07` empty state · **IMPLEMENTED-UNVERIFIED** (`936:1456`) · `I07b` join by code · **MISSING** (`1106:2`), depends on `I05`.
+
+**Preserve:** `FolderItem` as a **reference** (`referenceId`, `kind`), never a copy (C-13); `Core/Folders` shared with
+**F09**; `M05 GlobalSearchView` built **once**. **Never** describe folder permissions as *enforced*.
+
+**Not inspected:** the two view bodies and `FileFolderStore` beyond its protocol.
