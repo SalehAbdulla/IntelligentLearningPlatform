@@ -42,3 +42,66 @@ contribution is claimed, altered or reattributed, and no historical commit is re
 > have already been corrected on GitHub**. Their substance is recorded here in §6 so nothing is withheld from
 > assessment, and their publication is a separate decision.
 
+## 2. The defect
+
+`StudyPlanWizardViewModel` takes its clock as an injected dependency — `init(store:now:)`, whose production
+default is `{ .now }` — and uses it for `deadlineMinimum` and `deadlineIsValid`. Two call sites bypassed it:
+
+| Site | Code before | Why it was wrong |
+|---|---|---|
+| `setExamDate(enabled:for:)` | `Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now` | the plan-level deadline default in `init` measures “a week out” from the **injected** clock, so the two defaults on the same wizard step could disagree about which day today is |
+| `generate()` | `StudyPlanner.schedule(input, now: .now)` | the deadline was judged against the injected clock and the schedule built from the wall clock, so validator and scheduler could disagree about “today” |
+
+**A subtler consequence.** `generate()` read the clock **twice** — once inside the guard (through
+`deadlineIsValid`) and once for scheduling. Two reads can land either side of midnight, which is exactly the
+inconsistency the deadline floor exists to prevent.
+
+## 3. Before and after
+
+```swift
+// BEFORE — setExamDate(enabled:for:)
+examDates[subject] = examDates[subject]
+    ?? (Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now)
+
+// AFTER — seed only when there is no date yet, from the injected clock
+if examDates[subject] == nil {
+    let clock = now()
+    examDates[subject] = Calendar.current.date(byAdding: .day, value: 7, to: clock) ?? clock
+}
+```
+
+```swift
+// BEFORE — generate(): two independent clock reads
+guard …, availabilityIsValid, deadlineIsValid else { return }        // reads now()
+…
+let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: .now))
+
+// AFTER — one snapshot, used by both decisions
+let clock = now()
+guard …, availabilityIsValid, deadlineIsValid(at: clock) else { return }
+…
+let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: clock))
+```
+
+`deadlineMinimum` and `deadlineIsValid` keep their public meaning and gained private `at instant:` forms. The
+public property keeps its **short-circuit**: `!hasDeadline || deadlineIsValid(at: now())` — with the deadline
+switched off, the clock is not read at all, exactly as before.
+
+## 4. Business rules preserved, and what is *not* claimed
+
+**Preserved.** A deadline before the start of today is refused; today is legal; `generate()` re-checks the rule so
+a skipped step cannot bypass it; enabling an exam row seeds a date a week out, keeps a date the student chose,
+and clears on disable; the seven-day default is unchanged.
+
+**Production behaviour — stated precisely, not as “completely unchanged”.** Every approved rule keeps its meaning
+and the production default is still `Date.now`, so an ordinary run behaves as it did. What **changes** is a
+potential production inconsistency: the deadline could be judged against one instant and the schedule built from
+another, so a generation spanning midnight could validate against day *N* and place sessions on day *N+1*. The
+single snapshot removes that. This is a **reasoned expectation from the source, not an observed result**.
+
+**Not claimed.** `generate()` is not a pure function — it mutates `isSaving`, `savedPlan` and `error` and persists
+through `StudyPlanStore`. The generated plan is not deterministic as a whole: session `id`s are fresh UUIDs and
+`StudyPlan.createdAt`/`updatedAt` default to `Date.now`. What becomes reproducible is **session timing only**, and
+only for equivalent inputs **and equivalent calendar conditions**, because the planner works in the local
+calendar.
+
