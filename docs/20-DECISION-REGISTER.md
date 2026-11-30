@@ -165,8 +165,6 @@ table records only status, what it blocks, and what may proceed without it.
   such collision already exists on record (`D28` is both the Group-M decision and an unrelated F13 note),
   so it is documented in doc 23 §6 rather than "fixed" by renumbering either side.
 - **`REJECTED` is not `deferred`.** `D29` Exam Boost and `D30` Study-to-Unlock are **REJECTED** and must
-  not be reintroduced by a frame, a paywall row or a task title; the 14 deferred frames are merely
-  unassigned and remain excluded from implementation scope (`DESIGN-MANIFEST.json → deferred`).
 
 ---
 
