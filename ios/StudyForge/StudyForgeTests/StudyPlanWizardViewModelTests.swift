@@ -129,4 +129,18 @@ struct StudyPlanWizardClockTests {
         }
     }
 
+    /// REGRESSION — EXPECTED to pass both before and after: re-enabling must not overwrite the
+    /// student's date.
+    @Test("Re-enabling keeps the date the student chose")
+    func existingExamDateSurvivesReEnable() {
+        let (viewModel, _) = makeWizard()
+        viewModel.setExamDate(enabled: true, for: "Maths")
+        let chosen = day(12)
+        viewModel.setExamDate(chosen, for: "Maths")
+
+        viewModel.setExamDate(enabled: true, for: "Maths")
+
+        #expect(viewModel.examDates["Maths"] == chosen)
+    }
+
 }
