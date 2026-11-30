@@ -296,4 +296,20 @@ Readiness counts (refs / indexed files / pending approvals): F01 37/47/37 · F11
 
 **Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](../../../IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
 `docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover
+
+---
+
+## Requirement-level registers (2026-11-30) — read before the sprint table above
+
+This prompt's source-of-truth for "what do I actually have to build" moved. **Resolve these paths before planning:**
+
+| Your feature | Authoritative instruction | What it now says |
+|---|---|---|
+| **F01** | `docs/handover/F01-AUTHENTICATION.md` **§24** | `T-F01-01` **PARTIAL** — sign-out row exists, **no `confirmationDialog`**, and `try? await signOut()` swallows a failure; `T-F01-06` code rule holds, guard test **unverified**; `T-F01-07` `AuthState.unknown` mechanism exists — check `RootView` |
+| **F11** | `docs/handover/F11-TUTOR.md` **§14** | bulk approve **already implemented with a confirmation summary**; reject reason implemented; confirm **end-before-start** validation in `draftCourse()`; **10 of 21 refs are `sample`** |
+| **F14** | `docs/handover/F14-NOTIFICATIONS-SETTINGS.md` **§13** | appearance **implemented at the root**: `AppAppearance.default = .dark`, `studyforge.appearance`, `RootView:172`, `system → nil`; quiet hours are **mechanism** with `J-19` **open**; `U4` forbids choosing a privacy default |
+
+Section numbers are **per file** (`docs/19` §14 records the deviation): cite `Fxx` + section title, never a bare "§7".
+Statuses are one-per-task and reconciled in `docs/IMPLEMENTATION-READINESS-2026-11-29.md` **§1.2** (169 units).
+Nothing here authorises recreating working code, editing Figma, activating `docs/23`'s 151 ids, or changing ownership.
 section holding each acceptance criterion.
