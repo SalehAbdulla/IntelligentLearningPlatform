@@ -863,3 +863,47 @@ Figma simulation is not implementation evidence.*
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F06**: **34** reference entries (**14** canonical, **0** design-only), **20** still `PENDING_REVIEW`, **26** flagged by a manifest conflict, **12** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **0** item(s) in the ten-item evidence-backed queue.
 
 **Status: documentation and design evidence reconciled — no runtime claim.** **No** self-declared marker exists in F06's indexed files, and that is **not** evidence of completeness — F06's status comes from the §23 register and its PR/CI evidence. Owner and pending decisions are in the readiness document §1 and §4.
+
+## 25. Requirement-level verification of the 16-item register (2026-11-30)
+
+**This section adds evidence to §23; it does not replace or re-number a single item.** Each row records what the code
+*does* today, read directly. **Runtime `NOT RUN`** — "code read" is not "verified at runtime".
+
+| §23 item | Code evidence (file:line) | Status now |
+|---|---|---|
+| **Task 01** past deadline | `StudyPlanWizardViewModel` deadline validation; `StudyPlanWizardValidationTests` (7) | **COMPLETE — code + CI** (§23); **unverified at runtime** |
+| **Task 02** blocked days | `StudyPlanner.schedule`: `let blocked = Set(input.blockedDays)` (`:60`), all-seven-blocked returns `[]` (`:66`), allowed-day re-pin (`:89–106`) | **COMPLETE — code + CI** |
+| **Task 03 P1** 8 warning keys | `L10n.swift:538–545`; all eight **still unused** (no consumer) | **DELIVERED — UNCONSUMED** (unchanged) |
+| **Task 03 P2** time-block model | `grep WeeklyAvailabilityGrid\|TimeSlot` in `ios/` → **0 hits**; `timeBlocks` absent | **PUBLISHED, NOT MERGED** (PR #165, `1c2b4d70`) |
+| **`F06-A`** availability grid | no view state, no cell model in the tree | **MISSING** · blocked by #165 + J-1 |
+| **`F06-B`** capacity arithmetic | **partial**: `StudyPlanViewModel.insufficientCapacity` exists and its comment states *"NOTHING was saved: the plan on disk is byte-for-byte what it was"* (`:32`) | **PARTIAL** — a refusal exists; the *comparison arithmetic* (requested vs schedulable) and its persistence do not |
+| **`F06-C`** warning + Edit availability + Accept partial | the refusal path exists at VM level; the four `plan.*` copy keys are unused; `:192` states *"a reduced plan must never be written"* | **PARTIAL** · `J-4` decides whether a partial plan may be persisted at all |
+| **`F06-D`** placement inside blocks | `StudyPlanner` places by `weeklyHours` only; no block awareness | **MISSING** · blocked by #165 |
+| **`F06-E`** collision prevention | a search for `overlap`/`conflict`/`collision`/`existing` **inside `StudyPlanner.swift`** finds nothing, and nothing in that file compares two sessions' intervals | **MISSING — evidence of a search scoped to the planner.** `StudyPlanViewModel` and the stores were not searched for a guard; widen before building, and do not describe a plan as collision-free today |
+| **`F06-F`** recurring sessions | none; **decision-gated candidate, not a requirement** | **BLOCKED-DECISION** (`J-22`) |
+| **`F06-N1`** replan preserves history | `StudyPlanViewModel.reschedule(_:)` (`:160`) + `StudyPlanReplanHistoryTests` exist | **IMPLEMENTED-UNVERIFIED** |
+| **`F06-N2`** session reminders | `ReminderSyncingStudyPlanStore` fires **30 min before** `scheduledAt` (`reminderLead`), reconciled on every store write | **IMPLEMENTED-UNVERIFIED** |
+| **`F06-N3`** reminder-sync hardening | prefix-scoped cancellation (*"F06 cancels only what F06 schedules"*, `:69`), deferred reconcile so a stale desired set cannot cancel a newer one (`:83`), denied permission ⇒ nothing scheduled (`:36`) | **IMPLEMENTED-UNVERIFIED** — this is the requirement, in code |
+| **`F06-N4`** reconcile on permission/preference/scene change | the decorator reconciles on write; **scene-phase and permission-change triggers are not visible** in the files read | **PARTIAL** |
+| **`F06-N5`** month view (G07) | no month view; `G07 841:2` published | **MISSING** |
+| **`F06-N6`** F06 → F07 session/progress feed | `StudySessionStatus` exists; `ProgressCalculator.activityDays` reads `input.plan?.sessions` where `.completed` (F07 side is real) | **PARTIAL** — the consumer exists; confirm the producer writes status transitions for every path |
+
+**The safeguard reconciliations the brief asks for, stated one by one**
+
+- **Weekly availability vs blocked days:** two *different* mechanisms. Blocked days are implemented (`blockedDays`);
+  availability windows are not (they arrive with #165). They must not be conflated in copy or in code.
+- **Overnight intervals, breaks, feasibility:** **no code** — `overnightSession`/break handling appears only in §9.5's
+  invariants and the pending `J-13`/`J-20`. Nothing may be implemented before those rulings.
+- **Reminders and Quiet Hours (`J-19`):** the mechanism exists on both sides — F06 schedules at fire time, and F14's
+  `NotificationReminderPlanner` is pure with the quiet-hours wrap and F14's preferences default to
+  `quietHoursEnabled = false` (`NotificationPreferences.swift:41`). What is **unresolved** is the *policy* for a
+  suppressed reminder (held until 07:00 per the exploratory frame, versus PR #154's behaviour). **Do not change either
+  side** until the rule is recorded; the frame is exploratory and the merged PR is the current behaviour.
+- **Replanning and history preservation:** `reschedule` + `StudyPlanReplanHistoryTests` implement the shape; `FC-11`
+  (historical data protection) applies to any change: a correction **appends**.
+
+**Preserve:** `StudyPlanner.schedule`'s determinism and its all-blocked-days guard; the reminder prefix-scoping; the
+"nothing saved on refusal" behaviour; `StudyPlanInput` as the **single** crossing point for `F06-A`.
+
+**Not inspected:** `StudyPlanView`/`StudyPlanWizardView` layout, `StudySessionDetailView`, and the store bodies
+(`FileStudyPlanStore`, `InMemoryStudyPlanStore`) beyond `ReminderSyncingStudyPlanStore`.
