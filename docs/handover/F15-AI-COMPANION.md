@@ -440,7 +440,7 @@ Figma simulation is not implementation evidence.*
    is **not in force** and grants nobody anything.
 3. **Tasks, subtasks and parts.** Existing official identifiers are preserved exactly; nothing is renumbered. The 151
    ids in `docs/23-TASK-ID-REGISTER.md` are **preserved as proposals — not activated, approved or authoritative** — do not cite them as tasks.
-4. **Existing implementation and history.** **19 files mapped** · REUSE 15 · COMPLETE 4 (unfinished marker present) · tests in `ios/StudyForge/StudyForgeTests` 92 files (shared).
+4. **Existing implementation and history.** **19 files indexed** · **0 self-declared markers inside those rows**, plus **2 F15-tagged markers that live in files indexed under F11** (`AITier.swift:114`, `PromptTemplates.swift:22`) · **19 `NOT ANALYSED`**. The `REUSE`/`COMPLETE` classes this line previously carried were **retracted** by revision 2 of `docs/SWIFT-FILE-MAPPING.md`, and the four files it listed as "unfinished today" (`CoachChatView`, `CoachChatViewModel`, `CoachHomeView`, `CoachHomeViewModel`) **contain no marker** — they are `NOT ANALYSED`, which is a statement about the audit, not about completeness. `NOT ANALYSED` records that the requirement-by-requirement comparison has **not** been executed. Tests in `ios/StudyForge/StudyForgeTests`: 92 files (shared).
    Historical authorship and commit history are untouched by this reconciliation.
 5. **Previous versus updated Figma.** 8 references are live-verified for this
    feature (0 production, 0 sample, 0 test-only, 8 unclassified legacy). Amendment
@@ -467,11 +467,9 @@ Figma simulation is not implementation evidence.*
    comes from the rule and the server, never from the mock.
 10. **Cross-feature dependencies.** `docs/21-CROSS-FEATURE-CONTRACTS.md` `C-01…C-13`; screen-id collisions
     (`C09`) mean a screen id is only meaningful together with its feature id.
-11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. Files marked
-    `COMPLETE` carry an unfinished marker (`TODO`/`FIXME`/`fatalError`/placeholder) and are the real work queue;
-    files marked `REUSE` need verification and tests only.
+11. **Required implementation changes.** Reuse the files below — **do not recreate working code**. A file is **never** classed from the absence of a marker (`docs/SWIFT-FILE-MAPPING.md` revision 2). The real work queue is: the **two F15-tagged markers** (`AITier.swift:114` tier engine, `PromptTemplates.swift:22` prompt store), the **recorded offline-grounding failure** (§8), the **§24.1 H06 gap** (no equivalent view in the baseline) and the **§7** items — every other indexed file is `NOT ANALYSED`, i.e. its requirement comparison is still owed by the owner.
 
-    Unfinished today: `CoachChatView.swift`, `CoachChatViewModel.swift`, `CoachHomeView.swift`, `CoachHomeViewModel.swift`.
+    **No file in `Features/Coach` is "unfinished work" on the strength of a marker.** All seven are `NOT ANALYSED`; `CoachChatView` (5 funcs), `CoachChatViewModel` (9), `CoachHomeView` (2) and `CoachHomeViewModel` (3) must be read against H01/H02 and §9 before any verdict is recorded.
 12. **Pass/fail scenarios.** Fail unless: the built screen matches its specification's `fingerprint` for text,
     layout, visibility and reactions; every documented state is reachable; every reaction lands on a real
     destination; authorization is enforced server-side as well as in the view. Pass = those hold and a test exists.
@@ -497,4 +495,4 @@ manifest arithmetic; it is **not** live Figma evidence. The reference stays publ
 
 Reconciled against [`docs/IMPLEMENTATION-READINESS-2026-11-29.md`](../IMPLEMENTATION-READINESS-2026-11-29.md). For **F15**: **8** reference entries (**8** canonical, **0** design-only), **8** still `PENDING_REVIEW`, **0** flagged by a manifest conflict, **19** rows in the per-feature index of `docs/SWIFT-FILE-MAPPING.md`, and **2** item(s) in the ten-item evidence-backed queue.
 
-**Status: documentation and design evidence reconciled — no runtime claim.** `2 == 0` does **not** mean the feature is complete; it means no `TODO` marker was found. Owner and pending decisions are in the readiness document §1 and §4.
+**Status: documentation and design evidence reconciled — no runtime claim.** **Two F15-tagged markers** exist (`AITier.swift:114`, `PromptTemplates.swift:22`) and one **recorded failing test** stands (§8); the absence of a marker would still not have meant completeness. Owner and pending decisions are in the readiness document §1 and §4.
