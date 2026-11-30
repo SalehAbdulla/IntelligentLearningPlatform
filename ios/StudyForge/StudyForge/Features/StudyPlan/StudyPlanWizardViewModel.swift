@@ -162,8 +162,14 @@ final class StudyPlanWizardViewModel {
     /// open disagreeing with each other.
     func setExamDate(enabled: Bool, for subject: String) {
         if enabled {
-            examDates[subject] = examDates[subject]
-                ?? (Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now)
+            // Seed ONLY when the row has no date yet, so re-enabling can never overwrite a date the
+            // student picked. The default is measured from the INJECTED clock — the same clock `init`
+            // uses for the plan-level deadline default — so the two "a week out" defaults on this
+            // step cannot disagree about which day today is.
+            if examDates[subject] == nil {
+                let clock = now()
+                examDates[subject] = Calendar.current.date(byAdding: .day, value: 7, to: clock) ?? clock
+            }
         } else {
             examDates[subject] = nil
         }
