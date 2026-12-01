@@ -1427,4 +1427,25 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.plan?.sessions.first?.status == .completed)
         #expect(viewModel.plan?.updatedAt == clock)
     }
+
+    @Test("Skipping a session stamps the injected clock exactly")
+    func skippingASessionStampsTheInjectedClock() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: day, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let target = try #require(viewModel.plan?.sessions.first)
+        await viewModel.skip(target)
+
+        #expect(viewModel.plan?.sessions.first?.status == .skipped)
+        #expect(viewModel.plan?.updatedAt == clock)
+    }
 }
