@@ -226,4 +226,18 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Month and year navigation (D5)
 
+    @Test("October 2026 steps back to September 2026")
+    func previousMonthTransition() {
+        let calendar = makeCalendar()
+        let october = StudyPlanCalendar.monthStart(
+            containing: date(2026, 10, 15, in: calendar),
+            in: calendar
+        )
+
+        #expect(
+            StudyPlanCalendar.previousMonth(from: october, in: calendar)
+                == date(2026, 9, 1, in: calendar)
+        )
+    }
+
 }
