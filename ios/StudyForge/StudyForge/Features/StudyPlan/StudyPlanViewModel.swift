@@ -108,6 +108,54 @@ final class StudyPlanViewModel {
         }
     }
 
+    // MARK: Month calendar (G07 · Phase B)
+
+    /// What one day holds, for the Day Detail screen Phase C will draw.
+    ///
+    /// WHY A VALUE TYPE AND NOT MORE VIEW STATE
+    /// ----------------------------------------
+    /// The Day Detail screen needs four facts about a day — its sessions, its exams, how many of
+    /// each, and which of E9's four states it is in. All four are arithmetic over data the plan
+    /// already holds, so they are computed here, once, and compared with `==` in a test. A view that
+    /// derived them itself would be a second source of truth for the same numbers; this is the same
+    /// reasoning that kept Phase A's grid out of the view.
+    ///
+    /// NOTHING IS COPIED OUT OF THE PLAN. `sessions` and `exams` are the plan's own values, already
+    /// in the builder's total order, so identifiers, start times and statuses are the persisted ones
+    /// and Session Detail (G08) can be opened from `sessionIDs` without a lookup or a rewrite.
+    struct DayDetail: Equatable, Sendable {
+
+        /// The day being described, at the start of that day in the view model's calendar.
+        let date: Date
+
+        /// Every session on that day — the whole day, not the three dots a cell can draw (D2).
+        let sessions: [StudySession]
+
+        /// Every exam falling on that day — all of them, so a two-exam day lists two.
+        let exams: [CourseExam]
+
+        var sessionCount: Int { sessions.count }
+        var examCount: Int { exams.count }
+
+        /// Which of E9's four states the day is in.
+        ///
+        /// DELEGATES TO THE ONE CLASSIFIER (approved decision C3, 1 Dec 2026). This used to restate
+        /// Phase A's four-way `switch` and rely on a test to keep the two copies honest. Both now call
+        /// `StudyPlanDayContent.classify(sessionCount:examCount:)`, so there is exactly one rule and
+        /// nothing left to drift: the test that remains (`dayDetailContentMatchesItsGridCell`) proves
+        /// the two *call sites* agree rather than policing two implementations.
+        var content: StudyPlanDayContent {
+            StudyPlanDayContent.classify(sessionCount: sessionCount, examCount: examCount)
+        }
+
+        /// True when the day carries neither a session nor an exam.
+        ///
+        /// An ordinary day, never an error (E9): the empty state is designed, not improvised.
+        var isEmpty: Bool { content == .neither }
+
+        /// The session identifiers, in list order, for navigation into Session Detail (G08).
+        var sessionIDs: [String] { sessions.map(\.id) }
+    }
 
     /// The displayed month as a whole number, 1 = January … 12 = December (B1).
     ///
@@ -210,6 +258,21 @@ final class StudyPlanViewModel {
 
 
 
+    /// The projection of any day — the same function the selected day uses.
+    ///
+    /// - Parameter date: any instant inside the day of interest; only its calendar day is used.
+    /// - Returns: the day's sessions and exams, or `nil` when no plan is loaded. An empty day comes
+    ///   back as an `isEmpty` detail, never as `nil`: "nothing planned that day" and "nothing to show
+    ///   because there is no plan" are different facts (E9), and only the second is a missing plan.
+    func dayDetail(for date: Date) -> DayDetail? {
+        guard let plan else { return nil }
+        let day = StudyPlanCalendar.day(of: date, in: calendar)
+        return DayDetail(
+            date: day,
+            sessions: StudyPlanMonthGridBuilder.sessions(on: day, in: plan.sessions, calendar: calendar),
+            exams: StudyPlanMonthGridBuilder.exams(on: day, in: plan.input.examDates, calendar: calendar)
+        )
+    }
 
     // MARK: Copy
 
