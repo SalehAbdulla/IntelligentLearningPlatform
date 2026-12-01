@@ -383,4 +383,31 @@ struct StudyPlanMonthViewModelTests {
         #expect(ordinaryModel.monthGrid?.monthCells.count == 28, "2027 is not a leap year")
         #expect(ordinaryModel.monthGrid?.dayCount == 28, "Feb 2027 starts on a Monday → exactly four weeks")
     }
+
+    // MARK: - B3: selecting a date
+
+    @Test("Selecting a trailing day opens the month that day belongs to")
+    func adjacentMonthSelectionMovesTheDisplayedMonth() {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(),
+            now: { clock },
+            calendar: calendar
+        )
+        #expect(viewModel.displayedMonthNumber == 10)
+
+        // 1 November is drawn as a trailing cell of October's grid; tapping it must open November.
+        viewModel.selectDate(date(2026, 11, 1, in: calendar))
+
+        #expect(viewModel.displayedMonth == date(2026, 11, 1, in: calendar))
+        #expect(viewModel.displayedMonthNumber == 11)
+        #expect(viewModel.selectedDate == date(2026, 11, 1, in: calendar))
+
+        // And the same in the other direction: 28 September from November back to September.
+        viewModel.selectDate(date(2026, 9, 28, in: calendar))
+
+        #expect(viewModel.displayedMonth == date(2026, 9, 1, in: calendar))
+        #expect(viewModel.selectedDate == date(2026, 9, 28, in: calendar))
+    }
 }
