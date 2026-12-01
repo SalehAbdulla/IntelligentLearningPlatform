@@ -704,4 +704,17 @@ struct StudyPlanMonthGridTests {
         #expect(day?.content == .examsOnly)
     }
 
+    @Test("A day with only sessions is a sessions day")
+    func sessionsOnlyDay() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: [session(id: "s1", at: date(2026, 10, 12, hour: 18, in: calendar))],
+            in: calendar
+        )
+        let day = monthGrid.cells.first { $0.date == date(2026, 10, 12, in: calendar) }
+
+        #expect(day?.content == .sessionsOnly)
+    }
+
 }
