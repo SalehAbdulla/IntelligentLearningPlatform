@@ -467,4 +467,10 @@ struct StudyPlanMonthGridTests {
         #expect(StudyPlanMonthCell.visibleDotCount(forSessionCount: Int.max) == 3)
     }
 
+    @Test("Three sessions fill the dots with no badge")
+    func threeSessions() {
+        #expect(StudyPlanMonthCell.visibleDotCount(forSessionCount: 3) == 3)
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: 3) == 0)
+    }
+
 }
