@@ -188,3 +188,27 @@ struct StudyPlanMonthGrid: Equatable, Sendable {
     /// view counts for a "N days" caption if one is ever added.
     var monthCells: [StudyPlanMonthCell] { cells.filter(\.isInMonth) }
 }
+
+/// The calendar the month grid is always computed against.
+///
+/// WHY IT IS PINNED RATHER THAN `Calendar.current`
+/// ----------------------------------------------
+/// `Calendar.current` follows the device's region, and in an Arabic region it may be the Islamic
+/// calendar — under which "October 2026" is not a month, the design's grid does not exist, and the
+/// same stored `Date` would appear under a different month name than the week view shows. E10 asks
+/// for the Gregorian calendar explicitly, so this is where that is decided: one place, stated once,
+/// instead of five call sites quietly disagreeing.
+///
+/// The **timeZone** is still the device's, on purpose. Pinning it would be a new time-zone policy,
+/// and `Planning`/`Progress` both read the device zone today (`ProgressCalculator` takes a
+/// `Calendar` and `StudyPlanner` uses `.current`); changing it here would make the month grid and
+/// the streak disagree about which day a session fell on. **Dates stay absolute; only their
+/// display is localised.**
+enum StudyPlanCalendar {
+
+    /// Monday, in `Calendar`'s one-based weekday numbering (1 = Sunday … 7 = Saturday).
+    ///
+    /// The design's strip is `Mon … Sun` (`841:13`–`841:19`), and E7 requires that order, so it is
+    /// configured rather than assumed to be the locale's.
+    static let mondayFirstWeekday = 2
+}
