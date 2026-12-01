@@ -772,4 +772,31 @@ struct StudyPlanMonthViewModelTests {
         let counted = grid.cells.reduce(0) { $0 + $1.sessionCount }
         #expect(counted == expected)
     }
+
+    // MARK: - B1: state preservation
+
+    @Test("The displayed month and the selection survive a reload and a month step")
+    func selectionAndMonthSurviveAReload() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        viewModel.selectDate(date(2026, 10, 21, in: calendar))
+        viewModel.showNextMonth()
+
+        #expect(viewModel.displayedMonth == date(2026, 11, 1, in: calendar))
+        #expect(viewModel.selectedDate == date(2026, 10, 21, in: calendar), "a month step keeps the day")
+
+        await viewModel.load()
+
+        // Re-loading the plan must not throw the student back to today's month: the calendar state
+        // belongs to the view model, so a refresh of the data is not a reset of the screen.
+        #expect(viewModel.displayedMonth == date(2026, 11, 1, in: calendar))
+        #expect(viewModel.selectedDate == date(2026, 10, 21, in: calendar))
+    }
 }
