@@ -51,6 +51,26 @@ enum StudyPlanDayContent: Equatable, Sendable {
     /// Deliberately NOT an error. G07's grid is mostly this state, and E9 requires it to read as
     /// empty rather than as a failure.
     case neither
+
+    /// The one classifier, from the two counts every day summary carries.
+    ///
+    /// WHY THIS EXISTS — SINGLE SOURCE OF TRUTH (approved decision C3, 1 Dec 2026)
+    /// ------------------------------------------------------------------------
+    /// A month cell and a day detail both need E9's four-state answer from the same two numbers. The
+    /// rule used to be written twice — once on `StudyPlanMonthCell.content`, once on the view model's
+    /// `DayDetail.content` — and two copies of a four-way `switch` are two chances to disagree about
+    /// whether a day is empty. It lives here once; both call it.
+    ///
+    /// Both counts are clamped to "greater than zero" and never compared, so a negative or absurd
+    /// count cannot produce a fifth state; the four cases are exhaustive over `(Bool, Bool)`.
+    static func classify(sessionCount: Int, examCount: Int) -> StudyPlanDayContent {
+        switch (sessionCount > 0, examCount > 0) {
+        case (true, true): .both
+        case (true, false): .sessionsOnly
+        case (false, true): .examsOnly
+        case (false, false): .neither
+        }
+    }
 }
 
 /// One cell of the month grid.
@@ -111,13 +131,14 @@ struct StudyPlanMonthCell: Identifiable, Equatable, Sendable {
     var hasExam: Bool { examCount > 0 }
 
     /// What this day contains, for the empty-state rules in E9.
+    ///
+    /// DELEGATES TO THE ONE CLASSIFIER (approved decision C3, 1 Dec 2026). The rule used to be
+    /// written here and again in `StudyPlanViewModel.DayDetail`; it now lives in
+    /// `StudyPlanDayContent.classify(sessionCount:examCount:)` so a month cell and a day detail can
+    /// never disagree. The semantics are unchanged — this is the same four-way answer for the same
+    /// two numbers, which is why the 57 Phase A tests still pin the same expectations.
     var content: StudyPlanDayContent {
-        switch (sessionCount > 0, examCount > 0) {
-        case (true, true): .both
-        case (true, false): .sessionsOnly
-        case (false, true): .examsOnly
-        case (false, false): .neither
-        }
+        StudyPlanDayContent.classify(sessionCount: sessionCount, examCount: examCount)
     }
 
     /// The dot count for a day, given how many sessions sit on it.
