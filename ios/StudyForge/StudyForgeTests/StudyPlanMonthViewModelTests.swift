@@ -1186,4 +1186,27 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.selectedDayDetail?.sessionCount == 2)
         #expect(viewModel.selectedDayDetail?.sessionIDs == ["s1", "s2"])
     }
+
+    @Test("Re-loading after the stored plan changes replaces the grid the student sees")
+    func reloadingWithADifferentPlanUpdatesTheGrid() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+
+        let store = InMemoryStudyPlanStore(seededWith: [
+            storedPlan("p1", updatedAt: date(2026, 10, 10, in: calendar), sessions: [])
+        ])
+        let viewModel = StudyPlanViewModel(store: store, now: { clock }, calendar: calendar)
+        await viewModel.load()
+        #expect(cell(on: day, in: viewModel.monthGrid)?.sessionCount == 0)
+
+        try await store.add(storedPlan(
+            "p1",
+            updatedAt: date(2026, 10, 12, in: calendar),
+            sessions: [session(id: "late", on: day, in: calendar)]
+        ))
+        await viewModel.load()
+
+        #expect(cell(on: day, in: viewModel.monthGrid)?.sessionCount == 1)
+    }
 }
