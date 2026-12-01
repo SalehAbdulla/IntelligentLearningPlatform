@@ -225,9 +225,15 @@ struct StudyPlanMonthViewModelTests {
         func plan(id: String) async throws -> StudyPlan? { try await inner.plan(id: id) }
 
         func add(_ plan: StudyPlan) async throws {
-            lock.lock()
-            additions += 1
-            lock.unlock()
+            // SCOPE THE LOCK, THEN LEAVE IT BEFORE THE `await` (correction, 2 Dec 2026).
+            // `NSLock.lock()`/`unlock()` are `@available(*, noasync)`: calling them in the body of an
+            // async function is a compile error on Darwin, and this method was the one site where the
+            // pair sat directly in an async body — it broke the whole test target's build on CI.
+            // `withLock` is the async-safe scoped form the project already uses (`AIRouterTests`,
+            // `GeminiCloudProviderTests`, `StudySessionReminderSyncTests`), and it keeps the count and
+            // the thread safety identical: one increment per write, under the same lock.
+            // The lock is NEVER held across `await inner.add(plan)`.
+            lock.withLock { additions += 1 }
             try await inner.add(plan)
         }
 
