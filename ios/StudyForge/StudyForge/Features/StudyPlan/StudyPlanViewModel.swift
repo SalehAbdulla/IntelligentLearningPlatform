@@ -253,6 +253,54 @@ final class StudyPlanViewModel {
         return monthGrid != nil
     }
 
+    // MARK: Month navigation and day detail (G07 · Phase B)
+    //
+    // THE PHASE C INTEGRATION CONTRACT — "DIRECT NAVIGATION" (approved decision C2, 1 Dec 2026)
+    // ========================================================================================
+    // The view navigates from the TAP. There is no navigation-event state in this view model: no
+    // `pendingDayDetail`, no one-shot intent, no observable "should navigate" flag. The behaviour
+    // Phase C must implement, exactly:
+    //
+    //   .onTapGesture { viewModel.selectDate(cell.date); openedDay = viewModel.selectedDayDetail }
+    //
+    // and nothing else. What each fact is, and is not:
+    //
+    // | Fact                            | Meaning                          | May trigger navigation? |
+    // |---------------------------------|----------------------------------|-------------------------|
+    // | `selectDate(_:)`                | the user's tap                   | **yes** — this is the only trigger |
+    // | `selectedDate`                  | which day is picked              | no |
+    // | `selectedDayDetail` / `canOpenDayDetail` | content exists for that day | **no** — data, not an event |
+    // | `isSelectionInDisplayedMonth`   | is that day on screen now        | no — a guard, if the view wants one |
+    // | `showPreviousMonth`/`showNextMonth` | moving the calendar         | **never** |
+    //
+    // The consequences the review asked for, and how each is guaranteed:
+    // - **A month change alone never navigates** — it mutates `displayedMonth` only.
+    // - **Returning from Day Detail never re-opens it** — dismissal is a view concern and this model
+    //   holds no "open" flag that could fire again; `selectedDate` simply stays as it was.
+    // - **Switching Week/Month never re-opens stale detail** — the same reasoning: no flag exists to
+    //   be observed. Both tabs read the same `selectedDate`, which is data.
+    // - **An earlier selection cannot open the wrong month's detail** — `isSelectionInDisplayedMonth`
+    //   is `false` while the retained selection is off-screen, so a view that guards on it cannot
+    //   present day detail for a day it is not showing.
+    // - **Empty days are valid destinations while a plan is loaded** — `selectedDayDetail` is
+    //   non-`nil` with `isEmpty == true`; "nothing planned" is content, not an absence of content.
+    // - **Loading, failed and unavailable states expose no navigation** — without a plan,
+    //   `dayDetail(for:)` and `selectedDayDetail` are `nil`, so there is nothing to push.
+
+    /// Steps back one month (D5), keeping the selection.
+    ///
+    /// Month-and-year arithmetic through Phase A's `addingMonths`, so January 2027 steps back to
+    /// December 2026 rather than to a date 31 days earlier — adding days lands in the wrong month
+    /// four times a year. Safe when the calendar cannot add a month: Phase A returns the month it was
+    /// given, so the state stays valid and never becomes `nil`, stale or a crash.
+    func showPreviousMonth() {
+        displayedMonth = StudyPlanCalendar.previousMonth(from: displayedMonth, in: calendar)
+    }
+
+    /// Steps forward one month (D5) — December 2026 → January 2027 — keeping the selection.
+    func showNextMonth() {
+        displayedMonth = StudyPlanCalendar.nextMonth(from: displayedMonth, in: calendar)
+    }
 
 
     /// The projection of the selected day, or `nil` when no day is picked or no plan is loaded.
