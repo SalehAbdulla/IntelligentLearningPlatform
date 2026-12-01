@@ -717,4 +717,20 @@ struct StudyPlanMonthGridTests {
         #expect(day?.content == .sessionsOnly)
     }
 
+    @Test("A day with a session and an exam is both")
+    func combinedDay() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: [session(id: "s1", at: date(2026, 10, 12, hour: 18, in: calendar))],
+            exams: [exam("Databases", date(2026, 10, 12, hour: 9, in: calendar))],
+            in: calendar
+        )
+        let day = monthGrid.cells.first { $0.date == date(2026, 10, 12, in: calendar) }
+
+        #expect(day?.content == .both)
+        #expect(day?.dotCount == 1)
+        #expect(day?.hasExam == true)
+    }
+
 }
