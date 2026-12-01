@@ -24,13 +24,28 @@ These are **not** the same document and must not be conflated in any conversatio
 | Artefact | Path | Size / role | Contains an allocation? |
 |---|---|---|---|
 | **Design Document** | `deliverables/submission/01-Design-Document/` — `.pdf`, `.docx`, `DESIGN-DOCUMENT.md` | **197 pages, 159 figures, 25.1 MB** — the **graded** artefact for Design Document (10%) | **Yes — §7**, per-feature developer + tester |
-| **Prototype Submission README** | `deliverables/submission/README.md` | a **three-page** bundle guide | **No** — no M-A–M-J table, no per-feature developer/tester table |
-| **Submission ZIP** | `deliverables/StudyForge-Submission.zip` | packaged upload | inherits the two above |
+| **Prototype Submission README (PDF)** — **`Section01 - Group03(4).pdf`** | **submitted separately; not present in this repository** | a **three-page** submission README | **Reported by M3 to contain allocation tables.** ⚠️ **Not inspected here — see the limitation note below** |
+| **Bundle guide (Markdown)** | `deliverables/submission/README.md` | a bundle guide, **not** the three-page PDF above | **No** — this Markdown file holds no M-A–M-J table |
+| **Submission ZIP** | `deliverables/StudyForge-Submission.zip` | packaged upload | inherits the above |
 
-> **A correction worth stating plainly:** `docs/02` previously claimed its M-A–M-J grouping came from
-> *"the submitted Prototype Submission README (page 2)"*. **No such table exists in that README.** The claim was
-> unverifiable and has been removed from doc 02 §2.3. The only per-feature allocation in the graded material is
-> the **Design Document §7** table below.
+> **⚠️ LIMITATION — corrected 1 Dec 2026, and the earlier statement is WITHDRAWN.**
+> An earlier version of this section asserted that *"no such table exists in that README"* and that *"the only
+> per-feature allocation in the graded material is the Design Document §7"*. **Both statements are withdrawn as
+> unsupported.** They were based on `grep` of the **Markdown** file `deliverables/submission/README.md` at
+> commit `40fd59d3` — **not** of the three-page PDF.
+>
+> **What is actually known:**
+> - The **three-page Prototype Submission README is the PDF `Section01 - Group03(4).pdf`**, supplied by M3, and
+>   **M3 reports that it contains team-allocation tables.**
+> - **That PDF is not present in this repository and was not available in the environment used for this audit.**
+>   `git ls-files` shows no such file; the only PDFs tracked are the root IT8108 template/brief and the Design
+>   Document PDF/DOCX.
+> - Therefore **no claim is made here about the PDF's exact contents, page positions or table structure.**
+>   **The PDF must be supplied before any statement about its contents is asserted.**
+>
+> **Consequence for `docs/02`:** its original "page 2" provenance note may well be **correct**. It was removed as
+> *unverifiable in this repository* — which it is — not as *false*. If the PDF confirms the ten-group table, that
+> provenance should be restored and cited to the PDF.
 
 ---
 
