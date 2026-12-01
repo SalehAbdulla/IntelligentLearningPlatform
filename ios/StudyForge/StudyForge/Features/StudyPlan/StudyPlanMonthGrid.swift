@@ -211,4 +211,15 @@ enum StudyPlanCalendar {
     /// The design's strip is `Mon … Sun` (`841:13`–`841:19`), and E7 requires that order, so it is
     /// configured rather than assumed to be the locale's.
     static let mondayFirstWeekday = 2
+
+    /// A Gregorian calendar with a Monday-first week, in the given zone.
+    ///
+    /// - Parameter timeZone: defaults to the device's, as above. A test passes a fixed zone so the
+    ///   result does not depend on where CI runs — the runner is not in Bahrain.
+    static func make(timeZone: TimeZone = .current) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        calendar.firstWeekday = mondayFirstWeekday
+        return calendar
+    }
 }
