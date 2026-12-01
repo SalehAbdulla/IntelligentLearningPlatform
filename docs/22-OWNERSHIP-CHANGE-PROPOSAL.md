@@ -244,6 +244,11 @@ proposal and no P1–P9 edit is made.**
 surname two ways — **Shahad Ashoor** (doc 02 §2) and **Shahad Abdulla** (`docs/handover/README.md`). The
 authoritative submitted document decides it; neither spelling has been verified here.
 
+> **Dated note, 1 Dec 2026 — RESOLVED by the team, not by an agent.** The confirmed name is **Shahad Ashoor**
+> (`202305767`), supplied by M3. The *"Shahad Abdulla"* occurrences in active documentation have been corrected;
+> this paragraph is kept as written because it is the record of a real unresolved state at the time. **Git
+> authorship, the GitHub username and the `.mailmap` alias were not changed** — they are historical evidence.
+
 ---
 
 ## 9. What a reader should conclude from this file
