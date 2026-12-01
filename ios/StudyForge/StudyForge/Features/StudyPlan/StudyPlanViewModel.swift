@@ -40,6 +40,28 @@ final class StudyPlanViewModel {
     /// about which day "today" is.
     private(set) var displayedMonth: Date
 
+    /// The day the student has picked, at the start of that day, or `nil` while nothing is picked.
+    ///
+    /// AN APPROVED PRODUCT DECISION — "TODAY HIGHLIGHTED" (C1, approved 1 Dec 2026)
+    /// -------------------------------------------------------------------------
+    /// The month opens with **nothing selected** and **today highlighted**. Today is marked by the
+    /// cell's own `isToday` flag, which is decided in Phase A from the injected clock and is entirely
+    /// independent of this property:
+    /// - today is **highlighted**, not selected;
+    /// - Day Detail is **not** opened on launch, and nothing is pre-loaded;
+    /// - a selection happens only from an explicit tap (`selectDate`);
+    /// - once picked, the selection survives a month step and a return from Day Detail.
+    ///
+    /// THIS IS A PRODUCT CHOICE, NOT A FIGMA REQUIREMENT. The frame `841:2` draws exactly one filled
+    /// day cell and its specification names no node `selected` or `today`, so the drawing cannot
+    /// distinguish a "today" fill from a "selected" fill — it is **consistent** with this decision but
+    /// does not require it. An earlier revision of this comment claimed the design *demanded* `nil`;
+    /// that claim was wrong and is withdrawn here. The decision is Tasbeeh's, recorded as such.
+    ///
+    /// The alternative (today selected on launch) was considered and rejected: it would make
+    /// `canOpenDayDetail` true on the first frame and force Phase C to distinguish "appeared" from
+    /// "tapped", which is exactly the stale-navigation hazard C2 exists to remove.
+    private(set) var selectedDate: Date?
 
     init(
         store: any StudyPlanStore,
@@ -51,6 +73,7 @@ final class StudyPlanViewModel {
         self.now = now
         self.calendar = resolved
         self.displayedMonth = StudyPlanCalendar.monthStart(containing: now(), in: resolved)
+        self.selectedDate = nil
     }
 
     // MARK: Re-plan outcome (G09)
@@ -114,6 +137,45 @@ final class StudyPlanViewModel {
     /// The displayed year (B1), as the normalised Gregorian calendar numbers it.
     var displayedYear: Int { calendar.component(.year, from: displayedMonth) }
 
+    /// The month grid for the displayed month, or `nil` when there is nothing to draw.
+    ///
+    /// READ-ONLY, AND THAT IS THE WHOLE POINT (B2/B5). It is a computed projection of `state` — the
+    /// sessions and `input.examDates` of the plan already in memory. Nothing is fetched, nothing is
+    /// written, and no second copy of a session or an exam is kept, so `markDone`, `skip`,
+    /// `reschedule`, `replan`, `start` and `load` all show up in the calendar because they change
+    /// `state` and nothing else has to be told. There is no cache to invalidate, and therefore no way
+    /// for the calendar to show a session the store no longer has.
+    ///
+    /// `nil` means "do not draw a month": either there is no plan, or the calendar cannot express the
+    /// month (Phase A returns `nil` rather than a short grid). Both are states Phase C already has to
+    /// handle — the existing empty state and the existing error banner.
+    ///
+    /// WHAT THIS DOES NOT DO: REDRAW AT MIDNIGHT (correction, review B-R02, 1 Dec 2026)
+    /// ------------------------------------------------------------------------------
+    /// Reading `now()` here makes the projection **correct every time it is read**. It does **not**
+    /// make the screen redraw when the date changes. A `@Observable` type tracks its *stored*
+    /// properties; a computed property that calls a closure registers no observation on the passage
+    /// of time, so nothing invalidates the view at 00:00. The earlier note in this change's first
+    /// review claimed otherwise and was wrong.
+    ///
+    /// Concretely, and stated as the three separate facts they are:
+    /// - **Correct recomputation on access** — yes, and pinned by
+    ///   `todayIndicatorFollowsTheInjectedClockWhenItAdvances`.
+    /// - **Automatic refresh at midnight** — **no**, and deliberately not added here: it needs either
+    ///   a timer or a scene-phase hook, and both are Phase C decisions (see the handover note).
+    /// - **Refresh after backgrounding** — also Phase C: it follows from re-reading this projection
+    ///   when the scene becomes active, which is a view-lifecycle concern, not a model one.
+    var monthGrid: StudyPlanMonthGrid? {
+        guard let plan else { return nil }
+        return StudyPlanMonthGridBuilder.grid(
+            containing: displayedMonth,
+            sessions: plan.sessions,
+            exams: plan.input.examDates,
+            selected: selectedDate,
+            today: now(),
+            calendar: calendar
+        )
+    }
 
 
 
