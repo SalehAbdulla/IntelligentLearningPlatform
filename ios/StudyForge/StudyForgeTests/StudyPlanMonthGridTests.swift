@@ -339,4 +339,14 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.monthCells.map { calendar.component(.day, from: $0.date) } == Array(1...31))
     }
 
+    @Test("The Bahrain month is laid out identically to any other fixed zone")
+    func bahrainTimeZone() {
+        let calendar = makeCalendar("Asia/Bahrain")
+        let monthGrid = grid(month: date(2026, 10, 1, in: calendar), in: calendar)
+
+        #expect(monthGrid.dayCount == 35)
+        #expect(monthGrid.monthCells.count == 31)
+        #expect(monthGrid.cells[3].date == date(2026, 10, 1, in: calendar))
+    }
+
 }
