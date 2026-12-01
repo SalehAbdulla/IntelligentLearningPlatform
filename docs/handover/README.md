@@ -6,9 +6,18 @@
 
 Ownership and testers below are copied from doc 02 and must not be changed here. If the two disagree, **doc 02 wins**.
 
+> ## 📌 Current allocation (1 December 2026)
+>
+> **[`docs/TEAM-ALLOCATION-2026-12-01.md`](../TEAM-ALLOCATION-2026-12-01.md)** is the canonical current hub: the
+> ten groups, all seventeen features with their official names, every member's development **and** testing
+> responsibilities, what already exists and must be reused, live PR state and lane-policy status.
+>
+> **Start there, then use this index to open your feature file.** Owner and tester per feature are also listed in
+> the table below and in [doc 02 §2.3](../02-FEATURE-LIST-OWNERSHIP.md); doc 02 remains authoritative.
+
 > **Realigned 1 Dec 2026 — this index now reproduces the 1 Dec 2026 allocation in [doc 02 §2.3 and §7](../02-FEATURE-LIST-OWNERSHIP.md), which remains authoritative.** The columns below were updated for it: **four developer cells** (F02 → M1, F04 → M2, F05 → M5, F11 → M2) and **three tester cells** (F02 → M3, F03 → M4, F17 → M1). The superseded 23 Nov allocation, the full previous→current group mapping and the evidence each new developer inherits are recorded in the [1 Dec 2026 ownership transition record](../25-OWNERSHIP-TRANSITION-2026-12-01.md). **Group labels M-A – M-J were reused**, so eight of the ten now mean something different — always resolve a label through that record. A responsibility change transfers **no historical credit**: every commit, frame and test log keeps its actual author.
 >
-> **Two record discrepancies carried here deliberately, unresolved:** (1) this index and doc 02 §2 spell M4's surname differently — *Shahad Ashoor* in doc 02, *Shahad Abdulla* in this file — and neither spelling has been verified against the roster, so the team must confirm the correct legal name rather than have an agent choose; (2) doc 02 §2.1's argument that reassigned features "carry their current owners' student IDs" would stop holding for F02 under the proposal, because all 21 published F02 frames are `Shahad_202305767`. Per doc 03 §1 the suffix marks **who drew the frame**, not who owns the feature, so **no frame is renamed** — the rationale is annotated, not rewritten.
+> **✅ Discrepancy (1) RESOLVED 1 Dec 2026 — discrepancy (2) is historical.** (1) M4's surname is confirmed by the team as **Shahad Ashoor** (`202305767`); every active reference in this repository now uses it, and the earlier *"Shahad Abdulla"* spelling in this file and in the F08/F09/F10 handovers has been corrected. **No Git authorship, GitHub username or `.mailmap` entry was changed** — historical aliases remain as the evidence they are. (2) The F02 note is kept as history: doc 02 §2.1's argument that reassigned features *"carry their current owners' student IDs"* does not hold for F02, because all 21 published F02 frames are `Shahad_202305767`. Per doc 03 §1 the suffix marks **who drew the frame**, not who owns the feature, so **no frame is renamed** — the rationale is annotated, not rewritten.
 
 | Feature | Name | Developer | Primary tester | Feature code folder(s) | Handover |
 |---|---|---|---|---|---|
@@ -39,7 +48,7 @@ Ownership and testers below are copied from doc 02 and must not be changed here.
 | **M1** Saleh Abdulla | **[members/M1-SALEH.md](members/M1-SALEH.md)** | **F01, F02, F14** (dev, group **M-A**) · **M-F** (F08, F09) and **M-H** (F05, F17) (testing) |
 | **M2** Mohammed | **[members/M2-MOHAMMED.md](members/M2-MOHAMMED.md)** | **F03, F04, F11**, **F15** (dev, shared with M3; groups **M-B**, **M-C**, **M-J**) · **M-G** (F10) and **M-I** (F12, F16) (testing) |
 | **M3** Tasbeeh Saeed | **[members/M3-TASBEEH.md](members/M3-TASBEEH.md)** | **F06, F07, F13** (dev, groups **M-D**, **M-E**) · **F15** (dev, shared with M2, group **M-J**) · **M-A** (F01, F02, F14) and **M-C** (F11) (testing) |
-| **M4** Shahad Abdulla | **[members/M4-SHAHAD.md](members/M4-SHAHAD.md)** | **F08, F09, F10** (dev, groups **M-F**, **M-G**) · **M-B** (F03, F04) and **M-J** (F15) (testing) |
+| **M4** Shahad Ashoor | **[members/M4-SHAHAD.md](members/M4-SHAHAD.md)** | **F08, F09, F10** (dev, groups **M-F**, **M-G**) · **M-B** (F03, F04) and **M-J** (F15) (testing) |
 | **M5** Fatema Ghareeb | **[members/M5-FATEMA.md](members/M5-FATEMA.md)** | **F05, F12, F16, F17** (dev, groups **M-H**, **M-I**) · **M-D** (F06, F07) and **M-E** (F13) (testing) |
 
 A member file is the single entry point for that person: their features, their testing duties, the recommended order, the shared components, the outstanding decisions and one master Cline prompt.
