@@ -1162,4 +1162,39 @@ struct StudyPlanMonthGridTests {
         #expect(backward == january)
     }
 
+    @Test("Month navigation keeps the Gregorian Monday-first contract and the caller's zone")
+    func monthNavigationKeepsTheCalendarContract() {
+        // A Sunday-first calendar in a zone that is NOT the runner's, so the test also proves the
+        // normalisation preserves the caller's time zone instead of substituting the device's.
+        var sundayFirst = makeCalendar("Asia/Tokyo")
+        sundayFirst.firstWeekday = 1
+
+        let october = StudyPlanCalendar.monthStart(
+            containing: date(2026, 10, 15, hour: 23, in: sundayFirst),
+            in: sundayFirst
+        )
+        #expect(october == date(2026, 10, 1, in: sundayFirst))
+        #expect(StudyPlanCalendar.nextMonth(from: october, in: sundayFirst)
+            == date(2026, 11, 1, in: sundayFirst))
+        #expect(StudyPlanCalendar.previousMonth(from: october, in: sundayFirst)
+            == date(2026, 9, 1, in: sundayFirst))
+        #expect(StudyPlanCalendar.addingMonths(2, to: october, in: sundayFirst)
+            == date(2026, 12, 1, in: sundayFirst))
+        #expect(StudyPlanCalendar.monthToDisplay(
+            selecting: date(2026, 12, 15, in: sundayFirst),
+            in: sundayFirst
+        ) == date(2026, 12, 1, in: sundayFirst))
+
+        // The contract itself: Gregorian, Monday-first, and the caller's zone and locale kept.
+        let resolved = StudyPlanCalendar.normalized(sundayFirst)
+        #expect(resolved.identifier == .gregorian)
+        #expect(resolved.firstWeekday == StudyPlanCalendar.mondayFirstWeekday)
+        #expect(resolved.timeZone.identifier == sundayFirst.timeZone.identifier)
+        #expect(resolved.locale == sundayFirst.locale)
+    }
 }
+
+
+
+
+
