@@ -1135,4 +1135,31 @@ struct StudyPlanMonthGridTests {
         #expect(autumnNext.timeIntervalSince(autumnStart) == 25 * 3_600)
     }
 
+    @Test("Twelve steps forward and twelve back return to the same month")
+    func monthNavigationIsReversible() {
+        let calendar = makeCalendar()
+        let january = date(2026, 1, 1, in: calendar)
+
+        // Walk a whole year, recording the month each step lands on.
+        var months: [Int] = []
+        var cursor = january
+        for _ in 0..<12 {
+            #expect(calendar.component(.day, from: cursor) == 1)
+            #expect(calendar.component(.year, from: cursor) == 2026)
+            months.append(calendar.component(.month, from: cursor))
+            cursor = StudyPlanCalendar.nextMonth(from: cursor, in: calendar)
+        }
+
+        // Every month exactly once, in order: no skipped month, no repeated one.
+        #expect(months == Array(1...12))
+        #expect(cursor == date(2027, 1, 1, in: calendar))
+
+        // The walk is reversible: twelve steps back return to January 2026 exactly.
+        var backward = cursor
+        for _ in 0..<12 {
+            backward = StudyPlanCalendar.previousMonth(from: backward, in: calendar)
+        }
+        #expect(backward == january)
+    }
+
 }
