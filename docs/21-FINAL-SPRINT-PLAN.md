@@ -35,6 +35,8 @@ Everything in this table was checked in the working tree, not recalled.
 | Local branch is one commit ahead: the pre-demo checklist | `docs/pre-demo-checklist` → `f69654a` |
 | App source files | **334 Swift files** in `ios/StudyForge/StudyForge/` |
 | Test files | **93** suites' worth in `ios/StudyForge/StudyForgeTests/` |
+| Suite, measured 30 Nov | **986 tests in 145 suites**, on `feat/F02-firestore-data-layer` after merging M3's F06 fix |
+| Upstream `develop` | **three weeks stale** — `4a7ab1b3`, 7 Nov. Every member's November work is unmerged: see [doc 24](24-TEAM-INTEGRATION-STATUS.md) |
 | Build toolchain | Xcode 27.2 · Swift 6.4.2 · `SWIFT_STRICT_CONCURRENCY = complete` · iOS 26.0 target |
 | Firebase | `GoogleService-Info.plist` present locally (gitignored) → real project, emulator fallback in Debug |
 | Firebase products linked | **Auth, Firestore, Functions only.** No `FirebaseStorage`, no `FirebaseAI` |
@@ -189,7 +191,7 @@ so rather than spin. No secret ever enters this repository.
 
 ### 4.1 The problem with a big-bang restructure
 
-The app is 334 files and 962 passing tests. A "clean architecture" rewrite in the last two weeks
+The app is 334 files and 986 passing tests. A "clean architecture" rewrite in the last two weeks
 of term is how projects stop working. The industry practice that actually applies is not *move
 every file*; it is **make the boundaries explicit, then migrate the domain you are already
 touching**. So this section names the layers, states the dependency rule, and gives the physical
