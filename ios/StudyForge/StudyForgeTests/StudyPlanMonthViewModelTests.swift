@@ -564,4 +564,45 @@ struct StudyPlanMonthViewModelTests {
         #expect(detail.content == .examsOnly)
         #expect(detail.isEmpty == false)
     }
+
+    @Test("Day detail and its month cell always agree on the day's content")
+    func dayDetailContentMatchesItsGridCell() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let both = date(2026, 10, 5, in: calendar)
+        let sessionsOnly = date(2026, 10, 6, in: calendar)
+        let examsOnly = date(2026, 10, 7, in: calendar)
+        let neither = date(2026, 10, 8, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(
+                    sessions: [
+                        session(id: "s1", on: both, in: calendar),
+                        session(id: "s2", subject: "Physics", on: sessionsOnly, in: calendar),
+                    ],
+                    exams: [
+                        CourseExam(subject: "Maths", date: both),
+                        CourseExam(subject: "Physics", date: examsOnly),
+                    ],
+                    subjects: ["Maths", "Physics"]
+                )
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        // C3: month cell and day detail now call the SAME classifier, so this asserts the two call
+        // sites agree rather than policing two copies of the rule — see `StudyPlanDayContent.classify`.
+        for day in [both, sessionsOnly, examsOnly, neither] {
+            let detail = viewModel.dayDetail(for: day)
+            let gridCell = cell(on: day, in: viewModel.monthGrid)
+            #expect(detail?.content == gridCell?.content, "a day disagrees with its own cell")
+        }
+
+        #expect(viewModel.dayDetail(for: both)?.content == .both)
+        #expect(viewModel.dayDetail(for: sessionsOnly)?.content == .sessionsOnly)
+        #expect(viewModel.dayDetail(for: examsOnly)?.content == .examsOnly)
+        #expect(viewModel.dayDetail(for: neither)?.content == .neither)
+    }
 }
