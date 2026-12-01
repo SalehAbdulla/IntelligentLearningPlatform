@@ -1506,4 +1506,29 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.plan?.updatedAt == clock, "only the write timestamp moved")
         #expect(after.startedAt == nil, "completing does not invent a started marker")
     }
+
+    @Test("An empty day is a valid Day Detail destination while a plan is loaded")
+    func emptyDayIsAValidDestinationWhileAPlanIsLoaded() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let busy = date(2026, 10, 15, in: calendar)
+        let empty = date(2026, 10, 22, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: busy, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        viewModel.selectDate(empty)
+
+        // C2: "nothing planned" is content, so the tap is a valid destination — the screen shows an
+        // empty day, not an error, and the view is allowed to open it.
+        let detail = try #require(viewModel.selectedDayDetail)
+        #expect(detail.isEmpty == true)
+        #expect(detail.sessionCount == 0)
+        #expect(viewModel.canOpenDayDetail == true, "an empty day still has a screen to open")
+    }
 }
