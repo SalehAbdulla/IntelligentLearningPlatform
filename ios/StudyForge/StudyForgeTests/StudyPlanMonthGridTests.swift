@@ -275,4 +275,17 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Today and selection (D5)
 
+    @Test("Only the day matching today is marked today")
+    func todayIdentification() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            today: date(2026, 10, 15, hour: 21, in: calendar),
+            in: calendar
+        )
+
+        #expect(monthGrid.cells.filter(\.isToday).count == 1)
+        #expect(monthGrid.cells.first(where: \.isToday)?.date == date(2026, 10, 15, in: calendar))
+    }
+
 }
