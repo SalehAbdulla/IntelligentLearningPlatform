@@ -184,4 +184,18 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Leading and trailing dates (D4)
 
+    @Test("The three leading cells of October 2026 belong to September")
+    func leadingDates() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(month: date(2026, 10, 1, in: calendar), in: calendar)
+        let leading = monthGrid.cells.prefix(3)
+
+        #expect(leading.map(\.isInMonth) == [false, false, false])
+        #expect(leading.map(\.date) == [
+            date(2026, 9, 28, in: calendar),
+            date(2026, 9, 29, in: calendar),
+            date(2026, 9, 30, in: calendar),
+        ])
+    }
+
 }
