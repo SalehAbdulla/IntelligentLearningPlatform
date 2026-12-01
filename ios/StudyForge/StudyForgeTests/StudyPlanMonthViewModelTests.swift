@@ -1383,4 +1383,27 @@ struct StudyPlanMonthViewModelTests {
         #expect(StudyPlanDayContent.classify(sessionCount: -1, examCount: -1) == .neither)
         #expect(StudyPlanDayContent.classify(sessionCount: Int.max, examCount: Int.min) == .sessionsOnly)
     }
+
+    @Test("Starting a session stamps the injected clock exactly")
+    func startingASessionStampsTheInjectedClock() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: day, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let target = try #require(viewModel.plan?.sessions.first)
+        await viewModel.start(target)
+
+        // C4: the marker and the plan's write share ONE snapshot of the injected clock.
+        let begun = try #require(viewModel.plan?.sessions.first)
+        #expect(begun.startedAt == clock, "the started marker is the injected instant, not the device clock")
+        #expect(viewModel.plan?.updatedAt == clock, "and the write carries the same instant")
+    }
 }
