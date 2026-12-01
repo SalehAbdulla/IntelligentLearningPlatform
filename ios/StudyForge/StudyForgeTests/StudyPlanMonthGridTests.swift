@@ -826,4 +826,51 @@ struct StudyPlanMonthGridTests {
         #expect(groups[0].day < groups[1].day)
     }
 
+    @Test("F07 counts study days, not sessions, in the streak")
+    func streakCountsDaysNotSessions() {
+        let calendar = makeCalendar()
+        let now = date(2026, 10, 15, hour: 22, in: calendar)
+        let plan = StudyPlan(
+            id: "p1",
+            input: StudyPlanInput(subjects: ["Maths"], weeklyHours: 8, intensity: .balanced),
+            sessions: [
+                session(id: "s1", at: date(2026, 10, 15, hour: 18, in: calendar), minutes: 45, status: .completed),
+                session(id: "s2", at: date(2026, 10, 15, hour: 19, in: calendar), minutes: 45, status: .completed),
+            ]
+        )
+
+        let days = ProgressCalculator.activityDays(
+            ProgressInput(plan: plan, now: now),
+            calendar: calendar
+        )
+        let streak = ProgressCalculator.streak(days: days, calendar: calendar, now: now)
+
+        // Two sessions on one day add 90 minutes, but advance the streak by ONE day — the rule
+        // `ProgressCalculator.streak` already implements, asserted here so a future month-view
+        // change cannot quietly break the number F07 shows.
+        //
+        // FIX 06 (1 Dec 2026): "two completed sessions on one day" is now asserted directly. The
+        // old pair of assertions would also have passed for ONE completed session of 90 minutes,
+        // which is a different fact about the same total.
+        #expect(days.count == 1)
+        #expect(days.values.reduce(0) { $0 + $1.items } == 2)
+        #expect(days.values.reduce(0) { $0 + $1.minutes } == 90)
+        #expect(streak == 1)
+
+        // ADDED 1 Dec 2026. One assertion above does not prove the counter walks DAYS: a
+        // per-session counter would also have read 1 here if only one session existed, and this
+        // suite's reader cannot see which rule produced the number. Judging the SAME activity two
+        // days later separates the two rules decisively — day-based gives 0 (nothing on the 16th or
+        // 17th), session-based would still be 2 — and it also pins the "yesterday-tolerant, but not
+        // last-week-tolerant" behaviour of `streak` without touching F07's code.
+        let later = date(2026, 10, 17, hour: 9, in: calendar)
+        let laterDays = ProgressCalculator.activityDays(
+            ProgressInput(plan: plan, now: later),
+            calendar: calendar
+        )
+        #expect(ProgressCalculator.streak(days: laterDays, calendar: calendar, now: later) == 0)
+    }
+
+    // MARK: - Edge cases added in the 1 Dec 2026 review
+
 }
