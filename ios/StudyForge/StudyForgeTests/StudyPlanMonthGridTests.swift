@@ -1113,4 +1113,26 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Navigation stability (Fix 02 and Fix 04, 1 Dec 2026)
 
+    @Test("The fixtures really observe DST, so the day-length claims are not vacuous")
+    func fixturesObserveDaylightSaving() throws {
+        let bahrain = makeCalendar("Asia/Bahrain")
+        let london = makeCalendar("Europe/London")
+
+        // Bahrain is UTC+3 all year. It is the zone where a fixed-offset bug is invisible — and
+        // that is exactly why a second, DST-observing zone is needed for the tests above.
+        #expect(bahrain.timeZone.secondsFromGMT(for: date(2026, 1, 15, hour: 12, in: bahrain)) == 10_800)
+        #expect(bahrain.timeZone.secondsFromGMT(for: date(2026, 7, 15, hour: 12, in: bahrain)) == 10_800)
+
+        // London is not: 29 March 2026 is a 23-hour local day and 25 October 2026 a 25-hour one.
+        // Asserting the DAY LENGTHS, not merely the offsets, is what makes the "consecutive local
+        // dates" assertions above non-trivial — they would be trivially true in a zone with no DST.
+        let springStart = london.startOfDay(for: date(2026, 3, 29, in: london))
+        let springNext = try #require(london.date(byAdding: .day, value: 1, to: springStart))
+        #expect(springNext.timeIntervalSince(springStart) == 23 * 3_600)
+
+        let autumnStart = london.startOfDay(for: date(2026, 10, 25, in: london))
+        let autumnNext = try #require(london.date(byAdding: .day, value: 1, to: autumnStart))
+        #expect(autumnNext.timeIntervalSince(autumnStart) == 25 * 3_600)
+    }
+
 }
