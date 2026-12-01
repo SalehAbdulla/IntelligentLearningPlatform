@@ -1031,4 +1031,35 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.selectedDate == january)
         #expect(viewModel.isSelectionInDisplayedMonth == true)
     }
+
+    // MARK: - Review B-R04: the checks the first pass was missing
+
+    @Test("Drawability is the grid's own answer, across twelve months")
+    func drawabilityMatchesTheGrid() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 1, 15, hour: 12, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        // R1: the predicate IS the contract (`monthGrid != nil`), not a mirrored days-in-month rule,
+        // so there is nothing here that can drift. The loop is a regression guard on that identity.
+        for _ in 0..<12 {
+            #expect(viewModel.isDisplayedMonthDrawable == (viewModel.monthGrid != nil))
+            viewModel.showNextMonth()
+        }
+
+        // And with no plan at all it is false without a grid ever being built.
+        let empty = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(),
+            now: { clock },
+            calendar: calendar
+        )
+        await empty.load()
+        #expect(empty.isDisplayedMonthDrawable == false)
+        #expect(empty.monthGrid == nil)
+    }
 }
