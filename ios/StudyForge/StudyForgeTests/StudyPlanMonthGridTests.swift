@@ -1002,4 +1002,29 @@ struct StudyPlanMonthGridTests {
         #expect(cell?.examCount == 2)
     }
 
+    @Test("Three sessions of one subject keep three dots and three identifiers")
+    func repeatedSubjectIdentifiers() {
+        let calendar = makeCalendar()
+        let start = date(2026, 10, 15, hour: 16, in: calendar)
+        let sessions = (0..<3).map { index in
+            session(
+                id: "s\(index)",
+                subject: "Data Structures",
+                at: calendar.date(byAdding: .hour, value: index, to: start) ?? start
+            )
+        }
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: sessions,
+            in: calendar
+        )
+        let cell = monthGrid.cells.first { $0.date == date(2026, 10, 15, in: calendar) }
+
+        // D2 counts SESSIONS. The colour system is fed one identifier per dot, so the view asks
+        // `ColorTokens.Subject.color(for:)` three times with the same key and gets one colour —
+        // three dots of that subject, which is the intended reading.
+        #expect(cell?.dotCount == 3)
+        #expect(cell?.subjectIDs == ["Data Structures", "Data Structures", "Data Structures"])
+    }
+
 }
