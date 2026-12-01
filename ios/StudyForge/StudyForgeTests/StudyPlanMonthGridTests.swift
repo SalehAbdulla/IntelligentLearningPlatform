@@ -748,4 +748,15 @@ struct StudyPlanMonthGridTests {
         #expect(quiet?.examCount == 0)
     }
 
+    @Test("A plan with no sessions still renders the whole month")
+    func planWithNoSessions() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(month: date(2026, 10, 1, in: calendar), in: calendar)
+
+        #expect(monthGrid.dayCount == 35)
+        #expect(monthGrid.cells.allSatisfy { $0.content == .neither })
+    }
+
+    // MARK: - Regression: the week view and F07 are untouched
+
 }
