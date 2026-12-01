@@ -244,4 +244,31 @@ enum StudyPlanCalendar {
     static func isSameDay(_ first: Date, _ second: Date, in calendar: Calendar) -> Bool {
         day(of: first, in: calendar) == day(of: second, in: calendar)
     }
+
+    /// The calendar a projection must actually use, whatever the caller handed in.
+    ///
+    /// WHY THIS EXISTS (correction, 1 Dec 2026)
+    /// ---------------------------------------
+    /// The builders below took a `Calendar` and trusted it. Every test passed a calendar made by
+    /// `make(timeZone:)`, so nothing failed — and nothing would have failed in the app either,
+    /// until the first caller passed `Calendar.current`. In an Arabic region that may be the
+    /// Islamic calendar, whose months are 29 or 30 days and do not line up with the design's grid
+    /// at all; and any caller could pass a Sunday-first calendar and quietly invert E7's Monday
+    /// strip. E10 is a requirement, not a hope, so it is enforced here rather than remembered by
+    /// every future caller.
+    ///
+    /// WHAT IT PRESERVES — AND WHAT IT DOES NOT
+    /// The caller's **timeZone** and **locale** survive untouched: pinning either would be the new
+    /// time-zone policy E10 forbids, and `ProgressCalculator` and the planner both read the device
+    /// zone today. Only the two fields E10 actually constrains are forced: the identifier
+    /// (Gregorian) and the first weekday (Monday).
+    static func normalized(_ calendar: Calendar) -> Calendar {
+        guard calendar.identifier != .gregorian
+            || calendar.firstWeekday != mondayFirstWeekday else { return calendar }
+        var normalized = Calendar(identifier: .gregorian)
+        normalized.timeZone = calendar.timeZone
+        normalized.locale = calendar.locale
+        normalized.firstWeekday = mondayFirstWeekday
+        return normalized
+    }
 }
