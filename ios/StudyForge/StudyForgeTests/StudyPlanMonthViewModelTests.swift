@@ -274,4 +274,20 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.displayedYear == 2026)
         #expect(viewModel.selectedDate == nil, "a cell is selected only after a tap")
     }
+
+    @Test("The displayed month is a month start, never a mid-month instant")
+    func displayedMonthIsAlwaysAMonthStart() async {
+        let calendar = makeCalendar()
+        // 23:30 on the last day of October: the trap for anything that keeps the clock's own day.
+        let clock = date(2026, 10, 31, hour: 23, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        #expect(viewModel.displayedMonth == date(2026, 10, 1, in: calendar))
+        #expect(viewModel.displayedMonthNumber == 10)
+    }
 }
