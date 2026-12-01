@@ -222,4 +222,21 @@ enum StudyPlanCalendar {
         calendar.firstWeekday = mondayFirstWeekday
         return calendar
     }
+
+    /// The start of the day `date` falls on, in `calendar`.
+    ///
+    /// Every comparison in this file goes through here rather than through a range or an interval:
+    /// a DST day is 23 or 25 hours long, so `date ..< date + 86_400` is wrong twice a year, and
+    /// `startOfDay` is the calendar's own answer to "which day is this".
+    ///
+    /// DELIBERATELY NOT NORMALISED (correction, 1 Dec 2026). `startOfDay` returns local midnight
+    /// whatever the calendar's identifier or first weekday, so re-running `normalized` here would
+    /// change no answer — and this is the one function called inside the per-cell loop in `grid`,
+    /// where a repeated normalisation buys nothing. The E10 contract is enforced at the month-level
+    /// entry points (`monthStart`, `daysInMonth`, `addingMonths`, `monthToDisplay`, `grid`,
+    /// `sessions(on:)`, `exams(on:)`), each of which resolves the calendar once and then hands the
+    /// resolved value down to this primitive.
+    static func day(of date: Date, in calendar: Calendar) -> Date {
+        calendar.startOfDay(for: date)
+    }
 }
