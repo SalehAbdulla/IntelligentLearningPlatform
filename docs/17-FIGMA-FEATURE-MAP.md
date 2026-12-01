@@ -61,7 +61,7 @@
 | **F16** | Admin-Moderated Group Chat | **M5** Fatema | M2 | M-I | [F16](handover/F16-MODERATION.md) |
 | **F17** | Active Recall Space | **M5** Fatema | **M1** | M-H | [F17](handover/F17-RECALL.md) |
 
-> **Realigned 1 Dec 2026 to [doc 02 §2.3 and §7](../02-FEATURE-LIST-OWNERSHIP.md).** Four owner cells changed
+> **Realigned 1 Dec 2026 to [doc 02 §2.3 and §7](02-FEATURE-LIST-OWNERSHIP.md).** Four owner cells changed
 > (**F02 → M1, F04 → M2, F05 → M5, F11 → M2**) and three tester cells (**F02 → M3, F03 → M4, F17 → M1**).
 > A **Group** column was added because eight of the ten group labels were reused with different membership.
 >
@@ -72,7 +72,7 @@
 
 **Three distinctions this table does not merge:** *implementation owner* (above) · *frame author* (the filename
 suffix — a historical fact, never reassigned) · *historical Git contributor* (see
-[doc 25](../25-OWNERSHIP-TRANSITION-2026-12-01.md) §4).
+[doc 25](25-OWNERSHIP-TRANSITION-2026-12-01.md) §4).
 
 ## 4. Per-feature map
 
