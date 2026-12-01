@@ -534,4 +534,20 @@ struct StudyPlanMonthGridTests {
         #expect(day?.dotCount == 2)
     }
 
+    @Test("Dots follow time order across different subjects")
+    func multipleSubjects() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: [
+                session(id: "s2", subject: "Physics", at: date(2026, 10, 15, hour: 19, in: calendar)),
+                session(id: "s1", subject: "Maths", at: date(2026, 10, 15, hour: 18, in: calendar)),
+            ],
+            in: calendar
+        )
+        let day = monthGrid.cells.first { $0.date == date(2026, 10, 15, in: calendar) }
+
+        #expect(day?.subjectIDs == ["Maths", "Physics"])
+    }
+
 }
