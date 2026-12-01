@@ -1,28 +1,39 @@
 # M2 — Mohammed · Developer Handover
 
-> **Owner of:** **F03** AI Summary & Notes · **F05** Quiz Generation & Analytics · **F15** AI Study Companion *(shared with M3 Tasbeeh)*
+> **Owner of (from 1 Dec 2026):** **F03** AI Summary & Notes · **F04** Flashcards & Spaced Repetition · **F11** Tutor Content Studio · **F15** AI Study Companion *(shared with M3 Tasbeeh)* — groups **M-B**, **M-C**, **M-J**
+> **Independent testing (from 1 Dec 2026):** **M-G** (F10) and **M-I** (F12, F16)
 > **Standard:** [doc 19](../../19-FEATURE-MVVM-HANDOVER.md) · **Ownership:** [doc 02](../../02-FEATURE-LIST-OWNERSHIP.md) §2, §7 · **Index:** [README](../README.md)
 > **Registers:** decision status in [doc 20](../../20-DECISION-REGISTER.md) · feature seams in [doc 21](../../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
-> **Status:** 🟡 Handover Prepared — all three feature specs written, frames and content inspected, **runtime verification pending**.
+> **Status:** 🟡 Handover Prepared — feature specs written, frames and content inspected, **runtime verification pending**.
+>
+> **Changed 1 Dec 2026.** **F04 and F11 returned to you; F05 moved to M5 Fatema** — see the
+> [transition record](../../25-OWNERSHIP-TRANSITION-2026-12-01.md) §3–§4. Both F04 (119 of its 134 commits) and
+> F11 (124 of its 162) are **your own work being returned to you**, so nothing is inherited from another author.
+> **PR #170 and its 91 F05 commits remain yours** — Fatema owns the *responsibility* going forward, not your
+> commits, your branch or your PR. **Do not close, retarget or transfer #170.**
 
 ## 1. Assigned features
 
-| Feature | Handover | Screens | Your role | Primary tester |
+| Feature | Handover | Screens | Your role | Designated tester |
 |---|---|---|---|---|
-| **F03** AI Summary & Notes | **[F03-SUMMARIES.md](../F03-SUMMARIES.md)** | D01–D07 (7) | developer | M1 Saleh |
-| **F05** Quiz Generation & Analytics | **[F05-QUIZZES.md](../F05-QUIZZES.md)** | E01–E09 + E08b (10) | developer | M1 Saleh |
+| **F03** AI Summary & Notes | **[F03-SUMMARIES.md](../F03-SUMMARIES.md)** | D01–D07 (7) | developer | **M4 Shahad** |
+| **F04** Flashcards & Spaced Repetition | **[F04-FLASHCARDS.md](../F04-FLASHCARDS.md)** | E01–E09 (9) | **developer — returned to you** | M4 Shahad |
+| **F11** Tutor Content Studio | **[F11-TUTOR.md](../F11-TUTOR.md)** | J01–J10 + J07b (11) | **developer — returned to you** | **M3 Tasbeeh** |
 | **F15** AI Study Companion *(advanced)* | **[F15-AI-COMPANION.md](../F15-AI-COMPANION.md)** | H01–H08 (8) | **shared with M3 Tasbeeh** | M4 Shahad |
 
-**25 screens total.** Read each feature file in full before touching code — all three already have substantial implementations on `develop`.
+**35 screens total.** Read each feature file in full before touching code — all four already have substantial
+implementations. **F04 and F11 are your own code returning to you; do not rebuild either.**
 
 ## 2. Your testing responsibilities (from `docs/02` §7)
 
-| Feature you test | Owner | Handover |
-|---|---|---|
-| **F02** Material Upload & Course Library | M4 Shahad | [F02-LIBRARY.md](../F02-LIBRARY.md) |
-| **F10** Resource Bookmarking | M4 Shahad | [F10-BOOKMARKS.md](../F10-BOOKMARKS.md) |
-| **F12** Admin Content Management | M5 Fatema | [F12-ADMIN.md](../F12-ADMIN.md) — 459 lines |
-| **F16** Admin-Moderated Group Chat | M5 Fatema | [F16-MODERATION.md](../F16-MODERATION.md) — 429 lines |
+| Feature you test | Group | Owner | Handover |
+|---|---|---|---|
+| **F10** Resource Bookmarking | M-G | M4 Shahad | [F10-BOOKMARKS.md](../F10-BOOKMARKS.md) |
+| **F12** Admin Content Management | M-I | M5 Fatema | [F12-ADMIN.md](../F12-ADMIN.md) — 459 lines |
+| **F16** Admin-Moderated Group Chat | M-I | M5 Fatema | [F16-MODERATION.md](../F16-MODERATION.md) — 429 lines |
+
+**F02 is no longer yours to test** (it moved to M3's M-A group). You have **zero commits in F10, F12 and F16**, so
+these three tests **are** authorship-independent — see [doc 02 §7.1](../../02-FEATURE-LIST-OWNERSHIP.md).
 
 Testing means: run the owner's pass **and** fail scenarios, record evidence, and report — **never** "looks fine".
 
@@ -31,10 +42,16 @@ Testing means: run the owner's pass **and** fail scenarios, record evidence, and
 | Feature | Existing on `develop` |
 |---|---|
 | F03 | `Features/Summaries` — 20 files: flow VM, configure/generating/result views, `SummaryGrounding`, edit/folder/quota views, `SummaryResponseCache`, `Summaries.strings` (77 × 2) |
-| F05 | `Features/Quizzes` — **6 files at `8672002` on `feat/ios-native-polish`** (`origin/develop` = `4a7ab1b`, identical); the richer surface (session VM, shaper, scorecard, insights, attempt log, review, `Quizzes.strings`, four suites) is **PR-only** |
+| F04 | `Features/Flashcards` + `Core/Flashcards` + `Core/Scheduling` — **your own 119 commits** (15 by M1). E08 exists **only in your PR #169**, not on `develop` |
+| F11 | `Features/Tutor` + `Core/Tutor` — 13 files on the branch, **41 in your PR #168**; internally connected but **application-unreachable** (no non-preview entry point). `TutorDashboardView` is the reachable baseline |
 | F15 | `Features/Coach` — **7 files at `8672002` on `feat/ios-native-polish`, wired at `SignedInHomeView.swift`:570**; the 25-file `Core/AI/Companion` surface is **PR-only** (absent from the tree) |
 
-**Historical contributions preserved, ownership unchanged:** **F04** flashcard work in PR #169 stays **M5 Fatema's**; **F11** Tutor work in PR #168 stays **M1 Saleh's**. Do not adopt, restructure or delete either.
+**Historical contributions preserved — and the previous sentence here was factually wrong, so it is corrected
+rather than repeated.** It claimed *"F04 flashcard work in PR #169 stays M5 Fatema's; F11 Tutor work in PR #168
+stays M1 Saleh's"*. Verified from Git on 1 Dec 2026: **PR #169 and PR #168 are both authored by you
+(`mohdalmadhon`)**, F04's code is **119 of your commits**, and F11's is **124 of yours** plus 38 of M1's. The
+*rule* the sentence was trying to state still holds and is what matters: **do not adopt, restructure, reattribute
+or delete another member's work.** F11's 38 M1 commits stay M1's even though the feature is now yours.
 
 ## 4. Your open PRs (unmerged — do not modify without approval)
 
