@@ -691,4 +691,17 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - What a day contains (E9)
 
+    @Test("A day with only an exam is not an empty day")
+    func examOnlyDay() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            exams: [exam("Databases", date(2026, 10, 12, in: calendar))],
+            in: calendar
+        )
+        let day = monthGrid.cells.first { $0.date == date(2026, 10, 12, in: calendar) }
+
+        #expect(day?.content == .examsOnly)
+    }
+
 }
