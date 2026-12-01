@@ -240,4 +240,15 @@ struct StudyPlanMonthGridTests {
         )
     }
 
+    @Test("October 2026 steps forward to November 2026")
+    func nextMonthTransition() {
+        let calendar = makeCalendar()
+        let october = date(2026, 10, 1, in: calendar)
+
+        #expect(
+            StudyPlanCalendar.nextMonth(from: october, in: calendar)
+                == date(2026, 11, 1, in: calendar)
+        )
+    }
+
 }
