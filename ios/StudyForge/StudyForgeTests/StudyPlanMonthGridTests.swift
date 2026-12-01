@@ -395,4 +395,15 @@ struct StudyPlanMonthGridTests {
                 == [date(2026, 10, 15, in: utc)])
     }
 
+    @Test("The grid's calendar is Gregorian and Monday-first")
+    func gregorianMondayFirstConfiguration() {
+        let calendar = makeCalendar()
+
+        #expect(calendar.identifier == .gregorian)
+        #expect(calendar.firstWeekday == StudyPlanCalendar.mondayFirstWeekday)
+        #expect(StudyPlanCalendar.mondayFirstWeekday == 2)
+    }
+
+    // MARK: - Session dots (D2)
+
 }
