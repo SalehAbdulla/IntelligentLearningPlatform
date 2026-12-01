@@ -830,4 +830,38 @@ struct StudyPlanMonthViewModelTests {
         #expect(bahrainModel.dayDetail(for: date(2026, 10, 10, in: bahrain))?.sessionCount == 0)
         #expect(bahrainModel.dayDetail(for: date(2026, 10, 11, in: bahrain))?.sessionCount == 1)
     }
+
+    // MARK: - B3/B6: clock changes and the week view
+
+    @Test("A month containing a clock change still lists every date exactly once")
+    func dstBoundariesKeepEveryDateExactlyOnce() async throws {
+        // London, in the two months a year its clocks move: 29 March 2026 (23-hour day) and
+        // 25 October 2026 (25-hour day). A grid that advanced by 86 400 seconds instead of by one
+        // calendar day would repeat or skip a date in exactly these months.
+        for (year, month) in [(2026, 3), (2026, 10)] {
+            let calendar = makeCalendar("Europe/London")
+            let clock = date(year, month, 15, hour: 12, in: calendar)
+            let viewModel = StudyPlanViewModel(
+                store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+                now: { clock },
+                calendar: calendar
+            )
+            await viewModel.load()
+
+            let grid = try #require(viewModel.monthGrid)
+            let dates = grid.cells.map(\.date)
+
+            #expect(dates.count % 7 == 0, "\(year)-\(month): whole weeks only")
+            #expect(Set(dates).count == dates.count, "\(year)-\(month): no date appears twice")
+
+            for index in 1..<dates.count {
+                let next = calendar.date(byAdding: .day, value: 1, to: dates[index - 1])
+                #expect(next == dates[index], "\(year)-\(month): a day is missing before index \(index)")
+            }
+
+            // The month itself is complete and in order, 1…N with no gaps.
+            let numbers = grid.monthCells.map { calendar.component(.day, from: $0.date) }
+            #expect(numbers == Array(1...numbers.count), "\(year)-\(month): the month's own days are 1…N")
+        }
+    }
 }
