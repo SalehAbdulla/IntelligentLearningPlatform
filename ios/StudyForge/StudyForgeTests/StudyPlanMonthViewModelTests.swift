@@ -1062,4 +1062,28 @@ struct StudyPlanMonthViewModelTests {
         #expect(empty.isDisplayedMonthDrawable == false)
         #expect(empty.monthGrid == nil)
     }
+
+    @Test("Starting a session shows in the day detail with its started marker")
+    func startingASessionShowsInTheDayDetail() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: day, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let target = try #require(viewModel.plan?.sessions.first)
+        await viewModel.start(target)
+
+        let begun = try #require(viewModel.dayDetail(for: day)?.sessions.first)
+        #expect(begun.isInProgress, "started but not finished is its own state")
+        #expect(begun.startedAt != nil)
+        #expect(begun.status == .pending, "starting is not completing")
+        #expect(viewModel.dayDetail(for: day)?.sessionCount == 1)
+    }
 }
