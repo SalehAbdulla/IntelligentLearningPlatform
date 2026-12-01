@@ -1,0 +1,277 @@
+//
+//  StudyPlanMonthViewModelTests.swift
+//  StudyForgeTests
+//
+//  Tests for F06's G07 Phase B: the month state the view model owns (displayed month, selected
+//  day), the navigation between months, and the day-detail projection Phase C will draw.
+//
+//  WHAT THIS FILE IS AND IS NOT
+//  ---------------------------
+//  Phase A proved the grid ARITHMETIC in `StudyPlanMonthGridTests` (57 tests). Those tests are not
+//  repeated here: this suite asks the different question Phase B introduces — does the view model
+//  hand the arithmetic the right inputs, in the right month, from the right clock, and does it still
+//  do so after every existing session action? A month cell's dot count is Phase A's answer; which
+//  month is on screen and which day the student picked is this file's.
+//
+//  WHY EVERY TEST PASSES ITS OWN CALENDAR AND CLOCK
+//  ------------------------------------------------
+//  CI runs on a runner that is not in Bahrain, in a process whose `Calendar.current` is the image's
+//  region. The view model takes both the clock and the calendar as injected dependencies for exactly
+//  this reason, so every expectation below is computed against an explicit zone and a pinned instant
+//  rather than against the machine — the house rule: never assert on `Date.now` (CONTRIBUTING §7).
+//
+//  THE WINDOWS TIME-ZONE TABLE, HANDLED ONCE
+//  -----------------------------------------
+//  Phase A found (1 Dec 2026) that on Windows `TimeZone(identifier:)` returns `nil` for EVERY
+//  identifier until `TimeZone.knownTimeZoneIdentifiers` has been touched once. `makeCalendar(_:)`
+//  below touches it first, so a name resolves on this platform instead of silently degrading to UTC —
+//  which is what made every "London" DST test pass for the wrong reason in Phase A's harness.
+//
+//  WHAT IS STILL NOT PROVEN HERE
+//  -----------------------------
+//  Nothing in this file renders a view, so it says nothing about layout, RTL mirroring, VoiceOver or
+//  Dynamic Type — those belong to Phase C/D and stay `Not Run`. The non-Gregorian branch of
+//  `StudyPlanCalendar.normalized` is likewise UNVERIFIED rather than merely unrun: `Calendar(
+//  identifier: .islamic)` traps inside swift-corelibs-foundation on Windows before it returns.
+//
+
+import Foundation
+import Observation
+import Testing
+@testable import StudyForge
+
+@Suite("Study plan month view model (F06 · G07)")
+@MainActor
+struct StudyPlanMonthViewModelTests {
+
+    // MARK: - Fixtures
+
+    /// A Gregorian, Monday-first calendar in a fixed zone.
+    ///
+    /// Bahrain is the default — that is where the course, the students and the design's "9:41" are.
+    /// London is used separately because it observes DST and Bahrain does not, and a DST bug cannot
+    /// be found in a zone that never has one.
+    ///
+    /// WHY THERE IS NO `?? UTC` FALLBACK. A silent fallback would turn a "London" test into a GMT
+    /// test, which is a zone with no DST, and let the assertion pass for the wrong reason — the exact
+    /// defect Phase A corrected. The failure is recorded instead of swallowed.
+    private func makeCalendar(_ zone: String = "Asia/Bahrain") -> Calendar {
+        // Touching the table is what makes `TimeZone(identifier:)` work on Windows at all; see the
+        // file header. Harmless and idempotent everywhere else.
+        _ = TimeZone.knownTimeZoneIdentifiers
+        guard let timeZone = TimeZone(identifier: zone) else {
+            Issue.record("time zone \(zone) did not resolve on this platform")
+            return StudyPlanCalendar.make(timeZone: TimeZone(secondsFromGMT: 0)!)
+        }
+        return StudyPlanCalendar.make(timeZone: timeZone)
+    }
+
+    /// A fixed-offset calendar, for the zone-boundary test: no identifier to resolve, nothing to go
+    /// wrong on any platform.
+    private func utcCalendar() -> Calendar {
+        StudyPlanCalendar.make(timeZone: TimeZone(secondsFromGMT: 0)!)
+    }
+
+    /// One instant, in a calendar's own zone.
+    private func date(
+        _ year: Int,
+        _ month: Int,
+        _ day: Int,
+        hour: Int = 0,
+        in calendar: Calendar
+    ) -> Date {
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = hour
+        return calendar.date(from: components) ?? Date(timeIntervalSince1970: 0)
+    }
+
+    private func session(
+        id: String,
+        subject: String = "Maths",
+        on day: Date,
+        hour: Int = 17,
+        status: StudySessionStatus = .pending,
+        in calendar: Calendar
+    ) -> StudySession {
+        let at = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+        return StudySession(
+            id: id,
+            subject: subject,
+            estimatedMinutes: 45,
+            scheduledAt: at,
+            status: status
+        )
+    }
+
+    private func plan(
+        sessions: [StudySession],
+        exams: [CourseExam] = [],
+        subjects: [String] = ["Maths"]
+    ) -> StudyPlan {
+        StudyPlan(
+            id: "p1",
+            input: StudyPlanInput(
+                subjects: subjects,
+                weeklyHours: 8,
+                examDates: exams,
+                intensity: .balanced
+            ),
+            sessions: sessions
+        )
+    }
+
+    /// The cell for one day, or `nil` when the grid does not draw it.
+    private func cell(on day: Date, in grid: StudyPlanMonthGrid?) -> StudyPlanMonthCell? {
+        grid?.cells.first { $0.date == day }
+    }
+
+    /// Persistence always fails — proves the month state stays honest when nothing loaded.
+    private struct FailingPlanStore: StudyPlanStore {
+        func all() async throws -> [StudyPlan] { throw StudyPlanError.storageFailed }
+        func plan(id: String) async throws -> StudyPlan? { throw StudyPlanError.storageFailed }
+        func add(_ plan: StudyPlan) async throws { throw StudyPlanError.storageFailed }
+        func delete(id: String) async throws { throw StudyPlanError.storageFailed }
+    }
+
+    /// A clock a test can move, so "the date changed while the app was open" can be exercised without
+    /// waiting for midnight. `@unchecked Sendable` because it is only ever touched from the
+    /// `@MainActor` test body; a `let`-captured box would not otherwise be `Sendable`.
+    private final class AdjustableClock: @unchecked Sendable {
+        var now: Date
+        init(_ now: Date) { self.now = now }
+    }
+
+    /// A counter a change handler can bump from any context.
+    private final class Counter: @unchecked Sendable {
+        var value = 0
+    }
+
+    /// Wraps the in-memory store and holds every call open until `open()` — the only way to observe
+    /// the `.loading` state, because `InMemoryStudyPlanStore` answers on the next suspension point.
+    private final class SuspendingPlanStore: StudyPlanStore, @unchecked Sendable {
+
+        private let inner: InMemoryStudyPlanStore
+        private let lock = NSLock()
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+        private var isOpen = false
+
+        init(inner: InMemoryStudyPlanStore) { self.inner = inner }
+
+        /// Releases every caller, and lets later callers through immediately.
+        func open() {
+            lock.lock()
+            isOpen = true
+            let pending = waiting
+            waiting = []
+            lock.unlock()
+            for continuation in pending { continuation.resume() }
+        }
+
+        private func passTheGate() async {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                lock.lock()
+                if isOpen {
+                    lock.unlock()
+                    continuation.resume()
+                } else {
+                    waiting.append(continuation)
+                    lock.unlock()
+                }
+            }
+        }
+
+        func all() async throws -> [StudyPlan] {
+            await passTheGate()
+            return try await inner.all()
+        }
+
+        func plan(id: String) async throws -> StudyPlan? {
+            await passTheGate()
+            return try await inner.plan(id: id)
+        }
+
+        func add(_ plan: StudyPlan) async throws {
+            await passTheGate()
+            try await inner.add(plan)
+        }
+
+        func delete(id: String) async throws {
+            await passTheGate()
+            try await inner.delete(id: id)
+        }
+    }
+
+    /// Counts writes, so "navigation and projection persist nothing" can be measured rather than
+    /// asserted from reading the source.
+    private final class CountingPlanStore: StudyPlanStore, @unchecked Sendable {
+
+        private let inner: InMemoryStudyPlanStore
+        private let lock = NSLock()
+        private var additions = 0
+
+        init(inner: InMemoryStudyPlanStore) { self.inner = inner }
+
+        /// How many times `add` was called — the only write the protocol offers.
+        var writes: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return additions
+        }
+
+        func all() async throws -> [StudyPlan] { try await inner.all() }
+        func plan(id: String) async throws -> StudyPlan? { try await inner.plan(id: id) }
+
+        func add(_ plan: StudyPlan) async throws {
+            lock.lock()
+            additions += 1
+            lock.unlock()
+            try await inner.add(plan)
+        }
+
+        func delete(id: String) async throws { try await inner.delete(id: id) }
+    }
+
+    /// A named plan with an explicit `updatedAt`, so `all()`'s "most recently updated first" order —
+    /// the rule `load()` depends on — can be exercised deliberately.
+    private func storedPlan(
+        _ id: String,
+        updatedAt: Date,
+        sessions: [StudySession],
+        exams: [CourseExam] = [],
+        subjects: [String] = ["Maths"]
+    ) -> StudyPlan {
+        StudyPlan(
+            id: id,
+            input: StudyPlanInput(
+                subjects: subjects,
+                weeklyHours: 8,
+                examDates: exams,
+                intensity: .balanced
+            ),
+            sessions: sessions,
+            createdAt: updatedAt,
+            updatedAt: updatedAt
+        )
+    }
+
+    // MARK: - B1: calendar state
+
+    @Test("The first month on screen comes from the injected clock, not the machine clock")
+    func initialMonthComesFromTheInjectedClock() {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(),
+            now: { clock },
+            calendar: calendar
+        )
+
+        #expect(viewModel.displayedMonth == date(2026, 10, 1, in: calendar))
+        #expect(viewModel.displayedMonthNumber == 10)
+        #expect(viewModel.displayedYear == 2026)
+        #expect(viewModel.selectedDate == nil, "a cell is selected only after a tap")
+    }
+}
