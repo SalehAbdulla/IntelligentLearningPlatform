@@ -1002,4 +1002,33 @@ struct StudyPlanMonthViewModelTests {
         // …and the one fact that says "not on this screen" is what Phase C must consult.
         #expect(viewModel.isSelectionInDisplayedMonth == false)
     }
+
+    @Test("Returning to the month and tapping an adjacent day restores and moves the selection")
+    func returningToTheMonthAndTappingAnAdjacentDay() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 12, 15, hour: 12, in: calendar)
+        let december = date(2026, 12, 5, in: calendar)
+        let january = date(2027, 1, 3, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        viewModel.selectDate(december)
+        viewModel.showNextMonth()
+        viewModel.showPreviousMonth()
+
+        #expect(viewModel.displayedMonth == date(2026, 12, 1, in: calendar))
+        #expect(viewModel.selectedDate == december, "coming back shows the day that was picked")
+        #expect(viewModel.isSelectionInDisplayedMonth == true)
+
+        // The trailing 3 Jan cell: tap it and the month follows, per D5.
+        viewModel.selectDate(january)
+
+        #expect(viewModel.displayedMonth == date(2027, 1, 1, in: calendar))
+        #expect(viewModel.selectedDate == january)
+        #expect(viewModel.isSelectionInDisplayedMonth == true)
+    }
 }
