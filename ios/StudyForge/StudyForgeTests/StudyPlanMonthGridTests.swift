@@ -1087,4 +1087,30 @@ struct StudyPlanMonthGridTests {
         }
     }
 
+    @Test("The month length is 28 to 31, or nil, and never a silent zero")
+    func monthLengthIsExplicit() {
+        let calendar = makeCalendar()
+        let expected: [(year: Int, month: Int, days: Int)] = [
+            (2026, 1, 31),
+            (2026, 2, 28),
+            (2026, 4, 30),
+            (2026, 10, 31),
+            (2027, 2, 28),
+            (2028, 2, 29),
+        ]
+
+        for entry in expected {
+            let start = StudyPlanCalendar.monthStart(
+                containing: date(entry.year, entry.month, 15, in: calendar),
+                in: calendar
+            )
+            // `daysInMonth` is `Int?` since Fix 01, so "the calendar could not answer" and "the
+            // month has no days" are different facts. Comparing against the real number proves the
+            // failure value never leaks into a month that resolved fine.
+            #expect(StudyPlanCalendar.daysInMonth(startingAt: start, in: calendar) == entry.days)
+        }
+    }
+
+    // MARK: - Navigation stability (Fix 02 and Fix 04, 1 Dec 2026)
+
 }
