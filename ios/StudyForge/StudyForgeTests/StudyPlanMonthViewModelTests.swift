@@ -1233,4 +1233,27 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.plan != nil)
         #expect(viewModel.monthGrid != nil)
     }
+
+    @Test("Removing the plan while the screen is open falls back to the empty state")
+    func loadedToEmptyClearsTheProjection() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+
+        let store = InMemoryStudyPlanStore(seededWith: [
+            storedPlan("p1", updatedAt: date(2026, 10, 10, in: calendar),
+                       sessions: [session(id: "s1", on: day, in: calendar)])
+        ])
+        let viewModel = StudyPlanViewModel(store: store, now: { clock }, calendar: calendar)
+        await viewModel.load()
+        #expect(viewModel.monthGrid != nil)
+
+        try await store.delete(id: "p1")
+        await viewModel.load()
+
+        #expect(viewModel.isEmpty == true)
+        #expect(viewModel.monthGrid == nil)
+        #expect(viewModel.isDisplayedMonthDrawable == false)
+        #expect(viewModel.dayDetail(for: day) == nil)
+    }
 }
