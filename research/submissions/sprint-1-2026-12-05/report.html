@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudyForge — Sprint 1 Contribution — Saleh Abdulla 202300540</title>
+<meta name="author" content="Saleh Abdulla (202300540)">
+<meta name="description" content="Individual contribution report, Sprint 1, IT8108 Intelligent Learning Platform">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+
+<!-- ─────────────────────────── COVER ─────────────────────────── -->
+<section class="cover">
+  <div>
+    <p class="cover__eyebrow">IT8108 · Intelligent Learning Platform · Sprint 1 Submission</p>
+    <h1>StudyForge<br>Sprint 1 contribution</h1>
+    <h2>Cloud media, a Firestore data layer, and four production defects found by testing</h2>
+
+    <dl>
+      <dt>Student</dt><dd>Saleh Abdulla</dd>
+      <dt>Student ID</dt><dd>202300540</dd>
+      <dt>Role in team</dt><dd>M1 — data, auth &amp; admin lead; project level</dd>
+      <dt>Features owned</dt><dd>F01 authentication &amp; onboarding · F02 material library · F14 notifications</dd>
+      <dt>Sprint window</dt><dd>29 Nov – 5 Dec 2026</dd>
+      <dt>Submission</dt><dd>Saturday 5 December 2026</dd>
+      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code> (57+ commits, clean tree)</dd>
+      <dt>Report generated</dt><dd data-generated-date>—</dd>
+    </dl>
+  </div>
+
+  <div class="cover__foot">
+    Prepared for the in-person sprint assessment. Every claim in this report is reproducible from the
+    repository: the command or file that proves it is named beside it. AI-assisted development is
+    permitted by the tutor (decision D17); the design, review, corrections and verification recorded
+    here are mine, and section 8 lists what I can defend live.
+  </div>
+</section>
+
+<!-- ─────────────────────────── 1. SUMMARY ─────────────────────────── -->
+<section class="newpage">
+  <h2>1. What this sprint delivered</h2>
+
+  <p class="lede">
+    This sprint I built the two things the app was missing to be a real product rather than a
+    demo: <b>a place for a student's file to live outside one device</b>, and <b>a database that
+    survives a reinstall</b>. I also found and fixed <b>four defects that no test could catch</b>,
+    because they only appear against the deployed system.
+  </p>
+
+  <div class="stats">
+    <div class="stat"><b>986</b><span>tests passing</span></div>
+    <div class="stat"><b>1</b><span>collection live in Firestore</span></div>
+    <div class="stat"><b>4</b><span>production defects fixed</span></div>
+    <div class="stat"><b>5</b><span>new developer guards</span></div>
+  </div>
+
+  <ul class="tasks" data-group="delivered">
+    <li class="done">Cloud media: a file can now leave the device, without Firebase Storage and without a secret on the phone (D29)</li>
+    <li class="done"><code>materials</code> moved from a JSON file on disk to Firestore, behind the existing protocol (D34)</li>
+    <li class="done">Importing a PDF uploads it as a best-effort step that can never fail the import</li>
+    <li class="done">Fixed: the deployed security rules were two months stale, and blocked the profile wizard</li>
+    <li class="done">Fixed: the offline banner claimed “offline” while writes were syncing</li>
+    <li class="done">Fixed: a cache-only read sent a completed student back to an empty wizard</li>
+    <li class="done">Fixed: seeded tutor/admin accounts had no profile document, so they were sent into the student wizard</li>
+    <li class="done">Verified and merged M3's F06 clock-consistency fix (951 → 986 green)</li>
+    <li class="done">Repository: 537 uncommitted entries reduced to 0, with proof, and a clean checkout now builds</li>
+  </ul>
+  <p class="small" data-tick-summary="delivered"></p>
+</section>
+
+
+<!-- ─────────────────────────── 2. CONTRIBUTION TABLE ─────────────────────────── -->
+<section>
+  <h2>2. Contribution by area</h2>
+
+  <table>
+    <thead>
+      <tr><th style="width:20%">Area</th><th style="width:50%">What I personally did</th><th style="width:30%">Evidence</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>F02 · Cloud media</b><br><span class="small">D29</span></td>
+        <td>Designed and shipped <code>MediaStorageService</code> (port), a Cloudinary adapter over <code>URLSession</code>, an in-memory double, and runtime configuration that reads the cloud name and an <b>unsigned</b> preset — never the API secret, which can delete the whole account.</td>
+        <td><code>Core/Materials/MediaStorage*.swift</code>, <code>CloudinaryMediaStorageService.swift</code>, <code>MediaCloudConfiguration.swift</code> · 13 tests</td>
+      </tr>
+      <tr>
+        <td><b>F02 · Import → cloud</b></td>
+        <td>Upload is <b>best-effort</b>: the size is checked before the bytes are read, the file is read off the main actor, and no upload outcome can fail an import. The material records <code>storagePath</code> only when it really is in the cloud.</td>
+        <td><code>ImportMaterialViewModel.swift</code>, <code>Material.swift</code> · 4 tests (success, unconfigured, failed, oversized)</td>
+      </tr>
+      <tr>
+        <td><b>F02 · Firestore</b><br><span class="small">D34</span></td>
+        <td>Established the data-layer pattern the other ten collections copy: a <b>pure mapper</b> (no Firebase import, so it is unit-testable), a store actor behind the <b>unchanged</b> protocol, and selection in <code>AppContainer</code>. Text is inlined to 700 kB then <b>flagged rather than truncated</b>.</td>
+        <td><code>MaterialFirestoreMapper.swift</code>, <code>FirestoreMaterialStore.swift</code> · 8 mapper tests</td>
+      </tr>
+      <tr>
+        <td><b>F01 · Wizard usability</b></td>
+        <td>Found on a device that step 2 of the profile wizard had <b>no way back</b>; added <code>previous</code>, <code>goBack()</code>, a Back control and an accessibility hint that says saved answers are kept. Also stopped the <b>student</b> wizard gating tutors and admins.</td>
+        <td><code>ProfileSetupStep.swift</code>, <code>ProfileSetupFlowModel.swift</code>, <code>RootView.swift</code> · 3 tests</td>
+      </tr>
+      <tr>
+        <td><b>Tooling</b></td>
+        <td>Five guards that turn a one-off diagnosis into a repeatable check: deployed-rules drift, localisation references, cloud credentials, a read-only verifier for what the app wrote, and a signature check before launching.</td>
+        <td><code>tools/check-deployed-rules.js</code>, <code>check-l10n-refs.py</code>, <code>check-cloudinary.sh</code>, <code>backend/scripts/verify-writes.mjs</code></td>
+      </tr>
+      <tr>
+        <td><b>Project level</b></td>
+        <td>Three planning documents (final sprint plan, Firestore/realtime plan, integration register), six decisions recorded with what was rejected and why, one new risk and one open question, and a per-branch integration audit of every teammate's work.</td>
+        <td><code>docs/21</code>, <code>docs/23</code>, <code>docs/24</code>, <code>docs/09</code> (D29–D34, R27, Q15)</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+
+<!-- ─────────────────────────── 3. THE DEFECTS ─────────────────────────── -->
+<section class="newpage">
+  <h2>3. Four defects the test suite could not catch</h2>
+
+  <p>Each of these passed 979 unit tests and failed in the running app. They are the strongest part of
+  this sprint's evidence, because finding them required reading the <i>deployed</i> system rather than the code.</p>
+
+  <h3>3.1 The security rules in production were two months old</h3>
+  <p>The profile wizard failed at step 2 with <code>profile-write-denied</code>. The app was right, the
+  mapper was right, and the rules <i>in the repository</i> were right — the <b>deployed</b> ruleset was
+  from 30 September and its allowlist did not contain <code>learningStyle</code>:</p>
+<pre>release      : projects/studyforge-it8108/releases/cloud.firestore
+updateTime   : 2026-09-30T04:01:03Z          <- two months stale
+deployed bytes: 19284                        (repo: 23563)
+
+deployed allowlist: displayName, university, major, year, courseIds, avatarUrl, updatedAt
+repo allowlist    : ...+ learningStyle, weeklyStudyGoalHours, targetGrade</pre>
+  <p><b>Fix:</b> ran the 71 rules tests, deployed the repo rules, re-read the live ruleset to confirm, and
+  added <code>tools/check-deployed-rules.js</code> so drift is one command to see.</p>
+
+  <h3>3.2 The offline banner lied</h3>
+  <p>The app showed “You're offline. Changes will sync when you're back.” while a profile write and a
+  material import had already reached Firestore. <code>NWPathMonitor</code> reports an
+  <code>unsatisfied</code> path on the Simulator when there is no IPv6 route, even though IPv4 works.
+  <b>Fix:</b> an “offline” verdict is now confirmed with one 3-second request before the banner appears;
+  a working network costs zero requests. Two tests pin both directions.</p>
+
+  <h3>3.3 A cache-only miss looked like “no profile”</h3>
+  <p>Offline, the SDK answers from cache and can report no document for one that exists. The gate read
+  that as <i>“this student has no profile”</i> and sent a completed student back into an <b>empty wizard</b>.
+  <b>Fix:</b> a cache-sourced miss is now treated as “could not ask”, which the gate maps to
+  <code>.failed</code> and lets the student through instead of asking them to start again.</p>
+
+  <h3>3.4 A test run broke sign-in, and the error looked like bad credentials</h3>
+  <p>Tapping the developer account switcher failed with the generic “Something went wrong”. All four demo
+  accounts signed in fine against the Identity Toolkit API. The log had it:</p>
+<pre>[FirebaseAuth] Error loading saved user ... Code=17995
+SecItemCopyMatching (-34018) A required entitlement is not present</pre>
+  <p><b>Cause:</b> a <code>xcodebuild test</code> run installs the app under test <b>unsigned</b>, which
+  replaces the signed copy and removes the keychain entitlement, so FirebaseAuth cannot read or save a
+  session. <b>Fix:</b> <code>tools/run-ios.sh</code> now proves the bundle is signed before launching, and
+  the pre-demo checklist carries the rule: <i>tests on one simulator, demo on another.</i></p>
+</section>
+
+<!-- ─────────────────────────── 4. SCREENSHOTS ─────────────────────────── -->
+<section>
+  <h2>4. The app, running</h2>
+
+  <div class="figures">
+    <figure>
+      <img src="assets/sign-in.png" alt="Sign-in screen in the dark theme">
+      <figcaption><b data-figure-number></b> Sign-in. The key icon opens the developer account switcher used for the four demo roles.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/profile-step2-back.png" alt="Profile wizard step 2 with a Back control">
+      <figcaption><b data-figure-number></b> Step 2 of the profile wizard — the <b>Back</b> control did not exist before this sprint; from here the only exits were finishing or force-quitting.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/home-admin.png" alt="Admin home screen with role shown as Admin">
+      <figcaption><b data-figure-number></b> A tutor/admin account now lands on its own home with <b>Role: Admin</b>, instead of being asked “How you learn best”.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/home-student-seeded.png" alt="Student home with seeded content">
+      <figcaption><b data-figure-number></b> Student home with seeded data. Every number comes from a store; nothing on this screen is invented.</figcaption>
+    </figure>
+  </div>
+
+  <p class="small">Captured from the iPhone 17 simulator on 1 Dec 2026 using <code>xcrun simctl io booted screenshot</code>.</p>
+</section>
+
+<!-- ─────────────────────────── 5. VERIFICATION ─────────────────────────── -->
+<section class="newpage">
+  <h2>5. Verification: what was measured, and how</h2>
+
+  <p>Every number below came from a command, not from memory. The full outputs are committed beside this
+  report in <code>evidence/</code>.</p>
+
+  <h3>5.1 The suite</h3>
+<pre>$ xcodebuild -project ios/StudyForge/StudyForge.xcodeproj -scheme StudyForge \
+    -destination 'platform=iOS Simulator,name=iPhone 17' test
+Test run with 986 tests in 145 suites passed</pre>
+
+  <h3>5.2 The database, read back with Admin credentials</h3>
+  <p>The app said the import worked; this is the server's answer. <code>backend/scripts/verify-writes.mjs</code>
+  is read-only and prints exactly what is stored:</p>
+<pre>materials documents: 1
+  id             : 02E30A89-9EDB-40FB-ADC7-CD36D8916ABC
+  title          : Hello World
+  ownerUid       : B006WEF7hKN4nSdhqrZjvvS2jFE3
+  sourceType     : text
+  textHash       : 750ab8be4fcfcec9...        <- the field the rules require on create
+  extractedChars : 71
+  storagePath    : (none)                      <- correct: pasted text has no file
+  visibility     : private
+
+users/B006WEF7...: learningStyle=visual  goal=1h  targetGrade=A  updatedAt=2026-11-29T13:27:54Z</pre>
+
+  <h3>5.3 The deployed rules match the repository</h3>
+<pre>$ node tools/check-deployed-rules.js
+check-deployed-rules.js - studyforge-it8108
+  deployed  : 2026-11-29T12:28:41.582915Z
+  local file: backend/firestore.rules
+VERDICT: deployed rules match the repo</pre>
+
+  <h3>5.4 A clean checkout builds</h3>
+  <p>A detached worktree of the committed tree — not the working directory — was built and printed
+  <code>BUILD SUCCEEDED</code>. That check is what found that <code>develop</code> had not built from a
+  clean clone since October.</p>
+</section>
+
+<!-- ─────────────────────────── 6. FOR THE TEAM ─────────────────────────── -->
+<section>
+  <h2>6. Work done for the team rather than for my features</h2>
+
+  <ul class="tasks" data-group="team">
+    <li class="done"><b>Integration audit.</b> Fetched every remote branch and found <code>origin/develop</code> three weeks stale (7 Nov), with 23–99 unmerged commits on four members' branches and 901 on a fifth. Published a per-branch register with a merge order — M2's six branches are stacked, not independent.</li>
+    <li class="done"><b>Reviewed and merged M3's F06 clock-consistency fix.</b> Built and tested her branch in isolation (951 green), merged with <code>--no-ff</code> (973), folded it into the data-layer branch (986), deleted the review branch. The fix closes a real midnight bug where the deadline check and the generated schedule used different clock readings.</li>
+    <li class="done"><b>Two process traps documented, both from real failures:</b> a <code>xcodebuild test</code> run leaves an <i>unsigned</i> app installed (breaks sign-in), and a stale rules deployment denies writes the app legitimately makes. Both now have a command that proves the state.</li>
+    <li class="done"><b>Repository hygiene.</b> 537 uncommitted entries reduced to 0: 343 punctuation-only files reverted with a token-equality proof, the real work landed in grouped commits, six untracked Swift files tracked so a clone builds.</li>
+  </ul>
+  <p class="small" data-tick-summary="team"></p>
+</section>
+
+<!-- ─────────────────────────── 7. NEXT ─────────────────────────── -->
+<section>
+  <h2>7. What is not finished, and what Sprint 2 does about it</h2>
+
+  <table>
+    <thead><tr><th style="width:38%">Not finished</th><th style="width:34%">Why</th><th style="width:28%">Sprint 2 plan</th></tr></thead>
+    <tbody>
+      <tr><td>10 more collections in Firestore</td><td>Each is 4–8 h of mapper + store + rules tests; <code>materials</code> was built first as the pattern</td><td>In dependency order: summaries → decks → quizzes → plans → folders → groups</td></tr>
+      <tr><td>Cloudinary upload end-to-end</td><td>The unsigned preset has not been created in the console yet</td><td>One console step, then <code>tools/check-cloudinary.sh</code> must pass</td></tr>
+      <tr><td>Library “in the cloud” state</td><td><code>storagePath</code> is written but not surfaced</td><td>A badge and an open-remote action</td></tr>
+      <tr><td>Core loop on a clean install</td><td>Blocked by the database work above</td><td>Erase the simulator, run the loop twice, record it</td></tr>
+      <tr><td>Push to <code>develop</code></td><td>Needs the owner's PR; nothing since 7 Nov is on the remote</td><td>Open the PRs in the documented order</td></tr>
+    </tbody>
+  </table>
+</section>
+
+
+<!-- ─────────────────────────── 8. DECLARATION ─────────────────────────── -->
+<section class="newpage">
+  <h2>8. Declaration and what I can defend live</h2>
+
+  <p>The tutor confirmed that AI-assisted development is permitted; what is assessed is the workflow,
+  the review and whether I can explain the work (decision <b>D17</b>). This section is the honest
+  statement of both halves.</p>
+
+  <h3>8.1 What is mine in this sprint</h3>
+  <ul>
+    <li><b>The design decisions and their reasoning:</b> D29 (why a media host instead of Firebase Storage — the Blaze gate, the <code>*.xcodeproj</code> lane rule, and why the client holds an unsigned preset and never the secret), D30 (layer boundaries), D31 (descoping Arabic), D34 (one data-layer pattern). Each records the option that was rejected.</li>
+    <li><b>The review and correction work:</b> four production defects (§3), each found by testing the deployed system, each fixed with a test or a guard beside it.</li>
+    <li><b>The verification:</b> every number in §5 was produced by a command that is committed, and the tools were written because a one-off diagnosis is worthless if it cannot be repeated.</li>
+    <li><b>The integration work for the team:</b> §6 — including reviewing, testing and merging another member's branch rather than trusting its commit count.</li>
+  </ul>
+
+  <h3>8.2 What I can defend without notes</h3>
+  <table>
+    <thead><tr><th style="width:42%">If I am asked…</th><th style="width:58%">What I will show</th></tr></thead>
+    <tbody>
+      <tr><td>Why not Firebase Storage?</td><td>The bucket needs Blaze; linking the SDK needs a <code>pbxproj</code> edit no member may make; and an unsigned media-host preset can add files but never delete them. D29, and the adapter file that does the upload.</td></tr>
+      <tr><td>Why is the text inside the document?</td><td>Because a second device with only metadata could not summarise the material it can see. It is inlined to 700 kB, then <b>flagged rather than truncated</b> — truncation would ground the model in half a lecture. The mapper test sits on the boundary.</td></tr>
+      <tr><td>How do you know the database works?</td><td><code>verify-writes.mjs</code> reads the document with Admin credentials; the output is in §5.2.</td></tr>
+      <tr><td>How do you know the rules are deployed?</td><td><code>check-deployed-rules.js</code> compares the live ruleset to the repo and names the first differing line.</td></tr>
+      <tr><td>What happens if the upload fails?</td><td>Nothing that blocks the student: the import lands, <code>storagePath</code> stays <code>nil</code>, and the four import tests cover unconfigured, refused, oversized and success.</td></tr>
+      <tr><td>What did you get wrong?</td><td>I ran the test suite while the demo was being tested, which installed an unsigned build and broke sign-in. I diagnosed it from the log, fixed the installer, and wrote the trap into the checklist.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <b>Honest limitation</b>
+    The <code>materials</code> collection is proven live; the other ten are not yet in Firestore, so a
+    reinstalled app still loses summaries, decks, quizzes and plans. That is stated in
+    <code>docs/25 §2.2</code> with an order and an estimate, rather than left for the VIVA to discover.
+  </div>
+
+  <footer class="report-foot">
+    Saleh Abdulla · 202300540 · IT8108 Sprint 1 · generated from
+    <code>research/submissions/sprint-1-2026-12-05/report.html</code> ·
+    source of truth is the repository, not this PDF.
+  </footer>
+</section>
+
+<script src="report.js"></script>
+</body>
+</html>
+
