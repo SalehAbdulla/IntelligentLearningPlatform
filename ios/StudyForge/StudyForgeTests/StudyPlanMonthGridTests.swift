@@ -733,4 +733,19 @@ struct StudyPlanMonthGridTests {
         #expect(day?.hasExam == true)
     }
 
+    @Test("An empty day inside a real plan is empty, not an error")
+    func emptyDayInExistingPlan() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: [session(id: "s1", at: date(2026, 10, 12, hour: 18, in: calendar))],
+            in: calendar
+        )
+        let quiet = monthGrid.cells.first { $0.date == date(2026, 10, 13, in: calendar) }
+
+        #expect(quiet?.content == .neither)
+        #expect(quiet?.sessionCount == 0)
+        #expect(quiet?.examCount == 0)
+    }
+
 }
