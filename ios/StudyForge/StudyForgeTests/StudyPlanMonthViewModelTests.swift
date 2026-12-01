@@ -1150,4 +1150,40 @@ struct StudyPlanMonthViewModelTests {
         #expect(cell(on: firstExamDay, in: viewModel.monthGrid)?.examCount == 0)
         #expect(cell(on: movedExamDay, in: viewModel.monthGrid)?.examCount == 1)
     }
+
+    @Test("The selected day's detail follows the plan when the plan is replaced")
+    func selectedDayDetailFollowsAPlanReplacement() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+
+        let store = InMemoryStudyPlanStore(seededWith: [
+            storedPlan(
+                "p1",
+                updatedAt: date(2026, 10, 10, in: calendar),
+                sessions: [session(id: "s1", on: day, hour: 9, in: calendar)]
+            )
+        ])
+        let viewModel = StudyPlanViewModel(store: store, now: { clock }, calendar: calendar)
+        await viewModel.load()
+        viewModel.selectDate(day)
+        #expect(viewModel.selectedDayDetail?.sessionCount == 1)
+
+        try await store.add(storedPlan(
+            "p1",
+            updatedAt: date(2026, 10, 11, in: calendar),
+            sessions: [
+                session(id: "s1", on: day, hour: 9, in: calendar),
+                session(id: "s2", subject: "Physics", on: day, hour: 17, in: calendar),
+            ],
+            subjects: ["Maths", "Physics"]
+        ))
+        await viewModel.load()
+
+        // The selection is untouched and the CONTENT is re-derived: a stale copy of the day would
+        // still be showing one session here.
+        #expect(viewModel.selectedDate == day)
+        #expect(viewModel.selectedDayDetail?.sessionCount == 2)
+        #expect(viewModel.selectedDayDetail?.sessionIDs == ["s1", "s2"])
+    }
 }
