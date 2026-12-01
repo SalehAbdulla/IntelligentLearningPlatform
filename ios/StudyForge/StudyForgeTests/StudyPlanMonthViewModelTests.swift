@@ -1472,4 +1472,38 @@ struct StudyPlanMonthViewModelTests {
         #expect(moved.scheduledAt == tomorrow, "but the shift stays one calendar day on the session's own time")
         #expect(moved.status == .pending)
     }
+
+    @Test("A status change keeps every historical timestamp and identifier")
+    func statusChangesPreserveStoredTimestamps() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let created = date(2026, 10, 1, hour: 9, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+
+        let seeded = storedPlan(
+            "p1",
+            updatedAt: created,
+            sessions: [session(id: "keep-me", on: day, hour: 17, in: calendar)]
+        )
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [seeded]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let target = try #require(viewModel.plan?.sessions.first)
+        let originalSchedule = target.scheduledAt
+        await viewModel.markDone(target)
+
+        let after = try #require(viewModel.plan?.sessions.first)
+        // C4 changes only WHERE the write timestamp comes from. Nothing about the stored plan is
+        // rewritten: no migration, no re-dating, no new identifiers.
+        #expect(after.id == "keep-me")
+        #expect(after.scheduledAt == originalSchedule, "the session has not been moved")
+        #expect(after.estimatedMinutes == 45)
+        #expect(viewModel.plan?.createdAt == created, "the plan's creation date is history")
+        #expect(viewModel.plan?.updatedAt == clock, "only the write timestamp moved")
+        #expect(after.startedAt == nil, "completing does not invent a started marker")
+    }
 }
