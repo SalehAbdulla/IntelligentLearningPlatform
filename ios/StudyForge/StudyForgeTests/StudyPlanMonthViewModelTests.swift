@@ -946,4 +946,27 @@ struct StudyPlanMonthViewModelTests {
         #expect(cell(on: before, in: viewModel.monthGrid)?.isToday == false)
         #expect(viewModel.displayedMonth == date(2026, 10, 1, in: calendar), "the cursor is untouched")
     }
+
+    @Test("A new month at midnight does not move the month the student is looking at")
+    func monthCursorDoesNotFollowMidnight() async {
+        let calendar = makeCalendar()
+        let clock = AdjustableClock(date(2026, 10, 31, hour: 23, in: calendar))
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { clock.now },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        clock.now = date(2026, 11, 1, hour: 0, in: calendar).addingTimeInterval(30 * 60)
+
+        // The displayed month belongs to the student, not to the wall clock: crossing into November
+        // must not yank the screen away from October. `isToday` for 1 Nov is only visible once the
+        // student navigates there, which is the approved state-preservation rule (B1).
+        #expect(viewModel.displayedMonth == date(2026, 10, 1, in: calendar))
+        #expect(viewModel.displayedMonthNumber == 10)
+        viewModel.showNextMonth()
+        #expect(viewModel.displayedMonth == date(2026, 11, 1, in: calendar))
+        #expect(cell(on: date(2026, 11, 1, in: calendar), in: viewModel.monthGrid)?.isToday == true)
+    }
 }
