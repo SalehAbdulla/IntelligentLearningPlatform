@@ -292,6 +292,14 @@ enum StudyPlanCalendar {
         return self.monthStart(containing: moved, in: resolved)
     }
 
+    /// The month before `monthStart` (D5's "previous"), and the month after (D5's "next").
+    ///
+    /// Both delegate to `addingMonths`, which normalises the calendar, so the contract holds here
+    /// without a second copy of the guard.
+    static func previousMonth(from monthStart: Date, in calendar: Calendar) -> Date {
+        addingMonths(-1, to: monthStart, in: calendar)
+    }
+
     /// The calendar a projection must actually use, whatever the caller handed in.
     ///
     /// WHY THIS EXISTS (correction, 1 Dec 2026)
