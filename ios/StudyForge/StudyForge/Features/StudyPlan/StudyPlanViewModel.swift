@@ -20,12 +20,29 @@ final class StudyPlanViewModel {
     /// the house rule: never assert on `Date.now` (CONTRIBUTING §7).
     private let now: () -> Date
 
+    /// The calendar every month-level calculation runs against.
+    ///
+    /// NORMALISED ONCE, HERE, rather than trusted at each call site. `StudyPlanCalendar.normalized`
+    /// forces the Gregorian identifier and the Monday-first week that E7/E10 require, while keeping
+    /// the caller's **time zone and locale** exactly as Phase A promises. Doing it in `init` means
+    /// the whole month projection (and the month/year numbers read off it) share one calendar, so
+    /// they cannot disagree — the same "one place, stated once" rule Phase A applied five times over.
+    ///
+    /// Injected for the same reason `now` is: a test pins a zone and proves a DST boundary, which is
+    /// impossible against the device's changing zone.
+    private let calendar: Calendar
 
 
 
-    init(store: any StudyPlanStore, now: @escaping () -> Date = { .now }) {
+    init(
+        store: any StudyPlanStore,
+        now: @escaping () -> Date = { .now },
+        calendar: Calendar = StudyPlanCalendar.make()
+    ) {
+        let resolved = StudyPlanCalendar.normalized(calendar)
         self.store = store
         self.now = now
+        self.calendar = resolved
     }
 
     // MARK: Re-plan outcome (G09)
