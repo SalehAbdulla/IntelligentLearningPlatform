@@ -14,13 +14,29 @@
 | **F13** | Subscription & Payments (Tap) | Implementation owner | full feature | [F13-PAYMENTS.md](../F13-PAYMENTS.md) |
 | **F15** | AI Study Companion *(advanced, co-owned)* | **Adaptation + planning layer only** — screens **H05** (`85:1053`) and **H06** (`85:1094`) | M2 owns retrieval/generation (H01–H04, H07, H08) | [F15-AI-COMPANION.md](../F15-AI-COMPANION.md) |
 
-**Approved submission groups** ([doc 02](../../02-FEATURE-LIST-OWNERSHIP.md) §2.3): **M-E** (F06 + F07) · **M-I** (F13) · **M-J** (F15, shared with M2).
+**Approved submission groups** ([doc 02](../../02-FEATURE-LIST-OWNERSHIP.md) §2.3, 1 Dec 2026): **M-D** (F06 + F07) · **M-E** (F13) · **M-J** (F15, shared with M2).
+
+> **Labels moved on 1 Dec 2026; my features did not.** F06+F07 was **M-E** and has become **M-D**; F13 was **M-I** and has become **M-E**; F15 stays **M-J**. Any older text in this repository that calls F06+F07 "M-E" or F13 "M-I" is referring to the superseded grouping — resolve it through the [transition record](../../25-OWNERSHIP-TRANSITION-2026-12-01.md) §3.
 
 ## 2. Testing duties — I test other people's features
 
-**Primary tester: F01, F11, F14.** Secondary: F12, F05.
+**Designated tester: M-A (F01, F02, F14) and M-C (F11).** That is two groups and four features.
 
-> ⚠️ **Unresolved discrepancy — do not silently resolve.** `docs/13-PER-MEMBER-TASKS.md` §M3 says *"test logs for **F02, F08, F10, F14**"*, while [doc 02](../../02-FEATURE-LIST-OWNERSHIP.md) §7 says **F01, F11, F14**. **Doc 02 is the authority** and is followed here. **The contradiction is recorded as an open decision and has not been overwritten.**
+| Feature I test | Group | Developer | My commits in it | Independence |
+|---|---|---|---|---|
+| **F01** Authentication & Onboarding | M-A | M1 Saleh | **1** (`Features/Auth`) | 🟡 partial |
+| **F02** Material Upload & Course Library | M-A | **M1 Saleh** *(new dev)* | **0** | ✅ independent |
+| **F14** Notifications & Reminders | M-A | M1 Saleh | **1** (`Features/Notifications`) | 🟡 partial |
+| **F11** Tutor Content Studio | M-C | **M2 Mohammed** *(new dev)* | **0** | ✅ independent |
+
+> **Superseded and now resolved.** A previous note here recorded a contradiction between `docs/13` §M3
+> (*"test logs for F02, F08, F10, F14"*) and doc 02 §7 (*F01, F11, F14*). **Both are now stale:** the 1 Dec
+> allocation sets **M-A + M-C**, and `docs/13` was corrected in the same pass on 1 Dec 2026. The contradiction is
+> closed by an authoritative change, **not** silently overwritten — the old values remain in Git history.
+>
+> **Disclosed, not hidden:** my single F01 and F14 commits mean those two tests are **partially** authorship-
+> conflicted. F02 and F11 are clean. See [doc 02 §7.1](../../02-FEATURE-LIST-OWNERSHIP.md). No substitute
+> reviewer was appointed and no assignment changed.
 
 ## 3. My lane
 

@@ -15,7 +15,7 @@
 | Developer | §4, column *Developer* |
 | Tester | §4, column *Tester* |
 | ≥3 user roles | 4 roles: Student, Tutor, Study Group Member, Admin |
-| Each student ≥2 features | §3 workload-balance table: every member owns exactly 3 |
+| Each student ≥2 features | §3 workload-balance table: every member owns at least 3 (**3 / 3 / 3 / 3 / 4** as developer from 1 Dec 2026) |
 | One advanced feature, 1–2 developers | §5, **F15 AI Study Companion**, developers M2 + M3 |
 
 ---
@@ -39,8 +39,8 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 
 | Handle | Name | Student ID | Role in team | Features owned | Frame suffix | Count |
 |---|---|---|---|---|---|---|
-| **M1** | **Saleh Abdulla** | `202300540` | Data, Auth & Tutor lead | F01, F11, F14 | `Saleh_202300540` | 3 |
-| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML lead | F03, F05, **F15 (co)** | `Mohammed_202401702` | 2 + shared |
+| **M1** | **Saleh Abdulla** | `202300540` | Data, Auth & Tutor lead | **F01, F02, F14** | `Saleh_202300540` | 3 |
+| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML lead | **F03, F04, F11**, **F15 (co)** | `Mohammed_202401702` | 3 + shared |
 | **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, **F13**, **F15 (co)** | `Tasbeeh_202305409` | 3 + shared |
 
 > **M3's student ID — the one value to read carefully.** Her ID was recorded as `202300549` until
@@ -50,8 +50,8 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 > **`.mailmap` is the deliberate exception:** her twelve merged commits are authored under
 > `202300549@student.polytechnic.bh`, and rewriting merged history is not an option, so that address
 > is kept as an **alias** so `git shortlog` still credits her. Deleting it would orphan all twelve.
-| **M4** | **Shahad Ashoor** | `202305767` | UI/UX, Collaboration & Library lead | **F02**, F08, F09, F10 | `Shahad_202305767` | 4 |
-| **M5** | **Fatema Ghareeb** | `202304804` | Recall, Admin & Content lead | **F04**, **F12**, **F16**, **F17** | — (owns four features; their frames were drawn by the original authors) | 4 |
+| **M4** | **Shahad Ashoor** | `202305767` | UI/UX, Collaboration & Library lead | **F08, F09, F10** | `Shahad_202305767` | 3 |
+| **M5** | **Fatema Ghareeb** | `202304804` | Recall, Admin & Content lead | **F05**, **F12**, **F16**, **F17** | — (owns four features; their frames were drawn by the original authors) | 4 |
 
 **How the assignment was made:** the two heaviest workstreams (the F01/F02 data foundation and the F15 advanced feature) were matched to technical fit rather than spread evenly, and the two members sharing F15 (M2 + M3) were deliberately given **disjoint** feature areas so neither can block the other. Every member owns at least two features, above the rubric's minimum, and the four feature areas map cleanly onto the four rubric roles (Student = M1, Tutor = M2, Admin = M5, Study Group Member = M4/M5).
 
@@ -93,27 +93,98 @@ script:** neither `PROJECT_WIDE` nor `OWNER_MODE` grants a push, a review or a m
 `develop`/`main` remains Saleh's alone, and these local changes reach the team only after an
 approved push and merge.
 
-### 2.3 Approved submission feature groups (M-A – M-J)
+### 2.3 Approved feature groups (M-A – M-J) — **allocation effective 1 December 2026**
 
-This is the allocation in the **submitted Prototype Submission README (page 2)** and it is the
-authoritative grouping for assessment: **ten groups, two per member as developer, two as tester**.
-§4's per-feature `Tester` column and §7's rotation table were realigned to this table on 23 Nov 2026, so all three agree; if they diverge again, **this table governs**.
+> **Effective date: 1 December 2026.** This is the allocation **confirmed by M3 Tasbeeh Saeed on 1 Dec 2026**
+> as the intended new baseline, and it supersedes the 23 Nov 2026 grouping. **The superseded grouping is
+> preserved verbatim — not rewritten — in the [1 Dec 2026 ownership transition record](25-OWNERSHIP-TRANSITION-2026-12-01.md)
+> §2, which also lists every previous/current group mapping.** **This table governs** where any other
+> document disagrees.
+>
+> **Formal-governance status — state it plainly.** This record is a **confirmation**, not an approval chain.
+> It is **not** a record of unanimous team approval, of the team leader's assessment-compatibility
+> confirmation, of tutor approval, or of university assessment verification. Rules [doc 24](24-PROJECT-RULES.md)
+> `OWN-02` and `OWN-06` require those separately (§2.3.1), and they remain **outstanding**. No approval
+> message, timestamp or exemption is invented here.
+>
+> **Provenance note (added 1 Dec 2026).** This table previously carried no provenance line, because the earlier
+> citation — *"the submitted Prototype Submission README (page 2)"* — could **not** be verified in this
+> repository and was removed rather than repeated. **It was not removed as false.** The three-page Prototype
+> Submission README is the separately-supplied PDF **`Section01 - Group03(4).pdf`**, which is **not present in
+> this repository and was not inspected**; M3 reports that it **does** contain allocation tables. **If that PDF
+> confirms this ten-group table, the original citation was correct and should be restored, cited to the PDF.**
+> Full limitation note: [doc 26 §1](26-ACADEMIC-ALLOCATION-RECONCILIATION-2026-12-01.md).
+>
+> **Eight of the ten labels changed meaning.** Only **M-F** (F08+F09) and **M-J** (F15) kept their contents.
+> Any older sentence citing **M-A, M-B, M-C, M-D, M-E, M-G, M-H** or **M-I** refers to the *previous*
+> membership. Read it against the superseded mapping in the
+> [transition record §2](25-OWNERSHIP-TRANSITION-2026-12-01.md) before acting on it.
 
-| Group | Features | Developer | Tester | Historical contributors (verified evidence) |
+| Group | Features | Developer | Tester | Historical contributors (verified from `git log --all`, 1 Dec 2026) |
 |---|---|---|---|---|
-| **M-A** | F01 + F14 | **M1** Saleh | **M3** Tasbeeh | F01 `App/`, `Features/Auth/` (12 files), `Onboarding/`, `ProfileSetup/` — **M1**; F14 `Features/Notifications/` — **M1** |
-| **M-B** | F02 + F10 | **M4** Shahad | **M2** Mohammed | F02 `Core/Materials/`, `Features/Library/` — **M1** (code written before reassignment); F10 `Core/Bookmarks/`, `Features/Bookmarks/` — **M4** |
-| **M-C** | F03 + F05 | **M2** Mohammed | **M1** Saleh | F03 `Features/Summaries/` (20 files), F05 `Features/Quizzes/` — **M2** |
-| **M-D** | F04 + F17 | **M5** Fatema | **M4** Shahad | F04 `Core/Flashcards/`, `Features/Flashcards/` (8) — **M2**; F17 `Core/Recall/` — **M5** (25 commits, `FatemaGhareeb`) |
-| **M-E** | F06 + F07 | **M3** Tasbeeh | **M5** Fatema | F06 `Core/Planning/`, `Features/StudyPlan/`; F07 `Core/Progress/` — **M3** |
-| **M-F** | F08 + F09 | **M4** Shahad | **M1** Saleh | F08 `Core/Folders/`; F09 `Core/Groups/`, `Features/Groups/` — **M4** |
-| **M-G** | F11 | **M1** Saleh | **M3** Tasbeeh | F11 `Core/Tutor/`, `Features/Tutor/` (13 files) + 8 test files — **M2** (code written before reassignment) |
-| **M-H** | F12 + F16 | **M5** Fatema | **M2** Mohammed | F12 `Core/Admin/`, `Features/Admin/` (14) — **M4**; F16 `Core/Groups/Moderation/`, `GroupChat*` — **M5** |
-| **M-I** | F13 | **M3** Tasbeeh | **M5** Fatema | F13 `Core/Payments/` (17 files), `Features/Subscription/` — **M3** |
-| **M-J** | F15 | **M2 + M3** (shared) | **M4** Shahad | Coach home / chat / citation / retrieval — **M2**; study-path view + view model — **M3** |
+| **M-A** | **F01 + F02 + F14** | **M1** Saleh | **M3** Tasbeeh | F01 `App/`, `Features/Auth/`, `Onboarding/`, `ProfileSetup/` — **M1** (56 commits; 1 by M3); F02 `Features/Library/`, `Core/Materials/` — **M1** (21, incl. 3 by M2); F14 `Features/Notifications/` — **M1** (16; 1 by M3) |
+| **M-B** | **F03 + F04** | **M2** Mohammed | **M4** Shahad | F03 `Features/Summaries/` — **M2** (129, 5 by M1); F04 `Features/Flashcards/`, `Core/Flashcards/`, `Core/Scheduling/` — **M2** (119, 15 by M1) |
+| **M-C** | **F11** | **M2** Mohammed | **M3** Tasbeeh | F11 `Features/Tutor/`, `Core/Tutor/` (13 files on the branch, 41 in PR #168) — **M2** (124), **M1** (38) |
+| **M-D** | **F06 + F07** | **M3** Tasbeeh | **M5** Fatema | F06 `Core/Planning/`, `Features/StudyPlan/` — **M3** (24), **M1** (18); F07 `Core/Progress/`, `Features/Progress/` — **M1** (4), **M3** (1) |
+| **M-E** | **F13** | **M3** Tasbeeh | **M5** Fatema | F13 `Core/Payments/` (17 files), `Features/Subscription/` — **M1** (31); **M3 has no F13 code commit** — she owns the *responsibility*, not the authorship |
+| **M-F** | **F08 + F09** | **M4** Shahad | **M1** Saleh | F08 `Core/Folders/`, `Features/Folders/` — **M1** (10); F09 `Core/Groups/`, `Features/Groups/` — **M1** (22), **M4** (12), **M5** (8) |
+| **M-G** | **F10** | **M4** Shahad | **M2** Mohammed | F10 `Core/Bookmarks/`, `Features/Bookmarks/` — **M1** (17), **M4** (7) |
+| **M-H** | **F05 + F17** | **M5** Fatema | **M1** Saleh | F05 `Features/Quizzes/`, `Core/Quizzes/` — **M2** (91), **M1** (17); F17 `Core/Recall/` — **M5** (1), **M1** (2); F17's 7 frames were drawn by **M3** |
+| **M-I** | **F12 + F16** | **M5** Fatema | **M2** Mohammed | F12 `Core/Admin/`, `Features/Admin/` — **M1** (56); F12's frames were drawn by **M4**. F16 `Core/Groups/Moderation/` — **M5** (3), **M1** (2) |
+| **M-J** | **F15** | **M3 + M2** (shared) | **M4** Shahad | Retrieval/generation layer + `Core/AI/` — **M2** (5), **M1** (25); adaptation/planning layer — **M3** (§5 split unchanged) |
 
-**Coverage:** F01 F02 F03 F04 F05 F06 F07 F08 F09 F10 F11 F12 F13 F14 F15 F16 F17 — **17 of 17, each in
-exactly one group.**
+**Coverage:** F01 F02 F03 F04 F05 F06 F07 F08 F09 F10 F11 F12 F13 F14 F15 F16 F17 — **17 of 17, each in exactly one group.**
+
+**Group counts — audited, and one is short:**
+
+| Member | Development groups | Testing groups |
+|---|---|---|
+| M1 Saleh | **1** — M-A | 2 — M-F, M-H |
+| M2 Mohammed | **2** + shared — M-B, M-C, M-J | 2 — M-G, M-I |
+| M3 Tasbeeh | **2** + shared — M-D, M-E, M-J | 2 — M-A, M-C |
+| M4 Shahad | **2** — M-F, M-G | 2 — M-B, M-J |
+| M5 Fatema | **2** — M-H, M-I | 2 — M-D, M-E |
+
+> **⚠️ Disclosed discrepancy — not concealed.** The convention recorded in this section has been *"ten groups,
+> two per member as developer, two as tester"*. Under the 1 Dec 2026 allocation **testing holds exactly two
+> groups for every member, but development does not: M1 holds one group (M-A) while M2–M5 hold two each (M2
+> and M3 additionally sharing M-J).** That is a real departure from the earlier convention. It is recorded as
+> a **conflict to be raised with the tutor**, not as a satisfied requirement, and no exemption is invented.
+> M1's three features as developer still meet the rubric's separate *"at least two features"* floor.
+
+**Reassignment rationale, as supplied on 1 Dec 2026** (recorded as given — nothing is inferred):
+
+- F02 returns to **M1**, who has substantial existing implementation experience on it.
+- F04 returns to **M2**, preserving his previous implementation.
+- F11 goes to **M2**, preserving all existing Mohammed and Saleh contributions.
+- F05 transfers to **M5** to rebalance prospective development responsibilities.
+- F12 **stays with M5**. F15 remains a **standalone shared** feature between M2 and M3.
+- Ten final groups, seventeen original features, two independent testing groups per member.
+- Functionally related features grouped where practical; duplicate implementation avoided.
+- All historical contributions and academic evidence preserved.
+
+> **Not claimed: that the workload is balanced.** M5 holds the largest register (F05+F12+F16+F17) and inherits
+> F05 — a feature for which she has **no commit** — five days before the 5 Dec 2026 submission. M1 holds the
+> smallest development register but is the only member who merges into `develop`/`main`. Both are recorded as
+> **deadline risks**; neither was corrected by this administrative task.
+
+#### 2.3.1 Outstanding governance and academic verification
+
+| # | Requirement | Status |
+|---|---|---|
+| G-1 | `OWN-02` formal approval of the changed group membership | **OUTSTANDING** — the 1 Dec confirmation is M3's, not a formal team record |
+| G-2 | Team-leader written confirmation that this ten-group structure (M1 holding one development group) is compatible with the assessment requirements | **OUTSTANDING** |
+| G-3 | Reconciliation with the **graded Design Document §7**, which records a *different* allocation | **OUTSTANDING** — the discrepancy register is [doc 25 §10](25-OWNERSHIP-TRANSITION-2026-12-01.md) |
+| G-4 | Tutor confirmation where the assessment brief requires it | **OUTSTANDING** — not requested by this task |
+| G-5 | Lane/ownership-script reconciliation (`tools/check-lane.sh`) | **DELIBERATELY DEFERRED** — access control needs separate approval (§2.1, `OWN-12`) |
+
+
+> **Dated note, 1 Dec 2026 — superseded, kept verbatim below.** The proposal described in the box below was
+> **partially adopted** by the 1 Dec 2026 allocation in §2.3: F02 → M1 and F11 → M2 were taken; **F12 did
+> *not* move to M4** (it stays with M5); and the proposal's F04/F05 treatment was replaced by a **F04 ⇄ F05
+> swap between M2 and M5**. The box is left exactly as it was written — it is a **historical record of what was
+> proposed**, not a statement of what is now in force. Its stated blocker (a two-developer M-B/M-H) **no longer
+> applies**: under the 1 Dec allocation every group has exactly one developer except the shared M-J.
 
 > **Proposed redistribution — recorded elsewhere, NOT applied here.** A proposal to move **F02 → M1**,
 > **F11 → M2** and **F12 → M4** (with **F09 staying with M4**) is written up in
@@ -160,6 +231,11 @@ Two questions follow, and both have the same answer:
 
 **Result:** five members, **3 / 4 / 3 / 4 / 2** features as developer, **48 / 41 / 25 / 27 / 13** frames, and the F15 advanced feature still shared by exactly two developers as the rubric permits. Every feature keeps a named developer **and** a named tester, and every member owns at least two features, the rubric's minimum.
 
+> **Dated note, 1 Dec 2026 — this paragraph is history, not current state.** It records the position at
+> 14 Oct 2026. The developer split from 1 Dec 2026 is **3 / 3 / 3 / 3 / 4** (§3, §2.3); the **frame counts are
+> unchanged** because a frame suffix records *who drew it*, never who now owns the feature. Nothing above was
+> rewritten.
+
 ---
 
 ## 3. Workload-balance proof (rubric: *"the workload should be fairly distributed"*)
@@ -169,10 +245,14 @@ Counted the way the rubric counts it:
 | Handle | Member | Features as **developer** | Tests (count) | Screens authored | Figma pages | Weighted effort |
 |---|---|---|---|---|---|---|
 | **M1** | Saleh Abdulla | 3 | 4 | 54 | 4 (A, B, C, M) | ~3.2 |
-| **M2** | Mohammed Almadhoon | 4 + F15 (co) | 3 | 41 | 4 (D, E, F, J) | ~3.3 |
-| **M3** | Tasbeeh Saeed | 3 + F15 (co) | 4 | 32 | 2 (G, L) | ~3.1 |
-| **M4** | Shahad Ashoor | 4 | 3 | 27 | 2 (I, K) | ~3.0 |
-| **M5** | Fatema Ghareeb | 2 | 3 | 0 | 2 (N, O) — features only; the frames were drawn by M1 and M3 | ~3.1 |
+| **M2** | Mohammed Almadhoon | **3** + F15 (co) | 3 | 41 | 4 (D, E, F, J) | ~3.3 |
+| **M3** | Tasbeeh Saeed | **3** + F15 (co) | 4 | 32 | 2 (G, L) | ~3.1 |
+| **M4** | Shahad Ashoor | **3** | 3 | 27 | 2 (I, K) | ~3.0 |
+| **M5** | Fatema Ghareeb | **4** | 3 | 0 | 2 (N, O) — features only; the frames were drawn by M1 and M3 | ~3.1 |
+
+> **Developer counts realigned 1 Dec 2026:** **3 / 3 / 3 / 3 / 4** features as developer (was 3 / 4 / 3 / 4 / 2).
+> Test counts and the frame-authorship columns are **unchanged** — testing groups are still two per member, and
+> frames still record **who drew them**, never who now owns the feature.
 
 **Balance rationale (state this in the document, markers reward the reasoning):** feature counts run 3/4/3/4/2 and frame counts 54/41/32/27/0, counted **by who drew each frame** as the brief's naming rule requires. The spread is intentional rather than accidental:
 
@@ -199,22 +279,22 @@ Counted the way the rubric counts it:
 | ID | Feature | Role | Main task | Flow | Dev | Tester |
 |---|---|---|---|---|---|---|
 | **F01** | Authentication & Role-Based Onboarding | All | Get a verified user onto the correct role-specific home screen | Launch → Splash → Onboarding (3) → Sign up email → Verify email → Profile wizard → Role home. **There is no role step**, and none may be added: `role` is server-owned, the security rules accept only `student` on create and pin it on update, and tutor/admin roles arrive as custom claims granted out of band. A10's role picker is therefore a recorded deviation rather than a shipped screen (docs/03 §A, A10; docs/09 Q13), and no self-selected privileged role is authorised. | M1 | M3 |
-| **F02** | Material Upload & Course Library | Student, Tutor | Turn a PDF / photo / scan / link into a searchable, tagged, offline-available library item | Pick source → on-device compress + OCR → write metadata to Firestore (D24: the file stays on the device; Cloud Storage is bypassed) → item appears in Library → open viewer | M4 | M2 |
-| **F03** | AI Summary & Notes Generation | Student | Produce an accurate, cited summary of a chosen material | Open material → Generate sheet → choose length / style / language → grounded generation → TL;DR + key points + glossary → provenance chips → save to folder | M2 | M1 |
-| **F04** | Flashcard Generation & Spaced Repetition | Student | Convert material into reviewable cards and have them scheduled automatically | Generate config (count / difficulty / card type) → review + edit cards → start session → flip → rate Again/Hard/Good/Easy → SM-2 writes next due date → session summary | M5 | M4 |
-| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Test recall and expose weak topics | Configure (MCQ / true-false / short answer, count, timer) → generate → answer with immediate feedback → submit → scorecard → review explanations → attempts feed `topicMastery` | M2 | M1 |
+| **F02** | Material Upload & Course Library | Student, Tutor | Turn a PDF / photo / scan / link into a searchable, tagged, offline-available library item | Pick source → on-device compress + OCR → write metadata to Firestore (D24: the file stays on the device; Cloud Storage is bypassed) → item appears in Library → open viewer | **M1** | **M3** |
+| **F03** | AI Summary & Notes Generation | Student | Produce an accurate, cited summary of a chosen material | Open material → Generate sheet → choose length / style / language → grounded generation → TL;DR + key points + glossary → provenance chips → save to folder | M2 | **M4** |
+| **F04** | Flashcard Generation & Spaced Repetition | Student | Convert material into reviewable cards and have them scheduled automatically | Generate config (count / difficulty / card type) → review + edit cards → start session → flip → rate Again/Hard/Good/Easy → SM-2 writes next due date → session summary | **M2** | M4 |
+| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Test recall and expose weak topics | Configure (MCQ / true-false / short answer, count, timer) → generate → answer with immediate feedback → submit → scorecard → review explanations → attempts feed `topicMastery` | **M5** | M1 |
 | **F06** | Study Plan Scheduling & Adaptive Re-planning | Student | Get a realistic, exam-aware revision calendar that fixes itself | Wizard (subjects → availability → deadlines → intensity) → AI plan → week/month calendar → session reminders → missed session → offer AI re-plan → accept | M3 | M5 |
 | **F07** | Progress Tracking & Analytics | Student, Tutor | See mastery, streaks and weak areas over time | Activity events recorded → nightly aggregation → dashboard (streak, mastery %, time) → subject breakdown → weakness radar → achievements → export PDF | M3 | M5 |
 | **F08** | Shared Study Folders | Study Group Member | Share resources with a study group, with real permissions | Create folder → invite by code / link / picker → assign view / comment / edit → members add materials and AI artefacts → folder activity feed | M4 | M1 |
 | **F09** | Group Revision Spaces | Study Group Member | Revise together, synchronously, in real time | Join by code → shared board + pinned resources → group chat → launch live group quiz → real-time progress + leaderboard → results summary | M4 | M1 |
 | **F10** | Resource Bookmarking & Collections | Student | Save anything for later and actually revisit it | Bookmark from any screen (long-press or toolbar) → choose / create collection → offline cache → collection view → resume navigation via deep link | M4 | M2 |
-| **F11** | Tutor Content Studio | Tutor | Publish and manage course material for a cohort | Create course → build roster → publish material → AI content review queue → approve / edit / reject → cohort progress view → send announcement → export gradebook | M1 | M3 |
+| **F11** | Tutor Content Studio | Tutor | Publish and manage course material for a cohort | Create course → build roster → publish material → AI content review queue → approve / edit / reject → cohort progress view → send announcement → export gradebook | **M2** | M3 |
 | **F12** | Admin Content Management & Moderation | Admin | Keep content correct, safe and compliant | Admin home KPIs → user list → user detail (role change / suspend) → moderation queue → flagged reports → taxonomy manage → AI config → audit log | M5 | M2 |
 | **F13** | Subscription & Payments | Student | Buy and manage a premium tier securely | Paywall → plan select → compare → order summary (BHD) → Tap card / BenefitPay → processing → server-side verification → entitlement written → receipt → manage / cancel | M3 | M5 |
 | **F14** | Notifications & Reminders | All | Bring the user back at exactly the right moment | Server event or local schedule → relevance / quiet-hours filter → FCM push or local notification → tap → deep link → inbox → preferences | M1 | M3 |
 | **F15** | **ADVANCED** · AI Study Companion (RAG + Adaptive Coach) | Student | Ask anything grounded in *your own* materials and receive a personalised study path | Ask → on-device embedding search over own library → grounded answer with citation chips → adjust explanation level → get recommended study path → rate the response | **M2 + M3** | M4 |
 | **F16** | Admin-Moderated Group Chat | Admin, Study Group Member | Talk to a study group inside a chat that an admin moderates and is **always present in** | Open group chat → admin presence banner → post / read messages → moderator pins an announcement → any message can be hidden, deleted or flagged with a reason → member sees a tombstone → the action lands in the admin audit log | M5 | M2 |
-| **F17** | Active Recall Space (Anki-style spaced repetition) | Student | Review everything due across **every** deck in one place, the way Anki does | Recall Space home → due-today counts by card state → filter by deck or tag → start session → flip → rate Again/Hard/Good/Easy with the next interval shown → learning steps graduate the card → session summary → retention, heatmap and streak update | M5 | M4 |
+| **F17** | Active Recall Space (Anki-style spaced repetition) | Student | Review everything due across **every** deck in one place, the way Anki does | Recall Space home → due-today counts by card state → filter by deck or tag → start session → flip → rate Again/Hard/Good/Easy with the next interval shown → learning steps graduate the card → session summary → retention, heatmap and streak update | M5 | **M1** |
 
 ---
 
@@ -293,25 +373,31 @@ The rubric asks for *"Sub-Tasks/Steps: Describe a brief flow or individual steps
 
 ## 7. Testing rotation matrix (rubric: *"Tester: another team member responsible for testing the feature"*)
 
-| Feature | Developer | Primary tester | Secondary tester (cross-check) |
+| Feature | Developer | **Designated independent tester** | Group |
 |---|---|---|---|
-| F01 Authentication & Onboarding | M1 | **M3** | M3 |
-| F02 Material Upload & Library | **M4** | **M2** | M2 |
-| F03 AI Summary & Notes | M2 | **M1** | M4 |
-| F04 Flashcards & Spaced Repetition | **M5** | **M4** | M1 |
-| F05 Quiz Generation & Analytics | M2 | **M1** | M3 |
-| F06 Study Plan & Adaptive Re-planning | M3 | **M5** | M1 |
-| F07 Progress Tracking | M3 | **M5** | M2 |
-| F08 Shared Study Folders | M4 | **M1** | M1 |
-| F09 Group Revision Spaces | M4 | **M1** | M2 |
-| F10 Resource Bookmarking | M4 | **M2** | M2 |
-| F11 Tutor Content Studio | **M1** | **M3** | M3 |
-| F12 Admin Content Management | **M5** | **M2** | M3 |
-| F13 Subscription & Payments | M3 | **M5** | M4 |
-| F14 Notifications & Reminders | M1 | **M3** | M2 |
-| F15 AI Study Companion *(advanced)* | M2 + M3 | **M4** | M1 |
-| F16 Admin-Moderated Group Chat | M5 | **M2** | M2 |
-| F17 Active Recall Space | M5 | **M4** | M4 |
+| F01 Authentication & Onboarding | M1 | **M3** | M-A |
+| F02 Material Upload & Library | **M1** | **M3** | M-A |
+| F03 AI Summary & Notes | M2 | **M4** | M-B |
+| F04 Flashcards & Spaced Repetition | **M2** | **M4** | M-B |
+| F05 Quiz Generation & Analytics | **M5** | **M1** | M-H |
+| F06 Study Plan & Adaptive Re-planning | M3 | **M5** | M-D |
+| F07 Progress Tracking | M3 | **M5** | M-D |
+| F08 Shared Study Folders | M4 | **M1** | M-F |
+| F09 Group Revision Spaces | M4 | **M1** | M-F |
+| F10 Resource Bookmarking | M4 | **M2** | M-G |
+| F11 Tutor Content Studio | **M2** | **M3** | M-C |
+| F12 Admin Content Management | M5 | **M2** | M-I |
+| F13 Subscription & Payments | M3 | **M5** | M-E |
+| F14 Notifications & Reminders | M1 | **M3** | M-A |
+| F15 AI Study Companion *(advanced)* | M2 + M3 | **M4** | M-J |
+| F16 Admin-Moderated Group Chat | M5 | **M2** | M-I |
+| F17 Active Recall Space | M5 | **M1** | M-H |
+
+> **Column change, 1 Dec 2026.** The previous matrix carried a *"Secondary tester (cross-check)"* column. The
+> 1 Dec allocation defines **exactly one designated independent tester per group**, so that column is retired
+> here — its prior values are not deleted, they remain in this file's history at `40fd59d3` and in the
+> superseded records, and no testing contribution or evidence file is affected. **Three tester cells changed:**
+> F02 (M2 → **M3**), F03 (M1 → **M4**), F17 (M4 → **M1**). The other fourteen are unchanged.
 
 **Coverage check:** **M1 (Saleh) tests 4** · **M2 (Mohammed) tests 3** · **M3 (Tasbeeh) tests 4** · **M4 (Shahad) tests 3** · **M5 (Fatema) tests 3** = all 17 features covered. **Nobody tests a feature they developed**, and every member tests at least three features owned by someone else.
 
@@ -319,7 +405,43 @@ The rubric asks for *"Sub-Tasks/Steps: Describe a brief flow or individual steps
 
 **Handle → name legend for the matrix above:** M1 = Saleh Abdulla · M2 = Mohammed Almadhoon · M3 = Tasbeeh Saeed · M4 = Shahad Ashoor · M5 = Fatema Ghareeb.
 
-**Cross-check rule:** for every feature, the primary tester, the secondary tester and the developer are three different people, so each feature is independently read by at least three team members before it counts as done. This is deliberate: the brief requires *"all members of the team must have a strong understanding of the entire application"*, and rotation is how that is actually achieved rather than assumed.
+**Cross-check rule (revised 1 Dec 2026):** with the secondary column retired, independence now rests on **one
+designated tester per feature plus a measured authorship check**. §7.1 records that check honestly.
+
+#### 7.1 Historical testing-independence audit (measured 1 Dec 2026)
+
+**Ownership independence is satisfied:** no member is the designated tester of a group they develop. That is a
+structural fact from §2.3, verified 17/17.
+
+**Authorship independence is *not* satisfied for every member, and that is disclosed here rather than implied
+away.** A tester is only academically independent if they did not write the code they are testing. Measured with
+`git log --all` over each feature's paths:
+
+| Tester | Feature under test | That tester's own commits in it | Independence |
+|---|---|---|---|
+| **M1** | F08 | **10** (sole author) | 🔴 **not independent** |
+| **M1** | F09 | **22** | 🔴 **not independent** |
+| **M1** | F05 | **17** | 🔴 not independent |
+| **M1** | F17 | **2** | 🔴 not independent |
+| **M2** | F10 / F12 / F16 | 0 / 0 / 0 | ✅ independent |
+| **M3** | F01 | **1** (`Features/Auth`) | 🟡 partial |
+| **M3** | F02 / F11 | 0 / 0 | ✅ independent |
+| **M3** | F14 | **1** (`Features/Notifications`) | 🟡 partial |
+| **M4** | F03 / F04 / F15 | 0 / 0 / 0 | ✅ independent |
+| **M5** | F06 / F07 / F13 | 0 / 0 / 0 | ✅ independent |
+
+**Root cause, stated plainly.** M1 authored **1,822 of 3,771** commits and wrote the baseline of nearly every
+feature, so *any* testing assignment given to him collides with authorship somewhere. **Three of these four
+collisions (F05, F08, F09) predate the 1 Dec allocation** — they existed under the 23 Nov grouping too, so they
+are a **pre-existing structural condition, not a defect introduced by the reassignment**. **F17 is the only
+genuinely new collision.**
+
+**What was NOT done.** No additional independent reviewer was appointed and **no tester assignment was changed**,
+because that requires separate approval (Decision 4). Whether the academic rules require a substitute reviewer
+for M-F and M-H is **an open question for the tutor and the team leader** — it is not settled by this document
+and no exemption is claimed.
+
+
 
 
 

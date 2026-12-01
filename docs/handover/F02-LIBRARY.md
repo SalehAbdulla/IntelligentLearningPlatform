@@ -1,6 +1,7 @@
 # F02 · Material Upload & Course Library — SwiftUI developer handover
 
-> **Developer:** M4 Shahad Abdulla (`202305767`) · **Primary tester:** **M2 Mohammed** (`docs/02` §7)
+> **Developer (from 1 Dec 2026):** **M1 Saleh Abdulla** (`202300540`) — returned from M4 · **Designated tester:** **M3 Tasbeeh** (`docs/02` §2.3, group M-A)
+> **Historical authorship, preserved:** all **21 published F02 frames** are **M4 Shahad Ashoor's** (`Shahad_202305767`) and **the code is M1's own** (21 commits; 3 by M2). **No frame is renamed** — a suffix records who drew it. Ownership changed; authorship did not.
 > **Handover status: Handover Prepared — Visual Verification Pending.** All 11 dark frames and 10 archived light frames are verified and exported (§3c, §3f); **no runtime evidence exists**. Nothing here is a `Verified Pass`.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) §C · **Index:** [README](README.md) · Figma `uzTHnydXGeZSmImS5k2cLv`
 > **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.

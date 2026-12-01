@@ -1,6 +1,6 @@
 # F08 · Shared Study Folders — SwiftUI developer handover
 
-> **Developer:** M4 Shahad Abdulla (`202305767`) · **Primary tester:** **M1 Saleh** (`docs/02` §7)
+> **Developer:** M4 Shahad Ashoor (`202305767`) · **Primary tester:** **M1 Saleh** (`docs/02` §7)
 > **Handover status: Handover Prepared — Visual Verification Pending.** All 7 dark frames, 6 archived light frames and the `87b` join-by-code state are verified and exported (§3–§4); **no runtime evidence exists**.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) §I · **Index:** [README](README.md)
 > **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.

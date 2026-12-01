@@ -185,16 +185,46 @@ Exit 0 = safe to commit and push. Exit 1 = stop and fix.
 | | |
 |---|---|
 | **Handle** | M5 |
-| **Features** | **F04** Flashcard Generation & Spaced Repetition · **F12** Admin Content Management & Moderation · **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
-| **Primary tester for** | **F06** (M3's study plan) · **F07** (M3's progress) · **F13** (M3's payments) |
-| **Figma frames** | **F16/F17 carry no frame with your name.** Those frames — screens `142`–`154`, their dark variants and wireframes — were drawn by **M1 (F16)** and **M3 (F17)** and are credited to whoever drew them. **F04 and F12 frames were drawn by M2 and M4.** See [doc 03](03-SCREEN-INVENTORY.md) for the screens and who drew each frame |
+| **Features** | **F05** Quiz Generation & Analytics · **F12** Admin Content Management & Moderation · **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
+| **Groups** | **M-H** (F05 + F17) · **M-I** (F12 + F16) |
+| **Designated tester for** | **F06** (M3's study plan) · **F07** (M3's progress) · **F13** (M3's payments) — groups **M-D** and **M-E** |
+| **Figma frames** | **F16/F17 carry no frame with your name.** Those frames — screens `142`–`154`, their dark variants and wireframes — were drawn by **M1 (F16)** and **M3 (F17)** and are credited to whoever drew them. **F12's frames were drawn by M4.** See [doc 03](03-SCREEN-INVENTORY.md) for the screens and who drew each frame |
 | **Team role** | Recall, Admin & Content lead |
 
 You own **four** features. **F16 and F17 are net-new** — each brings its own Swift module, frame
-group, security rules and tests. **F04 and F12 arrived on 23 Nov 2026** from the submitted Figma
-allocation (F04 from M2, F12 from M4); they already have working code and tests, so your work is
-to review, extend and own them rather than author from scratch — the legitimate route described in
-[doc 13 §0](13-PER-MEMBER-TASKS.md). You also carry a full three-feature testing rotation.
+group, security rules and tests. **F12 arrived on 23 Nov 2026** from the submitted Figma
+allocation (from M4); it already has working code and tests, so your work is
+to review, extend and own it rather than author from scratch — the legitimate route described in
+[doc 13 §0](13-PER-MEMBER-TASKS.md). You also carry a two-group testing rotation.
+
+> **Realigned 1 Dec 2026 — read before acting.** **F04 moved to M2** (it was always his code) and
+> **F05 was transferred to you**. **F05 is *not* net-new**: it is **M2's 91 commits** plus M1's 17, and it is
+> **partially unmerged** — `Features/Quizzes` has only **6 files on `develop`** while the richer surface lives in
+> the stacked PRs **#169 ⊂ #170 ⊂ #168**, all authored by `mohdalmadhon` and all targeting `main`.
+> **PR #170 stays his.** Your job is to **review it, find and fix a real defect, run and extend its tests, document
+> it and demo it — not to rebuild it.** Full brief: [handover/members/M5-FATEMA.md §1.2](handover/members/M5-FATEMA.md),
+> and the [transition record](25-OWNERSHIP-TRANSITION-2026-12-01.md) §4.
+>
+> ⚠️ **Workload, stated honestly.** You now hold the **largest** register (F05 + F12 + F16 + F17) with a
+> **5 Dec 2026 submission** — four days after the change. F16 has **no UI in the baseline** and F17's
+> `Features/Recall` **does not exist yet**. This is **not** a balanced load; **escalate it to Saleh early.**
+>
+> **Your lane is unchanged** — `tools/check-lane.sh M5` still grants exactly what it granted before, because
+> access-control changes need **separate approval** ([doc 02 §2.1](02-FEATURE-LIST-OWNERSHIP.md)).
+
+### F05 · Quiz Generation & Analytics (P0 — **inherited, do not rebuild**)
+
+- **What exists:** `Features/Quizzes` — 6 files on `develop` (`QuizListView`, `QuizListViewModel`,
+  `QuizGenerateView`, `QuizGenerateViewModel`, `QuizTakeView`, `QuizTakeViewModel`) + `Core/Quizzes`.
+- **What exists only in the unmerged stack:** `QuizSessionView`, `QuizBuilderScreen`, `QuizSessionViewModel`,
+  `QuizQuestionShaper`, scorecard, insights, attempt log, review view, `Quizzes.strings`, and the suites
+  `QuizSessionViewModelTests`, `QuizSessionTimingTests`, `QuizQuestionShaperTests`, `QuizzesHomeViewModelTests`.
+- **Where:** stacked PRs **#169 ⊂ #170 ⊂ #168**, authored by `mohdalmadhon`, all targeting `main`.
+- **Author:** **M2 Mohammed — 91 commits** (plus 17 by M1). **You authored none of it.**
+- **Do not:** rebuild, delete, re-author, retarget or merge #170. Merging is **Saleh's** (`D26`).
+- **Do:** read it, run its tests, **fix one real defect**, extend coverage, document, demo, and write your
+  `research/testing/` log.
+- **Screens:** 10 — E01–E09 + E08b. **Tasks:** `T-F05-01`…`03` ready; `T-F05-04` **blocked** on decision **C01**.
 
 ### F16 · Admin-Moderated Group Chat (P0)
 

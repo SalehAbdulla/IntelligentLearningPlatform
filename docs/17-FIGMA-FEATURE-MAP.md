@@ -41,29 +41,38 @@
 
 ## 3. Ownership and tester matrix (source: doc 02 §2.3 and §7)
 
-| Feature | Name | Implementation owner | Assigned tester | Handover |
-|---|---|---|---|---|
-| **F01** | Authentication & Role-Based Onboarding | **M1** Saleh | **M3** | [F01](handover/F01-AUTHENTICATION.md) |
-| F02 | Material Upload & Course Library | M4 Shahad | M2 | [F02](handover/F02-LIBRARY.md) |
-| F03 | AI Summary & Notes Generation | M2 Mohammed | M1 | [F03](handover/F03-SUMMARIES.md) |
-| **F04** | Flashcards & Spaced Repetition | **M5** Fatema | M4 | [F04](handover/F04-FLASHCARDS.md) |
-| F05 | Quiz Generation & Analytics | M2 Mohammed | M1 | [F05](handover/F05-QUIZZES.md) |
-| F06 | Study Plan & Adaptive Re-planning | M3 Tasbeeh | M5 | — ⬜ no handover |
-| F07 | Progress Tracking | M3 Tasbeeh | M5 | — ⬜ no handover |
-| F08 | Shared Study Folders | M4 Shahad | M1 | [F08](handover/F08-FOLDERS.md) |
-| F09 | Group Revision Spaces | M4 Shahad | M1 | [F09](handover/F09-GROUPS.md) |
-| F10 | Resource Bookmarking | M4 Shahad | M2 | [F10](handover/F10-BOOKMARKS.md) |
-| F11 | Tutor Content Studio | **M1** Saleh | **M3** | [F11](handover/F11-TUTOR.md) |
-| **F12** | Admin Content Management | **M5** Fatema | M2 | [F12](handover/F12-ADMIN.md) |
-| F13 | Subscription & Payments (Tap) | M3 Tasbeeh | M5 | — ⬜ no handover |
-| F14 | Notifications & Reminders | **M1** Saleh | **M3** | [F14](handover/F14-NOTIFICATIONS-SETTINGS.md) |
-| F15 | AI Study Companion *(advanced)* | **M2 + M3** | M4 | [F15](handover/F15-AI-COMPANION.md) |
-| **F16** | Admin-Moderated Group Chat | **M5** Fatema | M2 | [F16](handover/F16-MODERATION.md) |
-| **F17** | Active Recall Space | **M5** Fatema | M4 | [F17](handover/F17-RECALL.md) |
+| Feature | Name | Implementation owner | Assigned tester | Group | Handover |
+|---|---|---|---|---|---|
+| **F01** | Authentication & Role-Based Onboarding | **M1** Saleh | **M3** | M-A | [F01](handover/F01-AUTHENTICATION.md) |
+| **F02** | Material Upload & Course Library | **M1** Saleh | **M3** | M-A | [F02](handover/F02-LIBRARY.md) |
+| F03 | AI Summary & Notes Generation | M2 Mohammed | **M4** | M-B | [F03](handover/F03-SUMMARIES.md) |
+| **F04** | Flashcards & Spaced Repetition | **M2** Mohammed | M4 | M-B | [F04](handover/F04-FLASHCARDS.md) |
+| **F05** | Quiz Generation & Analytics | **M5** Fatema | M1 | M-H | [F05](handover/F05-QUIZZES.md) |
+| F06 | Study Plan & Adaptive Re-planning | M3 Tasbeeh | M5 | M-D | [F06](handover/F06-STUDY-PLANNER.md) |
+| F07 | Progress Tracking | M3 Tasbeeh | M5 | M-D | [F07](handover/F07-PROGRESS.md) |
+| F08 | Shared Study Folders | M4 Shahad | M1 | M-F | [F08](handover/F08-FOLDERS.md) |
+| F09 | Group Revision Spaces | M4 Shahad | M1 | M-F | [F09](handover/F09-GROUPS.md) |
+| F10 | Resource Bookmarking | M4 Shahad | M2 | M-G | [F10](handover/F10-BOOKMARKS.md) |
+| **F11** | Tutor Content Studio | **M2** Mohammed | **M3** | M-C | [F11](handover/F11-TUTOR.md) |
+| **F12** | Admin Content Management | **M5** Fatema | M2 | M-I | [F12](handover/F12-ADMIN.md) |
+| F13 | Subscription & Payments (Tap) | M3 Tasbeeh | M5 | M-E | [F13](handover/F13-PAYMENTS.md) |
+| F14 | Notifications & Reminders | **M1** Saleh | **M3** | M-A | [F14](handover/F14-NOTIFICATIONS-SETTINGS.md) |
+| F15 | AI Study Companion *(advanced)* | **M2 + M3** | M4 | M-J | [F15](handover/F15-AI-COMPANION.md) |
+| **F16** | Admin-Moderated Group Chat | **M5** Fatema | M2 | M-I | [F16](handover/F16-MODERATION.md) |
+| **F17** | Active Recall Space | **M5** Fatema | **M1** | M-H | [F17](handover/F17-RECALL.md) |
 
-**Matrix verified against doc 02 and every published handover row — no conflict found.** Three
-distinctions this table does **not** merge: *implementation owner* (above) · *frame author* (the
-filename suffix) · *historical Git contributor* (branch and PR history in the M1/M5 reports).
+> **Realigned 1 Dec 2026 to [doc 02 §2.3 and §7](02-FEATURE-LIST-OWNERSHIP.md).** Four owner cells changed
+> (**F02 → M1, F04 → M2, F05 → M5, F11 → M2**) and three tester cells (**F02 → M3, F03 → M4, F17 → M1**).
+> A **Group** column was added because eight of the ten group labels were reused with different membership.
+>
+> **Two corrections made in the same pass, both pre-existing defects:** (1) F06, F07 and F13 were marked
+> *"⬜ no handover"* although `handover/F06-STUDY-PLANNER.md`, `F07-PROGRESS.md` and `F13-PAYMENTS.md` all exist —
+> they are now linked; (2) the previous note claiming *"no conflict found"* was inaccurate on that point and has
+> been removed rather than repeated.
+
+**Three distinctions this table does not merge:** *implementation owner* (above) · *frame author* (the filename
+suffix — a historical fact, never reassigned) · *historical Git contributor* (see
+[doc 25](25-OWNERSHIP-TRANSITION-2026-12-01.md) §4).
 
 ## 4. Per-feature map
 

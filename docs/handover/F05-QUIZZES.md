@@ -1,6 +1,7 @@
 # F05 — Quiz Generation & Analytics
 
-> **Owner:** M2 Mohammed · **Primary tester:** M1 Saleh · **Secondary:** M3 Tasbeeh
+> **Owner (from 1 Dec 2026):** **M5 Fatema** — **transferred from M2 Mohammed** · **Designated tester:** M1 Saleh · group **M-H**
+> **⚠️ This feature is INHERITED, not new.** Its code is **M2's** (91 commits) plus M1's 17, and it is **partially unmerged** (stacked PRs #169 ⊂ #170 ⊂ #168). **PR #170 remains Mohammed's.** M5 owns the *responsibility*; she authored none of it. **Do not rebuild it** — see [M5's handover §1.2](members/M5-FATEMA.md) and the [transition record](../25-OWNERSHIP-TRANSITION-2026-12-01.md) §4.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) (E01–E09 + E08b) · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2, §7
 > **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Design source:** Figma `uzTHnydXGeZSmImS5k2cLv`, page **6 · Screens (dark, default)** — read-only, exported to [`docs/design/f05/`](../design/f05/).

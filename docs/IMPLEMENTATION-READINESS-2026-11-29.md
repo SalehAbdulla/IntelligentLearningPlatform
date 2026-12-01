@@ -12,6 +12,13 @@ repository file or a pointer to one.
 **Ownership** is the authoritative table (doc 02). The proposed **F02 / F11 / F12** reassignments remain
 **inactive proposals** (`docs/22`), and `docs/23` identifiers stay **provisional**.
 
+> **Dated correction, 1 Dec 2026.** The sentence above is superseded: the allocation **changed on 1 Dec 2026**
+> ([doc 02 §2.3](02-FEATURE-LIST-OWNERSHIP.md), [doc 25](25-OWNERSHIP-TRANSITION-2026-12-01.md)). The Owner column
+> below was realigned for **F02 → M1**, **F04 → M2**, **F05 → M5** and **F11 → M2**; the other thirteen cells were
+> already correct. **No count in this matrix changed** — `refs`, `canon`, `D-Only`, the approval split, `Files`,
+> `Q` and `Rej.` are design and source measures, not ownership measures, so the **262-reference population and its
+> 212 / 42 / 8 split are untouched**. `docs/23` identifiers remain **provisional**.
+
 ## 1. Readiness matrix
 
 Four independent axes, never one number: **refs** = reference entries · **canon** = canonical screens ·
@@ -25,16 +32,16 @@ source `TODO`s · **Rej.** = frames in the manifest's `rejected` array.
 | F | Owner | Feature | refs | canon | D-Only | Pend. | Appr. | Not-Appr. | Files | Q | Rej. |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | F01 | M1 | Authentication & role-based onboarding | 37 | 17 | 0 | 37 | 0 | 0 | 47 | 0 | 0 |
-| F02 | M4 | Material upload & course library | 11 | 11 | 0 | 11 | 0 | 0 | 12 | 0 | 0 |
+| F02 | **M1** | Material upload & course library | 11 | 11 | 0 | 11 | 0 | 0 | 12 | 0 | 0 |
 | F03 | M2 | AI summary & notes generation | 11 | 7 | 2 | 11 | 0 | 0 | 22 | 0 | 0 |
-| F04 | M5 | Flashcards & spaced repetition | 10 | 9 | 0 | 10 | 0 | 0 | 13 | 1 | 0 |
-| F05 | M2 | Quiz generation & analytics | 10 | 9 | 0 | 10 | 0 | 0 | 10 | 0 | 0 |
+| F04 | **M2** | Flashcards & spaced repetition | 10 | 9 | 0 | 10 | 0 | 0 | 13 | 1 | 0 |
+| F05 | **M5** | Quiz generation & analytics | 10 | 9 | 0 | 10 | 0 | 0 | 10 | 0 | 0 |
 | F06 | **M3** | Study plan & adaptive re-planning | 34 | 14 | 0 | 20 | 14 | 0 | 12 | 0 | 0 |
 | F07 | **M3** | Progress tracking | 7 | 5 | 0 | 1 | 6 | 0 | 3 | 0 | 0 |
 | F08 | M4 | Shared study folders | 20 | 7 | 3 | 20 | 0 | 0 | 8 | 0 | 0 |
 | F09 | M4 | Group revision spaces | 13 | 9 | 1 | 13 | 0 | 0 | 14 | 2 | 0 |
 | F10 | M4 | Resource bookmarking | 9 | 9 | 0 | 9 | 0 | 0 | 12 | 0 | 0 |
-| F11 | M1 | Tutor content studio | 21 | 10 | 0 | 21 | 0 | 0 | 32 | 0 | 0 |
+| F11 | **M2** | Tutor content studio | 21 | 10 | 0 | 21 | 0 | 0 | 32 | 0 | 0 |
 | F12 | M5 | Admin content management | 17 | 9 | 0 | 9 | 0 | 8 | 14 | 0 | 0 |
 | F13 | **M3** | Subscription & payments (Tap) | 29 | 9 | 0 | 7 | 22 | 0 | 26 | 0 | 5 |
 | F14 | M1 | Notifications & reminders | 9 | 9 | 0 | 9 | 0 | 0 | 17 | 0 | 0 |

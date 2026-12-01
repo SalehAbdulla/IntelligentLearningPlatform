@@ -24,6 +24,15 @@
 > | Your messages | **all 36 are Conventional Commits**, under your student identity. The five that were not (`view`, `configure view`, `edit sheet`, `quate view`, `source sheet`) **are gone** — that finding is closed |
 > | Your merge | **clean.** `git merge-tree --write-tree origin/develop origin/feat/F03-ai-summary` reports **no conflicts**, so there is nothing to repair before merging |
 >
+> **✅ UPDATE 1 Dec 2026 — the block above is a dated record, and its #135 action is CLOSED.**
+> **PR #135 was MERGED on 2026-10-28**, verified live via the GitHub API (`state: MERGED`,
+> `merged_at: 2026-10-28T15:11:44Z`). So:
+> - **Do not action "get one review on PR #135"** below — **it is done and merged.**
+> - F03's code **is on `develop`** (20 files, 7 screens). It is **not** awaiting a merge; only **runtime
+>   verification** remains.
+> - The other dated items in this block (`#131`, the 148-commits-behind warning) are likewise history and are kept
+>   unedited. **Nothing above is rewritten** — the note records what changed.
+>
 > **One real risk in your lane, and it is not a mistake you made.** Your branch is **148 commits behind `develop`** (fork point `afd293f`, 23 Oct). The consequence is narrow but it matters: the `tools/check-lane.sh` on your branch predates the 23 Oct lane fix, so your **local** guard does not know that `Features/Library/MaterialLibraryView.swift` is yours — which is why `check-lane.sh M2` reports it OUT OF LANE. **PR #131 fixes exactly that**, and it is waiting on a review too.
 >
 > **Do these two things, in this order:**
@@ -264,6 +273,22 @@ Never `git switch develop` to "just quickly fix something". Never `git push orig
 **You may add NEW files** inside: `Core/AI/` · `Core/Quizzes/` · `Core/Scheduling/` ·
 `Core/Summaries/` · `Features/Quizzes/` · `Features/Summaries/` · `StudyForgeTests/` — and beside
 my five Coach files in `Features/Coach/` (its `StudyPath*` pair is M3's).
+
+> **⚠️ Dated note, 1 Dec 2026 — your FEATURES changed; your LANE did not.** From 1 Dec 2026 you are the
+> implementation owner of **F03, F04, F11 and your half of F15** (groups **M-B**, **M-C**, **M-J**), and
+> **F05 moved to M5 Fatema**. **This lane table still describes what `tools/check-lane.sh` grants today**, which
+> is deliberately unchanged: access control needs **separate approval** ([doc 02 §2.1](02-FEATURE-LIST-OWNERSHIP.md),
+> `OWN-12`). So for now **F04's and F11's directories are yours to own but not yet yours by lane**, and F05's
+> directories are still in your lane although the responsibility has moved.
+> **Practical consequences:** (a) run `bash tools/check-lane.sh M2` before you rely on a path, and if it refuses a
+> file in F04/F11, **do not bypass it — ask Saleh**; (b) **stop editing `Features/Quizzes` and `Core/Quizzes`** as
+> the owner, because Fatema now owns that responsibility — review it with her instead; (c) **PR #170 is still
+> yours** and stays yours.
+
+**Your F04 and F11 inheritance (1 Dec 2026):** both are **your own code returning to you** — F04 is
+**119 of 134 commits**, F11 is **124 of 162** (the other 38 are M1's, and stay his). See the
+[transition record](25-OWNERSHIP-TRANSITION-2026-12-01.md) §4.
+
 
 **SHARED — allowed, but follow the protocol** (see below):
 `App/AppContainer.swift` · `Resources/en.lproj/Localizable.strings` ·

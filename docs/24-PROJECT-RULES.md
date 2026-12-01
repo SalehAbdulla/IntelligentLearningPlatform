@@ -56,6 +56,17 @@ reassignment must not create, remove, or renumber features.
 **`OWN-02` — Preserve Consolidated Groups.** Preserve M-A–M-J and their existing feature membership. Any
 structural change requires formal approval and verification against university assessment requirements.
 
+> **Dated amendment, 1 Dec 2026 — this rule is ENGAGED and NOT YET SATISFIED.** A structural change to group
+> membership *was* made: eight of the ten labels changed contents ([doc 25 §3](25-OWNERSHIP-TRANSITION-2026-12-01.md)).
+> The rule's two conditions divide cleanly:
+> - **"formal approval"** — **PARTIAL.** M3 Tasbeeh Saeed confirmed the allocation on 1 Dec 2026 as the intended
+>   baseline, and that confirmation is recorded ([doc 25](25-OWNERSHIP-TRANSITION-2026-12-01.md) header). It is
+>   **not** unanimous team approval and must not be read as one.
+> - **"verification against university assessment requirements"** — **OUTSTANDING.** No such verification exists.
+> **The rule is therefore amended in force only to the extent of recording what happened; its requirement stands.**
+> Closing it needs the team leader's written confirmation ([doc 25 §11](25-OWNERSHIP-TRANSITION-2026-12-01.md)
+> items 1–2). **Not closed by this amendment.**
+
 **`OWN-03` — Current Development Responsibility.** Maintain an explicit record of the member currently
 responsible for continuing each feature. Distinguish approved assignments from proposed assignments.
 
@@ -69,6 +80,16 @@ responsible for continuing each feature. Distinguish approved assignments from p
 
 The proposal is not in force until formally approved.
 
+> **Dated amendment, 1 Dec 2026 — this rule's list is SUPERSEDED as a "proposal" and now differs from what was
+> adopted.** The rule text above is preserved verbatim, but read it against the outcome:
+> **M2 no longer takes F05** (he takes **F04** instead), **M4 no longer takes F12** (it stays with M5), and
+> **M5 therefore holds F05, F12, F16, F17**. Adopted position:
+> **M1** F01, F02, F14 · **M2** F03, F04, F11, shared F15 · **M3** F06, F07, F13, shared F15 ·
+> **M4** F08, F09, F10 · **M5** F05, F12, F16, F17. Authority: [doc 02 §2.3](02-FEATURE-LIST-OWNERSHIP.md);
+> mapping: [doc 25 §3](25-OWNERSHIP-TRANSITION-2026-12-01.md). **The clause "not in force until formally approved"
+> remains only partly satisfied — see the `OWN-02` amendment above.** This rule was **not** rewritten to match
+> the outcome; the divergence is recorded deliberately.
+
 **`OWN-05` — Independent Testing.** Preserve existing independent testing assignments unless formally
 changed. A member must not be represented as the independent tester of a feature for which that member is an
 implementation owner.
@@ -76,6 +97,13 @@ implementation owner.
 **`OWN-06` — Group-Level Responsibility.** Record the proposed multi-developer arrangements for M-B and M-H.
 Obtain Saleh's confirmation of their compatibility with university requirements before authoritative
 reassignment.
+
+> **Dated amendment, 1 Dec 2026 — this rule is MOOT, not satisfied.** Under the adopted allocation **M-B is
+> F03 + F04 (M2 only)** and **M-H is F05 + F17 (M5 only)** — **neither has two developers**, so the
+> multi-developer question this rule asks to have confirmed no longer applies to them. **M-J (F15) remains the
+> only shared group** and is governed by `OWN-07`. **Saleh's confirmation was never obtained and is not claimed.**
+> A *different* structural question replaces it — M1 holding a single development group — which is recorded in
+> [doc 25 §8](25-OWNERSHIP-TRANSITION-2026-12-01.md) and needs the confirmation described in `OWN-02` above.
 
 **`OWN-07` — Shared Feature Ownership.** F15 remains a shared feature between Mohammed and Tasbeeh. Preserve
 each member's actual implementation scope and document shared contracts and coordination responsibilities.

@@ -1,7 +1,7 @@
 # F04 · Flashcards & Spaced Repetition — SwiftUI developer handover
 
-> **Implementation owner:** **M5 Fatema** (reassigned from **M2 Mohammed**, 23 Nov 2026) · **Primary tester:** **M4 Shahad** (doc 02 §2.3)
-> **Historical authorship:** the `E` frames (`…_Mohammed_202401702`) **and** the flashcards code in **PR #169** are **M2's**; they are preserved, never reattributed.
+> **Implementation owner (from 1 Dec 2026):** **M2 Mohammed** — **returned** to the member who wrote it · **Designated tester:** **M4 Shahad** (doc 02 §2.3, group M-B)
+> **Historical authorship:** the `E` frames (`…_Mohammed_202401702`) **and** the flashcards code in **PR #169** are **M2's own** (119 of 134 code commits). Moving F04 to M2 in Dec 2026 **returned it to its author**; **no frame was renamed and no commit reattributed.** The 23 Nov 2026 assignment to M5 is preserved as history — **M5 authored 0 F04 commits**.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Group E · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2.3
 > **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Figma:** `uzTHnydXGeZSmImS5k2cLv` · dark **"6 · Screens (dark, default)"** (`83:2`) · light **"3 · Light screens (archived, out of scope)"** (`1:4`) · exports [`docs/design/f04/`](../design/f04/)

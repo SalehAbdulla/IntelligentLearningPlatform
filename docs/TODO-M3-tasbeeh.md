@@ -543,7 +543,7 @@ Never commit a red build. If CI or a test fails, fix it first.
 | Artefact | What goes in it |
 |---|---|
 | `research/sprints/sprint-1/tasbeeh-contribution.md` | one row per work session, with the commit hash. Fill it in for what I actually did. **Never back-fill a whole sprint in one go**, and never claim more than the commits show |
-| `research/testing/F02-*.md`, `F08-*.md`, `F10-*.md`, `F14-*.md` | test logs. **I am the primary tester for F02, F08, F10 and F14** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
+| `research/testing/F01-*.md`, `F02-*.md`, `F14-*.md`, `F11-*.md` | test logs. **I am the designated tester for F01, F02, F14 (group M-A) and F11 (group M-C)** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
 | `research/reviews/*` | notes on the AI-generated code I reviewed and corrected |
 | `research/cheatsheets/tasbeeh.md` | keep the quick-reference current for my features |
 
@@ -593,7 +593,7 @@ my lane; name files distinctly, e.g. `F02-tasbeeh.md`, so nobody collides).
 [ ] The satisfied TODO markers were deleted, in their own commit
 [ ] `bash tools/todos.sh` shows a lower open count for M3
 [ ] My contribution log has a row per session, with commit hashes
-[ ] Test logs exist for F02, F08, F10 and F14
+[ ] Test logs exist for F01, F02, F14 and F11
 [ ] I have told the team anything in this checklist that was NOT achieved
 ```
 
@@ -626,7 +626,13 @@ Pay and paywall changes wait on the J-10 and R25 decisions.
 > **You start implementing today.** Your full backlog, daily objectives, dependencies, pass/fail scenarios and
 > evidence requirements are in `docs/handover/members/M3-TASBEEH.md` §**Sprint plan**. Read that section before writing code.
 >
-> **Your features:** F06 · F07 · F13 · shared F15 (H05–H06) · **You test:** F01, F11, F14
+> **Your features:** F06 · F07 · F13 · shared F15 (H05–H06) — groups **M-D**, **M-E**, **M-J** · **You test:** **M-A** (F01, F02, F14) and **M-C** (F11)
+>
+> **Realigned 1 Dec 2026.** Your **features and groups kept their contents**; only the **labels moved**
+> (F06+F07 was *M-E*, now **M-D**; F13 was *M-I*, now **M-E**; F15 stays **M-J**). Your **testing changed**:
+> it is now **M-A + M-C**, not F01/F11/F14 — **F02 joined M-A** and **F11's tester is still you under M-C**.
+> Your single commits in F01 and F14 make those two **partially** authorship-conflicted; F02 and F11 are clean
+> ([doc 02 §7.1](02-FEATURE-LIST-OWNERSHIP.md)). See the [transition record](25-OWNERSHIP-TRANSITION-2026-12-01.md) §3.
 >
 > **Start-today items:**
 > > 1) F06 never-save-empty-plan + preserve-previous-plan · 2) F07 no-assessment ≠ zero mastery
@@ -721,7 +727,7 @@ Authority: [`IMPLEMENTATION-READINESS-2026-11-29.md`](IMPLEMENTATION-READINESS-2
 
 Readiness counts (refs / indexed files / pending approvals): F06 34/12/20 · F07 7/3/1 · F13 29/26/7 · F15 8/19/8.
 
-A missing `TODO`, an existing screen or a green build is **not** completion. F02/F11/F12 reassignments stay **inactive**; D29/D30 stay **rejected**; `docs/23` ids stay **provisional**.
+A missing `TODO`, an existing screen or a green build is **not** completion. **F02 and F11 reassignments are now ACTIVE from 1 Dec 2026** (F02 → M1, F11 → M2; F12 stays with M5 — see [doc 02 §2.3](02-FEATURE-LIST-OWNERSHIP.md)); D29/D30 stay **rejected**; `docs/23` ids stay **provisional**; lane changes stay **deferred** pending separate approval.
 
 **Actionable breakdown:** the per-feature Tasks/Subtasks/Parts view is [`docs/IMPLEMENTATION-TASKS-2026-11-29.md`](IMPLEMENTATION-TASKS-2026-11-29.md) — it names provisional
 `docs/23` identifiers where they exist, describes the rest without inventing IDs, and points at the handover

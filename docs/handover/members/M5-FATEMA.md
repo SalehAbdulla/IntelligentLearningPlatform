@@ -1,6 +1,9 @@
 # M5 · Fatema Ghareeb (`202304804`) — member handover
 
-> **You own four features and test three.** Everything below is copied from [doc 02](../../02-FEATURE-LIST-OWNERSHIP.md) §2.3 and §7 and must not diverge from it: if the two disagree, **doc 02 wins**.
+> **You own four features (F05, F12, F16, F17) and test two groups (M-D, M-E — three features).** Everything below is copied from [doc 02](../../02-FEATURE-LIST-OWNERSHIP.md) §2.3 and §7 and must not diverge from it: if the two disagree, **doc 02 wins**.
+>
+> **Changed 1 Dec 2026.** **F04 moved to M2 Mohammed** and **F05 was transferred to you.** You authored **0 F04
+> commits**, so nothing of yours is displaced. See the [transition record](../../25-OWNERSHIP-TRANSITION-2026-12-01.md) §3–§4 — and read **§1.2 below before touching F05**.
 > **Your consolidated package:** [`members/M5/`](M5/) — [Complete Implementation Report](M5/StudyForge-M5-Fatema-Complete-Implementation-Report.md) · [Master Cline Prompt](M5/StudyForge-M5-Fatema-Master-Cline-Prompt.md). The package **indexes** the feature handovers; it is not a second source of requirements.
 > **Snapshot these files describe:** branch `feat/ios-native-polish` · HEAD `bff775900637e96865f81acb5a1467b263131aaf`.
 > **Status of all four features:** 🟡 **Handover Prepared — runtime NOT RUN.**
@@ -18,14 +21,36 @@
 
 **Do not use `Tasbeeh37`.** That account is **Tasbeeh Saeed (M3)** and authored PR #167 and these documentation files. **This M5 package is Tasbeeh's documentation contribution**, prepared for commit as `Tasbeeh Saeed <202305409@student.polytechnic.bh>` — it is currently **local and uncommitted**; Fatema's own commits stay under her own identity.
 
-## 1. Ownership and testers (verified, doc 02 §2 and §7)
+## 1. Ownership and testers (verified, doc 02 §2.3 and §7, 1 Dec 2026)
 
 | Feature | Name | Developer | Primary tester | Code you own | Your handover |
 |---|---|---|---|---|---|
-| **F04** | Flashcards & Spaced Repetition | **M5** | M4 Shahad | `Features/Flashcards` (8) · `Core/Flashcards` (5) — **M2's historical code**, PR #169 | [F04](../F04-FLASHCARDS.md) |
-| **F12** | Admin Content Management | **M5** | M2 Mohammed | `Features/Admin` (14) · `Core/Admin` (21) — **M4's historical code** | [F12](../F12-ADMIN.md) |
+| **F05** | Quiz Generation & Analytics | **M5** | **M1 Saleh** | `Features/Quizzes` (6 on develop; the rest is PR-only) · `Core/Quizzes` — **M2's historical code**, PR #170 | [F05](../F05-QUIZZES.md) |
+| **F12** | Admin Content Management | **M5** | M2 Mohammed | `Features/Admin` (14) · `Core/Admin` (21) — **M1's historical code**; frames by **M4** | [F12](../F12-ADMIN.md) |
 | **F16** | Admin-Moderated Group Chat | **M5** | M2 Mohammed | `Core/Groups/Moderation` (1) + a `Features/Groups` extension | [F16](../F16-MODERATION.md) |
-| **F17** | Active Recall Space | **M5** | M4 Shahad | `Core/Recall` (2) + `Features/Recall` (**to build**) | [F17](../F17-RECALL.md) |
+| **F17** | Active Recall Space | **M5** | **M1 Saleh** | `Core/Recall` (2) + `Features/Recall` (**to build**) | [F17](../F17-RECALL.md) |
+
+### 1.2 F05 — the inherited feature (read this first; **do not restart it**)
+
+**You own 0 of this code.** It is **M2 Mohammed's**: **91 commits** in `Features/Quizzes` + `Core/Quizzes`, plus
+**M1's 17**. It is also **partially unmerged**, which is the single most important fact about it.
+
+| Item | Verified state |
+|---|---|
+| On `develop` | `Features/Quizzes` — **6 files**: `QuizListView`, `QuizListViewModel`, `QuizGenerateView`, `QuizGenerateViewModel`, `QuizTakeView`, `QuizTakeViewModel`. `Core/Quizzes` — 5 commits |
+| On `develop` — tests | `QuizGenerateViewModelTests`, `QuizStoreTests`, `QuizTakeViewModelTests` |
+| **PR-only, not on `develop`** | `QuizSessionView`, `QuizBuilderScreen`, `QuizSessionViewModel`, `QuizQuestionShaper`, the scorecard, insights, attempt log, review view, `Quizzes.strings`, and the suites `QuizSessionViewModelTests`, `QuizSessionTimingTests`, `QuizQuestionShaperTests`, `QuizzesHomeViewModelTests` |
+| Where that lives | the **stacked PRs #169 ⊂ #170 ⊂ #168**, all authored by `mohdalmadhon`, all targeting **`main`** |
+| Your PR | **#170** — Mohammed's. **Do not close, retarget, rebase, re-author or transfer it.** Reviewing and merging it is **Saleh's** decision (`D26`) |
+| Screens | **10** — E01–E09 + E08b |
+| Registered tasks | `T-F05-01`…`03` **ready**; `T-F05-04` **blocked** on documentation decision **C01** (two competing screen-code schemes, `F01–F09` vs `E01–E09` — preserve both, renumber neither) |
+| Known conflict | two overlapping view pairs flagged; the canonical surface is a **pending owner decision** |
+
+**What "owning" it legitimately means for you** (this is [doc 13 §0](../../13-PER-MEMBER-TASKS.md)'s route, and it
+is real work, not a fiction): review the existing code, **find and fix a real defect**, run and extend its tests,
+document it, and demo it. **That is how you earn the contribution — not by rebuilding it.** Rebuilding would
+duplicate 91 commits of working code and breach `OWN-19`.
+
 
 **Your testing duties — three features, none of them yours:**
 
@@ -34,6 +59,21 @@
 | **F06** Study Plan & Adaptive Re-planning | M3 Tasbeeh | run the wizard → plan → missed-session re-plan; record pass **and** fail |
 | **F07** Progress Tracking | M3 Tasbeeh | mastery, activity, streak; confirm the numbers agree with F04's due counts and F17's stats |
 | **F13** Subscription & Payments (Tap) | M3 Tasbeeh | paywall, upgrade, restore, quota-exhausted path; **never** handle real card data in a test log |
+
+### 1.3 Workload and deadline risk — disclosed, not hidden
+
+| Item | Position on 1 Dec 2026 |
+|---|---|
+| Features as developer | **4** — the largest register of the five members |
+| Groups | **2** (M-H, M-I) |
+| Net-new features still to build | **F16** (no UI in the baseline), **F17** (`Features/Recall` absent, not wired in `AppContainer`) |
+| Inherited features | **F05** (91 Mohammed commits, partially unmerged), **F12** (9 screens, runtime NOT RUN) |
+| Submission deadline | **5 Dec 2026** — four days after this allocation took effect |
+| **Assessment** | This is a genuinely heavy load and it is **not** described as balanced. Your tests (F06, F07, F13) are clean — you have **zero commits** in all three ([doc 02 §7.1](../../02-FEATURE-LIST-OWNERSHIP.md)) — so the risk is **delivery volume, not integrity** |
+
+**Suggested order, if you need one:** F05 first (it is the one that exists and can be reviewed and defect-fixed
+fast), then F17's screens (the engine is already complete), then F16's moderation UI, then F12's rules
+execution. **Escalate the volume to Saleh early** rather than discovering it on 4 Dec.
 
 **What you must not do:** edit F06/F07/F13 code to make your own features work; merge `main` or `develop` into a feature branch; push without approval; rename or re-author someone else's frames or files.
 
