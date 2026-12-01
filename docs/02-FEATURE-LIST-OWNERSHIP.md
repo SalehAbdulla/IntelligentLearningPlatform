@@ -107,6 +107,14 @@ approved push and merge.
 > `OWN-02` and `OWN-06` require those separately (§2.3.1), and they remain **outstanding**. No approval
 > message, timestamp or exemption is invented here.
 >
+> **Provenance note (added 1 Dec 2026).** This table previously carried no provenance line, because the earlier
+> citation — *"the submitted Prototype Submission README (page 2)"* — could **not** be verified in this
+> repository and was removed rather than repeated. **It was not removed as false.** The three-page Prototype
+> Submission README is the separately-supplied PDF **`Section01 - Group03(4).pdf`**, which is **not present in
+> this repository and was not inspected**; M3 reports that it **does** contain allocation tables. **If that PDF
+> confirms this ten-group table, the original citation was correct and should be restored, cited to the PDF.**
+> Full limitation note: [doc 26 §1](26-ACADEMIC-ALLOCATION-RECONCILIATION-2026-12-01.md).
+>
 > **Eight of the ten labels changed meaning.** Only **M-F** (F08+F09) and **M-J** (F15) kept their contents.
 > Any older sentence citing **M-A, M-B, M-C, M-D, M-E, M-G, M-H** or **M-I** refers to the *previous*
 > membership. Read it against the superseded mapping in the
