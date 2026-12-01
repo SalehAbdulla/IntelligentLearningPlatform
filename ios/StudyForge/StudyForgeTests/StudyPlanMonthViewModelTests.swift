@@ -410,4 +410,19 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.displayedMonth == date(2026, 9, 1, in: calendar))
         #expect(viewModel.selectedDate == date(2026, 9, 28, in: calendar))
     }
+
+    @Test("Selecting a day keeps only the day, not the time it was tapped at")
+    func selectionNormalisesToTheStartOfTheDay() {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(),
+            now: { clock },
+            calendar: calendar
+        )
+
+        viewModel.selectDate(date(2026, 10, 21, hour: 23, in: calendar))
+
+        #expect(viewModel.selectedDate == date(2026, 10, 21, in: calendar))
+    }
 }
