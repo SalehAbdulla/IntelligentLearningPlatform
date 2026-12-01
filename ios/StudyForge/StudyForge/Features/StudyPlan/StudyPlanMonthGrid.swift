@@ -330,4 +330,14 @@ enum StudyPlanCalendar {
         normalized.firstWeekday = mondayFirstWeekday
         return normalized
     }
+
+    /// The month a tapped date belongs to.
+    ///
+    /// This is D5 in one line: tapping `1 Nov` while October is displayed must move the calendar to
+    /// **November**, not stay on October with a stray selected cell. The rule is simply that the
+    /// displayed month always follows the selected date, and this is where that is computed.
+    static func monthToDisplay(selecting date: Date, in calendar: Calendar) -> Date {
+        let resolved = StudyPlanCalendar.normalized(calendar)
+        return monthStart(containing: date, in: resolved)
+    }
 }
