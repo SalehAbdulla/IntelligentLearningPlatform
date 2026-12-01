@@ -104,6 +104,9 @@ struct StudyPlanMonthCell: Identifiable, Equatable, Sendable {
     /// The dots this cell draws — at most `visibleDotLimit`.
     var dotCount: Int { Self.visibleDotCount(forSessionCount: sessionCount) }
 
+    /// The sessions the dots cannot show, or `0`. Displayed as `+N`.
+    var overflowCount: Int { Self.overflowCount(forSessionCount: sessionCount) }
+
     /// The dot count for a day, given how many sessions sit on it.
     ///
     /// A pure function so the cap can be asserted without building a calendar at all:
