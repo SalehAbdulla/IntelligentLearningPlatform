@@ -100,4 +100,12 @@ struct StudyPlanMonthCell: Identifiable, Equatable, Sendable {
     let subjectIDs: [String]
 
     var id: Date { date }
+
+    /// The dot count for a day, given how many sessions sit on it.
+    ///
+    /// A pure function so the cap can be asserted without building a calendar at all:
+    /// 0 → 0, 1 → 1, 3 → 3, 4 → 3, 8 → 3.
+    static func visibleDotCount(forSessionCount count: Int) -> Int {
+        min(max(count, 0), visibleDotLimit)
+    }
 }
