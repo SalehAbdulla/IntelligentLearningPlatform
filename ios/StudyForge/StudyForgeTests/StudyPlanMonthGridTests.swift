@@ -612,4 +612,14 @@ struct StudyPlanMonthGridTests {
         #expect(busy.last?.sessionCount == 2)
     }
 
+    @Test("No session anywhere means no dot anywhere")
+    func noFabricatedIndicators() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(month: date(2026, 10, 1, in: calendar), in: calendar)
+
+        #expect(monthGrid.cells.allSatisfy { $0.sessionCount == 0 && $0.dotCount == 0 })
+    }
+
+    // MARK: - Exam markers (E8)
+
 }
