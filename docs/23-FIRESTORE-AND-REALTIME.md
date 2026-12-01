@@ -128,14 +128,19 @@ A collection is done when **all five** hold:
 
 ## 5. Branches
 
-| Step | Branch | Who |
-|---|---|---|
-| Integrate what is finished | `feat/F02-cloud-media` → `develop` (PR) | M1 |
-| The pattern + `materials` + cache + streaming ports | `feat/F02-firestore-data-layer` | M1 |
-| `summaries`, `decks`, `quizzes` | `feat/F03-firestore-summaries` (+F04/F05) | M2 |
-| `studyPlans` | `feat/F06-firestore-plans` | M3 |
-| `folders`, `liveSessions` | `feat/F08-firestore-folders` | M4 |
-| `groups` + chat streaming | `feat/F16-firestore-groups` | M5 |
+**Live status, verified 30 Nov: [doc 24](24-TEAM-INTEGRATION-STATUS.md).** M3's F06 clock fix is merged
+(973 green on `develop`, 986 on the Firestore branch); M2's six branches and M4's F09 are reviewed-
+pending; Q15 decides how M3's documentation branch lands.
+
+| Step | Branch | Who | State 30 Nov |
+|---|---|---|---|
+| 1 | Integrate what is finished | `feat/F02-cloud-media` → **`develop`** | ✅ merged locally `54426fc`, **not pushed** |
+| 2 | F06 clock consistency | `feat/F06-wizard-clock-consistency` | ✅ verified (951) and merged `1bab7f41` |
+| 3 | The pattern + `materials` + streaming ports | `feat/F02-firestore-data-layer` | 🟨 **current branch**, 986 green, 22 commits |
+| 4 | `summaries`, `decks`, `quizzes` | `feat/F03-firestore-summaries` (+F04/F05) | ⬜ after 3 merges |
+| 5 | `studyPlans` | `feat/F06-firestore-plans` | ⬜ |
+| 6 | `folders`, `liveSessions` | `feat/F08-firestore-folders` | ⬜ |
+| 7 | `groups` + chat streaming | `feat/F16-firestore-groups` | ⬜ |
 
 Every branch is cut from `develop` **after** the pattern branch merges, so nobody invents a second
 convention.
