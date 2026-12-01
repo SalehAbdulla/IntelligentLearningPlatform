@@ -371,4 +371,21 @@ enum StudyPlanMonthGridBuilder {
             return first.id < second.id
         }
     }
+
+    /// Exams in the order they are listed on a day.
+    ///
+    /// Only one key is needed: the wizard refuses a repeated subject, so `subject` is unique on a
+    /// plan (`CourseExam`'s own header records that decision) and cannot tie. Sorted anyway, for the
+    /// same reason as above — a multi-exam day must not list the same two exams in two orders.
+    static func orderedExams(_ exams: [CourseExam]) -> [CourseExam] {
+        exams.sorted { first, second in
+            if first.subject != second.subject { return first.subject < second.subject }
+            // Same subject twice is impossible through the wizard (it de-duplicates on the way in)
+            // but NOT impossible in the model — `CourseExam` has no id and de-duplicates nothing,
+            // so a hand-written or imported plan could hold two. Falling back to the date keeps the
+            // order total for that case instead of leaving two records free to swap places; when
+            // both fields are equal the two records ARE equal, so any order yields the same array.
+            return first.date < second.date
+        }
+    }
 }
