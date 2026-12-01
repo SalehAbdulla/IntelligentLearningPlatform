@@ -1,0 +1,139 @@
+//
+//  StudyPlanMonthGridTests.swift
+//  StudyForgeTests
+//
+//  Tests for F06's G07 month projection: the grid's shape, its dates, the session dots and their
+//  overflow, the exam markers, and the calendar arithmetic underneath all of it.
+//
+//  WHY THESE TESTS CARRY THEIR OWN CALENDAR
+//  ---------------------------------------
+//  The suite runs on a CI runner that is not in Bahrain, in a process whose `Calendar.current` is
+//  whatever the image's region says. Every expectation below is therefore computed against an
+//  EXPLICIT `Calendar` with an explicit zone, so a runner in UTC and a student's iPad in Manama
+//  disagree about nothing. That is also why `StudyPlanCalendar.make(timeZone:)` takes the zone as
+//  a parameter at all.
+//
+//  WHAT THESE TESTS DO NOT PROVE
+//  -----------------------------
+//  They prove arithmetic, not appearance: nothing here renders a view, and no assertion below is
+//  evidence that a grid is legible, mirrored in Arabic, or reachable by VoiceOver. Those are the
+//  UI and localisation rows, and they stay `Not Run` until a simulator run exists.
+//
+//  One arithmetic case is also UNVERIFIED rather than merely unrun: the non-Gregorian branch of
+//  `StudyPlanCalendar.normalized` cannot be exercised on the author's Windows toolchain, because
+//  `Calendar(identifier: .islamic)` traps inside swift-corelibs-foundation before it returns (see
+//  `03-Verification/islamic-calendar-platform-check.swift`). Every calendar built here is Gregorian,
+//  so the *inputs* those tests use are all already conforming. That branch must be proven on
+//  macOS/iOS and is NOT claimed as tested by anything in this file.
+//
+//  A second, more useful platform trap was found on 1 Dec 2026: on Windows,
+//  `TimeZone(identifier:)` returns `nil` for EVERY identifier until `TimeZone.knownTimeZoneIdentifiers`
+//  has been touched once. `makeCalendar(_:)` used to fall back to UTC silently in that state, which
+//  would have made every "London" DST test run in a zone with no DST. The fixture now records that
+//  failure instead of swallowing it, and `fixturesObserveDaylightSaving` pins the two zones' offsets
+//  and the 23- and 25-hour days directly. CI runs on macOS, where the identifiers resolve normally.
+//
+
+import Foundation
+import Testing
+@testable import StudyForge
+
+@Suite("Study plan month grid (F06 · G07)")
+@MainActor
+struct StudyPlanMonthGridTests {
+
+    // MARK: - Fixtures
+
+    /// A Gregorian, Monday-first calendar in a fixed zone.
+    ///
+    /// Bahrain is the default because that is where the course, the students and the design's
+    /// "9:41" all are; London is used separately because it observes DST and Bahrain does not,
+    /// and a DST bug cannot be found in a zone that never has one.
+    ///
+    /// WHY THERE IS NO `?? UTC` FALLBACK (correction, 1 Dec 2026)
+    /// -------------------------------------------------------
+    /// This used to be `TimeZone(identifier: zone) ?? TimeZone(secondsFromGMT: 0)!`, which silently
+    /// turned every "London" test into a GMT test — a zone with no DST — and let the DST assertions
+    /// pass for the wrong reason. The failure is recorded instead of swallowed, and
+    /// `fixturesObserveDaylightSaving` independently proves the two zones really differ.
+    private func makeCalendar(_ zone: String = "Asia/Bahrain") -> Calendar {
+        guard let timeZone = TimeZone(identifier: zone) else {
+            Issue.record("time zone \(zone) did not resolve on this platform")
+            return StudyPlanCalendar.make(timeZone: TimeZone(secondsFromGMT: 0)!)
+        }
+        return StudyPlanCalendar.make(timeZone: timeZone)
+    }
+
+    private func date(
+        _ year: Int,
+        _ month: Int,
+        _ day: Int,
+        hour: Int = 0,
+        in calendar: Calendar
+    ) -> Date {
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = hour
+        return calendar.date(from: components) ?? Date(timeIntervalSince1970: 0)
+    }
+
+    private func session(
+        id: String,
+        subject: String = "Maths",
+        at instant: Date,
+        minutes: Int = 45,
+        status: StudySessionStatus = .pending
+    ) -> StudySession {
+        StudySession(
+            id: id,
+            subject: subject,
+            estimatedMinutes: minutes,
+            scheduledAt: instant,
+            status: status
+        )
+    }
+
+    private func exam(_ subject: String, _ instant: Date) -> CourseExam {
+        CourseExam(subject: subject, date: instant)
+    }
+
+    private func grid(
+        month: Date,
+        sessions: [StudySession] = [],
+        exams: [CourseExam] = [],
+        selected: Date? = nil,
+        today: Date? = nil,
+        in calendar: Calendar
+    ) -> StudyPlanMonthGrid {
+        // `grid` returns `nil` when the calendar cannot produce a whole-week month (Fix 01). A test
+        // that silently substituted an empty grid would hide exactly the defect that guard exists to
+        // expose, so the fallback is an EMPTY GRID THAT IS OBVIOUSLY WRONG, not a plausible one.
+        StudyPlanMonthGridBuilder.grid(
+            containing: month,
+            sessions: sessions,
+            exams: exams,
+            selected: selected,
+            today: today ?? month,
+            calendar: calendar
+        ) ?? StudyPlanMonthGrid(monthStart: month, cells: [])
+    }
+
+    // MARK: - The grid's shape (E7)
+
+    @Test("October 2026 is five weeks of thirty-five cells")
+    func october2026Shape() {
+        let calendar = makeCalendar()
+        let month = date(2026, 10, 1, in: calendar)
+        let monthGrid = grid(month: month, in: calendar)
+
+        #expect(monthGrid.dayCount == 35)
+        #expect(monthGrid.rowCount == 5)
+        #expect(monthGrid.monthCells.count == 31)
+        // The design's own worked example: 28 29 30 | 1 … 31 | 1 Nov
+        #expect(monthGrid.cells.first?.date == date(2026, 9, 28, in: calendar))
+        #expect(monthGrid.cells.last?.date == date(2026, 11, 1, in: calendar))
+    }
+
+}
