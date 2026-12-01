@@ -645,4 +645,19 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.cells.filter(\.hasExam).count == 1)
     }
 
+    @Test("Two exams on one day are counted, not drawn twice")
+    func twoExamsSameDay() {
+        let calendar = makeCalendar()
+        let examDay = date(2026, 10, 21, hour: 9, in: calendar)
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            exams: [exam("Maths", examDay), exam("Physics", examDay)],
+            in: calendar
+        )
+        let day = monthGrid.cells.first { $0.date == date(2026, 10, 21, in: calendar) }
+
+        #expect(day?.examCount == 2)
+        #expect(monthGrid.cells.filter(\.hasExam).count == 1)
+    }
+
 }
