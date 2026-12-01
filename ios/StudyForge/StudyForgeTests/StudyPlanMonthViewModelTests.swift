@@ -628,4 +628,29 @@ struct StudyPlanMonthViewModelTests {
         #expect(ids == ["keep-me-1", "keep-me-2"])
         #expect(ids == viewModel.plan?.sessions.map(\.id), "nothing was copied or re-identified")
     }
+
+    // MARK: - B6: the states the week view already has
+
+    @Test("With no plan there is nothing to draw and no day to open")
+    func noPlanMeansNoGridAndNoDayDetail() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        #expect(viewModel.isEmpty == true, "the existing empty state is untouched")
+        #expect(viewModel.monthGrid == nil, "no plan → no grid to draw")
+        #expect(viewModel.isDisplayedMonthDrawable == false)
+        #expect(viewModel.dayDetail(for: date(2026, 10, 15, in: calendar)) == nil)
+        #expect(viewModel.selectedDayDetail == nil)
+
+        // Selecting a day while nothing is loaded is still safe: the month moves, detail stays nil.
+        viewModel.selectDate(date(2026, 10, 15, in: calendar))
+        #expect(viewModel.selectedDate == date(2026, 10, 15, in: calendar))
+        #expect(viewModel.canOpenDayDetail == false)
+    }
 }
