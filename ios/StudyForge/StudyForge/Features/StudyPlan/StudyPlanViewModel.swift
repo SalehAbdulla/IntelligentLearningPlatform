@@ -182,7 +182,10 @@ final class StudyPlanViewModel {
             .date(byAdding: .day, value: 1, to: session.scheduledAt) ?? session.scheduledAt
         plan.sessions[index].status = .pending
         plan.sessions[index].startedAt = nil
-        plan.updatedAt = .now
+        // The write's timestamp comes from the injected clock (C4), like every other session action.
+        // The ONE-DAY SHIFT above is still calendar arithmetic on the session's own time, not a clock
+        // read: "the same time tomorrow" is a business rule and must not inherit the wall clock.
+        plan.updatedAt = now()
         await persist(plan)
     }
 
