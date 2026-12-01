@@ -1448,4 +1448,28 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.plan?.sessions.first?.status == .skipped)
         #expect(viewModel.plan?.updatedAt == clock)
     }
+
+    @Test("Rescheduling stamps the injected clock and keeps the one-day shift")
+    func reschedulingStampsTheInjectedClock() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: day, hour: 17, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let target = try #require(viewModel.plan?.sessions.first)
+        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: target.scheduledAt))
+        await viewModel.reschedule(target)
+
+        let moved = try #require(viewModel.plan?.sessions.first)
+        #expect(viewModel.plan?.updatedAt == clock, "the write is stamped from the injected clock")
+        #expect(moved.scheduledAt == tomorrow, "but the shift stays one calendar day on the session's own time")
+        #expect(moved.status == .pending)
+    }
 }
