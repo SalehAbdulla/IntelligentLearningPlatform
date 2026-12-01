@@ -1027,4 +1027,21 @@ struct StudyPlanMonthGridTests {
         #expect(cell?.subjectIDs == ["Data Structures", "Data Structures", "Data Structures"])
     }
 
+    @Test("A Sunday-first calendar is normalised to Monday-first")
+    func sundayFirstCalendarIsNormalisedToMonday() {
+        var sundayFirst = makeCalendar()
+        sundayFirst.firstWeekday = 1   // Sunday
+
+        let monthGrid = grid(month: date(2026, 10, 1, in: sundayFirst), in: sundayFirst)
+
+        // Without normalisation this grid would start at 27 September (four leading days) and be
+        // laid out Sunday-first, contradicting E7. `StudyPlanCalendar.normalized` makes the grid
+        // independent of what the caller remembered to configure.
+        #expect(monthGrid.dayCount == 35)
+        #expect(monthGrid.cells.first?.date == date(2026, 9, 28, in: sundayFirst))
+        #expect(monthGrid.cells[3].date == date(2026, 10, 1, in: sundayFirst))
+    }
+
+    // MARK: - Grid integrity (Fix 01, 1 Dec 2026)
+
 }
