@@ -1,5 +1,35 @@
 # 22 · Ownership change proposal — **NOT IN FORCE**
 
+> ## 📌 Dated note, 1 December 2026 — **partially superseded; kept verbatim below**
+>
+> The proposal in this file was **partly adopted** by the allocation confirmed on **1 Dec 2026** and now
+> recorded in [doc 02 §2.3](02-FEATURE-LIST-OWNERSHIP.md). **What was taken, and what was not:**
+>
+> | Proposal here | Outcome on 1 Dec 2026 |
+> |---|---|
+> | F02 M4 → **M1** | ✅ **adopted** |
+> | F11 M1 → **M2** | ✅ **adopted** |
+> | F12 M5 → **M4** | ❌ **not adopted** — **F12 stays with M5** |
+> | F09 unchanged with M4 | ✅ adopted (F09 stays M4) |
+> | *(no F04/F05 change proposed)* | ⚠️ **added beyond this proposal** — **F04 ⇄ F05 swapped** between M2 and M5 |
+>
+> **This file is therefore a historical record of what was proposed, not a statement of what is in force.**
+> Everything below is preserved **exactly as written**, including its "NOT IN FORCE" status, because rewriting a
+> proposal to look like its own outcome would destroy the record of what was actually decided and when.
+> **For the authoritative position read [doc 02 §2.3](02-FEATURE-LIST-OWNERSHIP.md); for the full transition,
+> the superseded 23 Nov allocation and every previous→current group mapping, read
+> [doc 25 · Ownership transition record](25-OWNERSHIP-TRANSITION-2026-12-01.md).**
+>
+> **Its two blockers are now moot, not satisfied:** §4's warning required Saleh's written confirmation that a
+> **two-developer M-B and M-H** was assessment-compatible. Under the 1 Dec 2026 allocation **M-B (F03+F04) and
+> M-H (F05+F17) each have one developer**, so the question no longer arises. **No such confirmation is claimed**
+> anywhere — and the *new* structure has its own unresolved question (M1 holding a single development group),
+> recorded in [doc 25 §8](25-OWNERSHIP-TRANSITION-2026-12-01.md) and [doc 02 §2.3](02-FEATURE-LIST-OWNERSHIP.md).
+>
+> **§8's evidence table remains accurate as history** — E-1…E-5 were all "NO" when written. **They were not
+> satisfied later**; the 1 Dec 2026 confirmation is a separate act by M3 and is described honestly in
+> [doc 25 §11](25-OWNERSHIP-TRANSITION-2026-12-01.md).
+
 > ## Status: PRELIMINARILY APPROVED (Tasbeeh) · **PENDING formal team approval**
 >
 > **Nothing in this file changes any authoritative record.** [doc 02](02-FEATURE-LIST-OWNERSHIP.md) remains
