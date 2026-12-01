@@ -417,4 +417,19 @@ struct StudyPlanMonthGridTests {
         #expect(day?.overflowCount == 0)
     }
 
+    @Test("One session is one dot")
+    func oneSession() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: [session(id: "s1", at: date(2026, 10, 15, hour: 18, in: calendar))],
+            in: calendar
+        )
+        let day = monthGrid.cells.first { $0.date == date(2026, 10, 15, in: calendar) }
+
+        #expect(day?.sessionCount == 1)
+        #expect(day?.dotCount == 1)
+        #expect(day?.overflowCount == 0)
+    }
+
 }
