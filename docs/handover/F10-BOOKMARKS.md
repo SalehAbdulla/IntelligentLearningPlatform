@@ -1,6 +1,6 @@
 # F10 · Resource Bookmarking & Collections — SwiftUI developer handover
 
-> **Developer:** M4 Shahad Abdulla (`202305767`) · **Primary tester:** **M2 Mohammed** (`docs/02` §7)
+> **Developer:** M4 Shahad Ashoor (`202305767`) · **Primary tester:** **M2 Mohammed** (`docs/02` §7)
 > **Handover status: Handover Prepared — Visual Verification Pending.** All 5 dark defaults, 4 archived light frames and 4 dark variants are verified and exported (§3–§5); **no runtime evidence exists**. Nothing here is a `Verified Pass`.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) §I, §M · **Index:** [README](README.md)
 > **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
