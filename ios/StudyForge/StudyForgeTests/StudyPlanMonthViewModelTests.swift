@@ -324,4 +324,21 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.displayedMonth == date(2026, 11, 1, in: calendar))
         #expect(viewModel.displayedMonthNumber == 11)
     }
+
+    @Test("December steps forward into January of the next year")
+    func decemberStepsForwardIntoJanuary() {
+        let calendar = makeCalendar()
+        let clock = date(2026, 12, 20, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(),
+            now: { clock },
+            calendar: calendar
+        )
+
+        viewModel.showNextMonth()
+
+        #expect(viewModel.displayedMonth == date(2027, 1, 1, in: calendar), "the year rolls over")
+        #expect(viewModel.displayedMonthNumber == 1)
+        #expect(viewModel.displayedYear == 2027)
+    }
 }
