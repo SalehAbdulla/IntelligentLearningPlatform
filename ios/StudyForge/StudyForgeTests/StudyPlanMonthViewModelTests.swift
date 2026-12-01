@@ -1209,4 +1209,28 @@ struct StudyPlanMonthViewModelTests {
 
         #expect(cell(on: day, in: viewModel.monthGrid)?.sessionCount == 1)
     }
+
+    @Test("The loading state is visible while the store is still answering")
+    func loadingStateIsVisibleWhileTheStoreSuspends() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let store = SuspendingPlanStore(
+            inner: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])])
+        )
+        let viewModel = StudyPlanViewModel(store: store, now: { clock }, calendar: calendar)
+
+        let loading = Task { await viewModel.load() }
+        await Task.yield()
+
+        // `.loading` is a real, observable state and not a formality: the store has not answered yet.
+        #expect(viewModel.isLoading == true)
+        #expect(viewModel.monthGrid == nil, "a month is not drawn from a plan that has not arrived")
+
+        store.open()
+        await loading.value
+
+        #expect(viewModel.isLoading == false)
+        #expect(viewModel.plan != nil)
+        #expect(viewModel.monthGrid != nil)
+    }
 }
