@@ -1086,4 +1086,37 @@ struct StudyPlanMonthViewModelTests {
         #expect(begun.status == .pending, "starting is not completing")
         #expect(viewModel.dayDetail(for: day)?.sessionCount == 1)
     }
+
+    @Test("Loading picks the most recently updated plan, and the projection follows it")
+    func replacingTheActivePlanUpdatesTheProjection() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let oldDay = date(2026, 10, 15, in: calendar)
+        let newDay = date(2026, 10, 20, in: calendar)
+        let examDay = date(2026, 10, 22, in: calendar)
+
+        let older = storedPlan(
+            "p-old",
+            updatedAt: date(2026, 10, 10, in: calendar),
+            sessions: [session(id: "old", on: oldDay, in: calendar)]
+        )
+        let newer = storedPlan(
+            "p-new",
+            updatedAt: date(2026, 10, 12, in: calendar),
+            sessions: [session(id: "new", on: newDay, in: calendar)],
+            exams: [CourseExam(subject: "Maths", date: examDay)]
+        )
+
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [older, newer]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        #expect(viewModel.plan?.id == "p-new", "`all()` orders by updatedAt descending")
+        #expect(cell(on: oldDay, in: viewModel.monthGrid)?.sessionCount == 0, "the old plan's dot is gone")
+        #expect(cell(on: newDay, in: viewModel.monthGrid)?.sessionCount == 1)
+        #expect(cell(on: examDay, in: viewModel.monthGrid)?.examCount == 1, "the new plan's deadline shows")
+    }
 }
