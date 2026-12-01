@@ -895,4 +895,29 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.sessionsByDay.map(\.day) == daysBefore, "the week's days are unchanged")
         #expect(viewModel.sessionsByDay.flatMap { $0.sessions.map(\.id) } == idsBefore, "and its order")
     }
+
+    // MARK: - Review B-R01 / approved decision C1: today highlighted
+
+    @Test("Today is highlighted while nothing is selected")
+    func todayIsMarkedWhileNothingIsSelected() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let today = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        // THE APPROVED PRODUCT DECISION (C1): today is highlighted, nothing is selected, and Day
+        // Detail is neither open nor openable until the student taps. Pinned so that changing it is a
+        // visible decision rather than an accident.
+        #expect(viewModel.selectedDate == nil, "nothing is selected on the first frame")
+        #expect(cell(on: today, in: viewModel.monthGrid)?.isToday == true, "today is still highlighted")
+        #expect(cell(on: today, in: viewModel.monthGrid)?.isSelected == false, "highlighted is not selected")
+        #expect(viewModel.selectedDayDetail == nil)
+        #expect(viewModel.canOpenDayDetail == false, "no content to open until the student taps")
+        #expect(viewModel.isSelectionInDisplayedMonth == false)
+    }
 }
