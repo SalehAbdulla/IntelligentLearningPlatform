@@ -20,6 +20,9 @@ final class StudyPlanViewModel {
     /// the house rule: never assert on `Date.now` (CONTRIBUTING §7).
     private let now: () -> Date
 
+
+
+
     init(store: any StudyPlanStore, now: @escaping () -> Date = { .now }) {
         self.store = store
         self.now = now
@@ -56,6 +59,16 @@ final class StudyPlanViewModel {
             (day, (grouped[day] ?? []).sorted { $0.scheduledAt < $1.scheduledAt })
         }
     }
+
+
+
+
+
+
+
+
+
+
 
     // MARK: Copy
 
@@ -146,8 +159,14 @@ final class StudyPlanViewModel {
     func start(_ session: StudySession) async {
         guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
         guard plan.sessions[index].startedAt == nil else { return }
-        plan.sessions[index].startedAt = .now
-        plan.updatedAt = .now
+        // ONE CLOCK READ FOR THE WHOLE OPERATION (approved decision C4, 1 Dec 2026).
+        // The session's marker and the plan's `updatedAt` describe the same moment, so they are taken
+        // from one snapshot: reading the device clock twice can straddle a second boundary and leave a
+        // plan whose marker is "later" than the write that carried it. Production behaviour is
+        // unchanged — the default clock is `Date.now`.
+        let clock = now()
+        plan.sessions[index].startedAt = clock
+        plan.updatedAt = clock
         await persist(plan)
     }
 
