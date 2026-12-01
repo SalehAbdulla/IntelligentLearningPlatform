@@ -592,4 +592,24 @@ struct StudyPlanMonthGridTests {
         #expect(onDay.last?.id == "s7")
     }
 
+    @Test("Sessions land on their own days and nowhere else")
+    func sessionDayGrouping() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: [
+                session(id: "s1", at: date(2026, 10, 3, hour: 9, in: calendar)),
+                session(id: "s2", at: date(2026, 10, 4, hour: 9, in: calendar)),
+                session(id: "s3", at: date(2026, 10, 4, hour: 11, in: calendar)),
+            ],
+            in: calendar
+        )
+        let busy = monthGrid.monthCells.filter { $0.sessionCount > 0 }
+
+        #expect(busy.count == 2)
+        #expect(busy.first?.date == date(2026, 10, 3, in: calendar))
+        #expect(busy.first?.sessionCount == 1)
+        #expect(busy.last?.sessionCount == 2)
+    }
+
 }
