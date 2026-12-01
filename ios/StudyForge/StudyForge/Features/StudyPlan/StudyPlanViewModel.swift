@@ -255,8 +255,30 @@ final class StudyPlanViewModel {
 
 
 
+    /// The projection of the selected day, or `nil` when no day is picked or no plan is loaded.
+    ///
+    /// THIS IS A **DATA** QUESTION, NOT A NAVIGATION EVENT (clarified, review B-R03, 1 Dec 2026).
+    /// It stays non-`nil` for as long as a day is selected — including while the student is looking
+    /// at a different month — because clearing the selection on a month step would throw away the day
+    /// the student picked, which B1's state-preservation requirement forbids. Phase C must therefore
+    /// open Day Detail **from the tap**, never by observing this property become non-`nil`.
+    /// `isSelectionInDisplayedMonth` is the fact that tells the two situations apart.
+    var selectedDayDetail: DayDetail? {
+        guard let selectedDate else { return nil }
+        return dayDetail(for: selectedDate)
+    }
 
 
+    /// Whether a Day Detail screen would have content for the selected day.
+    ///
+    /// A named fact rather than `selectedDayDetail != nil` at the call site, so Phase C reads one
+    /// thing instead of testing three (a selection exists, a plan exists, the calendar agrees).
+    ///
+    /// IT IS NOT A NAVIGATION TRIGGER (clarified, review B-R03, 1 Dec 2026). "There is content" and
+    /// "open the screen" are different facts, and only the second belongs to the student's tap.
+    /// Pair it with `isSelectionInDisplayedMonth` when deciding whether a retained selection is
+    /// visible, and never open the screen because this flipped to `true`.
+    var canOpenDayDetail: Bool { selectedDayDetail != nil }
 
     /// The projection of any day — the same function the selected day uses.
     ///
