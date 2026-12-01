@@ -1,6 +1,6 @@
 # F14 — Notifications & Settings
 
-> **Owner:** M1 Saleh · **Tester:** M3 Tasbeeh (`docs/02` §4, M-A)
+> **Owner:** M1 Saleh · **Tester:** M3 Tasbeeh (`docs/02` §2.3, group **M-A** — unchanged on 1 Dec 2026; note that **M-A now also contains F02**, so the label alone no longer identifies this feature's group membership)
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Groups B and M · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2
 > **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Figma:** `uzTHnydXGeZSmImS5k2cLv` · dark page **"6 · Screens (dark, default)"** · light **"3 · Light screens (archived, out of scope)"** · exports [`docs/design/f14/`](../design/f14/)
