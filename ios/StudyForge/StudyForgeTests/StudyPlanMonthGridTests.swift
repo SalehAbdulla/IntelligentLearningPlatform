@@ -927,4 +927,32 @@ struct StudyPlanMonthGridTests {
         #expect(sixteenth?.sessionCount == 1)
     }
 
+    @Test("The same inputs always produce the same grid")
+    func identicalInputsProduceIdenticalGrids() {
+        let calendar = makeCalendar()
+        let start = date(2026, 10, 15, hour: 8, in: calendar)
+        let sessions = (0..<5).map { index in
+            session(
+                id: "s\(index)",
+                subject: index.isMultiple(of: 2) ? "Maths" : "Physics",
+                at: calendar.date(byAdding: .hour, value: index, to: start) ?? start
+            )
+        }
+        let exams = [exam("Databases", date(2026, 10, 12, in: calendar))]
+
+        // `Equatable` on the whole value is the point: determinism is a property of the projection,
+        // and a value type lets ONE `==` assert it — including that a reversed input array still
+        // produces the same ordered cells.
+        let first = grid(month: date(2026, 10, 1, in: calendar),
+                         sessions: sessions, exams: exams,
+                         selected: date(2026, 10, 15, in: calendar),
+                         today: date(2026, 10, 15, in: calendar), in: calendar)
+        let second = grid(month: date(2026, 10, 1, in: calendar),
+                          sessions: Array(sessions.reversed()), exams: exams,
+                          selected: date(2026, 10, 15, in: calendar),
+                          today: date(2026, 10, 15, in: calendar), in: calendar)
+
+        #expect(first == second)
+    }
+
 }
