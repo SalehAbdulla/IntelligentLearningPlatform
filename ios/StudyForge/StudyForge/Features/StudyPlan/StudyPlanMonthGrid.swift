@@ -245,6 +245,14 @@ enum StudyPlanCalendar {
         day(of: first, in: calendar) == day(of: second, in: calendar)
     }
 
+    /// The first day of the month `date` falls in, at the start of that day.
+    static func monthStart(containing date: Date, in calendar: Calendar) -> Date {
+        let resolved = StudyPlanCalendar.normalized(calendar)
+        let components = resolved.dateComponents([.year, .month], from: date)
+        return resolved.date(from: components).map { resolved.startOfDay(for: $0) }
+            ?? resolved.startOfDay(for: date)
+    }
+
     /// The calendar a projection must actually use, whatever the caller handed in.
     ///
     /// WHY THIS EXISTS (correction, 1 Dec 2026)
