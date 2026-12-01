@@ -1119,4 +1119,35 @@ struct StudyPlanMonthViewModelTests {
         #expect(cell(on: newDay, in: viewModel.monthGrid)?.sessionCount == 1)
         #expect(cell(on: examDay, in: viewModel.monthGrid)?.examCount == 1, "the new plan's deadline shows")
     }
+
+    @Test("An exam marker follows the plan when the same plan is saved again")
+    func examMarkersFollowAnUpdatedPlan() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let firstExamDay = date(2026, 10, 20, in: calendar)
+        let movedExamDay = date(2026, 10, 22, in: calendar)
+
+        let store = InMemoryStudyPlanStore(seededWith: [
+            storedPlan(
+                "p1",
+                updatedAt: date(2026, 10, 10, in: calendar),
+                sessions: [],
+                exams: [CourseExam(subject: "Maths", date: firstExamDay)]
+            )
+        ])
+        let viewModel = StudyPlanViewModel(store: store, now: { clock }, calendar: calendar)
+        await viewModel.load()
+        #expect(cell(on: firstExamDay, in: viewModel.monthGrid)?.examCount == 1)
+
+        try await store.add(storedPlan(
+            "p1",
+            updatedAt: date(2026, 10, 11, in: calendar),
+            sessions: [],
+            exams: [CourseExam(subject: "Maths", date: movedExamDay)]
+        ))
+        await viewModel.load()
+
+        #expect(cell(on: firstExamDay, in: viewModel.monthGrid)?.examCount == 0)
+        #expect(cell(on: movedExamDay, in: viewModel.monthGrid)?.examCount == 1)
+    }
 }
