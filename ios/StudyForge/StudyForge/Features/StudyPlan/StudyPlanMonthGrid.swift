@@ -253,6 +253,24 @@ enum StudyPlanCalendar {
             ?? resolved.startOfDay(for: date)
     }
 
+    /// The number of days in the month that starts at `monthStart` — 28, 29, 30 or 31 — or `nil`
+    /// when the calendar cannot answer.
+    ///
+    /// WHY THIS IS OPTIONAL (correction, 1 Dec 2026)
+    /// --------------------------------------------
+    /// It used to return `0` on failure, i.e. `range(of:…for:)?.count ?? 0`. Zero is not a month
+    /// length, so no caller could tell "this month has no days" from "this calendar could not
+    /// compute the month" — and `grid` quietly turned the second into a seven-cell stub that then
+    /// had to be caught further down. `nil` names the failure at its source, and the one caller
+    /// that matters (`grid`) refuses to build anything from it.
+    ///
+    /// `nil` is a CALCULATION FAILURE, never an empty month: every month of every Gregorian year has
+    /// at least 28 days, so there is no legitimate zero to confuse it with.
+    static func daysInMonth(startingAt monthStart: Date, in calendar: Calendar) -> Int? {
+        let resolved = StudyPlanCalendar.normalized(calendar)
+        return resolved.range(of: .day, in: .month, for: monthStart)?.count
+    }
+
     /// The calendar a projection must actually use, whatever the caller handed in.
     ///
     /// WHY THIS EXISTS (correction, 1 Dec 2026)
