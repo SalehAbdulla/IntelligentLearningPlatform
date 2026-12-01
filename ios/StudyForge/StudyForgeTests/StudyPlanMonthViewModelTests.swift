@@ -358,4 +358,29 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.displayedMonthNumber == 12)
         #expect(viewModel.displayedYear == 2026)
     }
+
+    @Test("A leap February draws 29 days, an ordinary one 28")
+    func februaryLengthFollowsTheLeapYear() async {
+        let calendar = makeCalendar()
+
+        let leapClock = date(2028, 2, 10, in: calendar)
+        let leapModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { leapClock },
+            calendar: calendar
+        )
+        await leapModel.load()
+        #expect(leapModel.monthGrid?.monthCells.count == 29, "2028 is a leap year")
+        #expect(leapModel.monthGrid?.dayCount == 35, "Feb 2028 starts on a Tuesday → 1 leading + 29 + padding")
+
+        let ordinaryClock = date(2027, 2, 10, in: calendar)
+        let ordinaryModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { ordinaryClock },
+            calendar: calendar
+        )
+        await ordinaryModel.load()
+        #expect(ordinaryModel.monthGrid?.monthCells.count == 28, "2027 is not a leap year")
+        #expect(ordinaryModel.monthGrid?.dayCount == 28, "Feb 2027 starts on a Monday → exactly four weeks")
+    }
 }
