@@ -404,4 +404,17 @@ enum StudyPlanMonthGridBuilder {
             sessions.filter { StudyPlanCalendar.day(of: $0.scheduledAt, in: resolved) == target }
         )
     }
+
+    /// Every exam falling on `date` — all of them, for the same reason as `sessions(on:)`.
+    static func exams(
+        on date: Date,
+        in exams: [CourseExam],
+        calendar: Calendar
+    ) -> [CourseExam] {
+        let resolved = StudyPlanCalendar.normalized(calendar)
+        let target = StudyPlanCalendar.day(of: date, in: resolved)
+        return orderedExams(
+            exams.filter { StudyPlanCalendar.day(of: $0.date, in: resolved) == target }
+        )
+    }
 }
