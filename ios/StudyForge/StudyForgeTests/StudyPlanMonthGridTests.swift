@@ -262,4 +262,17 @@ struct StudyPlanMonthGridTests {
         )
     }
 
+    @Test("January 2027 steps back into December 2026")
+    func januaryToDecember() {
+        let calendar = makeCalendar()
+        let january = date(2027, 1, 1, in: calendar)
+
+        #expect(
+            StudyPlanCalendar.previousMonth(from: january, in: calendar)
+                == date(2026, 12, 1, in: calendar)
+        )
+    }
+
+    // MARK: - Today and selection (D5)
+
 }
