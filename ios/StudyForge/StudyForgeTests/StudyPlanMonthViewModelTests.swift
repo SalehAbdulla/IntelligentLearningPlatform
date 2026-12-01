@@ -542,4 +542,26 @@ struct StudyPlanMonthViewModelTests {
         #expect(detail.isEmpty == true, "an ordinary day, never an error")
         #expect(cell(on: empty, in: viewModel.monthGrid)?.content == .neither)
     }
+
+    @Test("An exam-only day is its own state")
+    func examOnlyDayIsItsOwnState() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let examDay = date(2026, 10, 20, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [], exams: [CourseExam(subject: "Maths", date: examDay)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let detail = try #require(viewModel.dayDetail(for: examDay))
+
+        #expect(detail.sessionCount == 0)
+        #expect(detail.examCount == 1)
+        #expect(detail.content == .examsOnly)
+        #expect(detail.isEmpty == false)
+    }
 }
