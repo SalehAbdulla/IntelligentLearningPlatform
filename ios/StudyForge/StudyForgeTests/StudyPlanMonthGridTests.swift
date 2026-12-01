@@ -198,4 +198,18 @@ struct StudyPlanMonthGridTests {
         ])
     }
 
+    @Test("The trailing cell of October 2026 is 1 November")
+    func trailingDates() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(month: date(2026, 10, 1, in: calendar), in: calendar)
+        let trailing = monthGrid.cells.suffix(1)
+
+        #expect(trailing.first?.isInMonth == false)
+        // The design writes "1 Nov" in that cell — the month name is part of the cell, which is
+        // why the model needs the whole date and not a day number.
+        #expect(trailing.first?.date == date(2026, 11, 1, in: calendar))
+    }
+
+    // MARK: - Monday-first ordering (E7)
+
 }
