@@ -969,4 +969,37 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.displayedMonth == date(2026, 11, 1, in: calendar))
         #expect(cell(on: date(2026, 11, 1, in: calendar), in: viewModel.monthGrid)?.isToday == true)
     }
+
+    // MARK: - Review B-R03: a retained selection versus a navigation event
+
+    @Test("A selection kept across a month step is data, not an instruction to open Day Detail")
+    func selectionSurvivesMonthNavigationAndIsFlaggedOffScreen() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 12, 15, hour: 12, in: calendar)
+        let selected = date(2026, 12, 5, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: selected, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        viewModel.selectDate(selected)
+        #expect(viewModel.isSelectionInDisplayedMonth == true)
+
+        viewModel.showNextMonth()
+
+        // Everything about the MODEL is still true and still available…
+        #expect(viewModel.displayedMonth == date(2027, 1, 1, in: calendar))
+        #expect(viewModel.selectedDate == selected, "the student's day is not thrown away")
+        let detail = try #require(viewModel.selectedDayDetail)
+        #expect(detail.date == selected)
+        #expect(detail.sessionCount == 1)
+        #expect(viewModel.canOpenDayDetail == true, "content exists for the retained day")
+
+        // …and the one fact that says "not on this screen" is what Phase C must consult.
+        #expect(viewModel.isSelectionInDisplayedMonth == false)
+    }
 }
