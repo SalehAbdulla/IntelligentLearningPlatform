@@ -1308,4 +1308,31 @@ struct StudyPlanMonthViewModelTests {
         await viewModel.markDone(target)
         #expect(store.writes == baseline + 1, "marking done is the write the month view never makes")
     }
+
+    @Test("The month projection is registered with the observation system")
+    func projectionIsObservedThroughTheViewModelsState() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        // AN OBSERVATION TEST, NOT A RENDERING TEST. It proves that reading the projection registers a
+        // dependency on the stored state `displayedMonth`, so SwiftUI's `@Observable` machinery will
+        // invalidate a view that reads it. It says nothing about how any view draws — that is Phase C
+        // and needs a simulator.
+        let changes = Counter()
+        withObservationTracking {
+            _ = viewModel.monthGrid
+        } onChange: {
+            changes.value += 1
+        }
+
+        #expect(changes.value == 0, "nothing has changed yet")
+        viewModel.showNextMonth()
+        #expect(changes.value == 1, "the projection depends on the displayed month")
+    }
 }
