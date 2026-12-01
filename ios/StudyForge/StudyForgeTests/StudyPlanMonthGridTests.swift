@@ -1044,4 +1044,47 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Grid integrity (Fix 01, 1 Dec 2026)
 
+    @Test("Every month of three consecutive years forms a whole-week grid")
+    func everyMonthFormsAWholeWeekGrid() {
+        let calendar = makeCalendar()
+
+        // Thirty-six months across a common year, another common year and a leap year, so that the
+        // four-, five- and six-row layouts all occur, February is seen at both 28 and 29 days, and
+        // the December→January boundary is crossed twice. Anything that returns a short grid, a
+        // repeated date, or a row that is not seven cells wide fails here rather than in front of a
+        // student — which is the whole point of `grid` returning `nil` instead of a stub.
+        for year in 2026...2028 {
+            for month in 1...12 {
+                let first = date(year, month, 1, in: calendar)
+                guard let monthGrid = StudyPlanMonthGridBuilder.grid(
+                    containing: first,
+                    today: first,
+                    calendar: calendar
+                ) else {
+                    Issue.record("the grid for \(year)-\(month) came back nil")
+                    continue
+                }
+
+                // The only three sizes a month can have, and complete seven-day rows.
+                #expect([28, 35, 42].contains(monthGrid.dayCount))
+                #expect(monthGrid.dayCount % 7 == 0)
+                #expect(monthGrid.rowCount == monthGrid.dayCount / 7)
+                #expect(monthGrid.rows.count == monthGrid.rowCount)
+                #expect(monthGrid.rows.allSatisfy { $0.count == 7 })
+
+                // Complete rows were not achieved by repeating a date.
+                #expect(Set(monthGrid.cells.map(\.date)).count == monthGrid.dayCount)
+
+                // And the month's own cells are exactly its own days — no more, no fewer.
+                #expect(
+                    monthGrid.monthCells.count
+                        == (StudyPlanCalendar.daysInMonth(
+                            startingAt: monthGrid.monthStart,
+                            in: calendar
+                        ) ?? -1)
+                )
+            }
+        }
+    }
+
 }
