@@ -417,4 +417,124 @@ enum StudyPlanMonthGridBuilder {
             exams.filter { StudyPlanCalendar.day(of: $0.date, in: resolved) == target }
         )
     }
+
+    /// The whole month, as cells.
+    ///
+    /// WHY THE ROW COUNT IS DERIVED AND NOT FIXED
+    /// ------------------------------------------
+    /// A month occupies 4, 5 or 6 week rows depending on the weekday its first day falls on:
+    /// February 2027 starts on a Monday and needs **four** (28 cells, no leading day at all);
+    /// October 2026 starts on a Thursday and needs **five** (3 leading + 31 = 34 → 35);
+    /// August 2026 starts on a Saturday and needs **six** (5 leading + 31 = 36 → 42).
+    /// A hard-coded 5×7 grid would silently lose 31 August in the third case and pad the first,
+    /// so the count is computed and rounded up to whole weeks.
+    ///
+    /// WHY THE CURSOR WALKS ONE DAY AT A TIME
+    /// -------------------------------------
+    /// `date(byAdding: .day, value: 1, …)` is the CALENDAR's answer to "the next day", so a 23- or
+    /// 25-hour DST day advances by one day and not by 86 400 seconds. Adding `index × 86_400` to
+    /// the first cell — the obvious loop — drifts by an hour across a DST boundary and, in the
+    /// worst case, repeats or skips a date; that is the bug E10 asks to avoid.
+    ///
+    /// - Parameters:
+    ///   - month: any instant inside the month to display; only its year and month are used.
+    ///   - sessions: the plan's sessions. Every one of them, not only the visible week.
+    ///   - exams: the plan's exam dates (`StudyPlan.input.examDates`).
+    ///   - selected: the cell the student has picked, if any.
+    ///   - today: the instant the app considers "now" — injected, never read from the clock here.
+    ///   - calendar: any calendar; `StudyPlanCalendar.normalized` turns it into the Gregorian,
+    ///     Monday-first one E10 requires while keeping the caller's zone and locale. Passing
+    ///     `StudyPlanCalendar.make(timeZone:)` simply skips that step.
+    /// - Returns: the complete month, or `nil` when the calendar cannot express it — see the
+    ///   invariant at the end of this function. Never a partial grid.
+    static func grid(
+        containing month: Date,
+        sessions: [StudySession] = [],
+        exams: [CourseExam] = [],
+        selected: Date? = nil,
+        today: Date,
+        calendar: Calendar
+    ) -> StudyPlanMonthGrid? {
+        // The contract, enforced once rather than trusted: a caller may hand in any calendar, and
+        // E10 still holds afterwards. See `StudyPlanCalendar.normalized`.
+        let resolved = StudyPlanCalendar.normalized(calendar)
+
+        let monthStart = StudyPlanCalendar.monthStart(containing: month, in: resolved)
+
+        // A month is 28–31 days, and anything else means the calendar could not answer. `daysInMonth`
+        // returns `nil` for that case (correction, 1 Dec 2026) instead of 0, so the failure is named
+        // here — before any arithmetic can turn a missing month into a plausible-looking stub.
+        guard let daysInMonth = StudyPlanCalendar.daysInMonth(startingAt: monthStart, in: resolved),
+              (28...31).contains(daysInMonth) else { return nil }
+
+        // How many days of the PREVIOUS month fill the first row. Measured against the resolved
+        // calendar's own `firstWeekday` rather than against a literal 2, so the expression stays
+        // correct if the pin ever moves — `normalized` has already fixed it to Monday, and nothing
+        // below needs to know which weekday that is.
+        let weekday = resolved.component(.weekday, from: monthStart)
+        let leading = (weekday - resolved.firstWeekday + 7) % 7
+
+        // Round up to whole weeks: 28 → 4 rows, 34 → 35 (5 rows), 36 → 42 (6 rows).
+        let cellCount = ((leading + daysInMonth + 6) / 7) * 7
+
+        guard var cursor = resolved.date(byAdding: .day, value: -leading, to: monthStart) else {
+            return nil
+        }
+
+        // Grouped once, then looked up per cell — not filtered per cell, which would be
+        // O(cells × sessions) on a plan that can hold a week of sessions several times over.
+        let sessionsByDay = Dictionary(grouping: orderedSessions(sessions)) {
+            StudyPlanCalendar.day(of: $0.scheduledAt, in: resolved)
+        }
+        let examsByDay = Dictionary(grouping: exams) {
+            StudyPlanCalendar.day(of: $0.date, in: resolved)
+        }
+
+        let todayStart = StudyPlanCalendar.day(of: today, in: resolved)
+        let selectedStart = selected.map { StudyPlanCalendar.day(of: $0, in: resolved) }
+
+        var cells: [StudyPlanMonthCell] = []
+        cells.reserveCapacity(cellCount)
+
+        for index in 0..<cellCount {
+            if index > 0 {
+                guard let next = resolved.date(byAdding: .day, value: 1, to: cursor) else {
+                    return nil
+                }
+                cursor = next
+            }
+            let date = StudyPlanCalendar.day(of: cursor, in: resolved)
+            let daySessions = sessionsByDay[date] ?? []
+
+            cells.append(
+                StudyPlanMonthCell(
+                    date: date,
+                    // Inside the month's own span, not merely "after the leading count": the first
+                    // day of the month is `leading`, and the last is `leading + daysInMonth - 1`.
+                    isInMonth: index >= leading && index < leading + daysInMonth,
+                    isToday: date == todayStart,
+                    isSelected: selectedStart == date,
+                    sessionCount: daySessions.count,
+                    examCount: examsByDay[date]?.count ?? 0,
+                    subjectIDs: daySessions.map(\.subject)
+                )
+            )
+        }
+
+        // THE INVARIANT, ENFORCED RATHER THAN HOPED FOR (correction, 1 Dec 2026).
+        //
+        // A month grid is 28, 35 or 42 cells in whole weeks — four, five or six rows. The old code
+        // returned whatever the loop had produced, so a calendar that refused to advance handed the
+        // caller a truncated month that still looked like a grid. Two checks, because they fail
+        // differently: `cells.count == cellCount` says the loop ran to completion, and
+        // `[28, 35, 42]` says the result is a shape a month can actually have.
+        //
+        // `nil` is a CALCULATION FAILURE, not an empty calendar. A month with no sessions and no
+        // exams still returns its full 28/35/42 cells, and every one of them classifies as
+        // `.neither` (`planWithNoSessions` pins that). Callers must tell the two apart: an empty
+        // grid is a month, `nil` is no month at all.
+        guard cells.count == cellCount, [28, 35, 42].contains(cells.count) else { return nil }
+
+        return StudyPlanMonthGrid(monthStart: monthStart, cells: cells)
+    }
 }
