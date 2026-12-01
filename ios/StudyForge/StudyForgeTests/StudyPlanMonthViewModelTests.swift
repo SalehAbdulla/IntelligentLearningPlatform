@@ -518,4 +518,28 @@ struct StudyPlanMonthViewModelTests {
         #expect(cell(on: day, in: viewModel.monthGrid)?.hasExam == true)
         #expect(cell(on: day, in: viewModel.monthGrid)?.dotCount == 3)
     }
+
+    @Test("An empty day is a real state, not a missing one")
+    func emptyDayIsNeitherRatherThanMissing() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let busy = date(2026, 10, 15, in: calendar)
+        let empty = date(2026, 10, 22, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: busy, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let detail = try #require(viewModel.dayDetail(for: empty))
+
+        #expect(detail.sessionCount == 0)
+        #expect(detail.examCount == 0)
+        #expect(detail.content == .neither)
+        #expect(detail.isEmpty == true, "an ordinary day, never an error")
+        #expect(cell(on: empty, in: viewModel.monthGrid)?.content == .neither)
+    }
 }
