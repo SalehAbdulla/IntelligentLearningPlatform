@@ -1,0 +1,186 @@
+# 25, Master TODOLIST: the road to a finished app
+
+> **Owner:** Saleh Abdulla · `202300540` · M1 (data, auth, admin + project level) ·
+> **Last verified:** 1 Dec 2026 · **Branch:** `feat/F02-firestore-data-layer` · `git status: 0`
+>
+> This is the single list of what is finished, what is left, and what is blocking it.
+> It is written so that either of us can read it cold. Everything ticked below was **measured**,
+> and the command that measured it is named beside it.
+> Companions: [doc 21 plan](21-FINAL-SPRINT-PLAN.md) · [doc 23 data layer](23-FIRESTORE-AND-REALTIME.md) · [doc 24 integration](24-TEAM-INTEGRATION-STATUS.md).
+
+---
+
+## 0. The two graded submissions (this is the hard deadline)
+
+Moodle assesses **two** sprints, each **individually** and each with an **in-person assessment**.
+Missing either half = 0 for that sprint. The docs' internal cadence (S0–S5) is the *planning*
+frame; these two are the *submission* frame. Submission material lives in
+`research/submissions/`, one directory per sprint.
+
+| | **Sprint 1** | **Sprint 2** |
+|---|---|---|
+| Due | **Saturday 5 Dec 2026, 23:59** | **Saturday 12 Dec 2026, 23:59** |
+| Directory | `research/submissions/sprint-1-2026-12-05/` | `research/submissions/sprint-2-2026-12-12/` |
+| PDF | ✅ **built, 10 pages** — `bash tools/build-sprint-pdf.sh sprint-1` | ⬜ scaffold (README lists what to fill) |
+| Evidence | ✅ commits, tests, Firestore read, deployed rules | ⬜ |
+| Screenshots | ✅ 4 captured (`assets/`) | ⬜ |
+| In-person assessment | ⬜ rehearse the two features you will defend | ⬜ |
+| Moodle upload | ⬜ | ⬜ |
+
+**Sprint 1 content (what I personally did, 29 Nov – 5 Dec):** cloud media (D29), the Firestore data
+layer and `materials` (D34), four production defects found and fixed, the deployed-rules guard, and
+the documentation set that makes the state auditable. Everything in §1 is fair game for the
+assessment because it is mine and I can explain it.
+
+---
+
+## 1. DONE — measured, with the evidence beside it
+
+### 1.1 The app and its features
+
+- [x] **17 of 17 features implemented**, each with its own tests — `docs/02` master table, verified by
+      `tools/verify-docs.py` → *"master-table rows: 17, F01..F17 present: True"*
+- [x] **986 tests in 145 suites pass** — `xcodebuild test`, suite log in
+      `research/submissions/sprint-1-2026-12-05/evidence/tests.txt`
+- [x] **A clean checkout builds** — detached worktree of the committed tree → `BUILD SUCCEEDED`
+- [x] **Dark-only theme** landed (D33-era pivot), design-system components `SFTabBar`, `SFBadge`,
+      `SFProgressBar`, `AuthFormChrome` now tracked instead of untracked
+- [x] **Arabic descoped** (D31): one language, lenient decoder, no dangling keys
+- [x] **M3's F06 clock-consistency fix verified and merged** — 951 green in isolation, 973 after merge
+
+### 1.2 My own features (F01, F02, F14)
+
+- [x] **F01 auth, roles, onboarding** — sign-in, verification, role routing, profile gate
+- [x] **F01 profile wizard can go backwards** — `ProfileSetupStep.previous`, `goBack()`, Back control
+      + accessibility hint, 3 tests (found missing on a device, 29 Nov)
+- [x] **F01 only students are gated by the student wizard** — admins/tutors no longer asked
+      "How you learn best"
+- [x] **F02 library + import** — PDF/paste → on-device extraction → library
+- [x] **F02 cloud media (D29)** — `MediaStorageService` port, Cloudinary adapter over `URLSession`,
+      in-memory double, runtime config (no secret on the device), best-effort upload on import,
+      17 tests across the two suites
+- [x] **F02 `materials` in Firestore (D34)** — pure mapper (8 tests), `FirestoreMaterialStore` behind
+      the existing protocol, wired in `AppContainer.live()`
+- [x] **F02 proven against the live project** — material document read back with `ownerUid`,
+      `textHash`, 71 chars inlined, `visibility: private` (`evidence/firestore-read.txt`)
+- [x] **F14 notifications** — local notifications, preferences, reminder scheduling
+
+### 1.3 Production defects found and fixed (each was invisible to a green suite)
+
+- [x] **Deployed rules were two months stale** — the wizard could not be completed on the real
+      project (`profile-write-denied`); found by reading the *deployed* ruleset, fixed by deploying
+      the tested repo rules; guarded by `tools/check-deployed-rules.js`
+- [x] **The offline banner lied** — `NWPathMonitor` reported "offline" while writes synced;
+      now confirmed with a real request before the banner appears (2 tests)
+- [x] **A cache-only miss sent completed students back to an empty wizard** — now treated as
+      "could not ask", never as "no profile"
+- [x] **Seeded demo roles had no `users` document** — the seeder now writes it, so tutor/admin start
+      complete
+- [x] **`develop` had not built from a clean clone since October** — two localisation keys were
+      referenced but never declared; fixed and guarded by `tools/check-l10n-refs.py` in CI
+
+### 1.4 Project-level work (the part that makes the above defensible)
+
+- [x] `docs/21` final sprint plan · `docs/23` Firestore/realtime plan · `docs/24` integration register
+- [x] **D29–D34 recorded** in the decision register with what was rejected and why
+- [x] **R27** (stale integration line) and **Q15** (design-spec decision) recorded
+- [x] `tools/` — `check-deployed-rules.js`, `check-l10n-refs.py`, `check-cloudinary.sh`,
+      `verify-writes.mjs`, and a signature check in `run-ios.sh`
+- [x] Repository hygiene: 537 uncommitted entries → **0**, 343 punctuation-only files reverted with
+      proof, 6 untracked Swift files tracked so a clone builds
+
+---
+
+## 2. WHAT IS LEFT
+
+### 2.1 Blocked on you — hours, not days
+
+- [ ] **P1 · Push the integration line.** Local `develop` is `1bab7f41`; `origin/develop` is still
+      `4a7ab1b3` from **7 Nov**. Nothing anyone has done since is on the remote. Open the PR from
+      `feat/F02-firestore-data-layer` (and let `develop` follow). *Blocks: CI meaning anything,
+      teammates rebasing onto a current base, and the marker's `git log`.*
+- [ ] **P2 · Cloudinary unsigned preset** — Settings → Upload → Add upload preset → **Unsigned**,
+      name `studyforge_unsigned`, then `bash tools/check-cloudinary.sh` must print `PASS`.
+      *Blocks G2 (PDF imports reaching the cloud).*
+- [ ] **P3 · Q15 decision** — how `feat/ios-native-polish` lands: **A** all 732 files,
+      **B** 470 docs/tooling + specs on their own branch *(recommended)*, **C** not at all.
+
+### 2.2 My queue — the database (G3), in dependency order
+
+Each item is the same four steps: **pure mapper + tests → store behind the existing protocol →
+`AppContainer.live()` selects it → rules test before any deploy.** `materials` is the worked example.
+
+- [x] `materials` — done, proven live
+- [ ] **`summaries`** (M2's lane; I can build the pattern example) — 4 h
+- [ ] **`decks` + `cards`** — 7 h
+- [ ] **`quizzes` + `questions`** — 7 h
+- [ ] **`studyPlans` + `sessions`** — 7 h, keeping M3's reminder decorator *outside* the store
+- [ ] **`folders` + `items`/`members`** — 7 h
+- [ ] **`groups` + `members`/`messages`** — 8 h, plus chat streaming (D33)
+- [ ] **`progress` + `topicMastery` + `aiUsage`** — 5 h
+- [ ] **`notifications`** — 4 h
+- [ ] **`courses`/`enrollments`/`reviewQueue`** — 8 h
+
+### 2.3 My queue — product gaps found while testing
+
+- [ ] **A3 · Library shows cloud state** — "in the cloud" badge, and open a remote file when the
+      local copy is absent (the `storagePath` is already written)
+- [ ] **A4 · Cloudinary end-to-end** — runs once P2 exists
+- [ ] **G4 · Core loop on a clean install** — erase the simulator, sign in, run the whole loop twice
+- [ ] **Gradebook/KPI honesty pass** — every number on a screen traceable to a store (no placeholders)
+
+### 2.4 Team queue — reviewed and merged by me (protocol in doc 24 §4)
+
+- [ ] M2: `feat/F03-AI-SUMMARY` (99) → `F04-flashcards` (84) → `F05-quizzes` (78) →
+      `F15-companion` (70) → `F11-studio-polish` (91) → `F03-summary-polish` (31) — **stacked, merge in
+      this order**
+- [ ] M4: `feat/F09-group-revision-spaces` (15)
+- [ ] M3: `feat/ios-native-polish` (901) — after P3 decides
+- [ ] Each: diff review → test in isolation → `--no-ff` merge → re-run suite → delete review branch
+
+### 2.5 Hardening and VIVA (G5, G6)
+
+- [ ] Aeroplane-mode pass on every screen
+- [ ] Accessibility pass: VoiceOver labels, AX5 layout, contrast
+- [ ] Rules deployed + `backend npm test` (71) green in the same session
+- [ ] Zero build warnings; test count recorded in `ios/README.md`
+- [ ] Feature freeze, tag `demo-v1`
+- [ ] Each member rehearses **two features they can defend** + their own `git log --author`
+
+---
+
+## 3. Dates, and what has to be true on each
+
+| Date | Must be true | Gate |
+|---|---|---|
+| **1 Dec** | P1 pushed, P3 decided, `summaries` mapped and tested | — |
+| **3 Dec** | `decks`, `quizzes` in Firestore; library shows cloud state | G3 ½ |
+| **5 Dec** | **Sprint 1 submitted** (PDF + screenshots + evidence) and the in-person assessment passed | G2, G3 ½ |
+| **8 Dec** | `studyPlans`, `folders`, `groups` in Firestore; two devices see the same data | G3 |
+| **10 Dec** | Core loop on a clean install, twice | G4 |
+| **12 Dec** | **Sprint 2 submitted** + in-person assessment | G5 |
+| **13 Dec** | Feature freeze, `demo-v1` tagged, VIVA rehearsed | G6 |
+
+---
+
+## 4. Definition of done (unchanged, restated so it is checkable)
+
+A task counts as done only when **all five** hold:
+
+1. The file sits in the layer doc 23 §1 describes, named per the convention.
+2. A test covers the failure the demo would hit, not only the happy path.
+3. `check-lane` / commit hygiene passes, one file per commit.
+4. The claim is written where a marker looks: doc 21/23/24, `backend/README.md`, `ios/README.md`.
+5. **It was measured**, not remembered — and the command is recorded.
+
+## 5. Evidence map (which artefact proves which claim)
+
+| Claim | Artefact |
+|---|---|
+| 986 tests pass | `evidence/tests.txt`, `ios/README.md` |
+| My commits | `evidence/commits.txt` (`git log --author`), sprint log |
+| `materials` works live | `evidence/firestore-read.txt` (Admin SDK read) |
+| Rules deployed and current | `evidence/deployed-rules.txt` (`check-deployed-rules.js`) |
+| App runs | `assets/*.png` (sign-in, wizard with Back, admin home, seeded student home) |
+| Decisions and their reasons | `docs/09` D29–D34, R27, Q15 |
+| Integration state | `docs/24` |
