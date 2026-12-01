@@ -976,4 +976,30 @@ struct StudyPlanMonthGridTests {
         #expect(trailing?.content == .both)
     }
 
+    @Test("Overflow and two exams are reported together on one day")
+    func overflowAndTwoExamsOnOneDay() {
+        let calendar = makeCalendar()
+        let day = date(2026, 10, 21, in: calendar)
+        let start = date(2026, 10, 21, hour: 8, in: calendar)
+        let sessions = (0..<4).map { index in
+            session(
+                id: "s\(index)",
+                at: calendar.date(byAdding: .hour, value: index, to: start) ?? start
+            )
+        }
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: sessions,
+            exams: [exam("Maths", day), exam("Physics", day)],
+            in: calendar
+        )
+        let cell = monthGrid.cells.first { $0.date == day }
+
+        // The two indicators are independent: capping the dots must not touch the exam count, and a
+        // second exam must not be swallowed by the `+1` badge.
+        #expect(cell?.dotCount == 3)
+        #expect(cell?.overflowCount == 1)
+        #expect(cell?.examCount == 2)
+    }
+
 }
