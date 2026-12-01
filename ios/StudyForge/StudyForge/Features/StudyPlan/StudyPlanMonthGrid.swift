@@ -181,4 +181,10 @@ struct StudyPlanMonthGrid: Equatable, Sendable {
     /// rounding up reports 5, which is the row count `rows` actually produces.
     var rowCount: Int { (cells.count + 6) / 7 }
     var dayCount: Int { cells.count }
+
+    /// The cells that belong to the displayed month, in order — the 28, 29, 30 or 31 real days.
+    ///
+    /// This is what a test counts to prove a leap year is not one day short, and it is what the
+    /// view counts for a "N days" caption if one is ever added.
+    var monthCells: [StudyPlanMonthCell] { cells.filter(\.isInMonth) }
 }
