@@ -110,6 +110,16 @@ struct StudyPlanMonthCell: Identifiable, Equatable, Sendable {
     /// Whether the day carries at least one exam.
     var hasExam: Bool { examCount > 0 }
 
+    /// What this day contains, for the empty-state rules in E9.
+    var content: StudyPlanDayContent {
+        switch (sessionCount > 0, examCount > 0) {
+        case (true, true): .both
+        case (true, false): .sessionsOnly
+        case (false, true): .examsOnly
+        case (false, false): .neither
+        }
+    }
+
     /// The dot count for a day, given how many sessions sit on it.
     ///
     /// A pure function so the cap can be asserted without building a calendar at all:
