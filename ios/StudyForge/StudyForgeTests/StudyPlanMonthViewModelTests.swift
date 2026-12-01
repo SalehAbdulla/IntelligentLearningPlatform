@@ -695,4 +695,24 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.dayDetail(for: day)?.sessions.first?.status == .completed)
         #expect(viewModel.dayDetail(for: day)?.sessionCount == 1, "completing does not remove it")
     }
+
+    @Test("Skipping a session shows in the day detail without another load")
+    func skippingShowsInTheDayDetail() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: day, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let target = try #require(viewModel.plan?.sessions.first)
+        await viewModel.skip(target)
+
+        #expect(viewModel.dayDetail(for: day)?.sessions.first?.status == .skipped)
+    }
 }
