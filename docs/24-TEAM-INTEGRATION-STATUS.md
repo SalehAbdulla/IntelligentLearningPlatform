@@ -1,0 +1,103 @@
+# 24, Team integration status
+
+> Written **30 Nov 2026** by M1 (Saleh Abdulla, 202300540) after fetching every remote branch.
+> This page answers one question at any moment: **what is merged, what is verified, and what is
+> waiting on a decision?** It is the operational companion to [doc 21](21-FINAL-SPRINT-PLAN.md)
+> (the plan) and [doc 23](23-FIRESTORE-AND-REALTIME.md) (the data layer).
+
+---
+
+## 1. The finding that matters most
+
+**`origin/develop` has not moved since 7 November** (`4a7ab1b3`, PR #163). Every member has
+continued working on branches, so three weeks of feature polish, tests and evidence sits unmerged.
+
+| | |
+|---|---|
+| Upstream `develop` | `4a7ab1b3` · **7 Nov 2026** |
+| Local `develop` (M1) | `1bab7f41` · includes the Firestore/cloud work **and** M3's F06 fix |
+| Local `feat/F02-firestore-data-layer` | `1a914a07` · **986 tests / 145 suites green** |
+| Pushed anywhere | **nothing since 7 Nov** |
+
+That is a project-level risk, not a git detail: with `develop` stale, CI validates a three-week-old
+tree, every branch drifts further from the integration line, and a marker running
+`git log origin/develop` sees a project that stopped.
+
+---
+
+## 2. Branch register, verified 30 Nov
+
+Ordered by merge priority. "Unmerged" is commits ahead of `origin/develop`.
+
+| # | Branch | Owner | Unmerged | Last commit | Verified? | Risk |
+|---|---|---|---|---|---|---|
+| 1 | `feat/F06-wizard-clock-consistency` | **M3 Tasbeeh** | **23** | 30 Nov | ✅ **951 tests green in isolation, merged locally, 973 green after merge, zero file overlap** | none |
+| 2 | `feat/F03-AI-SUMMARY` | M2 Mohammed | 99 | 28 Nov | ⬜ not yet reviewed | medium — largest branch |
+| 3 | `feat/F04-flashcards` | M2 Mohammed | 84 | 28 Nov | ⬜ | medium |
+| 4 | `feat/F05-quizzes` | M2 Mohammed | 78 | 28 Nov | ⬜ | medium |
+| 5 | `feat/F15-companion` | M2 Mohammed | 70 | 29 Nov | ⬜ | medium — co-owned with M3 |
+| 6 | `feat/F11-studio-polish` | M2 Mohammed | 91 | 28 Nov | ⬜ | medium |
+| 7 | `feat/F03-summary-polish` | M2 Mohammed | 31 | 28 Nov | ⬜ — stacked on #2 | low |
+| 8 | `feat/F09-group-revision-spaces` | M4 Shahad | 15 | 9 Nov | ⬜ | low — smallest |
+| 9 | `feat/ios-native-polish` | **M3 Tasbeeh** | 901 | 30 Nov | ⬜ **decision needed** | **high — see §3** |
+
+Mohammed's branches are **stacked**, not independent (F03-summary-polish sits on top of
+F03-AI-SUMMARY). Merge them **in the order above** or the later ones will replay earlier cherry-picks
+and conflict with themselves.
+
+---
+
+## 3. `feat/ios-native-polish` — a documentation dump, not a polish pass
+
+Measured from the diff against `develop`:
+
+| | |
+|---|---|
+| Commits ahead | 901 |
+| Files changed | **732** |
+| Insertions | **1,120,969** |
+| Per-frame Figma JSON specs (`docs/design/specifications/**`) | **262 files**, ~8,000–13,000 lines each |
+| Everything else (docs, `.github/workflows/ios.yml`, `CONTRIBUTING.md`, `tools/tests/*`) | **470 files** |
+
+The specs are per-frame exports named with the frame and its student ID
+(`DARK-65d-StudyPlan-Calendar-Month-Tasbeeh-202305409__841-2.json`). They are genuine evidence for
+the mockup marks. They are also, at this size, **the end of readable history**: after landing them,
+`git log --stat`, `git diff` and clone size all become unusable for the rest of the project.
+
+**Decision required (Q15 in [doc 09](09-RISKS-OPEN-QUESTIONS.md)):**
+
+| Option | Effect | Verdict |
+|---|---|---|
+| **A** — land all 732 files | everything in one place; every future diff is buried | workable, not advised |
+| **B** — land the 470 docs/tooling files, keep the 262 spec JSONs on a dedicated `docs/design-specifications` branch, linked from [doc 03](03-SCREEN-INVENTORY.md) (the Figma feature map, `docs/17-FIGMA-FEATURE-MAP.md`, arrives on this branch rather than on `develop`) | keeps the evidence reachable without polluting the app's history | **recommended** |
+| **C** — land none of it; the `.fig` stays the source of truth | smallest repo; the JSON evidence is not in git | acceptable if the `.fig` is submitted |
+
+---
+
+## 4. Merge protocol (used for M3's F06, reuse for the rest)
+
+A branch is merged only after **all four** hold. This is what caught the F06 work order and what
+will catch the next one:
+
+1. **Review the diff, not the commit count** — `git diff --name-only origin/develop...origin/<branch>`
+   and check for files outside the owner's lane, and for generated or binary noise.
+2. **Build and test the branch in isolation**, before it meets anything else:
+   `git checkout -b review/<name> origin/<branch> && xcodebuild test`. M3's branch: 951 green.
+3. **Merge with `--no-ff`** so the branch stays readable as a unit, and re-run the suite **after**
+   the merge — the combination is what ships, not the branch.
+4. **Delete the review branch** and record the result here.
+
+Verified so far: `F06-wizard-clock-consistency` → merged `1bab7f41`, **973 tests green**.
+
+## 5. What is *actually* left before the app is done
+
+Unchanged from [doc 21 §5A](21-FINAL-SPRINT-PLAN.md), with the integration work now in front of it:
+
+| Gate | State |
+|---|---|
+| G1 clean repo builds | ✅ (a detached worktree build verified on 29 Nov) |
+| G2 cloud media | ⏳ **waiting on the Cloudinary unsigned preset** — one console step |
+| G3 database | 🟨 `materials` done and exercised live; 5 core collections + 6 others remain |
+| G4 core loop on a clean install | ⬜ blocked by G3 |
+| G5 hardening | ⬜ |
+| G6 VIVA | ⬜ |
