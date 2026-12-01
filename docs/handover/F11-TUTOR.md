@@ -1,7 +1,7 @@
 # F11 — Tutor Content Studio
 
-> **Implementation owner:** M1 Saleh · **Tester:** M3 Tasbeeh (`docs/02` §4, M-G)
-> **Design authorship:** **M2 Mohammed** — every J-frame is named `…_Mohammed_202401702`; **the historical F11 code is also M2's** (written before the 23 Nov reassignment) and is preserved, never reattributed.
+> **Implementation owner (from 1 Dec 2026):** **M2 Mohammed** — **returned** to the member who wrote it · **Tester:** M3 Tasbeeh (`docs/02` §2.3, group **M-C**)
+> **Design & code authorship:** **M2 Mohammed** — every J-frame is named `…_Mohammed_202401702`; **the historical F11 code is also M2's** (124 of its 162 commits, with 38 by M1). Moving F11 to M2 in Dec 2026 **returned it to its author**; **no frame was renamed and no commit reattributed.** M1's 38 commits remain M1's. The 23 Nov 2026 assignment to M1 is preserved as history.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Group J · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2
 > **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Figma:** `uzTHnydXGeZSmImS5k2cLv` · dark **"6 · Screens (dark, default)"** · light **"3 · Light screens (archived, out of scope)"** · exports [`docs/design/f11/`](../design/f11/)
@@ -12,7 +12,7 @@
 
 | Item | Value |
 |---|---|
-| Current owner / tester | **M1 Saleh** / **M3 Tasbeeh** (`docs/02` line 42; §4 M-G) |
+| Current owner / tester | **M2 Mohammed** / **M3 Tasbeeh** ([doc 02 §2.3](../02-FEATURE-LIST-OWNERSHIP.md), group **M-C** — realigned 1 Dec 2026; was M1 / M3 in group M-G) |
 | Reassigned from | **M2 Mohammed**, 23 Nov 2026 (`docs/02` lines 60, 110 — "13 files + 8 test files — **M2**") |
 | Repo access | M1 **and** M3 may edit any file (line 68); M1 has `OWNER_MODE=1` |
 | UI role gate | `SignedInHomeView.swift:104` `session?.isTutor == true`; comment `:101-102` cites `firestore.rules` `isTutor()` (tutor **or** admin) |
