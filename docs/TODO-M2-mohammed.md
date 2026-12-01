@@ -265,6 +265,22 @@ Never `git switch develop` to "just quickly fix something". Never `git push orig
 `Core/Summaries/` · `Features/Quizzes/` · `Features/Summaries/` · `StudyForgeTests/` — and beside
 my five Coach files in `Features/Coach/` (its `StudyPath*` pair is M3's).
 
+> **⚠️ Dated note, 1 Dec 2026 — your FEATURES changed; your LANE did not.** From 1 Dec 2026 you are the
+> implementation owner of **F03, F04, F11 and your half of F15** (groups **M-B**, **M-C**, **M-J**), and
+> **F05 moved to M5 Fatema**. **This lane table still describes what `tools/check-lane.sh` grants today**, which
+> is deliberately unchanged: access control needs **separate approval** ([doc 02 §2.1](02-FEATURE-LIST-OWNERSHIP.md),
+> `OWN-12`). So for now **F04's and F11's directories are yours to own but not yet yours by lane**, and F05's
+> directories are still in your lane although the responsibility has moved.
+> **Practical consequences:** (a) run `bash tools/check-lane.sh M2` before you rely on a path, and if it refuses a
+> file in F04/F11, **do not bypass it — ask Saleh**; (b) **stop editing `Features/Quizzes` and `Core/Quizzes`** as
+> the owner, because Fatema now owns that responsibility — review it with her instead; (c) **PR #170 is still
+> yours** and stays yours.
+
+**Your F04 and F11 inheritance (1 Dec 2026):** both are **your own code returning to you** — F04 is
+**119 of 134 commits**, F11 is **124 of 162** (the other 38 are M1's, and stay his). See the
+[transition record](25-OWNERSHIP-TRANSITION-2026-12-01.md) §4.
+
+
 **SHARED — allowed, but follow the protocol** (see below):
 `App/AppContainer.swift` · `Resources/en.lproj/Localizable.strings` ·
 `Resources/ar.lproj/Localizable.strings`
