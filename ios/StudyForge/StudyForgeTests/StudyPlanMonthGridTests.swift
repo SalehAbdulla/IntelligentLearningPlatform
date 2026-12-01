@@ -622,4 +622,12 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Exam markers (E8)
 
+    @Test("A plan with no exams marks no day")
+    func noExams() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(month: date(2026, 10, 1, in: calendar), in: calendar)
+
+        #expect(monthGrid.cells.allSatisfy { $0.examCount == 0 && $0.hasExam == false })
+    }
+
 }
