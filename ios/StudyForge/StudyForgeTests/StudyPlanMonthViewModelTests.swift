@@ -715,4 +715,30 @@ struct StudyPlanMonthViewModelTests {
 
         #expect(viewModel.dayDetail(for: day)?.sessions.first?.status == .skipped)
     }
+
+    @Test("Rescheduling moves the day's session to the next day in the projection")
+    func rescheduleMovesTheDayDetailToTheNextDay() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let nextDay = date(2026, 10, 16, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: day, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        #expect(viewModel.dayDetail(for: day)?.sessionCount == 1)
+
+        let target = try #require(viewModel.plan?.sessions.first)
+        await viewModel.reschedule(target)
+
+        #expect(viewModel.dayDetail(for: day)?.sessionCount == 0, "the old day is empty again")
+        #expect(viewModel.dayDetail(for: nextDay)?.sessionCount == 1, "the session is on the next day")
+        #expect(cell(on: day, in: viewModel.monthGrid)?.sessionCount == 0)
+        #expect(cell(on: nextDay, in: viewModel.monthGrid)?.sessionCount == 1)
+    }
 }
