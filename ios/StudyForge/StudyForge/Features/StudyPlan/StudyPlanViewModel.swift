@@ -303,7 +303,11 @@ final class StudyPlanViewModel {
         if let index = plan.sessions.firstIndex(where: { $0.id == session.id }) {
             plan.sessions[index].status = status
         }
-        plan.updatedAt = .now
+        // The injected clock decides when the change happened (C4): `markDone` and `skip` are the two
+        // status transitions a student makes, and both used to stamp the device clock, which made
+        // their tests non-deterministic. Status semantics, identifiers and the persisted shape are
+        // untouched — only the source of the timestamp changed.
+        plan.updatedAt = now()
         await persist(plan)
     }
 
