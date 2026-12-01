@@ -1,7 +1,7 @@
 # 00, Master Plan
 
 > **StudyForge** · IT8108 Project Brief 2 (Intelligent Learning Platform) · Semester A 2026–2027
-> Companion docs: [Feature List](02-FEATURE-LIST-OWNERSHIP.md) · [Screen Inventory](03-SCREEN-INVENTORY.md) · [Tech Architecture](04-TECH-ARCHITECTURE-COST.md) · [Roadmap](01-ROADMAP-PHASES-TODOLIST.md) · [Rubric Matrix](08-RUBRIC-COVERAGE-MATRIX.md) · [**Final Sprint Plan**](21-FINAL-SPRINT-PLAN.md)
+> Companion docs: [Feature List](02-FEATURE-LIST-OWNERSHIP.md) · [Screen Inventory](03-SCREEN-INVENTORY.md) · [Tech Architecture](04-TECH-ARCHITECTURE-COST.md) · [Roadmap](01-ROADMAP-PHASES-TODOLIST.md) · [Rubric Matrix](08-RUBRIC-COVERAGE-MATRIX.md) · [**Final Sprint Plan**](21-FINAL-SPRINT-PLAN.md) · [**Integration Status**](24-TEAM-INTEGRATION-STATUS.md)
 
 ---
 
