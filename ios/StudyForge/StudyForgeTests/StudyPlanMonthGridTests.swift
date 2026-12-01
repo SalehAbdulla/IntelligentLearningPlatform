@@ -318,4 +318,25 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Time zones and DST (E10)
 
+    @Test("A DST month neither repeats nor drops a day")
+    func dstMonthKeepsEveryDay() {
+        // London changes its clocks on 29 March 2026. A grid built by adding 86 400 seconds per
+        // cell would drift by an hour across that boundary and can repeat a date; a grid built
+        // with calendar arithmetic cannot.
+        let calendar = makeCalendar("Europe/London")
+        let monthGrid = grid(month: date(2026, 3, 1, in: calendar), in: calendar)
+
+        #expect(monthGrid.monthCells.count == 31)
+        #expect(Set(monthGrid.cells.map(\.date)).count == monthGrid.dayCount)
+
+        // FIX 04 (1 Dec 2026). Uniqueness is not enough on its own: a grid could drop 29 March and
+        // duplicate 30 March and still have 42 distinct cells. Assert the LOCAL DATES themselves —
+        // every neighbour exactly one calendar day apart, and the in-month cells running 1…31 with
+        // no gap and no repeat.
+        for (earlier, later) in zip(monthGrid.cells, monthGrid.cells.dropFirst()) {
+            #expect(calendar.dateComponents([.day], from: earlier.date, to: later.date).day == 1)
+        }
+        #expect(monthGrid.monthCells.map { calendar.component(.day, from: $0.date) } == Array(1...31))
+    }
+
 }
