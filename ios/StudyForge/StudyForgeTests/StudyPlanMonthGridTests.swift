@@ -149,4 +149,19 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.cells.first?.date == month)
     }
 
+    @Test("August 2026 is six weeks of forty-two cells")
+    func august2026SixRows() {
+        let calendar = makeCalendar()
+        let month = date(2026, 8, 1, in: calendar)
+        let monthGrid = grid(month: month, in: calendar)
+
+        // 1 August 2026 is a Saturday: five leading days (27–31 July) + 31 days = 36 → 42.
+        #expect(monthGrid.dayCount == 42)
+        #expect(monthGrid.rowCount == 6)
+        #expect(monthGrid.monthCells.count == 31)
+        #expect(monthGrid.cells.first?.date == date(2026, 7, 27, in: calendar))
+    }
+
+    // MARK: - Leap years (E10)
+
 }
