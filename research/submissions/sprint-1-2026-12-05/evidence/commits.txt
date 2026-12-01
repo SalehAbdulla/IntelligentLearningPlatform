@@ -1,5 +1,38 @@
 # Commits by Saleh Abdulla since 25 Nov 2026 (branch: feat/F02-firestore-data-layer)
 
+60e9ecd0  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=27
+e350f49f  2026-12-01  index on feat/F02-firestore-data-layer: ab8365ab docs(submissions): scaffold the Sprint 2 directory
+e485ed05  2026-12-01  untracked files on cline checkpoint
+3ef95c98  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=26
+05f3042e  2026-12-01  index on feat/F02-firestore-data-layer: ab8365ab docs(submissions): scaffold the Sprint 2 directory
+1d7e5f88  2026-12-01  untracked files on cline checkpoint
+05aab545  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=25
+a483182c  2026-12-01  index on cline checkpoint
+4160d873  2026-12-01  untracked files on cline checkpoint
+1a6896c2  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=24
+adbbf685  2026-12-01  index on cline checkpoint
+b8b4a56d  2026-12-01  untracked files on cline checkpoint
+429b4177  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=23
+5b18b6cf  2026-12-01  index on cline checkpoint
+7267e516  2026-12-01  untracked files on cline checkpoint
+3f8bd404  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=22
+e31fc343  2026-12-01  index on cline checkpoint
+4fb71533  2026-12-01  untracked files on cline checkpoint
+ab8365ab  2026-12-01  docs(submissions): scaffold the Sprint 2 directory
+022910a3  2026-12-01  chore(tools): let the PDF footer name the document it printed
+c17f3d4b  2026-12-01  chore(tools): build a sprint submission PDF from its committed HTML
+77753500  2026-12-01  docs(submissions): measured evidence for Sprint 1
+554c82cc  2026-12-01  docs(submissions): screenshot assets for Sprint 1
+9b4cbd03  2026-12-01  feat(submissions): add the Sprint 1 report source (HTML, CSS, JS)
+1f331241  2026-12-01  docs(00): link the master TODOLIST from the master plan
+ab40161d  2026-12-01  docs(10): record that the course assesses two sprint submissions, not the five internal sprints
+0eccb50d  2026-12-01  docs: add the master TODOLIST and roadmap
+952f5f09  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=21
+cbb9ff15  2026-12-01  index on feat/F02-firestore-data-layer: 64235a88 docs(sprints): log the integration audit, the F06 verification and the merge
+bc19532b  2026-12-01  untracked files on cline checkpoint
+11a52f13  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=20
+25bebbe2  2026-12-01  index on cline checkpoint
+1515d83d  2026-12-01  untracked files on cline checkpoint
 64235a88  2026-12-01  docs(sprints): log the integration audit, the F06 verification and the merge
 99a03571  2026-12-01  docs(ios): record the measured 986-test suite
 d6db5384  2026-12-01  docs(00): link the integration register from the master plan
@@ -7,38 +40,5 @@ fbaf9f7f  2026-12-01  docs(23): replace the planned branch table with the verifi
 63a5bfc0  2026-12-01  docs(21): update the verified state to 986 tests and point at doc 24
 da39f091  2026-12-01  docs(09): record R27 the stale integration line and Q15 the design-spec decision
 202198db  2026-12-01  docs: add the team integration status register
-1a914a07  2026-12-01  Merge develop: bring M3's F06 clock fix onto the Firestore branch
-1bab7f41  2026-12-01  Merge branch 'feat/F06-wizard-clock-consistency' (M3)
-689b1503  2026-11-29  docs(23): record the unsigned-install sign-in trap
-76b4ae3c  2026-11-29  docs(demo): warn that a test run leaves an unsigned install
-46694630  2026-11-29  chore(tools): verify the install is signed before launching
-8d88729a  2026-11-29  fix(backend): seed the users document so demo roles start complete
-e5a792fb  2026-11-29  fix(F01): only gate a student on the student profile wizard
-dc286ca8  2026-11-29  fix(F01): never read a cache-only miss as 'this student has no profile'
-f3d75bea  2026-11-29  docs(23): record the offline banner false positive and its fix
-0024d4b9  2026-11-29  chore(backend): add a read-only verifier for what the app wrote
-153eeab8  2026-11-29  test(M06): pin the offline banner against false positives
-958dee91  2026-11-29  fix(M06): only claim offline after confirming the network is actually gone
-4f3712a1  2026-11-29  docs(23): record the stale deployment, its diagnosis and the back-button fix
-a251c13e  2026-11-29  chore(tools): add a deployed-rules drift check
-c4104d01  2026-11-29  test(F01): cover going back through the wizard
-4bde715e  2026-11-29  feat(F01): add the wizard back-hint string
-b0eaee04  2026-11-29  feat(F01): add the wizard back-hint copy key
-5ec0ac38  2026-11-29  feat(F01): show a Back control on every step after the first
-3e884a38  2026-11-29  feat(F01): add goBack to the wizard flow model, keeping saved answers
-81fe69d7  2026-11-29  feat(F01): let the profile wizard step backwards
-0de8619f  2026-11-29  docs(sprints): log the database plan and the first wired collection
-349cc6c9  2026-11-29  docs(23): record the materials store, its verified index and rule compatibility
-e24997f7  2026-11-29  feat(F02): select the Firestore library when a real project is configured
-a03acc55  2026-11-29  feat(F02): add the Firestore material store behind the existing protocol
-75bf3804  2026-11-29  docs(23): correct the cache claim after checking FirebaseBootstrap
-917b3d5b  2026-11-29  test(F02): cover the material document layout and the 1 MiB text boundary
-057089db  2026-11-29  feat(F02): add the materials Firestore mapper (D34, first collection)
-a4794514  2026-11-29  feat(F02): rebuild a material source from its stored value
-54426fc3  2026-11-29  Merge branch 'feat/F02-cloud-media' into develop
-6bcfe9b2  2026-11-29  docs(09): record D33 Firestore listeners and D34 the data-layer pattern
-cd819683  2026-11-29  docs: add the Firestore data-layer and realtime plan
-c7b03022  2026-11-29  docs(sprints): log the Arabic decision, the landing and the media diagnosis
-44e3e0b1  2026-11-29  docs(21): add the end-to-end completion gates and record the clean tree
 
-total: 103
+total: 136
