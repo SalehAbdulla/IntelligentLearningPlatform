@@ -864,4 +864,35 @@ struct StudyPlanMonthViewModelTests {
             #expect(numbers == Array(1...numbers.count), "\(year)-\(month): the month's own days are 1…N")
         }
     }
+
+    @Test("Month navigation leaves the week list exactly as it was")
+    func weekViewIsUnaffectedByMonthNavigation() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let firstDay = date(2026, 10, 15, in: calendar)
+        let secondDay = date(2026, 10, 16, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [
+                    session(id: "s1", on: firstDay, hour: 17, in: calendar),
+                    session(id: "s2", subject: "Physics", on: secondDay, hour: 9, in: calendar),
+                ], subjects: ["Maths", "Physics"])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        // The week view is working, shipped code (B6). The month must not re-cut it.
+        let daysBefore = viewModel.sessionsByDay.map(\.day)
+        let idsBefore = viewModel.sessionsByDay.flatMap { $0.sessions.map(\.id) }
+        #expect(daysBefore.count == 2)
+
+        viewModel.showNextMonth()
+        viewModel.showPreviousMonth()
+        viewModel.selectDate(date(2026, 11, 3, in: calendar))
+
+        #expect(viewModel.sessionsByDay.map(\.day) == daysBefore, "the week's days are unchanged")
+        #expect(viewModel.sessionsByDay.flatMap { $0.sessions.map(\.id) } == idsBefore, "and its order")
+    }
 }
