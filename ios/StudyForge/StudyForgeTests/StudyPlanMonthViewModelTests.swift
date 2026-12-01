@@ -799,4 +799,35 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.displayedMonth == date(2026, 11, 1, in: calendar))
         #expect(viewModel.selectedDate == date(2026, 10, 21, in: calendar))
     }
+
+    @Test("The projection follows the injected time zone, not the machine's")
+    func dayDetailFollowsTheInjectedTimeZone() async {
+        let bahrain = makeCalendar("Asia/Bahrain")   // UTC+3, no DST
+        let utc = utcCalendar()
+
+        // 21:30 UTC on 10 October is 00:30 on 11 October in Bahrain — one instant, two calendar days.
+        let lateEvening = date(2026, 10, 10, hour: 21, in: utc).addingTimeInterval(30 * 60)
+        let shared = InMemoryStudyPlanStore(seededWith: [
+            plan(sessions: [
+                StudySession(
+                    id: "s1",
+                    subject: "Maths",
+                    estimatedMinutes: 45,
+                    scheduledAt: lateEvening
+                )
+            ])
+        ])
+
+        let utcClock = date(2026, 10, 10, hour: 12, in: utc)
+        let utcModel = StudyPlanViewModel(store: shared, now: { utcClock }, calendar: utc)
+        await utcModel.load()
+
+        let bahrainClock = date(2026, 10, 10, hour: 12, in: bahrain)
+        let bahrainModel = StudyPlanViewModel(store: shared, now: { bahrainClock }, calendar: bahrain)
+        await bahrainModel.load()
+
+        #expect(utcModel.dayDetail(for: date(2026, 10, 10, in: utc))?.sessionCount == 1)
+        #expect(bahrainModel.dayDetail(for: date(2026, 10, 10, in: bahrain))?.sessionCount == 0)
+        #expect(bahrainModel.dayDetail(for: date(2026, 10, 11, in: bahrain))?.sessionCount == 1)
+    }
 }
