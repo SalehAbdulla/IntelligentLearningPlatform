@@ -167,4 +167,18 @@ struct StudyPlanMonthGrid: Equatable, Sendable {
             Array(cells[start..<min(start + 7, cells.count)])
         }
     }
+
+    /// The number of week rows the grid occupies — `cells.count / 7` for every grid `grid()` builds.
+    ///
+    /// Rounded UP (correction, 1 Dec 2026), because integer division is right only while
+    /// `cells.count` is an exact multiple of seven. `StudyPlanMonthGridBuilder.grid` now returns
+    /// `nil` instead of a short grid, so every grid it produces IS a whole number of weeks and the
+    /// two forms agree there.
+    ///
+    /// The rounding still matters for a grid assembled by hand: `StudyPlanMonthGrid(monthStart:
+    /// cells:)` is public, and a caller that passes 34 cells has 5 rows' worth of cells of which the
+    /// last is incomplete. `34 / 7` would report **4** and hide the four cells that do not fit;
+    /// rounding up reports 5, which is the row count `rows` actually produces.
+    var rowCount: Int { (cells.count + 6) / 7 }
+    var dayCount: Int { cells.count }
 }
