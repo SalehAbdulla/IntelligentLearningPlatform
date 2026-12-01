@@ -6,6 +6,16 @@
 > the full guide: setup, the git rules, your file lane, code conventions, testing, the
 > evidence that is actually marked, troubleshooting, and VIVA readiness.
 
+> ## 📌 Current team allocation — **start here**
+>
+> **[`docs/TEAM-ALLOCATION-2026-12-01.md`](docs/TEAM-ALLOCATION-2026-12-01.md)** is the **canonical current
+> allocation** (effective **1 December 2026**). It names the ten groups, all seventeen features, every member's
+> development **and** testing responsibilities, what already exists and must be **reused**, the live PR state, the
+> lane-policy status and the exact steps for starting work with Cline.
+>
+> **If you are a member, open that file first** — then your own entry point and feature handover. It links to
+> everything else so no one has to hunt for their assignment.
+
 | | |
 |---|---|
 | **Module** | IT8108, Project Design Document & Prototype |
@@ -74,6 +84,7 @@ All placeholder names have been replaced. The workstream of the **then-empty** f
 | Doc | Contents |
 |---|---|
 | [**CONTRIBUTING.md**](CONTRIBUTING.md) | **Start here to contribute.** Setup, git rules, your file lane, conventions, testing, evidence, troubleshooting, VIVA |
+| [**TEAM-ALLOCATION-2026-12-01**](docs/TEAM-ALLOCATION-2026-12-01.md) | 📌 **Canonical current allocation.** 10 groups, 17 features, developer + tester per member, what already exists to reuse, PR state, lane status, how to start with Cline |
 | [00, Master Plan](docs/00-MASTER-PLAN.md) | Decoded spec, assessment-driven priorities, product identity, roles, innovation |
 | [01, Roadmap, Phases & Todolist](docs/01-ROADMAP-PHASES-TODOLIST.md) | Sprint-structured roadmap with dated gates + tickable task list, **the guide & roadmap** |
 | [02, Feature List & Ownership](docs/02-FEATURE-LIST-OWNERSHIP.md) | 17 features, 5 developers, developer/tester matrix, advanced feature |
