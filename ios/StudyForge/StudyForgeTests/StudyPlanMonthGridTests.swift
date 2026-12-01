@@ -759,4 +759,71 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Regression: the week view and F07 are untouched
 
+    @Test("The week projection still groups sessions by day")
+    func weekProjectionUnchanged() async {
+        let calendar = makeCalendar()
+        let plan = StudyPlan(
+            id: "p1",
+            input: StudyPlanInput(subjects: ["Maths"], weeklyHours: 8, intensity: .balanced),
+            sessions: [
+                session(id: "s1", at: date(2026, 10, 15, hour: 18, in: calendar)),
+                session(id: "s2", at: date(2026, 10, 16, hour: 18, in: calendar)),
+                // FIX 05 (1 Dec 2026): a second session on the FIRST day. With one session per day
+                // the test could not tell "grouped by day" from "one group per session", could not
+                // check the membership of a group, and could not see ordering INSIDE a group at all.
+                // `s1` and `s1b` deliberately share 18:00, because `sessionsByDay` sorts on
+                // `scheduledAt` alone: the test must hold for any tolerated tie order rather than
+                // pretending the view model breaks ties.
+                session(id: "s1b", at: date(2026, 10, 15, hour: 18, in: calendar)),
+            ]
+        )
+        let viewModel = StudyPlanViewModel(store: InMemoryStudyPlanStore(seededWith: [plan]))
+        await viewModel.load()
+
+        // CORRECTED 1 Dec 2026. This test used to assert
+        // `calendar.startOfDay(for: day) == viewModel.sessionsByDay.first?.day`, which compares an
+        // instant computed in THIS suite's fixed zone against an instant computed by the view model
+        // with `Calendar.current` — the runner's zone. In Manama those differ only near midnight,
+        // but on a UTC CI runner they differ by three hours for every session at 00:00–03:00, so
+        // the assertion was one time zone away from being wrong. `sessionsByDay` is a production
+        // path that groups by DAY; the time-zone-independent facts to assert are the group
+        // boundaries, the membership of each group, and the chronological order of the whole week.
+        let groups = viewModel.sessionsByDay
+
+        // Two calendar days, with the first day holding two sessions.
+        #expect(groups.count == 2)
+        #expect(groups.map { $0.sessions.count } == [2, 1])
+
+        // MEMBERSHIP, not just group size. Asserting only the counts would still pass if the two
+        // sessions had been split across the two days and 16 October's session landed on the 15th —
+        // three sessions in two groups either way.
+        #expect(Set(groups[0].sessions.map(\.id)) == ["s1", "s1b"])
+        #expect(groups[1].sessions.map(\.id) == ["s2"])
+
+        // Nothing lost, nothing duplicated.
+        #expect(groups.flatMap { $0.sessions }.count == 3)
+        #expect(Set(groups.flatMap { $0.sessions }.map(\.id)).count == 3)
+
+        // Chronological order across the whole week: start times are non-decreasing. `s1` and `s1b`
+        // share an instant, so this asserts the CROSS-DAY ordering and merely tolerates the
+        // same-instant pair — `sessionsByDay` sorts on `scheduledAt` alone, so asserting a specific
+        // order inside that tie would pin an implementation detail the production code never
+        // promised (FIX 05, 1 Dec 2026).
+        let starts = groups.flatMap { $0.sessions }.map(\.scheduledAt)
+        #expect(starts == starts.sorted())
+
+        // Day-group BOUNDARIES, as far as this suite can assert them without the runner's zone:
+        // every session in a group must fall on the group's own day in the VM's calendar, the group
+        // day must be that day's START rather than some instant inside it, and the second group must
+        // be strictly later than the first.
+        let environment = Calendar.current
+        #expect(groups.allSatisfy { group in
+            group.sessions.allSatisfy { environment.isDate($0.scheduledAt, inSameDayAs: group.day) }
+        })
+        #expect(groups.allSatisfy { group in
+            group.day == environment.startOfDay(for: group.sessions[0].scheduledAt)
+        })
+        #expect(groups[0].day < groups[1].day)
+    }
+
 }
