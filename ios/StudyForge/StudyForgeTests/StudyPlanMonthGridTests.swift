@@ -301,4 +301,21 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.cells.first(where: \.isSelected)?.date == date(2026, 10, 15, in: calendar))
     }
 
+    @Test("A selection in the next month keeps that date selected in that month")
+    func selectionPreservedAcrossMonths() {
+        let calendar = makeCalendar()
+        let firstNovember = date(2026, 11, 1, in: calendar)
+
+        // D5, corrected: tapping "1 Nov" moves the calendar to NOVEMBER — the month follows the
+        // selection — and 1 November is the selected cell there, not a trailing cell of October.
+        let november = StudyPlanCalendar.monthToDisplay(selecting: firstNovember, in: calendar)
+        #expect(november == date(2026, 11, 1, in: calendar))
+
+        let monthGrid = grid(month: november, selected: firstNovember, in: calendar)
+        #expect(monthGrid.cells.filter(\.isSelected).count == 1)
+        #expect(monthGrid.cells.first(where: \.isSelected)?.isInMonth == true)
+    }
+
+    // MARK: - Time zones and DST (E10)
+
 }
