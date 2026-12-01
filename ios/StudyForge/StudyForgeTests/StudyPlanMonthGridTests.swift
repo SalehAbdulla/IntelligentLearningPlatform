@@ -887,4 +887,25 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.cells.allSatisfy { !$0.isSelected })
     }
 
+    @Test("The DST fall-back month also keeps every day")
+    func dstFallBackMonthKeepsEveryDay() {
+        // London gains an hour on 25 October 2026 — the mirror of the spring test, and the one that
+        // can produce a 25-hour day. A fixed-86 400-second walk would repeat 25 October here.
+        let calendar = makeCalendar("Europe/London")
+        let monthGrid = grid(month: date(2026, 10, 1, in: calendar), in: calendar)
+
+        #expect(monthGrid.monthCells.count == 31)
+        #expect(Set(monthGrid.cells.map(\.date)).count == monthGrid.dayCount)
+        #expect(monthGrid.monthCells.last?.date == date(2026, 10, 31, in: calendar))
+
+        // FIX 04 (1 Dec 2026): the same local-date proof the spring test carries, on the 25-hour
+        // day. 25 October must appear exactly once, between 24 and 26, and the month must still run
+        // 1…31 without a gap.
+        for (earlier, later) in zip(monthGrid.cells, monthGrid.cells.dropFirst()) {
+            #expect(calendar.dateComponents([.day], from: earlier.date, to: later.date).day == 1)
+        }
+        #expect(monthGrid.monthCells.map { calendar.component(.day, from: $0.date) } == Array(1...31))
+        #expect(monthGrid.monthCells.filter { $0.date == date(2026, 10, 25, in: calendar) }.count == 1)
+    }
+
 }
