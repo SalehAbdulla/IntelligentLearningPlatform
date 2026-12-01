@@ -3,25 +3,33 @@
 > **Single entry point for all of M4's work.** Read [doc 19](../../19-FEATURE-MVVM-HANDOVER.md) once, then this file, then the feature file you are working on.
 > **Status: handover prepared — no runtime verification has been performed.** Nothing in this batch is "delivered"; every screen is *prepared*, not *verified*.
 > **How this reaches you:** through the approved team workflow — Saleh commits and pushes the feature branch, then the PR into `develop`. A handover that exists only on a local disk or an unmerged branch is **not yet available** to members.
-> **Ownership is not access:** owning F02/F08/F09/F10 as developer does not grant merge rights or protected-branch access; **Saleh alone merges into `develop`/`main`.**
+> **Ownership is not access:** owning **F08/F09/F10** as developer does not grant merge rights or protected-branch access; **Saleh alone merges into `develop`/`main`.**
 > **Registers:** decision status in [doc 20](../../20-DECISION-REGISTER.md) · feature seams in [doc 21](../../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 
-## 1. Ownership and testers (verified, `docs/02` §2 and §7)
+## 1. Ownership and testers (verified, `docs/02` §2.3 and §7, 1 Dec 2026)
 
-| Feature | Developer | Primary tester | Secondary | Screens |
+| Feature | Developer | Group | Designated tester | Screens |
 |---|---|---|---|---|
-| **F02** Material Upload & Course Library | **M4** | **M2 Mohammed** | M2 | C01–C11 (11) |
-| **F08** Shared Study Folders | **M4** | **M1 Saleh** | M1 | I01–I07 (7) |
-| **F09** Group Revision Spaces | **M4** | **M1 Saleh** | M2 | I08–I14 + M13 (8) |
-| **F10** Resource Bookmarking | **M4** | **M2 Mohammed** | M2 | I15–I18 + M05 (5) |
+| **F08** Shared Study Folders | **M4** | **M-F** | **M1 Saleh** | I01–I07 (7) |
+| **F09** Group Revision Spaces | **M4** | **M-F** | **M1 Saleh** | I08–I14 + M13 (8) |
+| **F10** Resource Bookmarking | **M4** | **M-G** | **M2 Mohammed** | I15–I18 + M05 (5) |
+
+> **F02 left your scope on 1 Dec 2026** and returned to **M1 Saleh**, who wrote 21 of its 24 commits.
+> **You authored 0 F02 commits**, so you lose no authorship — and **your 21 F02 frames are still yours, still
+> named `Shahad_202305767`, and are not renamed.** See the [transition record](../../25-OWNERSHIP-TRANSITION-2026-12-01.md) §3–§4.
+> Your development load is now **three features, two groups**.
 
 **Your testing duties (other members' features — `docs/02` §7):**
 
-| Feature | Owner | What you must evidence |
-|---|---|---|
-| **F04** Flashcards & Spaced Repetition | M5 Fatema | scheduler correctness, due counts, session summary |
-| **F15** AI Study Companion *(shared)* | M2 + M3 | retrieval grounding, citation accuracy, fallbacks |
-| **F17** Active Recall Space | M5 Fatema | queue ordering, settings, session behaviour |
+| Feature | Group | Owner | What you must evidence |
+|---|---|---|---|
+| **F03** AI Summary & Notes | M-B | M2 Mohammed | grounded generation, provenance chips, quota-exhausted path |
+| **F04** Flashcards & Spaced Repetition | M-B | **M2 Mohammed** *(returned to him 1 Dec)* | scheduler correctness, due counts, session summary |
+| **F15** AI Study Companion *(shared)* | M-J | M2 + M3 | retrieval grounding, citation accuracy, fallbacks |
+
+**F17 is no longer yours to test** — it moved to M1's **M-H** group on 1 Dec 2026. Three features, none of
+them yours, and **you have zero commits in all three**, so these tests **are** authorship-independent
+([doc 02 §7.1](../../02-FEATURE-LIST-OWNERSHIP.md)). No substitute reviewer was needed or appointed.
 
 Three features, none of them yours. Write each as a **test log in `research/testing/`** with the pass **and** fail scenario, command output and screenshots. You test none of your own features; M1 and M2 test those.
 
