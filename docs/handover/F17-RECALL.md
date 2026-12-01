@@ -1,6 +1,6 @@
 # F17 · Active Recall Space — SwiftUI developer handover
 
-> **Implementation owner:** **M5 Fatema** · **Primary tester:** **M4 Shahad** (doc 02 §2.3)
+> **Implementation owner:** **M5 Fatema** · **Primary tester:** **M1 Saleh** (doc 02 §2.3, group **M-H**) — corrected 1 Dec 2026; was recorded as M4
 > **Historical authorship:** the `O` frames (`148`–`154`, `…_Tasbeeh_202305409`) are **M3 Tasbeeh's** design; the `Core/Recall` engine is **M5's own code**. Neither is reattributed.
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) Group O · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2.3
 > **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
