@@ -449,4 +449,22 @@ struct StudyPlanMonthGridTests {
         #expect(day?.overflowCount == 0)
     }
 
+    @Test("Overflow cannot overflow at the integer extremes")
+    func overflowAtIntegerExtremes() {
+        // Fix 03 (1 Dec 2026). The old form was `max(0, count - visibleDotLimit)`, and `Int.min - 3`
+        // traps. These three assertions are the reason the formula changed.
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: Int.min) == 0)
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: -5) == 0)
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: 0) == 0)
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: 1) == 0)
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: 2) == 0)
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: 3) == 0)
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: 4) == 1)
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: 8) == 5)
+        #expect(StudyPlanMonthCell.overflowCount(forSessionCount: Int.max) == Int.max - 3)
+        // The cap itself must also survive the extremes rather than trapping on the way to the badge.
+        #expect(StudyPlanMonthCell.visibleDotCount(forSessionCount: Int.min) == 0)
+        #expect(StudyPlanMonthCell.visibleDotCount(forSessionCount: Int.max) == 3)
+    }
+
 }
