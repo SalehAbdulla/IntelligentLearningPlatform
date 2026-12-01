@@ -605,4 +605,27 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.dayDetail(for: examsOnly)?.content == .examsOnly)
         #expect(viewModel.dayDetail(for: neither)?.content == .neither)
     }
+
+    @Test("Session identifiers are the plan's own, never regenerated")
+    func sessionIdentifiersAreThePlanIdentifiers() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [
+                    session(id: "keep-me-1", on: day, hour: 9, in: calendar),
+                    session(id: "keep-me-2", on: day, hour: 17, in: calendar),
+                ])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let ids = viewModel.dayDetail(for: day)?.sessionIDs
+
+        #expect(ids == ["keep-me-1", "keep-me-2"])
+        #expect(ids == viewModel.plan?.sessions.map(\.id), "nothing was copied or re-identified")
+    }
 }
