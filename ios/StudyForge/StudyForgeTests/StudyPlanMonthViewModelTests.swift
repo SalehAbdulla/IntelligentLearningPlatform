@@ -1280,4 +1280,32 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.isDisplayedMonthDrawable == false)
         #expect(viewModel.dayDetail(for: day) == nil)
     }
+
+    @Test("Navigating and selecting write nothing to the store")
+    func navigationAndSelectionWriteNothingToTheStore() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+
+        let store = CountingPlanStore(inner: InMemoryStudyPlanStore(seededWith: [
+            plan(sessions: [session(id: "s1", on: day, in: calendar)])
+        ]))
+        let viewModel = StudyPlanViewModel(store: store, now: { clock }, calendar: calendar)
+        await viewModel.load()
+        let baseline = store.writes
+
+        viewModel.showNextMonth()
+        viewModel.showPreviousMonth()
+        viewModel.selectDate(day)
+        viewModel.selectDate(date(2026, 11, 3, in: calendar))
+        _ = viewModel.monthGrid
+        _ = viewModel.selectedDayDetail
+
+        #expect(store.writes == baseline, "a projection is not a write")
+
+        // …and the counter is not simply blind: a real action does increment it.
+        let target = try #require(viewModel.plan?.sessions.first)
+        await viewModel.markDone(target)
+        #expect(store.writes == baseline + 1, "marking done is the write the month view never makes")
+    }
 }
