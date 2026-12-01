@@ -39,7 +39,7 @@
 **Then the other two, both in your lane and both already marked:** `Core/Groups/StudyGroup.swift:34` (the `PresenceProvider` seam) and `Core/Groups/LiveQuizSession.swift:16` (reconnect and resync for a disconnected player) — both **F09**, which is yours too.
 
 **And the two things only you can do:**
-- **Your test logs.** You are the named tester for **F04, F15 and F17**, and `research/testing/` holds **no log from you** (only M1's four). One log per feature, from a real run.
+- **Your test logs.** You are the designated tester for **F03, F04 and F15** (groups **M-B** and **M-J**), and `research/testing/` holds **no log from you** (only M1's four). One log per feature, from a real run. **F17 is no longer yours** — it moved to M1 on 1 Dec 2026.
 - **The sprint review recording.** [Doc 13 §M4](13-PER-MEMBER-TASKS.md) assigns you coordinating it, and it is one of the three artefacts missing from **every** sprint folder (`board.png`, `review.mp4`, `retro.md`). Every member must be filmed demoing their own work — which the VIVA (60%, must pass) needs as much as the sprint does.
 
 ---
@@ -144,6 +144,19 @@ Never `git switch develop` to "just quickly fix something". Never `git push orig
 **SHARED — allowed, but follow the protocol** (see below):
 `App/AppContainer.swift` · `Resources/en.lproj/Localizable.strings` ·
 `Resources/ar.lproj/Localizable.strings`
+
+> **⚠️ Dated note, 1 Dec 2026 — your FEATURES changed; your LANE did not.** From 1 Dec 2026 you own
+> **F08, F09, F10** (groups **M-F**, **M-G**) and **F02 returned to M1 Saleh**. **This lane table still describes
+> what `tools/check-lane.sh` grants today**, deliberately unchanged because access control needs **separate
+> approval** ([doc 02 §2.1](02-FEATURE-LIST-OWNERSHIP.md), `OWN-12`). Consequences: (a) **stop editing
+> `Core/Materials/` and `Features/Library/` as the owner** — Saleh now owns that responsibility; (b) if the lane
+> script still lists them, that is the expected mismatch, **not** permission to keep changing them;
+> (c) run `bash tools/check-lane.sh M4` and **ask Saleh** rather than bypassing a refusal.
+>
+> **You lost no authorship.** F02's code is **Saleh's 21 commits** (you authored **0**), while **your 21 F02 frames
+> remain yours, named `Shahad_202305767`, unrenamed.** Your development load is now three features.
+> See the [transition record](25-OWNERSHIP-TRANSITION-2026-12-01.md) §3–§4.
+
 
 **OFF LIMITS, no exceptions:**
 
@@ -377,7 +390,7 @@ Never commit a red build. If CI or a test fails, fix it first.
 | Artefact | What goes in it |
 |---|---|
 | `research/sprints/sprint-1/shahad-contribution.md` | one row per work session, with the commit hash. Fill it in for what I actually did. **Never back-fill a whole sprint in one go**, and never claim more than the commits show |
-| `research/testing/F04-*.md`, `F15-*.md`, `F17-*.md` | test logs. **I am the primary tester for F04, F15 and F17** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
+| `research/testing/F03-*.md`, `F04-*.md`, `F15-*.md` | test logs. **I am the designated tester for F03, F04 and F15** — nobody tests a feature they developed, and I have **zero commits in all three**. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
 | `research/reviews/*` | notes on the AI-generated code I reviewed and corrected. Also where I write up any design or accessibility problem I find in the Figma file |
 | `research/cheatsheets/shahad.md` | keep the quick-reference current for my features |
 
@@ -426,7 +439,7 @@ distinctly, e.g. `F01-shahad.md`, so nobody collides).
 [ ] The satisfied TODO markers were deleted, in their own commit
 [ ] `bash tools/todos.sh` shows a lower open count for M4
 [ ] My contribution log has a row per session, with commit hashes
-[ ] Test logs exist for F04, F15 and F17
+[ ] Test logs exist for F03, F04 and F15
 [ ] I have told the team anything in this checklist that was NOT achieved
 ```
 
@@ -464,7 +477,7 @@ Pay and paywall changes wait on the J-10 and R25 decisions.
 > **You start implementing today.** Your full backlog, daily objectives, dependencies, pass/fail scenarios and
 > evidence requirements are in `docs/handover/members/M4-SHAHAD.md` §**Sprint plan**. Read that section before writing code.
 >
-> **Your features:** F02 · F08 · F09 · F10 · **You test:** F04, F15, F17
+> **Your features:** F08 · F09 · F10 *(groups M-F, M-G)* · **You test:** F03, F04, F15 *(groups M-B, M-J)* — **realigned 1 Dec 2026**; F02 left your scope and F17 left your testing duties
 >
 > **Start-today items:**
 > > 1) F02 import pipeline (named refusal for unsupported) · 2) F09 idempotent join-by-code
