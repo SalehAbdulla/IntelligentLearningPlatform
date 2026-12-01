@@ -139,3 +139,20 @@ struct StudyPlanMonthCell: Identifiable, Equatable, Sendable {
         max(0, count) - visibleDotCount(forSessionCount: count)
     }
 }
+
+/// A month of cells, laid out in weeks.
+///
+/// `cells` is a flat list and always a whole number of weeks, so a view can hand it to a
+/// seven-column grid and be certain the rows line up; `rows` is offered for tests and for any
+/// consumer that needs the weeks themselves. Four, five or six rows — the count is NOT fixed,
+/// because February 2027 needs four (`Feb 1` is a Monday) and August 2026 needs six (`Aug 1` is a
+/// Saturday and the month has 31 days). A fixed five-row grid would silently drop days in the
+/// first case and clip them in the second.
+struct StudyPlanMonthGrid: Equatable, Sendable {
+
+    /// The first day of the month being displayed, at the start of that day.
+    let monthStart: Date
+
+    /// Every cell, oldest first — `rowCount × 7` of them.
+    let cells: [StudyPlanMonthCell]
+}
