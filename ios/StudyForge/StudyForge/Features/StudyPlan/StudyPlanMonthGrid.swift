@@ -388,4 +388,20 @@ enum StudyPlanMonthGridBuilder {
             return first.date < second.date
         }
     }
+
+    /// Every session scheduled on `date` — ALL of them, not the three the dots can show.
+    ///
+    /// D2 is explicit that the day screen lists everything, so the cap lives in the cell (which is
+    /// a summary) and never here (which is the answer).
+    static func sessions(
+        on date: Date,
+        in sessions: [StudySession],
+        calendar: Calendar
+    ) -> [StudySession] {
+        let resolved = StudyPlanCalendar.normalized(calendar)
+        let target = StudyPlanCalendar.day(of: date, in: resolved)
+        return orderedSessions(
+            sessions.filter { StudyPlanCalendar.day(of: $0.scheduledAt, in: resolved) == target }
+        )
+    }
 }
