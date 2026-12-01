@@ -1,0 +1,14 @@
+materials documents: 1
+  ---
+  id             : 02E30A89-9EDB-40FB-ADC7-CD36D8916ABC
+  title          : Hello World
+  ownerUid       : B006WEF7hKN4nSdhqrZjvvS2jFE3
+  sourceType     : text
+  textHash       : 750ab8be4fcfcec9…
+  extractedChars : 71
+  text length    : 71
+  storagePath    : (none)
+  visibility     : private
+  createdAt      : 1795959004.6806412
+
+users documents: 9

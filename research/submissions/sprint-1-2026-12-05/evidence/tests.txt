@@ -1,0 +1,2 @@
+# Full suite, measured 30 Nov 2026
+✔ Test run with 986 tests in 145 suites passed after 1.724 seconds.
