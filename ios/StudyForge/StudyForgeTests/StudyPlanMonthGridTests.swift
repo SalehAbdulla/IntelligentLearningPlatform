@@ -406,4 +406,15 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Session dots (D2)
 
+    @Test("A day with no sessions shows no dots and no badge")
+    func zeroSessions() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(month: date(2026, 10, 1, in: calendar), in: calendar)
+        let day = monthGrid.cells.first { $0.date == date(2026, 10, 15, in: calendar) }
+
+        #expect(day?.sessionCount == 0)
+        #expect(day?.dotCount == 0)
+        #expect(day?.overflowCount == 0)
+    }
+
 }
