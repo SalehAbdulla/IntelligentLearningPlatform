@@ -425,4 +425,27 @@ struct StudyPlanMonthViewModelTests {
 
         #expect(viewModel.selectedDate == date(2026, 10, 21, in: calendar))
     }
+
+    @Test("The grid marks today from the injected clock and the selection from the tap")
+    func gridMarksTodayAndTheSelectedCell() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let today = date(2026, 10, 15, in: calendar)
+        let other = date(2026, 10, 21, in: calendar)
+
+        #expect(cell(on: today, in: viewModel.monthGrid)?.isToday == true)
+        #expect(cell(on: today, in: viewModel.monthGrid)?.isSelected == false, "nothing is picked yet")
+
+        viewModel.selectDate(other)
+
+        #expect(cell(on: other, in: viewModel.monthGrid)?.isSelected == true)
+        #expect(cell(on: today, in: viewModel.monthGrid)?.isToday == true, "today does not stop being today")
+    }
 }
