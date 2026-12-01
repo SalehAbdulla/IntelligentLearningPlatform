@@ -302,6 +302,19 @@ final class StudyPlanViewModel {
         displayedMonth = StudyPlanCalendar.nextMonth(from: displayedMonth, in: calendar)
     }
 
+    /// Picks a day, and moves the displayed month to the month that day belongs to (D5).
+    ///
+    /// THE "ADJACENT-MONTH" RULE, IN ONE PLACE. The grid draws `28 29 30` before 1 October and
+    /// `1 Nov` after 31 October; tapping one of those must open **its** month, not stay on October
+    /// with a stray selected cell. `monthToDisplay` is Phase A's answer to that question, so this
+    /// method never re-derives it. The tapped instant is normalised to the start of its day, because
+    /// every comparison in the projection works in whole days, and a raw `Date` from a tap carries a
+    /// time of day that no cell has.
+    func selectDate(_ date: Date) {
+        let day = StudyPlanCalendar.day(of: date, in: calendar)
+        selectedDate = day
+        displayedMonth = StudyPlanCalendar.monthToDisplay(selecting: day, in: calendar)
+    }
 
     /// The projection of the selected day, or `nil` when no day is picked or no plan is loaded.
     ///
