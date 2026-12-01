@@ -24,6 +24,15 @@
 > | Your messages | **all 36 are Conventional Commits**, under your student identity. The five that were not (`view`, `configure view`, `edit sheet`, `quate view`, `source sheet`) **are gone** — that finding is closed |
 > | Your merge | **clean.** `git merge-tree --write-tree origin/develop origin/feat/F03-ai-summary` reports **no conflicts**, so there is nothing to repair before merging |
 >
+> **✅ UPDATE 1 Dec 2026 — the block above is a dated record, and its #135 action is CLOSED.**
+> **PR #135 was MERGED on 2026-10-28**, verified live via the GitHub API (`state: MERGED`,
+> `merged_at: 2026-10-28T15:11:44Z`). So:
+> - **Do not action "get one review on PR #135"** below — **it is done and merged.**
+> - F03's code **is on `develop`** (20 files, 7 screens). It is **not** awaiting a merge; only **runtime
+>   verification** remains.
+> - The other dated items in this block (`#131`, the 148-commits-behind warning) are likewise history and are kept
+>   unedited. **Nothing above is rewritten** — the note records what changed.
+>
 > **One real risk in your lane, and it is not a mistake you made.** Your branch is **148 commits behind `develop`** (fork point `afd293f`, 23 Oct). The consequence is narrow but it matters: the `tools/check-lane.sh` on your branch predates the 23 Oct lane fix, so your **local** guard does not know that `Features/Library/MaterialLibraryView.swift` is yours — which is why `check-lane.sh M2` reports it OUT OF LANE. **PR #131 fixes exactly that**, and it is waiting on a review too.
 >
 > **Do these two things, in this order:**
