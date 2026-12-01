@@ -135,6 +135,22 @@ From [docs/12-GIT-WORKFLOW.md](https://github.com/SalehAbdulla/IntelligentLearni
 
 Authoritative source: [docs/02-FEATURE-LIST-OWNERSHIP.md](https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/234a3986718e036be4d4e3c6fc6c7698bc63c16d/docs/02-FEATURE-LIST-OWNERSHIP.md) §2.3 (the submitted allocation, which governs) and §4.
 
+> **📌 Dated note, 1 December 2026 — read this before using the table below.**
+> This report is a **snapshot of M1's position at commit `234a398`** and is preserved as historical evidence. The
+> allocation changed on 1 Dec 2026, so **three things in the rows below are no longer current**:
+>
+> | Row | As recorded here | From 1 Dec 2026 |
+> |---|---|---|
+> | **F11** | M1 develops it, group **M-G** | **M2 develops it, group M-C.** M1's 38 commits stay his; **M-G no longer contains F11** (it now contains F10, developer M4) |
+> | **F02** | *not in this report* | **M1 now develops it — group M-A**, returned from M4. See [M1's member handover](../../M1-SALEH.md) for the inheritance brief |
+> | **M-A** | F01 + F14 | **F01 + F02 + F14** — the label kept its owner but gained a feature |
+>
+> F01 and F14 rows are **unchanged and still correct**. Authoritative position:
+> [doc 02 §2.3](../../../02-FEATURE-LIST-OWNERSHIP.md); full mapping:
+> [doc 25 §3](../../../25-OWNERSHIP-TRANSITION-2026-12-01.md). **Nothing below is rewritten** — this report's F11
+> analysis remains accurate as a record of the work, not as a statement of who owns it. **No frame was renamed and
+> no commit was reattributed.**
+
 | Group | Feature | Role served | Developer | Primary tester | Code folders | Screens |
 |---|---|---|---|---|---|---|
 | **M-A** | **F01** Authentication & Role-Based Onboarding | All roles | **M1** | **M3** Tasbeeh | `Features/Auth`, `Features/Onboarding`, `Features/ProfileSetup` (+ the M14 host in `Features/Notifications`) | 15 (A01–A10, B01–B04, M14) |
