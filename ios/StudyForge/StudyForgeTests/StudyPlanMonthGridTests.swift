@@ -908,4 +908,23 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.monthCells.filter { $0.date == date(2026, 10, 25, in: calendar) }.count == 1)
     }
 
+    @Test("A session a minute past midnight belongs to the new day")
+    func sessionAtMidnightBoundaryStaysOnItsDay() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: [
+                session(id: "late", at: date(2026, 10, 15, hour: 23, in: calendar)),
+                session(id: "early", at: date(2026, 10, 16, hour: 0, in: calendar)),
+            ],
+            in: calendar
+        )
+
+        let fifteenth = monthGrid.cells.first { $0.date == date(2026, 10, 15, in: calendar) }
+        let sixteenth = monthGrid.cells.first { $0.date == date(2026, 10, 16, in: calendar) }
+
+        #expect(fifteenth?.sessionCount == 1)
+        #expect(sixteenth?.sessionCount == 1)
+    }
+
 }
