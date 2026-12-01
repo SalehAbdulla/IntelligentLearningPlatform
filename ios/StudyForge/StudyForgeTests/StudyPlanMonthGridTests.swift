@@ -164,4 +164,13 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Leap years (E10)
 
+    @Test("February 2026 has twenty-eight days")
+    func february2026NonLeap() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(month: date(2026, 2, 1, in: calendar), in: calendar)
+
+        #expect(monthGrid.monthCells.count == 28)
+        #expect(monthGrid.monthCells.last?.date == date(2026, 2, 28, in: calendar))
+    }
+
 }
