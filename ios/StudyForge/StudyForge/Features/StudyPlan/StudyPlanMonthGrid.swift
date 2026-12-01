@@ -57,7 +57,7 @@ enum StudyPlanDayContent: Equatable, Sendable {
 ///
 /// Every field is a value, so a test can compare whole cells with `==` rather than probing one
 /// property at a time — the same reason `ProgressSnapshot` is built this way.
-struct StudyPlanMonthCell: Equatable, Sendable {
+struct StudyPlanMonthCell: Identifiable, Equatable, Sendable {
     /// The day this cell stands for, at the start of that day in the grid's calendar.
     let date: Date
 
@@ -90,4 +90,6 @@ struct StudyPlanMonthCell: Equatable, Sendable {
     /// One entry per SESSION, not per subject: two sessions of the same subject are two dots
     /// (D2 counts sessions). Already ordered by the builder, so the view never sorts.
     let subjectIDs: [String]
+
+    var id: Date { date }
 }
