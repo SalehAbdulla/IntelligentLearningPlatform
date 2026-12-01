@@ -1531,4 +1531,36 @@ struct StudyPlanMonthViewModelTests {
         #expect(detail.sessionCount == 0)
         #expect(viewModel.canOpenDayDetail == true, "an empty day still has a screen to open")
     }
+
+    @Test("Tapping an adjacent-month day opens THAT day, not the old month's")
+    func tappingAnAdjacentDayOpensThatDaysDetail() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let octoberDay = date(2026, 10, 15, in: calendar)
+        let novemberDay = date(2026, 11, 1, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [
+                    session(id: "oct", on: octoberDay, hour: 9, in: calendar),
+                    session(id: "nov", on: novemberDay, hour: 10, in: calendar),
+                ])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        // Pick October first, so a stale selection exists to be confused with.
+        viewModel.selectDate(octoberDay)
+        #expect(viewModel.selectedDayDetail?.sessionIDs == ["oct"])
+
+        // Now tap the trailing 1 Nov cell. Direct Navigation (C2): one tap moves month, selection and
+        // the day detail together, and never leaves the October content reachable as "the current day".
+        viewModel.selectDate(novemberDay)
+
+        #expect(viewModel.displayedMonth == date(2026, 11, 1, in: calendar))
+        #expect(viewModel.selectedDate == novemberDay)
+        #expect(viewModel.selectedDayDetail?.sessionIDs == ["nov"], "the tapped day, not the previous one")
+        #expect(viewModel.isSelectionInDisplayedMonth == true)
+    }
 }
