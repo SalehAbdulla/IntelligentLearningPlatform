@@ -550,4 +550,24 @@ struct StudyPlanMonthGridTests {
         #expect(day?.subjectIDs == ["Maths", "Physics"])
     }
 
+    @Test("Sessions starting at the same minute are ordered by subject, then id")
+    func equalStartTimeOrdering() {
+        let calendar = makeCalendar()
+        let sameInstant = date(2026, 10, 15, hour: 18, in: calendar)
+
+        let bySubject = StudyPlanMonthGridBuilder.orderedSessions([
+            session(id: "s1", subject: "Physics", at: sameInstant),
+            session(id: "s2", subject: "Maths", at: sameInstant),
+        ])
+        #expect(bySubject.map(\.subject) == ["Maths", "Physics"])
+
+        // Same subject AND the same minute: only the id can break the tie, and it must, or the
+        // dots swap places between two launches of the same plan.
+        let byID = StudyPlanMonthGridBuilder.orderedSessions([
+            session(id: "b", subject: "Maths", at: sameInstant),
+            session(id: "a", subject: "Maths", at: sameInstant),
+        ])
+        #expect(byID.map(\.id) == ["a", "b"])
+    }
+
 }
