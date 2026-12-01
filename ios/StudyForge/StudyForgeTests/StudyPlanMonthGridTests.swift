@@ -495,4 +495,26 @@ struct StudyPlanMonthGridTests {
         #expect(day?.overflowCount == 1)
     }
 
+    @Test("Eight sessions draw three dots and +5")
+    func eightSessionsOverflow() {
+        let calendar = makeCalendar()
+        let start = date(2026, 10, 15, hour: 8, in: calendar)
+        let sessions = (0..<8).map { index in
+            session(
+                id: "s\(index)",
+                at: calendar.date(byAdding: .hour, value: index, to: start) ?? start
+            )
+        }
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: sessions,
+            in: calendar
+        )
+        let day = monthGrid.cells.first { $0.date == date(2026, 10, 15, in: calendar) }
+
+        #expect(day?.sessionCount == 8)
+        #expect(day?.dotCount == 3)
+        #expect(day?.overflowCount == 5)
+    }
+
 }
