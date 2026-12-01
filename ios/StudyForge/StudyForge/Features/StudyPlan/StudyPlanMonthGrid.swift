@@ -239,4 +239,9 @@ enum StudyPlanCalendar {
     static func day(of date: Date, in calendar: Calendar) -> Date {
         calendar.startOfDay(for: date)
     }
+
+    /// Whether two instants fall on the same calendar day.
+    static func isSameDay(_ first: Date, _ second: Date, in calendar: Calendar) -> Bool {
+        day(of: first, in: calendar) == day(of: second, in: calendar)
+    }
 }
