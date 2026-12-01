@@ -675,4 +675,20 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.cells.filter(\.hasExam).count == 2)
     }
 
+    @Test("A day's exams are all retrievable, in subject order")
+    func completeExamRetrieval() {
+        let calendar = makeCalendar()
+        let examDay = date(2026, 10, 21, hour: 9, in: calendar)
+        let found = StudyPlanMonthGridBuilder.exams(
+            on: date(2026, 10, 21, in: calendar),
+            in: [exam("Physics", examDay), exam("Maths", examDay)],
+            calendar: calendar
+        )
+
+        #expect(found.count == 2)
+        #expect(found.map(\.subject) == ["Maths", "Physics"])
+    }
+
+    // MARK: - What a day contains (E9)
+
 }
