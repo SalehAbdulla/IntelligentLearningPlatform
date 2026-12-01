@@ -50,8 +50,14 @@ const header = '<div style="font-family:Helvetica,Arial,sans-serif;font-size:8px
   + '<span style="font-weight:700;color:#1F1F24;font-size:9px;">StudyForge</span></span>'
   + '<span>Turn any material into mastery.</span></div>';
 
+// The document name in the footer is configurable, because this tool now prints more than one
+// document: the Design Document (its original purpose) and the sprint contribution reports under
+// research/submissions/. A sprint report headed "Project Design Document" is a visible defect in a
+// submission, so the caller names the document instead of the tool assuming one.
+const DOCUMENT_TITLE = process.env.PDF_DOCUMENT_TITLE || 'Project Design Document';
+
 const footer = '<div style="font-family:Helvetica,Arial,sans-serif;font-size:8px;color:#6E6E76;width:100%;padding:0 14mm;display:flex;justify-content:space-between;">'
-  + '<span>StudyForge - Project Design Document</span>'
+  + '<span>StudyForge - ' + DOCUMENT_TITLE + '</span>'
   + '<span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
