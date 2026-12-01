@@ -653,4 +653,21 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.selectedDate == date(2026, 10, 15, in: calendar))
         #expect(viewModel.canOpenDayDetail == false)
     }
+
+    @Test("A failed load keeps the existing error and draws no month")
+    func failedLoadLeavesNothingToDraw() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: FailingPlanStore(),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        #expect(viewModel.error != nil, "the existing banner still has its error")
+        #expect(viewModel.monthGrid == nil)
+        #expect(viewModel.isDisplayedMonthDrawable == false)
+        #expect(viewModel.dayDetail(for: date(2026, 10, 15, in: calendar)) == nil)
+    }
 }
