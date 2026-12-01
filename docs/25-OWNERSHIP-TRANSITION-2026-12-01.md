@@ -183,8 +183,8 @@ Status vocabulary is deliberate: **merged** ≠ **pushed with an open PR** ≠ *
 | F | Dev after transition | State at 1 Dec 2026 | Branch / PR carrying it | Remaining work transferred |
 |---|---|---|---|---|
 | F01 | M1 | 15 screens; `T-F01-01` sign-out dialog **not implemented**; `T-F01-B1`–`B5` **blocked** | merged | 7 actionable, 5 blocked |
-| **F02** | **M1** | 11 screens; import + list implemented; **I05 missing**; viewer withdrawn (C10) | merged | viewer, invite, compression policy (2 open decisions) |
-| F03 | M2 | 20 files on `develop`; 7 screens; 12 exports | **#135** awaiting review | runtime verification |
+| **F02** | **M1** | 11 screens; import (`T-F02-01`) + list (`T-F02-02`) implemented and **merged**; text viewer, filter/action sheets and compression policy not built; viewer withdrawn (C10) | merged | viewer, filter/action sheets, compression policy — **2 open decisions**. *(I05 invite code/share belongs to **F08**, not F02; corrected 1 Dec 2026.)* |
+| F03 | M2 | 20 files on `develop`; 7 screens; 12 exports | **#135 MERGED 2026-10-28** (verified live) | runtime verification only — the code is merged |
 | **F04** | **M2** | 9 screens; 18 exports; **E08 only in #169** | **#169** | E08 integration, F04-D1–D3 |
 | **F05** | **M5** | 6 files on `develop`; rest only in the stack; 10 screens | **#170** | session/scorecard/review screens, C01 |
 | F06 | M3 | 9 canonical frames; **6 of 9 screens**; no month view, no time-block grid | #165, #172 + 4 local branches | requirements A–E, month view, availability grid |
@@ -194,15 +194,16 @@ Status vocabulary is deliberate: **merged** ≠ **pushed with an open PR** ≠ *
 | F10 | M4 | I15–I17 + shared M05 done; **I18 unverified**; `BookmarkStore` empty | merged | Firestore store, I18 |
 | **F11** | **M2** | 11 screens; 13 files on branch, **41 in #168**; internally connected but **application-unreachable** | **#168** | wiring, J02 evidence unverified |
 | F12 | M5 | 9 screens; authorization = UI gate + claim + **static, unexecuted** rules | merged | rules execution, 4 open decisions |
-| F13 | M3 | 34 frames; Tap sandbox **UNVERIFIED**; simulated gateway; `D29`/`D30` **rejected** | referenced #154 | sandbox verification, `R25` conflict |
+| F13 | M3 | 34 frames; Tap sandbox **UNVERIFIED**; simulated gateway; `D29`/`D30` **rejected** | **no PR of its own** — *`#154` is **F06** session reminders, not F13* (corrected 1 Dec 2026) | sandbox verification, `R25` conflict |
 | F14 | M1 | 9 screens; B10–B13 carry an **unassigned feature tag**; sign-out confirmation missing | merged | `T-F14-03`/`T-F14-04` partial |
 | F15 | M2 + M3 | 8 screens; **duplicate Coach/Companion surfaces**; **one failing engine test** recorded (not fixed) | **#168**, **#171** | dedupe surfaces, fix the test, F15-D2/D4 |
 | F16 | M5 | model + policy exist (262 lines); **no UI in the baseline**; moderator permanence "written twice, executed zero times" | merged | full moderation UI, 4 open decisions |
-| F17 | M5 | engine complete (318 lines); **`Features/Recall` absent**, not wired in `AppContainer` | `feat/F17-recall-space` (remote) | all UI screens, wiring, 2 decisions |
+| F17 | M5 | engine complete (318 lines); **`Features/Recall` absent**, not wired in `AppContainer` | `feat/F17-recall-space` — **branch only, no PR** (verified live 1 Dec 2026) | all UI screens, wiring, 2 decisions |
 
-**Not done deliberately:** no task was marked incomplete because M1 has not merged its PR (#135, #168–#172 are
+**Not done deliberately:** no task was marked incomplete because M1 has not merged its PR (#168–#172 are
 recorded as *pushed, awaiting review/merge*), and none was marked complete because a file or commit exists
-(F12 and F13 remain **runtime NOT RUN**).
+(F12 and F13 remain **runtime NOT RUN**). **`#135` is excluded from that list: it is MERGED** (verified
+2026-12-01), so F03's code is on `develop`, not awaiting a merge.
 
 ---
 
@@ -277,7 +278,8 @@ either silently win.
 | Source | Allocation recorded | Relationship to 1 Dec 2026 |
 |---|---|---|
 | **Design Document §7** — `deliverables/submission/01-Design-Document/DESIGN-DOCUMENT.md`, the source of the **submitted 197-page PDF and DOCX** | F01 M1/**M5** · F02 M1/M3 · F03 M2/**M1** · F04 **M2**/M4 · F05 **M2**/**M5** · F06 M3/**M2** · F07 M3/**M1** · F08 M4/**M3** · F09 M4/M1 · F10 M4/**M3** · F11 **M2**/**M4** · F12 **M4**/M2 · F13 M3/M5 · F14 M1/M3 · F16 M5/**M4** · F17 M5/**M2** | **differs on 11 of 16 listed features** |
-| **Prototype Submission README** — `deliverables/submission/README.md` | contains **no** M-A–M-J table and **no** per-feature developer/tester table | doc 02 previously claimed this README was its source — **that claim was unverifiable and has been corrected** |
+| **Bundle guide (Markdown)** — `deliverables/submission/README.md` | inspected at `40fd59d3`: this **Markdown** file holds no M-A–M-J table | doc 02's "page 2" claim referred to the **three-page PDF**, not this file — see the corrected row below |
+| **Prototype Submission README (PDF)** — **`Section01 - Group03(4).pdf`** | **not present in this repository; not inspected** — M3 reports it **does** contain allocation tables | ⚠️ **LIMITATION (corrected 1 Dec 2026):** no claim is made about the PDF's contents. If it confirms the ten-group table, doc 02's original provenance was **correct** and should be restored, cited to the PDF. Full note: [doc 26 §1](26-ACADEMIC-ALLOCATION-RECONCILIATION-2026-12-01.md) |
 | **doc 02 §2.3 / this record** | the 1 Dec 2026 allocation | **authoritative in-repo** |
 
 **Consequences, stated plainly:**
