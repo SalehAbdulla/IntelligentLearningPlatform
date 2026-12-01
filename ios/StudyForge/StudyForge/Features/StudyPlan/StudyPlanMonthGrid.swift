@@ -271,6 +271,27 @@ enum StudyPlanCalendar {
         return resolved.range(of: .day, in: .month, for: monthStart)?.count
     }
 
+    /// `count` months away from `monthStart`, still at the start of the month.
+    ///
+    /// Month-and-year arithmetic, not day arithmetic: December 2026 + 1 is January 2027, and
+    /// February + 1 is March even when February is 28 days. Adding 30 days — the tempting
+    /// shortcut — lands in the wrong month four times a year.
+    ///
+    /// THE ARITHMETIC USES THE RESOLVED CALENDAR (correction, 1 Dec 2026)
+    /// -----------------------------------------------------------------
+    /// This used to normalise into `resolved` and then add the month with the CALLER's `calendar`,
+    /// so the guard and the arithmetic disagreed: a caller passing a non-Gregorian calendar got a
+    /// Gregorian month boundary computed from a non-Gregorian month step. The two are the same for
+    /// any Gregorian input — which is why every test passed — and diverge exactly where E10 is
+    /// supposed to hold. `resolved` is now used for both halves.
+    static func addingMonths(_ count: Int, to monthStart: Date, in calendar: Calendar) -> Date {
+        let resolved = StudyPlanCalendar.normalized(calendar)
+        guard let moved = resolved.date(byAdding: .month, value: count, to: monthStart) else {
+            return monthStart
+        }
+        return self.monthStart(containing: moved, in: resolved)
+    }
+
     /// The calendar a projection must actually use, whatever the caller handed in.
     ///
     /// WHY THIS EXISTS (correction, 1 Dec 2026)
