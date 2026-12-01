@@ -136,4 +136,17 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.cells.last?.date == date(2026, 11, 1, in: calendar))
     }
 
+    @Test("February 2027 is four weeks of twenty-eight cells")
+    func february2027FourRows() {
+        let calendar = makeCalendar()
+        let month = date(2027, 2, 1, in: calendar)
+        let monthGrid = grid(month: month, in: calendar)
+
+        // 1 February 2027 is a Monday, so there is no leading day at all.
+        #expect(monthGrid.dayCount == 28)
+        #expect(monthGrid.rowCount == 4)
+        #expect(monthGrid.monthCells.count == 28)
+        #expect(monthGrid.cells.first?.date == month)
+    }
+
 }
