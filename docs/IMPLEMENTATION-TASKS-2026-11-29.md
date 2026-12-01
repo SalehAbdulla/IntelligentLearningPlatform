@@ -57,7 +57,7 @@ blocked decisions, grep-evidence and historical evidence. It applies to every ta
   §7/§8/§9. **Package 5 must expand this block** rather than infer work from silence.
 - **Acceptance criteria / pass-fail:** handover §7 (states incl. empty/error), §8 (tests), §9 (rules).
 
-## F02 — Material upload & course library · owner M4
+## F02 — Material upload & course library · owner M1 *(from 1 Dec 2026; was M4)*
 
 - **Design references:** 11 · 11 canonical · 0 design-only · approval 11 pending / 0 approved / 0 not approved
 - **Indexed source files:** 12 rows in `docs/SWIFT-FILE-MAPPING.md` (index size, not completeness)
@@ -76,7 +76,7 @@ blocked decisions, grep-evidence and historical evidence. It applies to every ta
 - **Recorded work items (handover § Required changes):** 1. Verify D03/D04 render the **numeric confidence** (`0.92`) and the **word** (`high`) exactly as the frame shows; the grounding model must supply both. 2. Verify the **`p.12 cite` chip** is present on the result header and on every key point that has a page,
 - **Acceptance criteria / pass-fail:** handover §7 (states incl. empty/error), §8 (tests), §9 (rules).
 
-## F04 — Flashcards & spaced repetition · owner M5
+## F04 — Flashcards & spaced repetition · owner M2 *(from 1 Dec 2026; was M5)*
 
 - **Design references:** 10 · 9 canonical · 0 design-only · approval 10 pending / 0 approved / 0 not approved
 - **Indexed source files:** 13 rows in `docs/SWIFT-FILE-MAPPING.md` (index size, not completeness)
@@ -86,7 +86,7 @@ blocked decisions, grep-evidence and historical evidence. It applies to every ta
   §7/§8/§9. **Package 5 must expand this block** rather than infer work from silence.
 - **Acceptance criteria / pass-fail:** handover §7 (states incl. empty/error), §8 (tests), §9 (rules).
 
-## F05 — Quiz generation & analytics · owner M2
+## F05 — Quiz generation & analytics · owner M5 *(from 1 Dec 2026; was M2 — inherited, code is M2's)*
 
 - **Design references:** 10 · 9 canonical · 0 design-only · approval 10 pending / 0 approved / 0 not approved
 - **Indexed source files:** 10 rows in `docs/SWIFT-FILE-MAPPING.md` (index size, not completeness)
@@ -144,7 +144,7 @@ blocked decisions, grep-evidence and historical evidence. It applies to every ta
   §7/§8/§9. **Package 5 must expand this block** rather than infer work from silence.
 - **Acceptance criteria / pass-fail:** handover §7 (states incl. empty/error), §8 (tests), §9 (rules).
 
-## F11 — Tutor content studio · owner M1
+## F11 — Tutor content studio · owner M2 *(from 1 Dec 2026; was M1)*
 
 - **Design references:** 21 · 10 canonical · 0 design-only · approval 21 pending / 0 approved / 0 not approved
 - **Indexed source files:** 32 rows in `docs/SWIFT-FILE-MAPPING.md` (index size, not completeness)
