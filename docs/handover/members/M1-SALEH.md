@@ -1,17 +1,40 @@
 # M1 — Saleh · Repository Owner & Feature Lead
 
-> **Owns:** **F01** Authentication & Onboarding · **F11** Tutor Content Studio · **F14** Notifications & Settings
+> **Owns (from 1 Dec 2026):** **F01** Authentication & Onboarding · **F02** Material Upload & Course Library · **F14** Notifications & Settings — group **M-A**
+> **Independent testing (from 1 Dec 2026):** **M-F** (F08, F09) and **M-H** (F05, F17)
 > **Standard:** [doc 19](../../19-FEATURE-MVVM-HANDOVER.md) · **Ownership:** [doc 02](../../02-FEATURE-LIST-OWNERSHIP.md) §2, §4 · **Index:** [README](../README.md)
 > **Registers:** decision status in [doc 20](../../20-DECISION-REGISTER.md) · feature seams in [doc 21](../../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
-> **Status:** 🟡 Handover Prepared — F01 published earlier; F11 and F14 written now; **runtime verification NOT RUN** for all three.
+> **Status:** 🟡 Handover Prepared — **runtime verification NOT RUN** for all three features.
+>
+> **Changed 1 Dec 2026.** **F11 moved to M2** and **F02 returned to you** — see the
+> [transition record](../../25-OWNERSHIP-TRANSITION-2026-12-01.md) §3–§4. **F11's code is predominantly M2's
+> (124 commits) with your 38**; handing it over means *not* continuing to edit it, not disowning those commits.
+> F02's code is **yours already (21 commits)**, so nothing is new except the responsibility and the remaining work.
 
 ## 1. Feature files
 
 | Feature | Handover | Screens | Tester |
 |---|---|---|---|
-| **F01** | **[F01-AUTHENTICATION.md](../F01-AUTHENTICATION.md)** — existing, **reused, not rewritten** (M14 evidence corrected) | 15 (A01–A10, B01–B04, M14) | M3 |
-| **F11** | **[F11-TUTOR.md](../F11-TUTOR.md)** — new | 10 + J07b variant | M3 |
-| **F14** | **[F14-NOTIFICATIONS-SETTINGS.md](../F14-NOTIFICATIONS-SETTINGS.md)** — new | 9 + M14 seam (F01-owned) | M3 |
+| **F01** | **[F01-AUTHENTICATION.md](../F01-AUTHENTICATION.md)** — existing, **reused, not rewritten** (M14 evidence corrected) | 15 (A01–A10, B01–B04, M14) | M3 Tasbeeh |
+| **F02** | **[F02-LIBRARY.md](../F02-LIBRARY.md)** — **returned to you 1 Dec 2026**; 11 technical specs, C10 storage finding | 11 (C01–C11) | M3 Tasbeeh |
+| **F14** | **[F14-NOTIFICATIONS-SETTINGS.md](../F14-NOTIFICATIONS-SETTINGS.md)** — new | 9 + M14 seam (F01-owned) | M3 Tasbeeh |
+
+> **F11 is no longer in this package.** It moved to **M2 Mohammed** on 1 Dec 2026 along with its
+> [handover](../F11-TUTOR.md); its historical integration note is preserved below in §4 as a record of the
+> work, not as a task list. **Your 38 F11 commits remain yours.**
+
+**F02 — what you inherit and what is left (do not rebuild):**
+
+| Item | State |
+|---|---|
+| Existing code | `Features/Library` + `Core/Materials` — **your own 21 commits** (3 by M2). `ImportMaterialViewModel`, `TextExtractor`, `FileMaterialStore`, `MaterialLibraryView` + view model all exist |
+| Already working | import pipeline (`T-F02-01`) and course library list (`T-F02-02`) |
+| Must not repeat | Those two tasks are **done** — verify, do not rewrite |
+| Remaining | **I05-style gaps:** viewer sheet, filter/action sheets, compression policy |
+| Blocked | `T-F02-03` (owner decision on viewer scope — card `F02-DC1`) and `T-F02-04` (compression policy decision) |
+| Design | **C10 viewer direction was withdrawn** (no file survives import) — a PDFKit viewer is not feasible; a **text** viewer over `Material.text` + `PageMarker` is |
+| Frames | `docs/design/f02/` — **21 PNGs**, all drawn by **M4** and named for her. **Do not rename them** |
+| Tests | No dedicated F02 suite identified — noted as a gap, not a claim of coverage |
 
 ### 1.1 Consolidated implementation package
 
@@ -28,16 +51,27 @@
 
 ## 2. Verified ownership and access
 
-Implementation owner of F01/F11/F14 = **M1** (`docs/02` line 42; `docs/13` line 39). **Design authorship is not the same thing:** F11's J-frames **and its historical code** are **M2 Mohammed's** (pre-reassignment); F01/F14 frames are M1's. **M1 and M3 may edit any file** (`docs/02` line 68); M1 also holds `OWNER_MODE=1` and is the **sole merger** — but `tools/commit.sh` still refuses `main`/`develop` without `--owner`, and **no merge happens in a handover task**.
+Implementation owner from 1 Dec 2026: **F01, F02, F14 = M1** ([doc 02 §2.3](../../02-FEATURE-LIST-OWNERSHIP.md); [doc 13](../../13-PER-MEMBER-TASKS.md)). **Design authorship is not the same thing:** F02's 21 frames are **M4 Shahad's**; F11's J-frames **and its historical code** are **M2 Mohammed's** (124 of its 162 commits); F01/F14 frames are M1's. **M1 and M3 may edit any file** ([doc 02 §2.1](../../02-FEATURE-LIST-OWNERSHIP.md)); M1 also holds `OWNER_MODE=1` and is the **sole merger** — but `tools/commit.sh` still refuses `main`/`develop` without `--owner`, and **no merge happens in a handover task**. **Feature assignment changed nothing about your repository access** ([doc 24](../../24-PROJECT-RULES.md) `OWN-13`).
 
-## 3. Tester duties (yours, `docs/02` §4)
+## 3. Tester duties (yours, `docs/02` §7)
 
-| Feature you test | Owner | Handover |
-|---|---|---|
-| **F03** Summary | M2 | [F03-SUMMARIES.md](../F03-SUMMARIES.md) |
-| **F05** Quizzes | M2 | [F05-QUIZZES.md](../F05-QUIZZES.md) |
-| **F08** Shared folders | M4 | [F08-FOLDERS.md](../F08-FOLDERS.md) |
-| **F09** Group spaces | M4 | [F09-GROUPS.md](../F09-GROUPS.md) |
+**Your two testing groups are M-F and M-H** — four features, none of them yours:
+
+| Feature you test | Group | Owner | Handover |
+|---|---|---|---|
+| **F08** Shared folders | M-F | M4 Shahad | [F08-FOLDERS.md](../F08-FOLDERS.md) |
+| **F09** Group spaces | M-F | M4 Shahad | [F09-GROUPS.md](../F09-GROUPS.md) |
+| **F05** Quizzes | M-H | **M5 Fatema** *(was yours to develop; now hers to own)* | [F05-QUIZZES.md](../F05-QUIZZES.md) |
+| **F17** Active Recall Space | M-H | M5 Fatema | [F17-RECALL.md](../F17-RECALL.md) |
+
+> **⚠️ Authorship-independence caveat — read before claiming these as independent tests.** You authored
+> **10 of 10** F08 commits (sole author), **22** F09 commits, **17** F05 commits and **2** F17 commits. So you
+> meet the *ownership* test (you do not own any of the four) but **not an authorship test**. F05/F08/F09 were
+> already conflicted before 1 Dec; **F17 is new**. Disclosed in [doc 02 §7.1](../../02-FEATURE-LIST-OWNERSHIP.md).
+> Existing logs `F03-saleh.md`, `F07-saleh.md`, `F09-saleh.md`, `F15-saleh.md` are **preserved historical
+> evidence** and are not retitled — note that **F05 and F08 logs do not yet exist**.
+> Whether the assessment requires a substitute reviewer here is for the tutor and team leader; **no reviewer was
+> appointed and no assignment changed**.
 
 ## 4. Historical F11 integration
 
