@@ -44,6 +44,15 @@ What the tutor **does** require: a branch-based workflow with meaningful, well-s
 
 > ⚠️ **Assumption to confirm:** the sprint boundaries and the final app/VIVA date are **not** stated in the Design Document brief. The cadence below assumes **five 2-week sprints** starting 28 Sep. **Confirm both with the tutor in the first interview** ([doc 01 §4](01-ROADMAP-PHASES-TODOLIST.md)) and adjust this table.
 
+> ✅ **CONFIRMED 30 Nov 2026 — and it is TWO graded submissions, not five.** Moodle assesses
+> **Sprint 1 (due Sat 5 Dec 2026, 23:59)** and **Sprint 2 (due Sat 12 Dec 2026, 23:59)**, each
+> individually, each with an **in-person assessment in the second session**; missing either half of
+> either sprint scores **0** for that sprint. The S0–S5 rows below are therefore the *planning* frame
+> (how the work was sequenced), and the two submission windows are the *assessment* frame. Submission
+> material lives one directory per sprint under [`research/submissions/`](../research/submissions/),
+> built to PDF by `tools/build-sprint-pdf.sh`. The internal logs in `research/sprints/` remain the
+> per-member evidence, not the submission.
+
 | Sprint | Dates | Theme | Demoable outcome at sprint review |
 |---|---|---|---|
 | **S0** | 28 Sep – 4 Oct | Foundation & requirements | App builds and runs; Firebase project live; feature table signed off; design system tokens frozen |
