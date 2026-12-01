@@ -873,4 +873,18 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Edge cases added in the 1 Dec 2026 review
 
+    @Test("A selected date in a far month marks nothing in this one")
+    func selectedDateFromAnotherMonthMarksNothing() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            selected: date(2026, 12, 15, in: calendar),
+            in: calendar
+        )
+
+        // December's 15th is nowhere in October's cells, so nothing is selected — and in
+        // particular the leading/trailing days must not be mistaken for it.
+        #expect(monthGrid.cells.allSatisfy { !$0.isSelected })
+    }
+
 }
