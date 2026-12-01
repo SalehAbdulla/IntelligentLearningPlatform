@@ -177,6 +177,33 @@ final class StudyPlanViewModel {
         )
     }
 
+    /// Whether the displayed month can be drawn at all (B3's "unavailable calendar result").
+    ///
+    /// `false` only when a plan IS loaded and the calendar still refused the month — not merely when
+    /// the student has no plan. Phase C chooses between the grid, the existing empty state and the
+    /// existing banner on this, instead of guessing from a `nil` grid.
+    ///
+    /// WHY IT ASKS THE GRID ITSELF (correction R1, 1 Dec 2026)
+    /// ------------------------------------------------------
+    /// An intermediate revision answered this with Phase A's `daysInMonth` check alone, to avoid
+    /// building 35–42 cells a second time. That was **correctness traded for speed**: `grid` refuses a
+    /// month for three reasons — `daysInMonth` is `nil`, the count is outside 28…31, or the assembled
+    /// cells do not match the computed whole-week count — and a predicate that mirrors only the first
+    /// is a second, weaker implementation of a contract it does not own. It happens to agree under a
+    /// Gregorian calendar, and "happens to agree" is exactly the kind of claim that rots.
+    ///
+    /// So the predicate is the contract: `monthGrid != nil`. There is no duplicated guard, no mirrored
+    /// arithmetic, and nothing to re-prove if Phase A's refusal rule ever changes.
+    ///
+    /// THE COST, STATED RATHER THAN HIDDEN. Reading both this and `monthGrid` builds the month twice.
+    /// Phase C avoids that by reading `monthGrid` **once** — `if let grid = viewModel.monthGrid`,
+    /// else empty/banner — and treating this property as the rare boolean-only path. It is kept
+    /// because "can this month be drawn?" is a question a view legitimately asks before it decides
+    /// what to construct.
+    var isDisplayedMonthDrawable: Bool {
+        guard plan != nil else { return false }
+        return monthGrid != nil
+    }
 
 
 
