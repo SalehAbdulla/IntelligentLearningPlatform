@@ -58,6 +58,14 @@ enum StudyPlanDayContent: Equatable, Sendable {
 /// Every field is a value, so a test can compare whole cells with `==` rather than probing one
 /// property at a time — the same reason `ProgressSnapshot` is built this way.
 struct StudyPlanMonthCell: Identifiable, Equatable, Sendable {
+
+    /// The dots a cell may draw before it starts counting instead.
+    ///
+    /// Three, because the design's cells are 44 pt wide (`841:24` … 44 × 46) and a fourth 5 pt dot
+    /// plus its spacing would collide with the numeral. The number is a constant here rather than
+    /// a magic value in the view so the cap and the overflow can be asserted together.
+    static let visibleDotLimit = 3
+
     /// The day this cell stands for, at the start of that day in the grid's calendar.
     let date: Date
 
