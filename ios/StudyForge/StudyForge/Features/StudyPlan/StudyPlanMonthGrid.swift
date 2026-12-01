@@ -52,3 +52,42 @@ enum StudyPlanDayContent: Equatable, Sendable {
     /// empty rather than as a failure.
     case neither
 }
+
+/// One cell of the month grid.
+///
+/// Every field is a value, so a test can compare whole cells with `==` rather than probing one
+/// property at a time — the same reason `ProgressSnapshot` is built this way.
+struct StudyPlanMonthCell: Equatable, Sendable {
+    /// The day this cell stands for, at the start of that day in the grid's calendar.
+    let date: Date
+
+    /// Whether the day belongs to the month being displayed.
+    ///
+    /// `false` for the leading days of the previous month and the trailing days of the next, which
+    /// the design still draws (`28 29 30` before 1 October, `1 Nov` after 31 October) but mutes.
+    let isInMonth: Bool
+
+    /// Whether this cell is the day the app considers "today".
+    let isToday: Bool
+
+    /// Whether this cell is the day the student has picked.
+    let isSelected: Bool
+
+    /// How many sessions the plan places on this day.
+    ///
+    /// The DESIGN'S dot count is derived from this and is NOT the same number once the cap
+    /// applies — one name per fact, so neither has to be guessed from the other.
+    let sessionCount: Int
+
+    /// How many exams fall on this day.
+    ///
+    /// One marker is drawn however many this is; the count is what tells a two-exam day apart from
+    /// a one-exam day without inventing a second shape the design never drew.
+    let examCount: Int
+
+    /// The subjects of this day's sessions, in the order the dots are drawn.
+    ///
+    /// One entry per SESSION, not per subject: two sessions of the same subject are two dots
+    /// (D2 counts sessions). Already ordered by the builder, so the view never sorts.
+    let subjectIDs: [String]
+}
