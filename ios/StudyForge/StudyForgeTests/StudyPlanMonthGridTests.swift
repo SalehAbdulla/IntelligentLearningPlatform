@@ -955,4 +955,25 @@ struct StudyPlanMonthGridTests {
         #expect(first == second)
     }
 
+    @Test("A trailing day carries its own sessions and exams")
+    func adjacentMonthCellsCarryTheirOwnIndicators() {
+        let calendar = makeCalendar()
+        // 1 November is drawn inside October's grid as the last cell (D4). If it holds a session and
+        // an exam, the indicators must appear on THAT muted cell — otherwise a student sees a busy
+        // day in November with nothing on it in October, then finds it populated after tapping
+        // through (D5).
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            sessions: [session(id: "s1", at: date(2026, 11, 1, hour: 10, in: calendar))],
+            exams: [exam("Physics", date(2026, 11, 1, hour: 9, in: calendar))],
+            in: calendar
+        )
+        let trailing = monthGrid.cells.last
+
+        #expect(trailing?.isInMonth == false)
+        #expect(trailing?.sessionCount == 1)
+        #expect(trailing?.examCount == 1)
+        #expect(trailing?.content == .both)
+    }
+
 }
