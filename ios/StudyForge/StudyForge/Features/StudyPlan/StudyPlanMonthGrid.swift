@@ -107,6 +107,9 @@ struct StudyPlanMonthCell: Identifiable, Equatable, Sendable {
     /// The sessions the dots cannot show, or `0`. Displayed as `+N`.
     var overflowCount: Int { Self.overflowCount(forSessionCount: sessionCount) }
 
+    /// Whether the day carries at least one exam.
+    var hasExam: Bool { examCount > 0 }
+
     /// The dot count for a day, given how many sessions sit on it.
     ///
     /// A pure function so the cap can be asserted without building a calendar at all:
