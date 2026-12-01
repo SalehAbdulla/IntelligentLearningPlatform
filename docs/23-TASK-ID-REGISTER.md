@@ -59,10 +59,17 @@ Format: `T-FXX-NN` task · `T-FXX-NN-SNN` subtask · `T-FXX-NN-SNN-PNN` part.
 ownership.** They are correct *now* and would change only if [doc 22](22-OWNERSHIP-CHANGE-PROPOSAL.md) is
 formally approved.
 
+> **Dated correction, 1 Dec 2026.** That sentence is now stale and is corrected rather than silently rewritten:
+> the allocation was **changed on 1 Dec 2026** and is authoritative in [doc 02 §2.3](02-FEATURE-LIST-OWNERSHIP.md).
+> Four owner labels below were updated in the same pass — **F02 → M1**, **F03 tester → M4**, **F05 → M5**,
+> **F11 → M2** — and the rest were already correct. **No identifier, task, subtask or part in this register was
+> renamed or renumbered** (`TASK-01`, `TASK-02`); only the ownership label lines changed. The register itself
+> remains **PENDING APPROVAL** and its identifiers remain **provisional**.
+
 
 ### F02 · Material Upload & Course Library
 
-**Owner today:** M4 Shahad · **Independent tester:** M2 · **Source:** F02-LIBRARY.md §2/§3h/§7
+**Owner today:** **M1 Saleh** · **Independent tester:** **M3** · **Source:** F02-LIBRARY.md §2/§3h/§7
 
 **Counts:** 4 tasks · 8 subtasks · 4 parts · 2 ready · 2 blocked · 0 partial
 
@@ -132,7 +139,7 @@ formally approved.
 
 ### F03 · AI Summary & Notes Generation
 
-**Owner today:** M2 Mohammed · **Independent tester:** M1 · **Source:** F03-SUMMARIES.md §2–§5
+**Owner today:** M2 Mohammed · **Independent tester:** **M4** · **Source:** F03-SUMMARIES.md §2–§5
 
 **Counts:** 3 tasks · 6 subtasks · 3 parts · 3 ready · 0 blocked · 0 partial
 
@@ -381,7 +388,7 @@ formally approved.
 
 ### F11 · Tutor Content Studio
 
-**Owner today:** M1 Saleh · **Independent tester:** M3 · **Source:** F11-TUTOR.md §9–§10 acceptance matrix (11 screens)
+**Owner today:** **M2 Mohammed** · **Independent tester:** M3 · **Source:** F11-TUTOR.md §9–§10 acceptance matrix (11 screens)
 
 **Counts:** 5 tasks · 12 subtasks · 9 parts · 4 ready · 0 blocked · 1 partial
 
@@ -544,7 +551,7 @@ formally approved.
 
 ### F05 · Quiz Generation & Analytics
 
-**Owner today:** M2 Mohammed · **Independent tester:** M1 · **Source:** F05-QUIZZES.md §2–§4 + conflict C01
+**Owner today:** **M5 Fatema** (inherited from M2 — see the transition record) · **Independent tester:** M1 · **Source:** F05-QUIZZES.md §2–§4 + conflict C01
 
 **Counts:** 4 tasks · 7 subtasks · 5 parts · 3 ready · 1 blocked · 0 partial
 
