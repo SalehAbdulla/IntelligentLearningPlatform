@@ -142,7 +142,7 @@ Authoritative source: [docs/02-FEATURE-LIST-OWNERSHIP.md](https://github.com/Sal
 > | Row | As recorded here | From 1 Dec 2026 |
 > |---|---|---|
 > | **F11** | M1 develops it, group **M-G** | **M2 develops it, group M-C.** M1's 38 commits stay his; **M-G no longer contains F11** (it now contains F10, developer M4) |
-> | **F02** | *not in this report* | **M1 now develops it — group M-A**, returned from M4. See [M1's member handover](../../M1-SALEH.md) for the inheritance brief |
+> | **F02** | *not in this report* | **M1 now develops it — group M-A**, returned from M4. See [M1's member handover](../M1-SALEH.md) for the inheritance brief |
 > | **M-A** | F01 + F14 | **F01 + F02 + F14** — the label kept its owner but gained a feature |
 >
 > F01 and F14 rows are **unchanged and still correct**. Authoritative position:
