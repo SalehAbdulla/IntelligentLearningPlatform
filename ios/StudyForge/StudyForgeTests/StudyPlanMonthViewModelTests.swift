@@ -1256,4 +1256,28 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.isDisplayedMonthDrawable == false)
         #expect(viewModel.dayDetail(for: day) == nil)
     }
+
+    @Test("A store failure after a successful load keeps the error and drops the grid")
+    func loadedToFailedKeepsTheErrorAndDropsTheGrid() async {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+
+        let store = InMemoryStudyPlanStore(seededWith: [
+            storedPlan("p1", updatedAt: date(2026, 10, 10, in: calendar),
+                       sessions: [session(id: "s1", on: day, in: calendar)])
+        ])
+        let viewModel = StudyPlanViewModel(store: store, now: { clock }, calendar: calendar)
+        await viewModel.load()
+        #expect(viewModel.monthGrid != nil)
+
+        await store.forceFailure(.storageFailed)
+        await viewModel.load()
+
+        #expect(viewModel.error != nil)
+        #expect(viewModel.plan == nil, "a failed load does not keep showing the old plan")
+        #expect(viewModel.monthGrid == nil)
+        #expect(viewModel.isDisplayedMonthDrawable == false)
+        #expect(viewModel.dayDetail(for: day) == nil)
+    }
 }
