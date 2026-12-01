@@ -570,4 +570,26 @@ struct StudyPlanMonthGridTests {
         #expect(byID.map(\.id) == ["a", "b"])
     }
 
+    @Test("The day screen sees every session, not the three the dots show")
+    func fullSessionRetrieval() {
+        let calendar = makeCalendar()
+        let start = date(2026, 10, 15, hour: 8, in: calendar)
+        let sessions = (0..<8).map { index in
+            session(
+                id: "s\(index)",
+                at: calendar.date(byAdding: .hour, value: index, to: start) ?? start
+            )
+        }
+
+        let onDay = StudyPlanMonthGridBuilder.sessions(
+            on: date(2026, 10, 15, in: calendar),
+            in: sessions,
+            calendar: calendar
+        )
+
+        #expect(onDay.count == 8)
+        #expect(onDay.first?.id == "s0")
+        #expect(onDay.last?.id == "s7")
+    }
+
 }
