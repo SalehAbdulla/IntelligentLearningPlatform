@@ -173,4 +173,15 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.monthCells.last?.date == date(2026, 2, 28, in: calendar))
     }
 
+    @Test("February 2028 has twenty-nine days, leap day included")
+    func february2028Leap() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(month: date(2028, 2, 1, in: calendar), in: calendar)
+
+        #expect(monthGrid.monthCells.count == 29)
+        #expect(monthGrid.monthCells.last?.date == date(2028, 2, 29, in: calendar))
+    }
+
+    // MARK: - Leading and trailing dates (D4)
+
 }
