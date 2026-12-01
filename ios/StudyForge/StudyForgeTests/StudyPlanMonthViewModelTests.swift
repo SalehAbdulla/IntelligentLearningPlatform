@@ -1335,4 +1335,38 @@ struct StudyPlanMonthViewModelTests {
         viewModel.showNextMonth()
         #expect(changes.value == 1, "the projection depends on the displayed month")
     }
+
+    @Test("Completing a session still reaches the progress feed, and the month does not disturb it")
+    func progressFeedIsUnaffectedByMonthNavigation() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [
+                    session(id: "s1", on: day, hour: 9, in: calendar),
+                    session(id: "s2", on: day, hour: 17, in: calendar),
+                ])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        // F06 → F07: `ProgressCalculator` reads completed sessions off the plan it is handed.
+        #expect(ProgressCalculator.subjectProgress(viewModel.plan).first?.completedSessions == 0)
+
+        let target = try #require(viewModel.plan?.sessions.first)
+        await viewModel.markDone(target)
+
+        let afterCompletion = ProgressCalculator.subjectProgress(viewModel.plan)
+        #expect(afterCompletion.first?.completedSessions == 1)
+        #expect(afterCompletion.first?.totalSessions == 2)
+        #expect(afterCompletion.first?.minutesStudied == 45, "the completed session's own duration")
+
+        // The month view is a projection: navigating and selecting must not move the progress feed.
+        viewModel.showNextMonth()
+        viewModel.selectDate(date(2026, 11, 3, in: calendar))
+        #expect(ProgressCalculator.subjectProgress(viewModel.plan) == afterCompletion)
+    }
 }
