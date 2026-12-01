@@ -212,4 +212,18 @@ struct StudyPlanMonthGridTests {
 
     // MARK: - Monday-first ordering (E7)
 
+    @Test("The week starts on Monday and 1 October 2026 sits in the Thursday column")
+    func mondayFirstOrdering() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(month: date(2026, 10, 1, in: calendar), in: calendar)
+
+        // Cell 0 is the Monday of the week that contains 1 October: 28 September.
+        #expect(calendar.component(.weekday, from: monthGrid.cells[0].date) == 2)
+        // Cell 3 is 1 October, a Thursday (weekday 5). A Sunday-first grid would put it in cell 4.
+        #expect(monthGrid.cells[3].date == date(2026, 10, 1, in: calendar))
+        #expect(calendar.component(.weekday, from: monthGrid.cells[3].date) == 5)
+    }
+
+    // MARK: - Month and year navigation (D5)
+
 }
