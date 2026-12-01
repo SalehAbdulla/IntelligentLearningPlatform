@@ -479,4 +479,43 @@ struct StudyPlanMonthViewModelTests {
         #expect(detail.exams.first?.subject == "Maths")
         #expect(viewModel.canOpenDayDetail == true)
     }
+
+    @Test("A day with many sessions and exams keeps all of them, in the builder's order")
+    func multipleSessionsAndExamsOnOneDay() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(
+                    sessions: [
+                        session(id: "s3", subject: "Physics", on: day, hour: 19, in: calendar),
+                        session(id: "s1", subject: "Maths", on: day, hour: 9, in: calendar),
+                        session(id: "s2", subject: "Maths", on: day, hour: 17, in: calendar),
+                    ],
+                    exams: [
+                        CourseExam(subject: "Physics", date: day),
+                        CourseExam(subject: "Maths", date: day),
+                    ],
+                    subjects: ["Maths", "Physics"]
+                )
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let detail = try #require(viewModel.dayDetail(for: day))
+
+        #expect(detail.sessionCount == 3, "the day screen lists everything, not the three dots")
+        #expect(detail.examCount == 2)
+        #expect(detail.sessionIDs == ["s1", "s2", "s3"], "ordered by start time, ids preserved")
+        #expect(detail.exams.map(\.subject) == ["Maths", "Physics"], "ordered by subject")
+
+        // The cell still summarises rather than lists: three dots max, one marker however many exams.
+        #expect(cell(on: day, in: viewModel.monthGrid)?.sessionCount == 3)
+        #expect(cell(on: day, in: viewModel.monthGrid)?.examCount == 2)
+        #expect(cell(on: day, in: viewModel.monthGrid)?.hasExam == true)
+        #expect(cell(on: day, in: viewModel.monthGrid)?.dotCount == 3)
+    }
 }
