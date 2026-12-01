@@ -1369,4 +1369,18 @@ struct StudyPlanMonthViewModelTests {
         viewModel.selectDate(date(2026, 11, 3, in: calendar))
         #expect(ProgressCalculator.subjectProgress(viewModel.plan) == afterCompletion)
     }
+
+    // MARK: - Approved decisions C1–C4 (1 December 2026)
+
+    @Test("The shared classifier answers all four states, and only those")
+    func classificationIsSharedByEveryCountCombination() {
+        // C3: one implementation, used by the month cell AND the day detail. Exhaustive over the
+        // booleans, including counts that cannot occur (a negative cannot become a fifth state).
+        #expect(StudyPlanDayContent.classify(sessionCount: 0, examCount: 0) == .neither)
+        #expect(StudyPlanDayContent.classify(sessionCount: 3, examCount: 0) == .sessionsOnly)
+        #expect(StudyPlanDayContent.classify(sessionCount: 0, examCount: 2) == .examsOnly)
+        #expect(StudyPlanDayContent.classify(sessionCount: 1, examCount: 1) == .both)
+        #expect(StudyPlanDayContent.classify(sessionCount: -1, examCount: -1) == .neither)
+        #expect(StudyPlanDayContent.classify(sessionCount: Int.max, examCount: Int.min) == .sessionsOnly)
+    }
 }
