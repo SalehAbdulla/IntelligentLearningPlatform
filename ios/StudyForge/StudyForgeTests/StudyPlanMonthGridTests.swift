@@ -660,4 +660,19 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.cells.filter(\.hasExam).count == 1)
     }
 
+    @Test("Exams on different days each mark their own day")
+    func examsOnDifferentDays() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            exams: [
+                exam("Maths", date(2026, 10, 12, in: calendar)),
+                exam("Physics", date(2026, 10, 28, in: calendar)),
+            ],
+            in: calendar
+        )
+
+        #expect(monthGrid.cells.filter(\.hasExam).count == 2)
+    }
+
 }
