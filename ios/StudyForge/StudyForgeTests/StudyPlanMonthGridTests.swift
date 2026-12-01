@@ -288,4 +288,17 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.cells.first(where: \.isToday)?.date == date(2026, 10, 15, in: calendar))
     }
 
+    @Test("Only the picked day is marked selected")
+    func selectedDateIdentification() {
+        let calendar = makeCalendar()
+        let monthGrid = grid(
+            month: date(2026, 10, 1, in: calendar),
+            selected: date(2026, 10, 15, hour: 8, in: calendar),
+            in: calendar
+        )
+
+        #expect(monthGrid.cells.filter(\.isSelected).count == 1)
+        #expect(monthGrid.cells.first(where: \.isSelected)?.date == date(2026, 10, 15, in: calendar))
+    }
+
 }
