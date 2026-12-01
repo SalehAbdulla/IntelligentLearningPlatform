@@ -155,4 +155,16 @@ struct StudyPlanMonthGrid: Equatable, Sendable {
 
     /// Every cell, oldest first — `rowCount × 7` of them.
     let cells: [StudyPlanMonthCell]
+
+    /// The cells grouped into weeks of seven.
+    ///
+    /// `rowCount` rows, each with seven cells, for every grid `grid()` builds — the invariant that
+    /// makes a seven-column `LazyVGrid` line up without the view having to pad anything. The `min`
+    /// is not decoration: a grid assembled by hand may hold a partial final week, and dropping those
+    /// cells on the floor would be worse than showing a short row.
+    var rows: [[StudyPlanMonthCell]] {
+        stride(from: 0, to: cells.count, by: 7).map { start in
+            Array(cells[start..<min(start + 7, cells.count)])
+        }
+    }
 }
