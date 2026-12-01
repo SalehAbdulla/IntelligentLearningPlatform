@@ -920,4 +920,30 @@ struct StudyPlanMonthViewModelTests {
         #expect(viewModel.canOpenDayDetail == false, "no content to open until the student taps")
         #expect(viewModel.isSelectionInDisplayedMonth == false)
     }
+
+    // MARK: - Review B-R02: the today indicator and the clock
+
+    @Test("The today indicator is recomputed when the injected clock moves past midnight")
+    func todayIndicatorFollowsTheInjectedClockWhenItAdvances() async {
+        let calendar = makeCalendar()
+        let clock = AdjustableClock(date(2026, 10, 15, hour: 23, in: calendar))
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [plan(sessions: [])]),
+            now: { clock.now },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let before = date(2026, 10, 15, in: calendar)
+        let after = date(2026, 10, 16, in: calendar)
+        #expect(cell(on: before, in: viewModel.monthGrid)?.isToday == true)
+
+        clock.now = date(2026, 10, 16, hour: 0, in: calendar).addingTimeInterval(30 * 60)
+
+        // RECOMPUTATION, not automatic redraw. The projection is correct when read; nothing here
+        // claims the screen refreshed at 00:00 — see the report and the `monthGrid` doc comment.
+        #expect(cell(on: after, in: viewModel.monthGrid)?.isToday == true)
+        #expect(cell(on: before, in: viewModel.monthGrid)?.isToday == false)
+        #expect(viewModel.displayedMonth == date(2026, 10, 1, in: calendar), "the cursor is untouched")
+    }
 }
