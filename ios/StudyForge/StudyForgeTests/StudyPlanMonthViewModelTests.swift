@@ -448,4 +448,35 @@ struct StudyPlanMonthViewModelTests {
         #expect(cell(on: other, in: viewModel.monthGrid)?.isSelected == true)
         #expect(cell(on: today, in: viewModel.monthGrid)?.isToday == true, "today does not stop being today")
     }
+
+    // MARK: - B2/B4: projection from the loaded plan
+
+    @Test("A day projects its sessions and its exams from the loaded plan")
+    func dayDetailProjectsSessionsAndExams() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(
+                    sessions: [session(id: "s1", on: day, hour: 17, in: calendar)],
+                    exams: [CourseExam(subject: "Maths", date: day)]
+                )
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+        viewModel.selectDate(day)
+
+        let detail = try #require(viewModel.selectedDayDetail)
+
+        #expect(detail.date == day)
+        #expect(detail.sessionCount == 1)
+        #expect(detail.examCount == 1)
+        #expect(detail.content == .both)
+        #expect(detail.sessions.first?.subject == "Maths")
+        #expect(detail.exams.first?.subject == "Maths")
+        #expect(viewModel.canOpenDayDetail == true)
+    }
 }
