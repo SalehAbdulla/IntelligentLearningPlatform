@@ -329,6 +329,20 @@ final class StudyPlanViewModel {
         return dayDetail(for: selectedDate)
     }
 
+    /// Whether the retained selection is on the screen the student is looking at (review B-R03).
+    ///
+    /// THE STALE-DAY-DETAIL PROBLEM THIS SOLVES. Select 5 December, press "next", and January appears
+    /// while 5 December is still the selection: `selectedDayDetail` still describes 5 December and
+    /// `canOpenDayDetail` is still `true`, because both are true statements about the *model*. A view
+    /// that treated either as "there is a day to open" could push Day Detail for a day it is not
+    /// showing. This property is `false` in exactly that case, so a view can tell "the selection is
+    /// behind us" from "the selection is here" without either clearing it or inspecting dates itself.
+    ///
+    /// `false` when nothing is selected, which keeps the empty case unambiguous.
+    var isSelectionInDisplayedMonth: Bool {
+        guard let selectedDate else { return false }
+        return StudyPlanCalendar.monthStart(containing: selectedDate, in: calendar) == displayedMonth
+    }
 
     /// Whether a Day Detail screen would have content for the selected day.
     ///
