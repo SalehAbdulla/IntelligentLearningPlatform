@@ -741,4 +741,35 @@ struct StudyPlanMonthViewModelTests {
         #expect(cell(on: day, in: viewModel.monthGrid)?.sessionCount == 0)
         #expect(cell(on: nextDay, in: viewModel.monthGrid)?.sessionCount == 1)
     }
+
+    @Test("Re-planning keeps the projection faithful to the plan it now holds")
+    func replanKeepsTheProjectionFaithfulToThePlan() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: day, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        await viewModel.replan()
+
+        let regenerated = try #require(viewModel.plan)
+        let grid = try #require(viewModel.monthGrid)
+
+        #expect(regenerated.sessions.count > 1, "the week was regenerated from the same input")
+
+        // The projection cannot silently drop or double-count a session: the dots across the month
+        // must add up to exactly the plan's sessions that fall on the month's days.
+        let monthDays = Set(grid.cells.map(\.date))
+        let expected = regenerated.sessions
+            .filter { monthDays.contains(calendar.startOfDay(for: $0.scheduledAt)) }
+            .count
+        let counted = grid.cells.reduce(0) { $0 + $1.sessionCount }
+        #expect(counted == expected)
+    }
 }
