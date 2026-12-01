@@ -16,8 +16,15 @@
 > new lanes; [doc 02 §2](02-FEATURE-LIST-OWNERSHIP.md) carries the decision record. Any older
 > sentence in this file that names the previous owner is historical.
 
-M1 (Saleh Abdulla, `202300540`) owns F01, F11 and F14 plus the cross-cutting document and
+M1 (Saleh Abdulla, `202300540`) owns **F01, F02 and F14** plus the cross-cutting document and
 Figma work, and is not covered by these files.
+
+> **Updated 1 Dec 2026.** The reassignment note above (F02 M1→M4, F04 M2→M5, F11 M2→M1, F12 M4→M5) is itself now
+> **historical**. The current position — **F02 → M1**, **F04 → M2**, **F11 → M2**, **F12 stays with M5** — is in
+> [doc 02 §2.3](02-FEATURE-LIST-OWNERSHIP.md) and mapped feature-by-feature in
+> [doc 25 §3](25-OWNERSHIP-TRANSITION-2026-12-01.md). **The lanes described below were NOT changed**, because
+> access control needs separate approval; a lane that still grants a reassigned directory is an expected,
+> recorded mismatch — **not** permission to keep editing it.
 
 **Why these files exist.** The **Sprints component (10%) is assessed per person** and the
 **VIVA (60%) must be passed by every member**, and as of 8 Oct 2026 every commit in this
