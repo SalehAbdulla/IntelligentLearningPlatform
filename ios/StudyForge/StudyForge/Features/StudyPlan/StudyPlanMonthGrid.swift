@@ -300,6 +300,10 @@ enum StudyPlanCalendar {
         addingMonths(-1, to: monthStart, in: calendar)
     }
 
+    static func nextMonth(from monthStart: Date, in calendar: Calendar) -> Date {
+        addingMonths(1, to: monthStart, in: calendar)
+    }
+
     /// The calendar a projection must actually use, whatever the caller handed in.
     ///
     /// WHY THIS EXISTS (correction, 1 Dec 2026)
