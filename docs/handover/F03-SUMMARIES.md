@@ -1,6 +1,6 @@
 # F03 — AI Summary & Notes Generation
 
-> **Owner:** M2 Mohammed · **Primary tester:** M1 Saleh
+> **Owner:** M2 Mohammed · **Primary tester:** **M4 Shahad** — group **M-B** ([doc 02 §2.3](../02-FEATURE-LIST-OWNERSHIP.md))
 > **Standard:** [doc 19](../19-FEATURE-MVVM-HANDOVER.md) · **Screens:** [doc 03](../03-SCREEN-INVENTORY.md) (D01–D07) · **Ownership:** [doc 02](../02-FEATURE-LIST-OWNERSHIP.md) §2, §7
 > **Registers:** decision status in [doc 20](../20-DECISION-REGISTER.md) · feature seams in [doc 21](../21-CROSS-FEATURE-CONTRACTS.md) · proposed task ids in [doc 23](../23-TASK-ID-REGISTER.md) · project rules in [doc 24](../24-PROJECT-RULES.md) *(Revision 1.0 · 68 rules · preliminarily approved)*.
 > **Design source:** Figma `uzTHnydXGeZSmImS5k2cLv`, page **6 · Screens (dark, default)** — read-only, exported to [`docs/design/f03/`](../design/f03/).
@@ -11,8 +11,8 @@
 
 | Item | Value |
 |---|---|
-| Developer | M2 Mohammed (`docs/02` §2) |
-| Primary tester | M1 Saleh (`docs/02` §7) |
+| Developer | M2 Mohammed (`docs/02` §2.3, group **M-B**) |
+| Primary tester | **M4 Shahad** (`docs/02` §2.3, group **M-B**) — corrected 1 Dec 2026; was recorded as M1 |
 | Secondary | M4 (F02 material source), M3 (F13 quota) |
 | Develop code today | `Features/Summaries` (**20 source files**) on `feat/ios-native-polish` |
 | Unmerged code | PR **#170** `b2081eb` and ancestors (§6) |
