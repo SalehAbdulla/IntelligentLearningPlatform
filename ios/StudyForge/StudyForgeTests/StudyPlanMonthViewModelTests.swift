@@ -1406,4 +1406,25 @@ struct StudyPlanMonthViewModelTests {
         #expect(begun.startedAt == clock, "the started marker is the injected instant, not the device clock")
         #expect(viewModel.plan?.updatedAt == clock, "and the write carries the same instant")
     }
+
+    @Test("Completing a session stamps the injected clock exactly")
+    func completingASessionStampsTheInjectedClock() async throws {
+        let calendar = makeCalendar()
+        let clock = date(2026, 10, 15, hour: 12, in: calendar)
+        let day = date(2026, 10, 15, in: calendar)
+        let viewModel = StudyPlanViewModel(
+            store: InMemoryStudyPlanStore(seededWith: [
+                plan(sessions: [session(id: "s1", on: day, in: calendar)])
+            ]),
+            now: { clock },
+            calendar: calendar
+        )
+        await viewModel.load()
+
+        let target = try #require(viewModel.plan?.sessions.first)
+        await viewModel.markDone(target)
+
+        #expect(viewModel.plan?.sessions.first?.status == .completed)
+        #expect(viewModel.plan?.updatedAt == clock)
+    }
 }
