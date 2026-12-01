@@ -108,4 +108,15 @@ struct StudyPlanMonthCell: Identifiable, Equatable, Sendable {
     static func visibleDotCount(forSessionCount count: Int) -> Int {
         min(max(count, 0), visibleDotLimit)
     }
+
+    /// The `+N` for a day, or `0` when there is nothing hidden.
+    ///
+    /// A pure function for the same reason: 0…3 → 0, 4 → 1, 8 → 5. Written as
+    /// `max(0, count) - visibleDotCount(...)` rather than `max(0, count - visibleDotLimit)` because
+    /// the subtraction form overflows for `Int.min`: `Int.min - 3` traps, and a public function that
+    /// traps on one input is a bug even if no caller can reach it today (correction, 1 Dec 2026).
+    /// Both extremes are now asserted: `Int.min` → 0, `Int.max` → `Int.max - 3`.
+    static func overflowCount(forSessionCount count: Int) -> Int {
+        max(0, count) - visibleDotCount(forSessionCount: count)
+    }
 }
