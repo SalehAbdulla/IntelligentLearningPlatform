@@ -341,3 +341,34 @@ enum StudyPlanCalendar {
         return monthStart(containing: date, in: resolved)
     }
 }
+
+/// Builds the month grid, and answers the two questions the day screen asks of the same data.
+///
+/// Every function is `static` and free of state: the grid is a pure function of
+/// `(month, sessions, exams, selected, today, calendar)`, which is what makes it assertable and
+/// what keeps a future view unable to "fix up" a number the tests already pinned.
+enum StudyPlanMonthGridBuilder {
+
+    /// Sessions in the order the dots are drawn — a total order, so the same plan always paints
+    /// the same dots in the same places.
+    ///
+    /// THREE KEYS, THE LAST OF WHICH CANNOT TIE
+    /// - `scheduledAt` ascending: the student's day in chronological order, which is how the week
+    ///   list already reads (`StudyPlanViewModel.sessionsByDay`);
+    /// - then `subject` ascending: two sessions starting at the same minute (PR #152 records that
+    ///   the planner can place two subjects at one start time) need a rule the student can predict;
+    /// - then `id` ascending: two sessions of the SAME subject at the same minute still differ by
+    ///   id, and without this last key `sorted(by:)` would be free to return either order run to
+    ///   run — a flaky test, and dots that swap colour between two identical launches.
+    ///
+    /// `subject` is compared with `<` on the raw string, NOT a localised comparison: a collation
+    /// that depends on the device's language would make the order differ between the English and
+    /// Arabic builds of the same plan, and D2 asks for one deterministic order everywhere.
+    static func orderedSessions(_ sessions: [StudySession]) -> [StudySession] {
+        sessions.sorted { first, second in
+            if first.scheduledAt != second.scheduledAt { return first.scheduledAt < second.scheduledAt }
+            if first.subject != second.subject { return first.subject < second.subject }
+            return first.id < second.id
+        }
+    }
+}
