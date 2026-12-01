@@ -349,4 +349,50 @@ struct StudyPlanMonthGridTests {
         #expect(monthGrid.cells[3].date == date(2026, 10, 1, in: calendar))
     }
 
+    @Test("A session keeps its calendar day whatever zone the grid is built in")
+    func differentTimeZoneKeepsSessionDay() {
+        let bahrain = makeCalendar("Asia/Bahrain")
+        let utc = makeCalendar("UTC")
+        // 21:00 in Manama is 18:00 UTC — the same October day in both zones.
+        let instant = date(2026, 10, 15, hour: 21, in: bahrain)
+
+        let bahrainGrid = grid(
+            month: date(2026, 10, 1, in: bahrain),
+            sessions: [session(id: "s1", at: instant)],
+            in: bahrain
+        )
+        let utcGrid = grid(
+            month: date(2026, 10, 1, in: utc),
+            sessions: [session(id: "s1", at: instant)],
+            in: utc
+        )
+
+        // FIX 04: counting occupied cells proves almost nothing - one cell is occupied either way,
+        // even if the day is WRONG. Assert the local date each calendar says the session falls on.
+        // 21:00 in Manama and 18:00 in UTC are the same instant and the same date, so both grids
+        // must place it on 15 October; a fixed-offset bug would move it to the 14th or the 16th.
+        #expect(bahrainGrid.monthCells.filter { $0.sessionCount > 0 }.map(\.date)
+                == [date(2026, 10, 15, in: bahrain)])
+        #expect(utcGrid.monthCells.filter { $0.sessionCount > 0 }.map(\.date)
+                == [date(2026, 10, 15, in: utc)])
+
+        // And the reverse case the brief names: 01:00 on 16 October in Manama is 22:00 on 15 October
+        // in UTC - a DIFFERENT local date for the same instant. Each grid must follow its own zone.
+        let lateNight = date(2026, 10, 16, hour: 1, in: bahrain)
+        let bahrainLate = grid(
+            month: date(2026, 10, 1, in: bahrain),
+            sessions: [session(id: "s2", at: lateNight)],
+            in: bahrain
+        )
+        let utcLate = grid(
+            month: date(2026, 10, 1, in: utc),
+            sessions: [session(id: "s2", at: lateNight)],
+            in: utc
+        )
+        #expect(bahrainLate.monthCells.filter { $0.sessionCount > 0 }.map(\.date)
+                == [date(2026, 10, 16, in: bahrain)])
+        #expect(utcLate.monthCells.filter { $0.sessionCount > 0 }.map(\.date)
+                == [date(2026, 10, 15, in: utc)])
+    }
+
 }
