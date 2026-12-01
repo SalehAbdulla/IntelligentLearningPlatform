@@ -32,6 +32,13 @@ final class StudyPlanViewModel {
     /// impossible against the device's changing zone.
     private let calendar: Calendar
 
+    /// The month the calendar is showing, at the start of its first day (G07 · D1), or — when Phase A
+    /// cannot express it — whatever the calendar last accepted. Never a partial month.
+    ///
+    /// Seeded from the INJECTED clock in `init`, never from `Date()` here: a pinned-clock test must
+    /// see the month it pinned, and the month view must agree with the week list and the planner
+    /// about which day "today" is.
+    private(set) var displayedMonth: Date
 
 
     init(
@@ -43,6 +50,7 @@ final class StudyPlanViewModel {
         self.store = store
         self.now = now
         self.calendar = resolved
+        self.displayedMonth = StudyPlanCalendar.monthStart(containing: now(), in: resolved)
     }
 
     // MARK: Re-plan outcome (G09)
@@ -78,6 +86,33 @@ final class StudyPlanViewModel {
     }
 
 
+    /// The displayed month as a whole number, 1 = January … 12 = December (B1).
+    ///
+    /// WHY NUMBERS AND NOT A NAME (and what Phase C should do instead — R3, 1 Dec 2026)
+    /// --------------------------------------------------------------------------------
+    /// This property exists so a view can ask "which month is this?" without inventing copy. An
+    /// earlier recommendation suggested adding `L10n` month-name keys for Phase D; **prefer native
+    /// locale-aware formatting instead**, which is what the platform already does correctly:
+    ///
+    /// ```swift
+    /// // Phase C, when localisation is in scope — no new strings, no hardcoded names:
+    /// let style = Date.FormatStyle(locale: locale, calendar: .gregorian, timeZone: zone)
+    /// displayedMonth.formatted(style.month(.wide).year())
+    /// ```
+    ///
+    /// `Date.FormatStyle` gives English, Arabic and every other locale's month name, its correct
+    /// ordering and its native digits, and it honours the same Gregorian calendar and zone this view
+    /// model is pinned to. Hand-written `L10n` month keys would be twelve strings × two languages that
+    /// have to be kept in step with the calendar forever, and would still need RTL handling that the
+    /// formatter already provides. **No `L10n` key was added in Phase B**, and `check-strings.py` still
+    /// reports 920 × 2.
+    ///
+    /// The two numbers stay because they are the *facts* a view needs (which cell is "October"), and
+    /// because a formatter needs a `Date`, not a name — Phase C reads `displayedMonth` for that.
+    var displayedMonthNumber: Int { calendar.component(.month, from: displayedMonth) }
+
+    /// The displayed year (B1), as the normalised Gregorian calendar numbers it.
+    var displayedYear: Int { calendar.component(.year, from: displayedMonth) }
 
 
 
