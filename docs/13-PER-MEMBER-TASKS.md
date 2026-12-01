@@ -36,8 +36,8 @@
 
 ## M1, Saleh Abdulla (`202300540`)
 
-**Develops:** F01 (auth and roles), F11 (tutor content studio), F14 (notifications).
-**Tests:** F03, F05, F08, F09.
+**Develops:** F01 (auth and roles), **F02** (upload and library), F14 (notifications) — group **M-A**.
+**Tests:** **M-F** (F08, F09) and **M-H** (F05, F17).
 
 - [ ] Keep F01/F11/F14 green; add any missing error and empty states.
 - [ ] **F01 · task register** — the twelve tasks below are the authoritative breakdown
@@ -91,7 +91,7 @@
 - [ ] **`T-F01-B5` / `T8` / `D5` · light-mode sign-off (blocked).** All 15 archived light references are
   exported and mapped in the handover §8.2; **every screen needs a stated light position** before
   sign-off. Treating the archived page as an exclusion is not acceptable.
-- [ ] Write and commit **test logs** for the four features you test — **F03, F05, F08, F09** — in `research/testing/`. Those are the features docs/02 §7 assigns to you; F01 is tested by **M3**, F07 by **M5** and F15 by **M4**, so none of those three is yours.
+- [ ] Write and commit **test logs** for the four features you test — **F08, F09, F05, F17** — in `research/testing/`. Those are the features docs/02 §7 assigns to you from 1 Dec 2026. **Disclosed conflict:** you authored 10 F08 commits (sole author), 22 F09, 17 F05 and 2 F17, so these are **not authorship-independent** tests — see [doc 02 §7.1](02-FEATURE-LIST-OWNERSHIP.md). Existing logs `F03-saleh.md`, `F07-saleh.md`, `F09-saleh.md`, `F15-saleh.md` are preserved as historical record and **F05/F08 logs are currently missing**.
 - [ ] **Split the codebase so others can own it:** hand each member their feature's key files and a 5-line explanation, so they can begin reviewing and correcting.
 - [ ] Author the **sprint review recording** and the per-sprint goal for the current sprint (`research/sprints/sprint-<N>/goal.md`).
 - [ ] Keep the security model current: rules + emulator tests as F12/F13 land.
@@ -99,52 +99,56 @@
 
 ## M2, Mohammed Almadhoon (`202401702`)
 
-**Develops:** F03 (summary), F05 (quiz), F15 (co: RAG and retrieval). **F04 and F11 are no longer yours** — see the ownership box in [doc 02 §2](02-FEATURE-LIST-OWNERSHIP.md).
-**Tests:** F02, F10, F12, F16.
+**Develops:** F03 (summary), **F04** (flashcards and SM-2), **F11** (tutor content studio), F15 (co: RAG and retrieval) — groups **M-B**, **M-C** and shared **M-J**. **F05 is no longer yours** — it moved to M5 on 1 Dec 2026; see [doc 25 §3](25-OWNERSHIP-TRANSITION-2026-12-01.md).
+**Tests:** **M-G** (F10) and **M-I** (F12, F16).
 
-- [ ] **Take ownership of your five features.** Open each in the app, read the code, and find at least one real improvement per feature; commit it yourself (`git log --author` must show you).
+- [ ] **Take ownership of your four features** (F03, F04, F11, and your half of F15). Open each in the app, read the code, and find at least one real improvement per feature; commit it yourself (`git log --author` must show you).
 - [ ] Own the **AI-quality story**: write prompt-evaluation notes and an accuracy review of generated summaries, cards and quiz answers (this is a headline innovation, §13 items 1, 2).
 - [ ] Hand-write the parts that matter: the **SM-2 interval maths** and the **retrieval scoring**, so there is at least one piece of your work with no AI tool behind it.
-- [ ] Write and commit **test logs** for F06, F12, F13 in `research/testing/`.
+- [ ] Write and commit **test logs** for **F10, F12, F16** in `research/testing/` — your M-G and M-I groups. *(Corrected 1 Dec 2026: the previous line named F06, F12, F13, which contradicted the "Tests:" line in the same section.)*
 - [ ] Demo your own features at the sprint review.
 - [ ] Cheat sheet: `research/cheatsheets/mohammed.md`.
 
 ## M3, Tasbeeh Saeed (`202305409`)
 
-**Develops:** F06 (study plan), F07 (progress), F13 (subscription and payments), F15 (co: planner and AI router).
-**Tests:** F01, F11, F14.
+**Develops:** F06 (study plan), F07 (progress), F13 (subscription and payments), F15 (co: planner and AI router) — groups **M-D**, **M-E** and shared **M-J**. *(Unchanged in content on 1 Dec 2026; the **labels** moved: M-E → **M-D** for F06+F07, M-I → **M-E** for F13.)*
+**Tests:** **M-A** (F01, F02, F14) and **M-C** (F11).
 
 - [ ] **Take ownership of your four features.** Read the code, make a real change in each, and commit it under your own name.
 - [ ] Own the **architecture and payments** story: document the `PaymentGateway` abstraction and the Tap sandbox flow (the ethics finding in the design document §16.1 is yours to defend).
 - [ ] Hand-write the parts that matter: the **scheduler / planner** logic and the **AI cost-governor** budget maths.
-- [ ] Write and commit **test logs** for F02, F08, F10, F14 in `research/testing/`.
+- [ ] Write and commit **test logs** for **F01, F02, F14, F11** in `research/testing/` — your M-A and M-C groups. *(Corrected 1 Dec 2026: the previous line named F02, F08, F10, F14, which contradicted the "Tests:" line in the same section.)*
 - [ ] Run the **emulator rules tests** and record the result (security is a coding-convention and LO3 talking point).
 - [ ] Demo your own features at the sprint review.
 - [ ] Cheat sheet: `research/cheatsheets/tasbeeh.md`.
 
 ## M4, Shahad Ashoor (`202305767`)
 
-**Develops:** F02 (upload and library), F08 (shared folders), F09 (group spaces), F10 (bookmarks).
-**Tests:** F04, F15, F17.
+**Develops:** F08 (shared folders), F09 (group spaces), F10 (bookmarks) — groups **M-F** and **M-G**. **F02 is no longer yours** — it returned to M1 on 1 Dec 2026; your 21 F02 frames stay yours and are not renamed.
+**Tests:** **M-B** (F03, F04) and **M-J** (F15).
 
-- [ ] **Take ownership of your four features.** Read the code, make a real change in each, and commit it under your own name.
+- [ ] **Take ownership of your three features** (F08, F09, F10). Read the code, make a real change in each, and commit it under your own name.
 - [ ] Own the **UI/UX and accessibility** story: run the VoiceOver, Dynamic Type (AX5), contrast and RTL passes and record the evidence (this is your contribution to the must-pass VIVA and to SDG 10).
 - [ ] Own the **Figma prototype**: the frames already carry your student ID (`Shahad_202305767`); extend and wire them, and produce the `.fig` export checkpoint.
-- [ ] Write and commit **test logs** for F01, F04, F05, F11 in `research/testing/`.
+- [ ] Write and commit **test logs** for **F03, F04, F15** in `research/testing/` — your M-B and M-J groups. *(Corrected 1 Dec 2026: the previous line named F01, F04, F05, F11, which contradicted the "Tests:" line in the same section.)*
 - [ ] Coordinate the **sprint review recording** so every member is filmed demoing their own work.
 - [ ] Cheat sheet: `research/cheatsheets/shahad.md`.
 
 ## M5, Fatema Ghareeb (`202304804`)
 
-**Develops:** F04 (flashcards and SM-2), F12 (admin), F16 (admin-moderated group chat), F17 (active recall space).
-**Tests:** F06, F07, F13.
+**Develops:** **F05** (quiz generation and analytics — inherited, **do not rebuild it**), F12 (admin), F16 (admin-moderated group chat), F17 (active recall space) — groups **M-H** and **M-I**. **F04 moved to M2** on 1 Dec 2026.
+**Tests:** **M-D** (F06, F07) and **M-E** (F13).
 
 > **Joined 14 Oct 2026**, filling the brief's default fifth seat. Her two features were added with her and are **net-new**, so she authors them from her first commit — there is no "someone else wrote this" problem to work around, which is the whole point of this file.
+>
+> **Dated note, 1 Dec 2026 — the "two features" and "net-new" statements above are history.** She now owns
+> **four** (F05, F12, F16, F17), and **F05 is *not* net-new**: it is inherited from M2 with **91 existing
+> commits** and open PR #170. F16 and F17 remain net-new and the paragraph above still holds for those two.
 
-- [ ] **Take ownership of your two features.** Read the surrounding code first (F09's `GroupChatView`, F04's `SpacedRepetition`), write a plan, then build F17's queue and settings and F16's moderator model; commit under your own name.
+- [ ] **Take ownership of your four features** (F05, F12, F16, F17). **F05 is inherited, not new** — read Mohammed's existing implementation in `Features/Quizzes` and the open stack (#169 ⊂ #170 ⊂ #168) before changing anything, and **do not restart it**. Read the surrounding code first (F09's `GroupChatView`, F04's `SpacedRepetition`), write a plan, then build F17's queue and settings and F16's moderator model; commit under your own name.
 - [ ] Own the **spaced-repetition story**: be able to explain, out loud, how SM-2 computes the next interval and exactly where your Recall Space calls it. This is the F17 answer to the VIVA question *"what does this specific function do?"*.
 - [ ] Hand-write the parts that matter: the **due-today queue ordering** and the **daily-limit / learning-step state machine**.
-- [ ] Write and commit **test logs** for F01, F05, F13 in `research/testing/`.
+- [ ] Write and commit **test logs** for **F06, F07, F13** in `research/testing/` — your M-D and M-E groups. *(Corrected 1 Dec 2026: the previous line named F01, F05, F13, which contradicted the "Tests:" line in the same section.)*
 - [x] Figma groups **N** and **O** (frames 142–154) — **drawn by M1 and M3** on 24 Oct 2026 and named for them. Your part is the feature spec and the review, not the drawing.
 - [ ] Demo your own features at the sprint review.
 - [ ] Cheat sheet: `research/cheatsheets/fatema.md`.
