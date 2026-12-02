@@ -425,6 +425,15 @@ struct StudyPlanTimeBlockTests {
         #expect(AvailabilityMinutes.minutes(slots, on: []) == 0)
     }
 
+    @Test("An empty selection has no availability")
+    func emptySelectionHasNoAvailability() {
+        let selection = TimeBlockSelection()
+
+        #expect(selection.isEmpty)
+        #expect(AvailabilityMinutes.rawMinutes(selection.canonicalSlots) == 0)
+        #expect(AvailabilityMinutes.rawMinutesByWeekday(selection.canonicalSlots).isEmpty)
+    }
+
 }
 
 
