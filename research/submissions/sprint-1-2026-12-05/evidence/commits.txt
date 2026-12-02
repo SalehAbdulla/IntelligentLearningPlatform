@@ -1,44 +1,130 @@
-# Commits by Saleh Abdulla since 25 Nov 2026 (branch: feat/F02-firestore-data-layer)
+# Sprint 1 commits - Saleh Abdulla (202300540)
+# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 00ea0484
+# 63 commits. Each is followed by its GitHub URL.
 
-60e9ecd0  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=27
-e350f49f  2026-12-01  index on feat/F02-firestore-data-layer: ab8365ab docs(submissions): scaffold the Sprint 2 directory
-e485ed05  2026-12-01  untracked files on cline checkpoint
-3ef95c98  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=26
-05f3042e  2026-12-01  index on feat/F02-firestore-data-layer: ab8365ab docs(submissions): scaffold the Sprint 2 directory
-1d7e5f88  2026-12-01  untracked files on cline checkpoint
-05aab545  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=25
-a483182c  2026-12-01  index on cline checkpoint
-4160d873  2026-12-01  untracked files on cline checkpoint
-1a6896c2  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=24
-adbbf685  2026-12-01  index on cline checkpoint
-b8b4a56d  2026-12-01  untracked files on cline checkpoint
-429b4177  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=23
-5b18b6cf  2026-12-01  index on cline checkpoint
-7267e516  2026-12-01  untracked files on cline checkpoint
-3f8bd404  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=22
-e31fc343  2026-12-01  index on cline checkpoint
-4fb71533  2026-12-01  untracked files on cline checkpoint
+00ea0484  2026-12-02  docs(submissions): rebuild the Sprint 1 PDF against the 1031-test evidence
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/00ea0484
+e38709a4  2026-12-02  docs: record study plans and the decorator boundary
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e38709a4
+ab2a2627  2026-12-02  test(rules): cover plan sessions; index the plan owner query
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ab2a2627
+1f12b863  2026-12-02  feat(ios): sync study plans to Firestore, keeping the reminder decorator outside
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1f12b863
+3917b998  2026-12-02  docs(submissions): rebuild the Sprint 1 PDF against the 1020-test evidence
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3917b998
+ca7c0feb  2026-12-02  docs: record quizzes in the data layer (three collections, append-only attempts)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ca7c0feb
+bc2c4e8b  2026-12-02  test(rules): cover the quiz answer key; index the quiz and attempt queries
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/bc2c4e8b
+33654a37  2026-12-02  feat(ios): sync quizzes to Firestore across quiz, questions and immutable attempts
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/33654a37
+e1d7da2a  2026-12-02  docs(submissions): rebuild the Sprint 1 PDF against the 1009-test evidence
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e1d7da2a
+d615f57f  2026-12-02  docs: record summaries and decks in the data layer, and hold P2
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d615f57f
+a18050f8  2026-12-02  test(rules): cover decks and the card subcollection, including injection
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a18050f8
+1decc598  2026-12-02  feat(ios): sync decks and cards to Firestore, reconciling the card subcollection
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1decc598
+0c5fa6a9  2026-12-02  docs(submissions): rebuild the Sprint 1 PDF against the 998-test evidence
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0c5fa6a9
+6ad772c8  2026-12-02  docs(26): add the sprint execution and human-test budget
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6ad772c8
+eaed423f  2026-12-02  test(rules): cover the summaries write path and index the owner query
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/eaed423f
+342b979b  2026-12-02  feat(ios): sync summaries to Firestore behind the unchanged SummaryStore protocol
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/342b979b
+ef8477c3  2026-12-02  docs(25): record four sprints, two dates known
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ef8477c3
+8c8c0100  2026-12-02  docs(10): correct the cadence to four assessed sprints
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8c8c0100
+239096f9  2026-12-01  docs(submissions): refresh the Sprint 1 evidence from the latest run
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/239096f9
+6d5ff827  2026-12-01  docs(submissions): add the built Sprint 1 contribution PDF
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6d5ff827
+1a92d796  2026-12-01  docs(submissions): add the Sprint 1 pre-upload checklist
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1a92d796
 ab8365ab  2026-12-01  docs(submissions): scaffold the Sprint 2 directory
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ab8365ab
 022910a3  2026-12-01  chore(tools): let the PDF footer name the document it printed
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/022910a3
 c17f3d4b  2026-12-01  chore(tools): build a sprint submission PDF from its committed HTML
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c17f3d4b
 77753500  2026-12-01  docs(submissions): measured evidence for Sprint 1
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/77753500
 554c82cc  2026-12-01  docs(submissions): screenshot assets for Sprint 1
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/554c82cc
 9b4cbd03  2026-12-01  feat(submissions): add the Sprint 1 report source (HTML, CSS, JS)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9b4cbd03
 1f331241  2026-12-01  docs(00): link the master TODOLIST from the master plan
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1f331241
 ab40161d  2026-12-01  docs(10): record that the course assesses two sprint submissions, not the five internal sprints
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ab40161d
 0eccb50d  2026-12-01  docs: add the master TODOLIST and roadmap
-952f5f09  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=21
-cbb9ff15  2026-12-01  index on feat/F02-firestore-data-layer: 64235a88 docs(sprints): log the integration audit, the F06 verification and the merge
-bc19532b  2026-12-01  untracked files on cline checkpoint
-11a52f13  2026-12-01  cline checkpoint session=1795941704093_bzzh5 run=20
-25bebbe2  2026-12-01  index on cline checkpoint
-1515d83d  2026-12-01  untracked files on cline checkpoint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0eccb50d
 64235a88  2026-12-01  docs(sprints): log the integration audit, the F06 verification and the merge
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/64235a88
 99a03571  2026-12-01  docs(ios): record the measured 986-test suite
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/99a03571
 d6db5384  2026-12-01  docs(00): link the integration register from the master plan
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d6db5384
 fbaf9f7f  2026-12-01  docs(23): replace the planned branch table with the verified one
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/fbaf9f7f
 63a5bfc0  2026-12-01  docs(21): update the verified state to 986 tests and point at doc 24
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/63a5bfc0
 da39f091  2026-12-01  docs(09): record R27 the stale integration line and Q15 the design-spec decision
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/da39f091
 202198db  2026-12-01  docs: add the team integration status register
-
-total: 136
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/202198db
+689b1503  2026-11-29  docs(23): record the unsigned-install sign-in trap
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/689b1503
+76b4ae3c  2026-11-29  docs(demo): warn that a test run leaves an unsigned install
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/76b4ae3c
+46694630  2026-11-29  chore(tools): verify the install is signed before launching
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/46694630
+8d88729a  2026-11-29  fix(backend): seed the users document so demo roles start complete
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8d88729a
+e5a792fb  2026-11-29  fix(F01): only gate a student on the student profile wizard
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e5a792fb
+dc286ca8  2026-11-29  fix(F01): never read a cache-only miss as 'this student has no profile'
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/dc286ca8
+f3d75bea  2026-11-29  docs(23): record the offline banner false positive and its fix
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f3d75bea
+0024d4b9  2026-11-29  chore(backend): add a read-only verifier for what the app wrote
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0024d4b9
+153eeab8  2026-11-29  test(M06): pin the offline banner against false positives
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/153eeab8
+958dee91  2026-11-29  fix(M06): only claim offline after confirming the network is actually gone
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/958dee91
+4f3712a1  2026-11-29  docs(23): record the stale deployment, its diagnosis and the back-button fix
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4f3712a1
+a251c13e  2026-11-29  chore(tools): add a deployed-rules drift check
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a251c13e
+c4104d01  2026-11-29  test(F01): cover going back through the wizard
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c4104d01
+4bde715e  2026-11-29  feat(F01): add the wizard back-hint string
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4bde715e
+b0eaee04  2026-11-29  feat(F01): add the wizard back-hint copy key
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/b0eaee04
+5ec0ac38  2026-11-29  feat(F01): show a Back control on every step after the first
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5ec0ac38
+3e884a38  2026-11-29  feat(F01): add goBack to the wizard flow model, keeping saved answers
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3e884a38
+81fe69d7  2026-11-29  feat(F01): let the profile wizard step backwards
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/81fe69d7
+0de8619f  2026-11-29  docs(sprints): log the database plan and the first wired collection
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0de8619f
+349cc6c9  2026-11-29  docs(23): record the materials store, its verified index and rule compatibility
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/349cc6c9
+e24997f7  2026-11-29  feat(F02): select the Firestore library when a real project is configured
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e24997f7
+a03acc55  2026-11-29  feat(F02): add the Firestore material store behind the existing protocol
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a03acc55
+75bf3804  2026-11-29  docs(23): correct the cache claim after checking FirebaseBootstrap
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/75bf3804
+917b3d5b  2026-11-29  test(F02): cover the material document layout and the 1 MiB text boundary
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/917b3d5b
+057089db  2026-11-29  feat(F02): add the materials Firestore mapper (D34, first collection)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/057089db
+a4794514  2026-11-29  feat(F02): rebuild a material source from its stored value
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a4794514

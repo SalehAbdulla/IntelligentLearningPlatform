@@ -28,6 +28,8 @@ count from the PDF itself**; it refuses to emit a shell under three pages.
 
 ## Before uploading
 
+- [ ] **Group name filled in** on the report cover (`data-fill="group"` — one word edit in `report.html`)
+- [ ] Re-run `python3 tools/build-sprint-evidence.py` so commit and file links match the final tree
 - [ ] **Re-run the gates**, one line each:
       `xcodebuild … test` (the suite) · `python3 tools/verify-docs.py` · `python3 tools/check-strings.py`
       · `python3 tools/check-l10n-refs.py` · `node tools/check-deployed-rules.js` ·
@@ -36,6 +38,9 @@ count from the PDF itself**; it refuses to emit a shell under three pages.
       `bash tools/run-ios.sh`. Tests on one simulator, demo on another.
 - [ ] Screenshots still match the app
 - [ ] Rebuild the PDF and **open it**
+- [ ] Upload the PDF to Moodle
+- [ ] For the in-person session: clone the branch yourself, `bash tools/run-ios.sh`, and rehearse the
+      three stories in `docs/26 §8.2`
 - [ ] Read §8 aloud: the two features below must be explainable without notes
 - [ ] Upload before 23:59 and keep the confirmation
 

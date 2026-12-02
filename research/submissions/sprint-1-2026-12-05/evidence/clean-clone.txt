@@ -1,0 +1,43 @@
+# Clean-clone build check — 1 Dec 2026
+
+The tutor's brief requires the project to be cloned and run by the student, not a group member:
+"you need to clone it yourself and run it, not your group members". This file records that the
+pushed branch builds from a fresh clone, with no local state, no gitignored file and no uncommitted
+change available.
+
+## Command
+
+```bash
+rm -rf /tmp/sf-clone
+cd /tmp
+git clone --depth 1 --branch feat/F02-firestore-data-layer \
+  https://github.com/SalehAbdulla/IntelligentLearningPlatform.git sf-clone
+cd sf-clone
+xcodebuild -project ios/StudyForge/StudyForge.xcodeproj -scheme StudyForge \
+  -destination 'platform=iOS Simulator,name=iPhone 17' build CODE_SIGNING_ALLOWED=NO
+```
+
+## Result
+
+```
+** BUILD SUCCEEDED **
+CLONE_BUILD_EXIT=0
+```
+
+Cloned size: 368 MB (includes the design files and prior deliverables, which are part of the group
+repository and not mine to remove).
+
+## What this proves, and what it does not
+
+- **Proves:** the committed tree is complete — every source file the app needs is tracked. This is the
+  failure the six previously-untracked Swift files would have caused (`SignedInShellView`, `SFTabBar`,
+  `SFBadge`, `SFProgressBar`, `AuthFormChrome`, `SFTabBarTests`): a clone would not have compiled.
+- **Proves:** the build does not depend on `ios/StudyForge/StudyForge.xcodeproj` being modified locally,
+  because the project uses file-system-synchronised groups and no source file is listed by hand.
+- **Does not prove:** that the app *runs* signed, or that it can reach Firebase. `CODE_SIGNING_ALLOWED=NO`
+  produces an unsigned binary; `bash tools/run-ios.sh` is what produces a signed one. For the in-person
+  session, run `bash tools/run-ios.sh` from your own clone.
+- **Does not prove:** the Firebase keys resolve on another machine. `GoogleService-Info.plist` is tracked
+  (it is not a secret in Firebase's model, since the security rules are the boundary), but the Gemini and
+  Cloudinary values live in the gitignored `.env.local`; without it the app runs, with the AI features
+  reporting "not configured" and cloud media skipped.
