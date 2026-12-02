@@ -70,5 +70,16 @@ struct StudyPlanMonthRefreshTests {
 
     // MARK: - Midnight
 
+    @Test("a day-changed notice on the same day does nothing")
+    func sameDayNoticeIsIgnored() {
+        let calendar = makeCalendar()
+        let clock = Clock(date(2026, 10, 6, hour: 9, in: calendar))
+        let controller = StudyPlanMonthRefreshController(calendar: calendar, now: { clock.now })
+
+        // The system can post this around a clock or zone adjustment that did not move the day.
+        #expect(controller.handle(.calendarDayChanged) == nil)
+        #expect(controller.generation == 0, "no redraw is asked for when nothing moved")
+    }
+
 }
 
