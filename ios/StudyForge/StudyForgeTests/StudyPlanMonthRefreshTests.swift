@@ -96,5 +96,17 @@ struct StudyPlanMonthRefreshTests {
 
     // MARK: - Foreground
 
+    @Test("returning to the foreground on the same day still refreshes")
+    func foregroundRefreshesOnTheSameDay() {
+        let calendar = makeCalendar()
+        let clock = Clock(date(2026, 10, 6, hour: 9, in: calendar))
+        let controller = StudyPlanMonthRefreshController(calendar: calendar, now: { clock.now })
+
+        // The plan may have been edited on another screen while the app was away, so a re-read is
+        // right even when the day has not moved.
+        #expect(controller.handle(.sceneActivated) == .sceneActivated)
+        #expect(controller.generation == 1)
+    }
+
 }
 
