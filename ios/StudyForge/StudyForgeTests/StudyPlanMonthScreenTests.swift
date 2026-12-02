@@ -136,6 +136,17 @@ struct StudyPlanMonthScreenTests {
         #expect(!arabicTitle.contains("October"))
     }
 
+    @Test("the strip is seven days and starts on Monday (E7)")
+    func stripStartsOnMonday() {
+        let calendar = makeCalendar()
+        let symbols = StudyPlanMonthScreenBuilder.weekdaySymbols(calendar: calendar)
+
+        #expect(symbols.count == 7)
+        // Compared against the calendar's own table rather than literals, so the assertion holds in
+        // any locale and still proves the Monday rotation.
+        #expect(symbols.first == calendar.shortWeekdaySymbols[1])
+    }
+
 }
 
 
