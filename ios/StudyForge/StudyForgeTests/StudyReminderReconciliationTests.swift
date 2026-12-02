@@ -71,4 +71,18 @@ struct StudyReminderReconciliationTests {
         #expect(calls == 1)
     }
 
+    @Test("Every lifecycle event reconciles exactly once")
+    func everyEventReconcilesOnce() async {
+        let spy = SpyReconciler()
+        let coordinator = ReminderReconciliationCoordinator(reconciler: spy)
+
+        for event in ReminderReconciliationEvent.allCases {
+            await coordinator.handle(event)
+        }
+
+        let calls = await spy.callCount
+        #expect(calls == ReminderReconciliationEvent.allCases.count)
+        #expect(coordinator.handledEvents == ReminderReconciliationEvent.allCases)
+    }
+
 }
