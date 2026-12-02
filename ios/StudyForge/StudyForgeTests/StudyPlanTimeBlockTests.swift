@@ -480,6 +480,21 @@ struct StudyPlanTimeBlockTests {
         #expect(BlockPlacement.candidateStarts(on: 2, in: selection.canonicalSlots, sessionMinutes: 90).isEmpty)
     }
 
+    @Test("Placement candidates are deterministic")
+    func placementIsDeterministic() {
+        var selection = TimeBlockSelection()
+        selection.select(slot(2, hour: 18))
+        selection.select(slot(2, hour: 19))
+        selection.select(slot(4, hour: 6))
+
+        let first = BlockPlacement.candidateStartsByWeekday(in: selection.canonicalSlots, sessionMinutes: 45)
+        let second = BlockPlacement.candidateStartsByWeekday(in: selection.canonicalSlots, sessionMinutes: 45)
+
+        #expect(first == second)
+        #expect(first[2]?.count == 2, "a packed 120-minute run holds two 45-minute starts")
+        #expect(first[4]?.count == 1)
+    }
+
 }
 
 
