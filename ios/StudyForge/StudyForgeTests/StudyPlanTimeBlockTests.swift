@@ -300,6 +300,18 @@ struct StudyPlanTimeBlockTests {
         #expect(first.overlaps(otherDay) == false)
     }
 
+    @Test("Adjacent selected hours merge into one run")
+    func adjacentHoursMerge() {
+        let runs = StudyInterval.mergedRuns([
+            StudyInterval(slot(2, hour: 18))!,
+            StudyInterval(slot(2, hour: 19))!,
+        ])
+
+        #expect(runs.count == 1)
+        #expect(runs.first?.startMinute == 18 * 60)
+        #expect(runs.first?.endMinute == 20 * 60)
+    }
+
 }
 
 
