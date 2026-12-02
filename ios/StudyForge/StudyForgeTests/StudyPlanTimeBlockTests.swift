@@ -617,6 +617,17 @@ struct StudyPlanTimeBlockTests {
         #expect(selection.isEmpty, "the same tap clears exactly that hour")
     }
 
+    @Test("Fragmented availability has less capacity than its total")
+    func fragmentationReducesCapacity() {
+        // Two separate one-hour blocks: 120 raw minutes, and nowhere for a 90-minute session.
+        let selection = TimeBlockSelection(slots: [slot(2, hour: 18), slot(2, hour: 20)])
+
+        #expect(AvailabilityMinutes.rawMinutes(selection.canonicalSlots) == 120)
+        #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 90) == 0,
+                "raw minutes are not capacity")
+        #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 60) == 2)
+    }
+
 }
 
 
