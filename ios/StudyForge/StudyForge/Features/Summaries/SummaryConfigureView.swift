@@ -11,11 +11,11 @@ struct SummaryConfigureView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 HStack {
-                    Spacer()
                     Button(L10n.commonCancel.string, action: onClose)
                         .font(.sfCallout)
                         .foregroundStyle(ColorTokens.primary)
-                        .frame(minHeight: Layout.minTouchTarget)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget, alignment: .leading)
+                    Spacer()
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.s1) {
@@ -43,12 +43,16 @@ struct SummaryConfigureView: View {
                     optionTitle: { $0.optionTitle }
                 )
 
-                SummaryOptionPicker(
-                    title: L10n.summaryLanguageLabel.string,
-                    options: OutputLanguage.allCases,
-                    selection: $viewModel.language,
-                    optionTitle: { $0.optionTitle }
-                )
+                if OutputLanguage.allCases.count > 1 {
+                    SummaryOptionPicker(
+                        title: L10n.summaryLanguageLabel.string,
+                        options: OutputLanguage.allCases,
+                        selection: $viewModel.language,
+                        optionTitle: { $0.optionTitle }
+                    )
+                } else {
+                    languageRow
+                }
 
                 focusField
 
@@ -70,10 +74,12 @@ struct SummaryConfigureView: View {
                 }
 
                 VStack(spacing: Spacing.s2) {
-                    SFPrimaryButton(title: L10n.summaryGenerate.string, isEnabled: viewModel.canGenerate) {
+                    Button(L10n.summaryGenerate.string) {
                         isFocusFieldActive = false
                         _ = viewModel.generate()
                     }
+                    .buttonStyle(SummaryPrimaryButtonStyle())
+                    .disabled(!viewModel.canGenerate)
 
                     if viewModel.showsCloudAllowance {
                         Text(SummaryCopy.allowance(remaining: viewModel.remainingToday, limit: viewModel.dailyLimit))
@@ -88,6 +94,17 @@ struct SummaryConfigureView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, Spacing.s12 - Spacing.s6)
+
+                SummarySavedList(
+                    summaries: viewModel.savedSummaries,
+                    isLoading: viewModel.isLoadingSaved,
+                    loadFailed: viewModel.savedLoadFailed,
+                    onOpen: { saved in
+                        isFocusFieldActive = false
+                        viewModel.open(saved)
+                    },
+                    onRetry: { Task { await viewModel.loadSaved() } }
+                )
             }
             .padding(.horizontal, Layout.screenMargin + Spacing.s3)
             .padding(.bottom, Spacing.s6)
@@ -111,6 +128,23 @@ struct SummaryConfigureView: View {
         default:
             return nil
         }
+    }
+
+    private var languageRow: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Text(L10n.summaryLanguageLabel.string)
+                .font(.sfFootnote.weight(.semibold))
+                .foregroundStyle(ColorTokens.textSecondary)
+            Text(viewModel.language.optionTitle)
+                .font(.sfFootnote.weight(.semibold))
+                .foregroundStyle(ColorTokens.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                .summaryGlass(cornerRadius: 10)
+            Text(SummaryCopy.languageNote)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var focusField: some View {
