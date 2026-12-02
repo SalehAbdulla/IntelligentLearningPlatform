@@ -23,7 +23,7 @@
       <dt>Sprint</dt><dd><b>Sprint 1 of 4</b> · 29 Nov to 5 Dec 2026 · submitted Sat 5 December 2026</dd>
       <dt>Role in team</dt><dd>M1: data, auth and admin lead, project level</dd>
       <dt>Features owned</dt><dd>F01 authentication &amp; onboarding · F02 material library · F14 notifications</dd>
-      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 69 commits, clean tree, pushed</dd>
+      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 71 commits, clean tree, pushed</dd>
       <dt>Report generated</dt><dd data-generated-date>, </dd>
     </dl>
   </div>
@@ -54,9 +54,9 @@
 
   <div class="stats">
     <div class="stat"><b>1031</b><span>tests passing</span></div>
-    <div class="stat"><b>5</b><span>collections in Firestore</span></div>
+    <div class="stat"><b>6</b><span>collections in Firestore</span></div>
     <div class="stat"><b>4</b><span>production defects fixed</span></div>
-    <div class="stat"><b>69</b><span>commits this sprint</span></div>
+    <div class="stat"><b>71</b><span>commits this sprint</span></div>
   </div>
 
   <h3>Goals I set for this week, and where each one stands</h3>
@@ -67,7 +67,7 @@
     </thead>
     <tbody>
       <tr><td>Let a student's file live outside one device, without putting a secret in the app</td><td><b>Done</b></td><td>Cloud media service + Cloudinary adapter (D29); the preset is unsigned, the API secret is never shipped</td></tr>
-      <tr><td>Replace the JSON file store behind the existing protocol, without changing a single screen</td><td><b>Done</b></td><td>Firestore for <code>materials</code>, then <code>summaries</code>, <code>decks</code>+<code>cards</code>, <code>quizzes</code>, <code>studyPlans</code> (D34)</td></tr>
+      <tr><td>Replace the JSON file store behind the existing protocol, without changing a single screen</td><td><b>Done</b></td><td>Firestore for <code>materials</code>, <code>summaries</code>, <code>decks</code>+<code>cards</code>, <code>quizzes</code>, <code>studyPlans</code>, <code>folders</code> (D34)</td></tr>
       <tr><td>Get the repository into a state a teammate can clone and build</td><td><b>Done</b></td><td>537 uncommitted entries → 0 with proof; a clean clone builds and the suite passes</td></tr>
       <tr><td>Find out why the app fails on a real device when the tests say it is fine</td><td><b>Done: four defects</b></td><td>Stale deployed rules, a lying offline banner, a cache-only profile read, and an unsigned install (§3)</td></tr>
       <tr><td>Merge the teammates' work without breaking mine</td><td><b>Done</b></td><td>M3's F06 reviewed and merged: 951 to 986 green, zero file overlap</td></tr>
@@ -329,7 +329,7 @@ VERDICT: deployed rules match the repo</pre>
   </table>
 
   <p class="small">
-    All 69 commits in one link:
+    All 71 commits in one link:
     <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/compare/1bab7f41..feat/F02-firestore-data-layer">compare <code>1bab7f41…feat/F02-firestore-data-layer</code></a>.
     The branch is pushed, so every URL above resolves without access to my machine.
   </p>
@@ -342,7 +342,7 @@ VERDICT: deployed rules match the repo</pre>
   <table>
     <thead><tr><th style="width:38%">Not finished</th><th style="width:34%">Why</th><th style="width:28%">Sprint 2 plan</th></tr></thead>
     <tbody>
-      <tr><td>Five more areas in Firestore (<code>folders</code>, <code>groups</code>, <code>progress</code>, <code>notifications</code>, <code>courses</code>)</td><td>Each is 4-8 h of mapper + store + rules tests; <code>materials</code> was built first as the pattern</td><td>In dependency order: summaries → decks → quizzes → plans → folders → groups</td></tr>
+      <tr><td>Four more areas in Firestore (<code>groups</code>, <code>progress</code>, <code>notifications</code>, <code>courses</code>)</td><td>Each is 4-8 h of mapper + store + rules tests; <code>materials</code> was built first as the pattern</td><td>In dependency order: summaries → decks → quizzes → plans → folders → groups</td></tr>
       <tr><td>Cloudinary upload end-to-end</td><td><b>Held deliberately:</b> the unsigned preset has not been created yet, so <code>CLOUDINARY_UPLOAD_PRESET</code> is unset. With it unset the import path skips the upload entirely, no failed request, no delay, and the material stays local</td><td>One console step, then <code>tools/check-cloudinary.sh</code> must pass</td></tr>
       <tr><td>Library “in the cloud” state</td><td><code>storagePath</code> is written but not surfaced</td><td>A badge and an open-remote action</td></tr>
       <tr><td>Core loop on a clean install</td><td>Blocked by the database work above</td><td>Erase the simulator, run the loop twice, record it</td></tr>
@@ -383,13 +383,12 @@ VERDICT: deployed rules match the repo</pre>
 
   <div class="callout">
     <b>Honest limitation</b>
-    Five areas are in Firestore (<code>materials</code>, <code>summaries</code>,
-    <code>decks</code>+<code>cards</code>, <code>quizzes</code>, <code>studyPlans</code>);
-    <code>folders</code>, <code>groups</code>, <code>progress</code>, <code>notifications</code> and
-    <code>courses</code> stay file-backed, so a reinstall still loses folders, memberships, progress and
-    the inbox. Of the five, only <code>materials</code> has been read back from the live project, the rest
-    are proven in code and rules only. Both are in <code>docs/23 §3</code> and scheduled in
-    <code>docs/25 §2.2</code>.
+    Six areas are in Firestore (<code>materials</code>, <code>summaries</code>,
+    <code>decks</code>+<code>cards</code>, <code>quizzes</code>, <code>studyPlans</code>,
+    <code>folders</code>); <code>groups</code>, <code>progress</code>, <code>notifications</code> and
+    <code>courses</code> stay file-backed, so a reinstall still loses memberships, progress and the inbox.
+    Of the six, only <code>materials</code> has been read back from the live project, the rest are proven in
+    code and rules only. Both are in <code>docs/23 §3</code> and scheduled in <code>docs/25 §2.2</code>.
   </div>
 
 </section>

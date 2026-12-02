@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 1 - Saleh Abdulla (202300540)
-# 44 created, 24 modified, against base 1bab7f41
+# 50 created, 24 modified, against base 1bab7f41
 
 CREATED
   backend/scripts/verify-writes.mjs
@@ -14,6 +14,14 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Flashcards/DeckFirestoreMapper.swift
   ios/StudyForge/StudyForge/Core/Flashcards/FirestoreDeckStore.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Flashcards/FirestoreDeckStore.swift
+  ios/StudyForge/StudyForge/Core/Folders/FirestoreFolderStore.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Folders/FirestoreFolderStore.swift
+  ios/StudyForge/StudyForge/Core/Folders/FolderFirestoreMapper+Items.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Folders/FolderFirestoreMapper+Items.swift
+  ios/StudyForge/StudyForge/Core/Folders/FolderFirestoreMapper+Members.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Folders/FolderFirestoreMapper+Members.swift
+  ios/StudyForge/StudyForge/Core/Folders/FolderFirestoreMapper.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Folders/FolderFirestoreMapper.swift
   ios/StudyForge/StudyForge/Core/Materials/FirestoreMaterialStore.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/FirestoreMaterialStore.swift
   ios/StudyForge/StudyForge/Core/Materials/MaterialFirestoreMapper.swift
@@ -38,6 +46,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Summaries/SummaryFirestoreMapper.swift
   ios/StudyForge/StudyForgeTests/DeckFirestoreMapperTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/DeckFirestoreMapperTests.swift
+  ios/StudyForge/StudyForgeTests/FolderFirestoreMapperTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/FolderFirestoreMapperTests.swift
   ios/StudyForge/StudyForgeTests/MaterialFirestoreMapperTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/MaterialFirestoreMapperTests.swift
   ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
@@ -50,6 +60,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/SummaryFirestoreMapperTests.swift
   research/submissions/sprint-1-2026-12-05/README.md
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/README.md
+  research/submissions/sprint-1-2026-12-05/assets/figure-5-wizard-step-1.png
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/assets/figure-5-wizard-step-1.png
   research/submissions/sprint-1-2026-12-05/assets/home-admin.png
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/assets/home-admin.png
   research/submissions/sprint-1-2026-12-05/assets/home-student-seeded.png
