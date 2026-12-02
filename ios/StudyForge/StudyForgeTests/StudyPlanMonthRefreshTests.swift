@@ -58,5 +58,17 @@ struct StudyPlanMonthRefreshTests {
 
     // MARK: - Starting state
 
+    @Test("the controller starts on today, not on a stale day")
+    func startsOnToday() {
+        let calendar = makeCalendar()
+        let clock = Clock(date(2026, 10, 6, hour: 9, in: calendar))
+        let controller = StudyPlanMonthRefreshController(calendar: calendar, now: { clock.now })
+
+        #expect(controller.renderedDay == date(2026, 10, 6, in: calendar))
+        #expect(controller.generation == 0)
+    }
+
+    // MARK: - Midnight
+
 }
 
