@@ -36,4 +36,17 @@ struct StudyReminderReconciliationTests {
         }
     }
 
+    @Test("A permission change reconciles, with no plan read")
+    func permissionChangeReconciles() async {
+        let spy = SpyReconciler()
+        let coordinator = ReminderReconciliationCoordinator(reconciler: spy)
+
+        let handled = await coordinator.handle(.permissionChanged)
+
+        #expect(handled == .permissionChanged)
+        let calls = await spy.callCount
+        #expect(calls == 1, "one event, one reconciliation")
+        #expect(coordinator.handledEvents == [.permissionChanged])
+    }
+
 }
