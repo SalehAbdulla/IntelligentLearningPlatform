@@ -471,6 +471,15 @@ struct StudyPlanTimeBlockTests {
         #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 90) == 0)
     }
 
+    @Test("A gap breaks the run so nothing spans it")
+    func gapPreventsSpanning() {
+        let selection = TimeBlockSelection(slots: [slot(2, hour: 18), slot(2, hour: 20)])
+
+        // Two separate one-hour runs: a 90-minute session fits in neither.
+        #expect(BlockPlacement.runs(on: 2, in: selection.canonicalSlots).count == 2)
+        #expect(BlockPlacement.candidateStarts(on: 2, in: selection.canonicalSlots, sessionMinutes: 90).isEmpty)
+    }
+
 }
 
 
