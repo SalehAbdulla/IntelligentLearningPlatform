@@ -571,7 +571,7 @@ extension AppContainer {
             profile: profile,
             materials: materials,
             media: CloudinaryMediaStorageService(),
-            summaries: FileSummaryStore(),
+            summaries: source == .skippedForTests ? FileSummaryStore() : FirestoreSummaryStore(auth: auth),
             decks: FileDeckStore(),
             quizzes: FileQuizStore(),
             studyPlans: ReminderSyncingStudyPlanStore(
