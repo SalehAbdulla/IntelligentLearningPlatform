@@ -645,6 +645,18 @@ struct StudyPlanTimeBlockTests {
         #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 121) == 0)
     }
 
+    @Test("An invalid duration yields no candidates and no capacity")
+    func invalidDurationIsRejected() {
+        let selection = TimeBlockSelection(slots: [slot(2, hour: 18)])
+
+        for invalid in [0, -1, Int.min] {
+            #expect(BlockPlacement.candidateStarts(on: 2, in: selection.canonicalSlots, sessionMinutes: invalid).isEmpty)
+            #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: invalid) == 0)
+        }
+        // A weekday the selection does not cover is not an error either.
+        #expect(BlockPlacement.candidateStarts(on: 5, in: selection.canonicalSlots, sessionMinutes: 30).isEmpty)
+    }
+
 }
 
 
