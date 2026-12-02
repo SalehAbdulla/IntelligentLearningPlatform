@@ -590,6 +590,16 @@ struct StudyPlanTimeBlockTests {
         #expect(report.unresolvedCount == 1)
     }
 
+    @Test("The grid offers 126 hourly cells, three per band per day")
+    func gridOffersOneHundredTwentySixCells() {
+        let bands = TimeBlockSelection.proposedBands
+        let perWeek = bands.reduce(0) { $0 + $1.slotsPerDay * 7 }
+
+        #expect(AvailabilityMinutes.totalCellCount == 126)
+        #expect(perWeek == 126)
+        #expect(bands.allSatisfy { $0.slotsPerDay == 3 })
+    }
+
 }
 
 
