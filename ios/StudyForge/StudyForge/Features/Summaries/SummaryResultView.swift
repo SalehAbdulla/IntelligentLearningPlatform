@@ -8,6 +8,7 @@ struct SummaryResultView: View {
     let learningStyle: LearningStyle
 
     @Environment(AppContainer.self) private var container: AppContainer?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var isShowingSource = false
     @State private var opensViewerAfterSource = false
@@ -18,6 +19,8 @@ struct SummaryResultView: View {
     @State private var isShowingCardsUnavailable = false
     @State private var isPickingFolder = false
     @State private var isShowingFolderUnavailable = false
+    @State private var isConfirmingDelete = false
+    @State private var pendingRegeneration: SummaryRegeneration?
 
     var body: some View {
         ScrollView {
@@ -47,7 +50,7 @@ struct SummaryResultView: View {
                     } label: {
                         Label(summary.source.chipTitle, systemImage: "doc.text.fill")
                             .font(.sfCaption.weight(.semibold))
-                            .foregroundStyle(ColorTokens.onError)
+                            .foregroundStyle(SummaryInk.onSuccess)
                             .padding(.horizontal, Spacing.s3)
                             .frame(minWidth: 100, minHeight: 26)
                             .background(ColorTokens.success, in: .capsule)
@@ -58,11 +61,18 @@ struct SummaryResultView: View {
                     .accessibilityLabel(SummaryCopy.sourceAccessibility(label: L10n.summarySource.string, page: summary.source.pageLabel))
                 }
 
-                if summary.showsAIDraftLabel {
-                    Label(SummaryCopy.aiDrafted, systemImage: "sparkles")
-                        .font(.sfCaption.weight(.semibold))
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(summary.settingsLine)
+                        .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.textSecondary)
+
+                    if summary.showsAIDraftLabel {
+                        Label(SummaryCopy.aiDrafted, systemImage: "sparkles")
+                            .font(.sfCaption.weight(.semibold))
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    }
                 }
+                .padding(.top, -Spacing.s3)
 
                 tldrCard
 
@@ -77,7 +87,7 @@ struct SummaryResultView: View {
                 }
 
                 if let error = viewModel.error {
-                    SFErrorBanner(error: error, onRecover: { Task { await viewModel.save() } })
+                    SFErrorBanner(error: error, onRecover: recoverAction, recoverTitle: recoverTitle)
                 }
 
                 actions
@@ -108,6 +118,25 @@ struct SummaryResultView: View {
                         .font(.sfFootnote.weight(.semibold))
                         .foregroundStyle(ColorTokens.warningText)
                 }
+
+                Text(SummaryCopy.disclaimer)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(role: .destructive) {
+                    isConfirmingDelete = true
+                } label: {
+                    if viewModel.isDeleting {
+                        ProgressView()
+                            .tint(ColorTokens.error)
+                    } else {
+                        Text(SummaryCopy.deleteAction)
+                    }
+                }
+                .buttonStyle(SummaryDestructiveButtonStyle())
+                .disabled(viewModel.isDeleting || viewModel.isSaving)
+                .accessibilityLabel(SummaryCopy.deleteAction)
             }
             .padding(.horizontal, Layout.screenMargin + Spacing.s3)
             .padding(.bottom, Spacing.s6)
@@ -127,8 +156,15 @@ struct SummaryResultView: View {
         .sheet(isPresented: $isShowingViewer) {
             SummaryMaterialViewer(material: viewModel.material, source: summary.source)
         }
-        .sheet(isPresented: $isEditing) {
-            SummaryEditSheet(viewModel: viewModel, summary: summary)
+        .sheet(isPresented: $isEditing, onDismiss: {
+            if let scope = pendingRegeneration {
+                pendingRegeneration = nil
+                viewModel.regenerate(scope)
+            }
+        }) {
+            SummaryEditSheet(viewModel: viewModel, summary: summary) { scope in
+                pendingRegeneration = scope
+            }
         }
         .sheet(isPresented: $isMakingCards) {
             if let container {
@@ -150,6 +186,18 @@ struct SummaryResultView: View {
                     userName: container.session?.displayName ?? ""
                 )
             }
+        }
+        .confirmationDialog(SummaryCopy.deleteTitle, isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+            Button(SummaryCopy.deleteConfirm, role: .destructive) {
+                Task {
+                    if await viewModel.deleteSummary() {
+                        AccessibilityNotification.Announcement(SummaryCopy.deletedAnnouncement).post()
+                    }
+                }
+            }
+            Button(L10n.commonCancel.string, role: .cancel) {}
+        } message: {
+            Text(viewModel.savedSummaryID == nil ? SummaryCopy.deleteMessageUnsaved : SummaryCopy.deleteMessageSaved)
         }
         .confirmationDialog(SummaryCopy.discardTitle, isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
             Button(SummaryCopy.discardConfirm, role: .destructive) {
@@ -262,39 +310,70 @@ struct SummaryResultView: View {
     }
 
     private var actions: some View {
-        HStack(spacing: Spacing.s2) {
-            Button(SummaryCopy.edit) { isEditing = true }
-                .buttonStyle(SummaryActionButtonStyle())
-                .disabled(viewModel.isSaving)
-
-            Button {
-                Task { await viewModel.save() }
-            } label: {
-                if viewModel.isSaving {
-                    ProgressView()
-                        .tint(ColorTokens.primary)
-                } else {
-                    Text(viewModel.isSaved ? SummaryCopy.saved : SummaryCopy.save)
-                }
-            }
-            .buttonStyle(SummaryActionButtonStyle())
-            .disabled(viewModel.isSaved || viewModel.isSaving)
-            .accessibilityLabel(viewModel.isSaving ? L10n.summarySaving.string : (viewModel.isSaved ? SummaryCopy.saved : SummaryCopy.save))
-
-            ShareLink(item: summary.shareText, subject: Text(summary.title)) {
-                Text(SummaryCopy.share)
-            }
-            .buttonStyle(SummaryActionButtonStyle())
-
-            Button(SummaryCopy.cards) {
+        VStack(spacing: Spacing.s2) {
+            Button(SummaryCopy.makeCards) {
                 if container != nil {
                     isMakingCards = true
                 } else {
                     isShowingCardsUnavailable = true
                 }
             }
-            .buttonStyle(SummaryActionButtonStyle(isPrimary: true))
+            .buttonStyle(SummaryPrimaryButtonStyle())
+            .disabled(viewModel.isDeleting)
             .accessibilityLabel(L10n.libraryMakeCards.string)
+
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: Spacing.s2))
+                : AnyLayout(HStackLayout(spacing: Spacing.s2))
+            layout {
+                Button(SummaryCopy.edit) { isEditing = true }
+                    .buttonStyle(SummaryActionButtonStyle())
+                    .disabled(viewModel.isSaving || viewModel.isDeleting)
+
+                Button {
+                    Task {
+                        await viewModel.save()
+                        if viewModel.isSaved {
+                            AccessibilityNotification.Announcement(SummaryCopy.savedAnnouncement).post()
+                        }
+                    }
+                } label: {
+                    if viewModel.isSaving {
+                        ProgressView()
+                            .tint(ColorTokens.primary)
+                    } else {
+                        Text(viewModel.isSaved ? SummaryCopy.saved : SummaryCopy.save)
+                    }
+                }
+                .buttonStyle(SummaryActionButtonStyle())
+                .disabled(viewModel.isSaved || viewModel.isSaving || viewModel.isDeleting)
+                .accessibilityLabel(viewModel.isSaving ? L10n.summarySaving.string : (viewModel.isSaved ? SummaryCopy.saved : SummaryCopy.save))
+
+                ShareLink(item: summary.shareText, subject: Text(summary.title)) {
+                    Text(SummaryCopy.share)
+                }
+                .buttonStyle(SummaryActionButtonStyle())
+            }
+        }
+    }
+
+    private var recoverAction: (() -> Void)? {
+        switch viewModel.resultFailure {
+        case .some(.save):
+            return { Task { await viewModel.save() } }
+        case .some(.delete):
+            return { Task { await viewModel.deleteSummary() } }
+        case .some(.regenerate), nil:
+            return { viewModel.dismissError() }
+        }
+    }
+
+    private var recoverTitle: String? {
+        switch viewModel.resultFailure {
+        case .some(.save), .some(.delete):
+            return nil
+        case .some(.regenerate), nil:
+            return L10n.commonDone.string
         }
     }
 
@@ -315,9 +394,10 @@ struct SummaryActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.sfFootnote.weight(.semibold))
-            .lineLimit(1)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
             .minimumScaleFactor(0.8)
-            .foregroundStyle(isPrimary ? ColorTokens.onError : ColorTokens.textPrimary)
+            .foregroundStyle(isPrimary ? SummaryInk.onPrimary : ColorTokens.textPrimary)
             .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
             .background {
                 if isPrimary {
