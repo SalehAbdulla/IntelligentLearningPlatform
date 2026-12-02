@@ -244,6 +244,18 @@ struct StudyPlanMonthScreenTests {
 
     // MARK: - Accessibility
 
+    @Test("a cell is announced as its full date")
+    func cellLabelIsTheFullDate() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let month = screen(today: today, calendar: calendar)
+        let cell = month.cells.first { $0.date == date(2026, 10, 1, in: calendar) }
+
+        #expect(cell?.accessibilityLabel.contains("October") == true)
+        #expect(cell?.accessibilityLabel.contains("2026") == true)
+        #expect(cell?.accessibilityLabel.contains("Thursday") == true)
+    }
+
 }
 
 
