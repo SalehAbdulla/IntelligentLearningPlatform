@@ -346,6 +346,19 @@ struct StudyPlanTimeBlockTests {
         #expect(AvailabilityMinutes.rawMinutes(selection.canonicalSlots) == 60)
     }
 
+    @Test("A cell the grid does not offer is never selected")
+    func unselectableCellsAreDropped() {
+        var selection = TimeBlockSelection()
+        selection.select(TimeSlot(weekday: 0, startMinute: 18 * 60))       // no such weekday
+        selection.select(TimeSlot(weekday: 2, startMinute: 5 * 60))        // before 06:00
+        selection.select(TimeSlot(weekday: 2, startMinute: 18 * 60 + 30))  // not on an hour
+        selection.select(TimeSlot(weekday: 2, startMinute: 24 * 60))       // ends past 24:00
+
+        #expect(selection.isEmpty)
+        // The same cells handed to `init(slots:)` are dropped too, so there is one filter, not two.
+        #expect(TimeBlockSelection(slots: selection.canonicalSlots).isEmpty)
+    }
+
 }
 
 
