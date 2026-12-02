@@ -363,7 +363,56 @@ test('users/private: DENY another user reading your notification preferences', a
   await assertFails(getDoc(doc(db, 'users/student_1/private/prefs')));
 });
 
-// ══════════════════ 2. materials — ownership and visibility ══════════════════
+// ══════════════════ 2b. summaries — the one artefact that syncs ══════════════════
+//
+// The sign-up screen promises "only summaries sync", and `FirestoreSummaryStore` now writes them
+// (docs/23 §3.2). These two cases are the automated gate for that write path: the owner can create and
+// read their own summary, and another student cannot read it. A summary contains a student's own
+// condensation of their own notes, so a leak here is a privacy defect, not a sharing nicety.
+
+test('summaries: the owner may create and read their own summary', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'summaries/s1'), {
+      ownerUid: 'student_1',
+      title: 'Normalisation, short',
+      materialId: 'm1',
+      pageNumbers: [12, 13],
+      confidence: 'high',
+      tldr: 'Normalisation removes redundancy.',
+      createdAt: 1764100000,
+    }),
+  );
+  await assertSucceeds(getDoc(doc(db, 'summaries/s1')));
+});
+
+test('summaries: DENY reading another student summary', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'summaries/s1'), {
+      ownerUid: 'student_1',
+      title: 'Normalisation, short',
+      materialId: 'm1',
+      tldr: 'Normalisation removes redundancy.',
+      createdAt: 1764100000,
+    });
+  });
+  const db = as.otherStudent().firestore();
+  await assertFails(getDoc(doc(db, 'summaries/s1')));
+});
+
+test('summaries: DENY creating a summary that claims another owner', async () => {
+  const db = as.student().firestore();
+  await assertFails(
+    setDoc(doc(db, 'summaries/s2'), {
+      ownerUid: 'student_2',
+      title: 'Not mine',
+      materialId: 'm1',
+      tldr: 'Written on someone else behalf.',
+      createdAt: 1764100000,
+    }),
+  );
+});
+
 
 test('materials: the owner may read their own material', async () => {
   await seed(async (db) => {
