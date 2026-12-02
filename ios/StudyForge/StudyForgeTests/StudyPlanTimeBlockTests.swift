@@ -289,6 +289,17 @@ struct StudyPlanTimeBlockTests {
         #expect(first.isAdjacent(to: second))
     }
 
+    @Test("Overlap is symmetric and only within one day")
+    func overlapIsSymmetricAndSameDay() {
+        let first = StudyInterval(weekday: 2, startMinute: 1080, endMinute: 1140)!
+        let overlapping = StudyInterval(weekday: 2, startMinute: 1110, endMinute: 1170)!
+        let otherDay = StudyInterval(weekday: 3, startMinute: 1110, endMinute: 1170)!
+
+        #expect(first.overlaps(overlapping))
+        #expect(overlapping.overlaps(first))
+        #expect(first.overlaps(otherDay) == false)
+    }
+
 }
 
 
