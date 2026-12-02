@@ -333,6 +333,15 @@ struct StudyPlanMonthScreenTests {
         #expect(month.cells.count == 35, "an empty month still draws every day")
     }
 
+    @Test("a month with one session is not flagged as empty")
+    func monthWithContentIsNotFlagged() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let sessions = [session(id: "s1", on: today, hour: 10, in: calendar)]
+        let month = screen(sessions: sessions, today: today, calendar: calendar)
+
+        #expect(month.hasNoContent == false)
+    }
 }
 
 
