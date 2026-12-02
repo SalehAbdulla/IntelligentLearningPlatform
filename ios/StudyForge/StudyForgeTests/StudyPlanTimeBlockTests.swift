@@ -637,6 +637,14 @@ struct StudyPlanTimeBlockTests {
         #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 120) == 1)
     }
 
+    @Test("One minute longer than the run is refused")
+    func oneMinuteTooLongIsRefused() {
+        let selection = TimeBlockSelection(slots: [slot(2, hour: 18), slot(2, hour: 19)])
+
+        #expect(BlockPlacement.candidateStarts(on: 2, in: selection.canonicalSlots, sessionMinutes: 121).isEmpty)
+        #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 121) == 0)
+    }
+
 }
 
 
