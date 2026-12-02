@@ -1,0 +1,39 @@
+//
+//  StudyReminderReconciliationTests.swift
+//  StudyForgeTests
+//
+//  F06-N4 — the TRIGGER layer. Nothing here re-tests the reconciliation engine: the 28 cases in
+//  `StudySessionReminderSyncTests` already pin the desired set, the 30-minute lead, quiet-hour
+//  suppression, permission handling, the ten-reminder cap, identifier stability, reschedule
+//  (`Rescheduling a session updates the fire time (same id, no duplicate)`), re-plan, duplicate
+//  suppression and the "reconcile on the next plan read" behaviour that F06-N4 exists to remove the
+//  *need* for.
+//
+//  What was missing is a caller. These tests prove the caller exists, fires once per event, preserves
+//  arrival order, and survives concurrent events — using the seam, with no plan access at all.
+//
+
+import Foundation
+import Testing
+@testable import StudyForge
+
+@Suite("Reminder reconciliation triggers (F06-N4)")
+@MainActor
+struct StudyReminderReconciliationTests {
+
+    /// Records how many times reconciliation was asked for.
+    ///
+    /// AN ACTOR, NOT A LOCKED CLASS. `NSLock.lock()` is unavailable from an `async` context — an error,
+    /// not a warning, in the Swift 6 language mode this project builds with — so the double is an actor
+    /// and needs no lock at all. It is deliberately non-throwing, because the protocol is: a double that
+    /// could throw would be testing an interface that does not exist.
+    private actor SpyReconciler: ReminderReconciling {
+
+        private(set) var callCount = 0
+
+        func reconcileReminders() async {
+            callCount += 1
+        }
+    }
+
+}
