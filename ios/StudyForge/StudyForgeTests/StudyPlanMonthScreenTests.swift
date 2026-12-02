@@ -297,6 +297,24 @@ struct StudyPlanMonthScreenTests {
 
     // MARK: - State
 
+    @Test("a month with no plan is not the same as a month that cannot be drawn")
+    func availabilitySeparatesEmptyFromUnavailable() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let grid = StudyPlanMonthGridBuilder.grid(
+            containing: date(2026, 10, 15, in: calendar),
+            today: today,
+            calendar: calendar
+        )
+
+        #expect(StudyPlanMonthScreenBuilder.availability(
+            isLoading: false, hasError: false, hasPlan: false, grid: nil) == .empty)
+        #expect(StudyPlanMonthScreenBuilder.availability(
+            isLoading: false, hasError: false, hasPlan: true, grid: nil) == .unavailable)
+        #expect(StudyPlanMonthScreenBuilder.availability(
+            isLoading: false, hasError: false, hasPlan: true, grid: grid) == .ready)
+    }
+
 }
 
 
