@@ -628,6 +628,15 @@ struct StudyPlanTimeBlockTests {
         #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 60) == 2)
     }
 
+    @Test("A session that exactly fills a run is placed once")
+    func exactFitIsPlacedOnce() {
+        let selection = TimeBlockSelection(slots: [slot(2, hour: 18), slot(2, hour: 19)])
+
+        #expect(BlockPlacement.candidateStarts(on: 2, in: selection.canonicalSlots, sessionMinutes: 120)
+                == [18 * 60])
+        #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 120) == 1)
+    }
+
 }
 
 
