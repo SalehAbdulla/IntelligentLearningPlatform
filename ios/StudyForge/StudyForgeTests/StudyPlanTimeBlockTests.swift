@@ -322,6 +322,20 @@ struct StudyPlanTimeBlockTests {
         #expect(runs.count == 2, "19:00 was not selected, so nothing spans it")
     }
 
+    @Test("Tapping a cell selects it and tapping again clears it")
+    func toggleRoundTrip() {
+        var selection = TimeBlockSelection()
+        let cell = slot(2, hour: 18)
+
+        selection.toggle(cell)
+        #expect(selection.contains(cell))
+        #expect(selection.count == 1)
+
+        selection.toggle(cell)
+        #expect(selection.contains(cell) == false)
+        #expect(selection.isEmpty)
+    }
+
 }
 
 
