@@ -46,13 +46,13 @@ What the tutor **does** require: a branch-based workflow with meaningful, well-s
 
 > ✅ **CONFIRMED 1 Dec 2026 — the course assesses FOUR sprints, not five planning sprints.**
 > **Sprint 1 is due Sat 5 Dec 2026, 23:59** and **Sprint 2 is due Sat 12 Dec 2026, 23:59**; two more
-> follow. Each is assessed **individually**, each with an **in-person assessment in the second
-> session** — missing either half of any sprint scores **0** for that sprint. The S0–S5 rows below are
-> therefore the *planning* frame (how the work was sequenced, six internal phases), and the four
-> submission windows are the *assessment* frame. Submission material lives one directory per sprint
-> under [`research/submissions/`](../research/submissions/), built to PDF by
-> `tools/build-sprint-pdf.sh`. The internal logs in `research/sprints/` remain the per-member
-> evidence, not the submission.
+> follow. Each sprint is assessed **twice**: a **Moodle document** (each student submits their own) and an
+> **in-person explanation in the first session of the following implementation week**. Per the tutor's
+> 2 Dec email, **missing either part costs at least 50% of that sprint's grade** — and the work explained
+> in person must match the work submitted. The submission's required contents are listed in
+> [`26-SPRINT-EXECUTION-AND-HUMAN-TEST.md`](26-SPRINT-EXECUTION-AND-HUMAN-TEST.md) §8, mapped to the file
+> that satisfies each item. The S0–S5 rows below are the *planning* frame; the four submission windows are
+> the *assessment* frame.
 
 | Sprint | Dates | Theme | Demoable outcome at sprint review |
 |---|---|---|---|

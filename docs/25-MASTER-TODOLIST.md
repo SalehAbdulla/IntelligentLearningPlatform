@@ -12,17 +12,18 @@
 
 ## 0. The graded submissions (this is the hard deadline)
 
-The course assesses **four sprints**, each **individually** and each with an **in-person assessment**.
-Missing either half = 0 for that sprint. Two dates are known: **Sprint 1 due Sat 5 Dec 2026 23:59**,
-**Sprint 2 due Sat 12 Dec 2026 23:59**. The docs' internal cadence (S0–S5) is the *planning* frame;
-these are the *submission* frame. Submission material lives in `research/submissions/`, one directory
-per sprint, and `tools/build-sprint-pdf.sh` renders the PDF from the committed HTML.
+The course assesses **four sprints**. Each sprint is graded **twice**: a **Moodle document** (each student
+submits their own) and an **in-person explanation in the first session of the following implementation
+week**. Per the tutor's 2 Dec email, **missing either part costs at least 50% of that sprint's grade**, and
+the work explained must match the work submitted. The required document contents are mapped item by item in
+[`26-SPRINT-EXECUTION-AND-HUMAN-TEST.md`](26-SPRINT-EXECUTION-AND-HUMAN-TEST.md) §8. Two dates are known:
+**Sprint 1 due Sat 5 Dec 2026 23:59**, **Sprint 2 due Sat 12 Dec 2026 23:59**.
 
 | | **Sprint 1** | **Sprint 2** | Sprint 3 | Sprint 4 |
 |---|---|---|---|---|
 | Due | **Sat 5 Dec 2026, 23:59** | **Sat 12 Dec 2026, 23:59** | TBC | TBC |
 | Directory | `research/submissions/sprint-1-2026-12-05/` | `research/submissions/sprint-2-2026-12-12/` | — | — |
-| PDF | ✅ **built, 10 pages** — `bash tools/build-sprint-pdf.sh sprint-1` | ⬜ scaffold (README lists what to fill) | ⬜ | ⬜ |
+| PDF | ✅ **built, 12 pages** — `bash tools/build-sprint-pdf.sh sprint-1` | ⬜ scaffold (README lists what to fill) | ⬜ | ⬜ |
 | Evidence | ✅ commits, tests, Firestore read, deployed rules | ⬜ | ⬜ | ⬜ |
 | Screenshots | ✅ 4 captured (`assets/`) | ⬜ | ⬜ | ⬜ |
 | In-person assessment | ⬜ rehearse the two features you will defend | ⬜ | ⬜ | ⬜ |

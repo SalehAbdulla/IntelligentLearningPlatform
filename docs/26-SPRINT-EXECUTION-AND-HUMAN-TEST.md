@@ -143,6 +143,44 @@ When the dates arrive, the only edits are two cells in `25 §0` and one director
 
 ## 7. When a sprint counts as done
 
+---
+
+## 8. The tutor's submission spec, mapped to where each item lives
+
+From the tutor's 2 Dec email. **Both halves are graded: the Moodle document and the in-person
+explanation. Missing either costs at least 50% of the sprint.** The work explained must match the work
+submitted.
+
+### 8.1 The document (one per student, per sprint)
+
+| # | Required | Where it is satisfied | Check |
+|---|---|---|---|
+| 1 | Name, student ID, **group**, **sprint number** | Report cover: `Student`, `Student ID`, `Group`, `Sprint 1 of 4` | ⚠️ **group name still to be filled** |
+| 2 | Tasks/goals for the week, to be completed | §1 "Goals I set for this week, and where each one stands" (7 goals, status + landing place) | ✅ |
+| 3 | Features or screens worked on, and what each does *at this point* | §2 "The features and screens I worked on, and what each does now" | ✅ |
+| 4 | Screenshots of the running app | §4 "The app, running" — 4 figures in `assets/`, captured with `xcrun simctl io booted screenshot` | ✅ |
+| 5 | Files created or changed (views, view models, models, services) | §7 table + `evidence/files-changed.txt` (**40 created, 24 modified**, each with a GitHub URL) | ✅ |
+| 6 | **Links to your commits** in the group repo | §7 commit table + `evidence/commits.txt` (63 commits, each with a `/commit/<sha>` URL) + one `compare` link for all 63 | ✅ |
+| 7 | How the work connects to the rest of the group's app | §6 "How this work connects to the rest of the group's app" — per-teammate table | ✅ |
+| 8 | PDF named and ready to upload | `sprint-1-contribution-saleh-abdulla-202300540.pdf`, rebuilt by `bash tools/build-sprint-pdf.sh sprint-1` | ✅ |
+
+Regenerate items 5 and 6 at any time with `python3 tools/build-sprint-evidence.py` — they are derived from
+git, never typed, so they cannot drift from the repository.
+
+### 8.2 The in-person explanation (first session of the following week)
+
+| Requirement | What that means for you | Ready? |
+|---|---|---|
+| **Project open and running in the simulator** | Build it from **your own clone**, not a group member's machine. Verified: a fresh `git clone` of the branch builds (`docs/26` evidence) — but do it once yourself on the day | ⬜ do once |
+| Show the work in the app itself | The five walkthroughs in `docs/26 §4` (sign in, import + console, wizard Back, decks/quiz, plan) | ⬜ rehearse |
+| Explain the code and answer questions | The three stories worth memorising: the mapper/store seam, the append-only attempts rule, the decorator kept outside | ⬜ rehearse |
+| Discuss what's next | `docs/25 §2.2` — `folders`/`groups` (shared visibility), then `progress`, `notifications`, `courses` | ✅ written |
+
+**The trap to remember:** after any `xcodebuild test`, the simulator holds an **unsigned** app and
+sign-in fails (`SecItemCopyMatching -34018`). Run `bash tools/run-ios.sh` before the session, and never
+run the tests just before walking in.
+
+
 1. ✅ Suite green, and the count written to `evidence/tests.txt`.
 2. ✅ Every new synced collection **seen in the console** — not only in the app.
 3. ✅ The four gates pass: docs, strings, L10n, rules drift.
