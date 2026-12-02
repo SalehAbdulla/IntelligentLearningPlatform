@@ -123,6 +123,19 @@ struct StudyPlanMonthScreenTests {
         #expect(title == "October 2026")
     }
 
+    @Test("the title follows the locale, so Arabic is not an English name")
+    func titleFollowsTheLocale() {
+        let english = makeCalendar(locale: "en_US")
+        let arabic = makeCalendar(locale: "ar_BH")
+        let instant = date(2026, 10, 15, in: english)
+
+        let englishTitle = StudyPlanMonthScreenBuilder.title(for: instant, calendar: english)
+        let arabicTitle = StudyPlanMonthScreenBuilder.title(for: instant, calendar: arabic)
+
+        #expect(englishTitle != arabicTitle, "the same instant must not read the same in both locales")
+        #expect(!arabicTitle.contains("October"))
+    }
+
 }
 
 
