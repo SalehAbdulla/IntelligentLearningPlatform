@@ -315,6 +315,14 @@ struct StudyPlanMonthScreenTests {
             isLoading: false, hasError: false, hasPlan: true, grid: grid) == .ready)
     }
 
+    @Test("loading and a failed read outrank the plan")
+    func availabilityPrecedence() {
+        #expect(StudyPlanMonthScreenBuilder.availability(
+            isLoading: true, hasError: true, hasPlan: true, grid: nil) == .loading)
+        #expect(StudyPlanMonthScreenBuilder.availability(
+            isLoading: false, hasError: true, hasPlan: true, grid: nil) == .failed)
+    }
+
 }
 
 
