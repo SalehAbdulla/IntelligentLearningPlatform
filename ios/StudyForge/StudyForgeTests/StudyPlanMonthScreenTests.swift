@@ -256,6 +256,16 @@ struct StudyPlanMonthScreenTests {
         #expect(cell?.accessibilityLabel.contains("Thursday") == true)
     }
 
+    @Test("an empty day says so rather than falling silent (E9)")
+    func emptyDayIsSpoken() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let month = screen(today: today, calendar: calendar)
+        let cell = month.cells.first { $0.date == date(2026, 10, 2, in: calendar) }
+
+        #expect(cell?.accessibilityValue == emptyCopy)
+    }
+
 }
 
 
