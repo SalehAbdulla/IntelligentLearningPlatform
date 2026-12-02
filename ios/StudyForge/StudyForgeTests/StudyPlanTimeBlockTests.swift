@@ -434,6 +434,19 @@ struct StudyPlanTimeBlockTests {
         #expect(AvailabilityMinutes.rawMinutesByWeekday(selection.canonicalSlots).isEmpty)
     }
 
+    @Test("Totals group by weekday")
+    func totalsGroupByWeekday() {
+        var selection = TimeBlockSelection()
+        selection.select(slot(2, hour: 18))
+        selection.select(slot(4, hour: 6))
+        selection.select(slot(4, hour: 7))
+
+        let totals = AvailabilityMinutes.rawMinutesByWeekday(selection.canonicalSlots)
+
+        #expect(totals[2] == 60)
+        #expect(totals[4] == 120)
+    }
+
 }
 
 
