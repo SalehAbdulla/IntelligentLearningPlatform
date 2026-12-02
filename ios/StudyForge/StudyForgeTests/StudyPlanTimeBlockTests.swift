@@ -558,6 +558,20 @@ struct StudyPlanTimeBlockTests {
         #expect(SessionCollisions.report(weekApart, calendar: calendar).isCollisionFree)
     }
 
+    @Test("Sessions on the same day at the same minute still collide")
+    func sameDayStillCollides() {
+        let calendar = fixedCalendar()
+        let sessions = [
+            session(id: "a", weekday: 3, hour: 9, in: calendar),
+            session(id: "b", weekday: 3, hour: 9, in: calendar),
+        ]
+
+        let report = SessionCollisions.report(sessions, calendar: calendar)
+        #expect(report.overlappingPairs.count == 1)
+        #expect(report.isComplete)
+        #expect(report.isCollisionFree == false)
+    }
+
 }
 
 
