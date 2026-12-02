@@ -522,6 +522,27 @@ struct StudyPlanTimeBlockTests {
         #expect(SessionCollisions.sharedStartPairs(sessions, calendar: calendar).isEmpty)
     }
 
+    @Test("An overnight session is reported rather than merged into one day")
+    func overnightSessionIsReported() {
+        let calendar = fixedCalendar()
+        let sessions = [
+            session(id: "late", weekday: 2, hour: 23, minute: 30, minutes: 60, in: calendar),
+            session(id: "sameStart", weekday: 2, hour: 23, minute: 30, minutes: 30, in: calendar),
+        ]
+
+        // The overnight one cannot be expressed as a single-day interval, so it is named, not guessed:
+        // whether it is allowed at all is J-13, which is unconfirmed.
+        #expect(SessionCollisions.overnight(sessions, calendar: calendar) == ["late"])
+        #expect(SessionCollisions.spans(sessions, calendar: calendar).first?.isOvernight == true)
+        #expect(SessionCollisions.spans(sessions, calendar: calendar).first?.interval == nil)
+    }
+
+    // MARK: - Targeted verification (2 Dec 2026)
+    //
+    // Four concerns raised at Gate 6, each pinned by a test that fails without the correction:
+    // (1) calendar-day awareness, (2) overnight completeness, (3) per-hour selection and 126 cells,
+    // (4) raw availability versus packed capacity.
+
 }
 
 
