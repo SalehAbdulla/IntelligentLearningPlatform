@@ -169,6 +169,17 @@ struct StudyPlanMonthScreenTests {
         #expect(month.rows.allSatisfy { $0.count == 7 }, "each row is a full week")
     }
 
+    @Test("the numeral is formatted, not assembled from a date component")
+    func dayNumberIsFormatted() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let month = screen(today: today, calendar: calendar)
+        let first = month.cells.first { $0.date == date(2026, 10, 1, in: calendar) }
+
+        #expect(first?.dayNumber == "1")
+        #expect(first?.isInMonth == true)
+    }
+
 }
 
 
