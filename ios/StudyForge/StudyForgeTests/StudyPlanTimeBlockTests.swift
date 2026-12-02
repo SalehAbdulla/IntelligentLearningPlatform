@@ -510,6 +510,18 @@ struct StudyPlanTimeBlockTests {
         #expect(SessionCollisions.hasExpressibleOverlap(sessions, calendar: calendar))
     }
 
+    @Test("Adjacent sessions do not collide")
+    func adjacentSessionsDoNotCollide() {
+        let calendar = fixedCalendar()
+        let sessions = [
+            session(id: "a", weekday: 2, hour: 18, minutes: 45, in: calendar),   // ends 18:45
+            session(id: "b", weekday: 2, hour: 18, minute: 45, minutes: 45, in: calendar),
+        ]
+
+        #expect(SessionCollisions.overlappingPairs(sessions, calendar: calendar).isEmpty)
+        #expect(SessionCollisions.sharedStartPairs(sessions, calendar: calendar).isEmpty)
+    }
+
 }
 
 
