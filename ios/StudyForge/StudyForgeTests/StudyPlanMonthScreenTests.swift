@@ -1,0 +1,118 @@
+//
+//  StudyPlanMonthScreenTests.swift
+//  StudyForgeTests
+//
+//  Tests for F06's G07 Phase C: the month SCREEN as values — the title, the weekday strip, the cells,
+//  their spoken text, and the five-state decision.
+//
+//  WHAT THIS FILE IS AND IS NOT
+//  ----------------------------
+//  Phase A proved the arithmetic (`StudyPlanMonthGridTests`) and Phase B proved the view model's
+//  month state (`StudyPlanMonthViewModelTests`). Neither is repeated here. This suite asks the
+//  question Phase C introduces: does the screen DERIVE its strings and flags from that grid in a way
+//  a test can hold, instead of inventing them inside a `body`?
+//
+//  WHY EVERY TEST PASSES ITS OWN CALENDAR
+//  --------------------------------------
+//  CI runs in a process whose `Calendar.current` is the image's region and whose `Locale.current` may
+//  be any language, so every expectation is computed against an explicit zone and locale rather than
+//  against the machine (CONTRIBUTING §7: never assert on the environment).
+//
+//  WHAT IS STILL NOT PROVEN
+//  -----------------------
+//  Nothing here renders. Layout, RTL mirroring, Dynamic Type and the actual VoiceOver announcement
+//  stay **Not Run** — they need a simulator, and the author builds on Windows.
+//
+
+import Foundation
+import Testing
+@testable import StudyForge
+
+@Suite("Study plan month screen (F06 · G07 Phase C)")
+struct StudyPlanMonthScreenTests {
+
+    // MARK: - Fixtures
+
+    /// A Gregorian, Monday-first calendar in a fixed zone and an English locale.
+    ///
+    /// The locale is pinned as well as the zone because the title and the weekday strip are formatter
+    /// output: an assertion on "October 2026" is only meaningful if the formatter's language is fixed.
+    private func makeCalendar(
+        _ zone: String = "Asia/Bahrain",
+        locale: String = "en_US"
+    ) -> Calendar {
+        _ = TimeZone.knownTimeZoneIdentifiers
+        var calendar = StudyPlanCalendar.make(
+            timeZone: TimeZone(identifier: zone) ?? TimeZone(secondsFromGMT: 0)!
+        )
+        calendar.locale = Locale(identifier: locale)
+        return calendar
+    }
+
+    private func date(
+        _ year: Int,
+        _ month: Int,
+        _ day: Int,
+        hour: Int = 0,
+        in calendar: Calendar
+    ) -> Date {
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = hour
+        return calendar.date(from: components) ?? Date(timeIntervalSince1970: 0)
+    }
+
+    private func session(
+        id: String,
+        subject: String = "Maths",
+        on day: Date,
+        hour: Int = 17,
+        in calendar: Calendar
+    ) -> StudySession {
+        let at = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+        return StudySession(
+            id: id,
+            subject: subject,
+            estimatedMinutes: 45,
+            scheduledAt: at,
+            status: .pending
+        )
+    }
+
+    private let emptyCopy = "No sessions scheduled"
+    private let examCopy = "Exam date"
+
+    /// The screen for October 2026, with whatever the caller gives it.
+    private func screen(
+        sessions: [StudySession] = [],
+        exams: [CourseExam] = [],
+        selected: Date? = nil,
+        today: Date,
+        calendar: Calendar
+    ) -> StudyPlanMonthScreen {
+        let grid = StudyPlanMonthGridBuilder.grid(
+            containing: date(2026, 10, 15, hour: 12, in: calendar),
+            sessions: sessions,
+            exams: exams,
+            selected: selected,
+            today: today,
+            calendar: calendar
+        )
+        #expect(grid != nil, "Phase A must be able to build October 2026")
+        return StudyPlanMonthScreenBuilder.screen(
+            grid: grid!,
+            sessions: sessions,
+            exams: exams,
+            calendar: calendar,
+            emptyDayText: emptyCopy,
+            examMarkerText: examCopy
+        )
+    }
+
+    // MARK: - Title and strip
+
+}
+
+
