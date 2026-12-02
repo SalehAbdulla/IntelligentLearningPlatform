@@ -323,6 +323,16 @@ struct StudyPlanMonthScreenTests {
             isLoading: false, hasError: true, hasPlan: true, grid: nil) == .failed)
     }
 
+    @Test("a month with no sessions and no exams is flagged, not treated as an error")
+    func emptyMonthIsFlagged() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let month = screen(today: today, calendar: calendar)
+
+        #expect(month.hasNoContent)
+        #expect(month.cells.count == 35, "an empty month still draws every day")
+    }
+
 }
 
 
