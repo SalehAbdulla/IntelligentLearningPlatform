@@ -543,6 +543,21 @@ struct StudyPlanTimeBlockTests {
     // (1) calendar-day awareness, (2) overnight completeness, (3) per-hour selection and 126 cells,
     // (4) raw availability versus packed capacity.
 
+    @Test("Sessions on the same weekday in different weeks do not collide")
+    func differentWeeksDoNotCollide() {
+        let calendar = fixedCalendar()
+        let weekApart = [
+            session(id: "first", weekday: 2, hour: 18, in: calendar),
+            session(id: "second", weekday: 2, hour: 18, in: calendar, weekOffset: 1),
+        ]
+
+        // Same weekday, same minute, SEVEN DAYS APART: a weekday-only comparison calls this a
+        // collision, which is the defect this correction removes.
+        #expect(SessionCollisions.overlappingPairs(weekApart, calendar: calendar).isEmpty)
+        #expect(SessionCollisions.sharedStartPairs(weekApart, calendar: calendar).isEmpty)
+        #expect(SessionCollisions.report(weekApart, calendar: calendar).isCollisionFree)
+    }
+
 }
 
 
