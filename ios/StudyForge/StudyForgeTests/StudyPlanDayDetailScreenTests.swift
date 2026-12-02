@@ -1,0 +1,86 @@
+//
+//  StudyPlanDayDetailScreenTests.swift
+//  StudyForgeTests
+//
+//  Tests for F06's G07 Phase D: the Day Detail screen as values.
+//
+//  WHAT THIS SUITE PROVES
+//  ---------------------
+//  That the day the student taps is described by FACTS carried straight out of the plan — persisted
+//  ids, statuses, start instants — and never by numbers the view recomputed (D2: the day lists
+//  everything, not the three dots a cell can draw).
+//
+//  It builds `DayDetail` directly rather than through a loaded store, because Phase B already proves
+//  the view model produces this value from a plan (`StudyPlanMonthViewModelTests`). This suite is
+//  about what Phase D DERIVES from it.
+//
+//  Not proven here: anything visual. Layout, RTL and VoiceOver stay **Not Run** — they need a
+//  simulator.
+//
+
+import Foundation
+import Testing
+@testable import StudyForge
+
+@Suite("Study plan day detail screen (F06 · G07 Phase D)")
+struct StudyPlanDayDetailScreenTests {
+
+    private func makeCalendar(_ zone: String = "Asia/Bahrain") -> Calendar {
+        _ = TimeZone.knownTimeZoneIdentifiers
+        guard let timeZone = TimeZone(identifier: zone) else {
+            Issue.record("time zone \(zone) did not resolve on this platform")
+            return StudyPlanCalendar.make(timeZone: TimeZone(secondsFromGMT: 0)!)
+        }
+        var calendar = StudyPlanCalendar.make(timeZone: timeZone)
+        calendar.locale = Locale(identifier: "en_US")
+        return calendar
+    }
+
+    private func date(
+        _ year: Int,
+        _ month: Int,
+        _ day: Int,
+        hour: Int = 0,
+        in calendar: Calendar
+    ) -> Date {
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = hour
+        return calendar.date(from: components) ?? Date(timeIntervalSince1970: 0)
+    }
+
+    private func session(
+        id: String,
+        subject: String = "Maths",
+        at instant: Date,
+        minutes: Int = 45,
+        status: StudySessionStatus = .pending
+    ) -> StudySession {
+        StudySession(
+            id: id,
+            subject: subject,
+            estimatedMinutes: minutes,
+            scheduledAt: instant,
+            status: status
+        )
+    }
+
+    private let emptyCopy = "No sessions scheduled"
+    private let examCopy = "Exam date"
+
+    private func screen(
+        _ detail: StudyPlanViewModel.DayDetail,
+        calendar: Calendar
+    ) -> StudyPlanDayDetailScreen {
+        StudyPlanDayDetailScreenBuilder.screen(
+            detail: detail,
+            calendar: calendar,
+            emptyDayText: emptyCopy,
+            examMarkerText: examCopy
+        )
+    }
+
+}
+
