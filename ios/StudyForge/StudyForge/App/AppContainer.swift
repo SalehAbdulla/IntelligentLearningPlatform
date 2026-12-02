@@ -587,6 +587,15 @@ extension AppContainer {
             return FileSummaryStore()
         }()
 
+        // Decks are a document + a subcollection (docs/05 §3), so they follow the same selection rule:
+        // real project → Firestore, otherwise the file store that keeps the app runnable offline.
+        let decks: any DeckStore = {
+            if source == .realProject {
+                return FirestoreDeckStore(auth: auth)
+            }
+            return FileDeckStore()
+        }()
+
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -595,7 +604,7 @@ extension AppContainer {
             materials: materials,
             media: CloudinaryMediaStorageService(),
             summaries: summaries,
-            decks: FileDeckStore(),
+            decks: decks,
             quizzes: FileQuizStore(),
             studyPlans: ReminderSyncingStudyPlanStore(
                 inner: FileStudyPlanStore(),
