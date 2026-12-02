@@ -180,6 +180,21 @@ struct StudyPlanMonthScreenTests {
         #expect(first?.isInMonth == true)
     }
 
+    @Test("leading days belong to the previous month and are dimmed")
+    func leadingDaysAreDimmed() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let month = screen(today: today, calendar: calendar)
+
+        // 1 October 2026 is a Thursday, so the strip opens with Mon 28, Tue 29, Wed 30 September —
+        // the same three days the design draws before the 1.
+        let leading = month.cells.prefix(3)
+        #expect(leading.map(\.isInMonth) == [false, false, false])
+        #expect(leading.allSatisfy { $0.isDimmed })
+        #expect(month.cells[3].isInMonth)
+        #expect(month.cells[3].date == date(2026, 10, 1, in: calendar))
+    }
+
 }
 
 
