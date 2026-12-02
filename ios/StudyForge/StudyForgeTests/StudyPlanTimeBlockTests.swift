@@ -385,6 +385,20 @@ struct StudyPlanTimeBlockTests {
         }
     }
 
+    @Test("A band offers three hourly cells and selecting them is three hours")
+    func bandIsThreeHours() {
+        let band = TimeBlockSelection.proposedBands[4]   // 18:00–21:00
+        let cells = band.slots(on: 2)
+
+        #expect(cells.count == 3)
+        #expect(cells.map(\.startMinute) == [18 * 60, 19 * 60, 20 * 60])
+
+        var selection = TimeBlockSelection()
+        cells.forEach { selection.select($0) }
+        #expect(AvailabilityMinutes.rawMinutes(selection.canonicalSlots) == 180)
+        #expect(selection.hasSelection(in: band))
+    }
+
 }
 
 
