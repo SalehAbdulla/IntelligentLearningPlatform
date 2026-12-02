@@ -28,7 +28,7 @@ count from the PDF itself**; it refuses to emit a shell under three pages.
 
 ## Before uploading
 
-- [ ] **Group name filled in** on the report cover (`data-fill="group"` — one word edit in `report.html`)
+- [x] **Group name filled in** on the report cover — `Group 3 — StudyForge`
 - [ ] Re-run `python3 tools/build-sprint-evidence.py` so commit and file links match the final tree
 - [ ] **Re-run the gates**, one line each:
       `xcodebuild … test` (the suite) · `python3 tools/verify-docs.py` · `python3 tools/check-strings.py`

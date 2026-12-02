@@ -155,7 +155,7 @@ submitted.
 
 | # | Required | Where it is satisfied | Check |
 |---|---|---|---|
-| 1 | Name, student ID, **group**, **sprint number** | Report cover: `Student`, `Student ID`, `Group`, `Sprint 1 of 4` | ⚠️ **group name still to be filled** |
+| 1 | Name, student ID, **group**, **sprint number** | Report cover: `Student`, `Student ID`, `Group 3 — StudyForge`, `Sprint 1 of 4` | ✅ |
 | 2 | Tasks/goals for the week, to be completed | §1 "Goals I set for this week, and where each one stands" (7 goals, status + landing place) | ✅ |
 | 3 | Features or screens worked on, and what each does *at this point* | §2 "The features and screens I worked on, and what each does now" | ✅ |
 | 4 | Screenshots of the running app | §4 "The app, running" — 4 figures in `assets/`, captured with `xcrun simctl io booted screenshot` | ✅ |
