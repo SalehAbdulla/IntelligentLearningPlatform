@@ -359,6 +359,17 @@ struct StudyPlanTimeBlockTests {
         #expect(TimeBlockSelection(slots: selection.canonicalSlots).isEmpty)
     }
 
+    @Test("The selection reads back in canonical order")
+    func selectionIsCanonical() {
+        var selection = TimeBlockSelection()
+        selection.select(slot(5, hour: 21))
+        selection.select(slot(2, hour: 6))
+        selection.select(slot(2, hour: 20))
+
+        let order = selection.canonicalSlots.map { "\($0.weekday)@\($0.startMinute / 60)" }
+        #expect(order == ["2@6", "2@20", "5@21"])
+    }
+
 }
 
 
