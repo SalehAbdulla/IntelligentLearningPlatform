@@ -94,5 +94,22 @@ struct StudyPlanDayDetailScreenTests {
         #expect(view.title.contains("Tuesday"))
     }
 
+    @Test("every session is carried, with its persisted identity and status")
+    func sessionsAreCarriedNotRecomputed() {
+        let calendar = makeCalendar()
+        let day = date(2026, 10, 6, in: calendar)
+        let sessions = [
+            session(id: "s1", at: date(2026, 10, 6, hour: 9, in: calendar), status: .completed),
+            session(id: "s2", subject: "Physics", at: date(2026, 10, 6, hour: 17, in: calendar)),
+        ]
+        let detail = StudyPlanViewModel.DayDetail(date: day, sessions: sessions, exams: [])
+        let view = screen(detail, calendar: calendar)
+
+        #expect(view.sessions.map(\.id) == ["s1", "s2"])
+        #expect(view.sessions.first?.status == .completed)
+        #expect(view.sessions.first?.estimatedMinutes == 45)
+        #expect(view.sessions.last?.subject == "Physics")
+    }
+
 }
 
