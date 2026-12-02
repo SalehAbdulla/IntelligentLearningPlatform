@@ -596,6 +596,15 @@ extension AppContainer {
             return FileDeckStore()
         }()
 
+        // Quizzes span three collections (quiz, questions subcollection, immutable quizAttempts), so
+        // the store does more than read one document. Same selection rule as the rest.
+        let quizzes: any QuizStore = {
+            if source == .realProject {
+                return FirestoreQuizStore(auth: auth)
+            }
+            return FileQuizStore()
+        }()
+
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -605,7 +614,7 @@ extension AppContainer {
             media: CloudinaryMediaStorageService(),
             summaries: summaries,
             decks: decks,
-            quizzes: FileQuizStore(),
+            quizzes: quizzes,
             studyPlans: ReminderSyncingStudyPlanStore(
                 inner: FileStudyPlanStore(),
                 notifications: sharedNotificationStore,
