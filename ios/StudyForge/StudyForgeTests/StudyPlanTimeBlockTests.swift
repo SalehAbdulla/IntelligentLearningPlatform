@@ -409,6 +409,22 @@ struct StudyPlanTimeBlockTests {
         #expect(AvailabilityMinutes.rawMinutes(selection.canonicalSlots) == 180)
     }
 
+    @Test("Availability on a weekday set never subtracts a day twice")
+    func availabilityWithoutDaysIsNotDoubleCounted() {
+        var selection = TimeBlockSelection()
+        selection.select(slot(2, hour: 18))   // Monday
+        selection.select(slot(2, hour: 19))   // Monday
+        selection.select(slot(4, hour: 7))    // Wednesday
+
+        let slots = selection.canonicalSlots
+
+        // The caller supplies the usable days, so passing a day twice (a `Set` cannot) or listing both
+        // Mondays cannot double-count: this is a membership test per cell, not a subtraction.
+        #expect(AvailabilityMinutes.minutes(slots, on: [2, 4]) == 180)
+        #expect(AvailabilityMinutes.minutes(slots, on: [2]) == 120)
+        #expect(AvailabilityMinutes.minutes(slots, on: []) == 0)
+    }
+
 }
 
 
