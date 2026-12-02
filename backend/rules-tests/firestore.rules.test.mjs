@@ -414,6 +414,62 @@ test('summaries: DENY creating a summary that claims another owner', async () =>
 });
 
 
+// ══════════════════ 2c. decks and cards — the subcollection case ══════════════════
+//
+// Cards carry no `ownerUid`: `firestore.rules` protects them through their parent deck
+// (`get(decks/$(deckId)).data.ownerUid == uid()`). That indirection is exactly where a rules mistake
+// hides, so it gets its own cases: a stranger cannot read a card, and cannot write one either — the
+// second is the one that would let a student inject cards into someone else's deck.
+
+test('decks: the owner may create and read their own deck', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'decks/d1'), {
+      ownerUid: 'student_1', title: 'Normalisation', createdAt: 1764200000, updatedAt: 1764500000,
+    }),
+  );
+  await assertSucceeds(getDoc(doc(db, 'decks/d1')));
+});
+
+test('cards: the owner may write a card into their own deck', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'decks/d1'), {
+      ownerUid: 'student_1', title: 'Normalisation', createdAt: 1764200000, updatedAt: 1764500000,
+    });
+  });
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'decks/d1/cards/c1'), {
+      front: 'What does 3NF remove?', back: 'Transitive dependencies.', ease: 2.5, interval: 6,
+    }),
+  );
+});
+
+test('cards: DENY reading a card from another student deck', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'decks/d1'), {
+      ownerUid: 'student_1', title: 'Normalisation', createdAt: 1764200000, updatedAt: 1764500000,
+    });
+    await setDoc(doc(db, 'decks/d1/cards/c1'), { front: 'Q', back: 'A' });
+  });
+  const db = as.otherStudent().firestore();
+  await assertFails(getDoc(doc(db, 'decks/d1/cards/c1')));
+});
+
+test('cards: DENY writing a card into another student deck', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'decks/d1'), {
+      ownerUid: 'student_1', title: 'Normalisation', createdAt: 1764200000, updatedAt: 1764500000,
+    });
+  });
+  const db = as.otherStudent().firestore();
+  await assertFails(
+    setDoc(doc(db, 'decks/d1/cards/injected'), { front: 'Q', back: 'A' }),
+  );
+});
+
+// ══════════════════ 2. materials — ownership and visibility ══════════════════
+
 test('materials: the owner may read their own material', async () => {
   await seed(async (db) => {
     await setDoc(doc(db, 'materials/m1'), {
