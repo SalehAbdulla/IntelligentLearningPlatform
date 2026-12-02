@@ -147,6 +147,16 @@ struct StudyPlanMonthScreenTests {
         #expect(symbols.first == calendar.shortWeekdaySymbols[1])
     }
 
+    @Test("the strip does not depend on when it is read")
+    func stripIsStable() {
+        let calendar = makeCalendar()
+        let first = StudyPlanMonthScreenBuilder.weekdaySymbols(calendar: calendar)
+        let second = StudyPlanMonthScreenBuilder.weekdaySymbols(calendar: calendar)
+        #expect(first == second)
+    }
+
+    // MARK: - Cells
+
 }
 
 
