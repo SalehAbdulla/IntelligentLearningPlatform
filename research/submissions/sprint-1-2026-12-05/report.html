@@ -34,6 +34,12 @@
     permitted by the tutor (decision D17); the design, review, corrections and verification recorded
     here are mine, and section 9 lists what I can defend live.
   </div>
+
+  <footer class="report-foot">
+    Saleh Abdulla · 202300540 · IT8108 Sprint 1 · generated from
+    <code>research/submissions/sprint-1-2026-12-05/report.html</code> ·
+    source of truth is the repository, not this PDF.
+  </footer>
 </section>
 
 <!-- ─────────────────────────── 1. SUMMARY ─────────────────────────── -->
@@ -376,16 +382,15 @@ VERDICT: deployed rules match the repo</pre>
 
   <div class="callout">
     <b>Honest limitation</b>
-    The <code>materials</code> collection is proven live; the other ten are not yet in Firestore, so a
-    reinstalled app still loses summaries, decks, quizzes and plans. That is stated in
-    <code>docs/25 §2.2</code> with an order and an estimate, rather than left for the VIVA to discover.
+    Five areas are in Firestore (<code>materials</code>, <code>summaries</code>,
+    <code>decks</code>+<code>cards</code>, <code>quizzes</code>, <code>studyPlans</code>);
+    <code>folders</code>, <code>groups</code>, <code>progress</code>, <code>notifications</code> and
+    <code>courses</code> stay file-backed, so a reinstall still loses folders, memberships, progress and
+    the inbox. Of the five, only <code>materials</code> has been read back from the live project — the rest
+    are proven in code and rules only. Both are in <code>docs/23 §3</code> and scheduled in
+    <code>docs/25 §2.2</code>.
   </div>
 
-  <footer class="report-foot">
-    Saleh Abdulla · 202300540 · IT8108 Sprint 1 · generated from
-    <code>research/submissions/sprint-1-2026-12-05/report.html</code> ·
-    source of truth is the repository, not this PDF.
-  </footer>
 </section>
 
 <script src="report.js"></script>

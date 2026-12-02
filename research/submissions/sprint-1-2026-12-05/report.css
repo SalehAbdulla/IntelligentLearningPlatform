@@ -104,3 +104,6 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .84em;
 .callout b { display: block; margin-bottom: .2rem; }
 
 footer.report-foot { margin-top: 1.4rem; border-top: 1px solid var(--rule); padding-top: .5rem; font-size: .76rem; color: var(--muted); }
+
+/* A callout must never split across pages: a marker reads a split box as a layout bug. */
+@media print { .callout { break-inside: avoid; } h2, h3 { break-after: avoid; } tr { break-inside: avoid; } }

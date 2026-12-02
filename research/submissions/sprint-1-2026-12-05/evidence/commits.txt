@@ -1,7 +1,11 @@
 # Sprint 1 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1bab7f41 .. a0e9db0a
-# 65 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 9c8cfa4a
+# 67 commits. Each is followed by its GitHub URL.
 
+9c8cfa4a  2026-12-02  docs(submissions): correct the commit count in the compare link line
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9c8cfa4a
+4c3145fa  2026-12-02  docs(submissions): fill in the group and make the report's counts agree with the tree
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4c3145fa
 a0e9db0a  2026-12-02  docs: record the tutor's grading rule (50% per missing half) and map the spec to artefacts
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a0e9db0a
 69d89d8e  2026-12-02  docs(submissions): align the Sprint 1 document with the tutor's required contents
