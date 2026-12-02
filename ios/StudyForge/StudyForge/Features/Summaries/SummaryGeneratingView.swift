@@ -5,6 +5,8 @@ struct SummaryGeneratingView: View {
     let viewModel: SummaryScreensViewModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var dotSize: CGFloat = 12
     @State private var isPulsing = false
 
     var body: some View {
@@ -16,12 +18,7 @@ struct SummaryGeneratingView: View {
                         .foregroundStyle(ColorTokens.textPrimary)
                         .padding(.top, Spacing.s12)
 
-                    Label(viewModel.engine.badgeTitle, systemImage: viewModel.engine.symbolName)
-                        .font(.sfFootnote.weight(.semibold))
-                        .foregroundStyle(ColorTokens.onPrimaryContainer)
-                        .padding(.horizontal, Spacing.s4)
-                        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-                        .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
+                    engineStrip
                         .padding(.bottom, Spacing.s3)
 
                     ForEach(0..<5, id: \.self) { _ in
@@ -33,7 +30,7 @@ struct SummaryGeneratingView: View {
                         ForEach(0..<3, id: \.self) { index in
                             Circle()
                                 .fill(ColorTokens.primary)
-                                .frame(width: 12, height: 12)
+                                .frame(width: dotSize, height: dotSize)
                                 .scaleEffect(isPulsing ? 0.6 : 1)
                                 .animation(
                                     reduceMotion ? nil : Animation.easeInOut(duration: 0.6).repeatForever().delay(Double(index) * 0.2),
@@ -48,7 +45,7 @@ struct SummaryGeneratingView: View {
             }
             .scrollDisabled(true)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(SummaryCopy.generatingAccessibility(engine: viewModel.engine.badgeTitle))
+            .accessibilityLabel(SummaryCopy.generatingAccessibility(engine: "\(viewModel.engine.badgeTitle), \(viewModel.settingsLine)"))
             .accessibilityAddTraits(.updatesFrequently)
 
             Button(L10n.commonCancel.string) {
@@ -64,5 +61,27 @@ struct SummaryGeneratingView: View {
                 isPulsing = true
             }
         }
+    }
+
+    private var engineStrip: some View {
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        let layout = isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s1))
+            : AnyLayout(HStackLayout(spacing: Spacing.s2))
+        return layout {
+            Label(viewModel.engine.badgeTitle, systemImage: viewModel.engine.symbolName)
+                .font(.sfFootnote.weight(.semibold))
+            if !isLarge {
+                Spacer(minLength: Spacing.s2)
+            }
+            Text(viewModel.settingsLine)
+                .font(.sfCaption)
+                .lineLimit(isLarge ? nil : 1)
+        }
+        .foregroundStyle(ColorTokens.onPrimaryContainer)
+        .padding(.horizontal, Spacing.s4)
+        .padding(.vertical, Spacing.s1)
+        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+        .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
     }
 }
