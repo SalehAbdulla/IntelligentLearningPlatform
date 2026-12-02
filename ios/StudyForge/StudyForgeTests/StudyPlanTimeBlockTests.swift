@@ -209,4 +209,58 @@ struct StudyPlanTimeBlockTests {
             "every scheduling field matches; only the generated id is excluded"
         )
     }
+
+    // MARK: - Availability primitives (F06-A / F06-D / F06-E, 2 Dec 2026)
+    //
+    // These tests cover the PURE primitives added above this suite's original subject: interval
+    // arithmetic, selection state, availability totals, placement candidates and collision detection.
+    // None of them changes how a plan is generated — the planner is untouched — so every assertion here
+    // is about arithmetic a view or a later, decision-approved step will consume.
+
+    private func slot(_ weekday: Int, hour: Int) -> TimeSlot {
+        TimeSlot(weekday: weekday, startMinute: hour * 60)
+    }
+
+    /// A Gregorian, Monday-first calendar in a fixed zone, so a session lands on a predictable weekday.
+    ///
+    /// Built here rather than reused from another feature: `StudyPlanCalendar` belongs to the month
+    /// view (a different branch), and a test must not depend on code this branch does not have.
+    private func fixedCalendar() -> Calendar {
+        _ = TimeZone.knownTimeZoneIdentifiers
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Bahrain") ?? TimeZone(secondsFromGMT: 0)!
+        calendar.firstWeekday = 2
+        return calendar
+    }
+
+    /// A session at `hour:minute` on the Monday of a fixed week.
+    private func session(
+        id: String,
+        subject: String = "Maths",
+        weekday: Int,
+        hour: Int,
+        minute: Int = 0,
+        minutes: Int = 45,
+        weekOffset: Int = 0,
+        in calendar: Calendar
+    ) -> StudySession {
+        // 2026-10-05 is a Monday; `weekday` is 1 = Sunday … 7 = Saturday, so Monday is +0.
+        let monday = calendar.date(from: DateComponents(year: 2026, month: 10, day: 5))!
+        let day = calendar.date(byAdding: .day, value: weekday - 2 + 7 * weekOffset, to: monday)!
+        let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
+        return StudySession(
+            id: id,
+            subject: subject,
+            estimatedMinutes: minutes,
+            scheduledAt: at,
+            status: .pending
+        )
+    }
+
 }
+
+
+
+
+
+
