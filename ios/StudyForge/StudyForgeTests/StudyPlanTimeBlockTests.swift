@@ -272,6 +272,14 @@ struct StudyPlanTimeBlockTests {
         #expect(StudyInterval(weekday: 8, startMinute: 360, endMinute: 420) == nil)
     }
 
+    @Test("An interval refuses an empty or reversed span")
+    func intervalRefusesEmptySpan() {
+        #expect(StudyInterval(weekday: 2, startMinute: 600, endMinute: 600) == nil)
+        #expect(StudyInterval(weekday: 2, startMinute: 660, endMinute: 600) == nil)
+        // The window itself ends at 24:00 and cannot be exceeded.
+        #expect(StudyInterval(weekday: 2, startMinute: 1380, endMinute: 1500) == nil)
+    }
+
 }
 
 
