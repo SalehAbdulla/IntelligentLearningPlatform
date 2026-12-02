@@ -82,5 +82,17 @@ struct StudyPlanDayDetailScreenTests {
         )
     }
 
+    @Test("the heading is the whole date, formatted")
+    func headingIsTheWholeDate() {
+        let calendar = makeCalendar()
+        let day = date(2026, 10, 6, in: calendar)
+        let detail = StudyPlanViewModel.DayDetail(date: day, sessions: [], exams: [])
+        let view = screen(detail, calendar: calendar)
+
+        #expect(view.title.contains("October"))
+        #expect(view.title.contains("2026"))
+        #expect(view.title.contains("Tuesday"))
+    }
+
 }
 
