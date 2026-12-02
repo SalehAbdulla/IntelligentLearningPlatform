@@ -139,5 +139,18 @@ struct StudyPlanDayDetailScreenTests {
         #expect(view.accessibilitySummary == emptyCopy)
     }
 
+    @Test("a day with only an exam is not an empty day")
+    func examOnlyDayIsNotEmpty() {
+        let calendar = makeCalendar()
+        let day = date(2026, 10, 20, in: calendar)
+        let exam = CourseExam(subject: "Chemistry", date: date(2026, 10, 20, hour: 9, in: calendar))
+        let detail = StudyPlanViewModel.DayDetail(date: day, sessions: [], exams: [exam])
+        let view = screen(detail, calendar: calendar)
+
+        #expect(view.isEmpty == false)
+        #expect(view.hasExams)
+        #expect(view.exams.first?.subject == "Chemistry")
+    }
+
 }
 
