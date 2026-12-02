@@ -81,5 +81,20 @@ struct StudyPlanMonthRefreshTests {
         #expect(controller.generation == 0, "no redraw is asked for when nothing moved")
     }
 
+    @Test("crossing midnight refreshes and moves the rendered day")
+    func midnightRefreshes() {
+        let calendar = makeCalendar()
+        let clock = Clock(date(2026, 10, 6, hour: 23, minute: 59, in: calendar))
+        let controller = StudyPlanMonthRefreshController(calendar: calendar, now: { clock.now })
+
+        clock.now = date(2026, 10, 7, hour: 0, minute: 1, in: calendar)
+
+        #expect(controller.handle(.calendarDayChanged) == .dayChanged)
+        #expect(controller.renderedDay == date(2026, 10, 7, in: calendar))
+        #expect(controller.generation == 1)
+    }
+
+    // MARK: - Foreground
+
 }
 
