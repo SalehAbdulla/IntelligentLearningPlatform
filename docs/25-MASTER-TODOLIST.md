@@ -10,22 +10,23 @@
 
 ---
 
-## 0. The two graded submissions (this is the hard deadline)
+## 0. The graded submissions (this is the hard deadline)
 
-Moodle assesses **two** sprints, each **individually** and each with an **in-person assessment**.
-Missing either half = 0 for that sprint. The docs' internal cadence (S0–S5) is the *planning*
-frame; these two are the *submission* frame. Submission material lives in
-`research/submissions/`, one directory per sprint.
+The course assesses **four sprints**, each **individually** and each with an **in-person assessment**.
+Missing either half = 0 for that sprint. Two dates are known: **Sprint 1 due Sat 5 Dec 2026 23:59**,
+**Sprint 2 due Sat 12 Dec 2026 23:59**. The docs' internal cadence (S0–S5) is the *planning* frame;
+these are the *submission* frame. Submission material lives in `research/submissions/`, one directory
+per sprint, and `tools/build-sprint-pdf.sh` renders the PDF from the committed HTML.
 
-| | **Sprint 1** | **Sprint 2** |
-|---|---|---|
-| Due | **Saturday 5 Dec 2026, 23:59** | **Saturday 12 Dec 2026, 23:59** |
-| Directory | `research/submissions/sprint-1-2026-12-05/` | `research/submissions/sprint-2-2026-12-12/` |
-| PDF | ✅ **built, 10 pages** — `bash tools/build-sprint-pdf.sh sprint-1` | ⬜ scaffold (README lists what to fill) |
-| Evidence | ✅ commits, tests, Firestore read, deployed rules | ⬜ |
-| Screenshots | ✅ 4 captured (`assets/`) | ⬜ |
-| In-person assessment | ⬜ rehearse the two features you will defend | ⬜ |
-| Moodle upload | ⬜ | ⬜ |
+| | **Sprint 1** | **Sprint 2** | Sprint 3 | Sprint 4 |
+|---|---|---|---|---|
+| Due | **Sat 5 Dec 2026, 23:59** | **Sat 12 Dec 2026, 23:59** | TBC | TBC |
+| Directory | `research/submissions/sprint-1-2026-12-05/` | `research/submissions/sprint-2-2026-12-12/` | — | — |
+| PDF | ✅ **built, 10 pages** — `bash tools/build-sprint-pdf.sh sprint-1` | ⬜ scaffold (README lists what to fill) | ⬜ | ⬜ |
+| Evidence | ✅ commits, tests, Firestore read, deployed rules | ⬜ | ⬜ | ⬜ |
+| Screenshots | ✅ 4 captured (`assets/`) | ⬜ | ⬜ | ⬜ |
+| In-person assessment | ⬜ rehearse the two features you will defend | ⬜ | ⬜ | ⬜ |
+| Moodle upload | ⬜ | ⬜ | ⬜ | ⬜ |
 
 **Sprint 1 content (what I personally did, 29 Nov – 5 Dec):** cloud media (D29), the Firestore data
 layer and `materials` (D34), four production defects found and fixed, the deployed-rules guard, and
