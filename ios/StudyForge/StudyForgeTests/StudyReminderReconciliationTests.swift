@@ -108,4 +108,23 @@ struct StudyReminderReconciliationTests {
         #expect(calls == 3)
     }
 
+    @Test("Concurrent events each reconcile exactly once")
+    func concurrentEventsReconcileOnceEach() async {
+        let spy = SpyReconciler()
+        let coordinator = ReminderReconciliationCoordinator(reconciler: spy)
+
+        // Six overlapping callbacks — the shape of a permission sheet closing while the scene becomes
+        // active. Each must reach the reconciler; none may be dropped or doubled by the race.
+        await withTaskGroup(of: Void.self) { group in
+            for event in ReminderReconciliationEvent.allCases {
+                group.addTask { @MainActor in await coordinator.handle(event) }
+                group.addTask { @MainActor in await coordinator.handle(event) }
+            }
+        }
+
+        let calls = await spy.callCount
+        #expect(calls == 6)
+        #expect(coordinator.handledEvents.count == 6)
+    }
+
 }
