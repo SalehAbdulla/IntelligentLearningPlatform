@@ -1,0 +1,62 @@
+//
+//  StudyPlanMonthRefreshTests.swift
+//  StudyForgeTests
+//
+//  Tests for F06's G07 Phase D: when the month screen must re-read its projection.
+//
+//  WHY THIS IS A SEPARATE, PROVABLE UNIT
+//  ------------------------------------
+//  Phase B established (review B-R02) that `monthGrid` is correct on every read but does NOT redraw
+//  at midnight, because `@Observable` tracks stored properties and a closure read inside a computed
+//  property registers no observation on the passage of time. "Does this event require a re-read?" is
+//  therefore real logic, not glue — and logic that lived in a `body` could only be tested by
+//  rendering, which this project cannot do on its author's platform.
+//
+//  The clock is injected, so every case below pins an instant instead of waiting for one.
+//
+
+import Foundation
+import Observation
+import Testing
+@testable import StudyForge
+
+@Suite("Study plan month refresh (F06 · G07 Phase D)")
+@MainActor
+struct StudyPlanMonthRefreshTests {
+
+    /// A mutable "device clock" the controller reads through its injected closure.
+    private final class Clock {
+        var now: Date
+        init(_ now: Date) { self.now = now }
+    }
+
+    private func makeCalendar(_ zone: String = "Asia/Bahrain") -> Calendar {
+        _ = TimeZone.knownTimeZoneIdentifiers
+        guard let timeZone = TimeZone(identifier: zone) else {
+            Issue.record("time zone \(zone) did not resolve on this platform")
+            return StudyPlanCalendar.make(timeZone: TimeZone(secondsFromGMT: 0)!)
+        }
+        return StudyPlanCalendar.make(timeZone: timeZone)
+    }
+
+    private func date(
+        _ year: Int,
+        _ month: Int,
+        _ day: Int,
+        hour: Int = 0,
+        minute: Int = 0,
+        in calendar: Calendar
+    ) -> Date {
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = day
+        components.hour = hour
+        components.minute = minute
+        return calendar.date(from: components) ?? Date(timeIntervalSince1970: 0)
+    }
+
+    // MARK: - Starting state
+
+}
+
