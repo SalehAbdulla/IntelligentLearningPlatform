@@ -605,6 +605,17 @@ extension AppContainer {
             return FileQuizStore()
         }()
 
+        // Storage and reminders are decided separately, on purpose. Storage swaps to Firestore when a
+        // real project is configured; `ReminderSyncingStudyPlanStore` (M3's decorator, docs/26 §5)
+        // stays OUTSIDE either way, because it writes to its inner store first and only then reconciles
+        // reminders — and reminder logic must not depend on where the plan is stored.
+        let planStorage: any StudyPlanStore = {
+            if source == .realProject {
+                return FirestoreStudyPlanStore(auth: auth)
+            }
+            return FileStudyPlanStore()
+        }()
+
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -616,7 +627,7 @@ extension AppContainer {
             decks: decks,
             quizzes: quizzes,
             studyPlans: ReminderSyncingStudyPlanStore(
-                inner: FileStudyPlanStore(),
+                inner: planStorage,
                 notifications: sharedNotificationStore,
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
