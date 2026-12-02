@@ -126,5 +126,18 @@ struct StudyPlanDayDetailScreenTests {
         #expect(view.sessions.map(\.id) == ["late", "early"])
     }
 
+    @Test("an empty day is described, not left blank (E9)")
+    func emptyDayIsDescribed() {
+        let calendar = makeCalendar()
+        let day = date(2026, 10, 2, in: calendar)
+        let detail = StudyPlanViewModel.DayDetail(date: day, sessions: [], exams: [])
+        let view = screen(detail, calendar: calendar)
+
+        #expect(view.isEmpty)
+        #expect(view.sessions.isEmpty)
+        #expect(view.hasExams == false)
+        #expect(view.accessibilitySummary == emptyCopy)
+    }
+
 }
 
