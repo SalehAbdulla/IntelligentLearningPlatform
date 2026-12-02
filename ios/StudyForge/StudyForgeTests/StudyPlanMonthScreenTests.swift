@@ -229,6 +229,21 @@ struct StudyPlanMonthScreenTests {
         #expect(withSelection.cells.first { $0.date == date(2026, 10, 6, in: calendar) }?.isSelected == false)
     }
 
+    @Test("an exam day carries the marker and a session day does not")
+    func examMarkerIsPerDay() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let exam = CourseExam(subject: "Chemistry", date: date(2026, 10, 20, hour: 9, in: calendar))
+        let sessions = [session(id: "s1", on: today, hour: 10, in: calendar)]
+
+        let month = screen(sessions: sessions, exams: [exam], today: today, calendar: calendar)
+
+        #expect(month.cells.first { $0.date == date(2026, 10, 20, in: calendar) }?.hasExam == true)
+        #expect(month.cells.first { $0.date == today }?.hasExam == false)
+    }
+
+    // MARK: - Accessibility
+
 }
 
 
