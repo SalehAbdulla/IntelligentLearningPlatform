@@ -336,6 +336,16 @@ struct StudyPlanTimeBlockTests {
         #expect(selection.isEmpty)
     }
 
+    @Test("Selecting the same cell twice is still one hour")
+    func selectionIsIdempotent() {
+        var selection = TimeBlockSelection()
+        selection.select(slot(2, hour: 18))
+        selection.select(slot(2, hour: 18))
+
+        #expect(selection.count == 1)
+        #expect(AvailabilityMinutes.rawMinutes(selection.canonicalSlots) == 60)
+    }
+
 }
 
 
