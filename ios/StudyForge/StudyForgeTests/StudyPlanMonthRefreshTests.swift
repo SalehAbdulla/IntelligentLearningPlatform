@@ -124,5 +124,17 @@ struct StudyPlanMonthRefreshTests {
 
     // MARK: - Time zone
 
+    @Test("a time-zone change refreshes, because every day boundary moved")
+    func timeZoneChangeRefreshes() {
+        let calendar = makeCalendar()
+        let clock = Clock(date(2026, 10, 6, hour: 23, in: calendar))
+        let controller = StudyPlanMonthRefreshController(calendar: calendar, now: { clock.now })
+
+        #expect(controller.handle(.timeZoneChanged) == .timeZoneChanged)
+        #expect(controller.generation == 1)
+    }
+
+    // MARK: - The counter
+
 }
 
