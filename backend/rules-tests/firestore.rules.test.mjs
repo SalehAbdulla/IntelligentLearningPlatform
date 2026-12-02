@@ -582,6 +582,54 @@ test('aiCache: DENY every client read and write of the generation cache', async 
 
 // ═════════════════════════ 4. quiz attempts ════════════════════════════
 
+// ── Quizzes and their questions: the answer key is the secret ──────────────
+// A `quizzes/{id}/questions/{qid}` document holds `correctOptionIndex`. If a stranger could read the
+// questions without the quiz, they could read every answer key in the database by id. The rules
+// protect the subcollection through the parent, so that is exactly what these cases pin down.
+
+test('quizzes: the owner may create and read their own quiz', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'quizzes/z1'), {
+      ownerUid: 'student_1', title: 'Normalisation check', questionType: 'multipleChoice',
+      createdAt: 1764600000,
+    }),
+  );
+  await assertSucceeds(getDoc(doc(db, 'quizzes/z1')));
+});
+
+test('questions: the owner may write a question into their own quiz', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'quizzes/z1'), {
+      ownerUid: 'student_1', title: 'Normalisation check', questionType: 'multipleChoice',
+      createdAt: 1764600000,
+    });
+  });
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'quizzes/z1/questions/q1'), {
+      stem: 'What does 3NF remove?',
+      options: ['Repeating groups', 'Partial dependencies', 'Transitive dependencies', 'Nothing'],
+      correctOptionIndex: 2,
+      topic: 'Normalisation',
+    }),
+  );
+});
+
+test('questions: DENY a stranger reading an answer key', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'quizzes/z1'), {
+      ownerUid: 'student_1', title: 'Normalisation check', questionType: 'multipleChoice',
+      createdAt: 1764600000,
+    });
+    await setDoc(doc(db, 'quizzes/z1/questions/q1'), {
+      stem: 'What does 3NF remove?', options: ['A', 'B', 'C', 'D'], correctOptionIndex: 2,
+    });
+  });
+  const db = as.otherStudent().firestore();
+  await assertFails(getDoc(doc(db, 'quizzes/z1/questions/q1')));
+});
+
 test('quizAttempts: a student may record their own attempt', async () => {
   const db = as.student().firestore();
   await assertSucceeds(addDoc(collection(db, 'quizAttempts'), { uid: 'student_1', score: 8 }));
