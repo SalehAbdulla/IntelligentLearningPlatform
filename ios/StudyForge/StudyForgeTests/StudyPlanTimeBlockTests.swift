@@ -280,6 +280,15 @@ struct StudyPlanTimeBlockTests {
         #expect(StudyInterval(weekday: 2, startMinute: 1380, endMinute: 1500) == nil)
     }
 
+    @Test("Adjacent intervals do not overlap")
+    func adjacentIntervalsDoNotOverlap() {
+        let first = StudyInterval(weekday: 2, startMinute: 1080, endMinute: 1140)!
+        let second = StudyInterval(weekday: 2, startMinute: 1140, endMinute: 1200)!
+
+        #expect(first.overlaps(second) == false)
+        #expect(first.isAdjacent(to: second))
+    }
+
 }
 
 
