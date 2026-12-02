@@ -495,6 +495,21 @@ struct StudyPlanTimeBlockTests {
         #expect(first[4]?.count == 1)
     }
 
+    @Test("Sessions that start at the same minute share a start")
+    func sharedStartsAreDetected() {
+        let calendar = fixedCalendar()
+        let sessions = [
+            session(id: "a", subject: "Maths", weekday: 2, hour: 18, in: calendar),
+            session(id: "b", subject: "Physics", weekday: 2, hour: 18, in: calendar),
+        ]
+
+        let pairs = SessionCollisions.sharedStartPairs(sessions, calendar: calendar)
+        #expect(pairs.count == 1)
+        #expect(pairs.first?.first == "a")
+        #expect(pairs.first?.second == "b")
+        #expect(SessionCollisions.hasExpressibleOverlap(sessions, calendar: calendar))
+    }
+
 }
 
 
