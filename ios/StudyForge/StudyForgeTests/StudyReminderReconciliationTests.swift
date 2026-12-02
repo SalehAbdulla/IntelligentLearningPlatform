@@ -127,4 +127,23 @@ struct StudyReminderReconciliationTests {
         #expect(coordinator.handledEvents.count == 6)
     }
 
+    @Test("The diagnostic history is bounded while the total keeps counting")
+    func diagnosticHistoryIsBounded() async {
+        let spy = SpyReconciler()
+        let coordinator = ReminderReconciliationCoordinator(reconciler: spy)
+        let limit = ReminderReconciliationCoordinator.diagnosticHistoryLimit
+
+        for _ in 0..<(limit + 5) {
+            await coordinator.handle(.sceneBecameActive)
+        }
+
+        // The list a coordinator keeps for the whole app session must not grow with uptime, and the
+        // counter must still tell the truth about how many events were dispatched.
+        #expect(coordinator.handledEvents.count == limit)
+        #expect(coordinator.dispatchedCount == limit + 5)
+        #expect(coordinator.lastDispatchedEvent == .sceneBecameActive)
+
+        let calls = await spy.callCount
+        #expect(calls == limit + 5, "bounding the history must not drop a reconciliation")
+    }
 }
