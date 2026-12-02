@@ -266,6 +266,12 @@ struct StudyPlanTimeBlockTests {
         #expect(interval?.durationMinutes == 60)
     }
 
+    @Test("An interval refuses a weekday outside 1...7")
+    func intervalRefusesBadWeekday() {
+        #expect(StudyInterval(weekday: 0, startMinute: 360, endMinute: 420) == nil)
+        #expect(StudyInterval(weekday: 8, startMinute: 360, endMinute: 420) == nil)
+    }
+
 }
 
 
