@@ -608,6 +608,62 @@ test('folders: adding the owner membership document makes it readable', async ()
   await assertSucceeds(getDoc(doc(db, 'folders/f_owned')));
 });
 
+// ── Notifications: the inbox that had no rule at all ───────────────────────
+// `firestore.indexes.json` declared `notifications(uid, createdAt)` but `firestore.rules` had no
+// matching block, so every read and write was denied by default. These cases pin the rule that now
+// exists, including the one that stops a student moving a notification to another uid.
+
+test('notifications: the owner may create and read their own notification', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'notifications/n1'), {
+      uid: 'student_1', title: 'Session at 18:00', body: 'Databases', isRead: false,
+      createdAt: 1765100000,
+    }),
+  );
+  await assertSucceeds(getDoc(doc(db, 'notifications/n1')));
+});
+
+test('notifications: DENY reading another student notification', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'notifications/n1'), {
+      uid: 'student_1', title: 'Private', body: 'x', isRead: false, createdAt: 1765100000,
+    });
+  });
+  const db = as.otherStudent().firestore();
+  await assertFails(getDoc(doc(db, 'notifications/n1')));
+});
+
+test('notifications: DENY creating a notification for another student', async () => {
+  const db = as.student().firestore();
+  await assertFails(
+    setDoc(doc(db, 'notifications/n2'), {
+      uid: 'student_2', title: 'Not yours', body: 'x', isRead: false, createdAt: 1765100000,
+    }),
+  );
+});
+
+test('notifications: the owner may mark one read', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'notifications/n1'), {
+      uid: 'student_1', title: 'Session', body: 'x', isRead: false, createdAt: 1765100000,
+    });
+  });
+  const db = as.student().firestore();
+  await assertSucceeds(updateDoc(doc(db, 'notifications/n1'), { isRead: true }));
+});
+
+test('notifications: DENY handing a notification to another uid', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'notifications/n1'), {
+      uid: 'student_1', title: 'Session', body: 'x', isRead: false, createdAt: 1765100000,
+    });
+  });
+  const db = as.student().firestore();
+  // Reassigning the uid would move the row into somebody else's inbox.
+  await assertFails(updateDoc(doc(db, 'notifications/n1'), { uid: 'student_2' }));
+});
+
 // ── Groups: membership, authorship and the moderator guarantee ─────────────
 // These rules are the most intricate in the file and had no tests at all before this. Three promises
 // are load-bearing: a non-member cannot read a group, a message cannot be posted in someone else's

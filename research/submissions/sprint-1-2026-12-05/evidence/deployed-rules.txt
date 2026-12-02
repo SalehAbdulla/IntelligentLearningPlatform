@@ -1,5 +1,9 @@
 check-deployed-rules.js - studyforge-it8108
-  deployed  : 2026-11-29T12:28:41.582915Z
+  deployed  : 2026-12-02T13:02:00.508916Z
   local file: backend/firestore.rules
 
 VERDICT: deployed rules match the repo
+
+Deployed 2 Dec 2026 13:02Z: the F14 notifications rule was missing from firestore.rules
+entirely (the collection had an index and no rule, so every client read and write was denied).
+Added owner-scoped, five rules tests, deployed, re-read live to confirm.

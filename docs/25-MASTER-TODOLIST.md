@@ -135,9 +135,14 @@ Each item is the same four steps: **pure mapper + tests → store behind the exi
 - [x] **`groups` + `members`/`messages`** — **done 2 Dec**: 7 mapper tests, append-only chat (the rules give a
   message one author), pinned resources inline on the group document, 9 rules tests added where there were
   none. Invite-code join needs a callable function and the store says so. Rules 95 pass. *Not yet seen live*.
-- [ ] **`progress` + `topicMastery` + `aiUsage`** — 5 h
-- [ ] **`notifications`** — 4 h
-- [ ] **`courses`/`enrollments`/`reviewQueue`** — 8 h
+- [ ] **`progress` + `topicMastery` + `aiUsage`** — **NOT a store**: the rules are `allow write: if false`
+  because these are derived server-side from `quizAttempts` (docs/05 §2.3). The correct shape is a
+  read-only repository, and any write path is a Cloud Function. Audited 2 Dec (docs/23 §3.8).
+- [x] **`notifications` rules** — **done 2 Dec**: the collection had an index and NO rule, so every client
+  read and write was denied (an empty inbox with no error). Owner-scoped rule added, 5 rules tests, suite
+  100 pass. **The store must not be wired until the rules are deployed** (docs/23 §3.8).
+- [ ] **`notifications` store** — after the rules deploy, 4 h
+- [ ] **`courses`/`enrollments`/`reviewQueue`** — 8 h, tutor-facing role checks
 
 ### 2.3 My queue — product gaps found while testing
 

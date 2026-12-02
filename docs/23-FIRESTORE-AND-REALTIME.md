@@ -309,6 +309,34 @@ storage. That is the next commit in this lane, not this one.
 
 ---
 
+### 3.8 Two collections that must NOT be migrated the same way (audited 2 Dec)
+
+The pattern has worked seven times, so the temptation is to apply it to the last three areas without
+reading their rules. Doing that would have produced two broken features. Both were found by reading the
+rules before writing code, which is cheaper than finding them on device.
+
+**`notifications` had no rule at all.** `firestore.indexes.json` declares
+`notifications(uid, createdAt)`, and the app has a full `NotificationStore` with a file backing, but
+`firestore.rules` had no `match /notifications/...` block. Firestore denies what it does not authorise, so
+every client read and write was refused: an inbox migrated to this collection would have been *empty*, and
+the error would have looked like "no notifications" rather than a permissions fault. Fixed in this commit:
+an owner-scoped rule (`uid == uid()` on read, create, update and delete), with an update that may not move
+the document to another uid. Five rules tests now pin it.
+
+**`progress`, `topicMastery` and `aiUsage` are `allow write: if false` on purpose.** They are derived
+server-side from `quizAttempts` (docs/05 §2.3), so that a client cannot inflate its own weakness radar.
+There is therefore no store to write behind: the correct shape is a **read-only repository**
+(`progress/{uid}`, `topicMastery/{uid}/topics`, `aiUsage/{uid}/days`), and any "save my progress" path has
+to be a Cloud Function. Writing a `FirestoreProgressStore` that conforms to a write protocol would have
+produced a type that compiles, is wired in, and throws on its first write with PERMISSION_DENIED.
+
+**The sequencing rule that follows from this**, added to the merge protocol: *a collection gets its rules,
+a rules test and a deployment before its store is wired.* A store selected before the rules are live turns
+a working file-backed feature into a runtime permission error, which is exactly the class of defect
+(docs/23 §7) this project keeps finding late.
+
+---
+
 ## 4. Verification, per collection
 
 A collection is done when **all five** hold:

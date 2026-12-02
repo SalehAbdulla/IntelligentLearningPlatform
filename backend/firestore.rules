@@ -185,6 +185,24 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // F14 notification inbox. This collection had an index declared in
+    // `firestore.indexes.json` (`notifications(uid, createdAt)`) but NO rule, so every
+    // client read and write was denied by default: the inbox could never have worked
+    // against Firestore, and the failure would have looked like an empty inbox rather
+    // than a permissions error. The document carries `uid`, matching the index.
+    //
+    // A notification is a personal message. Only its owner may read it, create it or
+    // mark it read, and an update may not move it to another uid, so a student cannot
+    // hand their notification to somebody else (or take one over) by editing the field.
+    match /notifications/{notificationId} {
+      allow read:   if isAdmin() || (signedIn() && resource.data.uid == uid());
+      allow create: if signedIn() && request.resource.data.uid == uid();
+      allow update: if signedIn()
+                    && resource.data.uid == uid()
+                    && request.resource.data.uid == uid();
+      allow delete: if signedIn() && resource.data.uid == uid();
+    }
+
     match /activityEvents/{eventId} {
       allow read:  if false;              // aggregated by Cloud Functions only
       allow write: if false;
