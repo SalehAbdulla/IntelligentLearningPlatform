@@ -50,6 +50,7 @@ struct SummaryGeneratingView: View {
 
             Button(L10n.commonCancel.string) {
                 viewModel.cancelGeneration()
+                AccessibilityNotification.Announcement(SummaryCopy.cancelledAnnouncement).post()
             }
             .buttonStyle(SummarySecondaryButtonStyle(outlined: true))
             .padding(.horizontal, Layout.screenMargin + Spacing.s3)
