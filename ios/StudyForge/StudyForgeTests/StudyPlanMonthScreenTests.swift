@@ -266,6 +266,24 @@ struct StudyPlanMonthScreenTests {
         #expect(cell?.accessibilityValue == emptyCopy)
     }
 
+    @Test("a busy day is announced by its times, not by its dot count")
+    func busyDayIsSpokenByTimes() {
+        let calendar = makeCalendar()
+        let day = date(2026, 10, 1, in: calendar)
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let sessions = [
+            session(id: "s1", subject: "Maths", on: day, hour: 9, in: calendar),
+            session(id: "s2", subject: "Physics", on: day, hour: 17, in: calendar),
+        ]
+
+        let month = screen(sessions: sessions, today: today, calendar: calendar)
+        let value = month.cells.first { $0.date == day }?.accessibilityValue ?? ""
+
+        #expect(value.contains("9:00"))
+        #expect(value.contains("5:00"))
+        #expect(value != emptyCopy)
+    }
+
 }
 
 
