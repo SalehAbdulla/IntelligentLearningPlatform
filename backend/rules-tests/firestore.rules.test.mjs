@@ -582,6 +582,54 @@ test('aiCache: DENY every client read and write of the generation cache', async 
 
 // ═════════════════════════ 4. quiz attempts ════════════════════════════
 
+// ── Study plans: a session is owned through its plan ───────────────────────
+// `studyPlans/{id}/sessions/{id}` is read and written only through the parent plan, which is what
+// keeps a week private. The write case is the one that matters: without it a student could add study
+// blocks to someone else's plan.
+
+test('studyPlans: the owner may create and read their own plan', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'studyPlans/p1'), {
+      ownerUid: 'student_1',
+      input: { subjects: ['Databases'], weeklyHours: 10, intensity: 'balanced', blockedDays: [] },
+      createdAt: 1764700000,
+      updatedAt: 1764800000,
+    }),
+  );
+  await assertSucceeds(getDoc(doc(db, 'studyPlans/p1')));
+});
+
+test('sessions: the owner may write a session into their own plan', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'studyPlans/p1'), {
+      ownerUid: 'student_1', input: { subjects: ['Databases'], weeklyHours: 10 },
+      createdAt: 1764700000, updatedAt: 1764800000,
+    });
+  });
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'studyPlans/p1/sessions/s1'), {
+      subject: 'Databases', estimatedMinutes: 45, scheduledAt: 1764900000, status: 'pending',
+    }),
+  );
+});
+
+test('sessions: DENY writing a session into another student plan', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'studyPlans/p1'), {
+      ownerUid: 'student_1', input: { subjects: ['Databases'], weeklyHours: 10 },
+      createdAt: 1764700000, updatedAt: 1764800000,
+    });
+  });
+  const db = as.otherStudent().firestore();
+  await assertFails(
+    setDoc(doc(db, 'studyPlans/p1/sessions/injected'), {
+      subject: 'Not mine', estimatedMinutes: 45, scheduledAt: 1764900000, status: 'pending',
+    }),
+  );
+});
+
 // ── Quizzes and their questions: the answer key is the secret ──────────────
 // A `quizzes/{id}/questions/{qid}` document holds `correctOptionIndex`. If a stranger could read the
 // questions without the quiz, they could read every answer key in the database by id. The rules
