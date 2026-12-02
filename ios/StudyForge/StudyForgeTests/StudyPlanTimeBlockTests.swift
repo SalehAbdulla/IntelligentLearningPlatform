@@ -399,6 +399,16 @@ struct StudyPlanTimeBlockTests {
         #expect(selection.hasSelection(in: band))
     }
 
+    @Test("Raw availability counts every selected hour")
+    func rawAvailabilityCountsEverything() {
+        var selection = TimeBlockSelection()
+        selection.select(slot(2, hour: 18))
+        selection.select(slot(2, hour: 19))
+        selection.select(slot(4, hour: 7))
+
+        #expect(AvailabilityMinutes.rawMinutes(selection.canonicalSlots) == 180)
+    }
+
 }
 
 
