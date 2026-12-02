@@ -257,6 +257,15 @@ struct StudyPlanTimeBlockTests {
         )
     }
 
+    @Test("A grid cell becomes the interval it occupies")
+    func cellBecomesItsInterval() {
+        let interval = StudyInterval(slot(3, hour: 18))
+        #expect(interval?.weekday == 3)
+        #expect(interval?.startMinute == 18 * 60)
+        #expect(interval?.endMinute == 19 * 60)
+        #expect(interval?.durationMinutes == 60)
+    }
+
 }
 
 
