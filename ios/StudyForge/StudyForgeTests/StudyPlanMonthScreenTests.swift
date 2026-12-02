@@ -211,6 +211,24 @@ struct StudyPlanMonthScreenTests {
         #expect(cell?.overflowCount == 2, "five sessions hide two behind the cap")
     }
 
+    @Test("today and the retained selection are different facts")
+    func todayAndSelectionAreDistinct() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let selected = date(2026, 10, 8, hour: 9, in: calendar)
+
+        // C1: the month opens with today highlighted and NOTHING selected, so a cell can be today
+        // without being selected — the two flags are independent.
+        let month = screen(today: today, calendar: calendar)
+        let todayCell = month.cells.first { $0.date == date(2026, 10, 6, in: calendar) }
+        #expect(todayCell?.isToday == true)
+        #expect(todayCell?.isSelected == false)
+
+        let withSelection = screen(selected: selected, today: today, calendar: calendar)
+        #expect(withSelection.cells.first { $0.date == date(2026, 10, 8, in: calendar) }?.isSelected == true)
+        #expect(withSelection.cells.first { $0.date == date(2026, 10, 6, in: calendar) }?.isSelected == false)
+    }
+
 }
 
 
