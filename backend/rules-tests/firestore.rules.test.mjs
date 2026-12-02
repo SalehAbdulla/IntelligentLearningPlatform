@@ -608,6 +608,108 @@ test('folders: adding the owner membership document makes it readable', async ()
   await assertSucceeds(getDoc(doc(db, 'folders/f_owned')));
 });
 
+// ── Groups: membership, authorship and the moderator guarantee ─────────────
+// These rules are the most intricate in the file and had no tests at all before this. Three promises
+// are load-bearing: a non-member cannot read a group, a message cannot be posted in someone else's
+// name, and the admin's moderator membership is permanent (an admin must not be able to delete it, or
+// F16's "an admin is always in the space" guarantee is decoration).
+
+async function seedGroup(db, groupId = 'g1') {
+  await setDoc(doc(db, `groups/${groupId}`), {
+    ownerUid: 'student_1', name: 'IT8108 revision', inviteCode: 'AB12CD', updatedAt: 1765000000,
+  });
+  await setDoc(doc(db, `groups/${groupId}/members/student_1`), {
+    name: 'Saleh', role: 'owner',
+  });
+}
+
+test('groups: a member may read the group', async () => {
+  await seed(async (db) => { await seedGroup(db); });
+  const db = as.student().firestore();
+  await assertSucceeds(getDoc(doc(db, 'groups/g1')));
+});
+
+test('groups: DENY a non-member reading the group', async () => {
+  await seed(async (db) => { await seedGroup(db); });
+  const db = as.otherStudent().firestore();
+  await assertFails(getDoc(doc(db, 'groups/g1')));
+});
+
+test('groups: the owner may create their own group', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'groups/g2'), {
+      ownerUid: 'student_1', name: 'Mine', inviteCode: 'ZZ99YY', updatedAt: 1765000000,
+    }),
+  );
+});
+
+test('groups: DENY creating a group that claims another owner', async () => {
+  const db = as.student().firestore();
+  await assertFails(
+    setDoc(doc(db, 'groups/g3'), {
+      ownerUid: 'student_2', name: 'Not mine', inviteCode: 'QQ11WW', updatedAt: 1765000000,
+    }),
+  );
+});
+
+test('messages: a member may post in their own name', async () => {
+  await seed(async (db) => { await seedGroup(db); });
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'groups/g1/messages/m1'), {
+      uid: 'student_1', senderName: 'Saleh', text: 'Anyone started 3NF?', sentAt: 1765000100,
+    }),
+  );
+});
+
+test('messages: DENY posting in another member name', async () => {
+  await seed(async (db) => { await seedGroup(db); });
+  const db = as.student().firestore();
+  await assertFails(
+    setDoc(doc(db, 'groups/g1/messages/m2'), {
+      uid: 'student_2', senderName: 'Not me', text: 'Impersonation', sentAt: 1765000100,
+    }),
+  );
+});
+
+test('messages: DENY the author hiding or pinning their own message', async () => {
+  await seed(async (db) => {
+    await seedGroup(db);
+    await setDoc(doc(db, 'groups/g1/messages/m1'), {
+      uid: 'student_1', senderName: 'Saleh', text: 'Original', sentAt: 1765000100,
+    });
+  });
+  const db = as.student().firestore();
+  // Otherwise a hidden message could un-hide itself and `hiddenAt` would be a decoration.
+  await assertFails(
+    updateDoc(doc(db, 'groups/g1/messages/m1'), { hiddenAt: null, hiddenReason: null }),
+  );
+});
+
+test('members: DENY the owner removing the moderator membership', async () => {
+  await seed(async (db) => {
+    await seedGroup(db);
+    await setDoc(doc(db, 'groups/g1/members/admin_1'), {
+      name: 'Admin', role: 'moderator',
+    });
+  });
+  const db = as.student().firestore();
+  // The owner is allowed to manage members, but never this one: the guarantee is the rule.
+  await assertFails(deleteDoc(doc(db, 'groups/g1/members/admin_1')));
+});
+
+test('members: DENY demoting the moderator role', async () => {
+  await seed(async (db) => {
+    await seedGroup(db);
+    await setDoc(doc(db, 'groups/g1/members/admin_1'), {
+      name: 'Admin', role: 'moderator',
+    });
+  });
+  const db = as.student().firestore();
+  await assertFails(updateDoc(doc(db, 'groups/g1/members/admin_1'), { role: 'member' }));
+});
+
 // ── Study plans: a session is owned through its plan ───────────────────────
 // `studyPlans/{id}/sessions/{id}` is read and written only through the parent plan, which is what
 // keeps a week private. The write case is the one that matters: without it a student could add study

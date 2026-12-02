@@ -42,7 +42,7 @@ assessment because it is mine and I can explain it.
 
 - [x] **17 of 17 features implemented**, each with its own tests — `docs/02` master table, verified by
       `tools/verify-docs.py` → *"master-table rows: 17, F01..F17 present: True"*
-- [x] **1041 tests in 150 suites pass** — `xcodebuild test`, suite log in
+- [x] **1048 tests in 151 suites pass** — `xcodebuild test`, suite log in
       `research/submissions/sprint-1-2026-12-05/evidence/tests.txt`
 - [x] **A clean checkout builds** — detached worktree of the committed tree → `BUILD SUCCEEDED`
 - [x] **Dark-only theme** landed (D33-era pivot), design-system components `SFTabBar`, `SFBadge`,
@@ -132,7 +132,9 @@ Each item is the same four steps: **pure mapper + tests → store behind the exi
   the folder (the read permission IS that document), list query is `memberUids arrayContains uid`, invites
   kept as names rather than invented uids. 2 rules tests added (owner without membership is locked out).
   Rules 86 pass. *Not yet seen live* — Sprint 2 human-test item 5.
-- [ ] **`groups` + `members`/`messages`** — 8 h, plus chat streaming (D33)
+- [x] **`groups` + `members`/`messages`** — **done 2 Dec**: 7 mapper tests, append-only chat (the rules give a
+  message one author), pinned resources inline on the group document, 9 rules tests added where there were
+  none. Invite-code join needs a callable function and the store says so. Rules 95 pass. *Not yet seen live*.
 - [ ] **`progress` + `topicMastery` + `aiUsage`** — 5 h
 - [ ] **`notifications`** — 4 h
 - [ ] **`courses`/`enrollments`/`reviewQueue`** — 8 h

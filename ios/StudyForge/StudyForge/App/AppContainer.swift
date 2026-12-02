@@ -616,13 +616,23 @@ extension AppContainer {
             return FileStudyPlanStore()
         }()
 
-        // Folders are the first SHARED data: the read permission is a membership subcollection, and the
-        // list query is `memberUids arrayContains uid`, not `ownerUid == uid`.
+        // Folders and groups are the two SHARED collections: the read permission is a membership
+        // subcollection, and the list query is `memberUids arrayContains uid`, not `ownerUid == uid`.
         let folders: any FolderStore = {
             if source == .realProject {
                 return FirestoreFolderStore(auth: auth)
             }
             return FileFolderStore()
+        }()
+
+        // A group chat is append-only, because the rules give every message exactly one author. Joining
+        // by invite code needs a server-side lookup, and the store says so rather than letting a client
+        // query return nothing for every real invitee.
+        let groups: any GroupStore = {
+            if source == .realProject {
+                return FirestoreGroupStore(auth: auth)
+            }
+            return FileGroupStore()
         }()
 
         return AppContainer(
@@ -643,7 +653,7 @@ extension AppContainer {
             ),
             folders: folders,
             bookmarks: FirestoreBookmarkStore(auth: auth),
-            groups: FileGroupStore(),
+            groups: groups,
             notifications: sharedNotificationStore,
             notificationAuthorizer: sharedNotificationAuthorizer,
             notificationScheduler: SystemNotificationScheduler(),

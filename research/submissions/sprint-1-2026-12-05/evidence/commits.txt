@@ -1,7 +1,9 @@
 # Sprint 1 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 3d1a015b
-# 71 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1bab7f41 .. e2bf1e6d
+# 72 commits. Each is followed by its GitHub URL.
 
+e2bf1e6d  2026-12-02  docs(submissions): rebuild the Sprint 1 PDF with folders included
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e2bf1e6d
 3d1a015b  2026-12-02  feat(ios): sync folders to Firestore with membership as the read permission
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3d1a015b
 1f52c3b8  2026-12-02  docs(submissions): keep every commit count in the report in step with git

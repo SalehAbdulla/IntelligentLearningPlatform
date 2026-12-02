@@ -1,7 +1,8 @@
-Test run with 1041 tests in 150 suites passed (2 Dec 2026, iPhone 17 simulator, CODE_SIGNING_ALLOWED=NO).
+Test run with 1048 tests in 151 suites passed (2 Dec 2026, iPhone 17 simulator, CODE_SIGNING_ALLOWED=NO).
 
 New since the last refresh:
 - FolderFirestoreMapperTests: 10 (folders + shared items)
+- GroupFirestoreMapperTests: 7 (groups + chat messages)
 
-Rules suite: 86 pass (2 new: an owner without a membership document cannot read their own folder).
+Rules suite: 95 pass (9 new group cases, incl. the moderator membership that cannot be removed or demoted).
 Cloud media: HELD - CLOUDINARY_UPLOAD_PRESET unset, so imports skip the upload and stay local.

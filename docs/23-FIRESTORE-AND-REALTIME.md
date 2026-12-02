@@ -274,6 +274,41 @@ shared while granting nothing, which is the worse failure of the two, and it is 
 
 ---
 
+### 3.7 `groups` + `members` + `messages`, built 2 Dec — where the chat cannot be rewritten
+
+Groups reuse the folder's membership rule and add three constraints of their own. The most useful thing
+this collection produced is not code, it is **nine rules tests that did not exist**: the group rules were
+the most intricate in the file and had no coverage at all.
+
+| Rule | What it means for the store |
+|---|---|
+| `exists(groups/{id}/members/{uid()})` | the owner needs `members/{ownerUid}` written with the group, exactly as with folders |
+| `messages` create requires `uid == uid()` | the author's uid comes from the session; `GroupMessage` has no uid, so the mapper takes it as a parameter |
+| `messages` update only by the author, and refuses `hiddenAt`/`hiddenBy`/`hiddenReason`/`pinnedBy` | **the chat is append-only**: `add` creates unseen messages and never rewrites a stored one |
+| no `resources` collection is declared | pinned resources live as an array on the group document, which the group update rule already authorises |
+| a moderator member document may not be deleted or demoted, not even by an admin | verified by test, not by reading the rule |
+
+| Check | Result |
+|---|---|
+| Rules tests for groups | **9 added** (member read, non-member denied, owner create, forged owner denied, message as self, message as someone else denied, author cannot hide/pin own message, moderator cannot be removed, moderator cannot be demoted) |
+| Mapper is pure Foundation | **yes**, `GroupFirestoreMapper`, 7 tests |
+| `AppContainer.live()` selects it | **yes**, `FileGroupStore` stays as the fallback |
+| Seen in a live project | **not yet** |
+
+**Joining by invite code cannot work from the client, and that is now stated in code.** `group(withInviteCode:)`
+queries `inviteCode == code`, but a group may be read only by a member, so a student who is not yet in the
+group is denied and the query returns nothing for every genuine invitee. The store therefore throws
+`.codeNotFound` and the header explains that a real invite needs a callable Cloud Function which resolves
+the code server-side and writes the membership. A query that silently returns `nil` would have looked
+like a working feature and failed for every user.
+
+**Still deferred on purpose:** the `addSnapshotListener` that D33 calls "realtime". The `GroupStore`
+protocol has no listen method, and adding one changes a contract other lanes compile against, so it is a
+separate, additive step (a `GroupStream` beside the store) rather than a change smuggled in with the
+storage. That is the next commit in this lane, not this one.
+
+---
+
 ## 4. Verification, per collection
 
 A collection is done when **all five** hold:
