@@ -370,6 +370,21 @@ struct StudyPlanTimeBlockTests {
         #expect(order == ["2@6", "2@20", "5@21"])
     }
 
+    @Test("The proposed bands cover the grid window exactly once")
+    func proposedBandsCoverTheWindow() {
+        let bands = TimeBlockSelection.proposedBands
+
+        #expect(bands.count == 6)
+        #expect(bands.first?.startHour == WeeklyAvailabilityGrid.dayStartMinute / 60)
+        #expect(bands.last?.endHour == WeeklyAvailabilityGrid.dayEndMinute / 60)
+        #expect(bands.reduce(0) { $0 + $1.slotsPerDay } == WeeklyAvailabilityGrid.slotsPerDay,
+                "six bands of three hours is the grid's eighteen slots")
+        // Contiguous: each band starts where the previous one ended.
+        for (earlier, later) in zip(bands, bands.dropFirst()) {
+            #expect(earlier.endHour == later.startHour)
+        }
+    }
+
 }
 
 
