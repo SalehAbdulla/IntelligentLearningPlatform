@@ -657,6 +657,37 @@ struct StudyPlanTimeBlockTests {
         #expect(BlockPlacement.candidateStarts(on: 5, in: selection.canonicalSlots, sessionMinutes: 30).isEmpty)
     }
 
+    @Test("A session keeps its wall-clock minute across a spring-forward day")
+    func wallClockMinuteSurvivesDST() {
+        // Europe/London springs forward on 29 March 2026: 01:00 GMT becomes 02:00 BST, so the local hour
+        // 01:00–02:00 never happens. A session at 10:00 local is NINE hours of elapsed time after
+        // midnight, but ten o'clock on the wall — and the wall is what a weekly grid means.
+        //
+        // This test fails against the first implementation, which measured `dateComponents([.minute],
+        // from:to:)` and therefore filed 10:00 as 09:00 on this one day a year.
+        _ = TimeZone.knownTimeZoneIdentifiers
+        guard let london = TimeZone(identifier: "Europe/London") else {
+            Issue.record("Europe/London did not resolve on this platform")
+            return
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = london
+        calendar.firstWeekday = 2
+
+        let instant = calendar.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 10))!
+        let session = StudySession(
+            id: "dst",
+            subject: "Maths",
+            estimatedMinutes: 60,
+            scheduledAt: instant,
+            status: .pending
+        )
+
+        let span = SessionCollisions.spans([session], calendar: calendar).first
+        #expect(span?.startMinute == 10 * 60, "wall clock, not elapsed minutes since midnight")
+        #expect(span?.endMinute == 11 * 60)
+        #expect(span?.isOvernight == false)
+    }
 }
 
 
