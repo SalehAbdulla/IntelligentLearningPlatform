@@ -152,5 +152,18 @@ struct StudyPlanDayDetailScreenTests {
         #expect(view.exams.first?.subject == "Chemistry")
     }
 
+    @Test("the spoken summary names the times and the exam marker")
+    func summaryNamesTimesAndExam() {
+        let calendar = makeCalendar()
+        let day = date(2026, 10, 20, in: calendar)
+        let sessions = [session(id: "s1", at: date(2026, 10, 20, hour: 9, in: calendar))]
+        let exam = CourseExam(subject: "Chemistry", date: date(2026, 10, 20, hour: 9, in: calendar))
+        let detail = StudyPlanViewModel.DayDetail(date: day, sessions: sessions, exams: [exam])
+        let view = screen(detail, calendar: calendar)
+
+        #expect(view.accessibilitySummary.contains("9:00"))
+        #expect(view.accessibilitySummary.contains(examCopy))
+    }
+
 }
 
