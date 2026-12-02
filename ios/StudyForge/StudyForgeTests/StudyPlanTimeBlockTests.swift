@@ -600,6 +600,23 @@ struct StudyPlanTimeBlockTests {
         #expect(bands.allSatisfy { $0.slotsPerDay == 3 })
     }
 
+    @Test("Hours inside one band are independently selectable")
+    func hoursWithinABandAreIndependent() {
+        let band = TimeBlockSelection.proposedBands[4]          // 18:00–21:00
+        let cells = band.slots(on: 2)
+        var selection = TimeBlockSelection()
+
+        selection.select(cells[1])                              // middle hour only
+
+        #expect(selection.count == 1)
+        #expect(selection.contains(cells[0]) == false)
+        #expect(selection.contains(cells[1]))
+        #expect(selection.contains(cells[2]) == false)
+
+        selection.toggle(cells[1])
+        #expect(selection.isEmpty, "the same tap clears exactly that hour")
+    }
+
 }
 
 
