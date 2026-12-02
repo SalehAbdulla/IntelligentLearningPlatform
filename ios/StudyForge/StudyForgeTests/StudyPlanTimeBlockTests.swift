@@ -447,6 +447,22 @@ struct StudyPlanTimeBlockTests {
         #expect(totals[4] == 120)
     }
 
+    @Test("A contiguous run offers a start for every session that fits")
+    func contiguousRunOffersStarts() {
+        var selection = TimeBlockSelection()
+        selection.select(slot(2, hour: 18))
+        selection.select(slot(2, hour: 19))
+
+        let starts = BlockPlacement.candidateStarts(
+            on: 2, in: selection.canonicalSlots, sessionMinutes: 45
+        )
+
+        // A packed run of 120 minutes holds 18:00–18:45 and 18:45–19:30. A third would end at 20:15,
+        // past the run — so the stride offers exactly two starts, and `capacity` agrees.
+        #expect(starts == [18 * 60, 18 * 60 + 45])
+        #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 45) == 2)
+    }
+
 }
 
 
