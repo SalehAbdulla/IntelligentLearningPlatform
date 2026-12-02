@@ -25,6 +25,7 @@ final class SummaryScreensViewModel {
     private(set) var savedLoadFailed = false
     private(set) var isDeleting = false
     private(set) var regeneration: SummaryRegeneration?
+    private(set) var completedGenerations = 0
 
     let material: Material
 
@@ -457,6 +458,7 @@ final class SummaryScreensViewModel {
         regeneration = nil
         servedFromCache = fromCache
         engine = SummaryEngine(tier: generated.tier)
+        completedGenerations += 1
         step = .result
     }
 
