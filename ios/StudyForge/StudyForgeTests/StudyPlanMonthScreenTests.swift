@@ -113,6 +113,16 @@ struct StudyPlanMonthScreenTests {
 
     // MARK: - Title and strip
 
+    @Test("the title is the localised month and year, not a hand-written name")
+    func titleIsTheLocalisedMonth() {
+        let calendar = makeCalendar()
+        let title = StudyPlanMonthScreenBuilder.title(
+            for: date(2026, 10, 15, in: calendar),
+            calendar: calendar
+        )
+        #expect(title == "October 2026")
+    }
+
 }
 
 
