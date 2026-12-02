@@ -1,3 +1,8 @@
-Test run with 998 tests in 146 suites passed (1 Dec 2026, iPhone 17 simulator, CODE_SIGNING_ALLOWED=NO).
-New in this run: SummaryFirestoreMapperTests - 12 tests (summaries Firestore mapper).
-Rules suite: 74 pass (3 new summaries cases: owner creates+reads, another student denied, borrowed ownerUid denied).
+Test run with 1009 tests in 147 suites passed (1 Dec 2026, iPhone 17 simulator, CODE_SIGNING_ALLOWED=NO).
+
+New since the last refresh:
+- SummaryFirestoreMapperTests: 12 tests (summaries Firestore mapper).
+- DeckFirestoreMapperTests: 11 tests (decks + cards Firestore mapper).
+
+Rules suite: 78 pass (summaries: 3, decks/cards: 4 new cases).
+Cloud media: HELD - CLOUDINARY_UPLOAD_PRESET unset, so imports skip the upload and stay local.

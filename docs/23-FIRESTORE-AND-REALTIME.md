@@ -120,7 +120,7 @@ configured; that first live exercise is the acceptance test for §4 item 2, and 
 | Rules test: owner creates and reads | **added**, passes (`firestore.rules.test.mjs` §2b) |
 | Rules test: another student is denied | **added**, passes |
 | Rules test: claiming another `ownerUid` on create is denied | **added**, passes |
-| Composite index for `ownerUid == uid` ordered by `createdAt desc` | **not present** — the query works without it while the collection is small, but Firestore will reject it once a second field is filtered; add to `firestore.indexes.json` before Sprint 2 ships |
+| Composite index for `ownerUid == uid` ordered by `createdAt desc` | **added** to `firestore.indexes.json` (11 indexes now) |
 | Mapper is pure Foundation | **yes** — `SummaryFirestoreMapper`, 12 tests, no Firebase import |
 | `AppContainer.live()` selects it | **yes**, with `FileSummaryStore` still the fallback for emulator/test/no-project |
 | Seen in a live project | **not yet** — needs one saved summary from the app; that is the first item of the Sprint 2 human test (docs/26 §5) |
@@ -131,6 +131,37 @@ test used `InMemorySummaryStore` and the promise lived only in copy. Two conserv
 are deliberate: an unknown `confidence` reads as `.low` (so the review flag appears rather than trust),
 and an unlabelled `tier` reads as `.onDevice` (so a summary is never presented as having gone to the
 cloud).
+
+---
+
+### 3.3 `decks` + `cards`, built 1 Dec — the subcollection case, and the only real logic so far
+
+This is the first collection **pair**: `decks/{id}` holds the metadata, `decks/{id}/cards/{id}` holds the
+cards, because a card's back can be long and Firestore caps a document at 1 MiB. The domain keeps
+`cards` on the `Deck` (a review session needs all of them), so the store assembles the two halves.
+
+| Check | Result |
+|---|---|
+| Rules exist for both halves | **yes** — decks are owner-scoped; a card is read and written only through `get(decks/$(deckId)).data.ownerUid == uid()` |
+| Rules test: owner creates a deck, reads it | **added**, passes |
+| Rules test: owner writes a card into their own deck | **added**, passes |
+| Rules test: stranger denied READING a card | **added**, passes |
+| Rules test: stranger denied WRITING a card | **added**, passes — the injection case |
+| Composite index `ownerUid + updatedAt desc` on decks | **already present** |
+| Mapper is pure Foundation | **yes** — `DeckFirestoreMapper`, 11 tests |
+| `AppContainer.live()` selects it | **yes**, `FileDeckStore` stays as the offline fallback |
+| Seen in a live project | **not yet** — Sprint 2 human-test item 5 |
+
+**The one piece of real logic in the whole data layer is here**, and it is a delete: Firestore does not
+cascade, and `add(_:)` only writes. So `FirestoreDeckStore.add` **reconciles** — it reads the stored card
+ids, writes the current ones, and deletes the difference — inside one atomic batch. Without that, a card
+the student deleted from a deck would silently come back on the next read, and deleting a deck would
+leave its cards orphaned in the database forever. Both are invisible in the app and visible in the
+console, which is why the console check in docs/26 §5 exists.
+
+Two defaults are deliberate: a missing `dueAt` falls back to `createdAt` (the card surfaces again rather
+than hiding), and a missing `aiDrafted` reads as `false` (an unlabelled card never claims a model wrote
+it).
 
 ---
 

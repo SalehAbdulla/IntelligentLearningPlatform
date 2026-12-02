@@ -87,6 +87,15 @@ relaunch, one look at the console, one second device.
 | 7 | Upload to Moodle | 5 | Confirmation on screen |
 | 8 | Rehearse the two features out loud | 5 | You can say *why* `addSnapshotListener`, not Realtime DB |
 
+> **P2 is HELD, deliberately (decided 1 Dec).** The unsigned preset does not exist yet, so
+> `CLOUDINARY_UPLOAD_PRESET` is commented out in `.env.local`. With it unset,
+> `MediaCloudConfiguration.isConfigured` is false and `ImportMaterialViewModel` skips the upload entirely
+> (`guard media.isConfigured else { return nil }`) — no network call, no added delay, and the import still
+> succeeds locally. **Nothing else changes when the preset arrives:** un-comment one line, relaunch, and
+> the cloud badge starts appearing. Until then **task 3 above is not part of the test script**, and "a PDF
+> import shows no cloud badge" is expected, documented behaviour — state it as a known limitation rather
+> than reporting it as a defect.
+
 ### Ours (same day)
 
 Push `develop` (P1). Until then nothing since 7 Nov exists anywhere but this machine — the largest risk
@@ -101,8 +110,8 @@ to *all four* sprints, because a lost laptop loses the evidence.
 | Item | State |
 |---|---|
 | `summaries` mapper + store + 12 tests + container wiring | ✅ **done 1 Dec** — "only summaries sync" is now true in code |
-| `decks` / `cards` | ⬜ next |
-| `quizzes` | ⬜ |
+| `decks` / `cards` mapper + store + 11 tests + card reconcile + 4 rules tests | ✅ **done 1 Dec** — the subcollection case |
+| `quizzes` | ⬜ next |
 | `studyPlans` — the reminder decorator stays **outside** the store | ⬜ |
 | `folders`, `groups`, `progress`, `notifications`, `courses` | ⬜ |
 | A3: cloud badge + open-from-cloud in the library | ⬜ |
