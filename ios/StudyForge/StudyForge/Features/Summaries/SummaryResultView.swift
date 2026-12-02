@@ -21,6 +21,7 @@ struct SummaryResultView: View {
     @State private var isShowingFolderUnavailable = false
     @State private var isConfirmingDelete = false
     @State private var pendingRegeneration: SummaryRegeneration?
+    @State private var addedFolderName: String?
 
     var body: some View {
         ScrollView {
@@ -113,6 +114,13 @@ struct SummaryResultView: View {
                         }
                     }
                     .transition(.opacity)
+
+                    if let addedFolderName {
+                        Label(SummaryCopy.folderAdded(addedFolderName), systemImage: "folder.fill")
+                            .font(.sfFootnote.weight(.semibold))
+                            .foregroundStyle(ColorTokens.successText)
+                            .padding(.top, -Spacing.s3)
+                    }
                 } else if viewModel.hasUnsavedChanges {
                     Label(SummaryCopy.edited, systemImage: "pencil.circle.fill")
                         .font(.sfFootnote.weight(.semibold))
@@ -184,7 +192,9 @@ struct SummaryResultView: View {
                     summaryTitle: summary.title,
                     store: container.folders,
                     userName: container.session?.displayName ?? ""
-                )
+                ) { folderName in
+                    addedFolderName = folderName
+                }
             }
         }
         .confirmationDialog(SummaryCopy.deleteTitle, isPresented: $isConfirmingDelete, titleVisibility: .visible) {
