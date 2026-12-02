@@ -312,6 +312,16 @@ struct StudyPlanTimeBlockTests {
         #expect(runs.first?.endMinute == 20 * 60)
     }
 
+    @Test("An unselected hour between two blocks keeps them apart")
+    func gapKeepsTwoRuns() {
+        let runs = StudyInterval.mergedRuns([
+            StudyInterval(slot(2, hour: 18))!,
+            StudyInterval(slot(2, hour: 20))!,
+        ])
+
+        #expect(runs.count == 2, "19:00 was not selected, so nothing spans it")
+    }
+
 }
 
 
