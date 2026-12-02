@@ -63,6 +63,28 @@ enum SummaryGrounding {
         )
     }
 
+    static func summary(saved: Summary, material: Material, fileName: String) -> GeneratedSummary {
+        var terms: [AIGlossaryTerm] = []
+        for item in saved.glossary {
+            terms.append(AIGlossaryTerm(term: item.term, definition: item.definition))
+        }
+        let value = AISummary(tldr: saved.tldr, keyPoints: saved.keyPoints, glossary: terms)
+        let generated = AIGenerated(value: value, provenance: saved.provenance, tier: saved.tier, duration: .zero)
+        var rebuilt = summary(
+            from: generated,
+            material: material,
+            fileName: fileName,
+            length: saved.length,
+            style: saved.style,
+            language: saved.language
+        )
+        rebuilt.title = saved.title
+        rebuilt.tldr = saved.tldr
+        rebuilt.keyPoints = saved.keyPoints
+        rebuilt.showsAIDraftLabel = saved.showsAIDraftLabel
+        return rebuilt
+    }
+
     static func glossary(for value: AISummary, material: Material) -> [SummaryGlossaryItem] {
         let sourceWords = words(in: material.text)
         let lowered = material.text.lowercased()
