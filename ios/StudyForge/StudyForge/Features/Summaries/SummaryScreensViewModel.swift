@@ -19,6 +19,12 @@ final class SummaryScreensViewModel {
     private(set) var isSaving = false
     private(set) var servedFromCache = false
     private(set) var error: AppError?
+    private(set) var resultFailure: SummaryResultFailure?
+    private(set) var savedSummaries: [Summary] = []
+    private(set) var isLoadingSaved = false
+    private(set) var savedLoadFailed = false
+    private(set) var isDeleting = false
+    private(set) var regeneration: SummaryRegeneration?
 
     let material: Material
 
@@ -30,6 +36,8 @@ final class SummaryScreensViewModel {
 
     @ObservationIgnored private var generationTask: Task<Void, Never>?
     @ObservationIgnored private var generationID = UUID()
+    @ObservationIgnored private var restorePoint: SummaryRestorePoint?
+    @ObservationIgnored private var savedCreatedAt: Date?
 
     init(
         material: Material,
@@ -101,6 +109,14 @@ final class SummaryScreensViewModel {
         savedSummaryID != nil && !hasUnsavedChanges
     }
 
+    var isRegenerating: Bool {
+        regeneration != nil
+    }
+
+    var settingsLine: String {
+        SummaryCopy.settings(length: length.optionTitle, style: style.optionTitle, language: language.optionTitle)
+    }
+
     var dailyLimit: Int { router.governor.limit }
 
     var remainingToday: Int { router.governor.remaining }
@@ -150,37 +166,130 @@ final class SummaryScreensViewModel {
     @discardableResult
     func switchToOnDevice() -> Task<Void, Never>? {
         guard canUseOnDevice, materialError == nil else {
-            error = .onDeviceAIUnavailable
-            step = .configure
+            if restorePoint != nil {
+                restore(error: .onDeviceAIUnavailable, failure: .regenerate)
+            } else {
+                error = .onDeviceAIUnavailable
+                step = .configure
+            }
             return nil
         }
-        return start(forceOnDevice: true)
+        return start(forceOnDevice: true, bypassCache: regeneration != nil)
+    }
+
+    @discardableResult
+    func regenerate(_ scope: SummaryRegeneration) -> Task<Void, Never>? {
+        guard step == .result, let current = summary, materialError == nil, !isSaving, !isDeleting else { return nil }
+        restorePoint = SummaryRestorePoint(
+            summary: current,
+            savedSummaryID: savedSummaryID,
+            hasUnsavedChanges: hasUnsavedChanges,
+            savedCreatedAt: savedCreatedAt
+        )
+        regeneration = scope
+        return start(forceOnDevice: false, bypassCache: true)
     }
 
     func cancelGeneration() {
         guard step == .generating else { return }
+        if restorePoint != nil {
+            restore(error: nil, failure: nil)
+            return
+        }
         generationTask?.cancel()
         generationTask = nil
         generationID = UUID()
         engine = predictedEngine
         step = .configure
+    }
+
+    func leaveQuota() {
+        if restorePoint != nil {
+            restore(error: nil, failure: nil)
+        } else {
+            backToConfigure()
+        }
+    }
+
+    func loadSaved() async {
+        isLoadingSaved = true
+        defer { isLoadingSaved = false }
+        do {
+            let all = try await store.all()
+            let materialID = material.id
+            var mine: [Summary] = []
+            for saved in all where saved.materialId == materialID {
+                mine.append(saved)
+            }
+            savedSummaries = mine
+            savedLoadFailed = false
+        } catch {
+            savedLoadFailed = true
+        }
+    }
+
+    func open(_ saved: Summary) {
+        guard step == .configure else { return }
+        generationTask?.cancel()
+        generationTask = nil
+        generationID = UUID()
+        restorePoint = nil
+        regeneration = nil
+        length = saved.length
+        style = saved.style
+        language = saved.language
+        summary = SummaryGrounding.summary(saved: saved, material: material, fileName: fileName)
+        savedSummaryID = saved.id
+        savedCreatedAt = saved.createdAt
+        hasUnsavedChanges = false
+        servedFromCache = false
+        error = nil
+        resultFailure = nil
+        engine = SummaryEngine(tier: saved.tier)
+        step = .result
+    }
+
+    @discardableResult
+    func deleteSummary() async -> Bool {
+        guard summary != nil, !isDeleting, !isSaving else { return false }
+        guard let id = savedSummaryID else {
+            backToConfigure()
+            return true
+        }
+        isDeleting = true
+        defer { isDeleting = false }
+        do {
+            try await store.delete(id: id)
+            savedSummaries.removeAll { $0.id == id }
+            backToConfigure()
+            return true
+        } catch {
+            self.error = AppError.from(error)
+            resultFailure = .delete
+            return false
+        }
     }
 
     func backToConfigure() {
         generationTask?.cancel()
         generationTask = nil
         generationID = UUID()
+        restorePoint = nil
+        regeneration = nil
         summary = nil
         savedSummaryID = nil
+        savedCreatedAt = nil
         hasUnsavedChanges = false
         servedFromCache = false
         error = nil
+        resultFailure = nil
         engine = predictedEngine
         step = .configure
     }
 
     func dismissError() {
         error = nil
+        resultFailure = nil
     }
 
     func save() async {
@@ -189,13 +298,18 @@ final class SummaryScreensViewModel {
         defer { isSaving = false }
 
         let id = savedSummaryID ?? UUID().uuidString
+        let stored = summary.stored(id: id, createdAt: savedCreatedAt ?? .now)
         do {
-            try await store.add(summary.stored(id: id))
+            try await store.add(stored)
             savedSummaryID = id
+            savedCreatedAt = stored.createdAt
             hasUnsavedChanges = false
             error = nil
+            resultFailure = nil
+            remember(stored)
         } catch {
             self.error = AppError.from(error)
+            resultFailure = .save
         }
     }
 
@@ -234,11 +348,12 @@ final class SummaryScreensViewModel {
         return SummaryCopy.reset(hours: minutes / 60, minutes: minutes % 60)
     }
 
-    private func start(forceOnDevice: Bool) -> Task<Void, Never> {
+    private func start(forceOnDevice: Bool, bypassCache: Bool = false) -> Task<Void, Never> {
         generationTask?.cancel()
         let id = UUID()
         generationID = id
         error = nil
+        resultFailure = nil
         summary = nil
         savedSummaryID = nil
         hasUnsavedChanges = false
@@ -260,15 +375,15 @@ final class SummaryScreensViewModel {
 
         let task = Task { [weak self] in
             guard let self else { return }
-            await self.run(request, id: id, forceOnDevice: forceOnDevice)
+            await self.run(request, id: id, forceOnDevice: forceOnDevice, bypassCache: bypassCache)
         }
         generationTask = task
         return task
     }
 
-    private func run(_ request: SummaryRequest, id: UUID, forceOnDevice: Bool) async {
+    private func run(_ request: SummaryRequest, id: UUID, forceOnDevice: Bool, bypassCache: Bool) async {
         let key = SummaryResponseCache.key(for: request)
-        if let cached = await cache.value(for: key) {
+        if !bypassCache, let cached = await cache.value(for: key) {
             guard id == generationID, step == .generating, !Task.isCancelled else { return }
             finish(with: cached, request: request, fromCache: true)
             return
@@ -307,10 +422,13 @@ final class SummaryScreensViewModel {
             finish(with: generated, request: request, fromCache: false)
         case .failure(let failure):
             generationTask = nil
+            let mapped: AppError = failure is SummaryTimeoutError ? .timedOut : AppError.from(failure)
             if !forceOnDevice, hitQuota(failure) {
                 step = .quotaExceeded
+            } else if restorePoint != nil {
+                restore(error: mapped, failure: .regenerate)
             } else {
-                error = failure is SummaryTimeoutError ? .timedOut : AppError.from(failure)
+                error = mapped
                 engine = predictedEngine
                 step = .configure
             }
@@ -319,7 +437,7 @@ final class SummaryScreensViewModel {
 
     private func finish(with generated: AIGenerated<AISummary>, request: SummaryRequest, fromCache: Bool) {
         generationTask = nil
-        summary = SummaryGrounding.summary(
+        let fresh = SummaryGrounding.summary(
             from: generated,
             material: material,
             fileName: fileName,
@@ -327,9 +445,44 @@ final class SummaryScreensViewModel {
             style: request.style,
             language: request.context.language
         )
+        if let base = restorePoint, let scope = regeneration {
+            summary = base.summary.regenerated(with: fresh, scope: scope)
+            savedSummaryID = base.savedSummaryID
+            savedCreatedAt = base.savedCreatedAt
+            hasUnsavedChanges = base.savedSummaryID != nil || (scope == .keyPoints && base.hasUnsavedChanges)
+        } else {
+            summary = fresh
+        }
+        restorePoint = nil
+        regeneration = nil
         servedFromCache = fromCache
         engine = SummaryEngine(tier: generated.tier)
         step = .result
+    }
+
+    private func restore(error restoredError: AppError?, failure: SummaryResultFailure?) {
+        guard let base = restorePoint else { return }
+        generationTask?.cancel()
+        generationTask = nil
+        generationID = UUID()
+        summary = base.summary
+        savedSummaryID = base.savedSummaryID
+        savedCreatedAt = base.savedCreatedAt
+        hasUnsavedChanges = base.hasUnsavedChanges
+        engine = base.summary.engine
+        restorePoint = nil
+        regeneration = nil
+        error = restoredError
+        resultFailure = restoredError == nil ? nil : failure
+        step = .result
+    }
+
+    private func remember(_ stored: Summary) {
+        if let index = savedSummaries.firstIndex(where: { $0.id == stored.id }) {
+            savedSummaries[index] = stored
+        } else {
+            savedSummaries.insert(stored, at: 0)
+        }
     }
 
     private func summarizeWithTimeout(_ request: SummaryRequest) async throws -> AIGenerated<AISummary> {
