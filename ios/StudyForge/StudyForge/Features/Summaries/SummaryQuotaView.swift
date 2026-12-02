@@ -6,18 +6,31 @@ struct SummaryQuotaView: View {
 
     @Environment(AppContainer.self) private var container: AppContainer?
 
+    @ScaledMetric(relativeTo: .title) private var markSize: CGFloat = 64
+    @ScaledMetric(relativeTo: .title) private var markFontSize: CGFloat = 30
+
     @State private var isShowingPaywall = false
     @State private var isShowingUpgradeUnavailable = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: Spacing.s4) {
+                Button {
+                    viewModel.leaveQuota()
+                } label: {
+                    Label(L10n.commonBack.string, systemImage: "chevron.backward")
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(minHeight: Layout.minTouchTarget)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
                 Text(verbatim: "!")
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(ColorTokens.onAccent)
-                    .frame(width: 64, height: 64)
+                    .font(.system(size: markFontSize, weight: .bold))
+                    .foregroundStyle(SummaryInk.onWarning)
+                    .frame(width: markSize, height: markSize)
                     .background(ColorTokens.warning, in: .circle)
-                    .padding(.top, 140 - Spacing.s12)
+                    .padding(.top, 140 - Spacing.s12 - Layout.minTouchTarget - Spacing.s4)
                     .accessibilityHidden(true)
 
                 VStack(spacing: Spacing.s2) {
@@ -64,15 +77,15 @@ struct SummaryQuotaView: View {
                     optionLabel(
                         title: SummaryCopy.quotaUpgrade,
                         subtitle: SummaryCopy.quotaUpgradeSubtitle,
-                        foreground: ColorTokens.onError,
-                        secondary: ColorTokens.onError
+                        foreground: SummaryInk.onPrimary,
+                        secondary: SummaryInk.onPrimary
                     )
                     .background(ColorTokens.primary, in: .rect(cornerRadius: Radius.m))
                 }
                 .buttonStyle(.plain)
 
                 Button(SummaryCopy.quotaLater) {
-                    viewModel.backToConfigure()
+                    viewModel.leaveQuota()
                 }
                 .buttonStyle(SummarySecondaryButtonStyle())
             }
@@ -81,7 +94,7 @@ struct SummaryQuotaView: View {
         }
         .sheet(isPresented: $isShowingPaywall, onDismiss: {
             if !viewModel.isQuotaBlocked {
-                viewModel.backToConfigure()
+                viewModel.leaveQuota()
             }
         }) {
             if let container {
