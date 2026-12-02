@@ -60,4 +60,15 @@ struct StudyReminderReconciliationTests {
         #expect(calls == 1, "quiet hours moved and nothing was written to a plan")
     }
 
+    @Test("Returning to the foreground reconciles, with no plan read")
+    func sceneActivationReconciles() async {
+        let spy = SpyReconciler()
+        let coordinator = ReminderReconciliationCoordinator(reconciler: spy)
+
+        await coordinator.handle(.sceneBecameActive)
+
+        let calls = await spy.callCount
+        #expect(calls == 1)
+    }
+
 }
