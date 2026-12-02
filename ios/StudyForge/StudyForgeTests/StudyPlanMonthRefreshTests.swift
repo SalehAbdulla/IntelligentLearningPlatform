@@ -108,5 +108,21 @@ struct StudyPlanMonthRefreshTests {
         #expect(controller.generation == 1)
     }
 
+    @Test("a day change delivered on foreground is reported as the day change, not as a plain resume")
+    func foregroundAfterMidnightReportsTheDayChange() {
+        let calendar = makeCalendar()
+        let clock = Clock(date(2026, 10, 6, hour: 22, in: calendar))
+        let controller = StudyPlanMonthRefreshController(calendar: calendar, now: { clock.now })
+
+        // On most devices `NSCalendarDayChanged` is not delivered while the app is suspended; the
+        // scene activation is the first thing that sees the new day.
+        clock.now = date(2026, 10, 8, hour: 8, in: calendar)
+
+        #expect(controller.handle(.sceneActivated) == .dayChanged)
+        #expect(controller.renderedDay == date(2026, 10, 8, in: calendar))
+    }
+
+    // MARK: - Time zone
+
 }
 
