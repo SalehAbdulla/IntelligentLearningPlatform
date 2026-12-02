@@ -284,6 +284,19 @@ struct StudyPlanMonthScreenTests {
         #expect(value != emptyCopy)
     }
 
+    @Test("an exam day names the exam in its spoken value")
+    func examDayIsSpoken() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let exam = CourseExam(subject: "Chemistry", date: date(2026, 10, 20, hour: 9, in: calendar))
+        let month = screen(exams: [exam], today: today, calendar: calendar)
+        let value = month.cells.first { $0.date == date(2026, 10, 20, in: calendar) }?.accessibilityValue ?? ""
+
+        #expect(value.contains(examCopy))
+    }
+
+    // MARK: - State
+
 }
 
 
