@@ -195,6 +195,22 @@ struct StudyPlanMonthScreenTests {
         #expect(month.cells[3].date == date(2026, 10, 1, in: calendar))
     }
 
+    @Test("dots are capped at three and the rest are counted")
+    func dotsAreCapped() {
+        let calendar = makeCalendar()
+        let day = date(2026, 10, 6, in: calendar)
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let sessions = (0..<5).map {
+            session(id: "s\($0)", on: day, hour: 8 + $0, in: calendar)
+        }
+
+        let month = screen(sessions: sessions, today: today, calendar: calendar)
+        let cell = month.cells.first { $0.date == day }
+
+        #expect(cell?.dotSubjectIDs.count == StudyPlanMonthCell.visibleDotLimit)
+        #expect(cell?.overflowCount == 2, "five sessions hide two behind the cap")
+    }
+
 }
 
 
