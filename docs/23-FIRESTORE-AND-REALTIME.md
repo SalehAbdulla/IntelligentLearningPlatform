@@ -112,6 +112,28 @@ configured; that first live exercise is the acceptance test for §4 item 2, and 
 
 ---
 
+### 3.2 `summaries`, built 1 Dec — the promise the sign-up screen makes
+
+| Check | Result |
+|---|---|
+| Rules already exist owner-scoped | **yes** — `firestore.rules` §"AI artefacts", `create` requires `ownerUid == uid()`; no rules change needed |
+| Rules test: owner creates and reads | **added**, passes (`firestore.rules.test.mjs` §2b) |
+| Rules test: another student is denied | **added**, passes |
+| Rules test: claiming another `ownerUid` on create is denied | **added**, passes |
+| Composite index for `ownerUid == uid` ordered by `createdAt desc` | **not present** — the query works without it while the collection is small, but Firestore will reject it once a second field is filtered; add to `firestore.indexes.json` before Sprint 2 ships |
+| Mapper is pure Foundation | **yes** — `SummaryFirestoreMapper`, 12 tests, no Firebase import |
+| `AppContainer.live()` selects it | **yes**, with `FileSummaryStore` still the fallback for emulator/test/no-project |
+| Seen in a live project | **not yet** — needs one saved summary from the app; that is the first item of the Sprint 2 human test (docs/26 §5) |
+
+Why this collection is the second one built: the sign-up copy says *only summaries sync*, and until now
+that sentence was false — the app wrote JSON. That is a defect no unit test could see, because every
+test used `InMemorySummaryStore` and the promise lived only in copy. Two conservative decode defaults
+are deliberate: an unknown `confidence` reads as `.low` (so the review flag appears rather than trust),
+and an unlabelled `tier` reads as `.onDevice` (so a summary is never presented as having gone to the
+cloud).
+
+---
+
 ## 4. Verification, per collection
 
 A collection is done when **all five** hold:

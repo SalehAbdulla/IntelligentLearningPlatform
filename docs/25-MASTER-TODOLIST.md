@@ -41,7 +41,7 @@ assessment because it is mine and I can explain it.
 
 - [x] **17 of 17 features implemented**, each with its own tests — `docs/02` master table, verified by
       `tools/verify-docs.py` → *"master-table rows: 17, F01..F17 present: True"*
-- [x] **986 tests in 145 suites pass** — `xcodebuild test`, suite log in
+- [x] **998 tests in 146 suites pass** — `xcodebuild test`, suite log in
       `research/submissions/sprint-1-2026-12-05/evidence/tests.txt`
 - [x] **A clean checkout builds** — detached worktree of the committed tree → `BUILD SUCCEEDED`
 - [x] **Dark-only theme** landed (D33-era pivot), design-system components `SFTabBar`, `SFBadge`,
@@ -112,7 +112,9 @@ Each item is the same four steps: **pure mapper + tests → store behind the exi
 `AppContainer.live()` selects it → rules test before any deploy.** `materials` is the worked example.
 
 - [x] `materials` — done, proven live
-- [ ] **`summaries`** (M2's lane; I can build the pattern example) — 4 h
+- [x] **`summaries`** — **done 1 Dec**: mapper (12 tests), `FirestoreSummaryStore`, container wiring,
+  composite index added, 3 rules tests (owner creates, another student denied, borrowed `ownerUid`
+  denied). Rules suite 74 pass. *Not yet seen live* — that is Sprint 2 human-test item 1 (docs/26 §5).
 - [ ] **`decks` + `cards`** — 7 h
 - [ ] **`quizzes` + `questions`** — 7 h
 - [ ] **`studyPlans` + `sessions`** — 7 h, keeping M3's reminder decorator *outside* the store
