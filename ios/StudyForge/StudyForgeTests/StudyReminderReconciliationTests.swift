@@ -94,4 +94,18 @@ struct StudyReminderReconciliationTests {
                 == ["permissionChanged", "preferencesChanged", "sceneBecameActive"])
     }
 
+    @Test("Events are handled in the order they arrive")
+    func orderIsPreserved() async {
+        let spy = SpyReconciler()
+        let coordinator = ReminderReconciliationCoordinator(reconciler: spy)
+
+        await coordinator.handle(.permissionChanged)
+        await coordinator.handle(.preferencesChanged)
+        await coordinator.handle(.sceneBecameActive)
+
+        #expect(coordinator.handledEvents == [.permissionChanged, .preferencesChanged, .sceneBecameActive])
+        let calls = await spy.callCount
+        #expect(calls == 3)
+    }
+
 }
