@@ -165,6 +165,42 @@ it).
 
 ---
 
+### 3.4 `quizzes` + `questions` + `quizAttempts`, built 1 Dec — where the rules decide the schema
+
+The domain has one `Quiz` that owns its questions **and** its attempts. Firestore needs three
+collections, and the reason is not size — it is policy:
+
+| Part | Where | Why there |
+|---|---|---|
+| Quiz metadata | `quizzes/{id}` | owner-scoped, exactly like a material |
+| Questions (with `correctOptionIndex`) | `quizzes/{id}/questions/{id}` | the **answer key** must be readable only through a readable parent |
+| Attempts | `quizAttempts/{id}` (top-level) | **immutable by rule** — `allow update, delete: if false` — because mastery is derived server-side in `topicMastery` |
+
+| Check | Result |
+|---|---|
+| Rules exist for all three | **yes**, no rules change needed |
+| Rules test: owner creates and reads a quiz | **added**, passes |
+| Rules test: owner writes a question into their own quiz | **added**, passes |
+| Rules test: **stranger denied reading an answer key** | **added**, passes |
+| Rules test: attempt create / forged uid / edit-after-the-fact | **already existed**, still pass |
+| Indexes: `quizzes(ownerUid, createdAt desc)` + `quizAttempts(quizId, uid, createdAt desc)` | **added** (13 indexes now) |
+| Mapper is pure Foundation | **yes** — `QuizFirestoreMapper`, 11 tests |
+| `AppContainer.live()` selects it | **yes**, `FileQuizStore` stays as the offline fallback |
+| Seen in a live project | **not yet** — Sprint 2 human-test item 5 |
+
+**The consequence that matters is in the write.** Because an attempt is immutable, `add(_:)` may only
+*create* attempts it has not seen: writing an existing one — even `merge: true` with identical data — is
+an update and is denied. A naive `setData` per attempt would fail the whole batch the second time a
+student opened a scorecard, and the app would report "could not save your score" for a score that was
+already saved. So the store reads the existing attempt ids first and appends only the new ones.
+
+Two mapper guards are worth naming: an `correctOptionIndex` outside `options` is **rejected** (a question
+that cannot be marked would score every student wrong, and a negative index would crash an array
+subscript), and a skipped question omits `selectedOptionIndex` rather than writing `0` (which would record
+"chose the first option" for a question never answered).
+
+---
+
 ## 4. Verification, per collection
 
 A collection is done when **all five** hold:

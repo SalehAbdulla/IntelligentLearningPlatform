@@ -41,7 +41,7 @@ assessment because it is mine and I can explain it.
 
 - [x] **17 of 17 features implemented**, each with its own tests — `docs/02` master table, verified by
       `tools/verify-docs.py` → *"master-table rows: 17, F01..F17 present: True"*
-- [x] **1009 tests in 147 suites pass** — `xcodebuild test`, suite log in
+- [x] **1020 tests in 148 suites pass** — `xcodebuild test`, suite log in
       `research/submissions/sprint-1-2026-12-05/evidence/tests.txt`
 - [x] **A clean checkout builds** — detached worktree of the committed tree → `BUILD SUCCEEDED`
 - [x] **Dark-only theme** landed (D33-era pivot), design-system components `SFTabBar`, `SFBadge`,
@@ -119,7 +119,10 @@ Each item is the same four steps: **pure mapper + tests → store behind the exi
   **reconcile** (write, then delete the cards that vanished, in one atomic batch), container wiring,
   4 rules tests (owner deck, owner card, stranger denied read, stranger denied write). Rules 78 pass.
   *Not yet seen live* — Sprint 2 human-test item 5.
-- [ ] **`quizzes` + `questions`** — 7 h
+- [x] **`quizzes` + `questions`** — **done 1 Dec**: three collections (quiz, questions subcollection,
+  immutable `quizAttempts`), 11 mapper tests, **append-only attempts** (an existing attempt may never be
+  rewritten — the rule forbids updates), answer-key and index changes, 3 new rules tests. Rules 81 pass.
+  *Not yet seen live* — Sprint 2 human-test item 5.
 - [ ] **`studyPlans` + `sessions`** — 7 h, keeping M3's reminder decorator *outside* the store
 - [ ] **`folders` + `items`/`members`** — 7 h
 - [ ] **`groups` + `members`/`messages`** — 8 h, plus chat streaming (D33)
