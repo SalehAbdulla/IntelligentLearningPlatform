@@ -56,6 +56,11 @@ struct SummaryScreensView: View {
         }
         .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.step)
         .interactiveDismissDisabled(viewModel.step == .generating || (viewModel.step == .result && !viewModel.isSaved))
+        .task { await viewModel.loadSaved() }
+        .onChange(of: viewModel.completedGenerations) {
+            guard let title = viewModel.summary?.title else { return }
+            AccessibilityNotification.Announcement(SummaryCopy.readyAnnouncement(title)).post()
+        }
         .onDisappear { viewModel.cancelGeneration() }
     }
 }
