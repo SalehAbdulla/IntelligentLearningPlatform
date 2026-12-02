@@ -112,8 +112,8 @@ to *all four* sprints, because a lost laptop loses the evidence.
 | `summaries` mapper + store + 12 tests + container wiring | ✅ **done 1 Dec** — "only summaries sync" is now true in code |
 | `decks` / `cards` mapper + store + 11 tests + card reconcile + 4 rules tests | ✅ **done 1 Dec** — the subcollection case |
 | `quizzes` mapper + store + 11 tests + append-only attempts + 3 rules tests | ✅ **done 1 Dec** — rules decide the three-collection shape |
-| `studyPlans` — the reminder decorator stays **outside** the store | ⬜ next |
-| `folders`, `groups`, `progress`, `notifications`, `courses` | ⬜ |
+| `studyPlans` mapper + store + 11 tests + session reconcile + 3 rules tests | ✅ **done 1 Dec** — M3's reminder decorator stays **outside** (`inner: planStorage`) |
+| `folders`, `groups`, `progress`, `notifications`, `courses` | ⬜ next |
 | A3: cloud badge + open-from-cloud in the library | ⬜ |
 
 ### Yours (~75 min)

@@ -41,7 +41,7 @@ assessment because it is mine and I can explain it.
 
 - [x] **17 of 17 features implemented**, each with its own tests — `docs/02` master table, verified by
       `tools/verify-docs.py` → *"master-table rows: 17, F01..F17 present: True"*
-- [x] **1020 tests in 148 suites pass** — `xcodebuild test`, suite log in
+- [x] **1031 tests in 149 suites pass** — `xcodebuild test`, suite log in
       `research/submissions/sprint-1-2026-12-05/evidence/tests.txt`
 - [x] **A clean checkout builds** — detached worktree of the committed tree → `BUILD SUCCEEDED`
 - [x] **Dark-only theme** landed (D33-era pivot), design-system components `SFTabBar`, `SFBadge`,
@@ -123,7 +123,10 @@ Each item is the same four steps: **pure mapper + tests → store behind the exi
   immutable `quizAttempts`), 11 mapper tests, **append-only attempts** (an existing attempt may never be
   rewritten — the rule forbids updates), answer-key and index changes, 3 new rules tests. Rules 81 pass.
   *Not yet seen live* — Sprint 2 human-test item 5.
-- [ ] **`studyPlans` + `sessions`** — 7 h, keeping M3's reminder decorator *outside* the store
+- [x] **`studyPlans` + `sessions`** — **done 1 Dec**: mapper (11 tests), sessions reconciled on every write,
+  index added, 3 rules tests. **M3's `ReminderSyncingStudyPlanStore` stays OUTSIDE**
+  (`inner: planStorage`), so the reminder logic is untouched and storage is swappable under it. Rules 84 pass.
+  *Not yet seen live* — Sprint 2 human-test item 5.
 - [ ] **`folders` + `items`/`members`** — 7 h
 - [ ] **`groups` + `members`/`messages`** — 8 h, plus chat streaming (D33)
 - [ ] **`progress` + `topicMastery` + `aiUsage`** — 5 h

@@ -201,6 +201,40 @@ subscript), and a skipped question omits `selectedOptionIndex` rather than writi
 
 ---
 
+### 3.5 `studyPlans` + `sessions`, built 1 Dec — the first collection that meets someone else's code
+
+| Check | Result |
+|---|---|
+| Rules exist | **yes** — plan owner-scoped; a session is read/written through `get(studyPlans/$(planId)).data.ownerUid == uid()` |
+| Rules test: owner creates and reads a plan | **added**, passes |
+| Rules test: owner writes a session into their own plan | **added**, passes |
+| Rules test: **stranger denied writing a session into another plan** | **added**, passes |
+| Index `studyPlans(ownerUid, updatedAt desc)` | **added** (14 indexes now) |
+| Mapper is pure Foundation | **yes** — `StudyPlanFirestoreMapper`, 11 tests |
+| `AppContainer.live()` selects it | **yes** — and this is where it gets interesting, below |
+| Seen in a live project | **not yet** — Sprint 2 human-test item 5 |
+
+**The decorator stays outside — that is the whole point of this collection.** `AppContainer` builds
+`ReminderSyncingStudyPlanStore(inner: planStorage, …)`, where `planStorage` is either
+`FirestoreStudyPlanStore` or `FileStudyPlanStore`. The decorator writes to its inner store first and only
+then reconciles reminders, so it is correct over either. Nothing inside `FirestoreStudyPlanStore` knows
+that reminders exist: no scheduler, no notification types, no `reminder-` prefix. That is how M3's lane
+keeps working untouched while the storage underneath changes, and it is the pattern for every other
+store whose owner also added behaviour.
+
+**Sessions are reconciled, like cards.** A re-plan replaces the week — new session ids — so `add(_:)`
+writes the current sessions and deletes the stored ids that are gone, in one atomic batch. Without that,
+the student would see last week's sessions *and* this week's on the same screen, and mark a stale block
+done.
+
+Three defaults are deliberate: `startedAt` is **omitted** when nil (writing `0` would make every
+unstarted session read back as started in 1970, and `isInProgress` would headline it), an unknown
+session `status` reads as `.pending` (never `.completed`, which would claim work the student had not
+done), and a plan with **no `input`** is rejected outright — a week that cannot be explained or
+re-planned is not a plan.
+
+---
+
 ## 4. Verification, per collection
 
 A collection is done when **all five** hold:
