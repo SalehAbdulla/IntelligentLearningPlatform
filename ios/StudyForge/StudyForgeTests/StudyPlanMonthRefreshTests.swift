@@ -136,5 +136,22 @@ struct StudyPlanMonthRefreshTests {
 
     // MARK: - The counter
 
+    @Test("the counter moves once per accepted refresh and never on a refused one")
+    func generationCountsOnlyAcceptedRefreshes() {
+        let calendar = makeCalendar()
+        let clock = Clock(date(2026, 10, 6, hour: 9, in: calendar))
+        let controller = StudyPlanMonthRefreshController(calendar: calendar, now: { clock.now })
+
+        _ = controller.handle(.calendarDayChanged)   // refused: same day
+        #expect(controller.generation == 0)
+
+        _ = controller.handle(.sceneActivated)       // accepted
+        _ = controller.handle(.calendarDayChanged)   // refused: still the same day
+        #expect(controller.generation == 1)
+
+        clock.now = date(2026, 10, 9, hour: 1, in: calendar)
+        _ = controller.handle(.calendarDayChanged)   // accepted
+        #expect(controller.generation == 2)
+    }
 }
 
