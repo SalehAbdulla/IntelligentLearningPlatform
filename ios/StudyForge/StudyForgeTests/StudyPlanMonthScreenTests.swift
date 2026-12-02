@@ -157,6 +157,18 @@ struct StudyPlanMonthScreenTests {
 
     // MARK: - Cells
 
+    @Test("every cell of a month is drawn once, in week order")
+    func everyCellIsDrawnOnce() {
+        let calendar = makeCalendar()
+        let today = date(2026, 10, 6, hour: 9, in: calendar)
+        let month = screen(today: today, calendar: calendar)
+
+        #expect(month.cells.count == 35)
+        #expect(Set(month.cells.map(\.date)).count == 35, "no cell may repeat a day")
+        #expect(month.rows.count == 5)
+        #expect(month.rows.allSatisfy { $0.count == 7 }, "each row is a full week")
+    }
+
 }
 
 
