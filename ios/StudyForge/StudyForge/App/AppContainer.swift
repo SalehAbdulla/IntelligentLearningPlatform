@@ -577,6 +577,16 @@ extension AppContainer {
         // wrapper (one store/authorizer instance each, no duplicate services).
         let sharedNotificationStore = FileNotificationStore()
         let sharedNotificationAuthorizer = SystemNotificationAuthorizer()
+        // Summaries follow materials: the seed hatch first (a demo must not depend on the database),
+        // then the real project, then the file store. This is the store the sign-up screen's "only
+        // summaries sync" promise depends on (docs/23 §3.2).
+        let summaries: any SummaryStore = {
+            if source == .realProject {
+                return FirestoreSummaryStore(auth: auth)
+            }
+            return FileSummaryStore()
+        }()
+
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -584,7 +594,7 @@ extension AppContainer {
             profile: profile,
             materials: materials,
             media: CloudinaryMediaStorageService(),
-            summaries: FileSummaryStore(),
+            summaries: summaries,
             decks: FileDeckStore(),
             quizzes: FileQuizStore(),
             studyPlans: ReminderSyncingStudyPlanStore(
