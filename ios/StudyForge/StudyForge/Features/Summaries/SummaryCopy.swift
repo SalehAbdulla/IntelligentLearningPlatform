@@ -92,4 +92,47 @@ enum SummaryCopy {
     static func folderNoMatches(_ query: String) -> String { format("summary.folder.noMatches", query) }
     static var folderNameError: String { text("summary.folder.error.name") }
     static var folderUnavailable: String { text("summary.folder.unavailable") }
+
+    static func settings(length: String, style: String, language: String) -> String { format("summary.settings", length, style, language) }
+    static var disclaimer: String { text("summary.disclaimer") }
+    static var makeCards: String { text("summary.action.makeCards") }
+    static var deleteAction: String { text("summary.delete.action") }
+    static var deleteTitle: String { text("summary.delete.title") }
+    static var deleteMessageSaved: String { text("summary.delete.messageSaved") }
+    static var deleteMessageUnsaved: String { text("summary.delete.messageUnsaved") }
+    static var deleteConfirm: String { text("summary.delete.confirm") }
+    static var deletedAnnouncement: String { text("summary.a11y.deleted") }
+    static func readyAnnouncement(_ title: String) -> String { format("summary.a11y.ready", title) }
+    static var savedAnnouncement: String { text("summary.a11y.saved") }
+    static var cancelledAnnouncement: String { text("summary.a11y.cancelled") }
+
+    static var savedHeading: String { text("summary.saved.heading") }
+    static var savedLoadFailed: String { text("summary.saved.loadFailed") }
+    static var savedOpenHint: String { text("summary.saved.openHint") }
+    static func savedRow(settings: String, date: String) -> String { format("summary.saved.row", settings, date) }
+    static var languageNote: String { text("summary.language.note") }
+
+    static var saveChanges: String { text("summary.edit.saveChanges") }
+    static var regeneratePart: String { text("summary.edit.regeneratePart") }
+    static var regenerateAll: String { text("summary.edit.regenerateAll") }
+    static var regenerateFooter: String { text("summary.edit.regenerateFooter") }
+    static var regenerateTitle: String { text("summary.regenerate.title") }
+    static var regenerateMessage: String { text("summary.regenerate.message") }
+    static var regeneratePartTitle: String { text("summary.regenerate.partTitle") }
+    static var regeneratePartMessage: String { text("summary.regenerate.partMessage") }
+    static var regenerateConfirm: String { text("summary.regenerate.confirm") }
+
+    static func folderItems(_ count: Int) -> String {
+        count == 1 ? text("summary.folder.itemsOne") : format("summary.folder.itemsOther", count)
+    }
+    static func folderPrivateRow(items: Int) -> String { format("summary.folder.privateRow", folderItems(items)) }
+    static func folderMembersSee(_ count: Int) -> String { format("summary.folder.membersSee", count) }
+    static var folderSelected: String { text("summary.folder.selected") }
+    static var folderSharedBadge: String { text("summary.folder.sharedBadge") }
+    static var folderCreateRow: String { text("summary.folder.createRow") }
+    static var folderCreateRowSubtitle: String { text("summary.folder.createRowSubtitle") }
+    static var folderFooter: String { text("summary.folder.footer") }
+    static var folderSaveHere: String { text("summary.folder.saveHere") }
+    static var folderSelectHint: String { text("summary.folder.selectA11y") }
+    static func folderSharedWarning(members: Int, folder: String) -> String { format("summary.folder.sharedWarning", members, folder) }
 }
