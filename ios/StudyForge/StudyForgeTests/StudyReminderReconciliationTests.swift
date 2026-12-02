@@ -85,4 +85,13 @@ struct StudyReminderReconciliationTests {
         #expect(coordinator.handledEvents == ReminderReconciliationEvent.allCases)
     }
 
+    @Test("The event set is exactly the three the requirement names")
+    func eventSetIsClosed() {
+        // A new case is an owner decision, not a caller's convenience. If someone adds one, this fails
+        // and the handover has to record why.
+        #expect(ReminderReconciliationEvent.allCases.count == 3)
+        #expect(ReminderReconciliationEvent.allCases.map(\.rawValue)
+                == ["permissionChanged", "preferencesChanged", "sceneBecameActive"])
+    }
+
 }
