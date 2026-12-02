@@ -111,5 +111,20 @@ struct StudyPlanDayDetailScreenTests {
         #expect(view.sessions.last?.subject == "Physics")
     }
 
+    @Test("Phase A's order is preserved rather than re-sorted")
+    func orderIsPreserved() {
+        let calendar = makeCalendar()
+        let day = date(2026, 10, 6, in: calendar)
+        // Deliberately out of chronological order on the way in: the builder must not sort.
+        let sessions = [
+            session(id: "late", at: date(2026, 10, 6, hour: 17, in: calendar)),
+            session(id: "early", at: date(2026, 10, 6, hour: 9, in: calendar)),
+        ]
+        let detail = StudyPlanViewModel.DayDetail(date: day, sessions: sessions, exams: [])
+        let view = screen(detail, calendar: calendar)
+
+        #expect(view.sessions.map(\.id) == ["late", "early"])
+    }
+
 }
 
