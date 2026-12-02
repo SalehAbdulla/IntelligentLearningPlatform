@@ -582,6 +582,32 @@ test('aiCache: DENY every client read and write of the generation cache', async 
 
 // ═════════════════════════ 4. quiz attempts ════════════════════════════
 
+test('folders: the owner cannot read their own folder without a membership document', async () => {
+  // This is the trap `FirestoreFolderStore.add` is written around: writing the folder is allowed, but the
+  // read permission is `exists(folders/{id}/members/{uid})`, so a folder created without its owner's
+  // membership document is a folder its own owner can never open again.
+  await seed(async (db) => {
+    await setDoc(doc(db, 'folders/f_unowned'), {
+      ownerUid: 'student_1', name: 'Orphaned', memberUids: ['student_1'],
+    });
+  });
+  const db = as.student().firestore();
+  await assertFails(getDoc(doc(db, 'folders/f_unowned')));
+});
+
+test('folders: adding the owner membership document makes it readable', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'folders/f_owned'), {
+      ownerUid: 'student_1', name: 'Mine', memberUids: ['student_1'],
+    });
+    await setDoc(doc(db, 'folders/f_owned/members/student_1'), {
+      name: 'Saleh', permission: 'edit', isOwner: true,
+    });
+  });
+  const db = as.student().firestore();
+  await assertSucceeds(getDoc(doc(db, 'folders/f_owned')));
+});
+
 // ── Study plans: a session is owned through its plan ───────────────────────
 // `studyPlans/{id}/sessions/{id}` is read and written only through the parent plan, which is what
 // keeps a week private. The write case is the one that matters: without it a student could add study

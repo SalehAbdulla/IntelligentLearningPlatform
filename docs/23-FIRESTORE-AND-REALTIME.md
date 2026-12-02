@@ -235,6 +235,45 @@ re-planned is not a plan.
 
 ---
 
+### 3.6 `folders` + `members` + `items`, built 2 Dec — the first SHARED data
+
+Every collection before this one was private: `ownerUid == uid()` decided everything. A folder is
+readable by a **member**, and the rules express that as the *existence of a document*:
+
+```
+function isMember() {
+  return signedIn() && exists(/folders/$(folderId)/members/$(uid()));
+}
+allow read: if isAdmin() || isMember();
+```
+
+That one line changes three things, and each is a real decision rather than a translation:
+
+| Consequence | What this implementation does |
+|---|---|
+| The list query cannot be `ownerUid == uid` | it is `memberUids arrayContains uid`, which returns exactly the folders the rules will allow; the index for it was already declared |
+| The owner needs a membership document too | `add` writes `folders/{id}/members/{ownerUid}` in the same batch, or the student creates a folder they can never reopen |
+| A member's identity must be a real uid | unresolved people are stored as `invites: [{name, permission}]`, never as a membership document for an invented id |
+
+| Check | Result |
+|---|---|
+| Rules tests | **6 already existed** (member read, non-member denied, viewer cannot write, commenter can, member cannot promote themselves, member cannot remove the owner) |
+| Rules test: **owner without a membership document cannot read their own folder** | **added**, passes |
+| Rules test: adding the owner's membership makes it readable | **added**, passes |
+| Index `folders(memberUids, updatedAt desc)` | **already present** |
+| Mapper is pure Foundation | **yes** — `FolderFirestoreMapper`, 10 tests |
+| `AppContainer.live()` selects it | **yes**, `FileFolderStore` stays as the fallback |
+| Seen in a live project | **not yet** — docs/26 §5 |
+
+**The known limit, stated rather than hidden:** a folder shared with another person stores their name and
+permission but does not yet grant them access, because `FolderMember.id` is a UUID and the rules compare
+against a Firebase uid. The invite flow (F12) resolves a name to a uid; until then the folder is "shared,
+waiting for the invite". Writing the UUID as a membership document would have made the folder *look*
+shared while granting nothing, which is the worse failure of the two, and it is why `memberUids` and the
+`members` subcollection contain only identities that really are uids.
+
+---
+
 ## 4. Verification, per collection
 
 A collection is done when **all five** hold:

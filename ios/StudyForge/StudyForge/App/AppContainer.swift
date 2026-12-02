@@ -616,6 +616,15 @@ extension AppContainer {
             return FileStudyPlanStore()
         }()
 
+        // Folders are the first SHARED data: the read permission is a membership subcollection, and the
+        // list query is `memberUids arrayContains uid`, not `ownerUid == uid`.
+        let folders: any FolderStore = {
+            if source == .realProject {
+                return FirestoreFolderStore(auth: auth)
+            }
+            return FileFolderStore()
+        }()
+
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -632,7 +641,7 @@ extension AppContainer {
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
             ),
-            folders: FileFolderStore(),
+            folders: folders,
             bookmarks: FirestoreBookmarkStore(auth: auth),
             groups: FileGroupStore(),
             notifications: sharedNotificationStore,
