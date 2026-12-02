@@ -572,6 +572,24 @@ struct StudyPlanTimeBlockTests {
         #expect(report.isCollisionFree == false)
     }
 
+    @Test("An overnight session leaves the collision answer incomplete")
+    func overnightMakesTheAnswerIncomplete() {
+        let calendar = fixedCalendar()
+        let sessions = [
+            session(id: "late", weekday: 2, hour: 23, minute: 30, minutes: 60, in: calendar),
+            session(id: "ordinary", weekday: 3, hour: 0, minute: 0, minutes: 30, in: calendar),
+        ]
+
+        let report = SessionCollisions.report(sessions, calendar: calendar)
+
+        // The overlap between these two is real but not expressible on one day, so the answer must say
+        // so rather than return an empty list that reads as "no collisions" (J-13 is unconfirmed).
+        #expect(report.isComplete == false)
+        #expect(report.overnightSessionIDs == ["late"])
+        #expect(report.isCollisionFree == false, "an incomplete analysis never claims to be free")
+        #expect(report.unresolvedCount == 1)
+    }
+
 }
 
 
