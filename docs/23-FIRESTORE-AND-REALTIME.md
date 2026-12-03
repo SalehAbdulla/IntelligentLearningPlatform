@@ -521,3 +521,28 @@ Two fixes, because the model name was only half the defect:
 and its dependency moved.
 
 | **Recorded in** | `research/demo/pre-demo-checklist.md` §A, so it cannot bite during the VIVA |
+
+
+### 7.6 Declared indexes that were never deployed (3 Dec 2026)
+
+Opening the study-plan screen failed with "We've logged the problem… `study-plan-store-failed`". The message
+is our own wrapper, so the device log carried the reason:
+
+```
+Listen for query at studyPlans|f:ownerUid==…|ob:updatedAt desc failed: The query requires an index.
+Listen for query at quizzes|f:ownerUid==…|ob:createdAt desc failed: The query requires an index.
+```
+
+Every composite index was declared in `firestore.indexes.json` and every query was written against it. But
+**only the rules had ever been deployed**: `firebase deploy --only firestore:rules` does not deploy indexes.
+Firestore refuses a query whose index does not exist, and each store turned that refusal into its friendly
+`.storageFailed`, so the app looked broken rather than misconfigured.
+
+Why no test caught it: the Swift suite has no Firebase, the rules tests run against the emulator (which
+creates indexes on the fly), and the error mapping is deliberately friendly. This is the purest example of
+the project's recurring lesson, a correct repository is not a correct deployment.
+
+Fixed with `firebase deploy --only firestore:indexes`, then waiting for the builds. **Guard added:**
+`backend/scripts/check-indexes.mjs` runs the ten real store queries with Admin credentials and prints
+`PASS`, `BUILD` (waiting is correct) or `INDEX` (deploy is needed) per query, because "I deployed it" and
+"the query works" were two different facts for an afternoon. Result: 10/10 queries answered.
