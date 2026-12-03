@@ -2824,3 +2824,152 @@ Each maps to one row of §34.6, so every screenshot answers a question rather th
    `ar.lproj` reaches the branch, or `check-strings.py` fails on 26 missing Arabic keys.
 4. **D-09** (what "missed" means) — a business decision, not code; it gates one banner and one plural rule.
 
+
+## 35. Consolidated completion pass — 3 December 2026
+
+> **Scope.** One coordinated verification + documentation batch for the whole of F06. No code was changed in it:
+> every claim below is either *(measured now)*, *(published earlier)*, or marked **not verified**. Nothing here
+> re-states §34 — it adds the traceability the assessment needs.
+
+**Status vocabulary** (the six classes requested):
+
+| Class | Meaning |
+|---|---|
+| **A — impl + runtime verified** | built and executed on a real iOS runtime (macOS CI job) |
+| **B — impl + locally verified** | compiled/type-checked and exercised by the Windows harness, not on iOS |
+| **C — impl, not runtime verified** | code exists and is published; no iOS execution |
+| **D — blocked** | cannot be published under the active lane policy |
+| **E — pending decision** | a business decision, not code |
+| **F — not implemented** | does not exist |
+
+### 35.1 Requirement traceability
+
+| Req | Figma | Implementation (file · type · member) | Status | Evidence |
+|---|---|---|---|---|
+| **G01** Subject selection | `85:1984` · `LF_60` | `StudyPlanWizardViewModel.subjects / addSubject / removeSubject / subjectText` · `StudyPlanWizardView` step 1 | **C** | published `39a7937f`, `901b759d`; suite `StudyPlanWizardViewModelTests` exists (macOS only) |
+| **G02** Weekly availability | `85:2015` · `LF_61` | `TimeBlockSelection` (canonical slots) · `AvailabilityMinutes` · `AvailabilityCapacity` · `StudyPlanAvailabilityGridView` | **B** | harness 126-cell/adjacency/capacity cases; published `c5d2e550`, `888e62b2`, `d931329d`, `36732ec9` |
+| **G03** Deadline / exam dates | `85:2091` · `LF_62` | `StudyPlanWizardViewModel.deadlineIsValid`, `setExamDate`; planner `horizons` | **A** | PR #151 merged; clock consistency PR **#172** — `iOS build and test: pass (4m30s)` on run 46422301870 |
+| **G04** Duration & intensity | `85:2124` · `LF_63` | `SessionDurationRule` (`.intensity/.explicit/.refused`) · `StudyPlanInput.effectiveSessionMinutes` · planner read | **B** | published `cfe126f6`, `3452d772`, `81a76262`; harness duration cases |
+| **G05** Generation / shortfall / retry | `85:2153` · `LF_64` | `generate()`, `shortfall`, `acceptPartialPlan`, `StudyPlanGeneratingView`, retry banner | **B** | published `f681c109`; capacity/shortfall logic in harness; partial-plan policy is **E-adjacent** (J-4) |
+| **G06** Weekly calendar | `85:2175` · `LF_65` | `StudyWeekProjection` (values, not instants) · `StudyPlanWeekView` · `StudyPlanViewModel.week/selectDate/advanceWeek` | **D** | projection published `c94fb2d0`; view + VM + mounting uncommitted, held by #173 |
+| **G07** Monthly calendar | `85:2217`-series · `LF_66/67` | `StudyPlanMonthView`, `StudyPlanMonthGrid`, `StudyPlanMonthRefresh`, `StudyPlanDayDetail*` on **PR #175** | **C** | 195 commits on `feat/F06-calendar-month-view`; not integrated, no CI since billing lock |
+| **G08** Session detail / completion / skip | `85:2217` · `LF_68` | `StudySessionDetailView`, `StudyPlanViewModel.setStatus`, `markDone`, `skip` | **A** (base) / **D** (write-protection rewrite) | base merged; store-backed re-read + duplicate-save guard uncommitted |
+| **G09** Replan preview / confirm / history | `85:2240`-series | `StudyPlanDiff` · `ReplanProposal` · `StudyPlanReplanPreviewView` · `confirmReplan/cancelReplan` | **D** | diff published `b3319ad3`; the rest uncommitted |
+| **S05** Manual session | — | `ManualSessionDraft` (10 rules) · `ManualSessionForm` · `StudyPlanAddSessionView` · `addManualSession` | **D** | draft + form published `7bdf2ef1`, `3afd0085`; sheet + VM uncommitted |
+| Drag reschedule | — | `SessionRescheduler.move` → `moved/rejected/refused`; gesture in `StudyPlanWeekView` | **D** | engine published `a8f9af3b`, harness-verified; gesture uncommitted |
+| Collision prevention | — | `SessionCollisions`, `ManualSessionValidator.overlapsExisting` | **B** | harness cases (adjacent/shared-start/same-day) |
+| Capacity calculation | — | `AvailabilityCapacity.schedulable/requested/missing` | **B** | harness cases; `120 min ÷ 30 = 4` reproduced in the snapshot probe |
+| Date / TZ / DST | — | `StudyDay.instant(minuteOfDay:on:calendar:)` — wall-clock, not elapsed | **B** | harness DST case; injection seam added by the held planner rewrite |
+| Reminders | — | `ReminderSyncingStudyPlanStore.reconcileReminders()`; coordinator on **PR #177** | **C** | scheduling merged (#154); reconciliation open |
+| Empty / loading / error / success | — | `StudyPlanGeneratingView`, `SFErrorBanner`, month unavailable state | **D** (partly) | generating published `f681c109` |
+| Persistence & refresh | — | `FileStudyPlanStore` (atomic write), `load()` on `.task`, `reload` after write | **A** (base) / **D** (new paths) | base merged |
+| Accessibility | — | labels on every new control; `accessibilityLabel` on toolbar items | **C** | VoiceOver pass merged (PR #52); new screens not yet run |
+| Dark mode | — | `ColorTokens` + true-black surfaces | **A** | design-system commit `de837564`, merged |
+| English-only l10n | — | 26 keys + 26 accessors, prepared (§32.11) | **E/D** | owner-gated **today**; permissions must be **rechecked once the lane policy is active** (the new `ios/StudyForge/StudyForge/` grant would reach `L10n.swift`, but ownership in docs/02 is unchanged). No consumer needs a missing accessor (verified) |
+
+
+### 35.2 Files, types and responsibilities
+
+**Created (19 in the F06 set):** `Core/Planning/` — `SessionDuration.swift` (`SessionDurationRule`: `.intensity`, `.explicit(n)`, `.refused(n)`; `options`, `isAllowed`, `defaultMinutes`), `AvailabilityCapacity.swift` (`requestedMinutes`, `schedulableMinutes`, `missingMinutes`, `deficit`), `StudyWeekProjection.swift` (`StudyWeek`, `DayColumn`, `PositionedBlock` — numbers, never instants), `StudyPlanDiff.swift` (`StudyPlanDiff`, `StudyPlanDiffer.compare`), `ReplanProposal.swift` (`preview(of:now:)`, `revalidated(against:)`), `ManualSessionDraft.swift` (+ `ManualSessionIssue`, `ManualSessionValidator` — ten rules), `ManualSessionForm.swift` (form state, `durationOptions`, `draft`), `SessionReschedule.swift` (`SessionRescheduler.move` → `SessionMoveOutcome`).
+`Features/StudyPlan/` — `StudyPlanWeekView`, `StudyPlanReplanPreviewView`, `StudyPlanAddSessionView`, `StudyPlanShortfallView`, `StudyPlanGeneratingView`.
+`StudyForgeTests/` — 7 suites; `tools/tests/f06/` — `F06Checks.swift`, `AppErrorStub.swift`, `run.sh`, `typecheck.sh`.
+
+**Modified:** `StudyPlan.swift` (`effectiveSessionMinutes`, `sessionDurationChoice`, legacy-safe decoding), `StudyPlanner.swift` (per-day placement, block path, `calendar:` seam), `AvailabilityMinutes.swift`, `TimeBlockSelection.swift`, `StudyPlanViewModel.swift` (week state, `selectDate`, `advanceWeek`, `moveSession`, store-backed `setStatus`, duplicate-save guard), `StudyPlanWizardViewModel.swift` (capacity, shortfall, duration gate), `StudyPlanWizardView.swift`, `StudyPlanView.swift` (mounting), `StudyPlanAvailabilityGridView.swift`, plus the two existing suites whose expectations the placement fix corrects.
+
+### 35.3 Before → after (the four that change behaviour)
+
+| Area | Before | After |
+|---|---|---|
+| Start times | `occurrence / allowedDayCount` counted **per subject** → two subjects both at 17:00 (measured: 8 overlapping pairs for 2 subjects) | slot counted **per day across subjects**; one subject byte-identical to before |
+| Session length | planner read `intensity.sessionMinutes`, ignoring the student's choice | reads `input.effectiveSessionMinutes`; `.refused(n)` can never reach the division |
+| Deep plans | `date(bySettingHour:)` returning `nil` collapsed sessions onto `now` (11 identical timestamps measured) | `StudyDay.instant` rounds the minute inside the day; wall-clock, so DST keeps 18:00 at 18:00 |
+| Writes | screen cached the plan and wrote it back | re-reads the document, applies, writes once; drag validates against disk and returns no plan on refusal |
+
+### 35.4 Figma reconciliation
+
+| Frame | Node | Code | Reconciliation |
+|---|---|---|---|
+| `LF_60` subjects | `85:1984` | wizard step 1 | matches (chips + step indicator) |
+| `LF_61` availability | `85:2015` | `StudyPlanAvailabilityGridView` | **deviation accepted**: 126 hourly cells where the frame draws 42 band cells — D-01 unanswered, conservative reading kept |
+| `LF_62` deadlines | `85:2091` | step 3 rows | matches (per-course exam rows) |
+| `LF_63` intensity | `85:2124` | stepper + segmented intensity | matches + adds the G04 override |
+| `LF_64` generating | `85:2153` | `StudyPlanGeneratingView` | matches; retry uses the real `SFErrorBanner` |
+| `LF_65` week | `85:2175` | `StudyPlanWeekView` | matches (time-positioned blocks, 7 columns, 06:00–24:00) |
+| `LF_68` session detail | `85:2217` | `StudySessionDetailView` | matches (Start now / Reschedule / Skip / Done) |
+
+### 35.5 Cross-feature contracts (static inspection, not runtime)
+
+| Contract | Evidence | Verdict |
+|---|---|---|
+| **F06 → F07 progress** | `ProgressCalculator` counts `session.status == .completed` only (`:118`, `:283–288`); `minutesStudied` sums completed sessions | **skipped sessions cannot inflate study time** — true by construction |
+| **F06 → F14 reminders** | writes go through `ReminderSyncingStudyPlanStore`, whose `add`/`reconcileReminders` recompute the desired set from the plan, serialised on `reconcileChain` | plan changes trigger reconciliation; the lifecycle coordinator itself is PR **#177** (open) |
+| **Persistence** | `FileStudyPlanStore` atomic write, `InMemoryStudyPlanStore` for tests/demo | shared by both features |
+| **Auth / demo data** | `-seedDemo` fabricates a verified student; stores are protocol-backed | a simulator build needs no credentials |
+
+These are **read, not executed**: no iOS runtime was available in this batch. That distinction is deliberate.
+
+
+### 35.6 Verification executed in this batch — exactly what ran
+
+| Check | Result | What it proves |
+|---|---|---|
+| `bash tools/tests/f06/run.sh` | **PASS — 386 assertions, 92 cases, 0 failures, exit 0** | the real `Core/Planning` sources execute correctly on Windows/Swift 6.3.3 |
+| `git archive HEAD` → `swiftc -typecheck` (16 Foundation sources + stub) | **exit 0, zero diagnostics** | the **committed** tree (a6de5846) is self-consistent, independent of the dirty worktree |
+| F06 → F07 contract read (`ProgressCalculator:118,283–288`) | completed-only counting | skipped sessions cannot inflate minutes |
+| F06 → F14 contract read (`ReminderSyncingStudyPlanStore:63,123,140`) | reconcile on write, serialised | a plan change triggers reminder reconciliation |
+| `tools/check-lane.sh M3` | **STOP** — 2 `OUT OF LANE` + 4 `FORBIDDEN` | the six files remain prohibited until #173 merges (the *resolved* guard permits them: 30/30 matrix) |
+| GitHub Actions on this tip | **failed in 0–3 s, zero steps** (runs 3 Dec, `a6de5846`) | account-level **billing lock**, not a code failure |
+| Last real macOS execution | run **46422301870**, `iOS build and test` **pass 4m30s** (PR #172) | the merged F06 deadline/clock path *has* been built and tested on iOS |
+| Xcode / simulator / screenshots | **not run** | no macOS host; nothing is claimed |
+
+### 35.7 أسئلة متوقعة من المُحاضر (إجابات فنية)
+
+1. **لماذا لا يحسب المخطِّط وقت البداية لكل مادة؟** لأن العدّاد كان `occurrence / allowedDayCount` محسوبًا لكل مادة، فتتقاطع جلستان في نفس الدقيقة. أصبح العدّ لكل يوم عبر كل المواد.
+2. **كيف تمنع تغيّر التوقيت الصيفي من تحريك الجلسة؟** نبني الوقت من مكوّنات الساعة (`date(bySettingHour:…)`) لا بإضافة دقائق منقضية (`byAdding: .minute`)، مع بديل زمني إن لم يوجد الوقت محليًا.
+3. **لماذا مدة الجلسة ثلاث حالات لا قيمة اختيارية؟** `.intensity` (لا اختيار) و`.explicit(n)` و`.refused(n)`؛ وجود `.refused` يمنع تمرير قيمة مرفوضة إلى القسمة أو إلى المخطِّط، ويُبلَّغ عنها بدل تجاهلها.
+4. **كيف تُضمن كتابة واحدة ولا تعارض مزدوج؟** الحالة لا تحفظ الخطة، بل تعيد قراءة المستند من المخزن، ثم تكتب مرة واحدة، مع حارس `isSavingManualSession` يمنع الضغط المزدوج قبل أي `await`.
+5. **كيف يُمنع السحب من تعديل التاريخ؟** `SessionScheduler.move` يُزيل الجلسة قبل التحقق (وإلا لكشف تعارضًا مع نفسها) ويعيد `moved/rejected/refused` — والحالتان الأخيرتان بلا خطة، فلا كتابة.
+6. **ما الفرق بين ما جُرِّب فعلًا وما لم يُجرَّب؟** ٩٢ حالة / ٣٨٦ تحقّقًا نُفِّذت على Windows، وفحص أنواع للشجرة المثبَّتة؛ أما واجهات SwiftUI فلم تُبنَ على Xcode هنا ولا أدّعي ذلك.
+
+### 35.8 Remaining work, and the reconciled commit count
+
+**Blocked (D):** planner placement rewrite + its two corrected expectations + `ReplanProposal` + `StudyPlanViewModel` + `StudyPlanWeekView` / `StudyPlanReplanPreviewView` / `StudyPlanAddSessionView` + `StudyPlanView` mounting + 62 per-case tests + 4 harness files + review diff = **76 commits**, waiting only on **#173**.
+
+**Owner-gated today:** the 26 keys + 26 accessors (**2 commits**, one file each) and a follow-up that switches the sheets from values to sentences (**1 commit**, same files) — **3**, not folded into the 76. **Recheck lane permissions once the policy is active** before deciding whether these stay owner-only: the guard would reach `L10n.swift` through the new `ios/StudyForge/StudyForge/` grant, while ownership (docs/02) does not change.
+
+**Genuinely not implemented:** D-09 missed-session banner (**E**); month ⇄ week integration (merge-gated); iOS screenshots.
+
+**Count reconciliation.** 76 is *derived*, not targeted: 9 production files + 62 `@Test` cases counted in the files + 4 harness + 1 evidence diff. No commit exists to reach a number; if a suite loses a case, the count falls with it.
+
+**Then:** 2 localisation commits (+1 consumer) → **79 total** outstanding F06 commits, 76 of them executable the hour #173 merges.
+
+
+### 35.9 Four corrections to statements made earlier — 3 December 2026
+
+These are corrections of record. Where an earlier sentence in this file or in a hand-off report says otherwise,
+**this paragraph is the accurate version.**
+
+1. **Merging PR #173 does not resolve the Actions billing lock.** They are independent: #173 changes the lane
+   policy (`tools/check-lane.sh`), while every workflow run since 3 December is refused at account level with
+   *"The job was not started because your account is locked due to a billing issue"* — jobs finish in 0–3 s with
+   **zero steps**. The correct order is still billing first (§31.8 step 1), then #173, then publication; an
+   earlier formulation fused the two and is withdrawn.
+2. **Passing Windows checks do not prove the iOS application is defect-free.** `run.sh` (92 cases / 386
+   assertions) and `typecheck.sh` compile and execute the Foundation-only `Core/Planning` layer, and `swiftc
+   -parse` proves the SwiftUI files are *syntactically* valid. None of that links SwiftUI, reads a storyboard
+   or runs on a device: rendering, layout at real screen sizes, navigation, VoiceOver behaviour, persistence
+   against the real container and every crash that only occurs at runtime remain **unproven**. The only iOS
+   execution on record is macOS CI on **PR #172** (run 46422301870, `iOS build and test` pass 4m30s).
+3. **F06 is implemented in parts — not fully published, not integrated, not runtime-verified.** Published: the
+   model layer, the wizard's grid/stepper/generating state, the week projection, the diff and the reschedule
+   engine. Unpublished: planner placement, the re-plan preview, the add-session sheet, the weekly calendar view,
+   the mounting commit, 62 test cases and the harness. Unintegrated: the monthly calendar (PR #175) and the
+   F14 reconciliation coordinator (PR #177). Runtime-verified on iOS: only the merged slice named in point 2.
+   §35.1's class letters are the authority for any individual requirement.
+4. **Localisation permissions must be rechecked once the lane policy is active.** Today `Core/Localisation/L10n.swift`
+   is outside M3's lane on `develop` and the two `.strings` files are `SHARED`. The pending policy would place
+   `ios/StudyForge/StudyForge/` inside M3's `DIRS`, which *by the guard's rules* would reach `L10n.swift` — but a
+   guard verdict is not an ownership decision, and docs/02 still names the owner for the catalogue. I will
+   re-measure the guard against the merged policy before proposing ownership of those two files, and I will not
+   infer permission from a file that has not landed.
+
