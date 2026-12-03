@@ -129,6 +129,24 @@ private final class RequestRecorder: Sendable {
     var captured: [URLRequest] { requests.withLock { $0 } }
 }
 
+/// Counts attempts inside a `@Sendable` stub handler without capturing a mutable local.
+///
+/// The retry test needs to know the request was attempted three times; a captured `var` is a concurrency
+/// error under Swift 6, and a locked box is the smallest thing that expresses "count these safely".
+private final class AttemptCounter: Sendable {
+    private let state = Mutex<Int>(0)
+
+    /// The 1-based attempt number of this call.
+    func next() -> Int {
+        state.withLock { value in
+            value += 1
+            return value
+        }
+    }
+
+    var count: Int { state.withLock { $0 } }
+}
+
 /// A tier that cannot run — tier 0 in the Simulator, which is the case the demo is in.
 private final class UnavailableTierProvider: AIProvider {
     let tier: AITier
@@ -307,6 +325,51 @@ struct GeminiCloudProviderTests {
                 return
             }
             #expect(message.contains("models/wrong"))
+        } catch {
+            Issue.record("Expected an AIError, got \(error)")
+        }
+    }
+
+    @Test("A 503 is retried, so a provider spike does not kill the request")
+    func transientFailureIsRetried() async throws {
+        // 3 Dec 2026: the same request answered 503 and then 200 seconds later. A demo must survive that.
+        let counter = AttemptCounter()
+        let okBody = envelope(
+            #"{"tldr":"Retried successfully.","keyPoints":["one"],"glossary":[]}"#
+        )
+        StubURLProtocol.set { _ in
+            let attempt = counter.next()
+            if attempt < 3 {
+                let busy = try! JSONSerialization.data(
+                    withJSONObject: ["error": ["message": "This model is currently experiencing high demand."]]
+                )
+                return (httpResponse(503), busy)
+            }
+            return (httpResponse(200), okBody)
+        }
+
+        let generated = try await makeProvider(key: "k").summarize(summaryRequest())
+        #expect(generated.value.tldr == "Retried successfully.")
+        #expect(counter.count == 3, "expected two retries before the success")
+    }
+
+    @Test("A 503 that never clears is reported as busy, with what to do about it")
+    func persistentBusyIsExplained() async {
+        let busy = try! JSONSerialization.data(
+            withJSONObject: ["error": ["message": "high demand"]]
+        )
+        StubURLProtocol.set { _ in (httpResponse(503), busy) }
+
+        do {
+            _ = try await makeProvider(key: "k").summarize(summaryRequest())
+            Issue.record("Expected the call to throw")
+        } catch let error as AIError {
+            guard case .generationFailed(let message) = error else {
+                Issue.record("Expected .generationFailed, got \(error)")
+                return
+            }
+            #expect(message.contains("busy"))
+            #expect(message.contains("try again"))
         } catch {
             Issue.record("Expected an AIError, got \(error)")
         }

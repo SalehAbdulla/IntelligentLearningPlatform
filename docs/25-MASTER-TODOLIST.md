@@ -42,7 +42,7 @@ assessment because it is mine and I can explain it.
 
 - [x] **17 of 17 features implemented**, each with its own tests — `docs/02` master table, verified by
       `tools/verify-docs.py` → *"master-table rows: 17, F01..F17 present: True"*
-- [x] **1055 tests in 152 suites pass** — `xcodebuild test`, suite log in
+- [x] **1057 tests in 152 suites pass** — `xcodebuild test`, suite log in
       `research/submissions/sprint-1-2026-12-05/evidence/tests.txt`
 - [x] **A clean checkout builds** — detached worktree of the committed tree → `BUILD SUCCEEDED`
 - [x] **Dark-only theme** landed (D33-era pivot), design-system components `SFTabBar`, `SFBadge`,

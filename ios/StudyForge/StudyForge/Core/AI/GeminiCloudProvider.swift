@@ -203,31 +203,52 @@ final class GeminiCloudProvider: AIProvider {
         let clock = ContinuousClock()
         let started = clock.now
 
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(for: request)
-        } catch {
-            throw mapTransport(error)
-        }
+        // TRANSIENT FAILURES ARE RETRIED. Measured on 3 Dec 2026: the same request answered 503 ("experiencing
+        // high demand") and then 200 twenty seconds later, from the same key and device. A demo must not die
+        // on a vendor spike, so a 5xx or a 429 is retried twice with a short backoff before it is reported.
+        // Generation is not idempotent in the strict sense, but a failed attempt returns nothing to the
+        // caller, so repeating it cannot duplicate a summary.
+        var attempt = 0
+        while true {
+            let data: Data
+            let response: URLResponse
+            do {
+                (data, response) = try await session.data(for: request)
+            } catch {
+                throw mapTransport(error)
+            }
 
-        guard let http = response as? HTTPURLResponse else {
-            throw AIError.generationFailed("The AI service returned no HTTP response.")
-        }
-        guard (200..<300).contains(http.statusCode) else {
+            guard let http = response as? HTTPURLResponse else {
+                throw AIError.generationFailed("The AI service returned no HTTP response.")
+            }
+
+            if (200..<300).contains(http.statusCode) {
+                let text = try Self.extractText(from: data)
+                do {
+                    let decoded = try JSONDecoder().decode(T.self, from: Data(text.utf8))
+                    return (decoded, clock.now - started)
+                } catch {
+                    throw AIError.invalidOutput(
+                        "The model returned a shape this app could not read: \(error.localizedDescription)"
+                    )
+                }
+            }
+
+            if Self.retryableStatuses.contains(http.statusCode), attempt < Self.retryDelays.count {
+                try? await Task.sleep(for: Self.retryDelays[attempt])
+                attempt += 1
+                continue
+            }
+
             throw mapStatus(http.statusCode, body: data)
         }
-
-        let text = try Self.extractText(from: data)
-        do {
-            let decoded = try JSONDecoder().decode(T.self, from: Data(text.utf8))
-            return (decoded, clock.now - started)
-        } catch {
-            throw AIError.invalidOutput(
-                "The model returned a shape this app could not read: \(error.localizedDescription)"
-            )
-        }
     }
+
+    /// Statuses worth trying again: a spike, a throttle, or a gateway hiccup.
+    private static let retryableStatuses: Set<Int> = [408, 429, 500, 502, 503, 504]
+
+    /// Backoff between attempts. Short enough that a student waits less than two seconds before giving up.
+    private static let retryDelays: [Duration] = [.milliseconds(400), .milliseconds(1200)]
 
     private func requireAvailable() throws {
         if case .unavailable(let reason) = availability { throw AIError.unavailable(reason) }
@@ -290,6 +311,12 @@ final class GeminiCloudProvider: AIProvider {
                 message = "The AI model was refused: \(detail)"
             }
             return .generationFailed(message)
+        case 500, 502, 503, 504:
+            // Reached only after the retries are exhausted. Says what to do rather than "something went
+            // wrong": a spike on the provider's side is temporary, and a second tap usually works.
+            return .generationFailed(
+                "The AI service is busy right now (HTTP \(status)). Please try again in a moment."
+            )
         default:
             var message: String?
             if let root = try? JSONSerialization.jsonObject(with: body) as? [String: Any],

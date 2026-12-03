@@ -1,7 +1,9 @@
 # Sprint 1 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1bab7f41 .. df09c1e9
-# 86 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1bab7f41 .. df02ca16
+# 87 commits. Each is followed by its GitHub URL.
 
+df02ca16  2026-12-03  fix(ios): write parents before children, and bootstrap a folder owner membership
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/df02ca16
 df09c1e9  2026-12-03  docs(23): record the undeployed-indexes defect and the checker that guards it
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/df09c1e9
 3e1057df  2026-12-03  fix(firestore): deploy the composite indexes and add a query checker
