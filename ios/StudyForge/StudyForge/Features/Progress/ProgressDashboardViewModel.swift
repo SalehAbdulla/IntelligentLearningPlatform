@@ -86,6 +86,13 @@ final class ProgressDashboardViewModel {
 
     // MARK: Actions
 
+    /// Reload on demand — pull-to-refresh, and after a write in another feature.
+    ///
+    /// The dashboard used to load once and never again, so completing a session in F06 left the
+    /// numbers stale until the app was relaunched. `load()` is idempotent and cheap (five local
+    /// reads), so re-entry is the trigger rather than a new event bus.
+    func reload() async { await load() }
+
     func load() async {
         state = .loading
         do {
@@ -98,12 +105,16 @@ final class ProgressDashboardViewModel {
             // render without it, so the goal bar is simply omitted rather than the screen failing.
             let stored = try? await profile.fetchProfile()
 
+            // WHICH plan matters once a re-plan exists. `plans.first` was the store's own order, which
+            // is a coin toss after a re-plan; `activePlan` is deterministic and stated in one sentence.
+            let plan = ProgressCalculator.activePlan(try await plans)
+
             let snapshot = ProgressCalculator.snapshot(
                 ProgressInput(
                     materials: try await materials,
                     decks: try await decks,
                     quizzes: try await quizzes,
-                    plan: try await plans.first,
+                    plan: plan,
                     weeklyGoalHours: stored?.weeklyStudyGoalHours,
                     now: .now
                 )
@@ -112,5 +123,45 @@ final class ProgressDashboardViewModel {
         } catch {
             state = .failed(AppError.from(error))
         }
+    }
+
+    // MARK: F07 additions (G12 badges, G13 export)
+
+    /// Badge rules are SUPPLIED, never baked in: no threshold in this codebase is approved yet, so the
+    /// app passes `[]` and the screen shows its empty state rather than an invented number.
+    private(set) var achievementRules: [Achievement] = []
+
+    func setAchievementRules(_ rules: [Achievement]) {
+        achievementRules = rules
+    }
+
+    /// Evaluated badges for the current snapshot, in the order the rules were given.
+    var achievements: [AchievementState] {
+        guard let snapshot else { return [] }
+        return AchievementEvaluator.evaluate(achievementRules, snapshot: snapshot)
+    }
+
+    var earnedAchievements: [AchievementState] {
+        achievements.filter(\.isEarned)
+    }
+
+    /// The export document for a range, with the caller's localised labels. `nil` until the dashboard
+    /// has loaded, so the share action cannot offer an empty report.
+    func exportDocument(
+        range: ProgressExportRange,
+        options: ProgressExportOptions = ProgressExportOptions(),
+        labels: ProgressExportLabels,
+        calendar: Calendar = .current,
+        now: Date = .now
+    ) -> ProgressExportDocument? {
+        guard let snapshot else { return nil }
+        return ProgressExportBuilder.build(
+            snapshot: snapshot,
+            range: range,
+            options: options,
+            labels: labels,
+            calendar: calendar,
+            now: now
+        )
     }
 }
