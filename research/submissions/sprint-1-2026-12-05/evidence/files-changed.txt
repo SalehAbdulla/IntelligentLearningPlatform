@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 1 - Saleh Abdulla (202300540)
-# 55 created, 25 modified, against base 1bab7f41
+# 59 created, 25 modified, against base 1bab7f41
 
 CREATED
   backend/scripts/verify-writes.mjs
@@ -34,6 +34,12 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/FirestoreMaterialStore.swift
   ios/StudyForge/StudyForge/Core/Materials/MaterialFirestoreMapper.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/MaterialFirestoreMapper.swift
+  ios/StudyForge/StudyForge/Core/Notifications/FirestoreNotificationStore.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/FirestoreNotificationStore.swift
+  ios/StudyForge/StudyForge/Core/Notifications/NotificationFirestoreMapper+Mapping.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/NotificationFirestoreMapper+Mapping.swift
+  ios/StudyForge/StudyForge/Core/Notifications/NotificationFirestoreMapper.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/NotificationFirestoreMapper.swift
   ios/StudyForge/StudyForge/Core/Planning/FirestoreStudyPlanStore.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Planning/FirestoreStudyPlanStore.swift
   ios/StudyForge/StudyForge/Core/Planning/StudyPlanFirestoreMapper+Sessions.swift
@@ -60,6 +66,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/GroupFirestoreMapperTests.swift
   ios/StudyForge/StudyForgeTests/MaterialFirestoreMapperTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/MaterialFirestoreMapperTests.swift
+  ios/StudyForge/StudyForgeTests/NotificationFirestoreMapperTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/NotificationFirestoreMapperTests.swift
   ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
   ios/StudyForge/StudyForgeTests/QuizFirestoreMapperTests.swift

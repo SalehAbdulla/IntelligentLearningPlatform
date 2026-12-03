@@ -23,7 +23,7 @@
       <dt>Sprint</dt><dd><b>Sprint 1 of 4</b> · 29 Nov to 5 Dec 2026 · submitted Sat 5 December 2026</dd>
       <dt>Role in team</dt><dd>M1: data, auth and admin lead, project level</dd>
       <dt>Features owned</dt><dd>F01 authentication &amp; onboarding · F02 material library · F14 notifications</dd>
-      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 74 commits, clean tree, pushed</dd>
+      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 75 commits, clean tree, pushed</dd>
       <dt>Report generated</dt><dd data-generated-date>, </dd>
     </dl>
   </div>
@@ -54,9 +54,9 @@
 
   <div class="stats">
     <div class="stat"><b>1031</b><span>tests passing</span></div>
-    <div class="stat"><b>8</b><span>collections in Firestore</span></div>
+    <div class="stat"><b>8</b><span>collections in Firestore, 2 seen live</span></div>
     <div class="stat"><b>4</b><span>production defects fixed</span></div>
-    <div class="stat"><b>74</b><span>commits this sprint</span></div>
+    <div class="stat"><b>75</b><span>commits this sprint</span></div>
   </div>
 
   <h3>Goals I set for this week, and where each one stands</h3>
@@ -329,7 +329,7 @@ VERDICT: deployed rules match the repo</pre>
   </table>
 
   <p class="small">
-    All 74 commits in one link:
+    All 75 commits in one link:
     <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/compare/1bab7f41..feat/F02-firestore-data-layer">compare <code>1bab7f41…feat/F02-firestore-data-layer</code></a>.
     The branch is pushed, so every URL above resolves without access to my machine.
   </p>
@@ -383,13 +383,11 @@ VERDICT: deployed rules match the repo</pre>
 
   <div class="callout">
     <b>Honest limitation</b>
-    Eight areas are in Firestore (<code>materials</code>, <code>summaries</code>,
-    <code>decks</code>+<code>cards</code>, <code>quizzes</code>, <code>studyPlans</code>,
-    <code>folders</code>, <code>groups</code>, <code>notifications</code>); <code>progress</code> and
-    <code>courses</code> remain, and <code>progress</code> is server-derived (the rules forbid a client
-    write), so it needs a read-only repository and a Cloud Function, not a store. Of the eight, only
-    <code>materials</code> has been read back from the live project, the rest are proven in code and rules
-    only. Both are in <code>docs/23 §3</code> and scheduled in <code>docs/25 §2.2</code>.
+    Eight areas are in Firestore. <code>verify-writes.mjs</code> reads the live project per collection:
+    <code>materials</code> and <code>summaries</code> hold real documents, the other six are proven in code
+    and rules only. <code>progress</code> and <code>courses</code> remain, and <code>progress</code> is
+    server-derived, so it needs a read-only repository rather than a store. Tracked in
+    <code>docs/23 §3</code> and <code>docs/25 §2.2</code>.
   </div>
 
 </section>

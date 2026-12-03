@@ -93,3 +93,14 @@ users documents: 9
   targetGrade        : (missing)
   university / major : Bahrain Polytechnic / -
   updatedAt          : (missing)
+
+collection coverage (parent / children):
+  summaries        1
+  decks            0  (cards=0)  <- empty, surface not used yet
+  quizzes          0  (questions=0)  <- empty, surface not used yet
+  quizAttempts     0  <- empty, surface not used yet
+  studyPlans       0  (sessions=0)  <- empty, surface not used yet
+  folders          0  (members=0, items=0)  <- empty, surface not used yet
+  groups           0  (members=0, messages=0)  <- empty, surface not used yet
+  notifications    0  <- empty, surface not used yet
+  users/*/private/prefs  0 of 9 students have saved choices

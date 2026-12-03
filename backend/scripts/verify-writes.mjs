@@ -77,6 +77,49 @@ try {
     console.log(`  updatedAt          : ${stamp(d.updatedAt)}`);
   });
 
+  // ── The eight collections the data layer now writes ────────────────────────────
+  // One summary block per collection, with its subcollections counted. This exists so that ONE tap-through
+  // in the app produces evidence for every collection at once, instead of a separate session per feature:
+  // "proven in code and rules" becomes "seen in the live project" in a single run.
+  //
+  // A zero here is not a failure, it means that surface has not been used yet in this project. The line to
+  // watch for is a non-zero parent with zero children, which means the subcollection write did not happen.
+  const summary = [
+    { name: 'summaries', subcollections: [] },
+    { name: 'decks', subcollections: ['cards'] },
+    { name: 'quizzes', subcollections: ['questions'] },
+    { name: 'quizAttempts', subcollections: [] },
+    { name: 'studyPlans', subcollections: ['sessions'] },
+    { name: 'folders', subcollections: ['members', 'items'] },
+    { name: 'groups', subcollections: ['members', 'messages'] },
+    { name: 'notifications', subcollections: [] },
+  ];
+
+  console.log('\ncollection coverage (parent / children):');
+  for (const entry of summary) {
+    const parent = await db.collection(entry.name).get();
+    const children = [];
+    for (const sub of entry.subcollections) {
+      let count = 0;
+      for (const doc of parent.docs) {
+        const nested = await doc.ref.collection(sub).get();
+        count += nested.size;
+      }
+      children.push(`${sub}=${count}`);
+    }
+    const detail = children.length ? `  (${children.join(', ')})` : '';
+    const flag = parent.size === 0 ? '  <- empty, surface not used yet' : '';
+    console.log(`  ${entry.name.padEnd(14)} ${String(parent.size).padStart(3)}${detail}${flag}`);
+  }
+
+  // The F14 choices live in a private subdocument, not a collection, so it is reported separately.
+  let prefsCount = 0;
+  for (const doc of users.docs) {
+    const prefs = await doc.ref.collection('private').doc('prefs').get();
+    if (prefs.exists) prefsCount += 1;
+  }
+  console.log(`  users/*/private/prefs  ${prefsCount} of ${users.size} students have saved choices`);
+
   process.exit(0);
 } catch (error) {
   console.error('FAILED to read Firestore:', error.message);
