@@ -22,6 +22,11 @@ struct ProgressExportView: View {
     @State private var includeQuizzes = true
     @State private var includeCards = true
 
+    /// The rendered A4 report, produced once per change of the sheet's own inputs. `nil` until the
+    /// first render lands, and `nil` again if rendering throws — the button simply does not appear
+    /// rather than offering a share that cannot complete.
+    @State private var pdfURL: URL?
+
     /// Filled by the caller once the four keys exist; until then the sheet is not reachable.
     let labels: ProgressExportLabels
 
@@ -48,8 +53,8 @@ struct ProgressExportView: View {
                 toggle($includeCards, systemImage: "rectangle.on.rectangle")
             }
 
-            if let document {
-                ShareLink(item: ProgressExportBuilder.render(document)) {
+            if let document, let pdfURL {
+                ShareLink(item: pdfURL) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 20, weight: .semibold))
                         .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
@@ -61,6 +66,28 @@ struct ProgressExportView: View {
         }
         .padding(Spacing.s5)
         .background(ColorTokens.background.ignoresSafeArea())
+        // One render per change of the sheet's inputs. `id` is a string of exactly the values the PDF
+        // depends on, so toggling a switch re-renders and nothing else does.
+        .task(id: exportFingerprint) { regeneratePDF() }
+    }
+
+    /// The inputs the rendered report depends on, in one comparable value.
+    private var exportFingerprint: String {
+        let start = document?.periodStart.timeIntervalSince1970 ?? 0
+        let end = document?.periodEnd.timeIntervalSince1970 ?? 0
+        return "\(days)|\(includePlan)|\(includeQuizzes)|\(includeCards)|\(start)|\(end)"
+    }
+
+    private func regeneratePDF() {
+        guard let document else {
+            pdfURL = nil
+            return
+        }
+        pdfURL = try? ProgressExportPDFRenderer.writeFile(
+            document: document,
+            snapshot: viewModel.snapshot,
+            labels: labels
+        )
     }
 
     private func toggle(_ isOn: Binding<Bool>, systemImage: String) -> some View {
