@@ -45,6 +45,19 @@ enum AvailabilityMinutes {
         }
     }
 
+    /// The selected cells on weekdays the student has **not** blocked, in the caller's order.
+    ///
+    /// THE ONE PLACE A BLOCKED DAY IS REMOVED FROM A SELECTION. Elimination is by **membership**
+    /// (`Set<Int>`), never by subtraction, so a weekday listed twice cannot be excluded twice — the
+    /// "exclude blocked days exactly once" rule is structural here rather than a comment elsewhere.
+    ///
+    /// The input is never mutated: blocking a day is a temporary statement, and the student's taps
+    /// must still be there when the block is lifted (P01-B5).
+    static func effectiveSlots(_ slots: [TimeSlot], excluding blockedWeekdays: Set<Int>) -> [TimeSlot] {
+        guard !blockedWeekdays.isEmpty else { return slots }
+        return slots.filter { !blockedWeekdays.contains($0.weekday) }
+    }
+
     /// The cells grouped by weekday, each group in the model's canonical order.
     ///
     /// Offered because a per-day view (the design's day column, a capacity table) needs the groups
