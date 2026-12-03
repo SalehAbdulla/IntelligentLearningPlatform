@@ -91,12 +91,16 @@ actor FirestoreStudyPlanStore: StudyPlanStore {
             let storedIds = Set(try await loadedSessions(inPlan: plan.id).map(\.id))
             let keptIds = Set(plan.sessions.map(\.id))
 
-            let batch = db.batch()
-            batch.setData(
+            // PARENT FIRST, COMMITTED, THEN SESSIONS. A session is authorised through its plan
+            // (`plan().ownerUid == uid()`), and a rule's `get()` inside a batch sees the state BEFORE the
+            // batch, so creating both together makes the session rule fail and denies the whole write.
+            // The same defect broke deck saving on 3 Dec 2026 (see FirestoreDeckStore.add).
+            try await plans().document(plan.id).setData(
                 StudyPlanFirestoreMapper.planDocument(for: plan, ownerUid: uid),
-                forDocument: plans().document(plan.id),
                 merge: true
             )
+
+            let batch = db.batch()
 
             for session in plan.sessions {
                 batch.setData(
