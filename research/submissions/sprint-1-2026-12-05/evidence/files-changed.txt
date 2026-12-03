@@ -1,9 +1,11 @@
 # Files created or changed in Sprint 1 - Saleh Abdulla (202300540)
-# 63 created, 27 modified, against base 1bab7f41
+# 64 created, 27 modified, against base 1bab7f41
 
 CREATED
   .env.example
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/.env.example
+  backend/scripts/check-indexes.mjs
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/backend/scripts/check-indexes.mjs
   backend/scripts/verify-writes.mjs
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/backend/scripts/verify-writes.mjs
   docs/24-TEAM-INTEGRATION-STATUS.md

@@ -14,7 +14,7 @@
   <div>
     <p class="cover__eyebrow">IT8108 · Intelligent Learning Platform · Sprint 1 Submission</p>
     <h1>StudyForge<br>Sprint 1 contribution</h1>
-    <h2>Cloud media, a Firestore data layer, and six production defects found by testing</h2>
+    <h2>Cloud media, a Firestore data layer, and seven production defects found by testing</h2>
 
     <dl>
       <dt>Student</dt><dd>Saleh Abdulla</dd>
@@ -23,7 +23,7 @@
       <dt>Sprint</dt><dd><b>Sprint 1 of 4</b> · 29 Nov to 5 Dec 2026 · submitted Sat 5 December 2026</dd>
       <dt>Role in team</dt><dd>M1: data, auth and admin lead, project level</dd>
       <dt>Features owned</dt><dd>F01 authentication &amp; onboarding · F02 material library · F14 notifications</dd>
-      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 84 commits, clean tree, pushed</dd>
+      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 86 commits, clean tree, pushed</dd>
       <dt>Report generated</dt><dd data-generated-date>, </dd>
     </dl>
   </div>
@@ -48,15 +48,15 @@
 
   <p class="lede">
     Two things the app lacked to be a product: <b>a file can leave one device</b>, and <b>the database
-    survives a reinstall</b>. Then <b>six defects that no test could catch</b>, because they only appear
+    survives a reinstall</b>. Then <b>seven defects that no test could catch</b>, because they only appear
     against the deployed system.
   </p>
 
   <div class="stats">
     <div class="stat"><b>1031</b><span>tests passing</span></div>
     <div class="stat"><b>8</b><span>collections in Firestore, 2 seen live</span></div>
-    <div class="stat"><b>6</b><span>production defects fixed</span></div>
-    <div class="stat"><b>84</b><span>commits this sprint</span></div>
+    <div class="stat"><b>7</b><span>production defects fixed</span></div>
+    <div class="stat"><b>86</b><span>commits this sprint</span></div>
   </div>
 
   <h3>Goals I set for this week, and where each one stands</h3>
@@ -69,7 +69,7 @@
       <tr><td>Let a student's file live outside one device, without putting a secret in the app</td><td><b>Done</b></td><td>Cloud media service + Cloudinary adapter (D29); the preset is unsigned, the API secret is never shipped</td></tr>
       <tr><td>Replace the JSON file store behind the existing protocol, without changing a single screen</td><td><b>Done</b></td><td>Firestore for <code>materials</code>, <code>summaries</code>, <code>decks</code>+<code>cards</code>, <code>quizzes</code>, <code>studyPlans</code>, <code>folders</code>, <code>groups</code>, <code>notifications</code> (D34)</td></tr>
       <tr><td>Get the repository into a state a teammate can clone and build</td><td><b>Done</b></td><td>537 uncommitted entries → 0 with proof; a clean clone builds and the suite passes</td></tr>
-      <tr><td>Find out why the app fails on a real device when the tests say it is fine</td><td><b>Done: six defects</b></td><td>Stale deployed rules, a lying offline banner, a cache-only profile read, and an unsigned install (§3)</td></tr>
+      <tr><td>Find out why the app fails on a real device when the tests say it is fine</td><td><b>Done: seven defects</b></td><td>Stale deployed rules, a lying offline banner, a cache-only profile read, and an unsigned install (§3)</td></tr>
       <tr><td>Merge the teammates' work without breaking mine</td><td><b>Done</b></td><td>M3's F06 reviewed and merged: 951 to 986 green, zero file overlap</td></tr>
       <tr><td>Keep the submission itself reproducible rather than hand-written</td><td><b>Done</b></td><td>Evidence and this PDF are generated from the repository by <code>tools/</code>, not typed</td></tr>
       <tr><td>Ship the Cloudinary upload preset (owner action)</td><td><b>Done, 2 Dec</b></td><td>Preset created through the Cloudinary Admin API, then proved twice: a probe upload, and a <b>148 KB PDF imported in the app</b>, whose <code>storagePath</code> is recorded in Firestore and whose asset is listed back from the account by the Admin API</td></tr>
@@ -125,7 +125,7 @@
 
 <!-- ─────────────────────────── 3. THE DEFECTS ─────────────────────────── -->
 <section class="newpage">
-  <h2>3. Six defects the test suite could not catch</h2>
+  <h2>3. Seven defects the test suite could not catch</h2>
 
   <p>Each of these passed the whole unit suite and failed in the running app, because it required
   reading the <i>deployed</i> system rather than the code.</p>
@@ -198,6 +198,22 @@ response_status = 404</pre>
   build, and added <code>backend/scripts/check-indexes.mjs</code>, which runs the ten real store queries
   with Admin credentials and reports <code>PASS</code>, <code>BUILD</code> or <code>INDEX</code> per query,
   because the repository being right is not the same as the project being right.</p>
+
+
+  <h3>3.7 A batch that writes a parent and its child is denied</h3>
+  <p>Saving a generated deck failed with <code>deck-store-failed</code>, and the collection held zero
+  documents, so nothing had been written at all. The rule authorises a card through its deck:</p>
+<pre>function deck() { return get(/databases/$(database)/documents/decks/$(deckId)).data; }
+allow write: if deck().ownerUid == uid();</pre>
+  <p><b>Cause:</b> inside a <code>WriteBatch</code> a rule's <code>get()</code> is evaluated against the
+  state <i>before</i> the batch. Creating a deck and its cards in one write asks <code>deck()</code> about a
+  document that does not exist yet, so the rule throws and the whole batch is denied. The store was correct
+  per document and wrong per transaction. The same shape existed in five stores (decks, quizzes, plans,
+  groups, folders); each now writes the parent, commits, then the children. A second defect was hiding
+  behind it: a folder's owner could not create their own membership document, because that rule required
+  <code>isMember()</code>, which is the document being created. A narrow bootstrap clause fixes it.
+  <b>Four rules tests</b> now pin both halves: batched parent+child is denied, sequential writes are allowed,
+  the owner's own membership succeeds, and a membership for somebody else is still denied.</p>
 
   <h2>4. The app, running</h2>
 
@@ -359,7 +375,7 @@ VERDICT: deployed rules match the repo</pre>
   </table>
 
   <p class="small">
-    All 84 commits in one link:
+    All 86 commits in one link:
     <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/compare/1bab7f41..feat/F02-firestore-data-layer">compare <code>1bab7f41…feat/F02-firestore-data-layer</code></a>.
     The branch is pushed, so every URL above resolves without access to my machine.
   </p>

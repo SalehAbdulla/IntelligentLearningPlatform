@@ -90,19 +90,21 @@ actor FirestoreFolderStore: FolderStore {
             let storedItemIds = Set(try await loadedItems(of: folder.id).map(\.id))
             let keptItemIds = Set(folder.items.map(\.id))
 
-            let batch = db.batch()
-
-            // No member id is promoted to a uid here: unresolved members stay invites (see the mapper).
-            batch.setData(
+            // PARENT FIRST, COMMITTED, THEN MEMBERSHIP AND ITEMS. A member document is authorised through
+            // the folder, and a rule's `get()` inside a batch sees the state before the batch, so the
+            // folder and its membership cannot be created in one write (see FirestoreDeckStore.add for the
+            // deck version of this defect, 3 Dec 2026).
+            try await folders().document(folder.id).setData(
                 FolderFirestoreMapper.folderDocument(
                     for: folder,
                     ownerUid: uid,
                     ownerName: displayName,
                     resolvedMemberUids: []
                 ),
-                forDocument: folders().document(folder.id),
                 merge: true
             )
+
+            let batch = db.batch()
 
             // The membership document that IS the read permission.
             batch.setData(

@@ -22,7 +22,7 @@ import {
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, writeBatch,
 } from 'firebase/firestore';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -606,6 +606,62 @@ test('folders: adding the owner membership document makes it readable', async ()
   });
   const db = as.student().firestore();
   await assertSucceeds(getDoc(doc(db, 'folders/f_owned')));
+});
+
+// ── Bootstrapping and batched writes: two ways a rule looks right and is not ──
+// These pin the two defects found on device on 3 Dec 2026:
+//   1. a folder's owner could not create their own membership document (`isMember()` needs it to exist);
+//   2. a batch that creates a parent and a child together is DENIED, because a rule's `get()` sees the
+//      state before the batch. That is why the stores now write the parent first (FirestoreDeckStore.add).
+
+test('folders: the owner may create their OWN membership document (bootstrap)', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'folders/f_boot'), {
+      ownerUid: 'student_1', name: 'Fresh folder', memberUids: ['student_1'],
+    });
+  });
+  const db = as.student().firestore();
+  // Without this clause a folder can never be opened by the student who created it.
+  await assertSucceeds(
+    setDoc(doc(db, 'folders/f_boot/members/student_1'), {
+      name: 'Saleh', permission: 'edit', isOwner: true,
+    }),
+  );
+});
+
+test('folders: DENY the owner creating a membership for somebody else', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'folders/f_boot2'), {
+      ownerUid: 'student_1', name: 'Fresh folder', memberUids: ['student_1'],
+    });
+  });
+  const db = as.student().firestore();
+  // The bootstrap clause is narrow on purpose: it grants no power over another row.
+  await assertFails(
+    setDoc(doc(db, 'folders/f_boot2/members/student_2'), {
+      name: 'Not mine to grant', permission: 'edit', isOwner: false,
+    }),
+  );
+});
+
+test('decks: a batch creating deck + card together is DENIED (get() sees pre-batch state)', async () => {
+  const db = as.student().firestore();
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'decks/d_batched'), { ownerUid: 'student_1', title: 'New', createdAt: 1765100000 });
+  batch.set(doc(db, 'decks/d_batched/cards/c1'), { front: 'Q', back: 'A' });
+  // The card rule reads `get(decks/d_batched)`, which does not exist yet inside this batch, so the whole
+  // batch fails. This is the defect that produced `deck-store-failed` on Save.
+  await assertFails(batch.commit());
+});
+
+test('decks: writing the deck first, then the card, is allowed', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'decks/d_seq'), { ownerUid: 'student_1', title: 'New', createdAt: 1765100000 }),
+  );
+  await assertSucceeds(
+    setDoc(doc(db, 'decks/d_seq/cards/c1'), { front: 'Q', back: 'A', createdAt: 1765100000 }),
+  );
 });
 
 // ── Notifications: the inbox that had no rule at all ───────────────────────

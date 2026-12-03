@@ -93,15 +93,22 @@ actor FirestoreDeckStore: DeckStore {
             let existingIds = Set(existing.map(\.id))
             let keptIds = Set(deck.cards.map(\.id))
 
-            // A batch is atomic, so a review rating either persists with its card update or not at
-            // all, and the deck's `updatedAt` cannot land without its cards.
-            let batch = db.batch()
-            batch.setData(
+            // PARENT FIRST, COMMITTED, THEN CHILDREN. This is not a style choice.
+            //
+            // `firestore.rules` authorises a card through its parent:
+            //     deck().ownerUid == uid()      // deck() is get(/decks/$(deckId))
+            // Inside a WriteBatch, a rule's `get()` sees the database as it was BEFORE the batch. So a
+            // batch that creates the deck and its cards together evaluates the card rule against a deck
+            // that does not exist yet, `deck()` throws, and the ENTIRE batch is denied. The symptom was
+            // `deck-store-failed` on Save, with nothing written to either collection (3 Dec 2026).
+            //
+            // Writing the deck first makes the parent visible, so the children's rule resolves.
+            try await decks().document(deck.id).setData(
                 DeckFirestoreMapper.deckDocument(for: deck, ownerUid: uid),
-                forDocument: decks().document(deck.id),
                 merge: true
             )
 
+            let batch = db.batch()
             for card in deck.cards {
                 batch.setData(
                     DeckFirestoreMapper.cardDocument(for: card),
@@ -109,11 +116,9 @@ actor FirestoreDeckStore: DeckStore {
                     merge: true
                 )
             }
-
             for removedId in existingIds.subtracting(keptIds) {
                 batch.deleteDocument(cards(inDeck: deck.id).document(removedId))
             }
-
             try await batch.commit()
         } catch {
             throw DeckError.storageFailed

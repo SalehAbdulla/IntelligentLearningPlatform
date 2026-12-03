@@ -97,12 +97,15 @@ actor FirestoreQuizStore: QuizStore {
             let storedAttemptIds = try await attemptIds(forQuiz: quiz.id, uid: uid)
             let storedQuestionIds = Set(try await loadedQuestions(inQuiz: quiz.id).map(\.id))
 
-            let batch = db.batch()
-            batch.setData(
+            // PARENT FIRST, COMMITTED, THEN QUESTIONS AND ATTEMPTS. `questions` are authorised through
+            // their quiz (`quiz().ownerUid == uid()`), and inside a batch a rule's `get()` sees the state
+            // before the batch, so creating the quiz and its questions together is denied entirely.
+            try await quizzes().document(quiz.id).setData(
                 QuizFirestoreMapper.quizDocument(for: quiz, ownerUid: uid),
-                forDocument: quizzes().document(quiz.id),
                 merge: true
             )
+
+            let batch = db.batch()
 
             for question in quiz.questions {
                 batch.setData(

@@ -546,3 +546,45 @@ Fixed with `firebase deploy --only firestore:indexes`, then waiting for the buil
 `backend/scripts/check-indexes.mjs` runs the ten real store queries with Admin credentials and prints
 `PASS`, `BUILD` (waiting is correct) or `INDEX` (deploy is needed) per query, because "I deployed it" and
 "the query works" were two different facts for an afternoon. Result: 10/10 queries answered.
+
+
+### 7.7 A batch that writes a parent and its child is denied (3 Dec 2026)
+
+Saving a generated deck failed with `deck-store-failed`, and the device log named the collection but not the
+reason:
+
+```
+Listen for query at decks/{id}/cards failed: Missing or insufficient permissions.
+```
+
+The deck collection held **zero** documents, so nothing had been written at all. The cause is a rule/batch
+interaction that is invisible when reading either file alone:
+
+```
+match /cards/{cardId} {
+  function deck() { return get(/databases/$(database)/documents/decks/$(deckId)).data; }
+  allow write: if deck().ownerUid == uid();
+}
+```
+
+Inside a `WriteBatch`, a rule's `get()` is evaluated against the state **before the batch**. So a batch that
+creates the deck and its cards together asks `deck()` about a document that does not exist yet, the
+expression throws, and the entire batch is denied. The store was correct in isolation and wrong in
+combination.
+
+**The same flaw existed in four other stores**, all of which write a parent and children together:
+`FirestoreDeckStore` (deck + cards), `FirestoreQuizStore` (quiz + questions), `FirestoreStudyPlanStore`
+(plan + sessions), `FirestoreGroupStore` (group + members/messages) and `FirestoreFolderStore` (folder +
+members/items). Each now **writes the parent first, commits, then writes the children**.
+
+**A second defect was hiding behind it.** A folder's owner could not create their own membership document,
+because that rule required `isMember()`, which is `exists(members/{uid})`, the very document being created.
+The bootstrap clause now allows the owner to create `members/{their own uid}` and nothing else.
+
+Four rules tests pin both: a batched parent+child create is **denied**, the sequential writes are
+**allowed**, the owner's own membership **succeeds**, and a membership for somebody else is **still denied**.
+104 rules tests pass.
+
+**Why the emulator missed the first one:** seeding uses Admin credentials, which bypass rules. **Why the Swift
+suite missed it:** it has no Firebase. Same lesson as 7.6, one level deeper: a rule that is correct per
+document can still be wrong for a transaction.

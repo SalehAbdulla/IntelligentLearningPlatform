@@ -489,9 +489,20 @@ service cloud.firestore {
       }
 
       // Only the owner changes permissions — a member cannot promote themselves.
+      //
+      // BOOTSTRAP: `create` also allows the folder's own owner to write THEIR OWN membership document.
+      // Without that clause a folder can never be opened by the student who created it: every other write
+      // here requires `isMember()`, which is `exists(members/{uid})` — the very document being created. The
+      // emulator tests never caught it because seeding writes with Admin credentials; the app did, on 3 Dec
+      // 2026. The clause is narrow on purpose: the owner may create only `members/{their own uid}`, so it
+      // grants no power over anybody else's row.
       match /members/{memberUid} {
+        allow create: if isAdmin()
+                      || (signedIn()
+                          && folder().ownerUid == uid()
+                          && memberUid == uid());
         allow read:  if isAdmin() || isMember();
-        allow write: if isAdmin() || (isMember() && folder().ownerUid == uid());
+        allow update, delete: if isAdmin() || (isMember() && folder().ownerUid == uid());
       }
     }
 

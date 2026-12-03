@@ -104,16 +104,19 @@ actor FirestoreGroupStore: GroupStore {
             // Append-only chat: which messages are already stored.
             let storedMessageIds = Set(try await loadedMessages(of: group.id).map(\.id))
 
-            let batch = db.batch()
-            batch.setData(
+            // PARENT FIRST, COMMITTED, THEN MEMBERS AND MESSAGES. Both are authorised through the group
+            // (`group().ownerUid == uid()` / `isMember()`), and a rule's `get()` inside a batch sees the
+            // state before the batch, so creating all three together is denied.
+            try await groups().document(group.id).setData(
                 GroupFirestoreMapper.groupDocument(
                     for: group,
                     ownerUid: uid,
                     resolvedMemberUids: []
                 ),
-                forDocument: groups().document(group.id),
                 merge: true
             )
+
+            let batch = db.batch()
             // The membership document that IS the read permission.
             batch.setData(
                 GroupFirestoreMapper.ownerMemberDocument(name: displayName),
