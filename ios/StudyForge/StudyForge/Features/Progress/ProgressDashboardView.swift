@@ -49,6 +49,10 @@ struct ProgressDashboardView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        // The dashboard used to load once and never again, so completing a session in the planner and
+        // returning here showed stale numbers. `.task` re-runs on re-entry; this adds the explicit
+        // gesture the student expects on a screen full of numbers.
+        .refreshable { await viewModel.reload() }
     }
 
     // MARK: Dashboard
@@ -58,6 +62,13 @@ struct ProgressDashboardView: View {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 statRow(snapshot)
                 weeklyActivity(snapshot)
+
+                // Twelve weeks, not seven days: the bars describe this week, the heatmap describes the
+                // habit. Values only — no sentence, so no catalogue entry.
+                if !snapshot.history.isEmpty {
+                    ProgressStreakHeatmap(history: snapshot.history)
+                        .accessibilityElement(children: .contain)
+                }
 
                 if snapshot.goalFraction != nil {
                     goalBar(snapshot)
@@ -295,22 +306,29 @@ struct ProgressDashboardView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
             } else {
                 ForEach(snapshot.subjects) { subject in
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
-                        HStack {
-                            Text(subject.subject)
-                                .font(.sfCallout)
-                                .foregroundStyle(ColorTokens.textPrimary)
-                            Spacer(minLength: Spacing.s2)
-                            Text(viewModel.masteryValue(subject.percent))
-                                .font(.sfFootnote)
-                                .foregroundStyle(ColorTokens.textSecondary)
+                    NavigationLink {
+                        ProgressSubjectDetailView(subject: subject)
+                    } label: {
+                        VStack(alignment: .leading, spacing: Spacing.s1) {
+                            HStack {
+                                Text(subject.subject)
+                                    .font(.sfCallout)
+                                    .foregroundStyle(ColorTokens.textPrimary)
+                                Spacer(minLength: Spacing.s2)
+                                Text(viewModel.masteryValue(subject.percent))
+                                    .font(.sfFootnote)
+                                    .foregroundStyle(ColorTokens.textSecondary)
+                            }
+                            SFProgressBar(
+                                value: subject.fraction,
+                                label: subject.subject,
+                                tint: ColorTokens.Subject.color(for: subject.subject)
+                            )
                         }
-                        SFProgressBar(
-                            value: subject.fraction,
-                            label: subject.subject,
-                            tint: ColorTokens.Subject.color(for: subject.subject)
-                        )
                     }
+                    // A plain style keeps the row looking like a row; the chevron is the only hint that
+                    // it opens G10a, which is what the screen inventory asks for.
+                    .buttonStyle(.plain)
                     // Label and value read together with the bar, not as three separate stops.
                     .accessibilityElement(children: .combine)
                 }
