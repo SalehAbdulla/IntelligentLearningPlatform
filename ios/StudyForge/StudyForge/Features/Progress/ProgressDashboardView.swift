@@ -15,6 +15,9 @@ struct ProgressDashboardView: View {
 
     @State private var viewModel: ProgressDashboardViewModel
 
+    /// Used only to re-read on foreground. See the note on `.onChange` below.
+    @Environment(\.scenePhase) private var scenePhase
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
@@ -53,6 +56,16 @@ struct ProgressDashboardView: View {
         // returning here showed stale numbers. `.task` re-runs on re-entry; this adds the explicit
         // gesture the student expects on a screen full of numbers.
         .refreshable { await viewModel.reload() }
+        // `.task` and `.refreshable` are not an event bus. If a session is completed while this screen
+        // is still mounted — in a split view, or through a sheet — neither fires, so the numbers on
+        // screen stay behind the store. Re-reading when the app returns to the foreground costs one
+        // store pass and closes the commonest case. A write made while Progress is *visible* still
+        // needs an explicit notification from F06's store; that is recorded as an open gap, not
+        // papered over here.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await viewModel.reload() }
+        }
     }
 
     // MARK: Dashboard
