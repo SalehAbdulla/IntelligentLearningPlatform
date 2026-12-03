@@ -1,0 +1,67 @@
+//
+//  Achievement.swift
+//  StudyForge
+//
+//  F07 G12 — a badge, and the RULE that earns it.
+//
+//  WHY THE THRESHOLD IS A PARAMETER AND NOT A CONSTANT
+//  ---------------------------------------------------
+//  Which streak, which mastery or how many mastered cards should earn a badge is a product decision,
+//  not an engineering one: nothing in docs/02 or docs/03 fixes the numbers, and inventing them would
+//  put a number in front of a student that no one approved. So a badge is a *rule* — metric +
+//  threshold + two catalogue keys — supplied by the caller. This file contains no threshold, no
+//  English sentence and no default set. `AchievementEvaluator` evaluates whatever rules it is given,
+//  which means the app can ship the screen with zero rules (an honest empty state) and gain them the
+//  day the decision lands, without a code change here.
+//
+//  The two strings are KEY NAMES, not copy: `progress.achievements.<id>.title` style. A missing key
+//  falls back to the key itself at runtime, which is a visible-but-harmless failure rather than a
+//  compile error — the same trade the rest of the catalogue makes.
+//
+
+import Foundation
+
+/// What a badge is measured against. Each case maps to one number the snapshot already owns, so the
+/// badge layer cannot drift from the dashboard it describes.
+enum AchievementMetric: String, Equatable, Sendable, CaseIterable {
+    case streakDays
+    case masteryPercent
+    case cardsMastered
+    case quizzesTaken
+    case sessionsCompleted
+}
+
+/// One badge rule.
+struct Achievement: Identifiable, Equatable, Sendable {
+    /// Stable identifier — also the middle segment of the two catalogue keys.
+    let id: String
+
+    /// Catalogue key names, resolved by the view. Never an English sentence.
+    let titleKey: String
+    let detailKey: String
+
+    let metric: AchievementMetric
+
+    /// The value at which the badge is earned. Supplied by the caller; see the note above.
+    let threshold: Int
+}
+
+/// A rule evaluated against one snapshot.
+struct AchievementState: Identifiable, Equatable, Sendable {
+    let achievement: Achievement
+    /// The snapshot's value for this rule's metric, at the moment of evaluation.
+    let current: Int
+
+    var id: String { achievement.id }
+
+    var isEarned: Bool { current >= achievement.threshold }
+
+    /// How many units are still missing. Zero once earned — never negative.
+    var remaining: Int { max(0, achievement.threshold - current) }
+
+    /// Progress toward the badge, 0…1. A threshold of zero is earned by definition, so it is 1.
+    var progress: Double {
+        guard achievement.threshold > 0 else { return 1 }
+        return min(1, Double(current) / Double(achievement.threshold))
+    }
+}
