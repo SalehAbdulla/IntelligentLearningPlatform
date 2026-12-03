@@ -97,16 +97,23 @@ assessment because it is mine and I can explain it.
 
 ### 2.1 Blocked on you — hours, not days
 
-- [ ] **P1 · Push the integration line.** Local `develop` is `1bab7f41`; `origin/develop` is still
-      `4a7ab1b3` from **7 Nov**. Nothing anyone has done since is on the remote. Open the PR from
-      `feat/F02-firestore-data-layer` (and let `develop` follow). *Blocks: CI meaning anything,
-      teammates rebasing onto a current base, and the marker's `git log`.*
+- [x] **P1 · Push the integration line** — **done 2 Dec**: `origin/develop` went `4a7ab1b3` → **`1bab7f41`**,
+      and `feat/F02-firestore-data-layer` was pushed and tracks its remote. The only part still open is
+      **merging the feature branch into `develop`** (a PR, per docs/24 §4), which is a review decision
+      rather than a push.
 - [x] **P2 · Cloudinary unsigned preset** — **done 2 Dec**: created `studyforge_unsigned` through the
       Cloudinary **Admin API** (no dashboard step), verified `unsigned: True`, then
       `bash tools/check-cloudinary.sh` printed `PASS` with a real PDF upload. Evidence:
       `research/submissions/sprint-1-2026-12-05/evidence/cloudinary-upload.txt`.
 - [ ] **P3 · Q15 decision** — how `feat/ios-native-polish` lands: **A** all 732 files,
       **B** 470 docs/tooling + specs on their own branch *(recommended)*, **C** not at all.
+- [x] **P4 · Shareable config, decided 2 Dec** — `.env.example` is committed (no secrets). The Firebase
+      **`GoogleService-Info.plist` stays gitignored**: it is not a secret in Firebase's model, but the owner
+      chose not to publish the project's configuration. **Consequence, recorded so it cannot ambush the
+      assessment:** a fresh clone builds but cannot sign in against the real project, because
+      `FirebaseBootstrap` takes its "Local" path without the plist. Mitigation for the in-person session:
+      run from this machine's working copy (which has it), or hand the plist to the assessor on the day.
+      *Do not "fix" this by committing the plist without deciding it consciously.*
 
 ### 2.2 My queue — the database (G3), in dependency order
 
