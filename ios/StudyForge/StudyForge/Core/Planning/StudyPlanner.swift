@@ -45,7 +45,15 @@ enum StudyPlanner {
     static func schedule(_ input: StudyPlanInput, now: Date) -> [StudySession] {
         guard !input.subjects.isEmpty, input.weeklyHours > 0 else { return [] }
 
-        let sessionMinutes = input.intensity.sessionMinutes
+        // G04: the student's chosen length wins; with no choice, the intensity's own length applies,
+        // which is what every plan written before G04 means and keeps them byte-identical.
+        //
+        // READ THROUGH `effectiveSessionMinutes`, NOT `sessionMinutes` (corrected 2 Dec 2026). The raw
+        // property now preserves an unacceptable value so it can be reported, and reading it directly
+        // would let 0 or 7 reach the division below — a divide-by-zero or a plan whose sessions are
+        // seven minutes long. The named decision collapses `.intensity` and `.refused` to the intensity
+        // in ONE place.
+        let sessionMinutes = input.effectiveSessionMinutes
         let sessionCount = max(1, input.weeklyHours * 60 / sessionMinutes)
 
         // The plan runs until the deadline, or a week when there is none.
