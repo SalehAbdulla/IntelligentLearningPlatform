@@ -2,7 +2,7 @@
 //  TutorDashboardView.swift
 //  StudyForge
 //
-//  J01 + J02 — `99_Home_Dashboard_Tutor_{M2}` and `100_Tutor_Course_List_{M2}`
+//  J01 + J02, `99_Home_Dashboard_Tutor_{M2}` and `100_Tutor_Course_List_{M2}`
 //  (docs/03 §J, P0/P1). The cohort KPI row, the pending-review badge, the create action and
 //  the tutor's courses.
 //
@@ -10,7 +10,7 @@
 //  ------------------------------------------------
 //  `reviewQueue/{itemId}` carries a `courseId` and the rules scope it to a tutor's courses, so
 //  the queue is inherently per-course. The dashboard's badge therefore REPORTS the total (it is
-//  cohort-wide information) and the course is what you open to work the queue — rather than a
+//  cohort-wide information) and the course is what you open to work the queue, rather than a
 //  combined screen the data model does not describe.
 //
 
@@ -58,23 +58,23 @@ struct TutorDashboardView: View {
     /// The dashboard body is a **`List`**, and that is a constraint, not a style.
     ///
     /// J02 asks for an "archive swipe action" on the course cards, and SwiftUI only honours
-    /// `.swipeActions` on rows inside a `List`. The alternative is `swipeActionsContainer()` —
-    /// an **iOS 27** API — which this file used behind `#available(iOS 27.0, *)`. That guard is
+    /// `.swipeActions` on rows inside a `List`. The alternative is `swipeActionsContainer()`,
+    /// an **iOS 27** API, which this file used behind `#available(iOS 27.0, *)`. That guard is
     /// right for *runtime* availability and wrong for *compile* time: the symbol does not exist
     /// in the iOS 26 SDK, so the project stopped building on the stable Xcode a marker would
-    /// use, to gain one gesture. `60dbfe0` removed the call — but left `.swipeActions` behind,
+    /// use, to gain one gesture. `60dbfe0` removed the call, but left `.swipeActions` behind,
     /// where a `ScrollView` ignores it silently, so the archive looked implemented and did
     /// nothing.
     ///
     /// A `List` with `.swipeActions` has worked since **iOS 15**, so this needs no preview SDK.
     /// The cost is that every block is now a row and has to say what the old `VStack` gave it
-    /// for free — see `dashboardRow`.
+    /// for free, see `dashboardRow`.
     @ViewBuilder
     private var content: some View {
         courseList
     }
 
-    /// The whole dashboard — the KPI grid, the review banner, the create action and the courses —
+    /// The whole dashboard, the KPI grid, the review banner, the create action and the courses,
     /// as rows of ONE `List`, so that the course rows can carry J02's swipe.
     private var courseList: some View {
         List {
@@ -119,8 +119,8 @@ struct TutorDashboardView: View {
 
     /// One dashboard block, as a `List` row.
     ///
-    /// A `List` row arrives with chrome the old `ScrollView` never drew — a separator, a row
-    /// background, the list's own insets — and with no vertical rhythm between rows at all.
+    /// A `List` row arrives with chrome the old `ScrollView` never drew, a separator, a row
+    /// background, the list's own insets, and with no vertical rhythm between rows at all.
     /// This puts the design back. `gapAbove` is the `VStack(spacing:)` the blocks used to sit in,
     /// and the two frames reproduce the old centring: the content column is capped at
     /// `Layout.maxContentWidth` and then centred inside the full width of the row.
@@ -198,7 +198,7 @@ struct TutorDashboardView: View {
 
     // MARK: Course list (J02)
 
-    /// J02's "courses" heading. It is its own row now, so it needs no spacing of its own — the
+    /// J02's "courses" heading. It is its own row now, so it needs no spacing of its own, the
     /// row's `gapAbove` is what separates it from the KPI grid above and the first card below.
     private var coursesHeading: some View {
         Text(viewModel.coursesHeading)
@@ -236,12 +236,11 @@ struct TutorDashboardView: View {
             Spacer(minLength: 0)
 
             if course.isArchived {
-                Text(viewModel.archivedBadge)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .padding(.horizontal, Spacing.s2)
-                    .padding(.vertical, Spacing.s1)
-                    .background(ColorTokens.surface, in: .capsule)
+                SFBadge(
+                    title: viewModel.archivedBadge,
+                    systemImage: "archivebox.fill",
+                    tint: ColorTokens.textSecondary
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -8,7 +8,7 @@
 //  --------------------
 //  On-device-first is the decision that makes StudyForge free, private and
 //  offline-capable (docs/04 §4). But it only works if the app is honest about WHEN
-//  the on-device model is unavailable — which it is in the Simulator, on older
+//  the on-device model is unavailable, which it is in the Simulator, on older
 //  devices, and whenever Apple Intelligence is switched off.
 //
 //  So unavailability is modelled as DATA, not as an error string, and every reason
@@ -21,12 +21,12 @@ import Foundation
 
 /// The three execution tiers, in preference order.
 enum AITier: String, Sendable, CaseIterable, Comparable, Codable {
-    /// **Tier 0** — Apple Foundation Models, on-device. Free, private, offline.
+    /// **Tier 0**, Apple Foundation Models, on-device. Free, private, offline.
     case onDevice = "on-device"
-    /// **Tier 1** — Firebase AI Logic / Gemini free tier. Works in the Simulator;
+    /// **Tier 1**, Firebase AI Logic / Gemini free tier. Works in the Simulator;
     /// handles images and scanned pages.
     case firebaseAI = "firebase-ai"
-    /// **Tier 2** — Cloud Function proxy. Heavy or queued jobs only; keeps API keys
+    /// **Tier 2**, Cloud Function proxy. Heavy or queued jobs only; keeps API keys
     /// server-side. The only tier that can produce a bill, so it is used last.
     case cloudFunction = "cloud-function"
 
@@ -128,7 +128,7 @@ enum AIUnavailableReason: String, Sendable, CaseIterable {
         case .simulatorUnsupported:
             "Apple's on-device model needs real hardware. On a physical device with Apple Intelligence enabled, this runs privately with no network."
         case .notImplemented:
-            "This engine is planned but not built yet — see the sprint plan."
+            "This engine is planned but not built yet. See the sprint plan."
         case .offline:
             "Reconnect to use the cloud engine, or switch to the on-device engine to keep working."
         case .quotaExhausted:

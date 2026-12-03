@@ -125,9 +125,9 @@ struct ModerationQueueView: View {
             Spacer(minLength: Spacing.s2)
 
             VStack(alignment: .trailing, spacing: Spacing.s1) {
-                pill(viewModel.reasonTitle(report), tinted: true)
+                pill(viewModel.reasonTitle(report), systemImage: "flag.fill", tinted: true)
                 if !report.isPending {
-                    pill(viewModel.statusTitle(report), tinted: false)
+                    pill(viewModel.statusTitle(report), systemImage: statusSymbol(report.status), tinted: false)
                 }
             }
         }
@@ -136,8 +136,17 @@ struct ModerationQueueView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func pill(_ text: String, tinted: Bool) -> some View {
-        Text(text)
+    private func statusSymbol(_ status: ReportStatus) -> String {
+        switch status {
+        case .pending:   "clock.fill"
+        case .approved:  "checkmark.circle.fill"
+        case .removed:   "trash.fill"
+        case .escalated: "arrow.up.circle.fill"
+        }
+    }
+
+    private func pill(_ text: String, systemImage: String, tinted: Bool) -> some View {
+        Label(text, systemImage: systemImage)
             .font(.sfCaption)
             .foregroundStyle(tinted ? ColorTokens.accentText : ColorTokens.onPrimaryContainer)
             .padding(.horizontal, Spacing.s2)
@@ -146,6 +155,7 @@ struct ModerationQueueView: View {
                 tinted ? ColorTokens.accent.opacity(0.15) : ColorTokens.primaryContainer,
                 in: .capsule
             )
+            .accessibilityLabel(text)
     }
 
     private var emptyState: some View {

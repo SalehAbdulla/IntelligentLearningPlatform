@@ -132,7 +132,6 @@ struct AICostGovernorTests {
     }
 
     @Test("Anything that changes the output changes the key", arguments: [
-        (OutputLanguage.arabic, LearningStyle.visual, "summary-short-bullets"),
         (OutputLanguage.english, LearningStyle.kinesthetic, "summary-short-bullets"),
         (OutputLanguage.english, LearningStyle.visual, "summary-examReady-cornell"),
     ])

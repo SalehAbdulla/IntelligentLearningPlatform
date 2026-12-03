@@ -90,6 +90,20 @@ struct Material: Identifiable, Equatable, Sendable, Codable {
     var tags: [String]
     let createdAt: Date
 
+    /// Where the source file lives in the media host, when it was sent there (D29, docs/21 §3).
+    ///
+    /// `nil` means "this material exists only on this device", which is the honest state for a
+    /// pasted-text import (there is no file to send), for a build with no cloud configured, and
+    /// for an upload that failed. It is `nil` rather than an empty string on purpose: a screen
+    /// that shows "in the cloud" must be able to tell the two apart, and `""` reads as success.
+    ///
+    /// The value is the provider's `public_id`, the same field docs/05 §3 calls `storagePath`, so
+    /// the Firestore document can carry it without a translation.
+    var storagePath: String?
+
+    /// Whether this material's source file is reachable from another device.
+    var isInCloud: Bool { storagePath?.isEmpty == false }
+
     /// SHA-256 of the text.
     ///
     /// Computed rather than stored, so it cannot drift from the text it describes — and so it is
@@ -111,7 +125,8 @@ struct Material: Identifiable, Equatable, Sendable, Codable {
         text: String,
         pageCount: Int? = nil,
         tags: [String] = [],
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        storagePath: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -121,6 +136,7 @@ struct Material: Identifiable, Equatable, Sendable, Codable {
         self.pageCount = pageCount
         self.tags = tags
         self.createdAt = createdAt
+        self.storagePath = storagePath
     }
 }
 

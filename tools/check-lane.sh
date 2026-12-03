@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-lane.sh — verify that the current branch and diff stay inside ONE member's lane.
+# check-lane.sh - verify that the current branch and diff stay inside ONE member's lane.
 #
 # WHY THIS EXISTS
 #   The tutor requires branch-based work with meaningful commits. Three members will
@@ -68,21 +68,21 @@ esac
 # SHARED : may be modified only under the shared-file protocol below.
 
 OWNED_DIRS=()
-# DIRS is the same idea for a member: the directories that member owns outright — existing files
+# DIRS is the same idea for a member: the directories that member owns outright - existing files
 # and new ones alike. This is NOT a new rule. docs/14 §2 and CONTRIBUTING §3.2 have described each
 # member's lane as a set of directories since the handover; the guard simply never implemented it,
 # so on 22 Oct 2026 an audit of the tracked tree found **167 of the 394 app files were in no lane
-# at all** and could not be modified by anybody — including the three files M5's own TODOs point
+# at all** and could not be modified by anybody - including the three files M5's own TODOs point
 # at, and `Core/Scheduling/SpacedRepetition.swift`, which M2's own starter brief tells him to edit.
 DIRS=()
 # Files and directories CARVED OUT of a DIRS prefix, because another member owns them by name.
 # One visible list, so the exception is declared rather than implied by list order.
 CARVE_OUTS=(
-  # M3 — F07's tutor metrics, inside M2's Core/Tutor/
+  # M3 - F07's tutor metrics, inside M2's Core/Tutor/
   "ios/StudyForge/StudyForge/Core/Tutor/CohortSnapshot.swift"
-  # M2 — F15's admin config, inside M4's Core/Admin/
+  # M2 - F15's admin config, inside M4's Core/Admin/
   "ios/StudyForge/StudyForge/Core/Admin/AIConfiguration.swift"
-  # M5 — F16, inside M4's Features/Groups/
+  # M5 - F16, inside M4's Features/Groups/
   "ios/StudyForge/StudyForge/Features/Groups/GroupChatView.swift"
   "ios/StudyForge/StudyForge/Features/Groups/GroupChatViewModel.swift"
   "ios/StudyForge/StudyForge/Features/Groups/Moderation/"
@@ -106,7 +106,7 @@ case "$MEMBER" in
         "research/"
         # The backend is the owner's, and only the owner's. docs/10 §4 assigns M1 the
         # Firebase project and the rules skeleton in S0, and the security audit plus rules
-        # re-test in S5 — so it cannot be off limits to the one person the plan gives it to.
+        # re-test in S5 - so it cannot be off limits to the one person the plan gives it to.
         # It stays FORBIDDEN for M2–M5, who never need it: their work is in `ios/`, and the
         # emulator means they can run and test everything locally without the project.
         "backend/"
@@ -153,24 +153,39 @@ case "$MEMBER" in
       TOUCH=(
         "ios/StudyForge/StudyForge/Core/ContentHash.swift"
         # The Tier-1 cloud AI provider, written by the owner on 27–28 Oct 2026. A NEW file inside
-        # M2's Core/AI/ — not an edit to any of his five files, so there is nothing of his to
+        # M2's Core/AI/ - not an edit to any of his five files, so there is nothing of his to
         # collide with; M2 has no cloud-provider work in his lane brief (docs/TODO-M2); and the app
         # needs a path off the mock AI before the VIVA.
         #
-        # Land it as its OWN change on `develop`, not inside the pull request it protects.
-        # CORRECTED 1 Dec 2026: this note previously claimed the lane guard "is read from the BASE
-        # branch (`check-commits.sh` reads it through `rules_file`)". That is wrong.
-        # `check-commits.sh` resolves LANE_GUARD from `BASH_SOURCE` — the copy in the checkout being
-        # judged — and `--rules-ref`/`rules_file` govern tools/commit.sh and the hygiene allowlist
-        # only. So a branch does run its own check-lane.sh. The real reason to land this on
-        # `develop` first is that members branch from there: until the corrected guard is their
-        # common ancestor, their branches keep running the old one.
+        # It arrives as its OWN change on `develop`, not inside the pull request it protects:
+        # `check-commits.sh` resolves LANE_GUARD through `rules_file` (line 112), so under
+        # `--rules-ref` it is the BASE branch's guard that judges the checkout. An entry added
+        # inside the pull request it protects therefore has no effect on that pull request.
+        #
+        # MEASURED, not assumed - PR #131 stayed OUT OF LANE on this file with the entry present
+        # in its own branch, and went green only once this landed. Re-measured 3 Dec 2026 on F06's
+        # range: the same commits report "inside its lane" with
+        # `--rules-ref origin/chore/lane-1dec-allocation` and OUT OF LANE / FORBIDDEN with
+        # `--rules-ref origin/develop`. That property is what stops a member relaxing the rule
+        # that judges them, so it is a feature to work with rather than around.
+        #
+        # ONE NUANCE, so the sentence above is not over-read: running `bash tools/check-lane.sh`
+        # BY HAND executes the checkout's own copy - that is simply how the script is written -
+        # and only `check-commits.sh` takes the guard from `--rules-ref`. A member's manual run
+        # therefore reports the OLD policy until their branch merges the base, while CI already
+        # judges by the base. Both are true at once; for a pull request, the base decides.
         #
         # Same shape as M2's Coach entries below: a file no lane covered, with nobody able to land
-        # it legitimately. Revertible by deleting these lines — the code is finished and tested
+        # it legitimately. Revertible by deleting these lines - the code is finished and tested
         # either way (`StudyForgeTests/GeminiCloudProviderTests.swift`, 13 tests), and if the team
         # would rather M2 owned the file, moving it to his branch is the whole of the fix.
         "ios/StudyForge/StudyForge/Core/AI/GeminiCloudProvider.swift"
+        # `ios/README.md` is the iOS half's STATUS TABLE, not a member's feature: whether the
+        # 962-test figure is true is a project-level claim, and it is the file docs/21 C1 asks
+        # the owner to keep accurate. Recorded here by the same rule as the Gemini provider
+        # above - a declared exception with the reason beside it, not a widened lane.
+        "ios/README.md"
+
       )
       NEW=() ;;
   M2) NAME="Mohammed Almadhoon"; ID=202401702; WHO=mohammed
@@ -179,7 +194,7 @@ case "$MEMBER" in
       # `Core|Features/Quizzes/` stay in DIRS: PR #170 is open on them. Revocation is a separate
       # proposal, not this change.
       BRANCH_RE='^feat/F(03|04|05|11|15)-'
-      # The directories M2 owns outright — existing files and new ones alike (docs/02 §2). These
+      # The directories M2 owns outright - existing files and new ones alike (docs/02 §2). These
       # are the modules his five features live in. `Core/Tutor/` is his F11 area except
       # `CohortSnapshot.swift`, which is F07's and is carved out for M3 above.
       DIRS=(
@@ -201,7 +216,7 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForge/Core/AI/AIProvider.swift"
         "ios/StudyForge/StudyForge/Core/AI/OnDeviceProvider.swift"
         # F15 retrieval + generation layer (docs/02 §5: M2 owns what the model is allowed to see).
-        # These were missing from every lane until 17 Oct 2026 — including LocalRetrievalService,
+        # These were missing from every lane until 17 Oct 2026 - including LocalRetrievalService,
         # which then broke the build on stable Xcode with nobody able to fix it legitimately.
         "ios/StudyForge/StudyForge/Core/Coach/RetrievalService.swift"
         "ios/StudyForge/StudyForge/Core/Coach/LocalRetrievalService.swift"
@@ -209,7 +224,7 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForge/Core/Coach/TextChunk.swift"
         "ios/StudyForge/StudyForge/Core/Coach/Citation.swift"
         # F15's screens 73-76, 79 and 80 are M2's (docs/02 §5, docs/03 §H), so the Coach UI that
-        # renders them is his too. `Features/Coach/` was in NO lane at all until 22 Oct 2026 —
+        # renders them is his too. `Features/Coach/` was in NO lane at all until 22 Oct 2026 -
         # the same defect as the two notes above and M5's two chat files: the feature was split,
         # the screens were assigned by name, and nobody was given the files that draw them.
         "ios/StudyForge/StudyForge/Features/Coach/CoachHomeView.swift"
@@ -227,7 +242,7 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForgeTests/FlashcardGenerateViewModelTests.swift"
         "ios/StudyForge/StudyForgeTests/SummaryFlowViewModelTests.swift"
         # F03's entry point is the library's summarise sheet, so F03 is the feature that has to
-        # change this file — the same rule that handed M5 the two GroupChat files. The change is
+        # change this file - the same rule that handed M5 the two GroupChat files. The change is
         # one line (`SummaryFlowView` -> `SummaryScreensView`, commit 48999d5 on
         # feat/F03-AI-SUMMARY) and M2's handover file never named `Features/Library/` as off
         # limits, so `check-lane.sh M2` was failing him on a seam the lane map had left unowned.
@@ -264,7 +279,7 @@ case "$MEMBER" in
       PROJECT_WIDE=1
       BRANCH_RE='^(feat/F(0[1-9]|1[0-7])-|fix/|docs/|chore/|release/)'
       # M3's own modules (docs/02 §2): the planner and the wizard, progress, payments and
-      # subscription. `Core/Payments/` mattered most — all seventeen of its files existed and none
+      # subscription. `Core/Payments/` mattered most - all seventeen of its files existed and none
       # of them was in her lane, so the F13 work her brief describes could not be started.
       DIRS=(
         # Project-wide grant, 1 Dec 2026. Added to DIRS, not OWNED_DIRS, because the DIRS branch
@@ -294,8 +309,8 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForge/Core/Coach/AnswerFeedback.swift"
         # F15 screen 77 (`77_Coach_StudyPath_Recommended_{M3}`, docs/03 §H) is M3's, and so is the
         # "Add all to plan" integration behind it: it writes into F06's `StudyPlanStore`, which is
-        # hers. Both files were in NO lane at all until 22 Oct 2026 — found by M3 in a read-only
-        # audit — so the screen the inventory names her as the owner of could not be implemented
+        # hers. Both files were in NO lane at all until 22 Oct 2026 - found by M3 in a read-only
+        # audit - so the screen the inventory names her as the owner of could not be implemented
         # or tested legitimately.
         "ios/StudyForge/StudyForge/Features/Coach/StudyPathView.swift"
         "ios/StudyForge/StudyForge/Features/Coach/StudyPathViewModel.swift"
@@ -317,7 +332,7 @@ case "$MEMBER" in
         # F13's AI-allowance behaviour. `Core/AI/AICostGovernor.swift` is M2's, but the daily
         # budget RESET is what the paywall's ONE enforced limit rests on (R25, docs/09 §1), so the
         # test file is M3's. Added 28 Oct 2026 at M3's request, after she found this file in NO
-        # lane at all — which meant the test named by her own TODO could not be written by anyone,
+        # lane at all - which meant the test named by her own TODO could not be written by anyone,
         # and she had to invent a differently-named suite to stay compliant.
         "ios/StudyForge/StudyForgeTests/AICostGovernorTests.swift"
       )
@@ -388,7 +403,7 @@ case "$MEMBER" in
       # M5's own modules (docs/02 §2). This is the fix that mattered most to her: her five open
       # TODOs live in `Core/Recall/RecallQueue.swift`, `RecallSettings.swift` and
       # `Core/Groups/Moderation/GroupModeration.swift`, all three of which EXISTED and appeared in
-      # her lane only under NEW — and NEW means "does not exist yet", so the guard refused every
+      # her lane only under NEW - and NEW means "does not exist yet", so the guard refused every
       # one of them. She could not have started.
       DIRS=(
         # F12 (admin) — present on the polish base, MISSING here. Added 1 Dec 2026.
@@ -472,13 +487,12 @@ CARVE_LEN="${#EFFECTIVE_CARVE[@]}"
 SHARED=(
   "ios/StudyForge/StudyForge/App/AppContainer.swift"
   "ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings"
-  "ios/StudyForge/StudyForge/Resources/ar.lproj/Localizable.strings"
 )
 
 # Nobody touches these, ever. The owner's list is shorter: docs, deliverables, tools, research,
 # backend and the repo-level files ARE the owner's lane (see OWNED_DIRS above), so only the
 # project file stays forbidden for the owner. `backend/` was forbidden to EVERYONE until
-# 18 Oct 2026, which contradicted docs/10 §4 — where M1 owns the Firebase project and the rules
+# 18 Oct 2026, which contradicted docs/10 §4 - where M1 owns the Firebase project and the rules
 # in S0 and the security audit plus rules re-test in S5. It stays forbidden for M2–M5.
 if [[ "$OWNER_MODE" -eq 1 || "$PROJECT_WIDE" -eq 1 ]]; then
   FORBIDDEN_RE='^(ios/StudyForge/StudyForge\.xcodeproj/|ios/StudyForge/StudyForge\.xcworkspace/)'
@@ -489,7 +503,7 @@ fi
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 FAILED=0
 
-hdr "check-lane.sh — $NAME ($MEMBER, $ID)"
+hdr "check-lane.sh - $NAME ($MEMBER, $ID)"
 hdr "your features: $FEATURES"
 [[ "$PROJECT_WIDE" -eq 1 ]] && ylw "PROJECT-WIDE access: every feature, test and doc. Implementation ownership is unchanged."
 
@@ -520,7 +534,7 @@ if [[ "$BRANCH" == "HEAD" || -z "$BRANCH" ]]; then
   exit 1
 fi
 if [[ "$PROTECTED_BYPASS" -eq 1 ]]; then
-  ylw "OK  branch is '$BRANCH' — protected, owner bypass active"
+  ylw "OK  branch is '$BRANCH' - protected, owner bypass active"
 else
   grn "OK  branch is '$BRANCH' (not main/develop)"
 fi
@@ -568,10 +582,10 @@ while IFS= read -r f; do
     continue
   fi
   if [[ "$f" == research/sprints/* ]]; then
-    # The file is `research/sprints/<sprint>/<who>-contribution.md` — the naming the owner used
+    # The file is `research/sprints/<sprint>/<who>-contribution.md` - the naming the owner used
     # when he created them. This rule required a HYPHEN in front of the name
     # (`*-<who>-contribution.md`), which no member's own log has ever matched, so **every member
-    # was refused their own contribution log** — measured 28 Oct 2026 on M3's, and true of M2's,
+    # was refused their own contribution log** - measured 28 Oct 2026 on M3's, and true of M2's,
     # M4's and M5's by the same pattern. The log is the evidence for the 10% Sprints mark, so the
     # guard was blocking the one file it exists to protect. Both spellings are accepted now.
     if [[ "$f" == *"/$WHO-contribution.md" || "$f" == *"-$WHO-contribution.md" ]]; then grn "  yours         $f"
@@ -592,7 +606,7 @@ while IFS= read -r f; do
     SHARED_HIT=1
     continue
   fi
-  # A directory in your DIRS list is yours, EXCEPT anything another member owns by name — the
+  # A directory in your DIRS list is yours, EXCEPT anything another member owns by name - the
   # carve-outs are checked here, so a file given to someone else is never claimed by the
   # directory it happens to sit in.
   if [[ "$OWNER_MODE" -eq 0 && "$DIRS_LEN" -gt 0 ]] && under_dir "$f" "${DIRS[@]}" \

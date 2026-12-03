@@ -2,7 +2,7 @@
 //  ProfileView.swift
 //  StudyForge
 //
-//  B06 — `16_Profile_View_{M1}` (docs/03 §B, P1). Who the app thinks you are, what you are
+//  B06, `16_Profile_View_{M1}` (docs/03 §B, P1). Who the app thinks you are, what you are
 //  studying and how much you plan to study, read back from what is already stored.
 //
 //  THE DESIGN'S STAT ROW AND BADGE STRIP ARE ABSENT, AND THE SCREEN SAYS WHY
@@ -10,7 +10,7 @@
 //  Both need a source this project does not have yet: mastery, streaks and earned badges are
 //  gamification values a Cloud Function owns, and there are no Cloud Functions (D22). The
 //  weekly study time IS real, so it appears in the plan section, and the rest is stated rather
-//  than faked — a row of invented zeros would be worse than an honest note.
+//  than faked, a row of invented zeros would be worse than an honest note.
 //
 //  THIS IS WHERE B07 LIVES
 //  -----------------------
@@ -47,11 +47,11 @@ struct ProfileView: View {
                 header
 
                 if viewModel.hasStudyRows {
-                    section(viewModel.studiesHeading, rows: viewModel.studyRows)
+                    section(viewModel.studiesHeading, rows: viewModel.studyRows, systemImage: "graduationcap")
                 }
 
                 if viewModel.hasPlanRows {
-                    section(viewModel.planHeading, rows: viewModel.planRows)
+                    section(viewModel.planHeading, rows: viewModel.planRows, systemImage: "target")
                 }
 
                 progressNote
@@ -96,14 +96,22 @@ struct ProfileView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func section(_ heading: String, rows: [DetailRow]) -> some View {
+    private func section(_ heading: String, rows: [DetailRow], systemImage: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
 
-            Text(heading)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .textCase(.uppercase)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: systemImage)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
+
+                Text(heading)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .textCase(.uppercase)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 ForEach(rows) { row in
@@ -123,9 +131,16 @@ struct ProfileView: View {
     /// decision worth stating.
     private var progressNote: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.progressTitle)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
+
+                Text(viewModel.progressTitle)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+            }
 
             Text(viewModel.progressBody)
                 .font(.sfCallout)

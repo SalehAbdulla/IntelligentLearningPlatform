@@ -2,7 +2,7 @@
 //  GroupListView.swift
 //  StudyForge
 //
-//  I08 + I09 — `88_GroupSpace_List_{M4}` and `89_GroupSpace_JoinByCode_{M4}` (docs/03 §I, P0). The
+//  I08 + I09, `88_GroupSpace_List_{M4}` and `89_GroupSpace_JoinByCode_{M4}` (docs/03 §I, P0). The
 //  student's group revision spaces, with a create sheet and a join-by-code sheet.
 //
 
@@ -120,12 +120,13 @@ struct GroupListView: View {
             Spacer(minLength: Spacing.s2)
 
             if viewModel.isLive(group) {
-                Text(viewModel.liveNowTitle)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.onError)
-                    .padding(.horizontal, Spacing.s2)
-                    .padding(.vertical, Spacing.s1)
-                    .background(ColorTokens.error, in: .capsule)
+                SFBadge(
+                    title: viewModel.liveNowTitle,
+                    systemImage: "dot.radiowaves.left.and.right",
+                    tint: ColorTokens.error,
+                    emphasis: .solid,
+                    ink: ColorTokens.onError
+                )
             }
         }
         .padding(.vertical, Spacing.s2)
@@ -256,7 +257,7 @@ struct GroupListView: View {
 
     /// I09's six boxes.
     ///
-    /// One hidden `TextField` holds the real input and six boxes draw it — the standard way to get
+    /// One hidden `TextField` holds the real input and six boxes draw it, the standard way to get
     /// the six-box look without six focusable fields fighting over the keyboard. The keyboard is
     /// raised by tapping anywhere on the row, which is why the boxes own the tap gesture.
     private var codeEntry: some View {
@@ -311,7 +312,7 @@ struct GroupListView: View {
 
 // MARK: - Previews
 
-#Preview("I08 Groups — with groups") {
+#Preview("I08 Groups: with groups") {
     NavigationStack {
         GroupListView(
             store: InMemoryGroupStore(seededWith: [
@@ -332,7 +333,7 @@ struct GroupListView: View {
     }
 }
 
-#Preview("I08 Groups — empty") {
+#Preview("I08 Groups: empty") {
     NavigationStack {
         GroupListView(
             store: InMemoryGroupStore(),
