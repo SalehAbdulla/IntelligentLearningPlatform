@@ -139,7 +139,29 @@ the system share sheet open. Each maps to one row of §5.
 ## 11. Publication — 3 December 2026
 
 Branch `feat/F07-progress-completion`, base `develop` @ `1bab7f41`, one file per commit, author and committer
-`Tasbeeh Saeed <202305409@student.polytechnic.bh>`. **Not pushed.** The commit carrying this paragraph is the tip.
+`Tasbeeh Saeed <202305409@student.polytechnic.bh>`.
+
+**Pushed.** Remote tip verified by `git ls-remote`, 3 December 2026:
+
+| Item | Value |
+|---|---|
+| Published tip (`7aa6cf4b`, 17 commits) | https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7aa6cf4be47581d61f32587641300f849060b42e |
+| Pull request | **#178** — https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/178 |
+| Branch | https://github.com/SalehAbdulla/IntelligentLearningPlatform/tree/feat/F07-progress-completion |
+| Commit history | https://github.com/SalehAbdulla/IntelligentLearningPlatform/commits/feat/F07-progress-completion |
+| Files changed | https://github.com/SalehAbdulla/IntelligentLearningPlatform/pull/178/files |
+| Verification | `check-lane.sh M3` → `lane OK` (17/17 in lane); `check-commits.sh` → 17 checked, **0 identity, 0 message failures** |
+| Follow-up commit | `0cec484f` — foreground re-read of the dashboard, pushed after the 17 |
+
+PR #178 is `OPEN` and reported `MERGEABLE`, but **blocked**: `develop` requires the checks
+`Repo checks` and `iOS build and test`, and both fail at the account level with **0 steps executed and no
+logs** (Actions billing). Nothing in this branch can merge until that is resolved; it is not a code fault.
+
+**Implemented after the 17, awaiting commit approval (not published):** the A4 portrait PDF renderer —
+`Core/Progress/ProgressExportLayout.swift` (layout and pagination, executed on Windows, 21 assertions) and
+`Features/Progress/ProgressExportPDFRenderer.swift` (UIKit drawing) — plus the PDF share in
+`ProgressExportView`. See §12; the gap it closes is closed locally, not yet in the repository.
+
 
 **Production (12)**
 
