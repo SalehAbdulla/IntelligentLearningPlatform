@@ -16,3 +16,16 @@ PASS: the unsigned preset accepted a PDF and returned a delivery URL
 A service-level upload proves the credentials and the preset. The app path
 (ImportMaterialViewModel -> CloudinaryMediaStorageService) uses the identical
 endpoint and fields, and is covered by MediaStorageServiceTests.
+
+## And it reaches the running app, not just the shell
+
+A service-level upload proves the account; it does not prove the app can see the values. Checked the
+launched process directly:
+
+    ps -E -p <pid of StudyForge.app> | tr ' ' '\n' | grep -o 'CLOUDINARY_[A-Z_]*=studyforge_unsigned'
+    CLOUDINARY_UPLOAD_PRESET=studyforge_unsigned
+    CLOUDINARY_CLOUD_NAME=cp6loixl
+
+So `MediaCloudConfiguration.isConfigured` is true inside the app, and the next PDF import takes the cloud
+path. The values are forwarded by `tools/run-ios.sh` from `.env.local` at launch, which is why the app had
+to be relaunched after the preset was created.
