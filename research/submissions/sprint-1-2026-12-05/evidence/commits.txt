@@ -1,7 +1,9 @@
 # Sprint 1 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 80faff36
-# 88 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 7b0e772b
+# 89 commits. Each is followed by its GitHub URL.
 
+7b0e772b  2026-12-03  docs(submissions): final Sprint 1 document for submission
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7b0e772b
 80faff36  2026-12-03  fix(ai): retry transient provider failures instead of failing the demo
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/80faff36
 df02ca16  2026-12-03  fix(ios): write parents before children, and bootstrap a folder owner membership
