@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 1 - Saleh Abdulla (202300540)
-# 59 created, 25 modified, against base 1bab7f41
+# 60 created, 25 modified, against base 1bab7f41
 
 CREATED
   backend/scripts/verify-writes.mjs
@@ -90,6 +90,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/assets/sign-in.png
   research/submissions/sprint-1-2026-12-05/evidence/clean-clone.txt
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/evidence/clean-clone.txt
+  research/submissions/sprint-1-2026-12-05/evidence/cloudinary-upload.txt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/evidence/cloudinary-upload.txt
   research/submissions/sprint-1-2026-12-05/evidence/commits.txt
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/evidence/commits.txt
   research/submissions/sprint-1-2026-12-05/evidence/deployed-rules.txt

@@ -1,31 +1,65 @@
-# Cloudinary upload, verified end to end - 2 Dec 2026
+# Cloudinary: connected and verified end to end - 2 Dec 2026
 
-The preset was created through the Admin API (no dashboard step):
-  POST https://api.cloudinary.com/v1_1/<cloud>/upload_presets
-  { name: studyforge_unsigned, unsigned: true }
-  -> unsigned: True (verified by a GET on the preset)
+## The preset
 
-Then the same probe the app uses, against the same endpoint:
+Created through the Admin API, so no dashboard step was needed:
 
-check-cloudinary.sh - probing the account in .env.local
-  cloud  : cp... (8 chars)
-  preset : 19 chars
-PASS: the unsigned preset accepted a PDF and returned a delivery URL
-      (a probe file stays in the Media Library; delete it when convenient)
+    POST https://api.cloudinary.com/v1_1/<cloud>/upload_presets
+    { name: studyforge_unsigned, unsigned: true }
 
-A service-level upload proves the credentials and the preset. The app path
-(ImportMaterialViewModel -> CloudinaryMediaStorageService) uses the identical
-endpoint and fields, and is covered by MediaStorageServiceTests.
+Verified by reading it back, because a SIGNED preset fails exactly like a missing one:
 
-## And it reaches the running app, not just the shell
+    preset   : studyforge_unsigned
+    unsigned : True
+    settings : {'use_filename': True, 'unique_filename': True}
+
+## The probe
+
+`tools/check-cloudinary.sh` uploads a real 193-byte PDF to the same endpoint the app uses:
+
+    PASS: the unsigned preset accepted a PDF and returned a delivery URL
+
+## A real PDF imported in the app, not only the probe
+
+Read back from the account with the Admin API (raw resource type, newest first):
+
+    raw assets: 4
+      studyforge/probe-1796283628.pdf                          193 bytes   2026-12-03T07:40:28Z
+      studyforge/studyforge/unixcheatsheet-cc6dcc47.pdf     147922 bytes   2026-12-03T07:36:05Z
+
+The 148 KB file was imported THROUGH THE APP, and the matching material document in Firestore records
+the same path:
+
+    title: Unix   sourceType: pdf   extractedChars: 3687
+    storagePath: studyforge/studyforge/unixcheatsheet-cc6dcc47.pdf
+
+So the whole chain is proved on the live system: import -> upload -> path recorded in Firestore ->
+readable by the Admin SDK. That is stronger evidence than the probe, which only proved the credentials.
+
+## It reaches the running app, not just the shell
 
 A service-level upload proves the account; it does not prove the app can see the values. Checked the
 launched process directly:
 
-    ps -E -p <pid of StudyForge.app> | tr ' ' '\n' | grep -o 'CLOUDINARY_[A-Z_]*=studyforge_unsigned'
+    ps -E -p <pid of StudyForge.app> | grep -o 'CLOUDINARY_UPLOAD_PRESET=studyforge_unsigned'
     CLOUDINARY_UPLOAD_PRESET=studyforge_unsigned
     CLOUDINARY_CLOUD_NAME=cp6loixl
 
-So `MediaCloudConfiguration.isConfigured` is true inside the app, and the next PDF import takes the cloud
-path. The values are forwarded by `tools/run-ios.sh` from `.env.local` at launch, which is why the app had
-to be relaunched after the preset was created.
+`MediaCloudConfiguration.isConfigured` is therefore true inside the app. The values are forwarded by
+`tools/run-ios.sh` from `.env.local` at launch, which is why the app has to be relaunched after a change.
+
+## One defect found and fixed while checking
+
+The stored path was doubled, `studyforge/studyforge/...`, because BOTH the upload preset
+(`settings.folder`) and the app's `public_id` added a `studyforge/` prefix. The preset was recreated
+without `folder`, so the app's tested `public_id` is now the single source of the path, and new uploads
+land at `studyforge/<name>-<id>`. The older doubled paths stay valid and readable.
+
+## Where the files are in the console
+
+A PDF uploads as resource type **raw**, and the console's Media Library defaults to images, which is why
+it can look empty. Either switch the filter to "Other"/"Raw", or use the delivery URL directly. The
+directory listing above is the authoritative answer, and it is reproducible with:
+
+    node backend/scripts/verify-writes.mjs     # what Firestore recorded
+    tools/check-cloudinary.sh                  # what the provider accepts

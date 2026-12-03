@@ -23,7 +23,7 @@
       <dt>Sprint</dt><dd><b>Sprint 1 of 4</b> · 29 Nov to 5 Dec 2026 · submitted Sat 5 December 2026</dd>
       <dt>Role in team</dt><dd>M1: data, auth and admin lead, project level</dd>
       <dt>Features owned</dt><dd>F01 authentication &amp; onboarding · F02 material library · F14 notifications</dd>
-      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 76 commits, clean tree, pushed</dd>
+      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 78 commits, clean tree, pushed</dd>
       <dt>Report generated</dt><dd data-generated-date>, </dd>
     </dl>
   </div>
@@ -56,7 +56,7 @@
     <div class="stat"><b>1031</b><span>tests passing</span></div>
     <div class="stat"><b>8</b><span>collections in Firestore, 2 seen live</span></div>
     <div class="stat"><b>4</b><span>production defects fixed</span></div>
-    <div class="stat"><b>76</b><span>commits this sprint</span></div>
+    <div class="stat"><b>78</b><span>commits this sprint</span></div>
   </div>
 
   <h3>Goals I set for this week, and where each one stands</h3>
@@ -72,7 +72,7 @@
       <tr><td>Find out why the app fails on a real device when the tests say it is fine</td><td><b>Done: four defects</b></td><td>Stale deployed rules, a lying offline banner, a cache-only profile read, and an unsigned install (§3)</td></tr>
       <tr><td>Merge the teammates' work without breaking mine</td><td><b>Done</b></td><td>M3's F06 reviewed and merged: 951 to 986 green, zero file overlap</td></tr>
       <tr><td>Keep the submission itself reproducible rather than hand-written</td><td><b>Done</b></td><td>Evidence and this PDF are generated from the repository by <code>tools/</code>, not typed</td></tr>
-      <tr><td>Ship the Cloudinary upload preset (owner action)</td><td><b>Done, 2 Dec</b></td><td>The unsigned preset was created through the Cloudinary Admin API and then proved with a real PDF upload (<code>tools/check-cloudinary.sh</code>), so the cloud path works end to end rather than being described</td></tr>
+      <tr><td>Ship the Cloudinary upload preset (owner action)</td><td><b>Done, 2 Dec</b></td><td>Preset created through the Cloudinary Admin API, then proved twice: a probe upload, and a <b>148 KB PDF imported in the app</b>, whose <code>storagePath</code> is recorded in Firestore and whose asset is listed back from the account by the Admin API</td></tr>
     </tbody>
   </table>
 
@@ -329,7 +329,7 @@ VERDICT: deployed rules match the repo</pre>
   </table>
 
   <p class="small">
-    All 76 commits in one link:
+    All 78 commits in one link:
     <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/compare/1bab7f41..feat/F02-firestore-data-layer">compare <code>1bab7f41…feat/F02-firestore-data-layer</code></a>.
     The branch is pushed, so every URL above resolves without access to my machine.
   </p>
