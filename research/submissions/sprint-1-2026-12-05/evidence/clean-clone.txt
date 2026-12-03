@@ -37,7 +37,12 @@ repository and not mine to remove).
 - **Does not prove:** that the app *runs* signed, or that it can reach Firebase. `CODE_SIGNING_ALLOWED=NO`
   produces an unsigned binary; `bash tools/run-ios.sh` is what produces a signed one. For the in-person
   session, run `bash tools/run-ios.sh` from your own clone.
-- **Does not prove:** the Firebase keys resolve on another machine. `GoogleService-Info.plist` is tracked
-  (it is not a secret in Firebase's model, since the security rules are the boundary), but the Gemini and
-  Cloudinary values live in the gitignored `.env.local`; without it the app runs, with the AI features
-  reporting "not configured" and cloud media skipped.
+- **Does not prove:** the app RUNS against Firebase on another machine. This is the important gap, and it
+  was mis-stated in an earlier draft of this file. `GoogleService-Info.plist` is **gitignored**
+  (`.gitignore` line 3, `**/GoogleService-Info.plist`), so a fresh clone has no Firebase configuration at
+  all. The build succeeds because nothing at compile time needs it, but `FirebaseBootstrap` then takes its
+  "Local" path: in `.dev` it synthesises options against a demo project, and in staging or release it
+  refuses to start. Practical consequence: a teammate who clones the repository cannot sign in against the
+  real project until the plist is added.
+- **Does not prove:** the Gemini and Cloudinary values resolve. Both live in the gitignored `.env.local`.
+  Without them the app still runs: AI features report "not configured" and cloud uploads are skipped.
