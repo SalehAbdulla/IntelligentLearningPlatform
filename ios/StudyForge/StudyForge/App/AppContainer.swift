@@ -575,7 +575,15 @@ extension AppContainer {
         // F06 session reminders: the production plan store is wrapped so every persisted
         // change reconciles dated reminders; the F14 graph below is shared with the
         // wrapper (one store/authorizer instance each, no duplicate services).
-        let sharedNotificationStore = FileNotificationStore()
+        let sharedNotificationStore: any NotificationStore = {
+            // The inbox and the choices are cloud data; the SCHEDULING of a local notification is not,
+            // and stays on the device (`SystemNotificationScheduler`). The rules for `notifications`
+            // were deployed on 2 Dec, which is what makes this selection safe (docs/23 §3.8).
+            if source == .realProject {
+                return FirestoreNotificationStore(auth: auth)
+            }
+            return FileNotificationStore()
+        }()
         let sharedNotificationAuthorizer = SystemNotificationAuthorizer()
         // Summaries follow materials: the seed hatch first (a demo must not depend on the database),
         // then the real project, then the file store. This is the store the sign-up screen's "only

@@ -337,6 +337,36 @@ a working file-backed feature into a runtime permission error, which is exactly 
 
 ---
 
+### 3.9 `notifications` + `prefs`, built 2 Dec — the inbox that could never have worked
+
+This is the collection where the audit (§3.8) paid for itself twice: it had **no rule**, and the domain
+type has **no owner field**, because on device there is only one owner.
+
+| Half | Where it lives | Why |
+|---|---|---|
+| Inbox | `notifications/{id}` with `uid` | a list: own collection, indexed `(uid, createdAt)` |
+| Choices | `users/{uid}/private/prefs` | a private document, `allow read, write: if isSelf(uid)` |
+
+| Check | Result |
+|---|---|
+| Rules existed | **no** — the collection had an index and no rule, so every read and write was denied. Added and **deployed** 2 Dec (docs/23 §3.8) |
+| Rules tests | **5 added** (owner create/read, stranger denied, forged uid denied, mark-read allowed, uid reassignment denied) |
+| Index for `markAllRead` | **added** `notifications(uid, isRead)`, because the query filters on two fields |
+| Mapper is pure Foundation | **yes**, 7 tests |
+| `AppContainer.live()` selects it | **yes**, and the **same instance** is handed to the F06 reminder decorator, so one store serves both |
+| Scheduling moved to the cloud | **no, deliberately**: a local notification is scheduled by the OS on one device (`SystemNotificationScheduler`), and only the inbox it mirrors is in the cloud |
+
+**`markAllRead` is a query, not a loop.** It selects the unread documents for this uid and updates them in
+batches, so "mark all read" either happens or does not. Reading the inbox and writing each row back would
+be N round trips and N chances to stop half-way.
+
+**The preferences default is the interesting test.** Every missing key falls back to
+`NotificationPreferences.default`, never to `false`, because a partial document written by an older build
+would otherwise silently mute a student's study reminders. That is the same fail-safe direction as the quiz
+`status` and the folder `permission`: an unreadable value must never become the permissive one.
+
+---
+
 ## 4. Verification, per collection
 
 A collection is done when **all five** hold:

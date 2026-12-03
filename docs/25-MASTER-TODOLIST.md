@@ -42,7 +42,7 @@ assessment because it is mine and I can explain it.
 
 - [x] **17 of 17 features implemented**, each with its own tests — `docs/02` master table, verified by
       `tools/verify-docs.py` → *"master-table rows: 17, F01..F17 present: True"*
-- [x] **1048 tests in 151 suites pass** — `xcodebuild test`, suite log in
+- [x] **1055 tests in 152 suites pass** — `xcodebuild test`, suite log in
       `research/submissions/sprint-1-2026-12-05/evidence/tests.txt`
 - [x] **A clean checkout builds** — detached worktree of the committed tree → `BUILD SUCCEEDED`
 - [x] **Dark-only theme** landed (D33-era pivot), design-system components `SFTabBar`, `SFBadge`,
@@ -141,7 +141,7 @@ Each item is the same four steps: **pure mapper + tests → store behind the exi
 - [x] **`notifications` rules** — **done 2 Dec**: the collection had an index and NO rule, so every client
   read and write was denied (an empty inbox with no error). Owner-scoped rule added, 5 rules tests, suite
   100 pass. **The store must not be wired until the rules are deployed** (docs/23 §3.8).
-- [ ] **`notifications` store** — after the rules deploy, 4 h
+- [x] **`notifications` store** — **done 2 Dec**: 7 mapper tests, inbox in `notifications` and choices in `users/{uid}/private/prefs`, `markAllRead` as one query, scheduling stays device-local. Rules 100 pass.
 - [ ] **`courses`/`enrollments`/`reviewQueue`** — 8 h, tutor-facing role checks
 
 ### 2.3 My queue — product gaps found while testing
