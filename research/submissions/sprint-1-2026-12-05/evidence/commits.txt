@@ -1,7 +1,11 @@
 # Sprint 1 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 0d71f66e
-# 82 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1bab7f41 .. f57bc926
+# 84 commits. Each is followed by its GitHub URL.
 
+f57bc926  2026-12-03  chore(tools): one-command screenshot capture, and prove the AI answers live
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f57bc926
+0dda9dac  2026-12-03  fix(ai): move to a model Google serves, and make a 404 diagnosable
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0dda9dac
 0d71f66e  2026-12-03  docs(25): mark the push done and record the plist decision with its consequence
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0d71f66e
 a953ea77  2026-12-03  docs(submissions): correct the clean-clone note, the Firebase plist is gitignored

@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 1 - Saleh Abdulla (202300540)
-# 61 created, 25 modified, against base 1bab7f41
+# 63 created, 27 modified, against base 1bab7f41
 
 CREATED
   .env.example
@@ -90,6 +90,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/assets/profile-step2-back.png
   research/submissions/sprint-1-2026-12-05/assets/sign-in.png
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/assets/sign-in.png
+  research/submissions/sprint-1-2026-12-05/evidence/ai-generation.txt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/evidence/ai-generation.txt
   research/submissions/sprint-1-2026-12-05/evidence/clean-clone.txt
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-1-2026-12-05/evidence/clean-clone.txt
   research/submissions/sprint-1-2026-12-05/evidence/cloudinary-upload.txt
@@ -120,6 +122,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/build-sprint-evidence.py
   tools/build-sprint-pdf.sh
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/build-sprint-pdf.sh
+  tools/capture-screenshot.sh
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/capture-screenshot.sh
   tools/check-deployed-rules.js
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/check-deployed-rules.js
   tools/sync-report-counts.py
@@ -150,6 +154,10 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/AppContainer.swift
   ios/StudyForge/StudyForge/App/RootView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/RootView.swift
+  ios/StudyForge/StudyForge/Core/AI/GeminiCloudProvider.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/AI/GeminiCloudProvider.swift
+  ios/StudyForge/StudyForge/Core/Config/AICloudConfiguration.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Config/AICloudConfiguration.swift
   ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
   ios/StudyForge/StudyForge/Core/Materials/Material.swift
