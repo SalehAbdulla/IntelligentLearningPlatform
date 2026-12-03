@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 1 - Saleh Abdulla (202300540)
-# 65 created, 27 modified, against base 1bab7f41
+# 65 created, 28 modified, against base 1bab7f41
 
 CREATED
   .env.example
@@ -178,6 +178,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupStep.swift
   ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
+  ios/StudyForge/StudyForgeTests/GeminiCloudProviderTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/GeminiCloudProviderTests.swift
   ios/StudyForge/StudyForgeTests/ProfileSetupFlowModelTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/ProfileSetupFlowModelTests.swift
   research/demo/pre-demo-checklist.md

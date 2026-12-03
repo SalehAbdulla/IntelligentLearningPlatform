@@ -23,7 +23,7 @@
       <dt>Sprint</dt><dd><b>Sprint 1 of 4</b> · 29 Nov to 5 Dec 2026 · submitted Sat 5 December 2026</dd>
       <dt>Role in team</dt><dd>M1: data, auth and admin lead, project level</dd>
       <dt>Features owned</dt><dd>F01 authentication &amp; onboarding · F02 material library · F14 notifications</dd>
-      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 87 commits, clean tree, pushed</dd>
+      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 88 commits, clean tree, pushed</dd>
       <dt>Report generated</dt><dd data-generated-date>, </dd>
     </dl>
   </div>
@@ -53,10 +53,10 @@
   </p>
 
   <div class="stats">
-    <div class="stat"><b>1031</b><span>tests passing</span></div>
+    <div class="stat"><b>1057</b><span>tests passing</span></div>
     <div class="stat"><b>8</b><span>collections in Firestore, 2 seen live</span></div>
     <div class="stat"><b>8</b><span>production defects fixed</span></div>
-    <div class="stat"><b>87</b><span>commits this sprint</span></div>
+    <div class="stat"><b>88</b><span>commits this sprint</span></div>
   </div>
 
   <h3>Goals I set for this week, and where each one stands</h3>
@@ -217,6 +217,7 @@ allow write: if deck().ownerUid == uid();</pre>
 
 
   <h3>3.8 One provider spike, and no retry</h3>
+  <p class="small">The transcript for this section is in <code>evidence/ai-generation.txt</code>: the configured model, the material, the latency, the token counts and the returned JSON, produced by calling the same endpoint with the app's own key.</p>
   <p>Ten minutes after the model was fixed, Generate summary failed again with a different reference.
   The device log showed the request going to the right model and coming back <b>503</b>:</p>
 <pre>POST .../models/gemini-3.5-flash-lite:generateContent → response_status=503</pre>
@@ -273,7 +274,7 @@ allow write: if deck().ownerUid == uid();</pre>
   <h3>5.1 The suite</h3>
 <pre>$ xcodebuild -project ios/StudyForge/StudyForge.xcodeproj -scheme StudyForge \
     -destination 'platform=iOS Simulator,name=iPhone 17' test
-Test run with 1031 tests in 149 suites passed</pre>
+Test run with 1057 tests in 149 suites passed</pre>
 
   <h3>5.2 The database, read back with Admin credentials</h3>
   <p>The app said the import worked; this is the server's answer. <code>backend/scripts/verify-writes.mjs</code>
@@ -388,7 +389,7 @@ VERDICT: deployed rules match the repo</pre>
   </table>
 
   <p class="small">
-    All 87 commits in one link:
+    All 88 commits in one link:
     <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/compare/1bab7f41..feat/F02-firestore-data-layer">compare <code>1bab7f41…feat/F02-firestore-data-layer</code></a>.
     The branch is pushed, so every URL above resolves without access to my machine.
   </p>
