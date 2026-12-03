@@ -59,7 +59,12 @@ struct AICloudConfiguration: Sendable {
 
     init(
         apiKey: String? = AICloudConfiguration.readValue(for: "GEMINI_API_KEY"),
-        model: String = AICloudConfiguration.readValue(for: "GEMINI_MODEL") ?? "gemini-2.5-flash",
+        // Pinned to a model Google currently serves. `gemini-2.5-flash` was retired for new users and
+        // returned HTTP 404 "no longer available to new users" from a real device on 2 Dec 2026, which
+        // surfaced to the student as "Something went wrong on our side". A retired model is not a bug in
+        // this app, but picking the wrong default is: `GEMINI_MODEL` overrides it without a rebuild, and
+        // `GeminiCloudProvider.mapStatus` now reports a 404 as its own case instead of swallowing it.
+        model: String = AICloudConfiguration.readValue(for: "GEMINI_MODEL") ?? "gemini-3.5-flash-lite",
         baseURL: URL = URL(string: "https://generativelanguage.googleapis.com/v1beta")!
     ) {
         self.apiKey = apiKey

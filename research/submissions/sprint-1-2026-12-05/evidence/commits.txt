@@ -1,7 +1,15 @@
 # Sprint 1 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 3bbc374c
-# 78 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 0d71f66e
+# 82 commits. Each is followed by its GitHub URL.
 
+0d71f66e  2026-12-03  docs(25): mark the push done and record the plist decision with its consequence
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0d71f66e
+a953ea77  2026-12-03  docs(submissions): correct the clean-clone note, the Firebase plist is gitignored
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a953ea77
+a73f758a  2026-12-03  chore(config): add a shareable .env.example so teammates never need .env.local
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a73f758a
+44ae99ed  2026-12-03  docs(submissions): record a real 148 KB PDF uploaded from the app, and fix the doubled path
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/44ae99ed
 3bbc374c  2026-12-03  docs(submissions): record that the preset reaches the running app process
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3bbc374c
 040c06b3  2026-12-03  feat(media): connect Cloudinary with a real unsigned preset and prove an upload

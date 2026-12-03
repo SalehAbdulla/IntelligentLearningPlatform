@@ -482,4 +482,42 @@ a signature there is no keychain entitlement, so FirebaseAuth cannot read or sav
 | **Trap** | a green test run silently breaks manual testing minutes later |
 | **Guard** | `tools/run-ios.sh` now prints `✓ bundle is signed (keychain available to FirebaseAuth)` or a red warning naming `-34018` |
 | **Habit** | tests on one simulator, demo on another; or re-run `run-ios.sh` before tapping anything |
+
+### 7.5 A retired AI model, surfaced as "something went wrong" (2 Dec 2026)
+
+The demo path is: pick a material, choose *Short / Bullet points / English*, tap **Generate summary**. On
+a real device that failed with **"Something went wrong on our side. We've logged the problem… ai-06F71A"**.
+
+The reference code (`ai-` + a UUID prefix) is deliberately opaque, so the device log was the only
+evidence. It said:
+
+```
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent
+response_status = 404
+```
+
+Reproduced from the shell with the same key: **`gemini-2.5-flash` is no longer available to new users.**
+Probing the candidates:
+
+| Model | Result |
+|---|---|
+| `gemini-2.5-flash` (the app's default) | **404** retired |
+| `gemini-2.5-flash-lite` | **404** retired |
+| `gemini-2.0-flash` | **404** retired |
+| `gemini-3.5-flash-lite` | **200 OK** |
+| `gemini-3.1-flash-lite` | **200 OK** |
+| `gemini-flash-latest` | 503, high demand (transient) |
+
+Two fixes, because the model name was only half the defect:
+
+1. The default becomes `gemini-3.5-flash-lite` (Google's recommended replacement), overridable with
+   `GEMINI_MODEL` without a rebuild.
+2. `mapStatus` gains an explicit `404` case that quotes the API's message. The generic branch used to bury
+   "model retired" behind "something went wrong", which is why diagnosing the first occurrence needed a
+   device log rather than the screen.
+
+**The lesson worth keeping:** a green suite cannot see a vendor retiring a model. This is the same class as
+7.1 to 7.4, correct code in a changed world, and the honest answer in the viva is that the app was right
+and its dependency moved.
+
 | **Recorded in** | `research/demo/pre-demo-checklist.md` §A, so it cannot bite during the VIVA |

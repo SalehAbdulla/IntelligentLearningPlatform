@@ -279,6 +279,17 @@ final class GeminiCloudProvider: AIProvider {
             return .unavailable(.quotaExhausted)
         case 401, 403:
             return .generationFailed("The AI key was rejected. Check GEMINI_API_KEY.")
+        case 404:
+            // A retired or misspelled model answers 404, and the generic branch used to hide it behind
+            // "something went wrong". Naming the model is what makes it a five-second fix instead of an
+            // afternoon: Google retires models on a schedule that has nothing to do with this app.
+            var message = "The configured AI model is not available to this key."
+            if let root = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+               let error = root["error"] as? [String: Any],
+               let detail = error["message"] as? String {
+                message = "The AI model was refused: \(detail)"
+            }
+            return .generationFailed(message)
         default:
             var message: String?
             if let root = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
