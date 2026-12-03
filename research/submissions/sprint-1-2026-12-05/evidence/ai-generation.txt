@@ -1,0 +1,54 @@
+# AI generation, verified against the live model - 3 Dec 2026
+
+This is the model the app now uses, called with the same endpoint, the same key and the same kind of
+request. The material is real: the `Unix` PDF imported through the app, read back from
+Firestore, so the input is the text the summary screen would have used.
+
+    model        : gemini-3.5-flash-lite
+    endpoint     : https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
+    material     : Unix (3687 characters extracted)
+    latency      : 1.7 s
+    prompt tokens: 1091
+    output tokens: 373
+
+## What the model returned
+
+{
+  "tldr": "This cheat sheet provides a comprehensive guide to essential case-sensitive UNIX commands for directory navigation, file modification, viewing, searching, environment variables, manipulation, jobs, remote connections, and miscellaneous tasks.",
+  "keyPoints": [
+    "Every UNIX command and filename is strictly case-sensitive.",
+    "Commands cover basic navigation, modifying directories and files, viewing file contents, and searching text or files.",
+    "Advanced tools include pipes, redirection, job control, and process manipulation.",
+    "Remote connections and various utility commands like tar, man, and diff are also included."
+  ],
+  "glossary": {
+    "ls": "List the contents of a directory.",
+    "cd": "Change directory.",
+    "pwd": "Present working directory.",
+    "mkdir": "Make a new empty directory.",
+    "rmdir": "Remove an empty directory.",
+    "mv": "Move files and overwrite destination.",
+    "cp": "Copy files and overwrite destination.",
+    "rm": "Remove files.",
+    "chmod": "Change file permissions.",
+    "less": "View files in a terminal window.",
+    "cat": "Concatenate files.",
+    "grep": "Search for word or words in a file.",
+    "find": "Search a path for files or directories matching specifications.",
+    "wc": "Word count.",
+    "sort": "Sort input alphanumerically.",
+    "ssh": "Secure shell login.",
+    "scp": "Secure copy.",
+    "wget": "Download a file from a remote URL.",
+    "man": "Manual for other commands.",
+    "diff": "Shows differences between two files."
+  }
+}
+
+## What this proves, and what it does not
+
+- **Proves:** the configured model answers for this key, with this material, in the JSON shape the summary
+  screen decodes. The earlier 404 ("model no longer available to new users") is gone.
+- **Does not prove:** the app's own screen renders it. That is a screenshot, not an API call, and the app
+  path also runs the cost governor, the response cache and the citation attachment. The figures in the
+  report show the screen itself.
