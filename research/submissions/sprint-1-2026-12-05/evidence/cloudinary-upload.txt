@@ -1,0 +1,18 @@
+# Cloudinary upload, verified end to end - 2 Dec 2026
+
+The preset was created through the Admin API (no dashboard step):
+  POST https://api.cloudinary.com/v1_1/<cloud>/upload_presets
+  { name: studyforge_unsigned, unsigned: true }
+  -> unsigned: True (verified by a GET on the preset)
+
+Then the same probe the app uses, against the same endpoint:
+
+check-cloudinary.sh - probing the account in .env.local
+  cloud  : cp... (8 chars)
+  preset : 19 chars
+PASS: the unsigned preset accepted a PDF and returned a delivery URL
+      (a probe file stays in the Media Library; delete it when convenient)
+
+A service-level upload proves the credentials and the preset. The app path
+(ImportMaterialViewModel -> CloudinaryMediaStorageService) uses the identical
+endpoint and fields, and is covered by MediaStorageServiceTests.

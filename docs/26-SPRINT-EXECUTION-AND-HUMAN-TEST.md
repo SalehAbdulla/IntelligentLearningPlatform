@@ -87,14 +87,12 @@ relaunch, one look at the console, one second device.
 | 7 | Upload to Moodle | 5 | Confirmation on screen |
 | 8 | Rehearse the two features out loud | 5 | You can say *why* `addSnapshotListener`, not Realtime DB |
 
-> **P2 is HELD, deliberately (decided 1 Dec).** The unsigned preset does not exist yet, so
-> `CLOUDINARY_UPLOAD_PRESET` is commented out in `.env.local`. With it unset,
-> `MediaCloudConfiguration.isConfigured` is false and `ImportMaterialViewModel` skips the upload entirely
-> (`guard media.isConfigured else { return nil }`) — no network call, no added delay, and the import still
-> succeeds locally. **Nothing else changes when the preset arrives:** un-comment one line, relaunch, and
-> the cloud badge starts appearing. Until then **task 3 above is not part of the test script**, and "a PDF
-> import shows no cloud badge" is expected, documented behaviour — state it as a known limitation rather
-> than reporting it as a defect.
+> **P2 is DONE (2 Dec).** The unsigned preset `studyforge_unsigned` was created through the Cloudinary
+> Admin API, verified `unsigned: True`, and proved with a real PDF upload (`tools/check-cloudinary.sh`
+> prints `PASS`). `CLOUDINARY_UPLOAD_PRESET` is active in `.env.local`, so **task 3 above is back in the
+> test script**: import a PDF and `storagePath` should be set and the file should appear in the Media
+> Library. If it does not, the first thing to check is that the app was relaunched after the change, since
+> `run-ios.sh` forwards the variable from `.env.local` at launch.
 
 ### Ours (same day)
 

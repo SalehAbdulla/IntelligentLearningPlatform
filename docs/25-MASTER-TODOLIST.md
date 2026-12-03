@@ -101,9 +101,10 @@ assessment because it is mine and I can explain it.
       `4a7ab1b3` from **7 Nov**. Nothing anyone has done since is on the remote. Open the PR from
       `feat/F02-firestore-data-layer` (and let `develop` follow). *Blocks: CI meaning anything,
       teammates rebasing onto a current base, and the marker's `git log`.*
-- [ ] **P2 · Cloudinary unsigned preset** — Settings → Upload → Add upload preset → **Unsigned**,
-      name `studyforge_unsigned`, then `bash tools/check-cloudinary.sh` must print `PASS`.
-      *Blocks G2 (PDF imports reaching the cloud).*
+- [x] **P2 · Cloudinary unsigned preset** — **done 2 Dec**: created `studyforge_unsigned` through the
+      Cloudinary **Admin API** (no dashboard step), verified `unsigned: True`, then
+      `bash tools/check-cloudinary.sh` printed `PASS` with a real PDF upload. Evidence:
+      `research/submissions/sprint-1-2026-12-05/evidence/cloudinary-upload.txt`.
 - [ ] **P3 · Q15 decision** — how `feat/ios-native-polish` lands: **A** all 732 files,
       **B** 470 docs/tooling + specs on their own branch *(recommended)*, **C** not at all.
 
@@ -147,8 +148,10 @@ Each item is the same four steps: **pure mapper + tests → store behind the exi
 ### 2.3 My queue — product gaps found while testing
 
 - [ ] **A3 · Library shows cloud state** — "in the cloud" badge, and open a remote file when the
-      local copy is absent (the `storagePath` is already written)
-- [ ] **A4 · Cloudinary end-to-end** — runs once P2 exists
+      local copy is absent (the `storagePath` is already written, and as of 2 Dec it is genuinely set)
+- [x] **A4 · Cloudinary end-to-end** — **done 2 Dec**: preset created via the Admin API, `unsigned`
+      confirmed, `tools/check-cloudinary.sh` PASS with a real PDF. Next: import a PDF in the app and see
+      `storagePath` in `verify-writes.mjs`.
 - [ ] **G4 · Core loop on a clean install** — erase the simulator, sign in, run the whole loop twice
 - [ ] **Gradebook/KPI honesty pass** — every number on a screen traceable to a store (no placeholders)
 

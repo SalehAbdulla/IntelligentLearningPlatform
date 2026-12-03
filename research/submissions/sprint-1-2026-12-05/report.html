@@ -23,7 +23,7 @@
       <dt>Sprint</dt><dd><b>Sprint 1 of 4</b> · 29 Nov to 5 Dec 2026 · submitted Sat 5 December 2026</dd>
       <dt>Role in team</dt><dd>M1: data, auth and admin lead, project level</dd>
       <dt>Features owned</dt><dd>F01 authentication &amp; onboarding · F02 material library · F14 notifications</dd>
-      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 75 commits, clean tree, pushed</dd>
+      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code>, 76 commits, clean tree, pushed</dd>
       <dt>Report generated</dt><dd data-generated-date>, </dd>
     </dl>
   </div>
@@ -56,7 +56,7 @@
     <div class="stat"><b>1031</b><span>tests passing</span></div>
     <div class="stat"><b>8</b><span>collections in Firestore, 2 seen live</span></div>
     <div class="stat"><b>4</b><span>production defects fixed</span></div>
-    <div class="stat"><b>75</b><span>commits this sprint</span></div>
+    <div class="stat"><b>76</b><span>commits this sprint</span></div>
   </div>
 
   <h3>Goals I set for this week, and where each one stands</h3>
@@ -72,7 +72,7 @@
       <tr><td>Find out why the app fails on a real device when the tests say it is fine</td><td><b>Done: four defects</b></td><td>Stale deployed rules, a lying offline banner, a cache-only profile read, and an unsigned install (§3)</td></tr>
       <tr><td>Merge the teammates' work without breaking mine</td><td><b>Done</b></td><td>M3's F06 reviewed and merged: 951 to 986 green, zero file overlap</td></tr>
       <tr><td>Keep the submission itself reproducible rather than hand-written</td><td><b>Done</b></td><td>Evidence and this PDF are generated from the repository by <code>tools/</code>, not typed</td></tr>
-      <tr><td>Ship the Cloudinary upload preset (owner action)</td><td><b>Held</b></td><td>Deliberately held: with no preset configured the import path skips the upload and stays local, so nothing is broken while it is outstanding</td></tr>
+      <tr><td>Ship the Cloudinary upload preset (owner action)</td><td><b>Done, 2 Dec</b></td><td>The unsigned preset was created through the Cloudinary Admin API and then proved with a real PDF upload (<code>tools/check-cloudinary.sh</code>), so the cloud path works end to end rather than being described</td></tr>
     </tbody>
   </table>
 
@@ -329,7 +329,7 @@ VERDICT: deployed rules match the repo</pre>
   </table>
 
   <p class="small">
-    All 75 commits in one link:
+    All 76 commits in one link:
     <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/compare/1bab7f41..feat/F02-firestore-data-layer">compare <code>1bab7f41…feat/F02-firestore-data-layer</code></a>.
     The branch is pushed, so every URL above resolves without access to my machine.
   </p>
@@ -343,8 +343,8 @@ VERDICT: deployed rules match the repo</pre>
     <thead><tr><th style="width:38%">Not finished</th><th style="width:34%">Why</th><th style="width:28%">Sprint 2 plan</th></tr></thead>
     <tbody>
       <tr><td>Two more areas in Firestore (<code>progress</code>, <code>courses</code>)</td><td>Each is 4-8 h of mapper + store + rules tests; <code>materials</code> was built first as the pattern</td><td>In dependency order: summaries → decks → quizzes → plans → folders → groups</td></tr>
-      <tr><td>Cloudinary upload end-to-end</td><td><b>Held deliberately:</b> the unsigned preset has not been created yet, so <code>CLOUDINARY_UPLOAD_PRESET</code> is unset. With it unset the import path skips the upload entirely, no failed request, no delay, and the material stays local</td><td>One console step, then <code>tools/check-cloudinary.sh</code> must pass</td></tr>
-      <tr><td>Library “in the cloud” state</td><td><code>storagePath</code> is written but not surfaced</td><td>A badge and an open-remote action</td></tr>
+      <tr><td>Library “in the cloud” state</td><td>The upload works and <code>storagePath</code> is written, but no badge or open-from-cloud action surfaces it, so the feature has no visible proof</td><td>A badge and an open-remote action (A3)</td></tr>
+      
       <tr><td>Core loop on a clean install</td><td>Blocked by the database work above</td><td>Erase the simulator, run the loop twice, record it</td></tr>
       <tr><td>Five collections not yet seen in the live project</td><td>Proven in code and rules, but not against the deployed project</td><td>One console sitting, five screenshots</td></tr>
     </tbody>

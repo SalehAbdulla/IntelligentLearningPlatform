@@ -1,7 +1,9 @@
 # Sprint 1 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 043dff6f
-# 75 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1bab7f41 .. 6baeaf2c
+# 76 commits. Each is followed by its GitHub URL.
 
+6baeaf2c  2026-12-03  chore(tools): report live coverage per collection, and record what is actually live
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6baeaf2c
 043dff6f  2026-12-03  feat(ios): sync the notification inbox to Firestore behind the unchanged protocol
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/043dff6f
 a99ca4bd  2026-12-02  fix(rules): authorise the F14 notifications inbox and deploy it
