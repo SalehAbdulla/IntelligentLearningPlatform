@@ -154,8 +154,12 @@ Each item is the same four steps: **pure mapper + tests → store behind the exi
 
 ### 2.3 My queue — product gaps found while testing
 
-- [ ] **A3 · Library shows cloud state** — "in the cloud" badge, and open a remote file when the
-      local copy is absent (the `storagePath` is already written, and as of 2 Dec it is genuinely set)
+- [ ] **A3 · Library shows cloud state** — "in the cloud" badge, and open a remote file when the local copy
+      is absent (the `storagePath` is already written, and as of 2 Dec it is genuinely set)
+- [ ] **A5 · Cloudinary delivery, not just upload** — the stored PDF returns **401 deny or ACL failure**
+      from its own delivery URL, because the account blocks PDF/ZIP delivery by default. Fix: Cloudinary →
+      Settings → Security → allow delivery of PDF and ZIP files, or deliver through signed URLs. Until then
+      the cloud copy is an archive the student cannot reopen. Found 3 Dec 2026 while capturing figures.
 - [x] **A4 · Cloudinary end-to-end** — **done 2 Dec**: preset created via the Admin API, `unsigned`
       confirmed, `tools/check-cloudinary.sh` PASS with a real PDF. Next: import a PDF in the app and see
       `storagePath` in `verify-writes.mjs`.

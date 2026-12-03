@@ -186,7 +186,18 @@ private struct DeveloperAccountSwitcherModifier: ViewModifier {
 
     let container: AppContainer
 
-    @State private var isPresented = false
+    /// Open on launch when `-showAccountSwitcher` is passed (DEBUG only).
+    ///
+    /// The switcher is a sheet behind a toolbar tap, which makes it the one screen a screenshot tool cannot
+    /// reach without synthesising a touch. This flag exists so the submission can show it, and so a demo can
+    /// open straight onto it. Compiled out of Release, like every other seed hatch in `AppContainer`.
+    @State private var isPresented: Bool = {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-showAccountSwitcher")
+        #else
+        false
+        #endif
+    }()
 
     func body(content: Content) -> some View {
         content

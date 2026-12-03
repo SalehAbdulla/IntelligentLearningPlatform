@@ -16,6 +16,11 @@
     <h1>StudyForge<br>Sprint 1 contribution</h1>
     <h2>Cloud media, a Firestore data layer, and eight defects found by running the app</h2>
 
+    <p class="small" style="margin-top:.4rem">
+      Repository:
+      <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform">github.com/SalehAbdulla/IntelligentLearningPlatform</a>
+    </p>
+
     <dl>
       <dt>Student</dt><dd>Saleh Abdulla</dd>
       <dt>Student ID</dt><dd>202300540</dd>
@@ -52,7 +57,7 @@
     <div class="stat"><b>1057</b><span>tests passing</span></div>
     <div class="stat"><b>8</b><span>collections in Firestore</span></div>
     <div class="stat"><b>8</b><span>defects found and fixed</span></div>
-    <div class="stat"><b>90</b><span>commits this sprint</span></div>
+    <div class="stat"><b>91</b><span>commits this sprint</span></div>
   </div>
 
   <h3>Goals for the week</h3>
@@ -138,6 +143,11 @@
 
   <div class="figures">
     <figure>
+      <img src="assets/account-switcher.png" alt="Switch account sheet with four demo roles">
+      <figcaption><b data-figure-number></b> The developer account switcher: four seeded roles, the current
+      one ticked. This is how each role is reached for a demo.</figcaption>
+    </figure>
+    <figure>
       <img src="assets/sign-in.png" alt="Sign-in screen in the dark theme">
       <figcaption><b data-figure-number></b> Sign-in works. Before the fix, every test run left an unsigned
       app, so sign-in failed with <code>-34018</code>.</figcaption>
@@ -189,6 +199,17 @@ and the app can see its configuration, checked in the running process:
   <p class="small">The preset is <b>unsigned</b>, verified with <code>unsigned: True</code>, so the API
   secret that could delete every asset never ships in the app. <code>tools/check-cloudinary.sh</code> sends
   a real PDF and prints <code>PASS</code>.</p>
+
+  <div class="callout">
+    <b>What the upload does not prove: delivery</b>
+    Opening the stored asset's own delivery URL returns
+    <code>{"code":401,"message":"deny or ACL failure"}</code>. The file is stored and listed by the Admin
+    API, but the account has not enabled delivery of PDF and ZIP files, which Cloudinary blocks by default.
+    Upload and download are separate permissions, and the app has only exercised the first. The fix is one
+    account setting (Security, allow PDF and ZIP delivery) or signed delivery URLs; until then the cloud copy
+    is an archive rather than something the student can reopen, and saying so is more useful than a
+    screenshot that implies otherwise.
+  </div>
 
   <h3>5.2 The database says the same thing as the screen</h3>
   <p class="small">Firestore, read with Admin credentials. One line per collection, so a single pass proves
