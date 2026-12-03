@@ -126,6 +126,26 @@ struct TimeBlockSelection: Equatable, Sendable {
 
     mutating func removeAll() { selected.removeAll() }
 
+    /// The selected cells on weekdays the student has **not** blocked, in canonical order.
+    ///
+    /// WHY THIS EXISTS AS ONE FUNCTION
+    /// -------------------------------
+    /// "Blocked days are excluded exactly once" is a rule, and a rule repeated in the wizard, the
+    /// capacity maths and the planner is three rules that will eventually disagree. This is the ONE
+    /// place a blocked weekday is removed from the selection, and it removes it by **membership**
+    /// (`Set<Int>`), never by subtraction — so a weekday listed twice cannot be excluded twice, and
+    /// no arithmetic here can double-count.
+    ///
+    /// The raw selection is deliberately left untouched: a day is blocked *temporarily*, and the
+    /// student's taps must still be there when the block is lifted (P01-B5 — "slots survive the
+    /// block and return when it is lifted"). So this returns a **projection**, never a mutation.
+    ///
+    /// - Parameter blockedWeekdays: `Calendar` weekday numbers (1 = Sunday … 7 = Saturday), the same
+    ///   convention as `StudyPlanInput.blockedDays`.
+    func slots(excluding blockedWeekdays: Set<Int>) -> [TimeSlot] {
+        AvailabilityMinutes.effectiveSlots(canonicalSlots, excluding: blockedWeekdays)
+    }
+
     /// The cells of one band on one day, each with whether it is selected.
     ///
     /// A view asks this instead of intersecting sets itself: the band's cells are the grid's, and the
