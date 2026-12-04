@@ -27,9 +27,10 @@ command that actually ran, or says plainly that it did not.
 | 5 | scroll to `change: a DECORATED store still matches the reader` | "Defect three: the comparison was false in production." |
 | 6 | `bash tools/tests/f07/run.sh` → 71 / 0 | "F07's calculations and the two new stores." |
 | 7 | scroll to `P25` / `P28` | "Awarding is idempotent, and a badge belongs to one student." |
-| 8 | `python tools/check-strings.py` | "920 keys, two languages, no drift — and I proved the precondition for English-only keys." |
+| 8 | `python tools/check-strings.py` | "923 keys, **one** language, no drift — `develop` carries no `ar` catalogue at all, so English-only is the shipped state, not a plan." |
 | 9 | open `StudyPlanAddTimeView.swift` | "The capability is reachable: subject, minutes, four outcomes." |
 | 10 | open the validator in `AddStudyTime.swift` | "Zero and negative are refused, and an indivisible remainder is refused rather than rounded." |
+| 11 | open `ProgressExportFileStore.swift` | "The exported PDF used to live in `/tmp` until a later export happened to sweep it. Now it is refcounted: the file is deleted the moment the screen that shared it lets go, and a sweep can never delete a file a share sheet is reading — the store refuses to overwrite a live name at all." |
 
 **If asked for a screenshot:** "I have none. The GitHub artefact list contains only `xcodebuild-log` — no
 `.app` has ever been built there — and no macOS host is authorised to me. The capture matrix is prepared
@@ -51,12 +52,19 @@ one. **Files:** `TimeBlockSelection.swift`, `AvailabilityCapacity.swift`,
 day — 8 overlapping pairs measured. **Fixed:** the counter is per **day** across all subjects. **Tested:**
 `legacy: two subjects never share an interval` asserts `overlappingPairs.isEmpty`. **Integration:**
 `SessionCollisions` is reused by the manual-session validator and the re-plan check, so one definition of
-"collision" serves three features.
+"collision" serves three features. **Why the change was safe:** with a single subject the per-day counter
+reduces to the old per-subject arithmetic exactly, so existing one-subject plans do not move at all — only
+the *minute* changes, never the day, so exam horizons and blocked weekdays are still respected.
+**Correction to the record:** I had earlier claimed the old test "pinned the defect for a year". Git history
+does not support that — the file was added on 2026-11-05 and never asserted anything about overlapping
+pairs, so it was *blind* to the collision rather than protective of it. It is an expectation written from
+the code instead of the requirement, which is precisely how a test ends up guarding a defect.
 
 ### C3. Insufficient time and partial plans
 **Was:** nothing. **Built:** `AvailabilityCapacity` reports requested / raw / effective / schedulable /
 missing; the wizard warns before generating; a generation that comes up short is **never written**. **Why
 no `partial` flag:** J-4 (may a partial plan be persisted?) is unapproved, so the field was deliberately
+removed rather than shipped permanently `false` — a decision recorded in the code.
 
 ### C4. Session length (G04)
 **Was:** the planner read the intensity and ignored the student's choice. **Built:** three named cases —
@@ -166,50 +174,7 @@ ships empty **by decision, not by accident**. The six proposed thresholds exist 
 
 ---
 
-## F. Arabic study guide — دليل المراجعة
-
-**١) الخلل الأول: التصادم في المخطِّط**
-كان العدّاد `occurrence / allowedDayCount` يُحسب **لكل مادة على حِدة**، فتنتج مادتان الوقت ١٧:٠٠ نفسه،
-وتتقاطع ٨ أزواج يوميًا. نقلت العدّاد ليُحسب **لكل يوم عبر كل المواد**. الاختبار
-`legacy: two subjects never share an interval` يُثبت صفر تقاطعات، والمادة الواحدة تبقى مطابقة حرفيًا لما
-كانت عليه — وهذا ما يجعل التغيير آمنًا.
-
-**٢) الخلل الثاني: الاختبار الذي لم يكن يستطيع كشف الخطأ**
-الاختبار القديم كان يتحقق من معادلة لكل مادة، فلم يكن يرى التصادم أصلًا. كتبت الاختبار الذي يعبّر عن
-الثابت الصحيح: «لا زوج من الجلسات يتقاطع». **تصحيح للسجل:** ادّعيت سابقًا أنه «كان يثبّت الخطأ لسنة» —
-وسجل Git لا يدعم ذلك: الملف أُضيف في ٢٠٢٦-١١-٠٥، ولم يكن يؤكد أي تقاطع.
-
-**٣) الخلل الثالث: إشعار تغيّر الخطة**
-يُرسَل الإشعار من طبقة التخزين، بينما الشاشة تحمل الغلاف `ReminderSyncingStudyPlanStore` حولها. لذلك كانت
-مقارنة الهوية `note.object === store` **خاطئة في كل كتابة داخل التطبيق**، وتنجح في الاختبارات لأنها لا
-تغلّف المخزن. الحل: المخزن يجيب عن سؤال «ما الذي يحمله إشعاري؟» بخاصية `changeSource` **بخطوة واحدة**،
-و`StudyPlanChangeScope` يمشي السلسلة تكرارًا مع كشف الدورات. أول نسخة عندي كانت تُعيد هوية **محلولة**،
-فأعادت الدخول إلى المُسائِر نفسه — الحلقة كانت تحدّ تكرارها لا الاستدعاءات المتداخلة داخلها.
-
-**٤) إضافة وقت دراسة — قدرة لم تكن موجودة**
-«أعطني ٦٠ دقيقة إضافية في الرياضيات». **ليست إعادة تخطيط:** إعادة التخطيط الموجّهة **تعيد توزيع** الجلسات
-ويبقى مجموع الدقائق كما هو؛ الإضافة **تزيد** المجموع. لذلك هما نوعان منفصلان لا يتشاركان مسارًا برمجيًا،
-واختبار واحد وظيفته الوحيدة إثبات أن الأولى لا تزيد الأسبوع أبدًا.
-الخطوات: التحقق من المادة (يجب أن تكون من مواد الخطة) → قبول الدقائق بمدة الجلسة نفسها مع احتساب الباقي
-فقط إن كانت أداة المدة تستطيع إنتاجه → رفض الصفر والسالب وغير القابل للتجزئة → التوزيع من اليوم الأبكر
-داخل الأوقات المختارة مع احترام الأيام المحظورة وأفق الاختبار والموعد النهائي → منع أي تصادم → الإبلاغ عن
-النقص بدل تصغير الطلب → معاينة → إعادة تحقق من المستند المخزَّن → **كتابة واحدة**.
-
-**٥) لماذا لا نحفظ الموضوع (topic)؟**
-الموضوع تصنيف من نتائج الاختبارات، وليس حقلًا في التقويم. حفظه في الخطة تغيير في المخطَّط بلا قارئ،
-وهناك اختبار يُرمِّز الخطة ويؤكد غياب نص الموضوع منها.
-
-**٦) الإنجازات: لماذا تبدو فارغة؟**
-لأن العتبات لم تُعتمد. القواعد تصل كوسائط، والإنتاج يمرّر `[]`، فتُشحن الشبكة فارغة **بقرار لا بخطأ**.
-العتبات الستة المقترحة موجودة كبيانات اختبار فقط ولا أقدّمها كقواعد عمل معتمدة.
-
-**٧) ما الذي جُرِّب فعلًا؟**
-٤٨٦ تأكيدًا لـF06 و٧١ لـF07 على Windows على المصادر الحقيقية، وفحص أنواع، وفحص النصوص (٩٢٠ مفتاحًا
-بلغتين). **لم يُشغَّل التطبيق على iOS ولا على المحاكي، ولا توجد صور شاشة** — وأقول ذلك صراحةً.
-
----
-
-## G. Detailed backup — if the demonstration is short
+## F. Detailed backup — if the demonstration is short
 
 1. **The single-writer rule.** Every F06 mutation goes through one `StudyPlanStore`. F07 reads it and
    writes only through F06's view models, so there is no second writer and no second store in the whole
@@ -224,5 +189,3 @@ ships empty **by decision, not by accident**. The six proposed thresholds exist 
 5. **What I would do with a Mac tomorrow.** Boot a simulator, `xcodebuild -sdk iphonesimulator`, install,
    `launch -seedDemo`, then capture the 27 rows of the matrix in order — the commands are in §9.3 of the
    Sprint 1 report.
-
-removed rather than shipped permanently `false` — a decision recorded in the code.
