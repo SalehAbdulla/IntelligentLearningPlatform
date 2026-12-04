@@ -81,12 +81,28 @@ enum ProgressExportLayout {
     static func lines(
         document: ProgressExportDocument,
         snapshot: ProgressSnapshot?,
+        periodHeading: String? = nil,
+        currentHeading: String? = nil,
         subjectsHeading: String? = nil
     ) -> [ProgressExportLine] {
-        var lines: [ProgressExportLine] = document.rows
-            .filter { $0.id != "period" }
-            .map { .row($0) }
+        let body = document.rows.filter { $0.id != "period" }
+        let periodRows = body.filter { $0.scope == .period }.map { ProgressExportLine.row($0) }
+        let currentRows = body.filter { $0.scope == .current }.map { ProgressExportLine.row($0) }
 
+        var lines: [ProgressExportLine] = []
+        if !periodRows.isEmpty {
+            if let periodHeading, !periodHeading.isEmpty { lines.append(.heading(periodHeading)) }
+            lines.append(contentsOf: periodRows)
+        }
+        if !currentRows.isEmpty {
+            if let currentHeading, !currentHeading.isEmpty { lines.append(.heading(currentHeading)) }
+            lines.append(contentsOf: currentRows)
+        }
+
+        // Subject rows are CURRENT plan totals — `SubjectProgress` is not filtered by the export range —
+        // so they belong with the current figures, never under the period heading. A subject's
+        // "3/8 · 90" describes the plan as it stands, and the code says so rather than implying that
+        // those 90 minutes fell inside the chosen window.
         guard let snapshot, !snapshot.subjects.isEmpty else { return lines }
 
         if let subjectsHeading, !subjectsHeading.isEmpty {
@@ -96,7 +112,8 @@ enum ProgressExportLayout {
             lines.append(.row(ProgressExportRow(
                 id: "subject-\(subject.subject)",
                 label: subject.subject,
-                value: "\(subject.completedSessions)/\(subject.totalSessions) · \(subject.minutesStudied)"
+                value: "\(subject.completedSessions)/\(subject.totalSessions) · \(subject.minutesStudied)",
+                scope: .current
             )))
         }
         return lines
@@ -111,25 +128,47 @@ enum ProgressExportLayout {
         lines: [ProgressExportLine],
         layout: ProgressExportPageLayout = .a4Portrait
     ) -> [[ProgressExportLine]] {
+        let heights = Array(repeating: layout.rowHeight, count: lines.count)
+        return paginate(lines: lines, heights: heights, layout: layout)
+    }
+
+    /// Split the body using each line's **measured** height, so a wrapped subject name consumes the
+    /// two or three lines it actually occupies instead of being counted as one.
+    ///
+    /// A `heading` is still never left at the foot of a page: it is carried forward with the rows it
+    /// introduces. A line taller than the page is given a page of its own rather than looped forever.
+    static func paginate(
+        lines: [ProgressExportLine],
+        heights: [Double],
+        layout: ProgressExportPageLayout = .a4Portrait
+    ) -> [[ProgressExportLine]] {
         guard !lines.isEmpty else { return [[]] }
 
-        let capacity = layout.rowsPerPage
+        let bounds = layout.contentHeight
         var pages: [[ProgressExportLine]] = []
         var current: [ProgressExportLine] = []
+        var currentHeights: [Double] = []
+        var used = 0.0
 
-        for line in lines {
-            current.append(line)
-            guard current.count >= capacity else { continue }
+        for (index, line) in lines.enumerated() {
+            let height = heights.indices.contains(index) ? max(1, heights[index]) : layout.rowHeight
 
-            // Carry a trailing heading onto the next page rather than ending this one with it. At a
-            // capacity of one there is nowhere to carry it to, so it stays and the next page starts
-            // clean — a one-line page is degenerate but not wrong.
-            var carried: ProgressExportLine?
-            if capacity > 1, case .heading = current[current.count - 1] {
-                carried = current.removeLast()
+            if used + height > bounds, !current.isEmpty {
+                var carriedLine: ProgressExportLine?
+                var carriedHeight = 0.0
+                if case .heading = current[current.count - 1] {
+                    carriedLine = current.removeLast()
+                    carriedHeight = currentHeights.removeLast()
+                }
+                if !current.isEmpty { pages.append(current) }
+                current = carriedLine.map { [$0] } ?? []
+                currentHeights = carriedLine == nil ? [] : [carriedHeight]
+                used = carriedLine == nil ? 0 : carriedHeight
             }
-            if !current.isEmpty { pages.append(current) }
-            current = carried.map { [$0] } ?? []
+
+            current.append(line)
+            currentHeights.append(height)
+            used += height
         }
         if !current.isEmpty { pages.append(current) }
         return pages.isEmpty ? [[]] : pages
