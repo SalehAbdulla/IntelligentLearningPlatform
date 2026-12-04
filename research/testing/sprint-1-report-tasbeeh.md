@@ -54,11 +54,16 @@ me and fixed by me; the two gaps were reported by review and closed in this spri
 | Command | Result | Class |
 |---|---|---|
 | `bash tools/tests/f06/run.sh` | **PASS — 486 assertions, 128 cases, 0 failures** | executed |
-| `bash tools/tests/f07/run.sh` | **PASS — 71 assertions, 0 failures** | executed |
+| `bash tools/tests/f07/run.sh` | **PASS — 71 assertions, 28 cases, 0 failures** | executed |
+| F07 new-code harness — `ProgressExportFileStore` + `AddToPlanPlanner` | **PASS — 53 assertions, 0 failures** | executed |
+| F06 ⇄ F07 seam adapter vs the real `Core/Planning` sources | **PASS — 8 assertions, 0 failures** | executed |
+| F07 approved achievement rules + persistence boundaries | **PASS — 48 assertions, 0 failures** | executed |
 | `bash tools/tests/f06/typecheck.sh` | **PASS — Core/Planning (19 files)** | executed |
-| `python tools/check-strings.py` | **PASS — 920 keys × 2 languages** | executed |
-| `swiftc -parse` on 5 screens + 4 suites | **exit 0** | grammar only |
-| Swift-Testing suites (46 cases) | **written, NOT run** | not executed |
+| `bash tools/tests/f07/typecheck.sh` | **PASS — Core/Progress (6 files)** | executed |
+| PDF layout harness (real sources) | **PASS — 45 assertions, 0 failures** (was 35; +10 pagination regressions) | executed |
+| `python tools/check-strings.py` | **PASS — 923 keys × 1 language (English only)** | executed |
+| `swiftc -parse` on 8 progress files + 4 suites | **exit 0** | grammar only |
+| Swift-Testing suites — F07: 33 cases / 4 files; F06: 107 cases / 7 files | **written, NOT run** | not executed |
 | iOS build / simulator / screenshots | **not run** | not executed |
 
 **No iOS execution exists for this work.** The repository's required CI checks fail at account level
@@ -127,6 +132,18 @@ Common fixture: `-seedDemo` (fabricates a verified student — the app already s
 | 25 | Refresh after completion | G10 | complete in F06, return | none | numbers include it, no relaunch | BLOCKED | `ProgressDashboardViewModel` | `f07-10-refresh.png` |
 | 26 | Empty state | G10 | `-seedEmpty` | none | no radar, no badges | BLOCKED | `ProgressSnapshot.empty` | `f07-11-empty.png` |
 | 27 | Error state | G10 | force store failure | none | `SFErrorBanner` + Retry | BLOCKED | `SFErrorBanner` | `f07-12-error.png` |
+| 28 | **Add to plan — preselected subject** (new) | G11 `85:2291` | subject details → Add to plan | tap *Maths* (spelling `maths` in the fixture) | F06's Add Study Time opens with **Maths** selected — the plan's spelling, not the tap's | BLOCKED (needs F06 on `develop` + 1 key) | `AddToPlanPlanner` | `f07-13-add-to-plan-preselect.png` |
+| 29 | **Add to plan — unknown subject** (new) | G11 | subject details → Add to plan | plan has only *Maths*; intent names *Chemistry* | refused **before** navigation; the plan's subjects are named back | BLOCKED | `AddToPlanPlanner` | `f07-14-add-to-plan-refused.png` |
+| 30 | **Export file released after the share** (new) | G13 | Export → Share → dismiss the export sheet | share the 30-day PDF, then close the sheet | PDF still readable **during** the grace window; deleted afterwards; a second export gets a new name | BLOCKED (share sheet is a device behaviour) | `ProgressExportFileStore` | `f07-15-export-lifecycle.png` |
+| 31 | **Achievements — none yet** (new) | G12 `1152:2` | Progress → Achievements | `-seedEmpty` (0 streak, 0 cards, no subjects) | none | six badges **all locked**, every one showing progress | BLOCKED (needs 14 keys) | `AchievementCatalogue` | `f07-16-badges-none.png` |
+| 32 | **Achievements — threshold reached** (new) | G12 | Progress → Achievements | 50 mastered cards | open the grid | `cards-50` **unlocked** with its earned date; `cards-250` still locked | BLOCKED | `AchievementCatalogue` | `f07-17-badges-one.png` |
+| 33 | **Achievements — all six** (new) | G12 | Progress → Achievements | 40-day streak, 100 % subject, 300 cards | open the grid | six unlocked, dates shown, **no duplicates after pull-to-refresh** | BLOCKED | `AchievementCatalogue` | `f07-18-badges-all.png` |
+
+**How to read a row.** *Action* carries the synthetic test data for that capture (the seeded fixture in the
+paragraph above supplies the rest); *Expected* states the PASS condition, and where a row exists to prove a
+refusal (#2, #5, #11, #15, #29) the PASS condition **is** the failure behaviour. No row is claimed as captured:
+every `Result` is `BLOCKED`, which is why the sprint report has no screenshots section.
+
 
 
 ## 9. Integrated iOS build readiness
