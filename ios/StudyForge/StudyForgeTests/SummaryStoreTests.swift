@@ -21,10 +21,10 @@ struct SummaryModelTests {
     private func summary(createdAt: Date = .now, id: String = "s1") -> Summary {
         Summary(
             id: id,
-            title: "Lecture 4 — Normalisation",
+            title: "Lecture 4: Normalisation",
             length: .examReady,
             style: .cornell,
-            language: .arabic,
+            language: .english,
             tldr: "Third normal form removes transitive dependencies.",
             keyPoints: ["A relation is in 3NF when it has no transitive dependencies."],
             glossary: [SummaryTerm(term: "3NF", definition: "Third normal form.")],

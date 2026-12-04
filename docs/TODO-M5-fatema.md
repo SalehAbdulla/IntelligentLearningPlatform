@@ -1,4 +1,4 @@
-# TODO — Fatema Ghareeb · M5 · `202304804`
+# TODO - Fatema Ghareeb · M5 · `202304804`
 
 > **Hand this entire file to your AI coding agent.** It is self-contained: identity,
 > the rules, your features, your open TODOs, the git protocol, and the definition of
@@ -13,20 +13,20 @@
 
 ---
 
-## ⚑ 28 Oct 2026 — 22 commits, CI green, and no pull request. This is the only thing between your work and your mark.
+## ⚑ 28 Oct 2026 - 22 commits, CI green, and no pull request. This is the only thing between your work and your mark.
 
 **Verified against the remote today:**
 
 | What | Measured |
 |---|---|
-| Your branch | `feat/F17-recall-space` — **22 commits**, authored 24–27 Oct, **16 files, +2,866**: F16's append-only moderation log and its `GroupChatViewModel` moderation seam, F17's `RecallSpaceViewModel` and `RecallSessionViewModel`, and **five test files** |
-| Your CI | **your last two runs passed**, on 27 Oct — after eight red or cancelled runs on 26 Oct, so the branch is green *now* |
-| Your PR | **none exists.** `gh pr list --head feat/F17-recall-space` returns only **#86**, merged on 15 Oct — and that was **M1's scaffolding on the same branch**, so it contains none of your work |
+| Your branch | `feat/F17-recall-space` - **22 commits**, authored 24–27 Oct, **16 files, +2,866**: F16's append-only moderation log and its `GroupChatViewModel` moderation seam, F17's `RecallSpaceViewModel` and `RecallSessionViewModel`, and **five test files** |
+| Your CI | **your last two runs passed**, on 27 Oct - after eight red or cancelled runs on 26 Oct, so the branch is green *now* |
+| Your PR | **none exists.** `gh pr list --head feat/F17-recall-space` returns only **#86**, merged on 15 Oct - and that was **M1's scaffolding on the same branch**, so it contains none of your work |
 | Your merge | **clean.** `git merge-tree --write-tree origin/develop origin/feat/F17-recall-space` reports **no conflicts**, so nothing needs fixing first |
 
-**That is the whole gap.** The feature exists, the tests exist, the CI is green — and because no pull request exists, none of it is reviewable, mergeable, or visible to anyone who is not already looking at the branch.
+**That is the whole gap.** The feature exists, the tests exist, the CI is green - and because no pull request exists, none of it is reviewable, mergeable, or visible to anyone who is not already looking at the branch.
 
-**Do this first, today — one command, about ten minutes:**
+**Do this first, today - one command, about ten minutes:**
 
 ```bash
 gh pr create --base develop --head feat/F17-recall-space --fill
@@ -36,21 +36,21 @@ gh pr checks --watch
 Then **post the link in the group chat**: `develop` requires **one approving review**, and nobody can review a pull request that does not exist.
 
 **Then, in the same week:**
-- `research/sprints/sprint-2/fatema-contribution.md` is still an **empty template**. One row per session, each pointing at the real commit — that file is what the **10% Sprints mark** is read from, and it cannot be back-filled at the end without reading as fabricated.
+- `research/sprints/sprint-2/fatema-contribution.md` is still an **empty template**. One row per session, each pointing at the real commit - that file is what the **10% Sprints mark** is read from, and it cannot be back-filled at the end without reading as fabricated.
 - You are the **named tester** for **F01, F05 and F13**, and `research/testing/` holds **no log from you**. One log per feature, from a real run.
-- Your cheat sheet (`research/cheatsheets/fatema.md`) is **already filled and dated** — the only one that is. Keep it current to the freeze.
+- Your cheat sheet (`research/cheatsheets/fatema.md`) is **already filled and dated** - the only one that is. Keep it current to the freeze.
 
 ---
 
 
-## ⚡ The four things that actually go wrong — read this before anything else
+## ⚡ The four things that actually go wrong - read this before anything else
 
 **Every problem a member has hit so far has been one of these four.** They take ten minutes to get
-right, and they are what the Sprints mark — **10%, assessed individually** — is read from.
+right, and they are what the Sprints mark - **10%, assessed individually** - is read from.
 
 | # | Do this | **Not** this | What goes wrong otherwise |
 |---|---|---|---|
-| **1** | `git config --local user.email "202304804@student.polytechnic.bh"` | your GitHub or personal email | A commit under an address that is not your student address is **invisible to `git shortlog`** — the work exists and counts for nobody |
+| **1** | `git config --local user.email "202304804@student.polytechnic.bh"` | your GitHub or personal email | A commit under an address that is not your student address is **invisible to `git shortlog`** - the work exists and counts for nobody |
 | **2** | `bash tools/new-branch.sh feat/F17-recall-space` | `git switch -c` by hand | The tool branches from **current `develop`** and refuses an invalid name. A hand-made branch was once **84 commits behind** `develop`, carried 32 unrelated merge commits, and had uppercase in its name that no tool would accept |
 | **3** | `bash tools/commit.sh <file> "feat(F17): …"` | `git commit -m "…"` | The tool refuses a non-conventional message, refuses `main`/`develop`, and scans for secrets. Messages like `configure view` and `updates` have been committed by hand instead, and none of them survive the rubric |
 | **4** | `gh pr create --base develop --fill` **the same day** | leaving it local and pushing later | **CI runs on every push to a feature branch now**, so a broken push goes red in ~11 minutes. A branch with **no PR** is invisible: one member's did not compile for hours and nobody knew |
@@ -60,7 +60,7 @@ right, and they are what the Sprints mark — **10%, assessed individually** —
 
 > **And expect your PR to sit "blocked" until it has one approving review.** `develop` requires it
 > ([doc 12 §3.1](12-GIT-WORKFLOW.md)) and GitHub will not let you merge it yourself. **That is the
-> process working, not a rejection.** Post the link in the group chat and it gets reviewed — but plan
+> process working, not a rejection.** Post the link in the group chat and it gets reviewed - but plan
 > for the review to take a day, so a PR opened the night before a deadline will not be merged by it.
 
 > **You are the newest member, so this matters most for you:** your evidence cannot be created at the
@@ -68,12 +68,12 @@ right, and they are what the Sprints mark — **10%, assessed individually** —
 
 ---
 
-## 0.0 First, two minutes of setup — you cannot push until this is done
+## 0.0 First, two minutes of setup - you cannot push until this is done
 
 **Your GitHub access is already in place.** Verified against the GitHub API on **14 Oct 2026**:
 `FatemaGhareeb` is an **accepted collaborator with write access** on
 `SalehAbdulla/IntelligentLearningPlatform`, so nothing is blocking you. (M2 and M4 are still
-pending — that is their problem, not yours, and it is tracked as [doc 09](09-RISKS-OPEN-QUESTIONS.md) R23.)
+pending - that is their problem, not yours, and it is tracked as [doc 09](09-RISKS-OPEN-QUESTIONS.md) R23.)
 
 So all you have to do is clone and set your identity:
 
@@ -96,7 +96,7 @@ every member, and only the repository owner is exempt from admin enforcement
 
 ---
 
-## 0. THE TWO RULES THAT KEEP US OUT OF CONFLICT — read this before anything
+## 0. THE TWO RULES THAT KEEP US OUT OF CONFLICT - read this before anything
 
 Four members will run AI agents against this repository **at the same time**. Two things must
 never happen, because both cost the team marks and hours:
@@ -106,7 +106,7 @@ never happen, because both cost the team marks and hours:
 2. **Editing a file that belongs to someone else.** That is what produces merge conflicts.
    Your lane below is exact, and there is a script that enforces it.
 
-### Rule 1 — your own branch, and only two branch names
+### Rule 1 - your own branch, and only two branch names
 
 One branch **per feature**, branched from `develop`. Only these patterns are yours:
 
@@ -121,19 +121,19 @@ bash tools/new-branch.sh feat/F17-recall-space
 
 Never `git switch develop` to "just quickly fix something". Never `git push origin main`.
 
-### Rule 2 — your own files
+### Rule 2 - your own files
 
 **You may modify these, and nothing else:**
 
 | Area | Yours |
 |---|---|
-| **F17 — everything in these directories** | `Core/Recall/` · `Features/Recall/` |
-| **F16 — the moderation model and its screens** | `Core/Groups/Moderation/` · `Features/Groups/Moderation/` |
-| **F16 — the two chat files you extend** | `Features/Groups/GroupChatView.swift` · `GroupChatViewModel.swift` |
+| **F17 - everything in these directories** | `Core/Recall/` · `Features/Recall/` |
+| **F16 - the moderation model and its screens** | `Core/Groups/Moderation/` · `Features/Groups/Moderation/` |
+| **F16 - the two chat files you extend** | `Features/Groups/GroupChatView.swift` · `GroupChatViewModel.swift` |
 
-> **Corrected 22 Oct 2026 — your lane used to be TWO FILES, and that was a defect.** `Core/Recall/RecallQueue.swift`,
+> **Corrected 22 Oct 2026 - your lane used to be TWO FILES, and that was a defect.** `Core/Recall/RecallQueue.swift`,
 > `RecallSettings.swift` and `Core/Groups/Moderation/GroupModeration.swift` **already existed** but
-> appeared in your lane only under *"new files"* — and the guard's new-file rule means *"does not
+> appeared in your lane only under *"new files"* - and the guard's new-file rule means *"does not
 > exist yet"*. So **every file your five open TODOs live in was refused to you**: you would have hit
 > `OUT OF LANE` on your first commit, exactly as M3 hit it on the Coach screens. Your lane is now
 > the **directories** your two features live in, existing files and new files alike. An audit of the
@@ -154,7 +154,7 @@ ios/StudyForge/StudyForgeTests/                        ← your test suites
 level and **you own only the `Moderation/` subdirectory** (plus the two chat files above).
 Do not add a file directly into `Core/Groups/` or `Features/Groups/`.
 
-**Shared files** — anyone may touch these, but keep the change to **1–2 lines** and rebase
+**Shared files** - anyone may touch these, but keep the change to **1–2 lines** and rebase
 `develop` immediately before pushing:
 
 - `ios/StudyForge/StudyForge/App/AppContainer.swift`
@@ -162,11 +162,11 @@ Do not add a file directly into `Core/Groups/` or `Features/Groups/`.
 - `ios/StudyForge/StudyForge/Resources/ar.lproj/Localizable.strings`
 
 If you touch a `.strings` file you **must** run `python3 tools/check-strings.py` (English and
-Arabic key parity — 912 keys once PR #134 lands, 910 until then) before pushing.
+English key coverage - 924 keys) before pushing.
 
 **Off limits, always:** `docs/`, `deliverables/`, `backend/`, `tools/`, `.github/`,
 `README.md`, `.mailmap`, and `ios/StudyForge/StudyForge.xcodeproj/` (nobody touches the
-project file, ever — the folder is a `PBXFileSystemSynchronizedRootGroup`, so adding a new
+project file, ever - the folder is a `PBXFileSystemSynchronizedRootGroup`, so adding a new
 `.swift` file does **not** require touching it).
 
 **Enforce it, do not trust it:**
@@ -186,17 +186,17 @@ Exit 0 = safe to commit and push. Exit 1 = stop and fix.
 | **Handle** | M5 |
 | **Features** | **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
 | **Primary tester for** | **F01** (M1's auth) · **F05** (M2's quiz) · **F13** (M3's payments) |
-| **Figma frames** | **None carry your name.** The F16/F17 frames — screens `142`–`154`, their dark variants and their wireframes — were drawn by **M1 (F16)** and **M3 (F17)** on 24 Oct 2026 and are named for them. You own both features; the frames are credited to whoever drew them |
+| **Figma frames** | **None carry your name.** The F16/F17 frames - screens `142`–`154`, their dark variants and their wireframes - were drawn by **M1 (F16)** and **M3 (F17)** on 24 Oct 2026 and are named for them. You own both features; the frames are credited to whoever drew them |
 | **Team role** | Collaboration & Recall lead |
 
 You own **two** features, the rubric's minimum, and both are **net-new**: each brings its own
 Swift module, its own Figma frame group, its own security rules and its own tests. You also
-carry a full three-feature testing rotation. Effort, not feature count, is what is balanced —
+carry a full three-feature testing rotation. Effort, not feature count, is what is balanced -
 see [doc 02 §3](02-FEATURE-LIST-OWNERSHIP.md).
 
 ### F16 · Admin-Moderated Group Chat (P0)
 
-**What it is.** Every group's chat carries a **permanent moderator** — an admin who is always a
+**What it is.** Every group's chat carries a **permanent moderator** - an admin who is always a
 member of the space, cannot be removed by the group owner, is visibly badged in the member list
 and the message list, and can moderate any message.
 
@@ -216,8 +216,8 @@ role) · `auditLog/{id}`.
 
 ### F17 · Active Recall Space, Anki-style (P0)
 
-**What it is.** A single **Recall Space** that gathers everything due across **every** deck —
-Anki's "Study"/filtered-deck idea — with the mechanics the current per-deck review (F04) does
+**What it is.** A single **Recall Space** that gathers everything due across **every** deck -
+Anki's "Study"/filtered-deck idea - with the mechanics the current per-deck review (F04) does
 not have: **learning steps** (1m → 10m) before a card graduates, **daily limits** (new
 cards/day, max reviews/day), the **new / learning / young / mature** card states, and
 **retention, heatmap and streak** statistics.
@@ -238,7 +238,7 @@ by another screen mid-session · the daily limits or learning steps change mid-s
 > `Core/Scheduling/SpacedRepetition.swift` is **hand-written, pure and tested**, and it is the
 > single source of truth for intervals. F17 **calls** `SpacedRepetition.nextState`; it must
 > **never** copy, re-implement or duplicate that maths. If you believe it needs to change,
-> say so first — it is M2's headline "written by hand" evidence and F04 depends on it.
+> say so first - it is M2's headline "written by hand" evidence and F04 depends on it.
 > F17 also gets **its own** `RecallSessionViewModel`; do **not** edit
 > `Features/Flashcards/FlashcardReviewViewModel.swift`, which belongs to M2.
 
@@ -249,16 +249,16 @@ by another screen mid-session · the daily limits or learning steps change mid-s
 Run `bash tools/todos.sh M5` for the live list. Each task is marked in the code as
 `// TODO(M5 · Fxx):` with a `// Done when:` acceptance line. The starting set:
 
-- `Core/Groups/Moderation/GroupModeration.swift` — the moderator model and the
+- `Core/Groups/Moderation/GroupModeration.swift` - the moderator model and the
   "cannot be removed" policy (F16)
-- `Core/Recall/RecallQueue.swift` — the cross-deck due-today queue and its state counts (F17)
-- `Core/Recall/RecallSettings.swift` — learning steps and daily limits (F17)
+- `Core/Recall/RecallQueue.swift` - the cross-deck due-today queue and its state counts (F17)
+- `Core/Recall/RecallSettings.swift` - learning steps and daily limits (F17)
 
 Delete each marker in its own commit when the `Done when:` line is genuinely satisfied.
 
 ---
 
-## 3. The git protocol — the tutor's stated requirement
+## 3. The git protocol - the tutor's stated requirement
 
 ```bash
 bash tools/new-branch.sh feat/F17-recall-space     # from an up-to-date develop
@@ -273,7 +273,7 @@ Rules, from [doc 12](12-GIT-WORKFLOW.md):
 
 1. **Never** commit to `main` or `develop`. `tools/commit.sh` refuses, and GitHub rejects it.
 2. **One file per commit.** `tools/commit.sh` warns if you bundle more than one.
-3. **Conventional Commit messages only** — `feat(F17): …`, `test(F16): …`, `fix(F16): …`.
+3. **Conventional Commit messages only** - `feat(F17): …`, `test(F16): …`, `fix(F16): …`.
    A message like `update` or `wip` is rejected.
 4. **Push every day you work.** A single commit dump at the deadline reads as fabricated.
 5. **Open a pull request** when the feature works: `gh pr create --base develop --fill`.
@@ -282,7 +282,7 @@ Rules, from [doc 12](12-GIT-WORKFLOW.md):
 
 ---
 
-## 4. Verification commands — run these before you say "done"
+## 4. Verification commands - run these before you say "done"
 
 **Always these, on any machine** (they are Python and bash, so they work on Windows):
 
@@ -303,11 +303,11 @@ xcodebuild -project ios/StudyForge/StudyForge.xcodeproj -scheme StudyForge \
   -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
-### If you are on Windows — **CI is your build machine**
+### If you are on Windows - **CI is your build machine**
 
 **Xcode is macOS-only, so `xcodebuild` cannot run on your machine at all.** Do not try to
 install it; there is no Windows version and no emulator that runs an iOS Simulator. Push your
-branch instead — CI builds and tests it on a real macOS runner, for free.
+branch instead - CI builds and tests it on a real macOS runner, for free.
 
 ```bash
 git push                         # CI starts automatically
@@ -333,17 +333,17 @@ Tests use **Swift Testing** (`@Suite` / `@Test`), never XCTest. Follow the exist
 
 ---
 
-## 5. My evidence — this is 10% of my mark, per person
+## 5. My evidence - this is 10% of my mark, per person
 
 | Artefact | What goes in it |
 |---|---|
 | `research/sprints/sprint-2/fatema-contribution.md` | one row per work session, with the commit hash. Fill it in within 24 hours of the work. **Never back-fill a whole sprint in one go**, and never claim more than the commits show |
-| `research/testing/F01-fatema.md`, `F05-fatema.md`, `F13-fatema.md` | test logs. **You are the primary tester for F01, F05 and F13** — nobody tests a feature they developed. Record the exact steps you ran, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
+| `research/testing/F01-fatema.md`, `F05-fatema.md`, `F13-fatema.md` | test logs. **You are the primary tester for F01, F05 and F13** - nobody tests a feature they developed. Record the exact steps you ran, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
 | `research/reviews/*` | notes on the AI-generated code you reviewed and corrected |
 | `research/cheatsheets/fatema.md` | keep the quick-reference current for F16 and F17 |
-| The Figma file | frames **142–154** (groups N and O) carry **M1's and M3's** names, not yours — you own the features, they drew the frames |
+| The Figma file | frames **142–154** (groups N and O) carry **M1's and M3's** names, not yours - you own the features, they drew the frames |
 
-`research/testing/` and `research/reviews/` may not exist yet — create them, and name files
+`research/testing/` and `research/reviews/` may not exist yet - create them, and name files
 distinctly (e.g. `F01-fatema.md`) so nobody collides.
 
 ---
@@ -354,7 +354,7 @@ distinctly (e.g. `F01-fatema.md`) so nobody collides.
   `Core/Groups/Moderation/`, `Core/Recall/`, `Features/Groups/Moderation/`,
   `Features/Recall/`, and `StudyForgeTests/`.
 - **Do not edit `docs/`, `deliverables/`, `backend/`, `tools/`, or the `.xcodeproj`.**
-- **Do not edit the Figma file** — M1 owns it. If you find a design or accessibility problem
+- **Do not edit the Figma file** - M1 owns it. If you find a design or accessibility problem
   there, write it up in `research/reviews/` and report it.
 - **Do not edit `Core/Scheduling/SpacedRepetition.swift`** (§1), and do not edit any file in
   another member's lane to make your feature work. If F17 seems to need it, stop and tell me.
@@ -370,7 +370,7 @@ distinctly (e.g. `F01-fatema.md`) so nobody collides.
 
 ---
 
-## 7. Definition of done — report against this checklist
+## 7. Definition of done - report against this checklist
 
 ```
 [ ] A written plan was produced BEFORE any code was written

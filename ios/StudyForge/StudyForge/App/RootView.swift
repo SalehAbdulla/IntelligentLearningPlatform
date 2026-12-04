@@ -13,7 +13,7 @@
 //  Branch one is the one people skip, and skipping it is a real bug. Firebase resolves a
 //  persisted session asynchronously, so for a moment the app genuinely does not know
 //  whether anyone is signed in. Treating `session == nil` as "signed out" makes a
-//  returning student see the log-in screen flash before being bounced to their home —
+//  returning student see the log-in screen flash before being bounced to their home,
 //  the most common launch defect in Firebase apps. `hasResolvedAuth` is what separates
 //  "no" from "not yet", and it is set the first time `AuthState` reports anything other
 //  than `.unknown`.
@@ -45,8 +45,8 @@ struct RootView: View {
     ///
     /// A session latch, not a persisted flag, and it does two jobs: it stops the wizard
     /// re-opening if the server's answer is momentarily stale right after the student
-    /// finishes, and it is what lets the DEBUG `-seedProfileSetup` hatch — which fabricates an
-    /// account with no profile — return to the home screen instead of looping.
+    /// finishes, and it is what lets the DEBUG `-seedProfileSetup` hatch, which fabricates an
+    /// account with no profile, return to the home screen instead of looping.
     @State private var hasCompletedProfileSetup = false
 
     init(container: AppContainer) {
@@ -57,7 +57,7 @@ struct RootView: View {
     /// Whether the profile wizard should be showing in place of the home screen.
     ///
     /// This is the gate, and it asks the SERVER (`container.profileStatus`), because a flag on
-    /// the device cannot survive a reinstall or a second device — the two moments a
+    /// the device cannot survive a reinstall or a second device, the two moments a
     /// locally-remembered answer is wrong. Two things override it:
     ///
     ///  · a DEBUG launch argument, so the wizard can be opened for a screenshot or a viva
@@ -66,7 +66,7 @@ struct RootView: View {
     ///        xcrun simctl launch <device> com.studyforge.app -seedProfileSetup
     ///
     ///    with `-profileSetupStep N` to open on a later step. Compiled out of Release, so a
-    ///    shipping build can never fabricate a profile-setup state — which matters here,
+    ///    shipping build can never fabricate a profile-setup state, which matters here,
     ///    because the screen writes to `users/{uid}`.
     ///  · `hasCompletedProfileSetup`, so finishing the wizard stays finished for the session.
     private var showsProfileSetup: Bool {
@@ -81,7 +81,7 @@ struct RootView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // M06 — the offline banner sits above every branch, because the state it describes
+            // M06, the offline banner sits above every branch, because the state it describes
             // applies to all of them: local-first means everything already downloaded still works.
             if offline.isOffline {
                 SFOfflineBanner(message: L10n.notificationOfflineBanner.string)
@@ -93,13 +93,13 @@ struct RootView: View {
                 SplashView()
             } else if let session = container.session {
                 // Signed in. Verification is checked BEFORE the home screen, because F01's
-                // stated goal is to get a VERIFIED user onto a role home — so an
+                // stated goal is to get a VERIFIED user onto a role home, so an
                 // unverified session has not finished the feature, it has skipped a step.
                 if session.isEmailVerified {
                     if showsProfileSetup {
                         // Reaching the wizard honestly means registering, verifying and
-                        // filling the form — none of it scriptable here, because there is no
-                        // tap automation installed — so `-seedProfileSetup` opens it directly
+                        // filling the form, none of it scriptable here, because there is no
+                        // tap automation installed, so `-seedProfileSetup` opens it directly
                         // and `-profileSetupStep` chooses which step, letting B02 or B03 be
                         // reviewed without the steps before them.
                         //
@@ -121,7 +121,10 @@ struct RootView: View {
                             Task { await container.resolveProfile() }
                         }
                     } else if container.profileStatus.isResolved || hasCompletedProfileSetup {
-                        SignedInHomeView(container: container)
+                        // The signed-in product path: five roots behind one floating tab bar.
+                        // `SignedInShellView` owns that spine; RootView keeps deciding WHEN a
+                        // student is allowed to see it.
+                        SignedInShellView(container: container)
                     } else {
                         // Signed in and verified, but the profile read has not answered yet.
                         // The home screen would flash at a student who is about to be asked to
@@ -130,7 +133,7 @@ struct RootView: View {
                         SplashView()
                     }
                 } else {
-                    // `session.email`, NOT `displayName` — this is the address the link was
+                    // `session.email`, NOT `displayName`, this is the address the link was
                     // sent to, and showing a name here both reads wrong and hides the
                     // mistyped address that is the most common reason the email never
                     // arrives. A screenshot caught this; the unit tests could not, because
@@ -158,6 +161,8 @@ struct RootView: View {
         // branch change legible without animating.
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: branch)
         .environment(container)
+        .environment(\.locale, Locale(identifier: "en"))
+        .preferredColorScheme(.dark)
         .tint(ColorTokens.primary)
     }
 
@@ -166,7 +171,7 @@ struct RootView: View {
     ///
     /// The numbers are animation identities, not the render order: the cross-fade below fires
     /// only when this changes, so every distinct screen needs its own value. The profile gate
-    /// adds two — the wizard, and the splash shown while the profile read is in flight.
+    /// adds two, the wizard, and the splash shown while the profile read is in flight.
     private var branch: Int {
         if !container.hasResolvedAuth { return 0 }
         guard let session = container.session else {
@@ -184,7 +189,7 @@ struct RootView: View {
     /// 1-based, for the same reason `-onboardingPage` is: whoever types it is reading step
     /// numbers off a design. It exists because there is no tap automation in this
     /// environment, so reaching step 2 by hand would mean filling in step 1 and tapping
-    /// Continue first — which is exactly the thing that cannot be scripted. Compiled out of
+    /// Continue first, which is exactly the thing that cannot be scripted. Compiled out of
     /// Release, like the other two hatches, and it cannot skip the wizard: it only chooses
     /// which step is shown first.
     private var debugProfileSetupStep: ProfileSetupStep? {
@@ -204,9 +209,8 @@ struct RootView: View {
     ///
     ///     xcrun simctl launch <device> com.studyforge.app -onboardingPage 2
     ///
-    /// Exists so a slide can be demonstrated or screenshotted without swiping — useful for
-    /// a viva, and for checking a specific slide in Arabic or at AX5 without walking the
-    /// whole flow. Compiled out of Release entirely, and it cannot skip onboarding: it only
+    /// Exists so a slide can be demonstrated or screenshotted without swiping, useful for
+    /// a viva, and for checking a specific slide at AX5 without walking the whole flow. Compiled out of Release entirely, and it cannot skip onboarding: it only
     /// chooses which slide is shown first.
     private var debugStartingPage: OnboardingPage {
         #if DEBUG
@@ -225,7 +229,7 @@ struct RootView: View {
 
 // MARK: - Previews
 
-#Preview("Root — unresolved (splash)") {
+#Preview("Root: unresolved (splash)") {
     // `.unknown` never resolves here because nothing calls `start()`, which is exactly the
     // launch moment this preview documents.
     RootView(
@@ -239,28 +243,28 @@ struct RootView: View {
     )
 }
 
-#Preview("Root — signed out, onboarding first") {
+#Preview("Root: signed out, onboarding first") {
     RootView(container: .previewing(session: nil, hasCompletedOnboarding: false))
 }
 
-#Preview("Root — signed out, onboarding done") {
+#Preview("Root: signed out, onboarding done") {
     RootView(container: .previewing(session: nil, hasCompletedOnboarding: true))
 }
 
-#Preview("Root — signed in, verified") {
+#Preview("Root: signed in, verified") {
     // `.preview` carries `isEmailVerified: true` and the preview container seeds a COMPLETE
     // profile, so this lands on the home screen after passing the gate.
     RootView(container: .previewing())
 }
 
-#Preview("Root — signed in, profile incomplete (B01)") {
+#Preview("Root: signed in, profile incomplete (B01)") {
     // The gate: a verified student with no complete profile is sent to the wizard rather than
-    // the home screen. Only a preview can reach this by asking, which is the point — the
+    // the home screen. Only a preview can reach this by asking, which is the point, the
     // honest route is to register and verify a real account.
     RootView(container: .previewing(profileStatus: .incomplete))
 }
 
-#Preview("Root — signed in, NOT verified (A06)") {
+#Preview("Root: signed in, NOT verified (A06)") {
     // The branch that enforces F01's goal: a signed-in but unverified user must not reach
     // the home screen. Without a preview for it the routing rule is invisible in the
     // canvas, and a regression that let them through would look like nothing had changed.

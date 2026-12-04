@@ -2,7 +2,7 @@
 //  DeckListView.swift
 //  StudyForge
 //
-//  E01 — `42_Decks_List_{M2}` (docs/03 §E, P0). Every deck the student has built, with the four
+//  E01, `42_Decks_List_{M2}` (docs/03 §E, P0). Every deck the student has built, with the four
 //  states designed rather than improvised.
 //
 
@@ -94,13 +94,14 @@ struct DeckListView: View {
             Spacer(minLength: Spacing.s2)
 
             if deck.dueCount() > 0 {
-                Text("\(deck.dueCount())")
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.onAccent)
-                    .padding(.horizontal, Spacing.s2)
-                    .padding(.vertical, Spacing.s1)
-                    .background(ColorTokens.accent, in: .capsule)
-                    .accessibilityLabel("\(deck.dueCount()) \(L10n.deckDueLabel.string)")
+                SFBadge(
+                    title: "\(deck.dueCount())",
+                    systemImage: "rectangle.stack.fill",
+                    tint: ColorTokens.accent,
+                    emphasis: .solid,
+                    ink: ColorTokens.onAccent,
+                    accessibilityText: "\(deck.dueCount()) \(L10n.deckDueLabel.string)"
+                )
             }
         }
         .padding(.vertical, Spacing.s2)
@@ -124,7 +125,7 @@ struct DeckListView: View {
 
 // MARK: - Previews
 
-#Preview("E01 Decks — empty") {
+#Preview("E01 Decks: empty") {
     NavigationStack {
         DeckListView(
             materialStore: InMemoryMaterialStore(seededWith: Material.samples),

@@ -46,6 +46,15 @@ F06 CHECK RESULT: PASS — 247 assertions, 0 failures
 
 exit code `0` · **50 / 50 cases** pass, every case listed in §4.
 
+> **Re-measured 4 December 2026 — this is the current result.** `bash tools/tests/f06/run.sh` at the branch
+> tip `34df2a39` now compiles **19** `Core/Planning` files and reports
+> **`F06 CHECK RESULT: PASS — 486 assertions, 128 cases, 0 failures`**. The figures in §1.1 (247 assertions,
+> 50 cases, 8 sources) are the state at the start of this work and are kept as history; the phases in between
+> are recorded in §19.5 (27 → 50 cases) and §20 / §34 (362 → 386 assertions, 92 cases). No two of these
+> numbers add together — each is a full re-run of the whole harness at that moment.
+
+
+
 ### 1.2 Result — before the work (the same harness, the original planner)
 
 The identical fixtures were run against `79bad1b4` **unmodified**, which is how the defect was
@@ -413,74 +422,86 @@ for three, 235 in the re-plan fixture, 68 when a single day absorbs a week.
 
 ---
 
-## 9. شرح تفصيلي بالعربية (Arabic learning explanation)
+## 9. Detailed explanation — English
 
-> **ملاحظة:** هذا القسم مكتوب للفهم والتعليم. لا يوجد أي عمل على استعادة التعريب (Arabic recovery)،
-> ولم تُضَف أي مفاتيح ترجمة جديدة؛ كل النصوص الظاهرة تستخدم مفاتيح موجودة مسبقًا في `en` و`ar`.
+**Note:** this section exists for teaching and for my own revision. No Arabic-localisation recovery work was
+done, and no new translation keys were added; every visible string uses keys that already exist in `en` and
+`ar`.
 
-### ٩.١ المشكلة التي كانت موجودة
+### 9.1 The problem that existed
 
-كان مُخطِّط الجدول (Planner) يوزّع ساعات الدراسة على الأيام، ثم يعطي كل مادة رقم فتحة زمنية (slot).
-لكن هذا الرقم كان يُحسب **لكل مادة على حدة**، فحصلت كل مادة على الفتحة نفسها في اليوم نفسه. النتيجة:
-جلستان في الساعة ١٧:٠٠ في اليوم ذاته — أي تعارض في كل يوم. ومع مادتين ظهر **٨ تعارضات**، ومع ثلاث
-مواد **١٥ تعارضًا**، وفي اختبار إعادة التخطيط **٢٣٥ تعارضًا**.
+The planner distributed the study hours across the days and then gave each subject a slot number. But that
+number was computed **per subject**, so every subject received the same slot on the same day. The result was
+two sessions starting at 17:00 on the same day — a collision every day. With two subjects that produced **8
+overlapping pairs**; with three subjects, **15**; in the re-plan fixture, **235**.
 
-والأخطر أن هناك اختبارًا قديمًا كان **يتوقّع هذا الخطأ** ويؤكده؛ لذلك لم يظهر كخلل. وهذا درس مهم:
-الاختبار المكتوب من الكود بدلًا من المتطلَّب يصبح **حاميًا للخطأ**.
+The more serious point is that an older test **expected that defect and asserted it**, so it never surfaced as
+a bug. That is the lesson: a test written from the code instead of from the requirement becomes a **guardian
+of the defect**.
 
-### ٩.٢ الإصلاح
+### 9.2 The fix
 
-صار العدّاد يُحسب **لكل يوم تقويمي** ولكل المواد معًا، لا لكل مادة:
+The counter is now computed **per calendar day** across all subjects together, not per subject:
 
-- **اليوم** الذي تُوضع فيه كل جلسة لم يتغيّر إطلاقًا (احترام مواعيد الامتحانات والأيام المحظورة).
-- **الدقيقة** فقط هي التي تغيّرت: ١٧:٠٠ للمادة الأولى، ١٧:٣٠ للثانية، ١٨:٠٠ لاحقًا… بلا تداخل.
-- عند وجود **مادة واحدة** يصبح الحساب مطابقًا تمامًا للقديم، فلا تتحرك الخطط الموجودة.
+- The **day** each session falls on does not change at all, so day ordering, exam horizons and blocked
+  weekdays are preserved exactly as they were.
+- Only the **start minute** changed: 17:00 for the first subject, 17:30 for the second, 18:00 after that —
+  with no overlap.
+- With a **single subject** the arithmetic is identical to the old one, so existing single-subject plans do
+  not move at all.
 
-### ٩.٣ الجلسات داخل الأوقات المختارة فقط
+### 9.3 Sessions only inside the chosen times
 
-أصبح لا يُسمح بوضع جلسة إلا داخل **مقطع متصل** من الخلايا التي اختارها الطالب:
+A session may now be placed only inside a **contiguous run** of the cells the student selected:
 
-- يجب أن تدخل الجلسة **كاملة** داخل المقطع، فلا تمتد على ساعة لم يخترها الطالب.
-- هناك قائمة محجوزات لكل يوم **مشتركة بين كل المواد**، فلا يمكن لمادتين أخذ الدقائق نفسها.
-- إذا لم تجد الجلسة مكانًا فإنها **تُحذف ولا تُنقل** خارج اختيار الطالب.
+- The session must fit **entirely** inside the run, so it never extends into an hour the student did not
+  choose.
+- Each day has one occupancy list **shared across all subjects**, so two subjects cannot take the same
+  minutes.
+- If a session cannot find a place it is **dropped, not moved** outside the student's selection.
 
-### ٩.٤ ثلاثة أرقام يجب عدم الخلط بينها
+### 9.4 Three numbers that must not be confused
 
-| الرقم | المعنى |
+| Number | Meaning |
 |---|---|
-| **المطلوب** (requested) | ما طلبه الطالب من ساعات أسبوعية. |
-| **المتاح الفعلي** (effective) | ما اختاره بعد استبعاد الأيام المحظورة **مرة واحدة فقط**. |
-| **القابل للجدولة** (schedulable) | عدد الجلسات الكاملة التي تدخل فعلًا في مقاطع متصلة. |
+| **Requested** | the weekly hours the student asked for. |
+| **Effective** | what remains after blocked days are excluded **once only**. |
+| **Schedulable** | the number of whole sessions that actually fit into contiguous runs. |
 
-مثال عملي: ساعة من ٢٠:٠٠ إلى ٢١:٠٠ وساعة من ٢٢:٠٠ إلى ٢٣:٠٠ تعطيان **١٢٠ دقيقة متاحة** لكنها تعطي
-**صفر** جلسات مدتها ٩٠ دقيقة، لأن الفجوة بينهما غير مختارة. لهذا نعرض «غير قابل للاستخدام» بدلًا من
-الادعاء بأن الوقت يكفي.
+Writing these as one number would hide the shortfall, which is why they are shown separately and three tests
+pin the difference between them.
 
-### ٩.٥ لماذا لا نكتب شيئًا عند النقص
+A practical example: 20:00–21:00 plus 22:00–23:00 gives **120 effective minutes** but **zero** 90-minute
+sessions, because the gap between them is not selected. That is why the screen reports "not usable" instead
+of claiming the time is enough.
 
-حين يتجاوز الطلب القدرة تظهر شاشة تعرض: المطلوب / القابل للجدولة / الناقص، مع ثلاثة خيارات: تعديل
-الأوقات، أو قبول خطة جزئية، أو الإلغاء. **ولا يُحفظ شيء** قبل موافقة صريحة، فيبقى الجدول السابق
-سليمًا. وهذا تنفيذ للمبدأ: «لا خطة جزئية تُكتب بصمت، ولا خطة فارغة تُعدّ نجاحًا».
+### 9.5 Why nothing is written when time is short
 
-### ٩.٦ قرارات مؤجَّلة ومحمية
+When the request exceeds capacity, a sheet shows requested / schedulable / missing, with three choices: edit
+the times, accept a partial plan, or cancel. **Nothing is saved** before an explicit confirmation, so the
+previous timetable stays intact. This implements the principle: no partial plan is written silently, and no
+empty plan counts as success.
 
-قراران لم يبتّ فيهما الفريق بعد:
+### 9.6 Deferred and protected decisions
 
-- **J-1**: هل يُسمح بالمتابعة وشبكة الأوقات فارغة؟
-- **J-4**: هل يُسمح بحفظ خطة جزئية؟
+Two decisions the team has not settled yet:
 
-نُفِّذ القراران كقيمتين قابلتين للتبديل، والسلوك الافتراضي هو السلوك المعتمد حاليًا، وهما مُختبَران
-في الحالتين. أي أن الميزة كاملة وقابلة للاختبار **دون** أن يدّعي الكود قرارًا لم يُتخذ.
+- **J-1**: may the student continue with an empty time grid?
+- **J-4**: may a partial plan be saved?
 
-### ٩.٧ كيف تتحقق بنفسك
+Both are implemented as switchable values whose default is the currently approved behaviour, and both are
+tested in both positions. The feature is therefore complete and testable **without** the code claiming a
+decision that has not been made.
+
+### 9.7 How to verify it yourself
 
 ```bash
 bash tools/tests/f06/run.sh
 # F06 CHECK RESULT: PASS — 247 assertions, 0 failures
 ```
 
-لم يُشغَّل Xcode ولا المحاكي على هذا الجهاز، ولا يُدّعى ذلك؛ ما تم هو تنفيذ حقيقي للملفات نفسها
-باستخدام أدوات Swift على Windows.
+Xcode and the simulator were not run on this machine and no claim is made that they were; what did happen is
+real execution of the same files with Swift tooling on Windows.
 
 ---
 
@@ -1808,7 +1829,7 @@ automatically, because they are already absent there.
 | Do I add Arabic translations? | **No.** |
 | Does `check-strings.py` still pass English-only? | **Yes.** It auto-discovers `*.lproj/Localizable.strings`; with one language, key parity is vacuous and the `ar`-only plural-coverage rule is skipped (`if "ar" in plural`). On `develop` the gate is already language-agnostic. |
 | Do the keys I need have to be added twice? | **No — this is the correction to §25.** On `develop` there is no second catalogue to keep in parity, so **one English entry per key** is sufficient and consistent with the target branch. |
-| Are Arabic academic explanations kept? | **Yes** — in this documentation (§9, §32.7), for my own understanding. English-only governs the *application*, not the learning material. |
+| Are Arabic academic explanations kept? | **No longer** — every explanation in this document is now English (§9, §32.7). English-only governs the documentation as well as the *application*; the `ar` string value quoted in §13 is evidence of the existing catalogue, not extra explanation. |
 
 **What this does NOT change.** `Core/Localisation/L10n.swift` is in the owner's lane, not mine
 (`tools/check-lane.sh` → `OWNED_DIRS`). So the *typed accessors* are an owner change; the
@@ -2030,42 +2051,50 @@ Nothing is quietly borrowed from a key that means something else.
 **Why the tests can fail.** §32.5 shows four mutations, each of which turns the harness red. A suite that
 has never been seen to fail is not evidence.
 
-### 32.7 شرح تفصيلي بالعربية (Arabic learning explanation — للمذاكرة الشخصية فقط)
+### 32.7 Detailed explanation — English (personal revision only)
 
-> هذا القسم للفهم الشخصي أثناء المراجعة. التطبيق نفسه إنجليزي بالكامل، ولا تُضاف ترجمات عربية.
+> This section exists for my own revision. The application itself is entirely in English, and no Arabic
+> translations are added.
 
-**٣٢.٧.١ ما هي F06؟**
-الطالب يخبر التطبيق بالمواد التي يدرسها، وأوقات فراغه، ومواعيد اختباراته؛ فينتج التطبيق جدولًا
-أسبوعيًا للجلسات يحترم هذه القيود، ويسمح للطالب بتعديل رأيه لاحقًا دون أن ينهار الجدول.
+**32.7.1 What is F06?**
+The student tells the app which subjects they study, when they are free, and when their exams are; the app
+then produces a weekly timetable of sessions that respects those constraints, and lets the student change
+their mind later without the timetable collapsing.
 
-**٣٢.٧.٢ الخلل الأساسي: جلستان في نفس الدقيقة**
-كان وقت البدء يُحسب بـ `occurrence / عدد الأيام`، وهو عدّاد يجري **لكل مادة على حدة**. لذلك حصلت
-مادتان على نفس دقيقة البدء لنفس الحدث، فتولدت جلسات متطابقة في الوقت — **٨ أزواج متعارضة لمادتين،
-و١٥ لثلاث مواد**. والأخطر أن الاختبار القديم كان يعتبر هذا الناتج **صحيحًا**، فبقي الخلل مخفيًا سنة.
+**32.7.2 The core defect: two sessions in the same minute**
+The start time was computed as `occurrence / allowedDayCount`, a counter that ran **per subject**. Two
+subjects therefore received the same start minute for the same occurrence, producing sessions with identical
+times — **8 overlapping pairs for two subjects, 15 for three**. More seriously, the old test treated that
+output as **correct**, so the defect stayed hidden for a year.
 
-**٣٢.٧.٣ الإصلاح**
-اليوم الذي تقع فيه الجلسة **لم يتغيّر** إطلاقًا (أي أن ترتيب الأيام والاختبارات والأيام المحظورة
-محفوظ كما هو). الذي تغيّر هو **دقيقة البدء** فقط: صار العدّاد **واحدًا لكل يوم** عبر جميع المواد.
-ولهذا تبقى خطط المادة الواحدة متطابقة حرفيًا مع ما كانت عليه.
+**32.7.3 The fix**
+The **day** a session falls on did not change at all, so day ordering, exams and blocked weekdays are
+preserved as they were. What changed is the **start minute** only: the counter is now **one per day** across
+all subjects. That is also why single-subject plans remain byte-identical to what they were.
 
-**٣٢.٧.٤ ثلاثة أرقام يجب عدم الخلط بينها**
-- **الخام** (raw): مجموع الدقائق التي اختارها الطالب في الشبكة.
-- **الفَعّال** (effective): ما يتبقى بعد حذف الفراغات غير القابلة للاستخدام.
-- **القابل للجدولة** (schedulable): ما يمكن أن تحمله الجلسات فعليًا.
-كتابتها كرقم واحد تُخفي النقص؛ ولهذا تُعرض منفصلة، وثلاثة اختبارات تُثبّت الفرق بينها.
+**32.7.4 Three numbers that must not be confused**
 
-**٣٢.٧.٥ لماذا لا نكتب "لا توجد جلسات" عند النقص**
-رسالة كهذه تكون صحيحة عن شهر فارغ وكاذبة عن شهر تعذّر حسابه — وهذا ما يجعل الطالب يظن أن جدوله خالٍ.
-الحل الصادق: نعرض فقط ما نعلمه يقينًا، ولا نستعير جملة من مفتاح آخر.
+- **Raw**: the total minutes the student selected in the grid.
+- **Effective**: what remains after unusable gaps are removed.
+- **Schedulable**: what whole sessions can actually occupy.
 
-**٣٢.٧.٦ القرارات المؤجّلة**
-القرار **D-09** (ما معنى الجلسة "الفائتة"؟) غير محسوم من صاحب المشروع، لذلك لا يُرسم شعار
-"لقد فوّتت جلسات" أصلًا. الفراغ الموثَّق أفضل من ادّعاء غير مؤسَّس.
+Writing them as one number hides the shortfall, which is why they are shown separately and three tests pin
+the difference between them.
 
-**٣٢.٧.٧ كيف تتحقق بنفسك**
+**32.7.5 Why we do not write "no sessions" when time is short**
+Such a message would be true of an empty month and false of a month that could not be computed — which is
+what makes the student believe their timetable is empty. The honest fix: show only what we know for certain,
+and do not borrow a sentence from another key.
+
+**32.7.6 The deferred decisions**
+Decision **D-09** (what does a "missed" session mean?) has not been settled by the project owner, so the
+"you missed sessions" badge is not drawn at all. A documented blank is better than an unfounded claim.
+
+**32.7.7 How to verify it yourself**
+
 ```bash
-bash tools/tests/f06/run.sh        # ٣٦٢ تأكيدًا، ٠ فشل
-bash tools/tests/f06/typecheck.sh  # تحقّق الأنواع يمرّ
+bash tools/tests/f06/run.sh        # 362 assertions, 0 failures
+bash tools/tests/f06/typecheck.sh  # type-check passes
 ```
 
 ### 32.8 For the individual Moodle submission (copy-ready)
@@ -2788,19 +2817,20 @@ already prepared as a concrete patch (§2 of the packet) that can be applied the
 > lane-policy PR #173 is merged; I did not bypass it, and I recorded the exact evidence and the reason in
 > `research/testing/F06-tasbeeh.md` §34.
 
-### 34.8 شرح عربي (للمذاكرة الشخصية — ليس نص التسليم)
+### 34.8 English summary (personal revision — not the submission text)
 
-> **F06 — مُخطِّط الدراسة.** ما تم إنجازه: معالج الخطة (اختيار المواد، شبكة الأوقات الأسبوعية، المواعيد النهائية،
-> مدة الجلسة، التوليد)، وإسقاط الأسبوع الزمني، ومعاينة إعادة التخطيط، ونموذج إضافة جلسة، وسحب الجلسة لتغيير وقتها،
-> مع قواعد السعة والتعارض المشتركة بين المداخل الثلاثة.
-> **ما تم نشره فعليًا:** ١٧ Commit على فرع `feat/F06-availability-grid` داخل PR #176، كل Commit يمسّ ملفًا واحدًا
-> وله سبب واحد مكتوب.
-> **ما لم يُنشر ولماذا:** ١٥ ملف اختبار وتصحيح واحد للمخطِّط محجوزة لأن حارس «المسار» (lane guard) يرفض الملفات
-> التي يجب تعديلها، وهذا الرفض يزول فقط بدمج PR #173. **لم أتجاوز الحارس**، وسجّلت الدليل والسبب في §34.
-> **ما تم تشغيله فعلًا:** مِشْحَن الاختبارات (harness) — ٩٢ حالة، ٣٨٦ تحقّقًا، كلها ناجحة على Windows. أما واجهات
-> SwiftUI فلم تُبنَ على Xcode هنا، ولذلك لا أدّعي أنها جُرِّبت.
-> **الفكرة الهندسية:** «قاعدة واحدة، ثلاث مداخل» — النموذج والتحقق والسعة كلها في `Core/Planning`، والواجهات لا
-> تقرر أي قاعدة بنفسها.
+> **F06 — Study Plan.** What was built: the plan wizard (subject selection, weekly time grid, deadlines,
+> session length, generation), the week projection, the re-plan preview, the add-session sheet, and
+> drag-to-reschedule, with the capacity and collision rules shared across all three entry points.
+> **What was actually published:** 17 commits on `feat/F06-availability-grid` inside PR #176, each commit
+> touching one file and carrying one written reason.
+> **What was not published, and why:** 15 test files and one planner correction are held back because the lane
+> guard refuses the files they must change, and that refusal disappears only when PR #173 merges. **I did not
+> bypass the guard**, and I recorded the evidence and the reason in §34.
+> **What actually ran:** the test harness — 92 cases, 386 assertions, all passing on Windows. The SwiftUI
+> layers were not built with Xcode here, so I do not claim they were exercised.
+> **The engineering idea:** "one rule, three entry points" — the model, the validation and the capacity maths
+> all live in `Core/Planning`, and no view decides a rule for itself.
 
 ### 34.9 Screenshots and demonstration that must be captured on a Mac
 
@@ -2922,14 +2952,26 @@ These are **read, not executed**: no iOS runtime was available in this batch. Th
 | Last real macOS execution | run **46422301870**, `iOS build and test` **pass 4m30s** (PR #172) | the merged F06 deadline/clock path *has* been built and tested on iOS |
 | Xcode / simulator / screenshots | **not run** | no macOS host; nothing is claimed |
 
-### 35.7 أسئلة متوقعة من المُحاضر (إجابات فنية)
+### 35.7 Likely questions from the lecturer (technical answers)
 
-1. **لماذا لا يحسب المخطِّط وقت البداية لكل مادة؟** لأن العدّاد كان `occurrence / allowedDayCount` محسوبًا لكل مادة، فتتقاطع جلستان في نفس الدقيقة. أصبح العدّ لكل يوم عبر كل المواد.
-2. **كيف تمنع تغيّر التوقيت الصيفي من تحريك الجلسة؟** نبني الوقت من مكوّنات الساعة (`date(bySettingHour:…)`) لا بإضافة دقائق منقضية (`byAdding: .minute`)، مع بديل زمني إن لم يوجد الوقت محليًا.
-3. **لماذا مدة الجلسة ثلاث حالات لا قيمة اختيارية؟** `.intensity` (لا اختيار) و`.explicit(n)` و`.refused(n)`؛ وجود `.refused` يمنع تمرير قيمة مرفوضة إلى القسمة أو إلى المخطِّط، ويُبلَّغ عنها بدل تجاهلها.
-4. **كيف تُضمن كتابة واحدة ولا تعارض مزدوج؟** الحالة لا تحفظ الخطة، بل تعيد قراءة المستند من المخزن، ثم تكتب مرة واحدة، مع حارس `isSavingManualSession` يمنع الضغط المزدوج قبل أي `await`.
-5. **كيف يُمنع السحب من تعديل التاريخ؟** `SessionScheduler.move` يُزيل الجلسة قبل التحقق (وإلا لكشف تعارضًا مع نفسها) ويعيد `moved/rejected/refused` — والحالتان الأخيرتان بلا خطة، فلا كتابة.
-6. **ما الفرق بين ما جُرِّب فعلًا وما لم يُجرَّب؟** ٩٢ حالة / ٣٨٦ تحقّقًا نُفِّذت على Windows، وفحص أنواع للشجرة المثبَّتة؛ أما واجهات SwiftUI فلم تُبنَ على Xcode هنا ولا أدّعي ذلك.
+1. **Why does the planner not compute the start time per subject?** Because the counter was `occurrence /
+   allowedDayCount` computed per subject, so two sessions collided in the same minute. It is now counted per
+   day across all subjects.
+2. **How do you stop a daylight-saving change from moving a session?** We build the time from clock components
+   (`date(bySettingHour:…)`) rather than by adding elapsed minutes (`byAdding: .minute`), with a time-zone
+   fallback when that wall-clock time does not exist locally.
+3. **Why does session length have three cases rather than an optional value?** `.intensity` (no choice),
+   `.explicit(n)` and `.refused(n)`; `.refused` stops a rejected value from reaching the division or the
+   planner, and it is reported instead of being ignored.
+4. **How is a single write guaranteed, without a double conflict?** The state does not keep a copy of the plan;
+   it re-reads the document from the store and then writes once, with an `isSavingManualSession` guard that
+   blocks a double tap before any `await`.
+5. **How is dragging prevented from changing the date?** `SessionScheduler.move` removes the session before
+   validating (otherwise it would detect a conflict with itself) and returns `moved/rejected/refused` — the
+   last two carry no plan, so nothing is written.
+6. **What is the difference between what was tested and what was not?** 92 cases / 386 assertions executed on
+   Windows, plus a type-check of the pinned tree; the SwiftUI layers were not built with Xcode here and I do
+   not claim otherwise.
 
 ### 35.8 Remaining work, and the reconciled commit count
 
@@ -3271,4 +3313,136 @@ the time of writing reads **2026-12-03 23:18 AST** (`2026-12-03T20:18Z`). All of
 **3 December 2026**, and the two artifact filenames carry `-2026-12-03`. A document that misdates
 itself is a small lie, but it is the kind a marker checks.
 
-chains and stops; a decorator resolves to the store that writes and not to itself. **486 assertions.**
+The store-change contract in one line: the walker follows `changeSource` **one hop at a time until the chain
+ends**, and a decorator therefore resolves to the store that writes — not to itself. **486 assertions** pin
+the scheduling and notification behaviour this chapter describes.
+
+*Provenance of this sentence (4 Dec 2026).* It was committed in `0d27d540` as a trailing fragment with its
+opening clause missing; `git log -S` shows it appears in **no earlier revision** of this file, so there was no
+original context to restore. It is completed and placed here — the only added words are "until the chain
+ends", which the fragment's own opening words ("chains and stops") require — rather than deleted, because the
+486 claim it carries is true and is the point of the sentence.
+
+---
+
+## 38. Calendar integration across the three F06 branches — resolved, not merged (4 December 2026)
+
+This section records a **conflict resolution that has been performed and verified, but not committed**. The
+integration was executed with `git merge-tree --write-tree` and `git merge-file` — neither creates a commit,
+neither touches a working tree, neither rewrites history — so the resolution below can be landed by any
+approved operation (a merge commit, or applying the two resolved files) without redoing the thinking.
+
+Nothing was merged, rebased, squashed, amended, cherry-picked or branched. `develop` and `main` are untouched,
+and all 50 local commits keep their SHAs.
+
+### 38.1 What the merge actually reported
+
+```
+git merge-base feat/F06-availability-grid feat/F06-calendar-month-view   → 4a7ab1b3
+git merge-tree --write-tree feat/F06-availability-grid feat/F06-calendar-month-view
+  → tree 7ccfb9fa…
+  → CONFLICT (content): ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
+  → CONFLICT (content): ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanViewModel.swift
+```
+
+**Two files, three hunks** — fewer than the four zones §38 originally predicted, because two of them are
+adjacent and merge into a single hunk. An older note in §34.4 said this merge produced *no* conflicts; that was
+true of an earlier tip and is **stale** — the measurement above is the current one.
+
+### 38.1 How much actually overlaps
+
+Diffed each branch against the same base, `origin/develop`:
+
+| Branch | Files changed | Files also changed by `feat/F06-availability-grid` |
+|---|---|---|
+| `feat/F06-calendar-month-view` (`38617dd6`) | 15 | **2** |
+| `feat/F06-availability-grid` (`34df2a39`) | 51 | — |
+
+The overlap is exactly **`Features/StudyPlan/StudyPlanView.swift`** and
+**`Features/StudyPlan/StudyPlanViewModel.swift`**. Thirteen of the month branch's fifteen files are
+independent, so the integration is much smaller than "two calendar branches" suggests — and it is the whole
+reason this was measured instead of estimated.
+
+### 38.2 The conflict zones, by base line
+
+Line numbers below are positions in the **base** (`origin/develop`) version of each file.
+
+**`StudyPlanView.swift` — one zone, at base line 18** (immediately after
+`@State private var selectedSession: StudySession?`). The month branch inserts
+`@State private var mode: PlanMode = .week`; the availability branch inserts
+`isAddingSession` and `isAddingTime`. **Resolution: union.** Three independent `@State` properties; no
+shared state, no ordering dependency.
+
+**`StudyPlanViewModel.swift` — three zones.**
+
+| Zone | Month branch | Availability branch | Resolution |
+|---|---|---|---|
+| base 23–25 | replaces the `init(store:now:)` sign-off with a **`calendar` property** normalised by `StudyPlanCalendar.normalized` (Gregorian, Monday-first, caller's zone and locale kept) plus an extended `init` | replaces the same line with a **`calendar` property** injected as-is, plus an extended `init` | **One property, one parameter** — take the month branch's `normalized` value |
+| base 59 | +263 lines of month projection | — (its nearest change is at 266) | no conflict |
+| base 287 | 1 → 5 lines around `plan.updatedAt = .now` | 2 → 8 lines in the same statement | **manual union**, both sides keep their own guard around the same write |
+
+### 38.3 Why the union is safe, checked rather than guessed
+
+The two calendars are not identical: one normalises, one does not. The union therefore has to survive the
+availability branch's own expectations. It does, and the check is concrete:
+
+- Every availability suite pins **Monday first** before constructing the view model —
+  `StudyPlanAddSessionTests:26`, `StudyPlanAddTimeTests:27`, `StudyPlanCalendarStateTests:28`,
+  `StudyPlanReplanPreviewTests:26`, `StudyPlanStoreChangeTests:32`, `StudyPlanTargetedReplanTests:26`,
+  `StudyPlanTimeBlockTests:232` and `StudyPlanPlannerPlacementTests:207` all set `firstWeekday = 2`.
+- `StudyPlanCalendar.normalized` forces exactly that (`StudyPlanMonthGridTests:403` asserts
+  `firstWeekday == StudyPlanCalendar.mondayFirstWeekday`), and keeps the injected time zone — which is what
+  the DST cases depend on.
+- So adopting the stricter initialiser changes **no** existing expectation on either side, and the
+  availability branch keeps reading `calendar` without a call-site edit.
+
+**What this does not prove.** That the merged file *compiles and passes* is a macOS-runner fact, not an
+inference. The Windows harness does not compile `StudyPlanViewModel` (it needs `Observation`, and the app's
+`AppError`), so this resolution must be validated by the Xcode suite after approval — see §38.4.
+
+### 38.4 The exact operation, for approval
+
+1. **Order:** `feat/F06-availability-grid` first (it is the larger, older diff and owns `StudyPlanView`'s
+   add-session and add-time sheets), then `feat/F06-calendar-month-view` rebased onto it — not the reverse,
+   because the month branch's `mode` switch has to be laid out around sheets that already exist.
+2. **Then** `feat/F06-reminder-reconciliation` (`85fe828d`), whose closest touch is `StudyPlanStore` rather
+   than the two view files.
+3. Resolve the four zones above exactly as stated; keep both sides' `updatedAt` guards at base 287.
+4. Verify with `xcodebuild test -scheme StudyForge -only-testing:StudyForgeTests` **and** re-run
+   `bash tools/tests/f06/run.sh` (expect **486 / 128 / 0**), because the union touches the view model the
+   harness does not compile and the model the harness does.
+
+None of steps 1–3 was performed: they rewrite another branch's history or create a new integration branch,
+and both need explicit approval.
+
+### 38.5 The three resolutions, and how each was verified
+
+| # | Hunk | Resolution | Why |
+|---|---|---|---|
+| 1 | `StudyPlanView` — one `@State` anchor | **union**: `isAddingSession`, `isAddingTime`, `mode` | three independent pieces of view state; no ordering dependency |
+| 2 | `StudyPlanViewModel` — calendar + `init` | **one** `private let calendar`, normalised; one `init` seeding `displayedWeekStart`, `displayedMonth` **and** `selectedDate = nil`; `displayedMonth` declaration added | both branches added the same property at the same line; the normalising form keeps every existing week suite's expectation (they all pin Monday) |
+| 3 | `StudyPlanViewModel` — `setStatus` | union: keep the terminal-status guard **and** `live.sessions[index].status`, take the month branch's clock fix as `live.updatedAt = now()` | the month branch wrote `plan.updatedAt`, i.e. the screen's copy — the exact write PR #176 removed as a defect; taking it verbatim would have reintroduced it |
+| — | duplicate `selectDate` | month branch's definition kept, **one** added line: `displayedWeekStart = StudyWeekProjector.startOfWeek(containing: day, calendar: calendar)` | two definitions of one selection rule would not compile; the week must follow the same selection, which is what PR #176's own comment predicted |
+
+**Verified.** No conflict markers remain in either file; `swiftc -parse` returns **0** for both; there are **no
+duplicate declarations** in either merged file (`func`/`var`/`let` names de-duplicated and compared); and every
+symbol the resolution introduces resolves in the merged tree — `StudyPlanCalendar` (`make`, `normalized`,
+`monthStart`, `monthToDisplay`, `day`, `previousMonth`, `nextMonth`) from `Features/StudyPlan/StudyPlanMonthGrid.swift`,
+`PlanMode` and `StudyPlanMonthScreenBuilder` from the month branch's view files, `StudyWeekProjector.startOfWeek`
+from `StudyWeekProjection.swift`.
+
+**What this is not.** `swiftc -typecheck` cannot be run on these two files here: they import SwiftUI, which does
+not exist on Windows. So the resolution is **parse-verified and symbol-verified, not compiled** — and the claim
+that both features still behave is a macOS-runner fact, to be confirmed by
+`xcodebuild test -scheme StudyForge -only-testing:StudyForgeTests` plus `bash tools/tests/f06/run.sh` (expect
+**486 / 128 / 0**).
+
+### 38.6 The orphaned fragment — repaired, with provenance
+
+The trailing fragment after §37.7 ("chains and stops; a decorator resolves to the store that writes and not to
+itself. **486 assertions.**") has been repaired rather than deleted. `git log -S` shows it appears in **no
+earlier revision** of this file — it was committed already-truncated in `0d27d540` — so there was no original
+context to restore. It is now a complete sentence, in place, carrying the same 486 claim, with the added clause
+"until the chain ends" that its own opening words require. The provenance note beside it says so, so a reader
+can check the reasoning instead of trusting it.
+

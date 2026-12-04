@@ -2,7 +2,7 @@
 //  StudySessionDetailView.swift
 //  StudyForge
 //
-//  G08 — `67_StudyPlan_Session_Detail_{M3}` (docs/03 §G, P0). The session detail sheet: subject,
+//  G08, `67_StudyPlan_Session_Detail_{M3}` (docs/03 §G, P0). The session detail sheet: subject,
 //  duration, schedule and status, with Start now / Mark done / Reschedule / Skip.
 //
 //  WHY IT READS THE SESSION BY ID
@@ -14,7 +14,7 @@
 //  WHY "TOPIC" AND "LINKED MATERIAL" ARE NOT SHOWN
 //  -----------------------------------------------
 //  The design's sheet lists them, but the deterministic scheduler works at SUBJECT level and
-//  assigns neither — inventing a topic here would put the sheet ahead of the plan it describes.
+//  assigns neither, inventing a topic here would put the sheet ahead of the plan it describes.
 //  They arrive with a material-aware planner; the rows below are everything the plan actually
 //  knows.
 //
@@ -67,12 +67,10 @@ struct StudySessionDetailView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if session.isInProgress {
-                    Text(viewModel.inProgressTitle)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.primary)
-                        .padding(.horizontal, Spacing.s2)
-                        .padding(.vertical, Spacing.s1)
-                        .background(ColorTokens.primaryContainer, in: .capsule)
+                    SFBadge(
+                        title: viewModel.inProgressTitle,
+                        systemImage: "play.circle.fill"
+                    )
                 }
             }
             // Subject, day and time in one announcement, so the sheet opens with the session itself
@@ -152,7 +150,7 @@ struct StudySessionDetailView: View {
             sessions: [
                 StudySession(
                     id: "s1",
-                    subject: "Databases — normalisation",
+                    subject: "Databases: normalisation",
                     estimatedMinutes: 45,
                     scheduledAt: .now
                 ),

@@ -2,7 +2,7 @@
 //  CoachHomeView.swift
 //  StudyForge
 //
-//  H01 — `73_Coach_Home_{M2}` (docs/03 §H, P0). Suggestions, the library-scope chip, the ask bar
+//  H01, `73_Coach_Home_{M2}` (docs/03 §H, P0). Suggestions, the library-scope chip, the ask bar
 //  and the student's conversations.
 //
 
@@ -134,9 +134,16 @@ struct CoachHomeView: View {
             ProgressView().frame(maxWidth: .infinity)
         } else if viewModel.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                Text(viewModel.emptyTitle)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                HStack(spacing: Spacing.s2) {
+                    Image(systemName: "sparkles")
+                        .font(.sfTitleM)
+                        .foregroundStyle(ColorTokens.primary)
+                        .accessibilityHidden(true)
+
+                    Text(viewModel.emptyTitle)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                }
 
                 Text(viewModel.emptyBody)
                     .font(.sfCallout)

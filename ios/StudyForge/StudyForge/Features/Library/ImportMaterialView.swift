@@ -23,8 +23,12 @@ struct ImportMaterialView: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    init(store: any MaterialStore, onImported: @escaping () -> Void) {
-        _viewModel = State(initialValue: ImportMaterialViewModel(store: store))
+    init(
+        store: any MaterialStore,
+        media: any MediaStorageService,
+        onImported: @escaping () -> Void
+    ) {
+        _viewModel = State(initialValue: ImportMaterialViewModel(store: store, media: media))
         self.onImported = onImported
     }
 
@@ -234,5 +238,5 @@ struct ImportMaterialView: View {
 // MARK: - Previews
 
 #Preview("C03 Import material") {
-    ImportMaterialView(store: InMemoryMaterialStore()) {}
+    ImportMaterialView(store: InMemoryMaterialStore(), media: InMemoryMediaStorageService()) {}
 }
