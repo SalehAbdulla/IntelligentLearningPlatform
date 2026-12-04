@@ -19,10 +19,17 @@ import Foundation
 enum AchievementEvaluator {
 
     /// The snapshot's number for one metric.
+    ///
+    /// A metric the snapshot cannot describe reports **0** — the conservative reading, because a badge
+    /// must never unlock on missing data.
     static func current(for metric: AchievementMetric, in snapshot: ProgressSnapshot) -> Int {
         switch metric {
         case .streakDays: return snapshot.streakDays
         case .masteryPercent: return snapshot.masteryPercent
+        case .subjectMasteryPercent:
+            // `SubjectProgress.percent` is the calculator's own per-subject figure (0…100 Int), so the
+            // "any individual subject" rule reads it directly. No subjects ⇒ 0 ⇒ no badge.
+            return snapshot.subjects.map(\.percent).max() ?? 0
         case .cardsMastered: return snapshot.cardsMastered
         case .quizzesTaken: return snapshot.quizzesTaken
         case .sessionsCompleted: return snapshot.sessionsCompleted

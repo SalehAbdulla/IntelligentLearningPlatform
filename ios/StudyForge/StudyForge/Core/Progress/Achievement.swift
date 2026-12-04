@@ -25,7 +25,17 @@ import Foundation
 /// badge layer cannot drift from the dashboard it describes.
 enum AchievementMetric: String, Equatable, Sendable, CaseIterable {
     case streakDays
+    /// The BLENDED mastery shown in the dashboard header (cards + quiz accuracy). Deliberately **not**
+    /// the metric the mastery badges use — see `subjectMasteryPercent`.
     case masteryPercent
+    /// The highest `SubjectProgress.percent` across the plan's subjects, 0…100.
+    ///
+    /// Added 4 Dec 2026 for the approved mastery badges. The approved rule is "any INDIVIDUAL subject
+    /// reaching the threshold", and `masteryPercent` is an average over everything — substituting it
+    /// would let two strong subjects hide one weak one, and would unlock a badge for a student who has
+    /// no single subject at that level. The value is read from `SubjectProgress.percent`, which is
+    /// `ProgressCalculator`'s own figure, so no second mastery calculation is introduced.
+    case subjectMasteryPercent
     case cardsMastered
     case quizzesTaken
     case sessionsCompleted
