@@ -29,6 +29,18 @@ struct ProgressSubjectDetailView: View {
     /// the thing that decides whether that subject is real — that answer needs the whole snapshot.
     var onAddToPlan: (String) -> Void = { _ in }
 
+    /// Called when the student asks for a quiz on this subject's weak material.
+    ///
+    /// The caller resolves it with `MakeQuizRouter.resolve(topic:subject:mastery:materials:)` and presents
+    /// F05's generator through `MakeQuizPresenting` — already seeded with the material F07 chose. This view
+    /// holds no material store and does not decide which document seeds the quiz.
+    var onMakeQuiz: (SubjectProgress) -> Void = { _ in }
+
+    /// Whether the "Make quiz" control is drawn. **It is not drawn until the owner supplies a key**, for the
+    /// same reason as `addToPlanTitle`: there is no catalogue entry for it, and borrowing another screen's
+    /// label would name an action this button does not perform.
+    var makeQuizTitle: String = ""
+
     /// The control's visible title. **Empty by default, and the button is then not drawn.**
     ///
     /// There is no catalogue key for "Add to plan" on a subject. `coach.pathAddAll` says "Add all to
