@@ -2,22 +2,22 @@
 //  SignedInHomeView.swift
 //  StudyForge
 //
-//  F07 / B05 — `15_Home_Dashboard_Student`: where an authenticated user lands until the
+//  F07 / B05, `15_Home_Dashboard_Student`: where an authenticated user lands until the
 //  role-specific tab bars exist.
 //
 //  WHAT THIS SCREEN IS
 //  -------------------
 //  The student home as the design draws it: a greeting with the streak pill, today's plan,
 //  the due-cards badge, and the four quick actions (Upload, Summarise, Quizzes, Plan).
-//  Every number on it is read from stores the app already keeps — the streak from
+//  Every number on it is read from stores the app already keeps, the streak from
 //  `ProgressCalculator` through the dashboard's view model, today's sessions from the plan
-//  store, the due count from the deck store — so nothing is faked: an element whose source
+//  store, the due count from the deck store, so nothing is faked: an element whose source
 //  has no data stays hidden rather than showing an invented value.
 //
 //  It also still answers F01's diagnostic question. The capability card renders WHO the app
 //  thinks you are and WHICH capabilities the ID token granted, so when claims are
-//  misconfigured the bug surfaces here — role and plan are exactly what `CustomClaims`
-//  resolves — instead of being guessed at from a missing tab.
+//  misconfigured the bug surfaces here, role and plan are exactly what `CustomClaims`
+//  resolves, instead of being guessed at from a missing tab.
 //
 //  The S0 development surfaces stay reachable from here, DEBUG-only, so they remain
 //  demonstrable without cluttering the product path.
@@ -73,30 +73,49 @@ struct SignedInHomeView: View {
                         capabilitiesCard(for: session)
                     }
 
-                    progressLink
-                    foldersLink
-                    bookmarksLink
-                    groupsLink
-                    notificationsLink
-                    searchLink
-                    coachLink
-                    profileLink
-                    subscriptionLink
-                    settingsLink
+                    // The spine is the tab bar now; these rows are the second-level places
+                    // that belong to no single tab, and the wide-screen discoverability the
+                    // dashboard has always carried. Grouped into one card so the icons read
+                    // as a column instead of nine loose labels.
+                    VStack(spacing: 0) {
+                        progressLink
+                        linkDivider
+                        foldersLink
+                        linkDivider
+                        bookmarksLink
+                        linkDivider
+                        groupsLink
+                        linkDivider
+                        notificationsLink
+                        linkDivider
+                        searchLink
+                        linkDivider
+                        coachLink
+                        linkDivider
+                        profileLink
+                        linkDivider
+                        subscriptionLink
+                        linkDivider
+                        settingsLink
 
-                    // K07 is an ADMIN surface: offering it to a student would be a control they can
-                    // never use, which is worse than no control — the same rule the folder and
-                    // bookmark screens apply to permissions.
-                    if session?.role == .admin {
-                        adminLink
-                    }
+                        // K07 is an ADMIN surface: offering it to a student would be a control
+                        // they can never use, which is worse than no control, the same rule
+                        // the folder and bookmark screens apply to permissions.
+                        if session?.role == .admin {
+                            linkDivider
+                            adminLink
+                        }
 
-                    // F11 is a TUTOR surface, gated the same way. `isTutor` is true for a tutor OR
-                    // an admin, matching `firestore.rules`' `isTutor()` — so the link and the rules
-                    // agree about who may open the studio.
-                    if session?.isTutor == true {
-                        tutorLink
+                        // F11 is a TUTOR surface, gated the same way. `isTutor` is true for a
+                        // tutor OR an admin, matching `firestore.rules`' `isTutor()`, so the
+                        // link and the rules agree about who may open the studio.
+                        if session?.isTutor == true {
+                            linkDivider
+                            tutorLink
+                        }
                     }
+                    .padding(.horizontal, Spacing.s4)
+                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
 
                     #if DEBUG
                     developmentCard
@@ -110,11 +129,39 @@ struct SignedInHomeView: View {
             }
             .task { await homeViewModel.load() }
             .background(ColorTokens.surface)
-            .navigationTitle(L10n.sessionHomeTitle.string)
+            // The large title is the tab's name, not a status sentence, "You're signed in"
+            // was a placeholder from before the spine existed, and it read as a claim rather
+            // than a place. The greeting below carries the student's name.
+            .navigationTitle(L10n.tabHome.string)
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                // B05 puts a bell in the header. It is a real route into M01, not a badge
+                // decoration: the inbox link further down is the same destination, and the
+                // toolbar is the one that stays reachable while the plan card is in view.
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        NotificationsInboxView(
+                            store: container.notifications,
+                            plans: container.studyPlans
+                        )
+                    } label: {
+                        Image(systemName: "bell")
+                    }
+                    .accessibilityLabel(L10n.notificationInboxTitle.string)
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        SettingsView(container: container)
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel(L10n.notificationSettingsTitle.string)
+                }
+            }
             // DEBUG only: the `key` toolbar button, so a demo can switch accounts from here
             // rather than having to sign out first. It is the same modifier the log-in screen
-            // uses — one entry point, two places it is reachable from.
+            // uses, one entry point, two places it is reachable from.
             .developerAccountSwitcher(container)
         }
     }
@@ -123,7 +170,7 @@ struct SignedInHomeView: View {
 
     /// The greeting header: the student's name, with the streak pill when `ProgressCalculator`
     /// has real activity to count. The pill is omitted rather than zeroed while the snapshot
-    /// has no data — a "0 day streak" would claim a fact the stores cannot support.
+    /// has no data, a "0 day streak" would claim a fact the stores cannot support.
     private func homeHeader(for session: UserSession) -> some View {
         HStack(alignment: .center, spacing: Spacing.s3) {
             Text(session.displayName)
@@ -168,19 +215,24 @@ struct SignedInHomeView: View {
             } label: {
                 VStack(alignment: .leading, spacing: Spacing.s3) {
                     HStack(spacing: Spacing.s2) {
+                        Image(systemName: "calendar")
+                            .font(.sfSubhead)
+                            .foregroundStyle(ColorTokens.primary)
+                            .accessibilityHidden(true)
                         Text(homeViewModel.planHeading)
                             .font(.sfBodyEmph)
                             .foregroundStyle(ColorTokens.textPrimary)
                         Spacer(minLength: Spacing.s2)
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.forward")
                             .font(.sfFootnote)
                             .foregroundStyle(ColorTokens.textTertiary)
+                            .accessibilityHidden(true)
                     }
                     planCardContent
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(Spacing.s4)
-                .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.xl))
             }
             .buttonStyle(.plain)
         }
@@ -189,7 +241,7 @@ struct SignedInHomeView: View {
     @ViewBuilder
     private var planCardContent: some View {
         if !homeViewModel.hasLoaded {
-            // Before the stores have answered, no claim at all — not even "no plan".
+            // Before the stores have answered, no claim at all, not even "no plan".
             ProgressView()
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if homeViewModel.plan == nil {
@@ -215,7 +267,7 @@ struct SignedInHomeView: View {
         }
     }
 
-    /// One row of today's plan — the week view's session row, read-only: the actions (mark done,
+    /// One row of today's plan, the week view's session row, read-only: the actions (mark done,
     /// skip, reschedule) live in G06 where the full session is on screen.
     private func planRow(_ session: StudySession) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s1) {
@@ -237,12 +289,20 @@ struct SignedInHomeView: View {
 
     private func capabilitiesCard(for session: UserSession) -> some View {
         // Rendered from the resolved session, which comes from the ID token's claims. If
-        // this ever disagrees with the Firestore document, the CLAIMS are authoritative —
+        // this ever disagrees with the Firestore document, the CLAIMS are authoritative,
         // they are what Firestore rules read.
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(L10n.homeCapabilitiesHeading.string)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
+                Text(L10n.homeCapabilitiesHeading.string)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
 
             capabilityRow(L10n.homeRoleLabel.string, session.role.displayName)
             capabilityRow(L10n.homePlanLabel.string, session.plan.displayName)
@@ -261,7 +321,7 @@ struct SignedInHomeView: View {
 
     /// The due-cards badge: how many cards SM-2 has due across every deck, tapping into the deck
     /// list (E01). Rendered once loading has finished either way: with the count the store
-    /// produced (including a genuine 0), or — when the read failed — the route alone, because a
+    /// produced (including a genuine 0), or, when the read failed, the route alone, because a
     /// zero the store never reported must not be shown.
     private func dueCardsLink(count: Int?) -> some View {
         NavigationLink {
@@ -285,7 +345,7 @@ struct SignedInHomeView: View {
                             .font(.sfFootnote)
                             .foregroundStyle(ColorTokens.textSecondary)
                     } else {
-                        // The deck store did not answer: keep the route, drop the number —
+                        // The deck store did not answer: keep the route, drop the number,
                         // a count it never produced would be invented.
                         Text(L10n.deckTitle.string)
                             .font(.sfBodyEmph)
@@ -295,7 +355,7 @@ struct SignedInHomeView: View {
 
                 Spacer(minLength: Spacing.s2)
 
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textTertiary)
             }
@@ -312,7 +372,7 @@ struct SignedInHomeView: View {
 
     /// The four quick actions the design routes through this screen. Upload and Summarise both
     /// open the library because F02's import flow and F03's per-material generate sheet live
-    /// there — there is no material-agnostic route into either action.
+    /// there, there is no material-agnostic route into either action.
     private var quickActions: some View {
         LazyVGrid(
             columns: [
@@ -364,10 +424,11 @@ struct SignedInHomeView: View {
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
     }
 
-    /// The library (C08) — both Upload and Summarise land here.
+    /// The library (C08), both Upload and Summarise land here.
     private var libraryDestination: some View {
         MaterialLibraryView(
             store: container.materials,
+            media: container.media,
             summaryStore: container.summaries,
             deckStore: container.decks,
             router: container.ai,
@@ -388,10 +449,7 @@ struct SignedInHomeView: View {
                 profile: container.profile
             )
         } label: {
-            Label(L10n.progressTitle.string, systemImage: "chart.bar")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.progressTitle.string, systemImage: "chart.bar")
         }
     }
 
@@ -406,10 +464,7 @@ struct SignedInHomeView: View {
                 ownerName: session?.displayName ?? ""
             )
         } label: {
-            Label(L10n.folderTitle.string, systemImage: "folder")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.folderTitle.string, systemImage: "folder")
         }
     }
 
@@ -424,15 +479,13 @@ struct SignedInHomeView: View {
             CollectionListView(
                 store: container.bookmarks,
                 materials: container.materials,
+                media: container.media,
                 summaries: container.summaries,
                 decks: container.decks,
                 router: container.ai
             )
         } label: {
-            Label(L10n.bookmarkTitle.string, systemImage: "bookmark")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.bookmarkTitle.string, systemImage: "bookmark")
         }
     }
 
@@ -448,10 +501,7 @@ struct SignedInHomeView: View {
                 me: session?.displayName ?? ""
             )
         } label: {
-            Label(L10n.groupTitle.string, systemImage: "person.3")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.groupTitle.string, systemImage: "person.3")
         }
     }
 
@@ -465,10 +515,7 @@ struct SignedInHomeView: View {
                 plans: container.studyPlans
             )
         } label: {
-            Label(L10n.notificationInboxTitle.string, systemImage: "bell")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.notificationInboxTitle.string, systemImage: "bell")
         }
     }
 
@@ -480,10 +527,7 @@ struct SignedInHomeView: View {
         NavigationLink {
             PaywallView(container: container)
         } label: {
-            Label(L10n.subscriptionTitle.string, systemImage: "creditcard")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.subscriptionTitle.string, systemImage: "creditcard")
         }
     }
 
@@ -494,10 +538,7 @@ struct SignedInHomeView: View {
         NavigationLink {
             SettingsView(container: container)
         } label: {
-            Label(L10n.notificationSettingsTitle.string, systemImage: "gearshape")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.notificationSettingsTitle.string, systemImage: "gearshape")
         }
     }
 
@@ -516,10 +557,7 @@ struct SignedInHomeView: View {
                 recents: container.recentSearches
             )
         } label: {
-            Label(L10n.searchTitle.string, systemImage: "magnifyingglass")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.searchTitle.string, systemImage: "magnifyingglass")
         }
     }
 
@@ -530,40 +568,32 @@ struct SignedInHomeView: View {
         NavigationLink {
             AdminDashboardView(container: container)
         } label: {
-            Label(L10n.adminDashboardTitle.string, systemImage: "person.badge.key")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.adminDashboardTitle.string, systemImage: "person.badge.key")
         }
     }
 
     // MARK: Tutor studio
 
-    /// The way into the tutor content studio (J01). Tutor and admin only — see the gate at the
+    /// The way into the tutor content studio (J01). Tutor and admin only, see the gate at the
     /// call site.
     private var tutorLink: some View {
         NavigationLink {
             TutorDashboardView(container: container)
         } label: {
-            Label(L10n.tutorDashboardTitle.string, systemImage: "person.crop.rectangle.stack")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.tutorDashboardTitle.string, systemImage: "person.crop.rectangle.stack")
         }
     }
 
     // MARK: Study companion
 
-    /// The way into the coach (H01). The designed route is a tab in the student spine, which
-    /// does not exist yet, so the home carries the link until the tab bar lands.
+    /// A second route into the coach (H01). The spine's Study tab is the designed one; this
+    /// row stays because the dashboard has always carried it and a student who has not
+    /// noticed the bar should still find the companion.
     private var coachLink: some View {
         NavigationLink {
             CoachHomeView(container: container)
         } label: {
-            Label(L10n.coachTitle.string, systemImage: "sparkles")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.coachTitle.string, systemImage: "sparkles")
         }
     }
 
@@ -571,18 +601,53 @@ struct SignedInHomeView: View {
 
     /// The way into the profile.
     ///
-    /// The designed way into B06 is a tab or a settings row that does not exist yet, so the home
-    /// carries the link for now. It goes to B06, whose shortcut list opens B07 — the designed
-    /// home → profile → edit chain rather than a direct jump to the editor.
+    /// A second route into B06, beside the Profile tab. It goes to B06, whose shortcut list
+    /// opens B07, the designed home → profile → edit chain rather than a direct jump to the
+    /// editor.
     private var profileLink: some View {
         NavigationLink {
             ProfileView(container: container)
         } label: {
-            Label(L10n.profileViewTitle.string, systemImage: "person.crop.circle")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            linkRow(L10n.profileViewTitle.string, systemImage: "person.crop.circle")
         }
+    }
+
+    /// Hairline between two rows, inset past the 30 pt icon tile and its 12 pt gap so the
+    /// glyphs line up as a column and the rule starts on the text, not on the card edge.
+    private var linkDivider: some View {
+        Rectangle()
+            .fill(ColorTokens.outline)
+            .frame(height: 1)
+            .padding(.leading, 30 + Spacing.s3)
+            .accessibilityHidden(true)
+    }
+
+    /// One destination row in the home's link list: a tinted icon tile, the title, and a
+    /// chevron. The glyph carries the icon; the label stays text-coloured so it reads with
+    /// the same contrast as every other title, and the chevron is hidden from VoiceOver
+    /// because it means nothing that the row's button trait does not already say.
+    private func linkRow(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: Spacing.s3) {
+            Image(systemName: systemImage)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(width: 30, height: 30)
+                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s))
+                .accessibilityHidden(true)
+
+            Text(title)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+
+            Spacer(minLength: Spacing.s2)
+
+            Image(systemName: "chevron.forward")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private func capabilityRow(_ label: String, _ value: String) -> some View {
@@ -600,7 +665,7 @@ struct SignedInHomeView: View {
         .accessibilityValue(value)
     }
 
-    // MARK: Development surfaces (DEBUG only — these strings are deliberately not
+    // MARK: Development surfaces (DEBUG only, these strings are deliberately not
     // localised: they are developer tools and never ship to a user.)
 
     #if DEBUG
@@ -653,11 +718,11 @@ struct SignedInHomeView: View {
 
 // MARK: - Previews
 
-#Preview("Signed in — student") {
+#Preview("Signed in: student") {
     SignedInHomeView(container: .previewing())
 }
 
-#Preview("Signed in — tutor on pro") {
+#Preview("Signed in: tutor on pro") {
     SignedInHomeView(
         container: .previewing(
             session: UserSession(

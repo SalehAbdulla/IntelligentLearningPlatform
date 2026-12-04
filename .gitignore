@@ -16,7 +16,7 @@ tools/device.local.env
 
 # Firebase Admin SDK private keys. The console downloads these as
 # "<projectId>-firebase-adminsdk-<hash>.json", which the pattern above does NOT
-# match — so without this line, following Firebase's own instructions to
+# match - so without this line, following Firebase's own instructions to
 # "Generate new private key" produces a committable private key that grants full
 # admin on the project.
 **/*firebase-adminsdk*.json
@@ -79,7 +79,7 @@ backend/rules-tests/.coverage/
 # and the assembled bundle.
 # The bundle costs almost nothing even though it is 52 MB on disk: 167 of its 168
 # files are byte-identical to files already tracked, so git stores them as
-# references to existing blobs rather than as copies. Measured, not assumed —
+# references to existing blobs rather than as copies. Measured, not assumed -
 # committing it moved .git by less than a megabyte.
 # Sizes of the genuinely distinct blobs, stated plainly, because each is in
 # history for good:
@@ -92,6 +92,13 @@ deliverables/**/export/
 !deliverables/prototype/figma-link.txt
 !deliverables/design-document/README.md
 !deliverables/prototype/README.md
+
+# ── Working .fig exports ───────────────────────────────────────────────────
+# The deliverable .fig lives at deliverables/prototype/StudyForge.fig and IS
+# tracked, deliberately. This rule only covers an ad-hoc re-export dropped in
+# the repository root while checking the file mid-sprint (13 Nov 2026), so a
+# 2 MB binary cannot be committed by accident from `git add -A`.
+/StudyForge.fig
 
 # ── Research: keep notes, drop bulky raw media ─────────────────────────────
 research/**/*.mp4
@@ -115,3 +122,20 @@ research/**/*.zip
 .idea/
 *.swp
 *~
+
+# ── Loose working artefacts at the repository root ──────────────────────────
+# A timestamped Figma export, the rubric spreadsheet and the team tracker are
+# working copies, not deliverables - the graded artefacts live under
+# deliverables/, and the PDF/zip are rebuilt from source by tools/build-*.sh.
+# Ignored by PATTERN rather than by name, so tomorrow's export is caught too.
+# This is also what keeps `tools/check-lane.sh owner` passing: an untracked root
+# file is a changed file to that guard, and three of them made it refuse.
+/StudyForge*.fig
+/S1-G3*.xlsx
+/StudyForge_Team_Tracker*.xlsx
+
+# Python bytecode from the tools/ scripts (check-strings.py, verify-docs.py, ...).
+# `__pycache__` is machine-specific and never worth a commit; it appeared in
+# `git status` as an untracked directory until this line existed.
+__pycache__/
+*.pyc
