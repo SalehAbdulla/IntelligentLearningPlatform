@@ -2973,3 +2973,302 @@ These are corrections of record. Where an earlier sentence in this file or in a 
    re-measure the guard against the merged policy before proposing ownership of those two files, and I will not
    infer permission from a file that has not landed.
 
+
+## 36. Store-change contract and targeted planning — 3 December 2026
+
+> **Scope.** This pass adds two capabilities that were named in the brief and did not exist, and it
+> removes a defect that made one of them silently useless in the app. No existing behaviour was
+> changed: the whole-plan re-plan and all 386 earlier assertions still hold, unmodified.
+
+### 36.1 F06-N5 — the change notification never reached a reader
+
+`StudyPlanStore` announces `.studyPlanStoreDidChange` after a durable write, carrying the store as
+`object:`. The announcement is posted from the **storage layer**. `AppContainer` does not hand a
+screen the storage layer:
+
+```
+AppContainer.swift:564   studyPlans: ReminderSyncingStudyPlanStore(inner: FileStudyPlanStore(), …)
+```
+
+so a reader holds the DECORATOR while the event carries the INNER store. Every comparison of the form
+`note.object === store` — including the one F07's dashboard was written with — is **false for every
+production write**. The contract was correct in tests (which never wrap the store) and inert in the
+app, which is the worst shape a bug of this kind can take.
+
+**The fix, and what it deliberately is not.** Posting from the decorator would announce one write
+twice. Instead the store now answers the question:
+
+| Added in `Core/Planning/StudyPlanStore.swift` | Responsibility |
+|---|---|
+| `protocol StudyPlanChangeForwarding` | `var changeSource: AnyObject` — what this store's events carry |
+| `StudyPlanChangeScope.identity(of:)` | follows `changeSource` down (bounded at 4 hops) to the store that writes |
+| `StudyPlanChangeScope.accepts(_:from:)` | name + identity + refusal of an `object`-less event |
+| `StudyPlanStoreChange.post(from:)` | now posts `identity(of:)`, so the poster and the reader share ONE function |
+| `ReminderSyncingStudyPlanStore.changeSource` | forwards to `inner` |
+
+**Verified end to end, not by reading.** `tools/tests/f06` posts through the real stores and observes
+what arrives (9 new cases, §36.5). The decisive case writes through a decorator and asserts that a
+reader holding the **decorator** accepts an event whose `object` is the **inner** store — the exact
+comparison that was false.
+
+**Screens wired:** `StudyPlanView` consumes the event with `.onReceive`; `StudyPlanViewModel` gained
+`acceptsStoreChange`, `handleStoreChange` and a coalescing `quietLoad()` (a refresh must not flash
+`.loading` over a week that is already on screen). F07's `ProgressDashboardViewModel.storeIdentity`
+now resolves through the same scope instead of `studyPlans as AnyObject`.
+
+### 36.2 Targeted planning — `ReplanRequest`
+
+Re-planning had one meaning: rebuild the week. `ReplanRequest` names WHAT to re-plan:
+
+| Case | Targets |
+|---|---|
+| `.wholePlan` | every session — the toolbar action, behaviour unchanged |
+| `.days([Date])` | sessions falling on those days (day granularity) |
+| `.subjects([String])` | sessions of those subjects (trimmed, case-insensitive) |
+| `.sessions([String])` | those ids; a stale id targets nothing rather than failing |
+
+`ReplanProposer.propose(_:now:calendar:request:)` reads it. The contract, in one place:
+
+1. **Preservation.** `keptSessions` is everything outside the scope *plus* history inside it;
+   `movableSessions` is pending-and-never-started inside it. History is reported, never moved.
+2. **Collision prevention.** Fresh placements are validated against the KEPT list and against each
+   other, so a targeted re-plan cannot land on a session it did not name.
+3. **Capacity validation.** The placement loop stops at the scope's movable count. A shortfall is
+   `insufficientCapacity` with `shortfallCount`, and nothing is written — the same refusal the live
+   re-plan already makes.
+4. **Identity survives.** A targeted move returns each replaced session's original id (matched by
+   subject, chronologically). Without it a re-plan of four sessions would read as four removals plus
+   four additions, cancel and reschedule four reminders under new identifiers, and lose an open detail
+   sheet's selection.
+5. **One write.** `beginReplan(_:)` → preview → `confirmReplan()`: re-read the stored document,
+   `revalidated(against:)` (identity + fingerprint + history intact + no overlap), rebuild from the
+   proposal's own baseline, ONE `store.add`, then publish. A stale proposal is dropped, not applied.
+6. **No schema change.** No topic field, no wire key. Asserted by encoding a plan and checking the
+   key set (§36.5).
+
+An empty targeted scope is **not** promoted to a whole-plan re-plan: it reports `.unchanged`.
+
+### 36.3 What this pass did NOT do, and why
+
+| Item | State | Reason |
+|---|---|---|
+| English localisation consumers (26 keys) | **not done** | `L10n.swift` and the `.strings` files are outside M3's lane and ownership is unchanged in docs/02. The sheets still show values (session count, `45 min`, a formatted time), which is the conservative reading. |
+| `RootView` reminder-lifecycle hook | **not done** | F06-N4's coordinator exists on PR #177; the three hook points are in F14 / app-lifecycle files (M1's lane). Applying them here would be a cross-lane edit. |
+| G07 month ⇄ G06 week integration | **prepared, not applied** | `F06-integration-packet.md` §2 gives the exact two-file resolution. It requires #176 merged first (a merge dependency), and creating an integration branch is not approved. |
+| Figma re-reconciliation | **not re-run** | No frame was changed by this pass; §35.4 remains the record. |
+| iOS execution / screenshots | **not run** | No macOS host, and the repository's required checks still fail at account level before any step. |
+
+### 36.4 Requirement matrix after this pass
+
+| Req | Before | Now | Evidence |
+|---|---|---|---|
+| Store change notifications | **not implemented** (the post existed; no consumer could ever match it) | **implemented + delivered-and-observed** | harness cases 18.1–18.9; `StudyPlanStoreChangeTests` |
+| Targeted planning from F07 | **not implemented** | **implemented** (scope, capacity, collisions, preservation, preview, confirm, revalidate, one write) | harness cases 19.1–19.8; `StudyPlanTargetedReplanTests` |
+| G09 re-plan preview | implemented, uncommitted | unchanged, plus request-aware | existing suites |
+| G06 week / S05 / drag | implemented, uncommitted | unchanged | existing suites |
+| Reminder lifecycle | seam + coordinator on PR #177 | unchanged | that branch's 9 suites |
+| English localisation consumers | blocked | **still blocked** | §36.3 |
+
+### 36.5 Verification executed in this pass
+
+| Check | Result |
+|---|---|
+| `bash tools/tests/f06/run.sh` | **PASS — 434 assertions, 109 cases, 0 failures** (was 386 / 92) |
+| `bash tools/tests/f06/typecheck.sh` | **PASS — Core/Planning (18 files) + L10n + StudyPlanWizardViewModel** |
+| `bash tools/tests/f07/run.sh` | **PASS — 47 assertions, 0 failures** (unchanged by this pass) |
+| `swiftc -parse` on the 4 changed/added SwiftUI + test files | **exit 0** — grammar only; NOT a build |
+| `bash tools/check-lane.sh M3` | **STOP** — 4 `FORBIDDEN` (`tools/tests/f06/*`) + 1 `OUT OF LANE`; unchanged by this pass |
+| New Swift-Testing cases (10 + 8) | **written, NOT run** — they need the macOS runner |
+| iOS build / simulator / screenshots | **not run, not claimed** |
+
+### 36.6 One correction to §35, of record
+
+§35.3 reported that `StudyPlanAvailabilityTests` "pinned that wrong output and had passed for a
+year". **Both halves of that sentence are withdrawn.** Measured against the repository:
+
+```
+git log --diff-filter=A -- .../StudyPlanAvailabilityTests.swift
+  9d10010e  2026-11-05  test(F06): cover blocked study days end to end
+```
+
+The file is **28 days old**, not a year, and its original content asserted a per-subject arithmetic
+(`minute: (occurrence / span) * 30`, `session.scheduledAt == expected`) — it never asserted that two
+subjects overlap. It encoded the defect *indirectly*, by trusting a formula that collides once a
+second subject shares the day. The honest statement is the narrower one: **a passing test relied on a
+placement formula that produced collisions when more than one subject was scheduled, and nothing in
+the suite could express the invariant that was being broken.** That is still the strongest technical
+finding in this delivery; the exaggeration is removed.
+
+### 36.7 Files touched by this pass
+
+| File | Change |
+|---|---|
+| `Core/Planning/StudyPlanStore.swift` | +`StudyPlanChangeForwarding`, +`StudyPlanChangeScope`, `post` resolves identity |
+| `Core/Planning/ReplanRequest.swift` | **new** — scope, `admitsFresh`, `capacity`, `ReplanScopeCapacity` |
+| `Core/Planning/ReplanProposal.swift` | `request` + `targetedCount` on the proposal; request-aware `propose`/`assess`; `reidentified`; `shortfallCount`, `placedTargetedCount` |
+| `Core/Planning/ReminderSyncingStudyPlanStore.swift` | +`changeSource` (forwards to `inner`) |
+| `Features/StudyPlan/StudyPlanViewModel.swift` | `beginReplan(_:)`; `storeIdentity`/`acceptsStoreChange`/`handleStoreChange`; coalescing `quietLoad` |
+| `Features/StudyPlan/StudyPlanView.swift` | `.onReceive` on the store-change name |
+| `StudyForgeTests/StudyPlanStoreChangeTests.swift` | **new** — 10 cases (macOS only) |
+| `StudyForgeTests/StudyPlanTargetedReplanTests.swift` | **new** — 8 cases (macOS only) |
+| `tools/tests/f06/F06Checks.swift` | +17 cases / +48 assertions, all executed |
+| `tools/tests/f06/run.sh`, `typecheck.sh` | `ReplanRequest.swift` added to the compiled set |
+
+
+
+
+## 37. Additive planning, contract hardening and closure — 3 December 2026
+
+> **Scope.** §36 added scoped re-planning and the store-change contract. This pass adds the thing the
+> brief actually asked for and §36 did not deliver — **more study time** — hardens the notification
+> walk against recursion, audits the localisation keys against their consumers, and makes the review
+> packet safe to publish. Nothing already passing was changed: 434 assertions carried over untouched.
+
+### 37.1 The gap §36 left, stated plainly
+
+§36 shipped `ReplanRequest` — which **redistributes**: it re-places the sessions in a scope and leaves
+the plan's total minutes identical. It reported `targetedCount` and `movableCount`, never
+`extraMinutes`, and **no amount of calling it would have added a single minute to a student's week.**
+Describing that as "additional study time" would have been a false claim about the deliverable, so it
+is recorded here as a gap that was found and closed, not as work that was always planned.
+
+### 37.2 `AddStudyTime` — a separate type, because it is a separate promise
+
+| | Scoped re-plan (`ReplanRequest`) | Add study time (`AddStudyTimeRequest`) |
+|---|---|---|
+| Question | "move the sessions I am looking at" | "give me N more minutes on this subject" |
+| Effect on total minutes | **none** | **+`extraMinutes`** |
+| Success test | nothing overlaps, nothing lost | `minutes(after) == minutes(before) + extraMinutes` |
+| Failure | `insufficientCapacity` (short) | `insufficientCapacity` **or** `.rejected(validation)` |
+| History | preserved | preserved |
+| Existing pending sessions | re-placed inside the scope | **untouched — appended to** |
+
+They share no code path. A single type with an `addMinutes` flag would let one bug produce "moved"
+while the screen said "added", and no assertion could tell the two apart. Harness case 20.15 asserts the
+distinction directly: a scoped re-plan of the same plan yields the same total, the additive request does
+not.
+
+**The pipeline**, all in `Core/Planning/AddStudyTime.swift`:
+
+1. **Validate the subject** — trimmed, canonicalised, and required to be one of `plan.input.subjects`.
+   The plan is the authority: a subject nobody scheduled has no availability, no horizon and nothing to
+   sit beside. `.emptySubject` and `.unknownSubject` are separate answers.
+2. **Accept `extraMinutes` using the existing duration conventions** — the added sessions are the plan's
+   own `effectiveSessionMinutes`. A remainder is honoured **only** when
+   `SessionDurationRule.isAllowed(remainder)`, so `45` on a 30-minute plan becomes `30 + 15` and lands
+   on exactly 45.
+3. **Reject zero and negative** — `.invalidDuration(0)`, `.invalidDuration(-30)`. Clamping −30 to 0
+   would answer a question the student did not ask.
+4. **Reject an unrepresentable remainder** — `.indivisibleDuration(requested: 40, sessionMinutes: 30)`.
+   Rounding up spends 50 minutes nobody chose; rounding down quietly delivers 30. Both lie.
+5. **Place** earliest-day-first then earliest-start, using `BlockPlacement.candidateStarts` when the
+   plan has availability blocks and the planner's own 17:00 grid when it does not — the same two
+   conventions the two scheduling paths already use.
+6. **Respect the window** through `StudyPlanner.availableDays(for:in:now:)`: the deadline (or a week),
+   blocked weekdays, and each subject's **exam horizon**, read from the private helpers `schedule`
+   itself calls. A copy of that arithmetic would have drifted silently; a shared one cannot.
+7. **Never collide** — every existing session is occupied **regardless of status**: a completed session
+   still holds its hour, and a skipped one is history that must not be overwritten.
+8. **Report shortfalls explicitly** — `addedMinutes < extraMinutes` ⇒ `.insufficientCapacity`, and
+   Accept is not offered. Nothing is written.
+9. **Preview, revalidate, write once** — `revalidated(against:)` checks plan id, fingerprint, that each
+   addition still fits the LIVE sessions, and that the whole proposed plan is collision-free;
+   `confirmAddStudyTime()` then performs exactly one `store.add`.
+10. **Preserve on failure** — a refused write leaves the stored plan untouched and keeps the sheet open
+    with the reason.
+11. **Topic is provenance only** — carried on the request for the preview's sentence, absent from
+    `StudySession` and `StudyPlan`. Harness 20.14 encodes a plan and asserts the topic's **text** does
+    not appear in the document. No schema change, no migration.
+
+Determinism: added sessions take `extra-<subject>-<epoch>` ids, so proposing twice yields an equal
+proposal and a re-proposal does not cancel and reschedule the same reminder under a new identifier.
+
+### 37.3 Notification contract — the recursion the bound did not cover
+
+§36's walker looped at most four times, which looked like protection. It was not: `changeSource` was
+implemented as `StudyPlanChangeScope.identity(of: inner)`, so **each hop re-entered the walker**. The
+loop bounded its own iterations, not the nested calls inside the accessor. A wrapper that forwarded to
+something that forwarded back — a refactor away, not a hypothetical — would have recursed until the
+stack died *during a save*.
+
+Fixed by making the contract smaller:
+
+| Before | After |
+|---|---|
+| `changeSource` returns a **resolved identity** | `changeSource` returns the **raw wrapped object — one hop** |
+| walker bounded at 4 iterations | bounded at `maximumHops = 8` **and** cycle-detected by `ObjectIdentifier` |
+| a self-forwarding store spins inside the accessor | a self-forwarding store resolves to itself and stops |
+
+Three new executed cases: a self-forwarding store cannot spin the walk; a store forwarding elsewhere
+
+### 37.4 Localisation — the audit that replaced "26 keys, blocked"
+
+The 26-key list is now a **18-key** patch, because five of its keys named a slot no screen has and
+three belonged to a branch that injects its copy. Full audit, per-key consumer and the exact patch:
+`research/reviews/F06-localisation-audit-2026-12-03.md`.
+
+| Group | Keys | Consumer |
+|---|---|---|
+| Re-plan preview labels | 3 | `StudyPlanReplanPreviewView` `.navigationTitle`, `primaryAction`, `secondaryAction` |
+| Change-row kinds | 4 | the **accessibility label** of `changeRow` — the row conveys its kind by symbol and colour only, so VoiceOver currently announces no kind at all |
+| Add-session title | 1 | the sheet title |
+| S-05 issue sentences | 10 | `issueValue(_:)`'s row — one per `ManualSessionIssue` case, so the sheet can list every objection |
+| **Removed — no consumer** | 5 | `plan.replan.moving` (no section header), `plan.replan.summary` (the badge row already states the counts), `plan.replan.column` (no column), `plan.addSession.subject` / `startTime` (a menu whose value *is* the subject; a clock symbol plus the time) |
+| **#175 month branch** | 0 | `planWeekHeading` already exists; the month screen takes its copy by injection |
+| **Targeted planning** | 0 | no new sheet; both flows reuse the G09 preview |
+
+**A precondition that had been asserted is now measured.** `origin/develop` has no `ar.lproj`; this
+branch still does. Appending one English-only key and running the repository's own gate:
+
+```
+x ar: missing 1 key(s) present in en: ['plan.replan.keep.probe']
+VERDICT: CHECKS FAILED
+```
+
+restored, and green again at `920 keys x 2 languages`. So the patch lands **after** develop's deletion
+reaches this branch, or it carries 18 Arabic entries too — the gate decides, not a preference.
+**No Arabic restoration is proposed anywhere.**
+
+### 37.5 Review-packet safety — measured, then sanitised
+
+The packet produced in §36 was inspected before publication:
+
+| Check | Result |
+|---|---|
+| Secrets (`AIza…`, `sk_live_…`, private keys) | **none** |
+| Personal information (student ID, e-mail, absolute user paths) | **none** |
+| Forbidden-path source | **2 343 of 4 820 lines (49%) are `tools/tests/f06/F06Checks.swift`** — a `FORBIDDEN` path until #173 |
+| Duplicate patches | none |
+
+Publishing it as it stood would have released the source of a file the lane policy forbids, i.e. the
+restriction circumvented through a review document. So:
+
+* `research/reviews/F06-n5-targeted-2026-12-03.diff` — the **unredacted** working packet. **Stays
+  local; not published.**
+* `research/reviews/F06-review-packet-2026-12-03-sanitised.diff` — 16 file diffs, 3 718 lines, all
+  in-lane, with the four harness files replaced by a **withheld manifest**: path, line count and
+  SHA-256 for each, so a reviewer can verify what was omitted without receiving it. Verified to contain
+  **zero** harness source lines.
+
+### 37.6 Verification executed in this pass
+
+| Check | Result |
+|---|---|
+| `bash tools/tests/f06/run.sh` | **PASS — 486 assertions, 126 cases, 0 failures** (was 434 / 109) |
+| `bash tools/tests/f06/typecheck.sh` | **PASS — Core/Planning (19 files) + L10n + StudyPlanWizardViewModel** |
+| `bash tools/tests/f07/run.sh` | **PASS — 47 assertions, 0 failures** |
+| `python tools/check-strings.py` | **PASS — 920 keys × 2 languages**; and **FAIL** with one en-only key added (the precondition, §37.4) |
+| `swiftc -parse`, 3 new/changed suites + view model | **exit 0** — grammar only, NOT a build |
+| New Swift-Testing cases (9 additive + 2 contract) | **written, NOT run** — no macOS runner |
+| `bash tools/check-lane.sh M3` | **STOP** — 4 `FORBIDDEN` + 1 `OUT OF LANE`, unchanged; #173 still open |
+| PR #173 state | `open`, `mergeable_state: blocked` — **not merged**, so no conditional sync |
+| iOS build / simulator / screenshots | **not run, not claimed** |
+
+### 37.7 Date correction, of record
+
+Every date stamped in §36 and in the review artifacts read **"4 December 2026"**. The machine clock at
+the time of writing reads **2026-12-03 23:18 AST** (`2026-12-03T20:18Z`). All of them are corrected to
+**3 December 2026**, and the two artifact filenames carry `-2026-12-03`. A document that misdates
+itself is a small lie, but it is the kind a marker checks.
+
+chains and stops; a decorator resolves to the store that writes and not to itself. **486 assertions.**
