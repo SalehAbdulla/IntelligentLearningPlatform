@@ -234,9 +234,13 @@ final class ProgressDashboardViewModel {
 
     // MARK: F07 additions (G12 badges, G13 export)
 
-    /// Badge rules are SUPPLIED, never baked in: no threshold in this codebase is approved yet, so the
-    /// app passes `[]` and the screen shows its empty state rather than an invented number.
-    private(set) var achievementRules: [Achievement] = []
+    /// The production badge set — **activated 4 December 2026**.
+    ///
+    /// This defaulted to `[]` until the six thresholds were approved, so the grid shipped deliberately
+    /// blank rather than putting an invented number in front of a student. Those six numbers now exist and
+    /// are recorded with their approval in `AchievementCatalogue`; this default is the whole activation.
+    /// `setAchievementRules(_:)` still overrides it, which is exactly what the boundary tests do.
+    private(set) var achievementRules: [Achievement] = AchievementCatalogue.approved
 
     func setAchievementRules(_ rules: [Achievement]) {
         achievementRules = rules
