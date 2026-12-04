@@ -21,6 +21,23 @@ struct ProgressSubjectDetailView: View {
 
     let subject: SubjectProgress
 
+    /// Called when the student asks for more time on this subject.
+    ///
+    /// The caller resolves the tap against the plan's own subjects
+    /// (`AddToPlanPlanner.resolve(subject:knownSubjects:)`) and opens F06's Add Study Time screen with
+    /// the subject preselected. This view knows only the ONE subject it is showing, so it must not be
+    /// the thing that decides whether that subject is real — that answer needs the whole snapshot.
+    var onAddToPlan: (String) -> Void = { _ in }
+
+    /// The control's visible title. **Empty by default, and the button is then not drawn.**
+    ///
+    /// There is no catalogue key for "Add to plan" on a subject. `coach.pathAddAll` says "Add all to
+    /// plan" and names a different action (F15's study path), and `plan.addSubject` says "Add" for the
+    /// wizard's subject chip — borrowing either would put a label on screen that describes something
+    /// the button does not do. Rather than invent copy the owner has not approved, the control waits for
+    /// one key; the mechanism behind it is finished and tested.
+    var addToPlanTitle: String = ""
+
     private let calendar = Calendar.current
 
     var body: some View {
@@ -42,6 +59,17 @@ struct ProgressSubjectDetailView: View {
                 .background(ColorTokens.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
 
                 progressBar
+
+                if !addToPlanTitle.isEmpty {
+                    Button {
+                        onAddToPlan(subject.subject)
+                    } label: {
+                        Label(addToPlanTitle, systemImage: "plus.circle")
+                            .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityHint(Text(verbatim: subject.subject))
+                }
 
                 Spacer(minLength: 0)
             }
