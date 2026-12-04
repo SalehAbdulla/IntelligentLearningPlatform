@@ -7,6 +7,9 @@
 //
 
 import SwiftUI
+// `NotificationCenter.publisher(for:)` is Combine's, not SwiftUI's. Imported explicitly rather than
+// relying on SwiftUI's re-export, which is not part of SwiftUI's documented surface.
+import Combine
 
 // Accessibility: each stat tile, weekly bar and weakness row is a single element, and the goal, subject
 // and topic rows combine their label with the value or the bar, so the dashboard reads as statements.
@@ -51,7 +54,7 @@ struct ProgressDashboardView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await viewModel.load() }
+        .task { await viewModel.reload() }
         // The dashboard used to load once and never again, so completing a session in the planner and
         // returning here showed stale numbers. `.task` re-runs on re-entry; this adds the explicit
         // gesture the student expects on a screen full of numbers.
@@ -64,7 +67,17 @@ struct ProgressDashboardView: View {
         // papered over here.
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            Task { await viewModel.reload() }
+            viewModel.scheduleReload()
+        }
+        // The write happens in F06; the read happens here. The comparison lives in the view model,
+        // because "which store is mine" is the same question the F06 screen asks and the answer has to
+        // resolve THROUGH the decorator `AppContainer` installs — comparing against the object this
+        // screen holds is false for every production write. One predicate, both screens.
+        .onReceive(
+            NotificationCenter.default.publisher(for: .studyPlanStoreDidChange)
+                .receive(on: RunLoop.main)
+        ) { note in
+            viewModel.handleStoreChange(note)
         }
     }
 
