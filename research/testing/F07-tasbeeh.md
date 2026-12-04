@@ -27,7 +27,7 @@ suites. This branch adds **six model files, four screens, three suites** and fix
 |---|---|---|---|
 | **G10** dashboard | `69_Progress_Dashboard_{M3}` | unchanged screens + heatmap + refresh | implemented, **parsed** (not iOS-run) |
 | **G10a** subject details | node **1142:2** | `ProgressSubjectDetailView`; `SubjectProgress.nextSessionAt / lastCompletedAt / remainingSessions`; subject rows now navigate | implemented, **parsed**; model **executed** (P9, P10) |
-| **G11** radar + weak topics | `70_Progress_WeaknessRadar_{M3}` | radar guard moved to the snapshot; weak-topic list unchanged. **The two actions are deliberately not built** — "make quiz" crosses into F05's store, "add to plan" must reuse F06's `ReplanProposal`, and neither dependency is on `develop` yet | partially implemented |
+| **G11** radar + weak topics | `70_Progress_WeaknessRadar_{M3}` | radar guard moved to the snapshot; weak-topic list unchanged. **The two actions are deliberately not built** — "make quiz" crosses into F05's store, and "add to plan" must call F06's **additive** flow (`AddStudyTimeRequest` → `AddStudyTimePlanner` → `StudyPlanAddTimeView`), never `ReplanProposal`, which only redistributes minutes; neither dependency is on `develop` yet | partially implemented |
 | **G12** achievements | node **1152:2** | `Achievement`, `AchievementState`, `AchievementEvaluator`, `ProgressAchievementsView` (built, **not mounted** — key-blocked, see §6) | model **executed** (P17–P19); view **parsed** |
 | **G13** export | node **1159:2** | `ProgressExportRange`, `ProgressExportOptions`, `ProgressExportDocument`, `ProgressExportBuilder` (deterministic text), `ProgressExportView` (built, **not mounted** — key-blocked) | model **executed** (P12–P16); view **parsed** |
 | Streak + heatmap | G12 | `ProgressCalculator.history` (12 weeks, 84 days) + `ProgressStreakHeatmap` | **executed** (P11); view **parsed** |
@@ -59,7 +59,7 @@ subject navigation).
 
 | Check | Command | Result |
 |---|---|---|
-| Harness (real sources, Windows, Swift 6.3.3) | `bash tools/tests/f07/run.sh` | **PASS — 47 assertions, 21 cases, 0 failures** |
+| Harness (real sources, Windows, Swift 6.3.3) | `bash tools/tests/f07/run.sh` | **PASS — 71 assertions, 28 cases, 0 failures** (re-measured 4 Dec 2026; first phase: 47 / 21) |
 | Type-check | `bash tools/tests/f07/typecheck.sh` | **PASS — Core/Progress (6) + StudyPlan/StudyPlanner + stubs** |
 | Screens and view model | `swiftc -parse` × 6 files | **PASS — 6/6, no diagnostics** |
 | macOS Swift-Testing suites | — | **written, NOT run** (no Mac in this environment) |
@@ -87,7 +87,7 @@ expectation, and it now passes. That is the harness doing its job, and it is rec
 | Item | Reason | Unblocked by |
 |---|---|---|
 | G11 **Make quiz** | writes into F05's store; F05 ownership must be confirmed under the 1 Dec allocation, and no cross-feature write seam is approved | owner confirmation of F05's interface |
-| G11 **Add to plan** | must reuse F06's `ReplanProposal`; it is **not on `develop`** yet (held behind PR #173) | #173 → F06 batch → `develop` |
+| G11 **Add to plan** | must call F06's **additive** capability — `AddStudyTimeRequest` → `AddStudyTimePlanner` in `Core/Planning/AddStudyTime.swift`, surfaced by `StudyPlanAddTimeView`. **Not `ReplanProposal`**: a scoped re-plan redistributes the minutes a plan already has and leaves the total identical, so it cannot satisfy "60 more minutes". The additive flow is **not on `develop`** yet (held behind PR #173) | #173 → F06 batch → `develop` |
 | G12 / G13 **mounting** | four labels have no catalogue key (`progress.export.title`, `progress.export.period`, `progress.export.activeDays`, `progress.export.sessions`) and the badge grid needs two more (`progress.achievements.title`, `progress.achievements.empty`) | owner's 6-key patch, English-only, two files → two commits |
 | Badge **thresholds** | no number is approved anywhere; inventing one would put an unapproved rule in front of a student | team decision |
 | PDF **page** | no layout specified; the content model is deterministic and testable, the renderer is not invented | a layout decision |
@@ -97,8 +97,9 @@ expectation, and it now passes. That is the harness doing its job, and it is rec
 1. **Completed-only counting** — `ProgressCalculator:118` and `subjectProgress` filter `.completed`; harness P1/P2.
 2. **Deterministic plan** — `activePlan`; harness P7/P8.
 3. **Refresh after an F06 write** — `.refreshable` + `reload()`; demonstration P1.
-4. **No second writer** — F07 reads `StudyPlanStore` and writes nothing; "add to plan" is deferred to
-   `ReplanProposal` rather than a new writer.
+4. **No second writer** — F07 reads `StudyPlanStore` and writes nothing; "add to plan" forwards the selected
+   subject to F06's **additive** `AddStudyTimeRequest` flow (`AddStudyTimePlanner`, `StudyPlanAddTimeView`),
+   not to `ReplanProposal`, which redistributes rather than adds. F07 gains an entry point, never a writer.
 5. **DST-safe week boundaries** — `Calendar` injected into `history`/`currentWeek`; harness P11 uses a fixed zone.
 6. **Shared persistence** — no store is modified by this branch.
 
@@ -112,22 +113,30 @@ Static inspection, not runtime: the app-side integration is proven only when the
 > moved out of the view into the snapshot so it can be tested. The features: a twelve-week activity heatmap,
 > a per-subject detail screen, a badge evaluator whose thresholds are *supplied* rather than invented, and a
 > deterministic export model. Verification: a Windows harness that compiles the real `Core/Progress` sources —
-> **47 assertions across 21 cases, all passing** — plus three Swift-Testing suites written for the macOS runner.
+> **71 assertions across 28 cases, all passing** (re-measured 4 December 2026; this work's first phase measured
+> 47 assertions over 21 cases) — plus four Swift-Testing suites, 33 cases, written for the macOS runner and not
+> executed here.
 > I did not invent achievement thresholds, an export page layout, or the two weak-topic actions, because each
 > of those needs a decision or a dependency I do not own; §6 records exactly what unblocks each one.
 
-## 9. شرح عربي وأسئلة متوقعة
+## 9. Likely questions — English backup
 
-> **F07 — تتبّع التقدّم.** أضفت ثلاثة إصلاحات وميزتين: تحديث اللوحة بعد أي تغيير، واختيار الخطة بطريقة حتمية
-> بدل `plans.first`، ونقل شرط «ثلاثة محاور» للرادار من الواجهة إلى اللقطة كي يكون قابلًا للاختبار. والميزتان:
-> خريطة حرارية لاثني عشر أسبوعًا، وشاشة تفاصيل المادة، ومُقيِّم شارات thresholds مُمرَّرة لا مُختَرعة، ونموذج
-> تصدير حتمي.
-> **س١: لماذا لا تُثبَّت عتبات الشارات؟** لأن اختيارها قرار منتج غير مُعتمد؛ الكود يستقبلها، فتصبح الشاشة قابلة
-> للتشغيل بأي أرقام يوافق عليها الفريق دون تعديل منطق.
-> **س٢: كيف تضمن عدم تكرار الكتابة في خطة الدراسة؟** F07 تقرأ فقط؛ ولا تكتب إطلاقًا. «أضف إلى الخطة» ستُعيد
-> استخدام `ReplanProposal` بدل كتابة ثانية.
-> **س٣: ما الفرق بين ما جُرِّب فعلًا وما لم يُجرَّب؟** ٤٧ تحقّقًا نُفِّذت على Windows على المصادر الحقيقية، وست
-> ملفات واجهة جُرِّدت نحويًا فقط، ولم يُبنَ التطبيق على Xcode هنا.
+**Q1: Why are the badge thresholds not fixed in the code?**
+Because choosing them is an unapproved product decision. The evaluator receives them as parameters, so the
+screen can run with any numbers the team approves without touching the logic. Shipping a number of my own
+would have placed an unapproved rule in front of the student as if it were settled.
+
+**Q2: How do you guarantee F07 never writes to the study plan?**
+F07 only reads. "Add to plan" forwards the selected subject to F06's **additive** flow — `AddStudyTimeRequest`
+→ `AddStudyTimePlanner` → `StudyPlanAddTimeView` — so there is no second writer and no second store anywhere
+in the delivery. It is explicitly **not** `ReplanProposal`: that path redistributes the minutes a plan already
+has and cannot add any, which is the whole difference between "re-plan" and "give me 60 more minutes".
+
+**Q3: What is the difference between what was tested and what was not?**
+71 assertions across 28 cases executed on Windows against the real sources, plus a passing `swiftc -typecheck`
+of `Core/Progress`; the eight files in `Features/Progress` were **parse**-checked only, because there is no
+SwiftUI module on Windows. The app was not built with Xcode on this machine, so no iOS runtime behaviour is
+claimed.
 
 ## 10. Screenshots to capture later (not fabricated)
 
@@ -205,11 +214,11 @@ four `FORBIDDEN` files stay uncommitted until the lane policy lands.
 | Gap | Why it is not done | Closes with |
 |---|---|---|
 | **G11 Make quiz** | F05 is **M5's** under the 1 Dec allocation; writing a quiz from F07 would cross a lane boundary and need a store seam that does not exist | an approved F05 write seam (owner decision) |
-| **G11 Add to plan** | must reuse F06's `ReplanProposal`, which is **not on `develop`** (held behind #173); a second `StudyPlanStore` writer is explicitly forbidden | #173 → F06 batch → `develop`, then one adapter |
+| **G11 Add to plan** | must call F06's **additive** `AddStudyTimeRequest` flow (`Core/Planning/AddStudyTime.swift`, `Features/StudyPlan/StudyPlanAddTimeView.swift`), which is **not on `develop`** (held behind #173); `ReplanProposal` cannot substitute because it adds no minutes, and a second `StudyPlanStore` writer is explicitly forbidden | #173 → F06 batch → `develop`, then one adapter |
 | **G12 / G13 mounting** | six catalogue keys do not exist: `progress.export.{title,period,activeDays,sessions}`, `progress.achievements.{title,empty}`; the views are built and parse, and would show raw keys if mounted | owner's 6-key English patch (two files → two commits) |
 | **Badge thresholds** | no number is approved anywhere | team decision (the evaluator already takes them as parameters) |
 | **PDF rendering** | no page layout exists in any approved specification; the deterministic content model is finished and tested | a layout decision, then a thin `UIGraphicsPDFRenderer` |
-| **Refresh after *every* write** | `.refreshable` and `.task` re-read on entry and on demand; they are not an event bus, so a write made while Progress is on screen in a split view is not observed | an explicit notification from F06's store (needs F06 merged) |
+| ~~**Refresh after *every* write**~~ — **closed** | `handleStoreChange(_:)` observes F06's store-change notification through `StudyPlanChangeScope.accepts(_:from:)` and funnels it into the single `scheduleReload()` gate, so a write made while Progress is on screen **is** observed, and a burst of writes costs one read. Covered by `ProgressCoreContractTests` (written, not executed here) | — |
 
 ## 13. Decisions — one table
 
@@ -218,7 +227,7 @@ four `FORBIDDEN` files stay uncommitted until the lane policy lands.
 | 1 | Badge thresholds (streak/mastery/cards) | none until approved; ship the grid empty | no number in docs/02, docs/03 or the F07 handover |
 | 2 | Export format | text/Markdown first, PDF once a layout exists | G13 (`1159:2`) names "Share as PDF" but no page spec exists |
 | 3 | Weak-topic quiz | F05 seam, M5's lane | docs/02 §2.3 allocation |
-| 4 | Add-to-plan writer | F06 `ReplanProposal` only | F06 §31.3 removed the second-writer defect |
+| 4 | Add-to-plan writer | F06's **additive** `AddStudyTimeRequest` flow only; F07 forwards the subject and writes nothing | F06 §31.3 removed the second-writer defect; the F06 harness case *"scoped re-planning still REDISTRIBUTES — the two features stay distinguishable"* proves `ReplanProposal` adds no minutes |
 | 5 | D-09 "missed" | stays unanswered; overdue ≠ next | F06 §34.10 |
 
 ## 14. Next operations
@@ -227,4 +236,244 @@ four `FORBIDDEN` files stay uncommitted until the lane policy lands.
 2. Owner: the six keys → two commits → mount G12/G13 (a two-line change each).
 3. Owner: merge #173 → the four harness files and F06's 76 commits follow.
 4. Owner: clear Actions billing → the macOS suites and any iOS evidence become possible.
+
+## 15. Implementation added 4 December 2026 — the two G11/G13 gaps that F07 could close alone
+
+Both changes are F07-only and in-lane (`Core/Progress/`, `Features/Progress/`, `StudyForgeTests/`).
+Neither writes to a plan, neither invents copy, neither duplicates an F06 rule.
+
+### 15.1 G13 — the exported PDF's lifetime is now owned, not inferred
+
+**Previous behaviour.** `ProgressExportPDFRenderer.writeFile` named the file uniquely and wrote it
+atomically, then swept `/tmp` for `progress-*.pdf` older than an hour. Nothing ever deleted the file the
+student had just shared. Two consequences: every export leaked until some later export happened to run a
+sweep, and "a share sheet is reading this file" was *inferred from its timestamp* rather than known.
+
+**Defect.** A file system lifetime driven by age cannot express "in use". The gap is exactly what G13's
+share path needs, and a cancelled share left the same residue as a completed one.
+
+**Implementation.**
+
+| Symbol | File | What it does |
+|---|---|---|
+| `ProgressExportFileStore` | `Core/Progress/ProgressExportFileStore.swift` (new) | names, holds and deletes exported reports; internally locked |
+| `ShareToken` | same | proof that one share holds one file |
+| `write(_:stem:nonce:)` | same | refuses `.nameInUse` instead of overwriting a live file; registers only after a successful atomic write |
+| `retain(url:)` / `endShare(_:)` | same | refcounted holds; the **last** release deletes the file immediately |
+| `prune(olderThan:now:)` | same | sweep of last resort that skips anything in flight; clamped against a negative age |
+| `fileStore` | `Features/Progress/ProgressExportPDFRenderer.swift` | one process-wide store |
+| `writeFile(...)` | same | now returns a `ShareToken` and routes the sweep through the store |
+| `releaseExport(grace:)` + `.onDisappear` | `Features/Progress/ProgressExportView.swift` | `grace: 0` on a re-render; **`grace: 600` on dismissal** |
+| `endShare(_:grace:)`, `pendingDeletions`, `retain` cancellation | `Core/Progress/ProgressExportFileStore.swift` | deferred, cancellable release |
+
+**Why `Core/Progress` and not `Features/`.** It imports Foundation only, so the refcount, the naming, the
+protection and the sweep **execute on Windows**. The UIKit renderer stays a thin caller.
+
+**Before → after.** Before: release never happened; a live file was protected by recency. After: release
+deletes at once; a live file is protected by its refcount; a second write to a live name is refused
+(`nameInUse`) rather than truncating the file the system is reading.
+
+**Honest limit, and the correction that matters here.** SwiftUI exposes no reliable "the share sheet was
+dismissed" callback, so the file's life cannot be bounded by a completion handler. The first version of this
+change released on view disappearance, which was **wrong**: a share sheet can outlive the screen that offered
+it, and an immediate delete would have handed the receiving app a truncated PDF. The release is therefore
+*deferred* (`grace:`) and *cancellable* — a hold taken inside the grace window cancels the pending deletion,
+and re-writing the same name cancels it too. Stated plainly: the file's life = the screen **plus** the grace
+period; that is a bounded lifetime, not a proven share completion.
+
+### 15.2 G11 — "Add to plan" now has a decision, and waits only for a key and a branch
+
+**Previous behaviour.** G11's second action was documented as *not built*, with the reason "must reuse F06's
+`ReplanProposal`". That reason was wrong twice: the receiver is the additive `AddStudyTimeRequest` path (a
+scoped re-plan adds no minutes — F06 harness proves it), and the subject check was never written down.
+
+**Implementation.**
+
+| Symbol | File | What it does |
+|---|---|---|
+| `AddToPlanIntent` | `Core/Progress/AddToPlanIntent.swift` (new) | subject (as the **plan** spells it), optional topic, optional mastery, origin |
+| `AddToPlanResolution` | same | `.ready` / `.emptySubject` / `.unknownSubject(_:known:)` |
+| `AddToPlanPlanner.resolve(subject:topic:mastery:origin:knownSubjects:)` | same | pure; no store, no write, no navigation |
+| `onAddToPlan` + gated button | `Features/Progress/ProgressSubjectDetailView.swift` | forwards the subject; drawn only when a title is supplied |
+
+**Why F07 stops there.** Capacity, collisions, the preview, the revalidation and the write are F06's, and
+F06 already accepts `topic` on `AddStudyTimeRequest` "for F07's weak topic" — so the seam is a straight
+copy, not a translation.
+
+**Two blockers, both verified, neither bypassed:**
+1. **The F06 types are absent from this branch.** `git cat-file -e HEAD:…/AddStudyTime.swift` → absent, and
+   the same for `StudyPlanAddTimeView.swift` and `ReplanProposal.swift`. The entry point cannot reference
+   them without duplicating the engine (forbidden) or breaking the build.
+2. **There is no catalogue key for the button.** `coach.pathAddAll` = "Add all to plan" names a different
+   action (F15's study path); `plan.addSubject` = "Add" is the wizard's subject chip. The control therefore
+   takes its title as a parameter and is not drawn until the owner adds one key.
+
+### 15.3 Verification — executed, not parsed
+
+```
+F07 NEW CODE RESULT: PASS — 42 assertions, 0 failures
+F07 CHECK RESULT:     PASS — 71 assertions, 0 failures     (the existing harness, re-run: unchanged)
+CORE_TYPECHECK_EXIT=0                                      (6 Core/Progress files, incl. both new ones)
+VIEWS_PARSE_EXIT=0   TESTS_PARSE_EXIT=0
+```
+```
+F07 NEW CODE RESULT: PASS — 53 assertions, 0 failures     (was 42; +11 for deferred/cancellable release)
+PDF LAYOUT RESULT:   PASS — 57 assertions, 0 failures     (was 35; +10 pagination, +12 oversized-content)
+SEAM RESULT:         PASS —  8 assertions, 0 failures     (F07 adapter vs the REAL F06 sources)
+F07 CHECK RESULT:    PASS — 71 assertions, 0 failures     (the existing harness, re-run: unchanged)
+CORE_TYPECHECK_EXIT=0
+VIEWS_PARSE_EXIT=0   TESTS_PARSE_EXIT=0
+```
+
+The harness is not committed (`tools/` is out of lane). The same assertions are the two new suites,
+`ProgressExportFileStoreTests` (7 cases) and `ProgressAddToPlanTests` (7 cases), for the macOS runner.
+
+**Executed F07 total: 189 assertions** (71 + 53 + 57 + 8). Swift-Testing: **47 cases written, unexecuted**
+(33 existing + 14 new).
+
+### 15.4 The F06 ⇄ F07 seam, compiled against the real F06 sources
+
+The adapter is four lines, and it is the only code that has to exist in the integrated tree:
+
+```swift
+enum AddStudyTimeSeam {
+    static func request(from intent: AddToPlanIntent, extraMinutes: Int) -> AddStudyTimeRequest {
+        AddStudyTimeRequest(subject: intent.subject, extraMinutes: extraMinutes, topic: intent.topic)
+    }
+}
+```
+
+It was **compiled and executed against the 19 real `Core/Planning` sources** (the same list `run.sh` uses) plus
+`AddToPlanIntent.swift`, and it passes 8 assertions: the plan's spelling is carried, the minutes chosen on
+F06's screen are carried, the topic travels as provenance, **F06's own `ReplanRequest.canonicalSubject`
+accepts exactly what F07 forwarded**, zero and negative minutes are forwarded *unchanged* (F06 stays the
+authority that refuses them — F07 must not clamp a number into something the student did not ask for), and two
+identical taps produce identical requests so a double confirm cannot differ.
+
+**Still missing to "connect the screen", and it is one line plus one key:** `StudyPlanAddTimeView` lives on
+`feat/F06-availability-grid` and does not exist on this branch, so the presentation call cannot be written
+here without breaking this branch's build. Once F06 is on `develop`, the dashboard passes
+`onAddToPlan: { viewModel.beginAddToPlan(subject: $0) }`, and the button's title arrives with the owner's key.
+
+---
+
+## 16. G12 achievements — the six approved rules are now in production (4 December 2026)
+
+### 16.1 Previous behaviour
+
+`ProgressDashboardViewModel.achievementRules` defaulted to **`[]`** and `Achievement.swift` deliberately held no
+threshold: which numbers earn a badge is a product decision, so the grid shipped **blank by decision**, with
+`AchievementEvaluator` evaluating whatever rules it was handed. Nothing was invented. The consequence was that
+G12 could be built, tested and demonstrated end-to-end and still show an empty grid.
+
+### 16.2 The approved decision
+
+Approved by the F07 implementation owner (M3, Tasbeeh Saeed) on **4 December 2026**, recorded in
+`AchievementCatalogue` beside the code that implements it:
+
+| Achievement | id | Threshold | Metric |
+|---|---|---:|---|
+| 7-day study streak | `streak-7` | 7 | `streakDays` |
+| 30-day study streak | `streak-30` | 30 | `streakDays` |
+| 75 % subject mastery | `mastery-subject-75` | 75 | `subjectMasteryPercent` |
+| 90 % subject mastery | `mastery-subject-90` | 90 | `subjectMasteryPercent` |
+| 50 flashcards mastered | `cards-50` | 50 | `cardsMastered` |
+| 250 flashcards mastered | `cards-250` | 250 | `cardsMastered` |
+
+### 16.3 The one architectural gap the approval exposed, and how it was closed
+
+The existing `masteryPercent` metric reads **`snapshot.masteryPercent`** — the *blended* figure in the dashboard
+header (cards + quiz accuracy). The approved rule is "**any individual subject**", so the blended average was
+the wrong metric: two strong subjects could lift the header over 75 % while no single subject reached it. A new
+case was therefore added — `AchievementMetric.subjectMasteryPercent`, reading
+`snapshot.subjects.map(\.percent).max() ?? 0` — using `SubjectProgress.percent`, which is `ProgressCalculator`'s
+own per-subject figure. **No second mastery calculation was written, and no weighting rule was touched.**
+`masteryPercent` remains for anything that genuinely wants the blend, with a comment saying it is not this.
+
+Only one `switch` on `AchievementMetric` exists in the codebase (`AchievementEvaluator.current(for:in:)`), so the
+new case could not leave a non-exhaustive switch anywhere else — checked, not assumed.
+
+### 16.4 What "activation" actually was
+
+| Change | File | Size |
+|---|---|---|
+| the six rules as configuration | `Core/Progress/AchievementCatalogue.swift` **(new)** | 6 `Achievement` values + the approval record |
+| the per-subject metric | `Core/Progress/Achievement.swift`, `AchievementEvaluator.swift` | one case, one branch |
+| the default rule set | `Features/Progress/ProgressDashboardViewModel.swift` | `[]` → `AchievementCatalogue.approved` |
+
+No evaluator, calculator, store or view was duplicated. `setAchievementRules(_:)` still overrides the default,
+which is precisely what the tests do.
+
+### 16.5 Data sources — all pre-existing, none re-derived
+
+`streakDays` (consecutive active days, from `ProgressCalculator`), `SubjectProgress.percent`
+(`completedSessions / totalSessions`), `cardsMastered` (`ProgressCalculator`, `.mastered` cards only — never
+"reviewed", so repeated reviews cannot inflate it). Skipped sessions and zero-minute sessions contribute to
+none of these, because the calculator already filters to `.completed`.
+
+### 16.6 Persistence — unchanged, and now exercised at the boundaries
+
+`AchievementStore` already keyed records by `(id, userID)`, wrote `earnedAt` once and filtered reads by owner.
+Re-verified here rather than re-implemented: repeat award refused, **original `earnedAt` preserved**, account
+isolation, survival across a new store over the same directory (restart), **eight concurrent awards → one
+record**, and a forced failure throwing rather than reporting a saved badge.
+A student who already meets a threshold on the activation date gets the **first successful evaluation's**
+timestamp — no historical date is fabricated.
+
+### 16.7 Boundary tests and results
+
+New suite: `ios/StudyForge/StudyForgeTests/ProgressAchievementRuleTests.swift` (8 cases). Executed equivalent,
+compiled from these exact `Core/Progress` sources with a throwaway harness (`swiftc`, Swift 6.3.3, Windows):
+
+```
+F07 ACHIEVEMENT RESULT: PASS — 48 assertions, 0 failures
+```
+
+| Group | Boundaries asserted |
+|---|---|
+| Streak | 0, 6 → none · 7, 8, 29 → `streak-7` · 30, 31 → both |
+| Subject mastery | 74 → none · 75 → first · 89 → first · 90, 100 → both · best-of-many · 75 %+25 % → first only · 25 %+25 % → none · no subjects → none · 100 % blended with no subject → **none** |
+| Flashcards mastered | 0, 49 → none · 50, 51 → first · 249 → first · 250, 251 → both |
+| Progress display | a locked badge at 49/50 reports `remaining = 1`, `progress = 0.98` |
+| Persistence | repeat award refused · original `earnedAt` · account isolation · restart · 8 concurrent awards → 1 · failure throws and persists nothing · earned badge survives progress dropping to 0 |
+| Catalogue | six ids unique · six thresholds · mastery badges use the per-subject metric · **no badge reads the blended average** |
+
+**One test-data error was found and fixed during this work, and it was mine, not the code's:** a fixture built
+"75 % beside 25 %" from `1/4` and `2/4`, which is 25 % and 50 % — the assertion was right to fail. Corrected to
+`3/4` + `1/4`.
+
+### 16.8 The twelve catalogue entries this needs (owner-side, exact)
+
+`Core/Localisation/L10n.swift` and the `*.strings` files are the owner's lane, so these are **prepared, not
+applied**. Until they land the grid shows the key names — visible and harmless, which is the trade the existing
+catalogue already makes.
+
+```
+"progress.achievements.streak7.title"    = "7-day streak";
+"progress.achievements.streak7.detail"   = "Study 7 days in a row";
+"progress.achievements.streak30.title"   = "30-day streak";
+"progress.achievements.streak30.detail"  = "Study 30 days in a row";
+"progress.achievements.mastery75.title"  = "75% mastery";
+"progress.achievements.mastery75.detail" = "Reach 75% in any one subject";
+"progress.achievements.mastery90.title"  = "90% mastery";
+"progress.achievements.mastery90.detail" = "Reach 90% in any one subject";
+"progress.achievements.cards50.title"    = "50 cards mastered";
+"progress.achievements.cards50.detail"   = "Master 50 flashcards";
+"progress.achievements.cards250.title"   = "250 cards mastered";
+"progress.achievements.cards250.detail"  = "Master 250 flashcards";
+```
+
+Plus the two already requested for mounting: `progress.achievements.title`, `progress.achievements.empty` —
+**14 keys, two files (`L10n.swift` + `en.lproj/Localizable.strings`), so two owner commits.**
+
+### 16.9 What is implemented, and what is not
+
+**Implemented and tested:** the six rules, the per-subject metric, the production activation, the boundary
+matrix, and the persistence behaviour above. **Integrated:** the default rule set is what the dashboard now
+evaluates, so `achievements` and `earnedAchievements` return six rows instead of zero.
+**Not done, and blocked:** the badge grid is still **not mounted** — G12 needs the six detail/title keys above
+plus the two mounting keys, in owner-lane files. **Not verified:** no iOS run, so no screenshot of a badge and no
+claim about how the rows look on a device.
+
+
 
