@@ -21,6 +21,17 @@ struct ProgressDashboardView: View {
     /// Used only to re-read on foreground. See the note on `.onChange` below.
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Whether the export sheet (G13) is open.
+    ///
+    /// G13 WAS UNREACHABLE, and that is a defect rather than a decision (corrected 4 December 2026).
+    /// `ProgressExportView` was complete — builder, A4 layout, PDF renderer, share sheet, retry — and
+    /// nothing in the app presented it, so the only way to see the report was a SwiftUI preview. Its
+    /// header said "not mounted yet … until then the sheet is not reachable", which was honest but left
+    /// a finished feature unable to be used or demonstrated. It is now mounted, with labels built in
+    /// `exportLabels` from existing catalogue keys; four of them are the intended owner keys and swap in
+    /// one line each when that patch lands.
+    @State private var isExporting = false
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
@@ -54,6 +65,26 @@ struct ProgressDashboardView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                // G13's entry point. A symbol rather than a word, because the design's Export label has
+                // no catalogue key; the accessibility label names the destination, so the control is
+                // announced rather than read as an unlabelled glyph.
+                Button {
+                    isExporting = true
+                } label: {
+                    Label(viewModel.exportTitle, systemImage: "square.and.arrow.up")
+                }
+                .accessibilityLabel(viewModel.exportTitle)
+            }
+        }
+        .sheet(isPresented: $isExporting) {
+            // Presented only with a loaded snapshot: the document is built from it, so there is no
+            // "empty report" state to design around.
+            if viewModel.snapshot != nil {
+                ProgressExportView(viewModel: viewModel, labels: viewModel.exportLabels)
+            }
+        }
         .task { await viewModel.reload() }
         // The dashboard used to load once and never again, so completing a session in the planner and
         // returning here showed stale numbers. `.task` re-runs on re-entry; this adds the explicit
