@@ -43,14 +43,17 @@ enum ProgressExportBuilder {
         let minutes = inRange.reduce(0) { $0 + $1.minutes }
         let activeDays = inRange.filter { $0.items > 0 }.count
 
+        // `scope: .period` — these three are the only rows computed over the chosen window. Everything
+        // appended below is a CURRENT figure and says so in the report (§3A of the delivery review).
         var rows: [ProgressExportRow] = [
             ProgressExportRow(
                 id: "period",
                 label: labels.period,
-                value: "\(day(start, calendar: calendar)) – \(day(end, calendar: calendar))"
+                value: "\(day(start, calendar: calendar)) – \(day(end, calendar: calendar))",
+                scope: .period
             ),
-            ProgressExportRow(id: "minutes", label: labels.minutes, value: "\(minutes)"),
-            ProgressExportRow(id: "activeDays", label: labels.activeDays, value: "\(activeDays)")
+            ProgressExportRow(id: "minutes", label: labels.minutes, value: "\(minutes)", scope: .period),
+            ProgressExportRow(id: "activeDays", label: labels.activeDays, value: "\(activeDays)", scope: .period)
         ]
 
         if options.includeStudyPlan {
