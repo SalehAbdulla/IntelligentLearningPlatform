@@ -29,6 +29,8 @@ enum ProgressExportPDFRenderer {
         document: ProgressExportDocument,
         snapshot: ProgressSnapshot?,
         labels: ProgressExportLabels,
+        periodHeading: String? = nil,
+        currentHeading: String? = nil,
         subjectsHeading: String? = nil,
         layout: ProgressExportPageLayout = .a4Portrait,
         calendar: Calendar = .current
@@ -36,9 +38,14 @@ enum ProgressExportPDFRenderer {
         let body = ProgressExportLayout.lines(
             document: document,
             snapshot: snapshot,
+            periodHeading: periodHeading,
+            currentHeading: currentHeading,
             subjectsHeading: subjectsHeading
         )
-        let pages = ProgressExportLayout.paginate(lines: body, layout: layout)
+        // Heights are MEASURED, not assumed. A subject called "Advanced Mathematics for Engineers" wraps
+        // to three lines; counting it as one row is how a paginated report overflows its footer.
+        let heights = body.map { measuredHeight(of: $0, layout: layout) }
+        let pages = ProgressExportLayout.paginate(lines: body, heights: heights, layout: layout)
 
         let bounds = CGRect(x: 0, y: 0, width: layout.width, height: layout.height)
         let format = UIGraphicsPDFRendererFormat()
@@ -68,6 +75,8 @@ enum ProgressExportPDFRenderer {
         document: ProgressExportDocument,
         snapshot: ProgressSnapshot?,
         labels: ProgressExportLabels,
+        periodHeading: String? = nil,
+        currentHeading: String? = nil,
         subjectsHeading: String? = nil,
         layout: ProgressExportPageLayout = .a4Portrait,
         calendar: Calendar = .current
@@ -76,36 +85,91 @@ enum ProgressExportPDFRenderer {
             document: document,
             snapshot: snapshot,
             labels: labels,
+            periodHeading: periodHeading,
+            currentHeading: currentHeading,
             subjectsHeading: subjectsHeading,
             layout: layout,
             calendar: calendar
         )
-        let name = ProgressExportLayout.fileName(
+        let base = ProgressExportLayout.fileName(
             start: document.periodStart,
             end: document.periodEnd,
             calendar: calendar
         )
+        // A UNIQUE file per export. A share sheet may still be reading the previous one; reusing a
+        // deterministic name would overwrite a file that is in use and hand the user a truncated PDF.
+        let stem = base.hasSuffix(".pdf") ? String(base.dropLast(4)) : base
+        let unique = "\(stem)-\(UUID().uuidString.prefix(8)).pdf"
         let directory = FileManager.default.temporaryDirectory
-        // A share sheet copies the file out; the temporary copy is ours to manage. Without this, every
-        // re-render — and the sheet re-renders on each toggle — leaves a PDF behind for the life of the
-        // process. The name is deterministic, so pruning the previous exports also guarantees the file
-        // the sheet is handed is the one just generated, never a stale twin.
-        prunePreviousExports(in: directory)
-        let url = directory.appendingPathComponent(name)
+        let url = directory.appendingPathComponent(unique)
         try data.write(to: url, options: .atomic)
+        // Clean up only what is certainly finished with. One hour is far longer than any share sheet
+        // interaction, and age — not name — is the test, so a concurrent export is never deleted.
+        pruneFinishedExports(in: directory, olderThan: 3_600)
         return url
     }
 
-    /// Remove `progress-*.pdf` left in the temporary directory by an earlier render.
-    private static func prunePreviousExports(in directory: URL) {
+    /// Remove `progress-*.pdf` older than `olderThan` seconds. A file that is being shared right now is
+    /// seconds old and is therefore never a candidate.
+    private static func pruneFinishedExports(in directory: URL, olderThan: TimeInterval) {
         let fileManager = FileManager.default
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
         guard let items = try? fileManager.contentsOfDirectory(
             at: directory,
-            includingPropertiesForKeys: nil
+            includingPropertiesForKeys: keys
         ) else { return }
+
+        let cutoff = Date().addingTimeInterval(-olderThan)
         for item in items
         where item.lastPathComponent.hasPrefix("progress-") && item.pathExtension.lowercased() == "pdf" {
+            guard let values = try? item.resourceValues(forKeys: Set(keys)),
+                  let modified = values.contentModificationDate,
+                  modified < cutoff
+            else { continue }
             try? fileManager.removeItem(at: item)
+        }
+    }
+}
+
+// MARK: Measurement
+
+private extension ProgressExportPDFRenderer {
+
+    static var rowFont: UIFont { .systemFont(ofSize: 12) }
+    static var headingFont: UIFont { .systemFont(ofSize: 12, weight: .semibold) }
+
+    /// The width of one laid-out line of text.
+    static func width(of text: String, font: UIFont) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: font]).width
+    }
+
+    /// The height `text` needs inside `width` when it wraps.
+    static func height(of text: String, font: UIFont, width: CGFloat) -> CGFloat {
+        guard width > 0 else { return 0 }
+        let bounds = (text as NSString).boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: font],
+            context: nil
+        )
+        return bounds.height.rounded(.up)
+    }
+
+    /// How much vertical space a line requires. Rows wrap; a heading is one line but is measured anyway
+    /// so the two kinds share one code path and one paginator.
+    static func measuredHeight(of line: ProgressExportLine, layout: ProgressExportPageLayout) -> Double {
+        let contentWidth = CGFloat(layout.width - (layout.margin * 2))
+        let floor = CGFloat(layout.rowHeight)
+
+        switch line {
+        case .heading(let text):
+            return Double(max(floor, height(of: text, font: headingFont, width: contentWidth)))
+        case .row(let row):
+            let valueWidth = width(of: row.value, font: rowFont)
+            let labelWidth = max(48, contentWidth - valueWidth - 16)
+            let labelHeight = height(of: row.label, font: rowFont, width: labelWidth)
+            let valueHeight = height(of: row.value, font: rowFont, width: valueWidth)
+            return Double(max(floor, max(labelHeight, valueHeight)))
         }
     }
 }
@@ -127,11 +191,11 @@ private extension ProgressExportPDFRenderer {
         let ink = UIColor.label
         let muted = UIColor.secondaryLabel
 
-        // Every line is a single line. A subject name or a caption longer than its column is
-        // truncated with an ellipsis rather than allowed to run under the right-aligned value —
-        // "Advanced Mathematics for Engineers I…" must not swallow the number it sits beside.
-        let singleLine = NSMutableParagraphStyle()
-        singleLine.lineBreakMode = .byTruncatingTail
+        // Labels WRAP rather than truncate. A subject the student actually named ("Advanced Mathematics
+        // for Engineers") is information, not an overflow to be clipped; the row grows to hold it and
+        // the paginator is given the measured height.
+        let wrapping = NSMutableParagraphStyle()
+        wrapping.lineBreakMode = .byWordWrapping
 
         let titleAttributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 20, weight: .semibold),
@@ -168,7 +232,7 @@ private extension ProgressExportPDFRenderer {
         let rowAttributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 12),
             .foregroundColor: ink,
-            .paragraphStyle: singleLine
+            .paragraphStyle: wrapping
         ]
         let headingAttributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 12, weight: .semibold),
@@ -177,20 +241,19 @@ private extension ProgressExportPDFRenderer {
 
         var y = CGFloat(layout.margin + layout.headerHeight)
         for line in lines {
+            let lineHeight = CGFloat(measuredHeight(of: line, layout: layout))
             switch line {
             case .heading(let text):
                 (text as NSString).draw(
-                    at: CGPoint(x: margin, y: y),
+                    in: CGRect(x: margin, y: y, width: right - margin, height: lineHeight),
                     withAttributes: headingAttributes
                 )
             case .row(let row):
                 let valueSize = (row.value as NSString).size(withAttributes: rowAttributes)
-                // The label is confined to the space the value leaves. Were it drawn at a fixed x it
-                // would run underneath the value on any long subject name, which is the defect this
-                // width exists to prevent.
+                // The label is confined to the space the value leaves, and may wrap inside it.
                 let labelWidth = max(48, right - valueSize.width - 16 - margin)
                 (row.label as NSString).draw(
-                    in: CGRect(x: margin, y: y, width: labelWidth, height: CGFloat(layout.rowHeight)),
+                    in: CGRect(x: margin, y: y, width: labelWidth, height: lineHeight),
                     withAttributes: rowAttributes
                 )
                 (row.value as NSString).draw(
@@ -198,7 +261,10 @@ private extension ProgressExportPDFRenderer {
                     withAttributes: rowAttributes
                 )
             }
-            y += CGFloat(layout.rowHeight)
+            // Advance by what the line actually occupies, so a wrapped label never overlaps the row
+            // beneath it and the last row can never run into the footer: the paginator reserved
+            // `footerReserve` for exactly that.
+            y += lineHeight
         }
 
         // Footer: the generation date on the left, the page indicator on the right.
