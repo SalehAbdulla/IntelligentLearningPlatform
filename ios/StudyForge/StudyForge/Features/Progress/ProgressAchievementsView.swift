@@ -18,17 +18,32 @@ struct ProgressAchievementsView: View {
 
     let states: [AchievementState]
 
+    /// Shown under the glyph when no rule is supplied. **Empty by default, and then not drawn** — there is no
+    /// catalogue key for it yet, and a screen that invents copy is worse than one that shows a glyph only.
+    /// The owner's 20-key patch supplies `progress.achievements.empty`, which is the only consumer of it.
+    var emptyTitle: String = ""
+
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: Spacing.s4)]
 
     var body: some View {
         ScrollView {
             if states.isEmpty {
                 // The honest empty state: no rules supplied, so no badge is claimed.
-                Image(systemName: "rosette")
-                    .font(.system(size: 44, weight: .light))
-                    .foregroundStyle(ColorTokens.textTertiary)
-                    .frame(maxWidth: .infinity, minHeight: 180)
-                    .accessibilityHidden(true)
+                VStack(spacing: Spacing.s3) {
+                    Image(systemName: "rosette")
+                        .font(.system(size: 44, weight: .light))
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .accessibilityHidden(true)
+
+                    if !emptyTitle.isEmpty {
+                        Text(emptyTitle)
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 180)
             } else {
                 LazyVGrid(columns: columns, spacing: Spacing.s4) {
                     ForEach(states) { state in
