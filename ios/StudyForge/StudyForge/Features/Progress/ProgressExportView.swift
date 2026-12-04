@@ -27,6 +27,10 @@ struct ProgressExportView: View {
     /// rather than offering a share that cannot complete.
     @State private var pdfURL: URL?
 
+    /// Set when rendering throws. Shown with `SFErrorBanner`, which already renders an `AppError` with
+    /// its own title, explanation and recovery label — the screen invents no copy of its own.
+    @State private var exportError: AppError?
+
     /// Filled by the caller once the four keys exist; until then the sheet is not reachable.
     let labels: ProgressExportLabels
 
@@ -51,6 +55,10 @@ struct ProgressExportView: View {
                 toggle($includePlan, systemImage: "calendar")
                 toggle($includeQuizzes, systemImage: "checkmark.circle")
                 toggle($includeCards, systemImage: "rectangle.on.rectangle")
+            }
+
+            if let exportError {
+                SFErrorBanner(error: exportError, onRecover: { regeneratePDF() })
             }
 
             if let document, let pdfURL {
@@ -81,13 +89,22 @@ struct ProgressExportView: View {
     private func regeneratePDF() {
         guard let document else {
             pdfURL = nil
+            exportError = nil
             return
         }
-        pdfURL = try? ProgressExportPDFRenderer.writeFile(
-            document: document,
-            snapshot: viewModel.snapshot,
-            labels: labels
-        )
+        do {
+            pdfURL = try ProgressExportPDFRenderer.writeFile(
+                document: document,
+                snapshot: viewModel.snapshot,
+                labels: labels
+            )
+            exportError = nil
+        } catch {
+            // No silent `try?`: a report the student asked for and did not get is a failure, and it has a
+            // retry. The reference is what support can trace.
+            pdfURL = nil
+            exportError = .server(reference: "progress-export-failed")
+        }
     }
 
     private func toggle(_ isOn: Binding<Bool>, systemImage: String) -> some View {
