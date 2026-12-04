@@ -156,5 +156,93 @@ let oversized = ProgressExportLayout.paginate(
 )
 check(oversized.count == 1, "a row taller than the page gets its own page instead of looping")
 
+// ── regression: an oversized row mid-body must not drag its neighbours onto a page they cannot fit
+let strict = ProgressExportPageLayout(
+    width: 400, height: 260, margin: 40, headerHeight: 40, footerReserve: 20, rowHeight: 20
+)   // content height = 120
+
+let tallThenTwo = ProgressExportLayout.paginate(
+    lines: [
+        .row(ProgressExportRow(id: "tall", label: "Advanced Mathematics for Engineers", value: "1")),
+        .row(ProgressExportRow(id: "a", label: "A", value: "2")),
+        .row(ProgressExportRow(id: "b", label: "B", value: "3"))
+    ],
+    heights: [500, 20, 20],
+    layout: strict
+)
+check(tallThenTwo.count == 2, "an oversized row followed by normal rows needs two pages (\(tallThenTwo.count))")
+check(tallThenTwo[0].count == 1, "the oversized row is alone on its page (\(tallThenTwo[0].count))")
+check(tallThenTwo[1].count == 2, "and the rows after it start a new page (\(tallThenTwo[1].count))")
+check(tallThenTwo.flatMap { $0 }.count == 3, "no line is lost when one of them is oversized")
+
+// ── regression: a heading stays with the oversized row it introduces
+let headingThenTall = ProgressExportLayout.paginate(
+    lines: [
+        .heading("Subjects"),
+        .row(ProgressExportRow(id: "tall", label: "Advanced Mathematics for Engineers", value: "1")),
+        .row(ProgressExportRow(id: "b", label: "B", value: "3"))
+    ],
+    heights: [20, 500, 20],
+    layout: strict
+)
+check(headingThenTall.count == 2, "a heading plus an oversized row needs two pages (\(headingThenTall.count))")
+check(headingThenTall[0].count == 2, "the heading is not stranded away from its row (\(headingThenTall[0].count))")
+check(headingThenTall[0].first.map(isHeading) == true, "and it still leads the row it introduces")
+
+// ── regression: a row that EXACTLY fills the page is not pushed to the next one
+let exact = ProgressExportLayout.paginate(
+    lines: [
+        .row(ProgressExportRow(id: "full", label: "L", value: "V")),
+        .row(ProgressExportRow(id: "next", label: "L2", value: "V2"))
+    ],
+    heights: [120, 20],
+    layout: strict
+)
+check(exact.count == 2, "a row filling the page exactly ends that page (\(exact.count))")
+check(exact[0].count == 1, "and the next row begins the following page (\(exact[0].count))")
+
+// ── regression: heights shorter than the body must not drop lines
+let ragged = ProgressExportLayout.paginate(
+    lines: [.heading("H"), .row(ProgressExportRow(id: "a", label: "A", value: "1")), .heading("H2")],
+    heights: [20],
+    layout: strict
+)
+check(ragged.flatMap { $0 }.count == 3, "a ragged heights array still paginates every line")
+
+// ── oversized CONTENT (not just oversized placement): the ink must fit the page it is given
+check(ProgressExportLayout.drawableHeight(500, in: strict) == strict.contentHeight,
+      "a 500pt line is clamped to the page's content height (\(ProgressExportLayout.drawableHeight(500, in: strict)))")
+check(ProgressExportLayout.drawableHeight(20, in: strict) == 20, "a line that fits is left alone")
+check(ProgressExportLayout.isClipped(500, in: strict), "500pt on a 120pt page reports as clipped")
+check(!ProgressExportLayout.isClipped(strict.contentHeight, in: strict),
+      "a line exactly as tall as the page is NOT clipped")
+check(ProgressExportLayout.fitScale(forMeasured: 500, in: strict) < 1,
+      "an oversized line is scaled down (\(ProgressExportLayout.fitScale(forMeasured: 500, in: strict)))")
+check(ProgressExportLayout.fitScale(forMeasured: 20, in: strict) == 1, "a fitting line is not scaled")
+check(ProgressExportLayout.fitScale(forMeasured: 10_000, in: strict) > 0,
+      "an absurd height still yields a positive scale (\(ProgressExportLayout.fitScale(forMeasured: 10_000, in: strict)))")
+
+var overflowing = 0
+for height in stride(from: 1.0, through: 900.0, by: 7.0) {
+    if ProgressExportLayout.drawableHeight(height, in: strict) > strict.contentHeight { overflowing += 1 }
+}
+check(overflowing == 0, "no drawable height in 1…900pt exceeds the page (\(overflowing) did)")
+
+// ── the stronger guarantee: after scaling, the TEXT fits — it is not clipped at any size
+var stillClipped = 0
+for height in stride(from: 1.0, through: 900.0, by: 7.0) {
+    let scale = ProgressExportLayout.fitScale(forMeasured: height, in: strict)
+    if height * scale > strict.contentHeight + 0.001 { stillClipped += 1 }
+}
+check(stillClipped == 0, "scaled text fits the page at every height in 1…900pt (\(stillClipped) did not)")
+
+let extreme = ProgressExportLayout.fitScale(forMeasured: 500, in: strict)
+check(abs(500 * extreme - strict.contentHeight) < 0.001,
+      "a 500pt line scales to exactly the content height (\(500 * extreme) pt)")
+check(!ProgressExportLayout.isReadable(fitScale: extreme),
+      "and the record knows its text falls below the legible floor (\(extreme))")
+check(ProgressExportLayout.isReadable(fitScale: ProgressExportLayout.fitScale(forMeasured: 200, in: strict)),
+      "a 200pt line is scaled but stays legible")
+
 print("\nPDF LAYOUT RESULT: \(failures == 0 ? "PASS" : "FAIL") — \(checks) assertions, \(failures) failures")
 exit(failures == 0 ? 0 : 1)
