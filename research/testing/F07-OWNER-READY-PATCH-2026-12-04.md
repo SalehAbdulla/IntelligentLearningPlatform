@@ -462,9 +462,11 @@ Listed so the owner knows what **not** to look for, and so no reader assumes the
 | `Core/Planning/ReminderSyncingStudyPlanStore.swift` | conforms to it (no behaviour change) |
 | `Features/StudyPlan/StudyPlanAddTimeView.swift` | `preselectedSubject: String? = nil` — every existing call site unchanged |
 
-Both F06 changes are verified on `feat/F06-calendar-month-view` @ `3a7c1561`:
-`tools/tests/f06/run.sh` **493 assertions, 0 failures** (486 + 7 new), and `typecheck.sh`
-**PASS — Core/Planning (20 files) + L10n + StudyPlanWizardViewModel**.
+Both F06 changes are **type-checked** on `feat/F06-calendar-month-view` @ `3a7c1561`:
+`typecheck.sh` **PASS — Core/Planning (20 files) + L10n + StudyPlanWizardViewModel**.
+The `f06/run.sh` figure **cannot be produced on that branch**, which carries no harness, so
+**486, executed on `feat/F06-availability-grid`, is the executed number**; **493 (486 + 7) is
+projected for the integrated tree and was never executed**.
 
 ---
 
@@ -473,12 +475,53 @@ Both F06 changes are verified on `feat/F06-calendar-month-view` @ `3a7c1561`:
 | Item | Who | Blocked on |
 |---|---|---|
 | Patches 1–3 above | owner | nothing technical — they are written out |
-| Patch 4, the 20 keys | owner | apply after the F06 branches reach `develop` (Arabic parity) |
+| Patch 4, the 20 keys (12 consumed today + 8 not yet consumed) | owner | apply after the F06 branches reach `develop` (Arabic parity) |
 | Any screenshot | anyone with a Mac | an authorised macOS host with Xcode |
 | The Swift-Testing suites (41 + 8 cases) | CI | a macOS runner; CI currently fails at 0 steps on account billing |
 | Pushing the two F06 merge commits | owner | a PR, by policy |
 
 **No claim here rests on code executed for the app shell.** The executed evidence is
-`tools/tests/f06/run.sh` (493 assertions), `tools/tests/f07/run.sh` (99 assertions), and the two
+`tools/tests/f06/run.sh` (**486 executed**; 493 projected, never executed), `tools/tests/f07/run.sh` (99 executed), and the two
 `typecheck.sh` scripts. Everything touching SwiftUI is written, parsed for grammar, and **not built**.
+
+
+
+---
+
+## 8. Re-verification after the 4 December publication (evening)
+
+Sections 1–3 were written before the branches were published. They were re-checked against the pushed tips
+`e2068dd9` (F07) and `b2f6d411` (F06 month); **nothing in them has drifted**, and the patches remain correct
+and unapplied.
+
+**What was re-measured, and where:**
+
+| Claim | Evidence, re-read tonight |
+|---|---|
+| `onAddToPlan` is never supplied | `App/SignedInShellView.swift:97-103` passes five arguments only; `grep -rn onAddToPlan ios/…/App/` → **0 hits** |
+| The intent is produced but stops at the closure | `Core/Progress/ProgressWeakSpotActions.swift:53,55`; `Features/Progress/ProgressDashboardView.swift:56,77` |
+| The reconciler has no caller | `grep -rn 'scenePhase\|ReconcileEvent\|reconcileReminders' ios/…/App/` → **0 hits**; coordinator at `Core/Planning/ReminderReconciliation.swift:77`, `handle(_:)` at `:126`, events at `:57-70` |
+| `StudyPlanAddTimeView` accepts a preselect | `Features/StudyPlan/StudyPlanAddTimeView.swift:48` — `init(viewModel:plan:preselectedSubject:)` |
+| `AddStudyTimePreselection` resolves the spelling | `Core/Planning/AddStudyTimePreselection.swift:24,31` (`subject(from:in:)`) |
+| The seam cannot compile on F07 alone | `Features/StudyPlan/` holds **5** files on `e2068dd9` and **20** on `b2f6d411` |
+
+**Lane verdicts, against the deployed `origin/develop` guard (not PR #173):**
+
+- `ios/StudyForge/StudyForge/App/AppContainer.swift` → **SHARED** — M3 may modify it (warning: *"keep it to 1-2 lines"*). §1's reminder hook therefore has a permitted route, but it is a composition change that must ship with §2 to have a caller.
+- `ios/StudyForge/StudyForge/App/SignedInShellView.swift` → **OUT OF LANE** for M3 (absent from `DIRS`, `TOUCH`, `NEW` and `SHARED`). §2 and §3 need **owner** application.
+- `App/AddToPlanHandoff.swift` (new, §3) → **OUT OF LANE** (new file in `App/`, and M3 has no `NEW=` entry for it).
+
+**Status after re-verification — unchanged, and not closeable from this lane:**
+
+| Requirement | Status |
+|---|---|
+| `AddToPlanIntent` produced by the radar | implemented + harness-tested |
+| Intent opens F06 with the subject preselected | **NOT WIRED** (§2 + §3) |
+| Minutes persist; progress refreshes | **NOT WIRED** — follows from the above |
+| Reconciler routes one event per lifecycle moment | implemented + 8 + 28 harness cases |
+| Scene activation / permission / preference dispatch | **NOT WIRED** (§1 + §2) |
+
+**Nothing here has been compiled.** No macOS host exists on this machine, and the patches touch a tree
+(F06+F07 combined) that does not exist as a branch. Neither blocker may be marked closed while they are
+unapplied.
 
