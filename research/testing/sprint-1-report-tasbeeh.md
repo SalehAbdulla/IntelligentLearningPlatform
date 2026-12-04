@@ -406,3 +406,110 @@ An IPA carries a device binary and cannot run on Appetize.
 
 No production integration is fabricated on this path.
 
+## 16. Commit manifest for this sprint
+
+Every commit below carries `Tasbeeh Saeed <202305409@student.polytechnic.bh>` and was created on a
+feature branch — never on `develop` or `main`.
+
+### 16.1 Published on GitHub (links resolve)
+
+| Commit | Branch | Message |
+|---|---|---|
+| `17c33661` | `feat/F06-availability-grid` | the F06 availability work |
+| `93c4c5b2` | `feat/F06-calendar-month-view` | the F06 month integration |
+| `31ff1d5f` | `feat/F07-progress-completion` | F07 progress foundations |
+| `85fe828d` | `feat/F06-reminder-reconciliation` | the F14 reconciliation seam |
+
+https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/17c33661
+https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/93c4c5b2
+https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/31ff1d5f
+https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/85fe828d
+
+### 16.2 Created locally on 4 December 2026 — **not yet pushed**
+
+These exist on this machine only. They are **not** on GitHub, so the links above do not cover them.
+Pushing is the repository owner's action by policy: the workflow routes every branch through a pull
+request.
+
+| # | Branch | Commit | Message |
+|---|---|---|---|
+| 1 | `feat/F07-progress-completion` | `7d58c59b` | `feat(F07): add the make-quiz route from a weak topic to F05's generator` |
+| 2 | `feat/F07-progress-completion` | `c2f0f6d5` | `feat(F07): consume the make-quiz route, presenting exactly one generator` |
+| 3 | `feat/F07-progress-completion` | `2386f1ab` | `feat(F07): forward an add-to-plan intent only when the subject is real` |
+| 4 | `feat/F07-progress-completion` | `d41302b9` | `refactor(F07): make the add-to-plan intent identifiable for sheet presentation` |
+| 5 | `feat/F07-progress-completion` | `b13dade6` | `feat(F07): open F05's generator seeded with the material F07 chose` |
+| 6 | `feat/F07-progress-completion` | `396664bb` | `feat(F07): add the make-quiz hook to the subject detail screen` |
+| 7 | `feat/F07-progress-completion` | `50d2fe5a` | `feat(F07): give the empty badge grid a sentence to show` |
+| 8 | `feat/F07-progress-completion` | `10b34eb3` | `feat(F07): wire the weak-spot controls and mount the badge grid` |
+| 9 | `feat/F07-progress-completion` | `a94808ab` | `test(F07): cover the make-quiz consumer's seven decisions` |
+| 10 | `feat/F07-progress-completion` | `e43bdc97` | `feat(F06): name the reminder lifecycle capability the shell can call` |
+| 11 | `feat/F07-progress-completion` | `300512b5` | `refactor(F06): conform the reminder decorator to the lifecycle capability` |
+| 12 | `feat/F07-progress-completion` | `b63cea46` | `docs(F07): prepare the owner-side wiring patch and the 20-key inventory` |
+| 13 | `feat/F07-progress-completion` | `2b0dc8f7` | `docs(F07): add clone, build and launch instructions and correct the published references` |
+| 14 | `feat/F07-progress-completion` | `6a5fcf25` | `docs(F07): add the reproduction section and correct the executed counts` |
+| 15 | `feat/F06-calendar-month-view` | `f9cfe9aa` | `feat(F06): open add study time on the subject F07 asked for` |
+| 16 | `feat/F06-calendar-month-view` | `(parent)` | `feat(F06): resolve the add-time sheet's subject under the plan's spelling` |
+| 17 | `feat/F06-availability-grid` | `dc12eee2` | `docs(F06): record the two integration merges and the resolution they carried` |
+
+Plus the two approved integration merges, also local:
+
+| Branch | Commit | Parents |
+|---|---|---|
+| `feat/F06-availability-grid` | `196d347c` | `17c33661` + `1bab7f41` (`origin/develop`) |
+| `feat/F06-calendar-month-view` | `3a7c1561` | `93c4c5b2` + `196d347c` |
+
+**Every one of these was checked with the repository's own validator**: `tools/check-commits.sh` reports
+`VERDICT: log OK`, 0 identity failures and 0 message failures on each range (§6). The two F06 commits were
+also proven compliant with `tools/check-lane.sh M3`, which returns **"VERDICT: lane OK"** on a
+CI-equivalent working tree.
+
+
+---
+
+## 17. PASS and FAIL scenarios
+
+A feature is only believable if a reviewer can see it **refuse**. Each row is an executed assertion from
+`tools/tests/f06/run.sh` or `tools/tests/f07/run.sh`, not a description of one.
+
+| Scenario | Expected — the FAIL behaviour *is* the requirement | Result |
+|---|---|---|
+| Two subjects, 8 h, no blocked days | **zero** overlapping intervals; the inherited planner produced 8 overlapping pairs | PASS |
+| Request 60 extra minutes on a 30-minute plan | the plan's total grows 30 → 90 | PASS |
+| Request more time than the week can hold | `insufficientCapacity` with the real numbers, **nothing written** | PASS |
+| Scoped re-plan of the same plan | week total **unchanged** — proves re-plan ≠ add-time | PASS |
+| Confirm a proposal made from a plan that has since changed | refused; the stale proposal is never applied | PASS |
+| Generate a plan that places zero sessions | a failure with a reason; previous plan untouched | PASS |
+| "Make quiz" on a topic some material covers | that material seeds F05's generator | PASS |
+| "Make quiz" on a topic **no** material mentions | `noSource`, never a fabricated empty material | PASS |
+| "Make quiz" with a blank topic | `invalidTopic`; no library read, no sheet | PASS |
+| "Make quiz" when the library cannot be read | `storeUnavailable` — **not** `noSource` | PASS |
+| Two taps on the same weak topic | exactly **one** generator opens | PASS |
+| "Add to plan" on a subject the plan lacks | refused *before* navigation; F06 never receives it | PASS |
+| Add-time opened from F07 for `"  maths  "` | preselected as the plan's own `Maths` | PASS |
+| Badge reached at 49/50 cards | still locked, `remaining = 1` | PASS |
+| The same badge awarded twice | no second record; the original `earnedAt` is preserved | PASS |
+
+**The two FAIL demonstrations a reviewer should ask for.** Both are mutations, not claims:
+
+1. Revert the per-day slot counter to the inherited per-subject arithmetic, and the collision case fails
+   with **8 overlapping pairs** — the exact defect F06 existed to fix.
+2. Delete the empty-plan guard, and a generation that places nothing **reports success with an empty
+   plan** — the exact defect the guard prevents.
+
+Full mutation transcripts, with the diff and the failing output, are in `research/testing/F06-tasbeeh.md`
+§5.2–§5.4.
+
+---
+
+## 18. What is deliberately *not* claimed
+
+| Not claimed | Why |
+|---|---|
+| That the app builds | No macOS host authorised to me; CI is billing-locked (annotation verified) |
+| That the app runs | Same |
+| Any screenshot | The 33-row matrix in §9 is entirely `BLOCKED`; no row is presented as captured |
+| That the Swift Testing suites pass | 155 authored cases are written and parse-checked, **not executed** |
+| That Make Quiz generates from a topic | **False by design** — F05 has no topic-only entry point; the quiz is generated from the *material* that covers the topic |
+| That the 20 localization keys are live | They are prepared for the owner and **not applied**; the controls stay hidden until they land |
+| That the F06/F07 wiring is reachable end to end | The owner-side composition patch is written but **unapplied** |
+
