@@ -18,7 +18,7 @@ Evidence in this delivery is of five different strengths, and they are never mix
 | **D. Executed verification** | a command ran and its output is quoted | Windows harnesses (47 + 434 + 35 assertions), `swiftc -typecheck`, `swiftc -parse` |
 | **E. NOT executed** | never run, never claimed | iOS build, simulator, screenshots, the Swift-Testing suites on macOS, actual PDF rendering |
 
-**Every GitHub link in §2.1 and §3.1 was re-fetched from the GitHub API on 4 December 2026 and each
+**Every GitHub link in §2.1 and §3.1 was re-fetched from the GitHub API on 3 December 2026 and each
 one resolves to the commit or pull request named beside it.** `9a21c426` is confirmed **absent** from
 the remote, which is what class B says. No screenshot in this document is fabricated, and no iOS
 execution is claimed anywhere.
@@ -115,17 +115,50 @@ document, and it never asserted an overlap.
 
 ### 3.3 Uncommitted, and honest about why
 
-The placement fix, availability/partial-plan policy, `ReplanProposal`, `ReplanRequest` (targeted
-planning), the store-change contract, the add-session sheet, the week grid and nine test suites
-(~1,900 lines) are **implemented and green but not committed**, because two of their regression files
-sit outside my lane on `origin/develop`. Merging PR #173 — a one-file lane correction I authored —
-puts them back inside it. **This is a process blocker, not unfinished code.**
+The placement fix, availability/partial-plan policy, `ReplanProposal`, `ReplanRequest` (scoped
+re-planning), `AddStudyTimeRequest` (additional study time), the store-change contract, the add-session
+sheet, the week grid and eleven test suites (~2,400 lines) are **implemented and green but not
+committed**, because two of their regression files sit outside my lane on `origin/develop`. Merging
+PR #173 — a one-file lane correction I authored — puts them back inside it. **This is a process
+blocker, not unfinished code.**
 
 | Check | Result |
 |---|---|
-| `tools/tests/f06/run.sh` | **PASS — 434 assertions, 109 cases, 0 failures** |
-| `tools/tests/f06/typecheck.sh` | **PASS — Core/Planning (18 files)** |
-| `swiftc -parse` on the four new screens + two new suites | **6/6 OK** |
+| `tools/tests/f06/run.sh` | **PASS — 486 assertions, 128 cases, 0 failures** |
+| `tools/tests/f06/typecheck.sh` | **PASS — Core/Planning (19 files)** |
+| `tools/check-strings.py` | **PASS — 920 keys × 2 languages** |
+| `swiftc -parse` on four screens + four suites | **8/8 OK** |
+
+### 3.4 Two capabilities I added later, and why they are separate
+
+An earlier version of this delivery described **scoped re-planning** as "targeted planning". It is not
+additional study time, and saying so would have been wrong: a scoped re-plan **redistributes** the
+sessions already on the plan, so the week's total minutes do not change. Both capabilities now exist,
+side by side and deliberately not sharing a code path.
+
+| | Scoped re-plan | Add study time |
+|---|---|---|
+| What the student asks | "move the sessions I am looking at" | "give me 60 more minutes on Maths" |
+| Effect on the week | none — same minutes, different places | **+60 minutes, appended** |
+| Today | `ReplanRequest` (days · subjects · sessions) | `AddStudyTimeRequest` (subject · extraMinutes · optional topic) |
+| Refuses when | the week cannot hold the scope | the subject is unknown, the duration is ≤ 0 or unrepresentable, or the week is full |
+
+**Before → after, measured.** Fixture: three selected hours (17:00–20:00), 30-minute sessions, one
+existing Maths session.
+
+| Request | Before | After | Proven by |
+|---|---|---|---|
+| 60 min on Maths | 30 min scheduled | **90 min scheduled**, 2 new sessions | harness 20.1 |
+| 45 min on Physics | 30 min | **75 min**, sessions of 30 **and 15** — exactly 45 | harness 20.2 |
+| 40 min | — | **refused**: `.indivisibleDuration(40, 30)` — 10 is not a length the control can produce | harness 20.3 |
+| 0 / −30 min | — | **refused**: `.invalidDuration` | harness 20.4 |
+| "Chemistry" | — | **refused**: `.unknownSubject` | harness 20.5 |
+| 120 min into two separated hours | — | **120 min added**, every start inside the selection | harness 20.10 |
+| 30 min into a full hour | — | **`insufficientCapacity`, 30-minute shortfall, nothing written** | harness 20.9 |
+| a scoped re-plan of the same plan | 30 min | **30 min** — it redistributes, and the test asserts it does | harness 20.15 |
+
+The topic is **provenance for the preview only**: harness 20.14 encodes the resulting plan and asserts
+the topic's text appears nowhere in the JSON, so there is no schema change and nothing to migrate.
 
 ---
 
@@ -133,20 +166,21 @@ puts them back inside it. **This is a process blocker, not unfinished code.**
 
 | Command | Result | Class |
 |---|---|---|
-| `bash tools/tests/f07/run.sh` | **PASS — 47 assertions, 0 failures** | D |
-| `bash tools/tests/f06/run.sh` | **PASS — 434 assertions, 109 cases, 0 failures** | D |
-| `bash tools/tests/f06/typecheck.sh` | **PASS — 18 planning files** | D |
+| `bash tools/tests/f07/run.sh` | **PASS — 71 assertions, 0 failures** | D |
+| `bash tools/tests/f06/run.sh` | **PASS — 486 assertions, 128 cases, 0 failures** | D |
+| `bash tools/tests/f06/typecheck.sh` | **PASS — 19 planning files** | D |
+| `python tools/check-strings.py` | **PASS — 920 keys × 2 languages**; **FAIL** with one English-only key added | D |
 | PDF layout harness (Windows, real sources) | **PASS — 35 assertions, 0 failures** | D |
 | `swiftc -typecheck` Core/Progress incl. the PDF layout | **PASS** | D |
 | `swiftc -parse`, 8 progress files | **8/8 OK** | D |
 | 17 Swift-Testing cases in `ProgressExportLayoutTests` | **written, NOT run** — no macOS runner | E |
-| 18 Swift-Testing cases in `StudyPlanStoreChangeTests` + `StudyPlanTargetedReplanTests` | **written, NOT run** — no macOS runner | E |
+| 29 Swift-Testing cases in the five F06 suites written for this work | **written, NOT run** — no macOS runner | E |
 | iOS build, simulator, screenshots, real PDF | **not run, not claimed** | E |
 
-**What the 434 assertions prove, precisely.** They compile and execute the Foundation-only
+**What the 486 assertions prove, precisely.** They compile and execute the Foundation-only
 `Core/Planning` sources — including the real stores — and observe real `NotificationCenter` delivery.
-They do **not** link SwiftUI, so they prove the scheduling, the notification contract and the
-targeted-planning arithmetic, and nothing about layout, navigation or a running screen.
+They do **not** link SwiftUI, so they prove the scheduling, the notification contract, the additive
+arithmetic and the scoped-replan arithmetic, and nothing about layout, navigation or a running screen.
 
 **Why the macOS suites cannot run:** `develop` requires the checks `Repo checks` and `iOS build and
 test`, and every workflow run since 3 December fails with **0 steps executed and no logs** — before any
@@ -156,10 +190,14 @@ code runs. That is an account-level Actions block, not a defect in this work.
 
 ## 5. Integration contracts
 
-**F07 → F06 (targeted planning).** F07 builds a `ReplanRequest` — `.subjects([...])` for the weak
+**F07 → F06 (scoped re-planning).** F07 builds a `ReplanRequest` — `.subjects([...])` for the weak
 topics it has measured, `.days([...])` for the days on screen, or `.sessions([...])` for explicit ids —
 and calls `StudyPlanViewModel.beginReplan(_:)`. F06 proposes, previews, revalidates against the stored
 document and writes **once**. F07 never writes a plan and never holds one.
+
+**F07 → F06 (additional study time).** F07 builds an `AddStudyTimeRequest(subject:extraMinutes:topic:)`
+and calls `beginAddStudyTime(_:)`. The plan gains `extraMinutes` of NEW sessions; nothing existing moves.
+The topic is provenance for the preview and is never persisted. Same single-writer rule.
 
 **F07 ↩ F06 (refresh).** `StudyPlanStore` announces `studyPlanStoreDidChange` after a durable write,
 carrying the store as `object:`. The screen compares through
@@ -194,6 +232,9 @@ video or screenshot yet** — they are the script, not evidence that they were p
 | **F2** | No data at all | empty state, no radar, no badges | designed empty case | yes |
 | **F3** | Ask for a year-long export | period starts at the oldest day held | clamping, no invented history | yes |
 | **F4** | Move a pending session onto an occupied slot | refused, with the clash named | collision prevention | needs F06 batch |
+| **F6** | Ask for 60 more minutes on Maths in a 3-hour block | the week grows by 60 minutes; 2 new sessions | additive planning | yes (harness 20.1) |
+| **F7** | Ask for 40 more minutes on a 30-minute plan | refused: the exact request cannot be delivered | `.indivisibleDuration` | yes (harness 20.3) |
+| **F8** | Ask for 30 more minutes in a fully-booked hour | refused, shortfall stated, nothing written | `insufficientCapacity` | yes (harness 20.9) |
 | **F5** | Drag a session that is in progress | refused with `notPending` | the refusal is explicit, not silent | needs F06 batch |
 
 **What I will say if asked for a screenshot I do not have:** that the check is class D (executed on
@@ -246,9 +287,9 @@ produce a mock-up.
 ## 9. Arabic — lecturer Q&A
 
 > **س١: ما الذي جُرِّب فعليًا وما الذي لم يُجرَّب؟**
-> نُفِّذت ثلاثة اختبارات على Windows على المصادر الحقيقية: ٤٣٤ تأكيدًا لـF06، و٤٧ لـF07، و٣٥ لتخطيط تقرير
+> نُفِّذت ثلاثة اختبارات على Windows على المصادر الحقيقية: ٤٨٦ تأكيدًا لـF06، و٤٧ لـF07، و٣٥ لتخطيط تقرير
 > PDF — كلها ناجحة. ولم يُشغَّل التطبيق على iOS ولا على المحاكي، لأن فحوص CI الإلزامية في المستودع تفشل قبل
-> تنفيذ أي خطوة بسبب مشكلة فواتير على مستوى الحساب. لذلك الخمسة والثلاثون اختبارًا المكتوبة بـSwift Testing
+> تنفيذ أي خطوة بسبب مشكلة فواتير على مستوى الحساب. لذلك التسعة والعشرون اختبارًا المكتوبة بـSwift Testing
 > **مكتوبة ولم تُنفَّذ**، وأقول ذلك صراحةً ولا أقدّم صورًا وهمية.
 
 > **س٢: لماذا شارات الإنجازات فارغة؟**
@@ -256,11 +297,11 @@ produce a mock-up.
 > للتشغيل بأي أرقام معتمدة دون تعديل المنطق. عرض رقم من عندي كان سيضع قاعدة غير معتمدة أمام الطالب.
 
 > **س٣: ما أهم عيب وجدته؟**
-> عيبان. الأول أن المُخطِّط كان يضع مادتين في الدقيقة نفسها، والاختبار الذي كان يغطّيه يتحقق من معادلة
+> ثلاثة. الأول أن المُخطِّط كان يضع مادتين في الدقيقة نفسها، والاختبار الذي كان يغطّيه يتحقق من معادلة
 > **لكل مادة على حِدة** فلا يمكنه كشف التصادم. والثاني أن إشعار تغيّر الخطة كان يُرسَل من طبقة التخزين
 > بينما الشاشات تحمل الغلاف حولها، فكانت مقارنة الهوية **خاطئة في كل كتابة داخل التطبيق** مع نجاحها في
-> الاختبارات. أصلحت الاثنين، وأضفت «إعادة تخطيط موجّهة» تسمح لـF07 بطلب مادة واحدة أو يوم واحد دون تحريك
-> بقية الأسبوع.
+> الاختبارات. والثالث أن حلقة الهوية المحدودة لم تكن تحمي من الاستدعاء الذاتي داخل `changeSource` نفسه —
+> فأصبح العقد «خطوة واحدة» والمرور بالكامل مسؤولية المُسائِر مع كشف الدورات. أصلحت الثلاثة.
 
 > **س٤: هل تكتب F07 في بيانات F06؟**
 > لا. F07 قارئ فقط. التعديل يمر عبر `StudyPlanStore` الوحيد، ولا يوجد كاتب ثانٍ ولا مخزن ثانٍ في العمل كله.
@@ -268,6 +309,11 @@ produce a mock-up.
 > **س٥: لماذا بعض الكود غير مرفوع؟**
 > لأن ملفَّي اختبار يقعان خارج نطاق صلاحياتي حسب سياسة المسارات على `develop`، وهما مرتبطان تصحيحيًا
 > بتعديل المُخطِّط. رفع PR #173 (ملف واحد) يعيدهما إلى نطاقي وتُنشر الدفعة كاملة. العائق إجرائي لا تقني.
+
+> **س٦: ما الفرق بين «إعادة التخطيط الموجّهة» و«إضافة وقت دراسة»؟**
+> الأولى **تعيد توزيع** الجلسات القائمة: مجموع الدقائق لا يتغيّر. والثانية **تضيف** دقائق جديدة: يطلب الطالب
+> ٦٠ دقيقة إضافية فتصبح الخطة أطول بـ٦٠ دقيقة فعليًا. لذلك هما نوعان منفصلان ولا يتشاركان مسارًا برمجيًا،
+> وأحد الاختبارات يثبت أن إعادة التخطيط الموجّهة لا تزيد إجمالي الدقائق.
 
 ---
 
