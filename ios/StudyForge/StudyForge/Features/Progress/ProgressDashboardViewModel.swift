@@ -20,6 +20,13 @@ final class ProgressDashboardViewModel {
 
     private(set) var state: LoadState<ProgressSnapshot> = .idle
 
+    /// The reload pass currently in flight, if any — see `scheduleReload()`.
+    private var reloadInFlight: Task<Void, Never>?
+    /// Set when a trigger arrives mid-pass, so the running loop takes exactly one more lap.
+    private var wantsAnotherPass = false
+    /// Bumped by every pass, so a slow pass cannot overwrite the state a newer one already wrote.
+    private var loadGeneration = 0
+
     private let materials: any MaterialStore
     private let decks: any DeckStore
     private let quizzes: any QuizStore
@@ -86,14 +93,80 @@ final class ProgressDashboardViewModel {
 
     // MARK: Actions
 
+    /// The store this dashboard reads, exposed **only** so a change notification can be scoped to it.
+    ///
+    /// IDENTITY, AND THROUGH THE DECORATOR (corrected 3 December 2026). This used to return
+    /// `studyPlans as AnyObject` — the object the dashboard holds. `AppContainer` wires
+    /// `ReminderSyncingStudyPlanStore(inner: FileStudyPlanStore())`, and the notification is posted by
+    /// the INNER store, so the comparison was false for every production write: the dashboard never
+    /// refreshed and the "stale dashboard" defect this screen was fixed for survived in the app while
+    /// passing in tests, whose stores are never wrapped. `StudyPlanChangeScope` resolves the identity
+    /// the poster actually used.
+    var storeIdentity: AnyObject { StudyPlanChangeScope.identity(of: studyPlans) }
+
+    /// Whether `notification` is a write from this dashboard's store.
+    func acceptsStoreChange(_ notification: Notification) -> Bool {
+        StudyPlanChangeScope.accepts(notification, from: studyPlans)
+    }
+
+    /// Reacts to one announcement from another surface — F06 completing a session, a re-plan, a
+    /// hand-added block — by re-reading quietly.
+    ///
+    /// Goes through `scheduleReload()`, so the initial `.task`, pull-to-refresh, the foreground
+    /// re-read and this trigger cannot stack into overlapping passes: a burst of writes costs one read.
+    ///
+    /// - Returns: `true` when this call scheduled work, so a test can tell "ignored another account's
+    ///   store" from "reloaded".
+    @discardableResult
+    func handleStoreChange(_ notification: Notification) -> Bool {
+        guard acceptsStoreChange(notification) else { return false }
+        scheduleReload()
+        return true
+    }
+
     /// Reload on demand — pull-to-refresh, and after a write in another feature.
     ///
     /// The dashboard used to load once and never again, so completing a session in F06 left the
     /// numbers stale until the app was relaunched. `load()` is idempotent and cheap (five local
     /// reads), so re-entry is the trigger rather than a new event bus.
-    func reload() async { await load() }
+    func reload() async {
+        scheduleReload()
+        // Wait for the pass that is now running — including one that was already in flight — so a
+        // pull-to-refresh spinner reflects the work rather than dismissing over it.
+        await reloadInFlight?.value
+    }
+
+    /// Ask for a reload without waiting for it. Every trigger goes through here — the initial `.task`,
+    /// pull-to-refresh, returning to the foreground, and a store-change notification — so the four
+    /// cannot stack into overlapping passes.
+    ///
+    /// A request that arrives mid-pass does not start a second pass: it sets a flag and the running
+    /// loop takes one more lap. Two writes in one second therefore cost two reads, not four.
+    func scheduleReload() {
+        guard reloadInFlight == nil else {
+            wantsAnotherPass = true
+            return
+        }
+        reloadInFlight = Task { [weak self] in
+            guard let self else { return }
+            await self.drainReloadRequests()
+        }
+    }
+
+    private func drainReloadRequests() async {
+        repeat {
+            wantsAnotherPass = false
+            await load()
+        } while wantsAnotherPass
+        // Cleared last, so a trigger that lands during the final pass still finds a live loop.
+        reloadInFlight = nil
+    }
 
     func load() async {
+        // Every pass takes a generation. A pass that finishes after a newer one started is discarded
+        // rather than allowed to overwrite fresher numbers with older ones.
+        loadGeneration += 1
+        let generation = loadGeneration
         state = .loading
         do {
             async let materials = materials.all()
@@ -119,8 +192,10 @@ final class ProgressDashboardViewModel {
                     now: .now
                 )
             )
+            guard generation == loadGeneration else { return }
             state = .loaded(snapshot)
         } catch {
+            guard generation == loadGeneration else { return }
             state = .failed(AppError.from(error))
         }
     }
