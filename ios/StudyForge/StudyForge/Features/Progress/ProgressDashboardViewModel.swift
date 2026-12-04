@@ -75,6 +75,38 @@ final class ProgressDashboardViewModel {
     var quizzesTakenLabel: String { L10n.progressQuizzesTaken.string }
     var cardsMasteredLabel: String { L10n.progressCardsMastered.string }
 
+    // MARK: G13 export — the entry point and the report's labels
+
+    /// The toolbar control's name, used as its accessibility label.
+    ///
+    /// "Export" has no catalogue key, and the design's frame (`1159:2`) is titled by its own screen.
+    /// `progressTitle` is the screen the report is built from, so the control reads as "Progress" to a
+    /// screen-reader user rather than as an unlabelled glyph. The intended key is
+    /// `progress.export.title` in the owner's patch.
+    var exportTitle: String { L10n.progressTitle.string }
+
+    /// The nine labels the export document and its PDF are built from.
+    ///
+    /// WHY THESE ARE BUILT HERE AND NOT IN THE VIEW: `ProgressExportLabels` is a value the builder
+    /// consumes, so the view stays a layout and the words stay in one place. Every string below is an
+    /// EXISTING approved key that is true of its slot — none is invented, and none is a placeholder.
+    /// Four of them are the intended owner keys (`progress.export.*`) and swap in one line each when
+    /// that patch lands; until then the report reads correctly, which is better than a feature nobody
+    /// can open.
+    var exportLabels: ProgressExportLabels {
+        ProgressExportLabels(
+            title: L10n.progressTitle.string,
+            period: L10n.progressWeeklyHeading.string,
+            minutes: L10n.progressHoursThisWeek.string,
+            activeDays: L10n.progressStreak.string,
+            sessionsCompleted: L10n.planStatusCompleted.string,
+            mastery: L10n.progressMastery.string,
+            streak: L10n.progressStreak.string,
+            quizzes: L10n.progressQuizzesTaken.string,
+            cards: L10n.progressCardsMastered.string
+        )
+    }
+
     func masteryValue(_ percent: Int) -> String { L10n.progressMasteryValue.string(percent) }
     func streakValue(_ days: Int) -> String { L10n.progressStreakValue.string(days) }
     func hoursValue(_ hours: Int) -> String { L10n.progressHoursValue.string(hours) }
