@@ -230,3 +230,25 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
             .map { $0 }
     }
 }
+
+// MARK: - Change-notification identity (F06-N5)
+
+extension ReminderSyncingStudyPlanStore: StudyPlanChangeForwarding {
+
+    /// The store whose write a change notification describes.
+    ///
+    /// WHY THIS IS NOT `self` (measured 3 December 2026)
+    /// ------------------------------------------------
+    /// This decorator does not post. The storage layer inside it posts, once, after the write
+    /// returns — so the notification's `object` is the INNER store. A reader, however, is handed THIS
+    /// object by `AppContainer`. Before this property existed, a reader compared the notification
+    /// against itself and the comparison was false for every production write: the screens simply
+    /// never refreshed, and no test noticed because the test doubles seed `InMemoryStudyPlanStore`
+    /// directly and never wrap it.
+    ///
+    /// ONE HOP, NOT A RESOLVED IDENTITY. Returning `identity(of: inner)` here would call back into the
+    /// walker that called this accessor, which is mutual recursion the walker's own bound does not
+    /// cover — see `StudyPlanChangeForwarding`. The walker follows this hop and any further ones.
+    var changeSource: AnyObject { inner as AnyObject }
+}
+
