@@ -95,11 +95,25 @@ final class SummaryScreensViewModel {
         if material.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return SummaryCopy.materialEmpty
         }
+        if let pages = material.pageCount, pages > SummaryLimits.maximumSourcePages {
+            return SummaryCopy.materialTooManyPages(maximum: SummaryLimits.maximumSourcePages, actual: pages)
+        }
         let words = materialWordCount
         if words < SummaryLimits.minimumSourceWords {
             return SummaryCopy.materialShort(minimum: SummaryLimits.minimumSourceWords, actual: words)
         }
+        if words > SummaryLimits.maximumSourceWords {
+            return SummaryCopy.materialLong(maximum: SummaryLimits.maximumSourceWords, actual: words)
+        }
         return nil
+    }
+
+    var materialSizeLine: String {
+        SummaryCopy.materialSize(words: materialWordCount, pages: material.pageCount)
+    }
+
+    var isMaterialNearLimit: Bool {
+        materialError == nil && materialWordCount >= SummaryLimits.maximumSourceWords * 8 / 10
     }
 
     var canGenerate: Bool {
