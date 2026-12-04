@@ -5,6 +5,44 @@
 Purpose: explain what I built and *why*, not recite commit counts. Every "how I tested it" names a
 command that actually ran, or says plainly that it did not.
 
+## A0. How to run this yourself (2 minutes, no Mac needed)
+
+Everything this guide asks you to look at can be reproduced from a clean clone. The four commands below need
+only the Swift toolchain — no Xcode, no simulator, no network, no credentials.
+
+```bash
+git clone https://github.com/SalehAbdulla/IntelligentLearningPlatform.git
+cd IntelligentLearningPlatform
+git worktree add ../ILP-F07 feat/F07-progress-completion      # F07's branch, published
+
+bash tools/tests/f06/run.sh        # F06 core   → 493 assertions, 0 failures (integrated month branch)
+bash tools/tests/f07/run.sh        # F07 progress core   → 99 assertions, 0 failures
+```
+
+**To see the app itself** — which I could not do, and will say so — these are the exact commands, on an
+authorised macOS host with Xcode 15 or newer:
+
+```bash
+xcodebuild -project ios/StudyForge/StudyForge.xcodeproj \
+           -scheme StudyForge -configuration Debug \
+           -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+           -derivedDataPath .build-dd CODE_SIGNING_ALLOWED=NO build
+
+xcrun simctl boot "iPhone 15 Pro"
+open -a Simulator
+xcrun simctl install booted .build-dd/Build/Products/Debug-iphonesimulator/StudyForge.app
+xcrun simctl launch booted com.studyforge.app -seedDemo -tab progress
+```
+
+`-seedDemo` fabricates a verified student and a populated library so the demo needs no Firebase project and
+no imported PDF; `-tab progress` opens straight on F07's dashboard. Both are DEBUG-only and compiled out of
+Release. **No `.xcodeproj` edit is needed for any file this sprint added** — the project uses file-system
+synchronized groups.
+
+The two F06 integration merge commits (`196d347c`, `3a7c1561`) are **local only, not pushed**: merging is the
+owner's action by policy. The published F06 tips are `17c33661` and `93c4c5b2`, so a clone shows the branches
+without the integration. Say that plainly if asked; do not imply otherwise.
+
 ## A. The 90-second opening (say this first)
 
 > I built F06's planning loop and F07's progress loop. Three real defects were in the code I inherited and
@@ -12,7 +50,7 @@ command that actually ran, or says plainly that it did not.
 > covered that arithmetic could not detect the collision; and the store-change notification could never
 > match in the app, because screens hold a decorator while the storage layer posts. I also added a
 > capability that did not exist — asking for **more** study time — and kept it strictly separate from
-> re-planning, because re-planning only *moves* time. **486 assertions execute on Windows for F06 and 71
+> re-planning, because re-planning only *moves* time. **493 assertions execute on Windows for F06 and 99
 > for F07; nothing has run on iOS**, because the repository's required CI checks fail at account level
 > before any step executes and I have no Mac. I will not pretend otherwise.
 
@@ -20,13 +58,14 @@ command that actually ran, or says plainly that it did not.
 
 | # | Show | Say |
 |---|---|---|
-| 1 | `bash tools/tests/f06/run.sh` → 486 / 0 failures | "This compiles the **real** `Core/Planning` sources, not copies, and executes them." |
+| 1 | `bash tools/tests/f06/run.sh` → 493 / 0 failures | "This compiles the **real** `Core/Planning` sources, not copies, and executes them." |
 | 2 | scroll to `legacy: two subjects never share an interval` | "Defect one: it asserts **zero overlapping pairs**. Before the fix it was 8." |
 | 3 | scroll to `add: 60 more minutes actually adds 60 minutes` | "My own gap: the plan's total is asserted to **grow by 60**." |
 | 4 | scroll to `add: scoped re-planning still REDISTRIBUTES` | "This proves the two features differ: re-planning keeps the total identical." |
 | 5 | scroll to `change: a DECORATED store still matches the reader` | "Defect three: the comparison was false in production." |
-| 6 | `bash tools/tests/f07/run.sh` → 71 / 0 | "F07's calculations and the two new stores." |
+| 6 | `bash tools/tests/f07/run.sh` → 99 / 0 | "F07's calculations, the two new stores, and the Make Quiz consumer." |
 | 7 | scroll to `P25` / `P28` | "Awarding is idempotent, and a badge belongs to one student." |
+| 7b | scroll to `P30` / `P31` | "An unreadable library says **unavailable**, not 'you own nothing'; and a double tap cannot open two generators." |
 | 8 | `python tools/check-strings.py` | "923 keys, **one** language, no drift — `develop` carries no `ar` catalogue at all, so English-only is the shipped state, not a plan." |
 | 9 | open `StudyPlanAddTimeView.swift` | "The capability is reachable: subject, minutes, four outcomes." |
 | 10 | open the validator in `AddStudyTime.swift` | "Zero and negative are refused, and an indivisible remainder is refused rather than rounded." |
@@ -119,20 +158,28 @@ triggers cannot stack into overlapping passes. A pass that finishes after a newe
 **discarded** by `loadGeneration`, so fresh numbers can never be overwritten by older ones.
 
 ### D4. Make quiz (G11)
-**Contract:** F05 owns generation end to end; `QuizGenerateViewModel` needs a `Material`. **So F07 does one
-thing:** decide *which material* seeds it for the tapped topic (`WeaknessQuizPlanner`) and hand back the
-answer. **Honest limit:** if no material mentions the topic it returns `.noSource` and the screen says so —
-it does **not** invent an empty material, because a quiz generated from nothing is fabricated content
-presented as study material. Adding a "generate from topic" entry point to F05 would be another member's
-lane.
+**Contract:** F05 owns generation end to end; `QuizGenerateViewModel` needs a `Material`. **So F07 decides one
+thing:** *which material* seeds it for the tapped topic (`WeaknessQuizPlanner`: title, then tag, then body,
+newest first) and hands back the answer. `ProgressMakeQuizPresenter` is the production consumer that used to
+be missing — it reads the library, resolves, and opens **at most one** generator, which the harness pins as
+P29–P33.
+**Honest limit, verified in F05's own source:** `QuizGenerateViewModel.generate()` calls
+`router.makeQuiz(QuizRequest(context:…))` from the selected material's text. There is **no topic-only
+generation path anywhere in F05**, so a topic no material mentions returns `.noSource` and the screen says so
+— it does **not** invent an empty material, because a quiz generated from nothing is fabricated content
+presented as study material. Adding a "generate from topic" entry point to F05 would be another member's lane.
+**Not iOS-run:** the seed → generator hand-off has never been seen on a device.
 
 ### D5. Achievements (G12)
-**Was:** evaluation only — nothing kept, so "when did I earn this" and "is it still mine" were
-unanswerable. **Built:** `AchievementStore` (file + in-memory), keyed by `(id, userID)`, storing a written
-`earnedAt`. **Idempotent:** re-evaluating on every refresh writes nothing and never moves the timestamp.
+**Was:** evaluation only — nothing kept, so "when did I earn this" and "is it still mine" were unanswerable.
+**Built:** `AchievementStore` (file + in-memory), keyed by `(id, userID)`, storing a written `earnedAt`.
+**Idempotent:** re-evaluating on every refresh writes nothing and never moves the timestamp.
 **Account isolation:** records carry the owner and every read filters, because one device is shared between
-students. **Thresholds are unapproved:** supplied parameters, `[]` in production; the six proposed values
-are test fixtures only and are not presented as decided business rules.
+students. **Thresholds are now decided:** `AchievementCatalogue.approved` — 7- and 30-day streaks, 75 % and
+90 % in *one individual subject* (never the blended average), 50 and 250 mastered cards — approved 4 December
+2026 and recorded in `F07-tasbeeh.md` §16. **The grid is now mounted** on the dashboard. What is still missing
+is the **copy**: 20 catalogue keys are prepared for the owner and not applied, so a badge's accessibility
+label currently reads its key name.
 
 ### D6. Export (G13)
 Deterministic document builder → A4 paginated renderer with header/footer, long-text wrapping and a
@@ -141,7 +188,7 @@ retryable failure path. **Not iOS-run:** the PDF has never been rendered on a de
 
 ## E. Likely questions
 
-**"You have 486 assertions. Does that mean the app works?"**
+**"You have 493 assertions. Does that mean the app works?"**
 No. They compile and execute the Foundation-only `Core/Planning` layer on Windows — real sources, real
 `NotificationCenter` delivery — and say nothing about layout, navigation, VoiceOver or a running screen.
 Nothing has run on iOS.
