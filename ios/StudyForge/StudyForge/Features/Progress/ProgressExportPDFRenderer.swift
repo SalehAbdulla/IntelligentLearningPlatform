@@ -70,8 +70,25 @@ enum ProgressExportPDFRenderer {
         }
     }
 
-    /// Write the PDF to the temporary directory and return its URL, which is what the share sheet wants.
-    static func writeFile(
+    /// The process-wide store, so "in flight" means the same thing to every screen that shares a
+    /// report. One instance; `ProgressExportFileStore` locks internally.
+    static let fileStore = ProgressExportFileStore.standard()
+
+    /// Tokens taken by the deprecated `writeFile` shim, kept ONLY so a file handed out as a bare URL is
+    /// not deleted underneath its caller. Removed with the shim itself once no caller remains.
+    private static let legacyLock = NSLock()
+    private static var legacyTokens: [ProgressExportFileStore.ShareToken] = []
+
+    /// Render the PDF and take ownership of the file it produced.
+    ///
+    /// This is the canonical entry point: the caller receives a token, and the file lives until that
+    /// token is released. `ProgressExportView` releases it from the share sheet's own completion handler,
+    /// so completion and cancellation are both observed rather than guessed from a timer.
+    ///
+    /// Why returning an ownership token is the whole point: the previous API returned a bare `URL`, so
+    /// nothing could know when the file stopped being needed. The replacement keeps the same rendering
+    /// and the same naming; it changes only who decides when the file may be deleted.
+    static func writeSharedFile(
         document: ProgressExportDocument,
         snapshot: ProgressSnapshot?,
         labels: ProgressExportLabels,
@@ -80,7 +97,7 @@ enum ProgressExportPDFRenderer {
         subjectsHeading: String? = nil,
         layout: ProgressExportPageLayout = .a4Portrait,
         calendar: Calendar = .current
-    ) throws -> URL {
+    ) throws -> ProgressExportFileStore.ShareToken {
         let data = makeData(
             document: document,
             snapshot: snapshot,
@@ -91,43 +108,46 @@ enum ProgressExportPDFRenderer {
             layout: layout,
             calendar: calendar
         )
-        let base = ProgressExportLayout.fileName(
+        let stem = ProgressExportLayout.fileName(
             start: document.periodStart,
             end: document.periodEnd,
             calendar: calendar
         )
-        // A UNIQUE file per export. A share sheet may still be reading the previous one; reusing a
-        // deterministic name would overwrite a file that is in use and hand the user a truncated PDF.
-        let stem = base.hasSuffix(".pdf") ? String(base.dropLast(4)) : base
-        let unique = "\(stem)-\(UUID().uuidString.prefix(8)).pdf"
-        let directory = FileManager.default.temporaryDirectory
-        let url = directory.appendingPathComponent(unique)
-        try data.write(to: url, options: .atomic)
-        // Clean up only what is certainly finished with. One hour is far longer than any share sheet
-        // interaction, and age — not name — is the test, so a concurrent export is never deleted.
-        pruneFinishedExports(in: directory, olderThan: 3_600)
-        return url
+        let token = try fileStore.write(data, stem: stem)
+        // Last resort only: a crash or a killed share leaves a file nobody holds. Anything still in
+        // flight is skipped by the store itself, so this can never delete a live report.
+        fileStore.prune(olderThan: 3_600)
+        return token
     }
 
-    /// Remove `progress-*.pdf` older than `olderThan` seconds. A file that is being shared right now is
-    /// seconds old and is therefore never a candidate.
-    private static func pruneFinishedExports(in directory: URL, olderThan: TimeInterval) {
-        let fileManager = FileManager.default
-        let keys: [URLResourceKey] = [.contentModificationDateKey]
-        guard let items = try? fileManager.contentsOfDirectory(
-            at: directory,
-            includingPropertiesForKeys: keys
-        ) else { return }
-
-        let cutoff = Date().addingTimeInterval(-olderThan)
-        for item in items
-        where item.lastPathComponent.hasPrefix("progress-") && item.pathExtension.lowercased() == "pdf" {
-            guard let values = try? item.resourceValues(forKeys: Set(keys)),
-                  let modified = values.contentModificationDate,
-                  modified < cutoff
-            else { continue }
-            try? fileManager.removeItem(at: item)
-        }
+    /// **Deprecated — use `writeSharedFile`.** Returns a bare URL, which cannot express ownership, so the
+    /// file's lifetime here is held by the type itself until the caller migration is complete. It exists
+    /// for exactly one step of the change (see the commit series) and is deleted afterwards.
+    @available(*, deprecated, message: "use writeSharedFile(_:) — it returns ownership, so the file can be released")
+    static func writeFile(
+        document: ProgressExportDocument,
+        snapshot: ProgressSnapshot?,
+        labels: ProgressExportLabels,
+        periodHeading: String? = nil,
+        currentHeading: String? = nil,
+        subjectsHeading: String? = nil,
+        layout: ProgressExportPageLayout = .a4Portrait,
+        calendar: Calendar = .current
+    ) throws -> URL {
+        let token = try writeSharedFile(
+            document: document,
+            snapshot: snapshot,
+            labels: labels,
+            periodHeading: periodHeading,
+            currentHeading: currentHeading,
+            subjectsHeading: subjectsHeading,
+            layout: layout,
+            calendar: calendar
+        )
+        legacyLock.lock()
+        legacyTokens.append(token)
+        legacyLock.unlock()
+        return token.url
     }
 }
 
@@ -229,36 +249,46 @@ private extension ProgressExportPDFRenderer {
         UIColor.separator.setStroke()
         rule.stroke()
 
-        let rowAttributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: 12),
-            .foregroundColor: ink,
-            .paragraphStyle: wrapping
-        ]
-        let headingAttributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: 12, weight: .semibold),
-            .foregroundColor: ink
-        ]
-
         var y = CGFloat(layout.margin + layout.headerHeight)
         for line in lines {
-            let lineHeight = CGFloat(measuredHeight(of: line, layout: layout))
+            // A line taller than the page's content area is CLAMPED to what the page can hold, and its text
+            // is scaled to fit inside that clamp. Giving an oversized row a page of its own only decided
+            // which page it landed on — it never proved its CONTENTS fitted, and drawing it at its measured
+            // height printed straight through the footer.
+            let measured = measuredHeight(of: line, layout: layout)
+            let lineHeight = CGFloat(ProgressExportLayout.drawableHeight(measured, in: layout))
+            let scale = CGFloat(ProgressExportLayout.fitScale(forMeasured: measured, in: layout))
+            let scaledRowFont = scale < 1 ? rowFont.withSize(max(6, (rowFont.pointSize * scale).rounded(.down))) : rowFont
+            let scaledHeadingFont = scale < 1
+                ? headingFont.withSize(max(6, (headingFont.pointSize * scale).rounded(.down)))
+                : headingFont
+            let lineRowAttributes: [NSAttributedString.Key: Any] = [
+                .font: scaledRowFont,
+                .foregroundColor: ink,
+                .paragraphStyle: wrapping
+            ]
+            let lineHeadingAttributes: [NSAttributedString.Key: Any] = [
+                .font: scaledHeadingFont,
+                .foregroundColor: ink
+            ]
+
             switch line {
             case .heading(let text):
                 (text as NSString).draw(
                     in: CGRect(x: margin, y: y, width: right - margin, height: lineHeight),
-                    withAttributes: headingAttributes
+                    withAttributes: lineHeadingAttributes
                 )
             case .row(let row):
-                let valueSize = (row.value as NSString).size(withAttributes: rowAttributes)
+                let valueSize = (row.value as NSString).size(withAttributes: lineRowAttributes)
                 // The label is confined to the space the value leaves, and may wrap inside it.
                 let labelWidth = max(48, right - valueSize.width - 16 - margin)
                 (row.label as NSString).draw(
                     in: CGRect(x: margin, y: y, width: labelWidth, height: lineHeight),
-                    withAttributes: rowAttributes
+                    withAttributes: lineRowAttributes
                 )
                 (row.value as NSString).draw(
                     at: CGPoint(x: right - valueSize.width, y: y),
-                    withAttributes: rowAttributes
+                    withAttributes: lineRowAttributes
                 )
             }
             // Advance by what the line actually occupies, so a wrapped label never overlaps the row
