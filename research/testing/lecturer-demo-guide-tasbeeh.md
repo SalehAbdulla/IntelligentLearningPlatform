@@ -7,41 +7,83 @@ command that actually ran, or says plainly that it did not.
 
 ## A0. How to run this yourself (2 minutes, no Mac needed)
 
-Everything this guide asks you to look at can be reproduced from a clean clone. The four commands below need
-only the Swift toolchain — no Xcode, no simulator, no network, no credentials.
+**Corrected 4 December 2026.** The earlier revision said everything could be reproduced from a clean clone.
+**The two harness commands cannot be.** `tools/tests/f06/` and `tools/tests/f07/` are **not on GitHub** — they
+exist only as untracked files in my Windows worktrees, because `tools/` is refused to a member lane until
+**PR #173** lands the 1 December allocation. Their results are **recorded evidence**, not something a marker
+can re-run from the clone. Say that plainly if asked.
+
+What a reader *can* verify from the clone:
 
 ```bash
 git clone https://github.com/SalehAbdulla/IntelligentLearningPlatform.git
 cd IntelligentLearningPlatform
-git worktree add ../ILP-F07 feat/F07-progress-completion      # F07's branch, published
-
-bash tools/tests/f06/run.sh        # F06 core   → 493 assertions, 0 failures (integrated month branch)
-bash tools/tests/f07/run.sh        # F07 progress core   → 99 assertions, 0 failures
+git checkout -b feat/F07-progress-completion origin/feat/F07-progress-completion   # remote name; e2068dd9 at publication
+git log -1 --format=%H                                  # expect e2068dd95990c77eff6a459669e6d787f8394252
 ```
 
-**To see the app itself** — which I could not do, and will say so — these are the exact commands, on an
-authorised macOS host with Xcode 15 or newer:
+The sources the harness compiled are on that branch; the harness that compiled them is not. The assertion
+counts below are what the harness printed on my machine on 4 December 2026.
+
+**To run the tests the way a Mac can** — Xcode's own suites, on the published branch:
 
 ```bash
+xcodebuild test -project ios/StudyForge/StudyForge.xcodeproj -scheme StudyForge \
+                -destination 'platform=iOS Simulator,id=<UDID from: xcrun simctl list devices available>' \
+                -only-testing:StudyForgeTests
+```
+
+or open the project in Xcode and press **⌘U**. That runs the Swift-Testing suites, not the harness.
+
+**To see the app itself** — which I could not do, and will say so — these are the exact commands, on an
+authorised macOS host running **Xcode 27** (the version `tools/run-ios.sh` targets). On Xcode 27 Simulator.app
+no longer exists; **Device Hub** replaced it, so `open -a Simulator` is wrong. No device name is hardcoded,
+because a given Mac may not have one:
+
+```bash
+# 0. ask THIS Mac what it has, and note the UDID in parentheses
+xcrun simctl list devices available
+
+# 1. build — Debug only (see the note below)
 xcodebuild -project ios/StudyForge/StudyForge.xcodeproj \
            -scheme StudyForge -configuration Debug \
            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
            -derivedDataPath .build-dd CODE_SIGNING_ALLOWED=NO build
 
-xcrun simctl boot "iPhone 15 Pro"
-open -a Simulator
-xcrun simctl install booted .build-dd/Build/Products/Debug-iphonesimulator/StudyForge.app
-xcrun simctl launch booted com.studyforge.app -seedDemo -tab progress
+# 2. boot the device you picked, by UDID — never by a name this Mac may not have
+xcrun simctl boot <UDID>
+open -a "$(xcode-select -p)/Applications/DeviceHub.app"    # Xcode 27; do NOT hardcode /Applications
+
+# 3. install and launch on that UDID; the bundle id is verified, not a placeholder
+xcrun simctl install <UDID> .build-dd/Build/Products/Debug-iphonesimulator/StudyForge.app
+xcrun simctl launch <UDID> com.studyforge.app -seedDemo
 ```
 
-`-seedDemo` fabricates a verified student and a populated library so the demo needs no Firebase project and
-no imported PDF; `-tab progress` opens straight on F07's dashboard. Both are DEBUG-only and compiled out of
-Release. **No `.xcodeproj` edit is needed for any file this sprint added** — the project uses file-system
-synchronized groups.
+**Why Debug is mandatory, and what is still unproven.** `GoogleService-Info.plist` is **gitignored**, so a
+fresh clone has no Firebase config. `FirebaseBootstrap.configure` then `fatalError`s in any non-dev build
+(`FirebaseBootstrap.swift:103-110`). Debug/dev instead uses `syntheticOptions()` and connects the emulators —
+which is why no project credentials are needed — but **that path has never been run on a Mac**, so it removes
+a hard stop rather than guaranteeing a launch. Never build Release for the demo.
 
-The two F06 integration merge commits (`196d347c`, `3a7c1561`) are **local only, not pushed**: merging is the
-owner's action by policy. The published F06 tips are `17c33661` and `93c4c5b2`, so a clone shows the branches
-without the integration. Say that plainly if asked; do not imply otherwise.
+**GUI fallback if Xcode is not the default install**: open `ios/StudyForge/StudyForge.xcodeproj` in Xcode,
+select the **StudyForge** scheme and any iOS Simulator destination, press **⌘R** to run and **⌘U** to test,
+and view the device with **Xcode ▸ Open Developer Tool ▸ Simulator** (or Device Hub). No install path is
+assumed.
+
+`-seedDemo` fabricates a verified student and a populated library so the demo needs no Firebase project and no
+imported PDF. It is DEBUG-only and compiled out of Release. It is the **only** argument used: `-tab progress`
+and `-seedEmpty` **do not exist in this build** (the supported set is `-seedDemo`, `-seedLibrary`,
+`-seedProfileSetup`, `-seedUnverifiedSession`, `-onboardingPage`, `-profileSetupStep`), so F07's dashboard is
+reached by tapping Progress, and the empty-state captures stay BLOCKED rather than claimed.
+**No `.xcodeproj` edit is needed for any file this sprint added** — the project uses file-system synchronized
+groups.
+
+**Publication status, corrected 4 December 2026.** The two F06 integration merges were reported here as
+"local only, not pushed". They are **now published**, by fast-forward push with explicit owner approval:
+`feat/F06-availability-grid` is at `dc12eee2` (contains `196d347c`), `feat/F06-calendar-month-view` is at
+`b2f6d411` (contains `3a7c1561`), and `feat/F07-progress-completion` is at `e2068dd9` or later (these
+documentation commits sit on top of it). What remains unpublished is the `tools/tests/` harness (see A0) and
+the F06×F07 integration, which exists only as a verified dry-run result.
 
 ## A. The 90-second opening (say this first)
 
@@ -50,9 +92,12 @@ without the integration. Say that plainly if asked; do not imply otherwise.
 > covered that arithmetic could not detect the collision; and the store-change notification could never
 > match in the app, because screens hold a decorator while the storage layer posts. I also added a
 > capability that did not exist — asking for **more** study time — and kept it strictly separate from
-> re-planning, because re-planning only *moves* time. **493 assertions execute on Windows for F06 and 99
-> for F07; nothing has run on iOS**, because the repository's required CI checks fail at account level
-> before any step executes and I have no Mac. I will not pretend otherwise.
+> re-planning, because re-planning only *moves* time. **486 F06 assertions and 99 F07 assertions execute on
+> Windows; 493 is the projected figure for an integrated tree and was never executed. Nothing has run on
+> iOS**, because the required CI checks have executed **nothing at all since 3 December** — every run stops
+> at 0 steps on an account-level billing lock, which is a startup failure, not a code failure — and I have no
+> Mac. Historical CI runs up to 1 December did execute, but they describe earlier commits, not these. I will
+> not pretend otherwise.
 
 ## A1. What the course actually requires (IT8108, verified against the PDFs)
 
@@ -92,7 +137,7 @@ claim is a Windows-compiled, executed assertion or an explicitly-labelled intent
 
 | # | Show | Say |
 |---|---|---|
-| 1 | `bash tools/tests/f06/run.sh` → 493 / 0 failures | "This compiles the **real** `Core/Planning` sources, not copies, and executes them." |
+| 1 | `bash tools/tests/f06/run.sh` → 486 / 0 failures | "This compiles the **real** `Core/Planning` sources, not copies, and executes them. 486 is what actually ran; 493 would need an integrated tree I have not built." |
 | 2 | scroll to `legacy: two subjects never share an interval` | "Defect one: it asserts **zero overlapping pairs**. Before the fix it was 8." |
 | 3 | scroll to `add: 60 more minutes actually adds 60 minutes` | "My own gap: the plan's total is asserted to **grow by 60**." |
 | 4 | scroll to `add: scoped re-planning still REDISTRIBUTES` | "This proves the two features differ: re-planning keeps the total identical." |
@@ -100,7 +145,7 @@ claim is a Windows-compiled, executed assertion or an explicitly-labelled intent
 | 6 | `bash tools/tests/f07/run.sh` → 99 / 0 | "F07's calculations, the two new stores, and the Make Quiz consumer." |
 | 7 | scroll to `P25` / `P28` | "Awarding is idempotent, and a badge belongs to one student." |
 | 7b | scroll to `P30` / `P31` | "An unreadable library says **unavailable**, not 'you own nothing'; and a double tap cannot open two generators." |
-| 8 | `python tools/check-strings.py` | "923 keys, **one** language, no drift — `develop` carries no `ar` catalogue at all, so English-only is the shipped state, not a plan." |
+| 8 | `python tools/check-strings.py` | "935 keys, **one** language, no drift — `develop` carries no `ar` catalogue at all, so English-only is the shipped state, not a plan." |
 | 9 | open `StudyPlanAddTimeView.swift` | "The capability is reachable: subject, minutes, four outcomes." |
 | 10 | open the validator in `AddStudyTime.swift` | "Zero and negative are refused, and an indivisible remainder is refused rather than rounded." |
 | 11 | open `ProgressExportFileStore.swift` | "The exported PDF used to live in `/tmp` until a later export happened to sweep it. Now it is refcounted: the file is deleted the moment the screen that shared it lets go, and a sweep can never delete a file a share sheet is reading — the store refuses to overwrite a live name at all." |
@@ -223,7 +268,8 @@ retryable failure path. **Not iOS-run:** the PDF has never been rendered on a de
 ## E. Likely questions
 
 **"You have 493 assertions. Does that mean the app works?"**
-No. They compile and execute the Foundation-only `Core/Planning` layer on Windows — real sources, real
+Two corrections in the question. It is **486 for F06 plus 99 for F07 that actually executed** — the 493 is a
+projection for a combined tree I have not built — and **no**, they do not mean the app works. They compile and execute the Foundation-only `Core/Planning` layer on Windows — real sources, real
 `NotificationCenter` delivery — and say nothing about layout, navigation, VoiceOver or a running screen.
 Nothing has run on iOS.
 
