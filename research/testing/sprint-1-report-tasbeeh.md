@@ -5,6 +5,37 @@
 
 ---
 
+## 0. How this document meets the Sprint 1 assessment
+
+The course's *Sprint Assessment Guidelines* (IT8108, Sem 1 2026/2027) set three requirements for every
+sprint. This section states where each is answered, so a marker does not have to hunt.
+
+| Requirement (quoted from the guidelines) | Where it is answered |
+|---|---|
+| **"In-Person Individual Explanation"** — explain what *you personally* worked on, show the work, explain how it supports the project, answer questions, *"demonstrate that they understand the work they are claiming"* | §5 (what I personally did, including the three defects I found and fixed), §13 (technical explanation in my own words), and the companion `lecturer-demo-guide-tasbeeh.md` which scripts the 12-minute walkthrough |
+| **"Sprint Moodle Submission"** — *"evidence of what they completed"*, matching the in-person assessment | §6 (what actually ran, with exact counts and the commands), §12 (files created and modified), §14 (before → after, with evidence) |
+| **"Meaningful Project Contribution"** — relevant, real progress, substantial, *clearly shows what the individual student contributed* | §5, §12 and §16 (commit manifest with SHAs and authorship) |
+| **"Attendance & Submission Requirement"** — both are required, missing either scores 0 | Process, not documentation: I attend the individual session *and* upload this document |
+
+Two further course documents are relevant and are answered explicitly:
+
+- **Project Demonstration (60%, LO1/LO2/LO3), due 31 Dec 2026 23:55** — the demonstration must run on the
+  **iOS Simulator** in Xcode, with a `README` displayed and evaluated, and *every* member speaking. §10
+  gives the exact clone/build/launch path required to reach that state, and §15 states plainly what
+  cannot yet be shown.
+- **"The Xcode project must be built without warnings or errors"** — I have **not** built it. There is no
+  macOS host authorised to me and CI is billing-locked (verified annotation in §6). This is stated as a
+  limitation, not worked around.
+
+### The one-sentence summary for the marker
+
+> I built F06's planning loop and F07's progress loop; found and fixed three real defects in code I
+> inherited; added a capability that did not exist (asking for **more** study time, kept strictly separate
+> from re-planning); and executed **493 + 99 assertions on Windows with zero failures** — but **nothing has
+> run on iOS**, because I have no Mac and the required CI checks never start. I will not claim otherwise.
+
+---
+
 ## 1. Student information
 
 | | |
