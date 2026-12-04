@@ -50,6 +50,8 @@ enum SummaryEngine: Equatable {
 
 enum SummaryLimits {
     static let minimumSourceWords = 200
+    static let maximumSourceWords = 20_000
+    static let maximumSourcePages = 150
     static let generationTimeout: Duration = .seconds(60)
     static let focusMaxCharacters = 120
     static let focusMaxTopics = 5
