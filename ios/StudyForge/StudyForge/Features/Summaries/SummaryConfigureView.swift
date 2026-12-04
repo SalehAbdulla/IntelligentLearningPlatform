@@ -27,6 +27,10 @@ struct SummaryConfigureView: View {
                         .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.textSecondary)
                         .lineLimit(2)
+                    Text(viewModel.materialSizeLine)
+                        .font(.sfCaption)
+                        .foregroundStyle(viewModel.materialError == nil ? ColorTokens.textSecondary : ColorTokens.error)
+                        .monospacedDigit()
                 }
 
                 SummaryOptionPicker(
@@ -56,15 +60,6 @@ struct SummaryConfigureView: View {
 
                 focusField
 
-                if let materialError = viewModel.materialError {
-                    Label(materialError, systemImage: "exclamationmark.triangle.fill")
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.error)
-                        .padding(Spacing.s3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .summaryGlass()
-                }
-
                 if let error = viewModel.error {
                     SFErrorBanner(
                         error: error,
@@ -80,6 +75,20 @@ struct SummaryConfigureView: View {
                     }
                     .buttonStyle(SummaryPrimaryButtonStyle())
                     .disabled(!viewModel.canGenerate)
+
+                    if let materialError = viewModel.materialError {
+                        Label(materialError, systemImage: "exclamationmark.circle.fill")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.error)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if viewModel.isMaterialNearLimit {
+                        Label(SummaryCopy.materialNearLimit(maximum: SummaryLimits.maximumSourceWords), systemImage: "clock")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.warningText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     if viewModel.showsCloudAllowance {
                         Text(SummaryCopy.allowance(remaining: viewModel.remainingToday, limit: viewModel.dailyLimit))
