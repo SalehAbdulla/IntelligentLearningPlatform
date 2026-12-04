@@ -50,12 +50,29 @@ struct ProgressExportOptions: Equatable, Sendable {
     var includeCards = true
 }
 
+/// What a row measures: the **selected period**, or the student's **current** standing.
+///
+/// This distinction is not cosmetic. `ProgressExportBuilder` has always computed minutes and active
+/// days over the chosen window but mastery, streak, cards and quizzes as all-time figures; a report
+/// that printed them in one undifferentiated list let a 30-day window look like it also described a
+/// year-long streak. The row now states which it is, and the layout groups by it.
+enum ProgressExportScope: Equatable, Sendable {
+    /// Computed over the selected range, and only over it.
+    case period
+    /// A figure as it stands now; deliberately NOT filtered by the range.
+    case current
+}
+
 /// One printed line. `label` is already localised by the caller, so the document has no copy of its
 /// own and this file needs no catalogue.
 struct ProgressExportRow: Identifiable, Equatable, Sendable {
     let id: String
     let label: String
     let value: String
+
+    /// Defaults to `.current` because that is the safer failure: a period-scoped figure mislabelled as
+    /// current is a weaker claim than an all-time figure presented as if it belonged to 30 days.
+    var scope: ProgressExportScope = .current
 }
 
 /// The document model — deterministic by construction: identical inputs produce identical rows and an
