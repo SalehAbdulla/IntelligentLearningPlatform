@@ -74,11 +74,6 @@ enum ProgressExportPDFRenderer {
     /// report. One instance; `ProgressExportFileStore` locks internally.
     static let fileStore = ProgressExportFileStore.standard()
 
-    /// Tokens taken by the deprecated `writeFile` shim, kept ONLY so a file handed out as a bare URL is
-    /// not deleted underneath its caller. Removed with the shim itself once no caller remains.
-    private static let legacyLock = NSLock()
-    private static var legacyTokens: [ProgressExportFileStore.ShareToken] = []
-
     /// Render the PDF and take ownership of the file it produced.
     ///
     /// This is the canonical entry point: the caller receives a token, and the file lives until that
@@ -120,35 +115,6 @@ enum ProgressExportPDFRenderer {
         return token
     }
 
-    /// **Deprecated — use `writeSharedFile`.** Returns a bare URL, which cannot express ownership, so the
-    /// file's lifetime here is held by the type itself until the caller migration is complete. It exists
-    /// for exactly one step of the change (see the commit series) and is deleted afterwards.
-    @available(*, deprecated, message: "use writeSharedFile(_:) — it returns ownership, so the file can be released")
-    static func writeFile(
-        document: ProgressExportDocument,
-        snapshot: ProgressSnapshot?,
-        labels: ProgressExportLabels,
-        periodHeading: String? = nil,
-        currentHeading: String? = nil,
-        subjectsHeading: String? = nil,
-        layout: ProgressExportPageLayout = .a4Portrait,
-        calendar: Calendar = .current
-    ) throws -> URL {
-        let token = try writeSharedFile(
-            document: document,
-            snapshot: snapshot,
-            labels: labels,
-            periodHeading: periodHeading,
-            currentHeading: currentHeading,
-            subjectsHeading: subjectsHeading,
-            layout: layout,
-            calendar: calendar
-        )
-        legacyLock.lock()
-        legacyTokens.append(token)
-        legacyLock.unlock()
-        return token.url
-    }
 }
 
 // MARK: Measurement
