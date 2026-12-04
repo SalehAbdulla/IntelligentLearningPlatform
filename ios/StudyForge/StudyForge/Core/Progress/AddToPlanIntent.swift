@@ -48,7 +48,11 @@ enum AddToPlanOrigin: String, Equatable, Sendable {
 /// Mirrors the fields `AddStudyTimeRequest` accepts, so the adapter at the integration seam is a
 /// straight copy rather than a translation that can drift: `subject`, `extraMinutes` (chosen on F06's
 /// screen, not here) and `topic` (provenance for the preview only, never persisted).
-struct AddToPlanIntent: Equatable, Sendable {
+///
+/// `Identifiable` so the composition can drive `.sheet(item:)` from it. The identity is the subject plus the
+/// topic: the composition opens one sheet per INTENT, and two taps on the same subject with different topics
+/// are two different requests rather than a repeat that would be suppressed.
+struct AddToPlanIntent: Equatable, Sendable, Identifiable {
 
     /// The subject **as the plan spells it**, so the preview F06 draws names the student's own subject
     /// rather than however the radar capitalised it.
@@ -64,6 +68,8 @@ struct AddToPlanIntent: Equatable, Sendable {
 
     /// Which entry point produced this intent.
     let origin: AddToPlanOrigin
+
+    var id: String { "\(origin.rawValue)|\(subject)|\(topic ?? "")" }
 }
 
 /// What F07 can do with a tapped subject.
