@@ -2,6 +2,7 @@
 
 **Tasbeeh Saeed** · `202305409` · Section 01 · Group 03 · Development group M-D
 **Sprint 1 report — 4 December 2026** (submission 5 Dec · individual demonstration 6 Dec)
+**Course** IT8108 Mobile Programming · Semester 1, 2026/2027 · Tutors: Haetham Alhaddad (Coordinator), Ghassan AlShajjar
 
 ---
 
@@ -31,7 +32,9 @@ Two further course documents are relevant and are answered explicitly:
 
 > I built F06's planning loop and F07's progress loop; found and fixed three real defects in code I
 > inherited; added a capability that did not exist (asking for **more** study time, kept strictly separate
-> from re-planning); and executed **493 + 99 assertions on Windows with zero failures** — but **nothing has
+> from re-planning); and executed **486 F06 assertions and 99 F07 assertions on Windows with zero
+> failures** — 493 is the *projected* figure for an integrated tree and **was never executed** — but
+> **nothing has
 > run on iOS**, because I have no Mac and the required CI checks never start. I will not claim otherwise.
 
 ---
@@ -84,7 +87,7 @@ me and fixed by me; the two gaps were reported by review and closed in this spri
 
 | Command | Result | Class |
 |---|---|---|
-| `bash tools/tests/f06/run.sh` | **PASS — 486 assertions, 128 cases, 0 failures** on `feat/F06-availability-grid`; **493 / 135 / 0** on `feat/F06-calendar-month-view`, which adds seven assertions for the F07 preselect seam | executed |
+| `bash tools/tests/f06/run.sh` | **PASS — 486 assertions, 128 cases, 0 failures**, executed on `feat/F06-availability-grid`. The **493** often quoted for the integrated month branch is **projected, not executed**: `tools/tests/f06_patched/run.sh` refuses because it needs `Core/Planning/AddStudyTimePreselection.swift`, which exists only on `feat/F06-calendar-month-view`, and that branch carries no harness | executed (486) / **not executed** (493) |
 | `bash tools/tests/f07/run.sh` | **PASS — 99 assertions, 36 cases, 0 failures** | executed |
 | F07 new-code harness — `ProgressExportFileStore` + `AddToPlanPlanner` | **PASS — 53 assertions, 0 failures** | executed |
 | F06 ⇄ F07 seam adapter vs the real `Core/Planning` sources | **PASS — 8 assertions, 0 failures** | executed |
@@ -94,7 +97,7 @@ me and fixed by me; the two gaps were reported by review and closed in this spri
 | PDF layout harness (real sources) | **PASS — 45 assertions, 0 failures** (was 35; +10 pagination regressions) | executed |
 | `python tools/check-strings.py` | **PASS — 923 keys × 1 language (English only)** | executed |
 | `swiftc -parse` on 8 progress files + 5 suites | **exit 0** | grammar only |
-| Swift-Testing suites — F07: 41 cases / 5 files; F06: 107 cases / 7 files | **written, NOT run** | not executed |
+| Swift-Testing suites — measured 4 Dec 2026: **83 cases / 11 `Progress*` files** + **72 cases / 7 `StudyPlan*` files** = **155 authored cases** | **written, NOT run** (parse-checked only) | not executed |
 | iOS build / simulator / screenshots | **not run** | not executed |
 
 **What the Windows harness does and does not compile.** `tools/tests/f07/run.sh` compiles and EXECUTES the
@@ -179,12 +182,12 @@ Common fixture: `-seedDemo` (fabricates a verified student — the app already s
 | 23 | Export report | G13 `1159:2` | Progress → Export | 30 days | period vs current labelled | BLOCKED | `ProgressExportView` | `f07-08-export.png` |
 | 24 | Generated PDF | G13 | Export → Share | none | A4 page, `1 / 1` footer | BLOCKED | `ProgressExportPDFRenderer` | `f07-09-pdf.png` |
 | 25 | Refresh after completion | G10 | complete in F06, return | none | numbers include it, no relaunch | BLOCKED | `ProgressDashboardViewModel` | `f07-10-refresh.png` |
-| 26 | Empty state | G10 | `-seedEmpty` | none | no radar, no badges | BLOCKED | `ProgressSnapshot.empty` | `f07-11-empty.png` |
+| 26 | Empty state | G10 | no supported launch argument — reach it by state, not seeding (§10.2) | none | no radar, no badges | BLOCKED | `ProgressSnapshot.empty` | `f07-11-empty.png` |
 | 27 | Error state | G10 | force store failure | none | `SFErrorBanner` + Retry | BLOCKED | `SFErrorBanner` | `f07-12-error.png` |
 | 28 | **Add to plan — preselected subject** (new) | G11 `85:2291` | subject details → Add to plan | tap *Maths* (spelling `maths` in the fixture) | F06's Add Study Time opens with **Maths** selected — the plan's spelling, not the tap's | BLOCKED (needs F06 on `develop` + 1 key) | `AddToPlanPlanner` | `f07-13-add-to-plan-preselect.png` |
 | 29 | **Add to plan — unknown subject** (new) | G11 | subject details → Add to plan | plan has only *Maths*; intent names *Chemistry* | refused **before** navigation; the plan's subjects are named back | BLOCKED | `AddToPlanPlanner` | `f07-14-add-to-plan-refused.png` |
 | 30 | **Export file released after the share** (new) | G13 | Export → Share → dismiss the export sheet | share the 30-day PDF, then close the sheet | PDF still readable **during** the grace window; deleted afterwards; a second export gets a new name | BLOCKED (share sheet is a device behaviour) | `ProgressExportFileStore` | `f07-15-export-lifecycle.png` |
-| 31 | **Achievements — none yet** (new) | G12 `1152:2` | Progress (below Subjects) | `-seedEmpty` (0 streak, 0 cards, no subjects) | six badges **all locked**, every one showing progress | BLOCKED (grid is reachable; the 20 copy keys are not applied) | `AchievementCatalogue` | `f07-16-badges-none.png` |
+| 31 | **Achievements — none yet** (new) | G12 `1152:2` | Progress (below Subjects) | an account with 0 streak, 0 cards and no subjects — **not** a launch argument (§10.2) | six badges **all locked**, every one showing progress | BLOCKED for capture. The grid consumes **12** badge keys; all 12 are defined from `4b1a2a97`. The owner's Patch 4 defines **20** in total (those 12 + `title` + `empty` + 3 `progress.export` + `makeQuiz` + `addToPlan`), of which the other 8 are **not consumed yet** | `AchievementCatalogue` | `f07-16-badges-none.png` |
 | 32 | **Achievements — threshold reached** (new) | G12 | Progress → Achievements | 50 mastered cards | open the grid | `cards-50` **unlocked** with its earned date; `cards-250` still locked | BLOCKED | `AchievementCatalogue` | `f07-17-badges-one.png` |
 | 33 | **Achievements — all six** (new) | G12 | Progress → Achievements | 40-day streak, 100 % subject, 300 cards | open the grid | six unlocked, dates shown, **no duplicates after pull-to-refresh** | BLOCKED | `AchievementCatalogue` | `f07-18-badges-all.png` |
 
@@ -208,8 +211,9 @@ git clone https://github.com/SalehAbdulla/IntelligentLearningPlatform.git
 cd IntelligentLearningPlatform
 git fetch --all
 
-# The branch this report describes. Shas are in §12.
-git checkout feat/F07-progress-completion
+# The branch this report describes. Shas are in §12. Use the REMOTE name, so the local branch
+# tracks origin and cannot silently be a stale local copy.
+git checkout -b feat/F07-progress-completion origin/feat/F07-progress-completion
 ```
 
 | Step | Verify |
@@ -225,38 +229,85 @@ have the main clone, the same checkout is:
 git worktree add ../ILP-F07 feat/F07-progress-completion
 ```
 
-### 10.1.1 Run the verification that needs no Mac
+### 10.1.1 Run the verification that needs no Mac — **and why a clone cannot**
+
+> **Corrected 4 December 2026.** The four commands below were previously presented as reproducible from a
+> clean clone. **They are not.** `tools/tests/f06/` and `tools/tests/f07/` are **not on GitHub**: they exist
+> only as untracked files in my Windows worktrees, because `tools/` is refused to a member lane until
+> **PR #173** lands the 1 December allocation, and these files are additionally a scratch harness rather than
+> a repository deliverable. The results they produced are recorded evidence; a reader with the clone cannot
+> re-execute them.
 
 ```bash
-bash tools/tests/f06/run.sh        # F06 core → 486 (availability) / 493 (integrated month)
+bash tools/tests/f06/run.sh        # F06 core → 486 executed on the availability branch; 493 projected, NOT executed
 bash tools/tests/f06/typecheck.sh  # + L10n + wizard VM    → type-check
-bash tools/tests/f07/run.sh        # F07 progress core     → 99 assertions
+bash tools/tests/f07/run.sh        # F07 progress core     → 99 assertions, executed
 bash tools/tests/f07/typecheck.sh  # F07 core              → type-check
 ```
 
-Requires the Swift toolchain (`swiftc`) on Windows, Linux or macOS; no Xcode, no simulator, no network.
-A missing toolchain exits 2 with that sentence rather than failing an assertion.
+Requires the Swift toolchain (`swiftc`) **and** the untracked `tools/tests/` tree, on Windows, Linux or macOS;
+no Xcode, no simulator, no network. A missing toolchain exits 2 with that sentence rather than failing an
+assertion.
+
+**What the Mac can run instead.** The same sources are compiled by Xcode from the published branches:
+
+```bash
+xcodebuild test -project ios/StudyForge/StudyForge.xcodeproj -scheme StudyForge \
+                -destination 'platform=iOS Simulator,name=<a device from: xcrun simctl list devices available>' \
+                -only-testing:StudyForgeTests
+```
+
+or, without a terminal, open the project in Xcode and press **⌘U**. That path exercises the Swift-Testing
+suites, **not** the harness: the harness's assertion counts are not reproducible on the Mac, and this report
+never claims they are.
 
 ### 10.2 Launch in the Simulator
+
+> **Corrected 4 December 2026.** Three defects in the earlier block: a hardcoded `iPhone 15 Pro` that a given
+> Mac may not have, `open -a Simulator`, which **no longer works on Xcode 27** — this repository's own
+> `tools/run-ios.sh` records that Simulator.app was replaced by **Device Hub** — and an unresolved
+> `<bundle-id>` placeholder. The bundle identifier is verified in the target settings and is
+> **`com.studyforge.app`**.
 
 The project uses **file-system synchronized groups**, so no `.xcodeproj` edit is needed for the files this
 sprint added: anything placed under `StudyForge/` or `StudyForgeTests/` is compiled automatically.
 
 ```bash
+# 0. never hardcode a device: ask this Mac what it has, and note the UDID in parentheses
+xcrun simctl list devices available
+
+# 1. build
 xcodebuild -project ios/StudyForge/StudyForge.xcodeproj \
            -scheme StudyForge -configuration Debug \
            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
            -derivedDataPath .build-dd CODE_SIGNING_ALLOWED=NO build
 
-xcrun simctl boot "iPhone 15 Pro"
-open -a Simulator
-xcrun simctl install booted .build-dd/Build/Products/Debug-iphonesimulator/StudyForge.app
-xcrun simctl launch booted "$(defaults read "$(pwd)/.build-dd/Build/Products/Debug-iphonesimulator/StudyForge.app/Info" CFBundleIdentifier)" -seedDemo
+# 2. boot the device you chose in step 0, by UDID — never by a name this machine may lack
+xcrun simctl boot <UDID>                       # UDID printed by step 0
+open -a "$(xcode-select -p)/Applications/DeviceHub.app"   # Xcode 27: Simulator.app is gone; do NOT hardcode /Applications
+
+# 3. install and launch on that UDID; the bundle id is fixed and verified
+xcrun simctl install <UDID> .build-dd/Build/Products/Debug-iphonesimulator/StudyForge.app
+xcrun simctl launch <UDID> com.studyforge.app -seedDemo
 ```
 
+**Configuration is not a free choice.** Use **Debug**. `FirebaseBootstrap.configure` stops the app with
+`fatalError` in any non-dev build when `GoogleService-Info.plist` is absent — and that file is **gitignored**,
+so a fresh clone does not have it (`FirebaseBootstrap.swift:103-110`). In Debug/dev it falls back to
+`syntheticOptions()` and connects the Firebase emulators, which is why the demo needs no project credentials.
+**That fallback has never been executed on a Mac**; it removes the hard stop, it does not guarantee the app
+launches.
+
+**GUI fallback, when Xcode is not the default install** (App Store installs, Xcode-beta, a second Xcode):
+open `ios/StudyForge/StudyForge.xcodeproj` in Xcode, pick the **StudyForge** scheme and any iOS Simulator
+destination, press **⌘R** to run and **⌘U** to test; view the device with **Xcode ▸ Open Developer
+Tool ▸ Simulator** (or Device Hub). No terminal path is required for either, and no install path is assumed.
+
 `-seedDemo` is a DEBUG-only launch argument that fabricates a verified student and a populated library, so
-no Firebase project, no account and no imported PDF is needed. `-tab progress` opens the app on F07's
-dashboard directly. Both are compiled out of Release.
+no Firebase project, no account and no imported PDF is needed. It is compiled out of Release, and it is the
+**only** argument used above. `-seedEmpty` and `-tab progress` do **not** exist in this build — verified by
+reading every `ProcessInfo` check in `App/`; the supported set is `-seedDemo`, `-seedLibrary`,
+`-seedProfileSetup`, `-seedUnverifiedSession`, `-onboardingPage` and `-profileSetupStep`.
 
 | Symptom | Cause |
 |---|---|
@@ -273,17 +324,21 @@ dashboard directly. Both are compiled out of Release.
 | Route | Finding |
 |---|---|
 | GitHub Actions artifacts | **only `xcodebuild-log`** (5 most recent, 2026-12-01, 210–274 KB). **No `.app`, `.ipa` or simulator archive has ever been uploaded.** |
-| CI since 3 Dec | fails at **0 steps** — account-level billing lock, so no artifact can appear until it clears |
+| CI **before** 3 Dec 2026 | **Historical and real:** runs up to **2026-12-01** executed and produced the `xcodebuild-log` artifacts above. They describe **earlier commits**, *not* the 19 published on 4 December, so they cannot be cited for this work |
+| CI **since** 3 Dec 2026 | **No CI has executed at all.** Every run stops at **0 steps** with *"The job was not started because your account is locked due to a billing issue."* This is a **billing startup failure, not a code failure** — no step, no test and no build ran, so the red checks on #175/#176/#178 carry **no information about the code** |
 | macOS access authorised to me | **none** |
 | Appetize | cannot compile Swift; it needs a prebuilt **simulator `StudyForge.app` ZIP**, not an IPA |
 | Remote macOS services / university Mac | not accessed; no credentials, no purchase |
 
 ### 11.2 The single prerequisite
 
-> **One authorised macOS host with Xcode 15+, this repository checked out, at the four snapshots below.**
+> **One authorised macOS host with Xcode 27** — the version `tools/run-ios.sh` targets, where Simulator.app is
+> replaced by Device Hub — **this repository checked out, at the four snapshots below.**
 
-Nothing else is needed: the project already builds unsigned in CI, `-seedDemo` already fabricates a
-student, and every store is protocol-backed, so a demo needs no credentials.
+Nothing else is needed: the project builds unsigned locally with `CODE_SIGNING_ALLOWED=NO`, `-seedDemo`
+fabricates a student, and every store is protocol-backed, so a demo needs no credentials. **CI cannot be
+cited as that proof:** since 3 December 2026 every run stops at 0 steps with an account-level billing lock
+(§11.1), so no green CI run exists for these commits.
 
 **Exact source snapshots required for the integrated demo:**
 
@@ -328,11 +383,12 @@ xcodebuild -project ios/StudyForge/StudyForge.xcodeproj \
 # Appetize-compatible package: a ZIP of the .app — NOT an IPA
 cd .build-dd/Build/Products/Debug-iphonesimulator && zip -qry StudyForge-simulator.zip StudyForge.app
 
-# screenshots, in matrix order
-xcrun simctl boot "iPhone 15 Pro"
-xcrun simctl install booted StudyForge.app
-xcrun simctl launch booted <bundle-id> -seedDemo
-xcrun simctl io booted screenshot f06-07-week.png
+# screenshots, in matrix order — same UDID as §10.2, discovered in step 0
+xcrun simctl list devices available                            # pick a device that exists HERE and note its UDID
+xcrun simctl boot <UDID>
+xcrun simctl install <UDID> StudyForge.app
+xcrun simctl launch <UDID> com.studyforge.app -seedDemo        # bundle id verified, not a placeholder
+xcrun simctl io <UDID> screenshot f06-07-week.png
 ```
 
 **Verify before any upload:** `file StudyForge.app/StudyForge` must report an **arm64 simulator** slice.
@@ -399,12 +455,15 @@ An IPA carries a device binary and cannot run on Appetize.
 | Item | Value | Status |
 |---|---|---|
 | `-seedDemo` student | synthetic, fabricated in-process | demo-only, compiled out of Release |
-| `-seedEmpty` | empty snapshot for the empty state | demo-only |
-| Achievement rules | **`AchievementCatalogue.approved`** — six thresholds, approved 4 December 2026 | in production; badge COPY still 20 keys short |
+| `-seedEmpty` | **does not exist** — no such argument in the build; the empty state must be reached by state | removed 4 Dec 2026: previously listed as demo-only, which was wrong |
+| Achievement rules | **`AchievementCatalogue.approved`** — six thresholds, approved 4 December 2026 | in production; the **12** badge keys the grid consumes are defined from `4b1a2a97`. The owner's Patch 4 defines **20**; the remaining 8 are not consumed yet |
 | Payments | simulated gateway in `.dev` | demo-only |
 | Firebase | not required; stores are local-first | — |
 
 No production integration is fabricated on this path.
+
+
+---
 
 ## 16. Commit manifest for this sprint
 
