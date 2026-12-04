@@ -184,4 +184,38 @@ enum ProgressExportLayout {
     static func fileName(start: Date, end: Date, calendar: Calendar = .current) -> String {
         "progress-\(ProgressExportBuilder.day(start, calendar: calendar))-to-\(ProgressExportBuilder.day(end, calendar: calendar)).pdf"
     }
+
+    /// The height a line may ACTUALLY occupy on one page.
+    ///
+    /// Pagination already gives a line taller than the page a page of its own, but that only decides
+    /// *which* page it lands on — it says nothing about whether the ink fits. Drawing such a line at its
+    /// measured height prints straight through the footer and off the paper. This clamps the drawable
+    /// rect, and `fitScale` decides how much the text must shrink to sit inside it.
+    static func drawableHeight(_ measured: Double, in layout: ProgressExportPageLayout) -> Double {
+        min(max(1, measured), layout.contentHeight)
+    }
+
+    /// True when a line cannot be drawn at its measured height on a single page.
+    static func isClipped(_ measured: Double, in layout: ProgressExportPageLayout) -> Bool {
+        measured > layout.contentHeight
+    }
+
+    /// The factor the text size must be multiplied by so the line FITS the page.
+    ///
+    /// `1` for anything that already fits; otherwise the exact ratio of the page's content height to the
+    /// measured height. There is deliberately **no floor**, because a floor is what turns "fits" back into
+    /// "clips": a floor of 0.5 would leave a 500 pt line 250 pt tall on a 120 pt page. Content therefore
+    /// always fits after scaling, and the cost of an extreme line is *legibility* — which
+    /// `isReadable(fitScale:)` reports, so the caller can record it instead of silently shipping 3 pt text.
+    static func fitScale(forMeasured height: Double, in layout: ProgressExportPageLayout) -> Double {
+        guard height > layout.contentHeight, height > 0 else { return 1 }
+        return max(0.01, layout.contentHeight / height)
+    }
+
+    /// The smallest scale that keeps body text legible (about 6 pt from a 12 pt base).
+    static let readableFloor = 0.5
+
+    /// False when fitting a line required shrinking its text below `readableFloor`. The line still fits —
+    /// this is a legibility warning for the caller and for this record, not a clipping condition.
+    static func isReadable(fitScale scale: Double) -> Bool { scale >= readableFloor }
 }
