@@ -15,7 +15,7 @@ Evidence in this delivery is of five different strengths, and they are never mix
 | **A. Published and on GitHub** | a commit exists on a remote branch; the link opens | F07 x17 + 5 follow-ups; F06 wizard-clock merged via PR #172 |
 | **B. Committed locally, not pushed** | a real commit exists, no remote yet | `9a21c426` (PDF layout tests) |
 | **C. Implemented, uncommitted** | code written and checked; no commit | the PDF report improvements; the F07 targeted-planning request |
-| **D. Executed verification** | a command ran and its output is quoted | Windows harnesses (47 + 434 + 35 assertions), `swiftc -typecheck`, `swiftc -parse` |
+| **D. Executed verification** | a command ran and its output is quoted | Windows harnesses (486 + 71 + 35 = 592 assertions, re-measured 4 December 2026), `swiftc -typecheck`, `swiftc -parse` |
 | **E. NOT executed** | never run, never claimed | iOS build, simulator, screenshots, the Swift-Testing suites on macOS, actual PDF rendering |
 
 **Every GitHub link in §2.1 and §3.1 was re-fetched from the GitHub API on 3 December 2026 and each
@@ -126,7 +126,7 @@ blocker, not unfinished code.**
 |---|---|
 | `tools/tests/f06/run.sh` | **PASS — 486 assertions, 128 cases, 0 failures** |
 | `tools/tests/f06/typecheck.sh` | **PASS — Core/Planning (19 files)** |
-| `tools/check-strings.py` | **PASS — 920 keys × 2 languages** |
+| `tools/check-strings.py` | **PASS — 923 keys × 1 language (English only)** on this branch |
 | `swiftc -parse` on four screens + four suites | **8/8 OK** |
 
 ### 3.4 Two capabilities I added later, and why they are separate
@@ -169,12 +169,17 @@ the topic's text appears nowhere in the JSON, so there is no schema change and n
 | `bash tools/tests/f07/run.sh` | **PASS — 71 assertions, 0 failures** | D |
 | `bash tools/tests/f06/run.sh` | **PASS — 486 assertions, 128 cases, 0 failures** | D |
 | `bash tools/tests/f06/typecheck.sh` | **PASS — 19 planning files** | D |
-| `python tools/check-strings.py` | **PASS — 920 keys × 2 languages**; **FAIL** with one English-only key added | D |
+| `python tools/check-strings.py` | **PASS — 923 keys × 1 language (English only)** on this branch; the F06 branch still sits on an older base and prints 920 × 2, and the merge onto `develop` removes `ar` | D |
 | PDF layout harness (Windows, real sources) | **PASS — 35 assertions, 0 failures** | D |
+| F07 new-code harness: export file store + Add-to-plan planner (4 Dec 2026) | **PASS — 53 assertions, 0 failures** | D |
+| F06 ⇄ F07 seam adapter, compiled against the real `Core/Planning` sources | **PASS — 8 assertions, 0 failures** | D |
+| F07 approved achievement rules (six thresholds) + persistence boundaries (4 Dec 2026) | **PASS — 48 assertions, 0 failures** | D |
 | `swiftc -typecheck` Core/Progress incl. the PDF layout | **PASS** | D |
 | `swiftc -parse`, 8 progress files | **8/8 OK** | D |
 | 17 Swift-Testing cases in `ProgressExportLayoutTests` | **written, NOT run** — no macOS runner | E |
-| 29 Swift-Testing cases in the five F06 suites written for this work | **written, NOT run** — no macOS runner | E |
+| 29 Swift-Testing cases in the five F06 suites written for this work's **first phase** | **written, NOT run** — no macOS runner; superseded count below | E |
+| 107 Swift-Testing cases in the seven F06 suites on `feat/F06-availability-grid` (re-counted 4 Dec 2026) | **written, NOT run** — no macOS runner | E |
+| 33 Swift-Testing cases in the four F07 suites on this branch (re-counted 4 Dec 2026) | **written, NOT run** — no macOS runner | E |
 | iOS build, simulator, screenshots, real PDF | **not run, not claimed** | E |
 
 **What the 486 assertions prove, precisely.** They compile and execute the Foundation-only
@@ -274,46 +279,54 @@ produce a mock-up.
 > around it, so the identity check was false for every write, and I added targeted re-planning so
 > another feature can ask for one subject or one day to be re-placed without disturbing the rest of
 > the week.
-> Verification: three Windows harnesses — **434**, **47** and **35** assertions, all passing — plus
+> Verification: three Windows harnesses — **486**, **71** and **35** assertions, all passing (re-measured 4 December 2026; the earlier phases
+> of this work recorded 434 and 47) — plus
 > `swiftc -typecheck` and parse checks. I have **not** run the iOS app or the macOS test suites: the
 > repository's required CI checks are failing at the account level before any step executes, so I
-> report what ran and label what did not. Thirty-five Swift-Testing cases are written and unexecuted.
+> report what ran and label what did not. One hundred and forty Swift-Testing cases are written and
+> unexecuted — 107 for F06 across seven suites, 33 for F07 across four.
 > Two things are deliberately incomplete: the achievements grid has no approved threshold, so it ships
 > empty; and the two weak-topic actions need another member's feature, so they are not built. Both are
 > recorded with what would unblock them rather than faked.
 
 ---
 
-## 9. Arabic — lecturer Q&A
+## 9. Lecturer Q&A — English backup
 
-> **س١: ما الذي جُرِّب فعليًا وما الذي لم يُجرَّب؟**
-> نُفِّذت ثلاثة اختبارات على Windows على المصادر الحقيقية: ٤٨٦ تأكيدًا لـF06، و٤٧ لـF07، و٣٥ لتخطيط تقرير
-> PDF — كلها ناجحة. ولم يُشغَّل التطبيق على iOS ولا على المحاكي، لأن فحوص CI الإلزامية في المستودع تفشل قبل
-> تنفيذ أي خطوة بسبب مشكلة فواتير على مستوى الحساب. لذلك التسعة والعشرون اختبارًا المكتوبة بـSwift Testing
-> **مكتوبة ولم تُنفَّذ**، وأقول ذلك صراحةً ولا أقدّم صورًا وهمية.
+**Q1: What was actually tested, and what was not?**
+Three harnesses ran on Windows against the real sources: 486 assertions for F06, 71 for F07, and 35 for the
+PDF report layout — 592 in total, all passing, re-measured on 4 December 2026. The app was not run on iOS or
+in the simulator, because the repository's required CI checks fail before any step executes, for an
+account-level billing problem. So the 140 Swift Testing cases are **written and unexecuted**, and I say so
+plainly rather than offering fabricated screenshots.
 
-> **س٢: لماذا شارات الإنجازات فارغة؟**
-> لأن العتبات (٧ أيام، ٧٥٪…) قرار منتج لم يعتمده الفريق بعد. الكود يستقبلها كوسائط، فتصبح الشاشة قابلة
-> للتشغيل بأي أرقام معتمدة دون تعديل المنطق. عرض رقم من عندي كان سيضع قاعدة غير معتمدة أمام الطالب.
+**Q2: Why are the achievement badges empty?**
+Because the thresholds (7 days, 75%, …) are a product decision the team has not approved yet. The code
+receives them as parameters, so the screen can run with any approved numbers without a logic change. Showing
+a number of my own would have put an unapproved rule in front of the student.
 
-> **س٣: ما أهم عيب وجدته؟**
-> ثلاثة. الأول أن المُخطِّط كان يضع مادتين في الدقيقة نفسها، والاختبار الذي كان يغطّيه يتحقق من معادلة
-> **لكل مادة على حِدة** فلا يمكنه كشف التصادم. والثاني أن إشعار تغيّر الخطة كان يُرسَل من طبقة التخزين
-> بينما الشاشات تحمل الغلاف حولها، فكانت مقارنة الهوية **خاطئة في كل كتابة داخل التطبيق** مع نجاحها في
-> الاختبارات. والثالث أن حلقة الهوية المحدودة لم تكن تحمي من الاستدعاء الذاتي داخل `changeSource` نفسه —
-> فأصبح العقد «خطوة واحدة» والمرور بالكامل مسؤولية المُسائِر مع كشف الدورات. أصلحت الثلاثة.
+**Q3: What is the most important defect you found?**
+Three. First, the planner placed two subjects in the same minute, and the test that covered it asserted a
+formula **per subject**, so it could not detect the collision. Second, the plan-change notification was
+posted from the storage layer while the screens held the decorator around it, so the identity comparison was
+**false for every write in the app** even though it passed in tests. Third, the bounded identity walk did not
+protect against self-re-entry inside `changeSource` itself — so the contract became **one hop** and the whole
+traversal became the walker's job, with cycle detection. I fixed all three.
 
-> **س٤: هل تكتب F07 في بيانات F06؟**
-> لا. F07 قارئ فقط. التعديل يمر عبر `StudyPlanStore` الوحيد، ولا يوجد كاتب ثانٍ ولا مخزن ثانٍ في العمل كله.
+**Q4: Does F07 write into F06's data?**
+No. F07 is a reader only. Every mutation goes through the single `StudyPlanStore`, and there is no second
+writer and no second store in the whole delivery.
 
-> **س٥: لماذا بعض الكود غير مرفوع؟**
-> لأن ملفَّي اختبار يقعان خارج نطاق صلاحياتي حسب سياسة المسارات على `develop`، وهما مرتبطان تصحيحيًا
-> بتعديل المُخطِّط. رفع PR #173 (ملف واحد) يعيدهما إلى نطاقي وتُنشر الدفعة كاملة. العائق إجرائي لا تقني.
+**Q5: Why is some of the code not pushed?**
+Because two test files fall outside my lane under the path policy on `develop`, and both are
+correction-related to the planner change. Landing PR #173 (one file) returns them to my lane so the whole
+batch can be published. The blocker is procedural, not technical.
 
-> **س٦: ما الفرق بين «إعادة التخطيط الموجّهة» و«إضافة وقت دراسة»؟**
-> الأولى **تعيد توزيع** الجلسات القائمة: مجموع الدقائق لا يتغيّر. والثانية **تضيف** دقائق جديدة: يطلب الطالب
-> ٦٠ دقيقة إضافية فتصبح الخطة أطول بـ٦٠ دقيقة فعليًا. لذلك هما نوعان منفصلان ولا يتشاركان مسارًا برمجيًا،
-> وأحد الاختبارات يثبت أن إعادة التخطيط الموجّهة لا تزيد إجمالي الدقائق.
+**Q6: What is the difference between scoped re-planning and add-study-time?**
+The first **redistributes** existing sessions: the total minutes do not change. The second **adds** new
+minutes: the student asks for 60 more and the plan genuinely becomes 60 minutes longer. They are therefore
+two separate types sharing no code path, and one test proves that scoped re-planning never increases the
+total.
 
 ---
 
