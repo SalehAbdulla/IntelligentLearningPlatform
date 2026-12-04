@@ -3446,3 +3446,122 @@ context to restore. It is now a complete sentence, in place, carrying the same 4
 "until the chain ends" that its own opening words require. The provenance note beside it says so, so a reader
 can check the reasoning instead of trusting it.
 
+
+---
+
+## 39. The two integration merges — executed 4 December 2026
+
+This section records what was **created**, not what was proposed. Everything below was run on this machine
+and the exit codes are quoted as they came back.
+
+### 39.1 The commits
+
+| # | Branch | Commit | Parents | Message |
+|---|---|---|---|---|
+| 1 | `feat/F06-availability-grid` | **`196d347c`** | `17c33661` + `1bab7f41` | `chore(F06): merge develop into the availability branch` |
+| 2 | `feat/F06-calendar-month-view` | **`3a7c1561`** | `93c4c5b2` + `196d347c` | `chore(F06): merge the availability branch into the calendar month branch` |
+
+Author and committer on both: `Tasbeeh Saeed <202305409@student.polytechnic.bh>`. Both are regular merge
+commits (`--no-ff`), which is the style `docs/12-GIT-WORKFLOW.md` §6 asks for — no squash, no rebase, no
+history rewritten. **Neither is pushed.** Pushing and merging into `develop` are the owner's actions by
+policy (decision D26), and this delivery does not perform them.
+
+### 39.2 Preconditions, each checked rather than assumed
+
+| Check | What was run | Result |
+|---|---|---|
+| Remote references current | `git fetch --all` | `origin/develop` = `1bab7f41` (**moved since the earlier pass** — it now contains `feat/F06-wizard-clock-consistency`) |
+| Resolution artifact exists | `ls research/reviews/F06-wizard-develop-resolution-2026-12-04/` | present, 29 442 bytes, 607 lines |
+| Artifact has no conflict markers | `grep '^<<<<<<<\|^===\|^>>>>>>>'` | none (exit 1 = no match) |
+| Artifact vs the REAL stage 2 | `diff -u :2:file artifact` | **5 hunks**, all of them develop's clock-consistency work — nothing else |
+| Every develop hunk present | those 5 hunks vs the 5 hunk headers in `git diff base..develop` | 5 of 5 |
+| Ours preserved wholesale | artifact is 607 lines vs ours' 577; the +30 is exactly develop's delta | yes — diff shows **no deletion of any availability line** |
+| Dirty files protected | `git diff > _ILP-F06-backup…/avail-worktree-dirty.patch` plus copies of the untracked evidence and `tools/tests` | 2 modified + 4 untracked entries preserved; **not staged, not committed** |
+| Lane and commit policy | `bash tools/check-lane.sh M3`; `tools/commit.sh` rules 1/2/3/6 | branch matches `^feat/F0[1-9]-`; see §39.5 for the one caveat |
+| Expected conflict | `git merge-tree --write-tree` before touching anything | exit **1**, exactly one path: `Features/StudyPlan/StudyPlanWizardViewModel.swift` |
+
+The artifact **was** re-verified against the current stages rather than trusted from its own creation date.
+That mattered: `origin/develop` had advanced to include the clock-consistency branch, so `:3:` was a
+different blob from the one the artifact was written against. Re-running `diff` against the live `:2:`/`:3:`
+proved the resolution still lands on top of the same five hunks.
+
+### 39.3 The resolution, and the one editorial repair
+
+The production file was replaced with the artifact, then **one** correction was made:
+
+```
+-        // against that same instant. Re-reading it here is what made the two disagree by however
++        // against that same instant. Re-reading it here is what made the two disagree by however
++        // long the wizard had been open.
+```
+
+The sentence was truncated mid-clause in the artifact. It is a comment, it changes no behaviour, and it is
+recorded here so the diff between artifact and committed file is explainable rather than mysterious.
+
+Both sides survive in full: the clock-consistency corrections (`deadlineMinimum(at:)`,
+`deadlineIsValid(at:)`, the `setExamDate` seeding guard, and the single `clock` snapshot shared by the
+deadline guard and the planner call) **and** everything availability-related (grid, capacity, session
+duration, partial plan, the G04 length gate).
+
+### 39.4 The second merge was conflict-free and was left alone
+
+`git merge --no-ff --no-commit feat/F06-availability-grid` in `ILP-F06-Month` exited **0** with
+`git diff --name-only --diff-filter=U` returning **nothing**. No file was edited by hand on that branch.
+
+Verified afterwards: the merged `StudyPlanWizardViewModel.swift` is byte-identical to the availability
+branch's, and every Calendar-side file is still present and still its own content —
+`StudyPlanMonth{Grid,Refresh,Screen,ScreenFormatting,ScreenProjection,View}.swift`,
+`StudyPlanDayDetail{Screen,View}.swift`, and the five month/calendar-state test suites. The five deletions in
+that diff are develop's own Arabic `.lproj` consolidation and one moved figure, inherited from `develop` —
+not losses from the month branch.
+
+
+### 39.5 The checks on the merged trees, and the one caveat
+
+| Command | Where | Result |
+|---|---|---|
+| `bash tools/tests/f06/run.sh` | both merged trees | **PASS — 493 assertions, 0 failures** (486 + 7 added for the F07 preselect seam, §6.2 of the F07 patch) |
+| `bash tools/tests/f06/typecheck.sh` | both merged trees | **PASS — Core/Planning (20 files) + L10n + StudyPlanWizardViewModel** |
+| `git merge-tree --write-tree HEAD origin/develop` | after commit 1 | exit **0** |
+| `git merge-tree --write-tree feat/F06-calendar-month-view origin/develop` | after commit 2 | exit **0** |
+| `git merge-base --is-ancestor origin/develop <branch>` | both branches | exit **0** — develop is contained |
+
+**What the harness does not do.** `run.sh` compiles and executes `Core/Planning` only. It **never compiles
+the wizard ViewModel** — that is `typecheck.sh`, and `typecheck.sh` type-checks rather than builds. Neither
+links SwiftUI, so no `Features/StudyPlan/*View.swift` file is compiled anywhere on this machine. The
+resolution's correctness beyond type-checking is a macOS-runner fact.
+
+**The `check-lane.sh` caveat, stated rather than hidden.** Run during the merge, the guard reports ~240
+`FORBIDDEN` paths. They are all **develop-inherited**: the script collects `git diff --name-only --cached`,
+which during a merge enumerates the entire merge content, and its `FORBIDDEN_RE` blocks `docs/`,
+`deliverables/`, `tools/`, `.github/` outright for a member lane. It has no merge-state handling.
+
+The claim that matters was checked separately and does hold:
+
+```console
+$ git diff --cached --name-only origin/develop
+ios/StudyForge/StudyForge/Core/Planning/…            (21 files)
+ios/StudyForge/StudyForge/Features/StudyPlan/…       (11 files)
+ios/StudyForge/StudyForgeTests/StudyPlan…Tests.swift (11 files)
+research/{reviews,testing}/…                         (8 files)
+```
+
+Every path this branch actually contributes is inside M3's lane. Nothing outside it was authored here.
+
+### 39.6 What this section does not claim
+
+- No push, no pull request, no new branch, no new worktree, no rebase, no force push, no history rewrite.
+- `develop` and `main` were never written to.
+- The two merge commits are the **only** commits created under this instruction. The documentation edits in
+  this file and in the F07 set are left in the working tree for separate approval.
+- No duplicate copy of the resolved Swift file was committed. The artifact stays untracked in
+  `research/reviews/F06-wizard-develop-resolution-2026-12-04/`, which is why it is evidence and not a second
+  source of truth.
+
+### 39.7 One more F06 change, made in-lane and **not** committed
+
+`Core/Planning/AddStudyTimePreselection.swift` (new) plus a `preselectedSubject:` parameter on
+`StudyPlanAddTimeView` — F07's "Add to plan" needs the sheet to open on the tapped subject under the **plan's**
+spelling. Seven new harness assertions cover it (§39.5 counts them). It sits in the working tree of
+`feat/F06-calendar-month-view`, uncommitted, awaiting its own approval.
+
