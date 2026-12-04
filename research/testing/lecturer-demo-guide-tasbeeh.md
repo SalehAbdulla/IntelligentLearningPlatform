@@ -54,6 +54,40 @@ without the integration. Say that plainly if asked; do not imply otherwise.
 > for F07; nothing has run on iOS**, because the repository's required CI checks fail at account level
 > before any step executes and I have no Mac. I will not pretend otherwise.
 
+## A1. What the course actually requires (IT8108, verified against the PDFs)
+
+Extracted from `IT8108 Project Demonstration Assessment Description.pdf` and
+`Sprint Assessment Guidelines.pdf`, so the guide answers the real rubric rather than a guess.
+
+**Project Demonstration — 60%, LO1 / LO2 / LO3**
+
+| Item | Requirement |
+|---|---|
+| Submission | App as an **Xcode project or GitHub URL** on Moodle by **31 Dec 2026, 23:55** |
+| Demonstration | **2–4 Jan 2027**, 08:00–18:00, at the group's scheduled slot |
+| Format | **60 minutes**: 5 setup · 5 introduction (PPT) · **30 live demo** · 20 Q&A |
+| Live demo | **iOS Simulator in Xcode** — pre-recorded presentations and screen recordings are **not allowed** |
+| Everyone speaks | All members must speak and may be asked about *any* part of the project |
+| README | A README must be **displayed and evaluated** during the demo |
+| Build | *"The Xcode project must be built without warnings or errors"* |
+| Platform | Swift + SwiftUI, Xcode 26/27, iOS 26.0+, iPhone **and** iPad adaptive layouts |
+| App basics | Name, app icon/logo, Launch/Splash screen, HIG compliance, light and dark mode |
+| Storage | Firebase (Firestore/Auth/Analytics) + Cloudinary for media |
+
+**Sprint 1 — 10%, individual**
+
+| Item | Requirement |
+|---|---|
+| In-person | Explain **what you personally** worked on, show it, explain how it helps the group, answer questions |
+| Moodle | Submit evidence of what you completed; it must match the in-person explanation |
+| Contribution | Must be relevant, real progress, substantial, and **clearly individual** |
+| Attendance + submission | **Both** required — missing either scores **0** |
+
+**What I can and cannot answer.** I can defend every assertion in this guide because I ran it. I cannot
+show the app on a simulator, and if asked *"show me"* the honest answer is: no macOS host is authorised to
+me and the required CI jobs never start (billing lock, verified from the run annotation). Everything I
+claim is a Windows-compiled, executed assertion or an explicitly-labelled intention.
+
 ## B. Demonstration sequence (12 minutes)
 
 | # | Show | Say |
