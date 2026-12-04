@@ -230,3 +230,15 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
             .map { $0 }
     }
 }
+
+// MARK: - Change-notification identity (F06-N5)
+
+extension ReminderSyncingStudyPlanStore: StudyPlanChangeForwarding {
+
+    /// The store whose write a change notification describes.
+    ///
+    /// This decorator does not post; the storage layer inside it does, once, after the write returns.
+    /// Forwarding is what makes a reader that holds THIS object accept the event the INNER store
+    /// raised — without it the comparison is false for every production write.
+    var changeSource: AnyObject { inner as AnyObject }
+}
