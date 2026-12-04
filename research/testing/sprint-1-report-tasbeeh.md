@@ -49,28 +49,36 @@ I authored every F06 and F07 commit in this delivery. `.mailmap` was never alter
 commit was rewritten, and `develop`/`main` were never pushed to. The three defects below were found by
 me and fixed by me; the two gaps were reported by review and closed in this sprint.
 
-## 11. Testing and verification — what actually ran
+## 6. Testing and verification — what actually ran
 
 | Command | Result | Class |
 |---|---|---|
-| `bash tools/tests/f06/run.sh` | **PASS — 486 assertions, 128 cases, 0 failures** | executed |
-| `bash tools/tests/f07/run.sh` | **PASS — 71 assertions, 28 cases, 0 failures** | executed |
+| `bash tools/tests/f06/run.sh` | **PASS — 486 assertions, 128 cases, 0 failures** on `feat/F06-availability-grid`; **493 / 135 / 0** on `feat/F06-calendar-month-view`, which adds seven assertions for the F07 preselect seam | executed |
+| `bash tools/tests/f07/run.sh` | **PASS — 99 assertions, 36 cases, 0 failures** | executed |
 | F07 new-code harness — `ProgressExportFileStore` + `AddToPlanPlanner` | **PASS — 53 assertions, 0 failures** | executed |
 | F06 ⇄ F07 seam adapter vs the real `Core/Planning` sources | **PASS — 8 assertions, 0 failures** | executed |
 | F07 approved achievement rules + persistence boundaries | **PASS — 48 assertions, 0 failures** | executed |
-| `bash tools/tests/f06/typecheck.sh` | **PASS — Core/Planning (19 files)** | executed |
-| `bash tools/tests/f07/typecheck.sh` | **PASS — Core/Progress (6 files)** | executed |
+| `bash tools/tests/f06/typecheck.sh` | **PASS — Core/Planning (19 files) + L10n + wizard VM** | executed |
+| `bash tools/tests/f07/typecheck.sh` | **PASS — Core/Progress (10 files) + StudyPlan/StudyPlanner** | executed |
 | PDF layout harness (real sources) | **PASS — 45 assertions, 0 failures** (was 35; +10 pagination regressions) | executed |
 | `python tools/check-strings.py` | **PASS — 923 keys × 1 language (English only)** | executed |
-| `swiftc -parse` on 8 progress files + 4 suites | **exit 0** | grammar only |
-| Swift-Testing suites — F07: 33 cases / 4 files; F06: 107 cases / 7 files | **written, NOT run** | not executed |
+| `swiftc -parse` on 8 progress files + 5 suites | **exit 0** | grammar only |
+| Swift-Testing suites — F07: 41 cases / 5 files; F06: 107 cases / 7 files | **written, NOT run** | not executed |
 | iOS build / simulator / screenshots | **not run** | not executed |
+
+**What the Windows harness does and does not compile.** `tools/tests/f07/run.sh` compiles and EXECUTES the
+real `Core/Progress` sources — the Make Quiz route, its presenter and the Add to Plan seam — with the model
+shapes stubbed. It does **not** compile the SwiftUI views: there is no SwiftUI module on Windows, so
+`ProgressDashboardView`, `ProgressSubjectDetailView` and `ProgressMakeQuizSheet` are `swiftc -parse`d for
+grammar only and are covered by the Swift Testing suites on the macOS runner. The F06 harness is narrower
+still — it never compiles the wizard view model; that is `tools/tests/f06/typecheck.sh`, and it type-checks
+rather than builds.
 
 **No iOS execution exists for this work.** The repository's required CI checks fail at account level
 before any step runs (0 steps, no logs), and no macOS host is authorised to me. Every screenshot entry
-in §6 is therefore marked **BLOCKED — capture on an authorised Mac**.
+in §9 is therefore marked **BLOCKED — capture on an authorised Mac**.
 
-## 12. Integration between F06 and F07
+## 7. Integration between F06 and F07
 
 | Direction | Contract | Status |
 |---|---|---|
@@ -80,22 +88,32 @@ in §6 is therefore marked **BLOCKED — capture on an authorised Mac**.
 | F07 ↩ F06 (refresh) | `.studyPlanStoreDidChange` + `StudyPlanChangeScope.identity(of:)` | identity corrected, decorator forwards one hop |
 | Single writer | `StudyPlanStore` | F07 never writes a plan |
 
-## 13. Known limitations
+## 8. Known limitations
 
-1. **Nothing F06 is committed.** 27 in-lane commits are proposed; 6 paths (2 `OUT OF LANE`, 4
-   `FORBIDDEN`) are blocked until **PR #173** merges. This is process, not code.
-2. **No iOS runtime evidence.** No build, no simulator, no screenshots. The Windows harness proves
-   `Core/Planning` and `Core/Progress` arithmetic; it does not link SwiftUI.
-3. **46 Swift-Testing cases unexecuted** — they need the macOS runner.
-4. **Add-time sheet has no approved copy.** It borrows four existing keys and documents the intended
-   ones; the 18-key owner patch is prepared and **not applied**.
-5. **Make Quiz needs a material that mentions the topic.** F05 has no "generate from topic" entry
-   point, so a topic with no source reports `noSource` instead of inventing one.
-6. **Achievement thresholds are unapproved.** They are supplied parameters, defaulting to empty in
-   production.
-7. **`ar.lproj` still exists on this branch.** An English-only key fails `check-strings.py` here
+1. **The two F06 integration merges are local, not published.** `196d347c` and `3a7c1561` exist on this
+   machine only. Pushing them, and any pull request, is the owner's decision (decision D26). Everything
+   below them is published, so nothing is lost — but a fresh clone will not show the integration.
+2. **No iOS runtime evidence.** No build, no simulator, no screenshots. The Windows harnesses prove
+   `Core/Planning` and `Core/Progress` arithmetic; they never link SwiftUI.
+3. **46 Swift-Testing cases unexecuted** — they need the macOS runner. `ProgressMakeQuizPresenterTests` (8
+   cases) is new and is likewise written-not-run; its identical logic **is** executed by
+   `tools/tests/f07/run.sh` P29–P33.
+4. **Add-time sheet has no approved copy.** It borrows four existing keys and documents the intended ones;
+   the owner patch is prepared and **not applied**.
+5. **Make Quiz needs a material that mentions the topic.** F05 has no "generate from topic" entry point.
+   Verified against F05's own source: `QuizGenerateViewModel.init` takes `initialMaterial: Material?` and
+   `generate()` calls `router.makeQuiz(QuizRequest(context:…))` from that material's text — there is **no
+   topic-only generation path anywhere in F05**. F07 therefore reports `noSource` for a topic no material
+   covers, rather than inventing one. This is a capability limit of the integration, not a defect.
+6. **Achievement thresholds are no longer unapproved — but the copy is.** The six rules are
+   `AchievementCatalogue.approved` (approved 4 December 2026). The 20 catalogue keys below are **prepared
+   and not applied**, so a badge's accessibility label currently reads its key name.
+7. **`ar.lproj` still exists on this branch.** An English-only key fails `check-strings.py` here; it passes
+   on `develop`, where the Arabic bundle was consolidated.
+8. **The 20 localization keys are not applied.** `Core/Localisation/L10n.swift` and the `.strings` files
+   are owner-lane. The exact patch is in `research/testing/F07-OWNER-READY-PATCH-2026-12-04.md` §5.
 
-## 6. Screenshot capture matrix
+## 9. Screenshot capture matrix
 
 **Every row is BLOCKED on an authorised iOS runtime.** No row is claimed as captured. Paths and
 fixtures are exact so the capture is mechanical once a runner exists.
@@ -126,7 +144,7 @@ Common fixture: `-seedDemo` (fabricates a verified student — the app already s
 | 19 | Weakness radar | G11 `85:2291` | Progress → topics | none | ≥3-axis polygon + list | BLOCKED | `ProgressDashboardView` | `f07-04-radar.png` |
 | 20 | **Make quiz** | G11 | weak topic → Make quiz | none | F05 generator seeded with the material | BLOCKED | `WeaknessQuizRequest` | `f07-05-make-quiz.png` |
 | 21 | **Add to plan** | G11 | weak topic → Add to plan | Maths, +60 min | before → after, Confirm | BLOCKED | `StudyPlanAddTimeView` | `f07-06-add-to-plan.png` |
-| 22 | Achievements | G12 `1152:2` | Progress → Achievements | none | locked + progress, unlocked + date | BLOCKED | `ProgressAchievementsView` | `f07-07-achievements.png` |
+| 22 | Achievements | G12 `1152:2` | Progress (below Subjects) — **mounted 4 Dec** | none | six badges, locked + progress, unlocked + date | BLOCKED (grid reachable; copy needs keys) | `ProgressAchievementsView` | `f07-07-achievements.png` |
 | 23 | Export report | G13 `1159:2` | Progress → Export | 30 days | period vs current labelled | BLOCKED | `ProgressExportView` | `f07-08-export.png` |
 | 24 | Generated PDF | G13 | Export → Share | none | A4 page, `1 / 1` footer | BLOCKED | `ProgressExportPDFRenderer` | `f07-09-pdf.png` |
 | 25 | Refresh after completion | G10 | complete in F06, return | none | numbers include it, no relaunch | BLOCKED | `ProgressDashboardViewModel` | `f07-10-refresh.png` |
@@ -135,7 +153,7 @@ Common fixture: `-seedDemo` (fabricates a verified student — the app already s
 | 28 | **Add to plan — preselected subject** (new) | G11 `85:2291` | subject details → Add to plan | tap *Maths* (spelling `maths` in the fixture) | F06's Add Study Time opens with **Maths** selected — the plan's spelling, not the tap's | BLOCKED (needs F06 on `develop` + 1 key) | `AddToPlanPlanner` | `f07-13-add-to-plan-preselect.png` |
 | 29 | **Add to plan — unknown subject** (new) | G11 | subject details → Add to plan | plan has only *Maths*; intent names *Chemistry* | refused **before** navigation; the plan's subjects are named back | BLOCKED | `AddToPlanPlanner` | `f07-14-add-to-plan-refused.png` |
 | 30 | **Export file released after the share** (new) | G13 | Export → Share → dismiss the export sheet | share the 30-day PDF, then close the sheet | PDF still readable **during** the grace window; deleted afterwards; a second export gets a new name | BLOCKED (share sheet is a device behaviour) | `ProgressExportFileStore` | `f07-15-export-lifecycle.png` |
-| 31 | **Achievements — none yet** (new) | G12 `1152:2` | Progress → Achievements | `-seedEmpty` (0 streak, 0 cards, no subjects) | none | six badges **all locked**, every one showing progress | BLOCKED (needs 14 keys) | `AchievementCatalogue` | `f07-16-badges-none.png` |
+| 31 | **Achievements — none yet** (new) | G12 `1152:2` | Progress (below Subjects) | `-seedEmpty` (0 streak, 0 cards, no subjects) | six badges **all locked**, every one showing progress | BLOCKED (grid is reachable; the 20 copy keys are not applied) | `AchievementCatalogue` | `f07-16-badges-none.png` |
 | 32 | **Achievements — threshold reached** (new) | G12 | Progress → Achievements | 50 mastered cards | open the grid | `cards-50` **unlocked** with its earned date; `cards-250` still locked | BLOCKED | `AchievementCatalogue` | `f07-17-badges-one.png` |
 | 33 | **Achievements — all six** (new) | G12 | Progress → Achievements | 40-day streak, 100 % subject, 300 cards | open the grid | six unlocked, dates shown, **no duplicates after pull-to-refresh** | BLOCKED | `AchievementCatalogue` | `f07-18-badges-all.png` |
 
@@ -146,9 +164,80 @@ every `Result` is `BLOCKED`, which is why the sprint report has no screenshots s
 
 
 
-## 9. Integrated iOS build readiness
+## 10. How to clone, build and launch
 
-### 9.1 What the repository already produces — measured, not assumed
+**Added 4 December 2026.** The earlier revision jumped straight to `xcodebuild` and assumed the reader
+already had a checkout, which is the one step a marker or a lecturer cannot infer. Every command below is
+written to be pasted in order; the verification column says how you know it worked.
+
+### 10.1 Clone and check out
+
+```bash
+git clone https://github.com/SalehAbdulla/IntelligentLearningPlatform.git
+cd IntelligentLearningPlatform
+git fetch --all
+
+# The branch this report describes. Shas are in §12.
+git checkout feat/F07-progress-completion
+```
+
+| Step | Verify |
+|---|---|
+| clone | `git log -1 --format=%H` prints a 40-character sha |
+| fetch | `git branch -r` lists `origin/feat/F07-progress-completion` |
+| checkout | `git status` reports `nothing to commit, working tree clean` |
+
+The repository convention is one worktree per branch (`docs/18-WINDOWS-CONTRIBUTING.md`). If you already
+have the main clone, the same checkout is:
+
+```bash
+git worktree add ../ILP-F07 feat/F07-progress-completion
+```
+
+### 10.1.1 Run the verification that needs no Mac
+
+```bash
+bash tools/tests/f06/run.sh        # F06 core → 486 (availability) / 493 (integrated month)
+bash tools/tests/f06/typecheck.sh  # + L10n + wizard VM    → type-check
+bash tools/tests/f07/run.sh        # F07 progress core     → 99 assertions
+bash tools/tests/f07/typecheck.sh  # F07 core              → type-check
+```
+
+Requires the Swift toolchain (`swiftc`) on Windows, Linux or macOS; no Xcode, no simulator, no network.
+A missing toolchain exits 2 with that sentence rather than failing an assertion.
+
+### 10.2 Launch in the Simulator
+
+The project uses **file-system synchronized groups**, so no `.xcodeproj` edit is needed for the files this
+sprint added: anything placed under `StudyForge/` or `StudyForgeTests/` is compiled automatically.
+
+```bash
+xcodebuild -project ios/StudyForge/StudyForge.xcodeproj \
+           -scheme StudyForge -configuration Debug \
+           -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+           -derivedDataPath .build-dd CODE_SIGNING_ALLOWED=NO build
+
+xcrun simctl boot "iPhone 15 Pro"
+open -a Simulator
+xcrun simctl install booted .build-dd/Build/Products/Debug-iphonesimulator/StudyForge.app
+xcrun simctl launch booted "$(defaults read "$(pwd)/.build-dd/Build/Products/Debug-iphonesimulator/StudyForge.app/Info" CFBundleIdentifier)" -seedDemo
+```
+
+`-seedDemo` is a DEBUG-only launch argument that fabricates a verified student and a populated library, so
+no Firebase project, no account and no imported PDF is needed. `-tab progress` opens the app on F07's
+dashboard directly. Both are compiled out of Release.
+
+| Symptom | Cause |
+|---|---|
+| `StudyForge.app` not found | the build failed earlier; re-read its output, do not re-run |
+| app launches to the sign-in screen | `-seedDemo` was dropped from the `launch` line |
+| "no such module" for a file this sprint added | a stale `.xcodeproj`; `git status` must be clean |
+
+---
+
+## 11. Integrated iOS build readiness
+
+### 11.1 What the repository already produces — measured, not assumed
 
 | Route | Finding |
 |---|---|
@@ -158,7 +247,7 @@ every `Result` is `BLOCKED`, which is why the sprint report has no screenshots s
 | Appetize | cannot compile Swift; it needs a prebuilt **simulator `StudyForge.app` ZIP**, not an IPA |
 | Remote macOS services / university Mac | not accessed; no credentials, no purchase |
 
-### 9.2 The single prerequisite
+### 11.2 The single prerequisite
 
 > **One authorised macOS host with Xcode 15+, this repository checked out, at the four snapshots below.**
 
@@ -167,18 +256,36 @@ student, and every store is protocol-backed, so a demo needs no credentials.
 
 **Exact source snapshots required for the integrated demo:**
 
-| Tag | Worktree | Branch | Content |
-|---|---|---|---|
-| **A** | `ILP-F06-Avail` | `feat/F06-availability-grid` @ `1af1e556` + working tree | F06 core, week view, add time, notification contract |
-| **B** | `ILP-F06-Month` | `feat/F06-calendar-month-view` @ `38617dd6` | G07 month screen (resolution: integration packet §2) |
-| **C** | `ILP-F06-Reconcile` | `feat/F06-reminder-reconciliation` @ `85fe828d` | F14 reconciliation seam |
-| **D** | `ILP-F07` | `feat/F07-progress-completion` @ `d6fd78cd` + working tree | F07 progress, achievements, export, adapters |
+| Tag | Worktree | Branch | Commit | Content |
+|---|---|---|---|---|
+| **A** | `ILP-F06-Avail` | `feat/F06-availability-grid` | **`196d347c`** (local) | F06 core, week view, add time, **+ `origin/develop` merged and the wizard resolution applied** |
+| **B** | `ILP-F06-Month` | `feat/F06-calendar-month-view` | **`3a7c1561`** (local) | G07 month screen, **+ A merged automatically, conflict-free** |
+| **C** | `ILP-F06-Reconcile` | `feat/F06-reminder-reconciliation` | `85fe828d` (**published**) | F14 reconciliation seam |
+| **D** | `ILP-F07` | `feat/F07-progress-completion` | `31ff1d5f` (**published**) + 11 working-tree entries | F07 progress, achievements, export, Make Quiz consumer, Add to Plan seam |
 
-**Uncommitted changes included, declared:** A = 34 working-tree entries; D = 16. Both are reproduced by
-`git status --porcelain` and captured in the review packets. The integration is a **read-only
-composition** — no branch, no worktree, no merge is created by it.
+**Published versus local — stated plainly.** `196d347c` and `3a7c1561` are the two integration merge
+commits created on 4 December 2026. **They exist only on this machine**: no push was performed, because the
+repository's own workflow routes every branch through a PR and merging protected branches is the owner's
+action alone (`docs/12-GIT-WORKFLOW.md` §6, decision D26). The two published F06 tips they sit on are
+`17c33661` and `93c4c5b2`, so a reader who clones today sees the branches **without** the integration.
 
-### 9.3 Exact commands, once a Mac is authorised
+Links for the published references (these resolve):
+
+- `feat/F06-availability-grid` @ `17c33661` —
+  https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/17c33661
+- `feat/F06-calendar-month-view` @ `93c4c5b2` —
+  https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/93c4c5b2
+- `feat/F07-progress-completion` @ `31ff1d5f` —
+  https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/31ff1d5f
+- `develop` @ `1bab7f41` (the reference both F06 branches were verified against) —
+  https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1bab7f41
+
+**Uncommitted changes included, declared:** A = 6 working-tree entries (evidence files and two regression
+suites, deliberately kept out of the merge commits), B = 0, D = 11. Both are reproduced by
+`git status --porcelain`. The integration is a **read-only composition** beyond the two approved merges — no
+branch, no worktree and no additional merge is created by it.
+
+### 11.3 Exact commands, once a Mac is authorised
 
 ```bash
 # simulator build, unsigned, Debug
@@ -199,7 +306,7 @@ xcrun simctl io booted screenshot f06-07-week.png
 
 **Verify before any upload:** `file StudyForge.app/StudyForge` must report an **arm64 simulator** slice.
 
-## 7. Files created and modified
+## 12. Files created and modified
 
 **F06 (`feat/F06-availability-grid`)** — created: `ReplanRequest.swift`, `ReplanProposal.swift`,
 `AddStudyTime.swift`, `StudyPlanWeekView.swift`, `StudyPlanReplanPreviewView.swift`,
@@ -214,7 +321,7 @@ suites.
 `ProgressDashboardView`, `ProgressDashboardViewModel`, `Core/Planning/StudyPlanStore`,
 `ReminderSyncingStudyPlanStore`, `FileStudyPlanStore`, `InMemoryStudyPlanStore`.
 
-## 8. Technical implementation explanation
+## 13. Technical implementation explanation
 
 Four decisions carry the delivery, each because the obvious alternative was wrong:
 
@@ -231,7 +338,7 @@ Four decisions carry the delivery, each because the obvious alternative was wron
    time *increases* (total + `extraMinutes`). Separate types, no shared code path, and one test exists
    purely to assert that the first never grows the week.
 
-## 10. Before and after
+## 14. Before and after
 
 | Area | Before | After | Evidence |
 |---|---|---|---|
@@ -245,7 +352,7 @@ Four decisions carry the delivery, each because the obvious alternative was wron
 | Achievements | evaluation only, nothing kept | persisted per student, idempotent, earned instant preserved | harness P25–P28 |
 | Add time | did not exist | implemented end to end; +60 min verifiably added | harness §20 |
 
-## 12. Integration between F06 and F07
+## 15. Integration between F06 and F07
 
 `AppContainer` hands every screen **one** `StudyPlanStore` — a
 `ReminderSyncingStudyPlanStore(inner: FileStudyPlanStore())`. F07 reads it and writes only through F06's
@@ -256,16 +363,15 @@ can never inflate study time.
 
 An IPA carries a device binary and cannot run on Appetize.
 
-### 9.4 Demo-only configuration, declared
+### 15.1 Demo-only configuration, declared
 
 | Item | Value | Status |
 |---|---|---|
 | `-seedDemo` student | synthetic, fabricated in-process | demo-only, compiled out of Release |
 | `-seedEmpty` | empty snapshot for the empty state | demo-only |
-| Achievement rules | `[]` in production; six proposed thresholds are **test fixtures only** | unapproved |
+| Achievement rules | **`AchievementCatalogue.approved`** — six thresholds, approved 4 December 2026 | in production; badge COPY still 20 keys short |
 | Payments | simulated gateway in `.dev` | demo-only |
 | Firebase | not required; stores are local-first | — |
 
 No production integration is fabricated on this path.
 
-   (proven); the patch must wait for `develop`'s deletion to arrive.
