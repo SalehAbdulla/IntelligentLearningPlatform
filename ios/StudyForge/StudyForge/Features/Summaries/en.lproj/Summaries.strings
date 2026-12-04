@@ -110,3 +110,8 @@
 "summary.folder.saveHere"          = "Save here";
 "summary.folder.selectA11y"        = "Selects this folder.";
 "summary.folder.sharedWarning"     = "%1$lld people in %2$@ will see this summary.";
+"summary.material.error.long"      = "This material is too long to summarise in one go. The limit is %1$@ words and it has %2$@. Split it into smaller parts and summarise each one.";
+"summary.material.error.pages"     = "This PDF is too long to summarise in one go. The limit is %1$lld pages and it has %2$lld. Split it into smaller files and summarise each one.";
+"summary.material.size"            = "%1$@ words";
+"summary.material.sizePages"       = "%1$lld pages · %2$@ words";
+"summary.material.sizeNearLimit"   = "Close to the %@-word limit, so this may take longer.";
