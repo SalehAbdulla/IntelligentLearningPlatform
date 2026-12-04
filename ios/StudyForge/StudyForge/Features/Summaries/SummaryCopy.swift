@@ -22,6 +22,15 @@ enum SummaryCopy {
     static var focusRepeated: String { text("summary.focus.error.repeated") }
     static var materialEmpty: String { text("summary.material.error.empty") }
     static func materialShort(minimum: Int, actual: Int) -> String { format("summary.material.error.short", minimum, actual) }
+    static func materialLong(maximum: Int, actual: Int) -> String {
+        format("summary.material.error.long", maximum.formatted(), actual.formatted())
+    }
+    static func materialTooManyPages(maximum: Int, actual: Int) -> String { format("summary.material.error.pages", maximum, actual) }
+    static func materialSize(words: Int, pages: Int?) -> String {
+        guard let pages, pages > 0 else { return format("summary.material.size", words.formatted()) }
+        return format("summary.material.sizePages", pages, words.formatted())
+    }
+    static func materialNearLimit(maximum: Int) -> String { format("summary.material.sizeNearLimit", maximum.formatted()) }
     static var editTitleError: String { text("summary.edit.error.title") }
     static var editTldrError: String { text("summary.edit.error.tldr") }
     static var editPointsError: String { text("summary.edit.error.points") }
