@@ -22,10 +22,16 @@ struct ProgressExportView: View {
     @State private var includeQuizzes = true
     @State private var includeCards = true
 
+    /// True while the system share sheet is on screen.
+    @State private var isSharing = false
+
     /// The rendered A4 report, produced once per change of the sheet's own inputs. `nil` until the
     /// first render lands, and `nil` again if rendering throws — the button simply does not appear
     /// rather than offering a share that cannot complete.
-    @State private var pdfURL: URL?
+    ///
+    /// The token, not the URL, is what the sheet holds: the file stays alive while a share is reading
+    /// it and is deleted the moment this screen lets go, so a cancelled share cannot leak a file.
+    @State private var share: ProgressExportFileStore.ShareToken?
 
     /// Set when rendering throws. Shown with `SFErrorBanner`, which already renders an `AppError` with
     /// its own title, explanation and recovery label — the screen invents no copy of its own.
@@ -61,13 +67,16 @@ struct ProgressExportView: View {
                 SFErrorBanner(error: exportError, onRecover: { regeneratePDF() })
             }
 
-            if let document, let pdfURL {
-                ShareLink(item: pdfURL) {
+            if let document, let share {
+                Button {
+                    isSharing = true
+                } label: {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 20, weight: .semibold))
                         .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
                 }
                 .accessibilityLabel(Text(verbatim: document.title))
+                .accessibilityHint(Text(verbatim: share.url.lastPathComponent))
             }
 
             Spacer(minLength: 0)
@@ -77,6 +86,20 @@ struct ProgressExportView: View {
         // One render per change of the sheet's inputs. `id` is a string of exactly the values the PDF
         // depends on, so toggling a switch re-renders and nothing else does.
         .task(id: exportFingerprint) { regeneratePDF() }
+        // THE OWNERSHIP EVENT. `UIActivityViewController` reports completion AND cancellation, so the
+        // file is released when the share actually finishes rather than after an arbitrary delay.
+        .sheet(isPresented: $isSharing) {
+            if let share {
+                ProgressExportShareSheet(url: share.url) { _ in
+                    isSharing = false
+                    releaseExport(grace: 0)
+                }
+            }
+        }
+        // FALLBACK only, for the case the sheet never presented (so no completion callback can arrive):
+        // the file is released after a bounded delay rather than immediately, and `releaseExport` is a
+        // no-op once the sheet has already released it.
+        .onDisappear { releaseExport(grace: 600) }
     }
 
     /// The inputs the rendered report depends on, in one comparable value.
@@ -87,13 +110,15 @@ struct ProgressExportView: View {
     }
 
     private func regeneratePDF() {
+        // The previous render is finished with the moment a new one is asked for: release it first, so
+        // toggling a switch does not leave a file on disk for every intermediate state.
+        releaseExport()
         guard let document else {
-            pdfURL = nil
             exportError = nil
             return
         }
         do {
-            pdfURL = try ProgressExportPDFRenderer.writeFile(
+            share = try ProgressExportPDFRenderer.writeSharedFile(
                 document: document,
                 snapshot: viewModel.snapshot,
                 labels: labels
@@ -102,9 +127,26 @@ struct ProgressExportView: View {
         } catch {
             // No silent `try?`: a report the student asked for and did not get is a failure, and it has a
             // retry. The reference is what support can trace.
-            pdfURL = nil
+            share = nil
             exportError = .server(reference: "progress-export-failed")
         }
+    }
+
+    /// Let go of the current file.
+    ///
+    /// - `grace: 0` on a re-render: the file it replaced is certainly finished with.
+    /// - `grace:` a positive interval on dismissal, because **the screen going away is not the same fact
+    ///   as the share finishing**. A share sheet can outlive the export sheet, so an immediate delete here
+    ///   would hand the receiving app a truncated PDF. The store defers the deletion and cancels it if the
+    ///   same report is wanted again.
+    ///
+    /// SwiftUI exposes no reliable "the share sheet was dismissed" callback. That is stated rather than
+    /// papered over: the file's life is bounded by the screen **plus the grace period**, which covers a
+    /// live share without pretending a completion handler fired.
+    private func releaseExport(grace: TimeInterval = 0) {
+        guard let share else { return }
+        ProgressExportPDFRenderer.fileStore.endShare(share, grace: grace)
+        self.share = nil
     }
 
     private func toggle(_ isOn: Binding<Bool>, systemImage: String) -> some View {
