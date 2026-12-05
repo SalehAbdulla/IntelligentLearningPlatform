@@ -160,6 +160,10 @@ Each item is the same four steps: **pure mapper + tests → store behind the exi
       from its own delivery URL, because the account blocks PDF/ZIP delivery by default. Fix: Cloudinary →
       Settings → Security → allow delivery of PDF and ZIP files, or deliver through signed URLs. Until then
       the cloud copy is an archive the student cannot reopen. Found 3 Dec 2026 while capturing figures.
+- [ ] **A6 · Clean up the test accounts** — the project holds 11 `users` documents; only two have a complete
+      profile (learning style, weekly goal, target grade). The rest are leftovers from rules probes and testing,
+      and signing in as one of them sends the app to the profile wizard, which looks like a defect during a
+      demo. Delete the incomplete ones (or seed them properly) before Sprint 2.
 - [x] **A4 · Cloudinary end-to-end** — **done 2 Dec**: preset created via the Admin API, `unsigned`
       confirmed, `tools/check-cloudinary.sh` PASS with a real PDF. Next: import a PDF in the app and see
       `storagePath` in `verify-writes.mjs`.

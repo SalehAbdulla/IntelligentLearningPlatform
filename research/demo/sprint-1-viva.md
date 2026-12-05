@@ -18,10 +18,14 @@ Then on the simulator, confirm **in this order**:
 
 | Check | What you should see |
 |---|---|
-| Home | student **Sara Ali**, no red offline banner, streak badge |
-| Library | the **Unix** PDF and **Hello World** text material |
+| Home | a name, no red offline banner, tab bar present |
 | Key icon (top right) | "Switch account" sheet with four roles |
-| Summaries | open **Unix** → Short · Bullet points · English |
+| Library | the **Unix** PDF and **Hello World** text material |
+
+**If the app opens on the profile wizard instead of Home**, the signed-in account has an incomplete profile.
+Tap the key icon and choose **Sara Ali** (`student@studyforge.test`, password `changeme`) — that is the account
+holding the sprint's data. If there is no key icon, the session is gone: reinstall with
+`xcrun simctl uninstall booted com.studyforge.app && bash tools/run-ios.sh` and sign in as that account.
 
 If the summary shows an error, check `bash tools/run-ios.sh` was the last thing you ran. The AI retries a 503
 twice, so a single failure is usually a spike rather than a bug.
@@ -45,6 +49,20 @@ code -g ios/StudyForge/StudyForge/Core/AI/GeminiCloudProvider.swift:248
 > not catch, because they only appear against the deployed system."
 
 Then stop talking and show. One sentence, then the device.
+
+### The strongest opening you have, and it costs nothing
+
+Do this **before** they arrive, and it becomes the first thing you say:
+
+> ```bash
+> xcrun simctl uninstall booted com.studyforge.app && bash tools/run-ios.sh
+> ```
+
+That erases the app entirely. Sign in as `student@studyforge.test`, and the **library is already populated**
+— the Unix PDF and the Hello World material are in Firestore, not on the device. Then:
+
+> "I just erased the app. Nothing is on this device. My library came back, because the data layer I built this
+> sprint is not a JSON file any more. That is the whole sprint in one screen."
 
 ---
 
