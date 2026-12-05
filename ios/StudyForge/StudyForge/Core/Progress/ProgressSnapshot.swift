@@ -38,6 +38,12 @@ struct SubjectProgress: Equatable, Sendable, Identifiable {
     let totalSessions: Int
     let minutesStudied: Int
 
+    /// The next session still to come for this subject, and the most recent one already marked
+    /// done. Both are `nil` when the plan has none — G10a's detail screen shows "nothing scheduled"
+    /// rather than a date that does not exist.
+    let nextSessionAt: Date?
+    let lastCompletedAt: Date?
+
     var id: String { subject }
 
     var fraction: Double {
@@ -45,6 +51,9 @@ struct SubjectProgress: Equatable, Sendable, Identifiable {
     }
 
     var percent: Int { Int((fraction * 100).rounded()) }
+
+    /// Sessions still pending, which is what "remaining" means for a student.
+    var remainingSessions: Int { max(0, totalSessions - completedSessions) }
 }
 
 /// How well one quiz topic is known, 0…1. The weakness radar and the "focus on" cards read this —
@@ -85,6 +94,13 @@ struct ProgressSnapshot: Equatable, Sendable {
     /// The days of the current calendar week, oldest first.
     let weeklyActivity: [DailyActivity]
 
+    /// The last twelve weeks of daily totals, oldest first — the streak heatmap's data.
+    ///
+    /// Separate from `weeklyActivity` because the two answer different questions: the bars describe
+    /// *this* week, the heatmap describes the habit. Twelve weeks is the window the screen draws, so
+    /// the calculator produces exactly that many days and the view never slices.
+    let history: [DailyActivity]
+
     let subjects: [SubjectProgress]
 
     /// Topic mastery, weakest first.
@@ -120,6 +136,22 @@ struct ProgressSnapshot: Equatable, Sendable {
     /// The busiest day's minutes, used to scale the bar chart. Never zero, so bars do not divide by it.
     var peakDayMinutes: Int { max(1, weeklyActivity.map(\.minutes).max() ?? 0) }
 
+    /// Sessions from the plan that the student has marked done, across every subject.
+    ///
+    /// Derived from `subjects` so there is one definition of "completed" in the snapshot: the same
+    /// number the subject rows add up to. A skipped session is not in it — `subjectProgress` counts
+    /// `.completed` only.
+    var sessionsCompleted: Int { subjects.reduce(0) { $0 + $1.completedSessions } }
+
+    /// Whether the weakness radar can be drawn at all.
+    ///
+    /// The guard used to live in the view, where it could not be tested on Windows and where a second
+    /// caller would have had to repeat it. Three axes is geometry — a polygon needs at least three
+    /// vertices — so it is not a business rule and needs no decision.
+    var canDrawRadar: Bool { Self.canDrawRadar(topicCount: topics.count) }
+
+    static func canDrawRadar(topicCount: Int) -> Bool { topicCount >= 3 }
+
     /// A snapshot with nothing in it, for the empty state and previews.
     static let empty = ProgressSnapshot(
         masteryPercent: 0,
@@ -127,6 +159,7 @@ struct ProgressSnapshot: Equatable, Sendable {
         minutesThisWeek: 0,
         weeklyGoalHours: nil,
         weeklyActivity: [],
+        history: [],
         subjects: [],
         topics: [],
         itemsCompleted: 0,

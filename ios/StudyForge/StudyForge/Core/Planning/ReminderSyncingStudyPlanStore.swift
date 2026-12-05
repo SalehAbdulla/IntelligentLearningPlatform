@@ -137,6 +137,9 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
     /// throws; never writes to a plan. This is the lifecycle hook: the first
     /// `all()` after an app relaunch, a permission change, or a preferences
     /// change converges the pending set to the approved rules.
+    ///
+    /// Declared here AND in the `StudyPlanReminderReconciling` conformance below, because that protocol is
+    /// the name the app shell calls it by — see `StudyPlanReminderReconciling.swift` for the gap it closes.
     func reconcileReminders() async {
         await enqueueReconcile()
     }
@@ -229,4 +232,25 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
             .prefix(limit)
             .map { $0 }
     }
+}
+
+// MARK: - Reminder lifecycle (F14)
+
+extension ReminderSyncingStudyPlanStore: StudyPlanReminderReconciling {
+
+    // No members: `reconcileReminders()` above already satisfies the protocol. The conformance is what
+    // matters — it is how the app shell can ask "can anything here reconcile reminders?" without naming
+    // this class, so wrapping or replacing the decorator degrades to `nil` instead of a silent no-op.
+}
+
+// MARK: - Change-notification identity (F06-N5)
+
+extension ReminderSyncingStudyPlanStore: StudyPlanChangeForwarding {
+
+    /// The store whose write a change notification describes.
+    ///
+    /// This decorator does not post; the storage layer inside it does, once, after the write returns.
+    /// Forwarding is what makes a reader that holds THIS object accept the event the INNER store
+    /// raised — without it the comparison is false for every production write.
+    var changeSource: AnyObject { inner as AnyObject }
 }

@@ -489,6 +489,20 @@
 "progress.cardsMastered"  = "Cards mastered";
 "progress.cardsValue"     = "%d of %d";
 
+/* ── F07 Achievements (docs/03 §H, G12) ───────────────────────────────── */
+"progress.achievements.streak7.title"    = "Seven-day streak";
+"progress.achievements.streak7.detail"   = "Study on seven consecutive days.";
+"progress.achievements.streak30.title"   = "Thirty-day streak";
+"progress.achievements.streak30.detail"  = "Study on thirty consecutive days.";
+"progress.achievements.mastery75.title"  = "Three-quarters mastered";
+"progress.achievements.mastery75.detail" = "Reach 75% mastery in one subject.";
+"progress.achievements.mastery90.title"  = "Almost complete";
+"progress.achievements.mastery90.detail" = "Reach 90% mastery in one subject.";
+"progress.achievements.cards50.title"    = "Fifty cards";
+"progress.achievements.cards50.detail"   = "Master fifty flashcards.";
+"progress.achievements.cards250.title"   = "Two hundred and fifty cards";
+"progress.achievements.cards250.detail"  = "Master two hundred and fifty flashcards.";
+
 /* ── F08 Shared folders (docs/03 §I, I01–I06) ─────────────────────────── */
 "folder.title"            = "Shared folders";
 "folder.newFolder"        = "New folder";
