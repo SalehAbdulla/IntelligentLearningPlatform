@@ -114,12 +114,16 @@ final class GroupDetailViewModel {
         error = nil
         do {
             guard let group = try await store.group(id: groupId) else {
-                state = .empty
+                let notFound = AppError.from(GroupError.storageFailed)
+                error = notFound
+                state = .failed(notFound)
                 return
             }
             state = .loaded(group)
         } catch {
-            self.error = AppError.from(error)
+            let appError = AppError.from(error)
+            self.error = appError
+            state = .failed(appError)
         }
     }
 
