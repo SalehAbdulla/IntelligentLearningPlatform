@@ -89,6 +89,39 @@ will catch the next one:
 
 Verified so far: `F06-wizard-clock-consistency` → merged `1bab7f41`, **973 tests green**.
 
+### 4.1 PR #173 `chore/lane-1dec-allocation` (M3's lane policy) — merged 5 Dec 2026
+
+Merged as `aca22b59` after the four steps, with one deviation recorded deliberately:
+
+| Step | Result |
+|---|---|
+| 1. Diff review | **one file only**, `tools/check-lane.sh` (+108/−14). Protected-branch refusal, `CARVE_OUTS` and the `xcodeproj` ban are unchanged |
+| 2. Isolated test | guard syntax passes; permission matrix probed on a tree where the policy is the base |
+| 3. `--no-ff` merge + re-run | merged, **973 tests green** on `develop` |
+| 4. Recorded | here |
+
+**What the matrix probe actually showed** (each row = one staged file on a correctly named branch):
+
+| Member | File | Result |
+|---|---|---|
+| M5 | `Core/Groups/Moderation/GroupModeration.swift` | **yours** — the F16 self-carve defect is fixed |
+| M4 | same file | refused (the carve-out still protects M5's screen) |
+| M2 | `Core/Planning/StudyPlanner.swift` | refused |
+| M5 | `Core/Quizzes/Quiz.swift` | **yours** — the F05 transfer works |
+| M2 | same file | refused |
+| M3 | `backend/firestore.rules` | allowed (project-wide grant) |
+| M5 | `backend/firestore.rules` | refused |
+| owner | `docs/` | allowed (repo-wide grant) |
+
+**The deviation:** merged with `--admin` because both required checks fail from an **account-level GitHub
+Actions billing lock** (runs terminate in ~2s with zero steps), not from the change. The approval and a
+comment on the PR record why, so the bypass is attributable rather than silent. Local verification stood in
+for CI: syntax, permission matrix, docs gates, and the suite.
+
+**Consequence to be aware of:** `PROJECT_WIDE=1` for M3 and repo-wide app access for the owner mean the lane
+guard no longer constrains those two members. `FEATURES` banners still print the ownership, so the record of
+who owns what survives, but enforcement for M1 and M3 is now a matter of agreement rather than a rule.
+
 ## 5. What is *actually* left before the app is done
 
 Unchanged from [doc 21 §5A](21-FINAL-SPRINT-PLAN.md), with the integration work now in front of it:
