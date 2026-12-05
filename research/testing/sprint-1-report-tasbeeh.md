@@ -124,9 +124,13 @@ in §9 is therefore marked **BLOCKED — capture on an authorised Mac**.
 
 ## 8. Known limitations
 
-1. **The two F06 integration merges are local, not published.** `196d347c` and `3a7c1561` exist on this
-   machine only. Pushing them, and any pull request, is the owner's decision (decision D26). Everything
-   below them is published, so nothing is lost — but a fresh clone will not show the integration.
+1. **The two F06 integration merges are published on their feature branches — they are just not merged into
+   `develop`.** Verified with `git branch -r --contains`: `196d347c` (*merge develop into the availability
+   branch*) is reachable from `origin/feat/F06-availability-grid` **and** `origin/feat/F06-calendar-month-view`;
+   `3a7c1561` (*merge the availability branch into the calendar month branch*) is reachable from
+   `origin/feat/F06-calendar-month-view`. So a fresh clone **does** contain both. What remains unpublished is the
+   **F06×F07 combined integration**, which exists only as a verified dry-run tree — merging it into `develop` and
+   opening a PR is the owner's decision (decision D26).
 2. **No iOS runtime evidence.** No build, no simulator, no screenshots. The Windows harnesses prove
    `Core/Planning` and `Core/Progress` arithmetic; they never link SwiftUI.
 3. **46 Swift-Testing cases unexecuted** — they need the macOS runner. `ProgressMakeQuizPresenterTests` (8
@@ -152,8 +156,10 @@ in §9 is therefore marked **BLOCKED — capture on an authorised Mac**.
 **Every row is BLOCKED on an authorised iOS runtime.** No row is claimed as captured. Paths and
 fixtures are exact so the capture is mechanical once a runner exists.
 
-Common fixture: `-seedDemo` (fabricates a verified student — the app already ships this flag), subjects
-*Maths* and *Physics*, availability 17:00–20:00 Mon–Thu, no exam dates.
+Common fixture: `-seedDemo` (fabricates a verified student with a finished profile and a populated library — the
+app already ships this flag), subjects *Maths* and *Physics*, availability 17:00–20:00 Mon–Thu, no exam dates.
+**`-seedDemo` seeds no plan**, so every F06 row below requires creating the plan with the wizard **in the same
+session** — the in-memory store loses it on relaunch.
 
 | # | Feature | Screen (Figma) | Navigation path | Action | Expected | Result | Source | Filename |
 |---|---|---|---|---|---|---|---|---|
@@ -303,11 +309,16 @@ open `ios/StudyForge/StudyForge.xcodeproj` in Xcode, pick the **StudyForge** sch
 destination, press **⌘R** to run and **⌘U** to test; view the device with **Xcode ▸ Open Developer
 Tool ▸ Simulator** (or Device Hub). No terminal path is required for either, and no install path is assumed.
 
-`-seedDemo` is a DEBUG-only launch argument that fabricates a verified student and a populated library, so
-no Firebase project, no account and no imported PDF is needed. It is compiled out of Release, and it is the
-**only** argument used above. `-seedEmpty` and `-tab progress` do **not** exist in this build — verified by
-reading every `ProcessInfo` check in `App/`; the supported set is `-seedDemo`, `-seedLibrary`,
-`-seedProfileSetup`, `-seedUnverifiedSession`, `-onboardingPage` and `-profileSetupStep`.
+`-seedDemo` is a DEBUG-only launch argument that fabricates a verified student with a **finished profile** and a
+populated **library**, so no Firebase project, no account and no imported PDF is needed. It is compiled out of
+Release. **It seeds no plan and no deck or quiz**: `studyPlans`, `decks` and `quizzes` are in-memory and empty,
+and the seeded path **bypasses `ReminderSyncingStudyPlanStore`**, so a plan built in the app is **lost on
+relaunch** — every F06 capture must be taken in **one session without relaunching**.
+
+`-tab <home|library|study|progress|profile>` **does exist** (`SignedInShellView.swift:63`, values from `SFTab`), so
+`-seedDemo -tab progress` opens the Progress tab directly. `-seedEmpty` does **not** exist. The supported set,
+verified by reading every `ProcessInfo` check in `App/`, is `-seedDemo`, `-seedLibrary`, `-seedProfileSetup`,
+`-seedUnverifiedSession`, `-onboardingPage`, `-profileSetupStep` and `-tab`.
 
 | Symptom | Cause |
 |---|---|
@@ -332,8 +343,15 @@ reading every `ProcessInfo` check in `App/`; the supported set is `-seedDemo`, `
 
 ### 11.2 The single prerequisite
 
-> **One authorised macOS host with Xcode 27** — the version `tools/run-ios.sh` targets, where Simulator.app is
-> replaced by Device Hub — **this repository checked out, at the four snapshots below.**
+> **One authorised macOS host with Xcode 27** — where Simulator.app is replaced by Device Hub — **this
+> repository checked out, at the four snapshots below.**
+>
+> The requirement comes from the project file, not from preference: `IPHONEOS_DEPLOYMENT_TARGET = 26.0` demands
+> an **iOS 26 SDK**; `SWIFT_VERSION = 6.0` with `SWIFT_STRICT_CONCURRENCY = complete`; and
+> `LastUpgradeCheck = 2700` / `objectVersion = 77` mean the project is **maintained by Xcode 27**. The
+> **historical** finding in `docs/09-RISKS-OPEN-QUESTIONS.md` R12 — that only the Xcode 27 **preview** could
+> build it while the then-stable Xcode could not — is a **past CI observation**. **No current build exists on
+> either Xcode 26 or 27**, so neither is claimed as verified.
 
 Nothing else is needed: the project builds unsigned locally with `CODE_SIGNING_ALLOWED=NO`, `-seedDemo`
 fabricates a student, and every store is protocol-backed, so a demo needs no credentials. **CI cannot be
