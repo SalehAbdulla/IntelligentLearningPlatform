@@ -54,11 +54,18 @@ open -a "$DEVICE_HUB" 2>/dev/null || true
 
 # ── 3. build ──────────────────────────────────────────────────────────────
 step "Building $SCHEME"
+# Ad-hoc signed on purpose - do NOT add `CODE_SIGNING_ALLOWED=NO`.
+# That flag produced a bundle with no entitlements, so the Keychain was
+# unavailable and FirebaseAuth failed at sign-in with
+# `SecItemCopyMatching (-34018) A required entitlement is not present`
+# (the log line is `ERROR_KEYCHAIN_ERROR`, and the app shows the generic
+# "couldn't find an account"). The Simulator signs ad-hoc with no developer
+# identity required, and that is enough for the keychain, so signing stays ON.
 xcodebuild -project "$PROJECT" \
            -scheme "$SCHEME" \
            -configuration Debug \
            -destination "id=$UDID" \
-           build CODE_SIGNING_ALLOWED=NO
+           build
 
 # ── 4. install and launch ─────────────────────────────────────────────────
 step "Resolving the built product"
@@ -69,6 +76,24 @@ APP_PATH="$(xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Debu
 
 step "Installing $(basename "$APP_PATH")"
 xcrun simctl install "$UDID" "$APP_PATH"
+
+# ── 3b. runtime keys ──────────────────────────────────────────────────────
+# `simctl launch` forwards an environment variable to the app only when it is
+# prefixed SIMCTL_CHILD_. The app reads its keys from the process environment at
+# runtime (AICloudConfiguration, MediaCloudConfiguration), so this is how a key
+# reaches a Simulator build WITHOUT ever being written into a tracked file.
+# Values are taken from .env.local, which .gitignore already covers.
+if [[ -f .env.local ]]; then
+  while IFS='=' read -r key value; do
+    case "$key" in
+      GEMINI_API_KEY|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)
+        if [[ -n "${value:-}" ]]; then
+          export "SIMCTL_CHILD_$key=$value"
+        fi
+        ;;
+    esac
+  done < <(grep -E '^(GEMINI_API_KEY|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)=' .env.local || true)
+fi
 
 step "Launching $BUNDLE_ID"
 xcrun simctl launch "$UDID" "$BUNDLE_ID"

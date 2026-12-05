@@ -43,13 +43,32 @@ Mohammed Almadhoon <202401702@student.polytechnic.bh> <mohammedalmadhoon000@gmai
 
 # ---------------------------------------------------------------------------
 #  M3 — Tasbeeh Saeed  (202305409; the pre-correction 202300549 kept as an alias)
+#  Her student ID was recorded as 202300549 until 23 Oct 2026 — two digits were
+#  transposed. The old address stays below as an alias, and that line is
+#  load-bearing: her F06 and F07 commits are already merged into `develop` under
+#  it, and rewriting merged history is not an option (docs/12 §5). Deleting it
+#  would orphan those commits from `git shortlog`, which is exactly what the
+#  individual Sprints mark is read from.
+#  The capitalised domain is aliased as well, so the address resolves whichever
+#  case she types — `tools/check-commits.sh` matches the RESOLVED address, and
+#  its domain pattern is case-sensitive.
 # ---------------------------------------------------------------------------
+Tasbeeh Saeed <202305409@student.polytechnic.bh>
 Tasbeeh Saeed <202305409@student.polytechnic.bh> <202300549@student.polytechnic.bh>
+Tasbeeh Saeed <202305409@student.polytechnic.bh> <202305409@Student.polytechnic.bh>
 
 # ---------------------------------------------------------------------------
 #  M4 — Shahad Ashoor  (202305767)
 # ---------------------------------------------------------------------------
 Shahad Ashoor <202305767@student.polytechnic.bh>
+# Her first commits (PR #158, 7 Nov 2026) were made under a personal Gmail before her
+# team identity was set, so `git shortlog` read them as nobody and `check-commits.sh`
+# reported eight identity failures. Aliased rather than rewritten: a pushed commit cannot
+# be re-authored without a force-push (docs/12 §5), and — unlike the "address that was
+# never yours" case the mailmap cannot fix — the address *is* hers, so the alias restores
+# the attribution the student email would have given. She must still set her identity for
+# future commits: git config --local user.email "202305767@student.polytechnic.bh".
+Shahad Ashoor <202305767@student.polytechnic.bh> <shaahaad.hani43@gmail.com>
 
 # ---------------------------------------------------------------------------
 #  M5 — Fatema Ghareeb  (202304804)

@@ -2,7 +2,7 @@
 //  CollectionListView.swift
 //  StudyForge
 //
-//  I15 + I18 — `95_Bookmarks_Collections_{M4}` and `98_Bookmarks_EmptyState_{M4}`
+//  I15 + I18, `95_Bookmarks_Collections_{M4}` and `98_Bookmarks_EmptyState_{M4}`
 //  (docs/03 §I, P0/P1). The student's bookmark collections, each card carrying an item count and
 //  an offline badge, over a create sheet and a designed empty state.
 //
@@ -20,9 +20,14 @@ struct CollectionListView: View {
     private let store: any BookmarkStore
 
     // Held only so the empty state's "Browse your library" CTA can push the library. Defaulted, so
-    // a preview needs nothing but the bookmark store — the same reason the library itself takes
+    // a preview needs nothing but the bookmark store, the same reason the library itself takes
     // stores rather than a container.
     private let materials: any MaterialStore
+
+    /// Held for the same reason as `materials`: the library it pushes needs somewhere to send an
+    /// imported file (D29), and defaulting it keeps every preview working.
+    private let media: any MediaStorageService
+
     private let summaries: any SummaryStore
     private let decks: any DeckStore
     private let router: AIRouter
@@ -30,12 +35,14 @@ struct CollectionListView: View {
     init(
         store: any BookmarkStore,
         materials: any MaterialStore = InMemoryMaterialStore(),
+        media: any MediaStorageService = InMemoryMediaStorageService(),
         summaries: any SummaryStore = InMemorySummaryStore(),
         decks: any DeckStore = InMemoryDeckStore(),
         router: AIRouter = AIRouter.standard(governor: AICostGovernor())
     ) {
         self.store = store
         self.materials = materials
+        self.media = media
         self.summaries = summaries
         self.decks = decks
         self.router = router
@@ -103,12 +110,12 @@ struct CollectionListView: View {
             // The badge is earned, not decorative: it appears only when something here is saved
             // for offline use, so it never lies about the offline-first story I18 tells.
             if collection.hasOffline {
-                Text(viewModel.offlineBadgeTitle)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.onPrimaryContainer)
-                    .padding(.horizontal, Spacing.s2)
-                    .padding(.vertical, Spacing.s1)
-                    .background(ColorTokens.primaryContainer, in: .capsule)
+                SFBadge(
+                    title: viewModel.offlineBadgeTitle,
+                    systemImage: "arrow.down.circle.fill",
+                    tint: ColorTokens.onPrimaryContainer,
+                    emphasis: .container
+                )
             }
         }
         .padding(.vertical, Spacing.s2)
@@ -140,6 +147,7 @@ struct CollectionListView: View {
             NavigationLink {
                 MaterialLibraryView(
                     store: materials,
+                    media: media,
                     summaryStore: summaries,
                     deckStore: decks,
                     router: router,
@@ -203,13 +211,13 @@ struct CollectionListView: View {
 
 // MARK: - Previews
 
-#Preview("I15 Collections — with collections") {
+#Preview("I15 Collections: with collections") {
     NavigationStack {
         CollectionListView(store: InMemoryBookmarkStore(seededWith: [
             BookmarkCollection(
                 name: "Exam revision",
                 bookmarks: [
-                    Bookmark(kind: .material, referenceId: "m1", title: "Lecture 4 — Normalisation", savedOffline: true),
+                    Bookmark(kind: .material, referenceId: "m1", title: "Lecture 4: Normalisation", savedOffline: true),
                     Bookmark(kind: .deck, referenceId: "d1", title: "Normalisation cards"),
                 ]
             ),
@@ -217,7 +225,7 @@ struct CollectionListView: View {
     }
 }
 
-#Preview("I18 Collections — empty") {
+#Preview("I18 Collections: empty") {
     NavigationStack {
         CollectionListView(store: InMemoryBookmarkStore())
     }

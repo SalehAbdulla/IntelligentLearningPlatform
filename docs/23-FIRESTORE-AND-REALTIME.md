@@ -1,0 +1,135 @@
+# 23, Firestore data layer and realtime
+
+> Written **29 Nov 2026** by M1. Companion to [doc 21](21-FINAL-SPRINT-PLAN.md) §G3, which sets the
+> order; this document sets the **how**, so eleven collections can be built by five people without
+> eleven different designs.
+
+---
+
+## 1. The two decisions
+
+### D33 · "Realtime" is Firestore snapshot listeners, not a new Firebase product
+
+The request was to "add the realtime package in Firebase". Three facts decide the shape:
+
+| Fact | Evidence |
+|---|---|
+| The project links **only** `FirebaseAuth`, `FirebaseFirestore`, `FirebaseFunctions` | `project.pbxproj` product references |
+| Adding `FirebaseDatabase` means editing `*.xcodeproj` | `tools/check-lane.sh` FORBIDDEN list, every member including the owner |
+| Firestore already delivers realtime, offline cache and the same rules | `addSnapshotListener`, unused in the app today |
+
+So: **`addSnapshotListener`, wrapped in an `AsyncStream`, behind a protocol.** No new package, no
+project edit, no second rules file, no second data model, one bill.
+
+| | Firestore listeners (chosen) | Realtime Database (rejected here) |
+|---|---|---|
+| New dependency | none | `FirebaseDatabase` + `pbxproj` edit |
+| Security rules | existing `firestore.rules`, already tested | new `database.rules.json`, untested |
+| Offline | built-in persistent cache | separate persistence model |
+| Data model | one | two — the same object in two shapes |
+| When it *would* be right | — | presence, typing indicators, >100 ops/sec on one node |
+
+**What would change this decision:** if the live group quiz needed sub-100 ms presence at scale,
+RTDB would earn its place. With one group of five on a campus network, it would cost a project edit
+and a duplicate model to save a few hundred milliseconds nobody can measure.
+
+### D34 · One data-layer pattern, applied per collection
+
+```
+View → ViewModel → Store (actor) → Mapper (pure) → Firestore
+                        ↑
+             File*Store stays as the offline fallback
+```
+
+| Piece | Rule |
+|---|---|
+| `*FirestoreMapper` | **pure Foundation** — `[String: Any]` ⇄ domain. No Firebase import, so it is unit-tested with no project, no emulator, no SDK (the test target links no Firebase product, docs/04 §8) |
+| Dates | `timeIntervalSince1970` as `Double`, following `BookmarkFirestoreMapper`, so every field stays Foundation-typed |
+| `*Store` | an `actor` behind the **existing** protocol. `Firestore.firestore()` reached lazily on first use, never in `init` (a test host has no `FirebaseApp`) |
+| Scoping | every read and write filtered by `ownerUid` from `AuthService.currentSession()?.id`; rules enforce the same server-side |
+| Streaming (only where needed) | `func stream() -> AsyncStream<[T]>`: one `addSnapshotListener`, cancelled on termination |
+| Selection | `AppContainer.live()` picks the Firestore store; the `File*Store` remains for offline and for tests |
+
+### Persistent cache, switched on with this work
+
+`FirebaseBootstrap` currently sets `MemoryCacheSettings()`, which means **nothing survives a
+relaunch** and offline reads always fail. Real builds move to `PersistentCacheSettings()`; the
+emulator keeps memory so test data cannot leak between runs.
+
+---
+
+## 2. Which surfaces actually need realtime
+
+Realtime is a cost and a complexity, so it is granted per surface, not globally:
+
+| Surface | Needs live? | Why | Port |
+|---|---|---|---|
+| F09 live group quiz (leaderboard, answers) | **yes** | the feature *is* synchronisation | `LiveQuizStreaming` |
+| F16 group chat + moderation banner | **yes** | a message that needs pull-to-refresh is not chat | `GroupChatStreaming` |
+| F08 shared folder activity | yes, low priority | members see each other's additions | `FolderActivityStreaming` |
+| Everything else (library, summaries, decks, quizzes, plans, progress, admin) | **no** | one read on appear is cheaper, simpler and indistinguishable to the user | — |
+
+Three listeners, each attached only while its screen is visible. A listener left attached in a tab
+nobody is looking at is the most common way a free-tier Firestore bill appears.
+
+---
+
+## 3. The eleven collections, in build order
+
+| # | Collection | Shape | Owner | Store | Stream | Effort |
+|---|---|---|---|---|---|---|
+| 1 | `materials` | flat + `textHash`, `storagePath` (D29) | M1 | `FirestoreMaterialStore` | no | 5 h |
+| 2 | `summaries` | flat, provenance map | M2 | `FirestoreSummaryStore` | no | 4 h |
+| 3 | `decks` + `cards` | parent + subcollection | M2 | `FirestoreDeckStore` | no | 7 h |
+| 4 | `quizzes` + `questions` | parent + subcollection | M2 | `FirestoreQuizStore` | no | 7 h |
+| 5 | `studyPlans` + `sessions` | parent + subcollection | M3 | `FirestoreStudyPlanStore` | no | 7 h |
+| 6 | `folders` + `items`/`members` | parent + 2 subcollections | M4 | `FirestoreFolderStore` | activity only | 7 h |
+| 7 | `groups` + `members`/`messages` | parent + 2 subcollections | M5 | `FirestoreGroupStore` | chat yes | 8 h |
+| 8 | `liveSessions` + `answers` | parent + subcollection | M4/M5 | `FirestoreLiveQuizStore` | **yes** | 8 h |
+| 9 | `progress` + `topicMastery` + `aiUsage` | three small docs | M1 | `FirestoreProgressStore` | no | 5 h |
+| 10 | `notifications` | flat, owner-scoped | M1 | `FirestoreNotificationStore` | no | 4 h |
+| 11 | `courses`, `enrollments`, `reviewQueue` | tutor-side | M2 | `FirestoreCourseStore` | no | 8 h |
+
+**Rule for all eleven:** the protocol does not change. If a migration needs to change a protocol,
+that protocol was wrong for a single device too, and that is a separate review with its own decision.
+
+---
+
+## 4. Verification, per collection
+
+A collection is done when **all five** hold:
+
+1. The mapper round-trips in a pure test (`document → model → document` equality).
+2. The store's happy path is exercised against the **emulator** (a scripted run is acceptable; the
+   rules tests below are the automated gate).
+3. `backend/rules-tests/firestore.rules.test.mjs` has a positive *and* a negative case for the new
+   write path (the owner can write, another uid cannot), and the suite passes.
+4. Every new query has an index in `backend/firestore.indexes.json`, or one is added.
+5. `AppContainer.live()` selects it, and the `File*Store` still passes its own tests as the fallback.
+
+---
+
+## 5. Branches
+
+| Step | Branch | Who |
+|---|---|---|
+| Integrate what is finished | `feat/F02-cloud-media` → `develop` (PR) | M1 |
+| The pattern + `materials` + cache + streaming ports | `feat/F02-firestore-data-layer` | M1 |
+| `summaries`, `decks`, `quizzes` | `feat/F03-firestore-summaries` (+F04/F05) | M2 |
+| `studyPlans` | `feat/F06-firestore-plans` | M3 |
+| `folders`, `liveSessions` | `feat/F08-firestore-folders` | M4 |
+| `groups` + chat streaming | `feat/F16-firestore-groups` | M5 |
+
+Every branch is cut from `develop` **after** the pattern branch merges, so nobody invents a second
+convention.
+
+---
+
+## 6. What this does NOT do
+
+- No new Firebase product, therefore no `pbxproj` edit (D33).
+- No bespoke offline **write** queue: Firestore's persistent cache covers reads, and resends
+  pending writes when the connection returns — the behaviour a demo needs. A conflict resolver is a
+  12-hour feature with no demo value this term.
+- No realtime for the one-shot surfaces, and no listener that outlives its screen.
+- No protocol changes.
