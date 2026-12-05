@@ -36,9 +36,22 @@ xcodebuild test -project ios/StudyForge/StudyForge.xcodeproj -scheme StudyForge 
 or open the project in Xcode and press **⌘U**. That runs the Swift-Testing suites, not the harness.
 
 **To see the app itself** — which I could not do, and will say so — these are the exact commands, on an
-authorised macOS host running **Xcode 27** (the version `tools/run-ios.sh` targets). On Xcode 27 Simulator.app
-no longer exists; **Device Hub** replaced it, so `open -a Simulator` is wrong. No device name is hardcoded,
-because a given Mac may not have one:
+authorised macOS host running **Xcode 27**. What the project file itself demands, read on 5 December 2026:
+`IPHONEOS_DEPLOYMENT_TARGET = 26.0` (so an **iOS 26 SDK** is mandatory — Xcode 26.0+ in principle),
+`SWIFT_VERSION = 6.0` with `SWIFT_STRICT_CONCURRENCY = complete`, and `objectVersion = 77` with
+`LastUpgradeCheck = 2700` — the project is **maintained by Xcode 27**.
+
+Two different things, kept apart:
+
+* **Historical compatibility finding (CI, October 2026):** while Xcode 27 was still a **preview**, the project
+  compiled only on it and the then-stable Xcode **could not build the app at all**
+  (`docs/09-RISKS-OPEN-QUESTIONS.md` R12). That is a recorded past observation, not a property of this tree.
+* **Current requirement:** **no build of this tree has been attempted on Xcode 26 or 27 from this machine**, so
+  there are **no current build results for either**. Xcode 27.0 is the only version with a recorded successful
+  build anywhere, and an Xcode 26 build must not be claimed to work.
+
+On Xcode 27 Simulator.app no longer exists; **Device Hub** replaced it, so `open -a Simulator` is wrong. No device
+name is hardcoded, because a given Mac may not have one:
 
 ```bash
 # 0. ask THIS Mac what it has, and note the UDID in parentheses
@@ -70,11 +83,16 @@ select the **StudyForge** scheme and any iOS Simulator destination, press **⌘R
 and view the device with **Xcode ▸ Open Developer Tool ▸ Simulator** (or Device Hub). No install path is
 assumed.
 
-`-seedDemo` fabricates a verified student and a populated library so the demo needs no Firebase project and no
-imported PDF. It is DEBUG-only and compiled out of Release. It is the **only** argument used: `-tab progress`
-and `-seedEmpty` **do not exist in this build** (the supported set is `-seedDemo`, `-seedLibrary`,
-`-seedProfileSetup`, `-seedUnverifiedSession`, `-onboardingPage`, `-profileSetupStep`), so F07's dashboard is
-reached by tapping Progress, and the empty-state captures stay BLOCKED rather than claimed.
+`-seedDemo` fabricates a verified student with a **finished profile** and a populated **library**, so the demo
+needs no Firebase project and no imported PDF. It is DEBUG-only and compiled out of Release. **It seeds no plan
+and no deck or quiz**: `studyPlans`, `decks` and `quizzes` fall back to in-memory empty stores, and the seeded
+path **bypasses `ReminderSyncingStudyPlanStore`** — so a plan built during the demo is **lost on relaunch**, and
+every F06 capture must be taken in **one session, without relaunching**.
+
+`-tab <home|library|study|progress|profile>` **does exist** (`SignedInShellView.swift:63`, values from `SFTab`),
+so `-seedDemo -tab progress` opens F07 directly instead of tapping. `-seedEmpty` does **not** exist. The complete
+set is `-seedDemo`, `-seedLibrary`, `-seedProfileSetup`, `-seedUnverifiedSession`, `-onboardingPage`,
+`-profileSetupStep`, `-tab`. The empty-state captures still stay BLOCKED rather than claimed.
 **No `.xcodeproj` edit is needed for any file this sprint added** — the project uses file-system synchronized
 groups.
 
@@ -296,8 +314,11 @@ Both can win; the last replaces the first. Re-reading narrows the window and mak
 — a protocol change — so it is recorded as a limitation.
 
 **"Why do the achievements show nothing?"**
-Because no threshold is approved. The rules arrive as parameters and production passes `[]`, so the grid
-ships empty **by decision, not by accident**. The six proposed thresholds exist only as test fixtures.
+Because the demo has no qualifying activity — not because the rules are missing. The six rules **are** activated:
+`ProgressDashboardViewModel.achievementRules` defaults to `AchievementCatalogue.approved`, the activation recorded
+on **4 December 2026**. Each badge needs real data: a 7- or 30-day streak, 75 % / 90 % mastery in one subject, or
+50 / 250 mastered cards. Producing that data means running quiz and flashcard generation through the AI router
+(`.onDevice` first), and **that chain has not been proven to work offline** — so do not promise an unlocked badge.
 
 ---
 
