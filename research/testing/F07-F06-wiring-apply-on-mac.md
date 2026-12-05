@@ -1,6 +1,9 @@
 # Applying the Add-to-Plan and Reminder-Lifecycle patches on the Mac
 
-Base tree: `86895cf5a03354493dbd5c30f176157f9d1fb752` (the verified cumulative integration).
+Base tree: `86895cf5a03354493dbd5c30f176157f9d1fb752` — the verified cumulative integration at
+`origin/feat/F07-progress-completion` **`745c0012`**. The same integration at today's F07 head
+**`0e2b12da`** is `33f760cc19770c1bbe6cfdded9873398962946fd`. The two differ by exactly four
+`research/testing/` documents; `ios/` is byte-identical in both (`ef286c9325fc30cc8029af2d946536f600ac11fe`).
 
 ## Apply, in this order
 
@@ -58,7 +61,7 @@ every reconcile, so the next activation still corrects stale state.
 ## Option 1 — each feature branch separately (no integration, no wiring)
 
 ```bash
-git checkout -b feat/F07-progress-completion origin/feat/F07-progress-completion   # 745c0012
+git checkout -b feat/F07-progress-completion origin/feat/F07-progress-completion   # head is now 0e2b12da (745c0012 on 4 Dec)
 # …capture group 1 rows that are not INTEGRATED…
 git checkout -b feat/F06-calendar-month-view origin/feat/F06-calendar-month-view   # b2f6d411
 # …group 2…
@@ -71,25 +74,46 @@ generator from `develop`.
 ## Option 2 — integrated local checkout (recommended for the full demo)
 
 ```bash
-git switch -c local/integration-2026-12-05 1bab7f4135a7c23723e42226baa90f4929432968
-git merge --no-ff 18e83378f215c9a76c6dcdd1cd0254e4c988d55c   # availability
-git merge --no-ff b2f6d411a41d6577989120bc9b0855c265b6ab0b   # calendar
-git merge --no-ff 85fe828d8069fa9374d6c1fb3958f227b183db52   # reconciliation
-git merge --no-ff 0743dfab08dc91501b595e502ab24de73bc68e96   # session reminders (granular)
-git merge --no-ff 745c0012c4e190662042668ea68e44da0afde88d   # F07 progress
+git switch -c local/integration-2026-12-05 1bab7f4135a7c23723e42226baa90f4929432968   # origin/develop
+git merge --no-ff 18e83378f215c9a76c6dcdd1cd0254e4c988d55c   # origin/feat/F06-availability-grid
+git merge --no-ff b2f6d411a41d6577989120bc9b0855c265b6ab0b   # origin/feat/F06-calendar-month-view
+git merge --no-ff 85fe828d8069fa9374d6c1fb3958f227b183db52   # origin/feat/F06-reminder-reconciliation
+git merge --no-ff 0743dfab08dc91501b595e502ab24de73bc68e96   # origin/feat/F06-session-reminders-granular
+git merge --no-ff 0e2b12da22bcc7ee7890b7bcd6a5686ec2691813   # origin/feat/F07-progress-completion (latest published)
 ```
 
-**Conflict resolution — blob-based, NOT `git checkout <sha> -- path`.** The store file exists on both sides,
-so write the approved blob explicitly and stage it:
+**These six heads were verified against `origin` on 5 December 2026** — `develop` `1bab7f41`,
+availability `18e83378`, month `b2f6d411`, reconciliation `85fe828d`, granular `0743dfab`, F07 `0e2b12da`.
+Merge order between reconciliation and granular does **not** change the result (both orders were checked and
+produce the same final tree). The conflict appears at the **last** merge, the F07 one.
+
+**Conflict resolution — verify the "ours" side, then take it.** The conflicted file is
+`Core/Planning/ReminderSyncingStudyPlanStore.swift`. During the conflict, **stage 2 is *ours* (the accumulated
+integration) and stage 3 is *theirs* (F07)** — so check stage 2 *before* accepting it. It must be the approved
+blob `d1fb3be5ac7b2801a6bbbf3cb15e7c40606d6dc7`. Do **not** try to restore that blob by SHA: it exists only in
+the author's local object database and **fails in a fresh clone**.
 
 ```bash
 F=ios/StudyForge/StudyForge/Core/Planning/ReminderSyncingStudyPlanStore.swift
-git cat-file blob d1fb3be5ac7b2801a6bbbf3cb15e7c40606d6dc7 > "$F"
-git add "$F"
-git merge --continue
+
+# 1. BEFORE accepting: the ours side must be the approved content (must print d1fb3be5ac7b2801a6bbbf3cb15e7c40606d6dc7)
+git rev-parse ":2:$F"
+
+# 2. take it, and stage it
+git checkout --ours -- "$F"
+git add -- "$F"
+
+# 3. verify the resolution before you commit
+grep -c 'extension ReminderSyncingStudyPlanStore: StudyPlanChangeForwarding' "$F"   # must print 1
+grep -c '<<<<<<<' "$F"                                                             # must print 0
+
+git commit --no-edit
+git rev-parse HEAD^{tree}
+#    F07 @ 0e2b12da  →  33f760cc19770c1bbe6cfdded9873398962946fd    ← latest published head
+#    F07 @ 745c0012  →  86895cf5a03354493dbd5c30f176157f9d1fb752
 ```
-Verify before continuing: `grep -c 'extension ReminderSyncingStudyPlanStore: StudyPlanChangeForwarding' "$F"`
-must print **1**, and `grep -c '<<<<<<<' "$F"` must print **0**.
+If step 1 prints anything other than `d1fb3be5…`, **stop** — you are not on the integration this runbook
+verified, and `--ours` would silently accept content nobody reviewed.
 
 Then apply the two patches in order (see the top of this file). The resulting build is the only one in which
 **F07-08 (Add to plan)** can be captured.
