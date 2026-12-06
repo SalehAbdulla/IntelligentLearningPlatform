@@ -134,7 +134,15 @@ struct RootView: View {
                         // The signed-in product path: five roots behind one floating tab bar.
                         // `SignedInShellView` owns that spine; RootView keeps deciding WHEN a
                         // student is allowed to see it.
+                        #if DEBUG
+                        if showsDebugBookmarks {
+                            DebugBookmarksScreen(container: container)
+                        } else {
+                            SignedInShellView(container: container)
+                        }
+                        #else
                         SignedInShellView(container: container)
+                        #endif
                     } else {
                         // Signed in and verified, but the profile read has not answered yet.
                         // The home screen would flash at a student who is about to be asked to
@@ -235,7 +243,110 @@ struct RootView: View {
         #endif
         return .valueProp
     }
+
+    /// DEBUG-only: opens the bookmark collections screen (F10, M4's lane) straight from launch.
+    ///
+    ///     xcrun simctl launch <device> com.studyforge.app -openBookmarks
+    ///
+    /// The same reason `-seedProfileSetup` exists: this environment has **no tap automation**, so
+    /// a screen that sits behind three taps on Home cannot be demonstrated or screenshotted here
+    /// at all. It is the difference between M4's sprint being presentable and being absent.
+    ///
+    /// It only chooses WHICH screen the signed-in session lands on. It cannot skip sign-in, so it
+    /// can never fabricate a session, and it is compiled out of Release like every other hatch.
+    private var showsDebugBookmarks: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-openBookmarks")
+        #else
+        return false
+        #endif
+    }
 }
+
+// MARK: - DEBUG: bookmark collections launcher
+
+#if DEBUG
+/// Opens F10's collection screen (I15/I18) on launch, with enough stored data to show.
+///
+/// WHY IT SEEDS THROUGH THE STORE
+/// -----------------------------
+/// The seeds go through `container.bookmarks`, the same `BookmarkStore` the screen reads, rather
+/// than into a mock. So what the room sees is a real write to `collections` and `bookmarks` in the
+/// live project, by the signed-in account, and the badge counts on I15 are computed from documents
+/// that are really there. A mock would show a screen; this shows the feature.
+///
+/// It only seeds when the account has no collections, so a second launch does not pile up copies,
+/// and anything created in the app afterwards is untouched.
+private struct DebugBookmarksScreen: View {
+
+    let container: AppContainer
+
+    var body: some View {
+        NavigationStack {
+            CollectionListView(
+                store: container.bookmarks,
+                materials: container.materials,
+                media: container.media,
+                summaries: container.summaries,
+                decks: container.decks,
+                router: container.ai
+            )
+        }
+        .background(ColorTokens.surface)
+        .task { await seedIfEmpty() }
+    }
+
+    /// Two collections covering every `BookmarkKind` the badge and the source icons can show, so
+    /// I15's offline badge and I16's type icons are both visible in one screenshot.
+    private static var seeds: [BookmarkCollection] {
+        [
+            BookmarkCollection(
+                name: "Exam revision",
+                bookmarks: [
+                    Bookmark(
+                        kind: .material,
+                        referenceId: "seed-material-unix",
+                        title: "A Brief History of Unix",
+                        savedOffline: true
+                    ),
+                    Bookmark(
+                        kind: .deck,
+                        referenceId: "seed-deck-unix",
+                        title: "Unix: key dates",
+                        savedOffline: true
+                    ),
+                ]
+            ),
+            BookmarkCollection(
+                name: "Read later",
+                bookmarks: [
+                    Bookmark(
+                        kind: .summary,
+                        referenceId: "seed-summary-unix",
+                        title: "Summary: Unix family tree"
+                    ),
+                    Bookmark(
+                        kind: .quiz,
+                        referenceId: "seed-quiz-unix",
+                        title: "Quiz: Unix commands"
+                    ),
+                ]
+            ),
+        ]
+    }
+
+    private func seedIfEmpty() async {
+        // A store failure is NOT dressed up as an empty account: if the read throws, the screen is
+        // still shown and shows the same error the student would get, because hiding it would make
+        // this launcher lie about the feature's error state.
+        if let existing = try? await container.bookmarks.all(), existing.isEmpty {
+            for seed in Self.seeds {
+                try? await container.bookmarks.add(seed)
+            }
+        }
+    }
+}
+#endif
 
 // MARK: - Previews
 
