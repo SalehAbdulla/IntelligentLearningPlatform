@@ -31,6 +31,24 @@ private final class StubProbe: ConnectivityProbe, @unchecked Sendable {
     }
 }
 
+/// A probe whose answer can be changed mid-test, to model the network coming back.
+private final class SwitchableProbe: ConnectivityProbe, @unchecked Sendable {
+    private let state = Mutex((reachable: false, calls: 0))
+
+    init(reachable: Bool) { state.withLock { $0.reachable = reachable } }
+
+    var callCount: Int { state.withLock { $0.calls } }
+
+    func setReachable(_ reachable: Bool) { state.withLock { $0.reachable = reachable } }
+
+    func isReachable() async -> Bool {
+        state.withLock { current in
+            current.calls += 1
+            return current.reachable
+        }
+    }
+}
+
 @Suite("Offline monitor")
 @MainActor
 struct OfflineMonitorTests {
@@ -64,5 +82,39 @@ struct OfflineMonitorTests {
 
         #expect(deadMonitor.isOffline == true, "genuinely offline still shows the banner")
         #expect(deadProbe.callCount == 1)
+    }
+
+    @Test("A shown banner clears itself once the network returns, with no path event")
+    func offlineVerdictClearsOnItsOwn() async throws {
+        let probe = SwitchableProbe(reachable: false)
+        let monitor = OfflineMonitor(probe: probe, recheckInterval: .milliseconds(20))
+
+        await monitor.apply(pathIsSatisfied: false)
+        #expect(monitor.isOffline == true)
+
+        // No second `apply()` call: this is the Simulator case, where the path stays unsatisfied and
+        // would never reconsider the verdict on its own.
+        probe.setReachable(true)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(monitor.isOffline == false, "the banner must clear without waiting for a path change")
+        #expect(probe.callCount >= 2, "the monitor kept asking while the banner was up")
+
+        monitor.stop()
+    }
+
+    @Test("Stopping the monitor ends the re-check")
+    func stopEndsRecheck() async throws {
+        let probe = SwitchableProbe(reachable: false)
+        let monitor = OfflineMonitor(probe: probe, recheckInterval: .milliseconds(20))
+
+        await monitor.apply(pathIsSatisfied: false)
+        monitor.stop()
+
+        let callsAtStop = probe.callCount
+        try await Task.sleep(for: .milliseconds(200))
+
+        // A probe already in flight when `stop()` landed may still finish, so one extra is allowed.
+        #expect(probe.callCount <= callsAtStop + 1, "no traffic after stop()")
     }
 }
