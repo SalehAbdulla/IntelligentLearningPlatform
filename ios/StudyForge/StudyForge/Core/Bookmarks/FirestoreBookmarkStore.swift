@@ -55,8 +55,64 @@ actor FirestoreBookmarkStore: BookmarkStore {
     /// bookmark reconciliation splits into batches of at most this many.
     private static let batchLimit = 500
 
+    /// How long a server read may take before the cache answers instead.
+    ///
+    /// Firestore's default read waits for the server whenever it believes the device is online.
+    /// On a Simulator whose network route stalls while still reporting `satisfied`, that wait has
+    /// no bound, and the screen sits blank - which reads as a broken feature, not a slow one
+    /// (observed 6 Dec 2026, while preparing this feature for a demo). Four seconds is longer than
+    /// a healthy read and shorter than a person's patience.
+    private static let serverReadTimeout: Duration = .seconds(4)
+
     init(auth: any AuthService) {
         self.auth = auth
+    }
+
+    // MARK: Bounded reads
+
+    /// A query's documents, from the server when it answers promptly and from the cache when it
+    /// does not.
+    ///
+    /// WHY SERVER FIRST, CACHE SECOND
+    /// ------------------------------
+    /// Cache-first would be faster still, but it would also let one device show another device's
+    /// changes never. Server-first keeps the list current whenever the network is healthy; the
+    /// cache is the fallback for the case that actually broke the screen, a network that stalls
+    /// without ever failing. The student sees their own collections either way, and the offline
+    /// banner above them says why the copy may be a moment old.
+    private func documents(_ query: Query) async throws -> QuerySnapshot {
+        do {
+            return try await withThrowingTaskGroup(of: QuerySnapshot.self) { group in
+                group.addTask { try await query.getDocuments(source: .server) }
+                group.addTask {
+                    try await Task.sleep(for: Self.serverReadTimeout)
+                    throw BookmarkError.storageFailed
+                }
+                defer { group.cancelAll() }
+                guard let first = try await group.next() else { throw BookmarkError.storageFailed }
+                return first
+            }
+        } catch {
+            return try await query.getDocuments(source: .cache)
+        }
+    }
+
+    /// One document, with the same server-then-cache policy as `documents(_:)`.
+    private func document(_ reference: DocumentReference) async throws -> DocumentSnapshot {
+        do {
+            return try await withThrowingTaskGroup(of: DocumentSnapshot.self) { group in
+                group.addTask { try await reference.getDocument(source: .server) }
+                group.addTask {
+                    try await Task.sleep(for: Self.serverReadTimeout)
+                    throw BookmarkError.storageFailed
+                }
+                defer { group.cancelAll() }
+                guard let first = try await group.next() else { throw BookmarkError.storageFailed }
+                return first
+            }
+        } catch {
+            return try await reference.getDocument(source: .cache)
+        }
     }
 
     // MARK: Owner-uid scoping
@@ -78,10 +134,9 @@ actor FirestoreBookmarkStore: BookmarkStore {
     /// - Throws: `BookmarkError.storageFailed` if the Firestore read fails.
     private func bookmarks(for collectionId: String, ownerUid: String) async throws -> [Bookmark] {
         do {
-            let snapshot = try await db.collection("bookmarks")
+            let snapshot = try await documents(db.collection("bookmarks")
                 .whereField("collectionId", isEqualTo: collectionId)
-                .whereField("ownerUid", isEqualTo: ownerUid)
-                .getDocuments()
+                .whereField("ownerUid", isEqualTo: ownerUid))
             var bookmarks: [Bookmark] = []
             for document in snapshot.documents {
                 let data = document.data()
@@ -107,9 +162,8 @@ actor FirestoreBookmarkStore: BookmarkStore {
     func all() async throws -> [BookmarkCollection] {
         let ownerUid = try ownerUidOrThrow()
         do {
-            let snapshot = try await db.collection("collections")
-                .whereField("ownerUid", isEqualTo: ownerUid)
-                .getDocuments()
+            let snapshot = try await documents(db.collection("collections")
+                .whereField("ownerUid", isEqualTo: ownerUid))
             var collections: [BookmarkCollection] = []
             for document in snapshot.documents {
                 let data = document.data()
@@ -135,10 +189,10 @@ actor FirestoreBookmarkStore: BookmarkStore {
     func collection(id: String) async throws -> BookmarkCollection? {
         let ownerUid = try ownerUidOrThrow()
         do {
-            let document = try await db.collection("collections").document(id).getDocument()
-            guard document.exists else { return nil }
-            guard let data = document.data() else { throw BookmarkError.storageFailed }
-            guard let collection = BookmarkFirestoreMapper.collection(from: data, id: document.documentID)
+            let snapshot = try await document(db.collection("collections").document(id))
+            guard snapshot.exists else { return nil }
+            guard let data = snapshot.data() else { throw BookmarkError.storageFailed }
+            guard let collection = BookmarkFirestoreMapper.collection(from: data, id: snapshot.documentID)
             else { throw BookmarkError.storageFailed }
             var result = collection
             result.bookmarks = try await bookmarks(for: id, ownerUid: ownerUid)
