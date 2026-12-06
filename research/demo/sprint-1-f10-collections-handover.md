@@ -89,11 +89,33 @@ On the data:
 
 ---
 
-## 5. Honest limits, if asked
+## 5. What changed in her lane, and why
+
+One change, in `Core/Bookmarks/FirestoreBookmarkStore.swift`, for her to review:
+
+Reads are now **bounded**: server first, and if the server has not answered in **4 seconds**, the
+same query is answered from Firestore's cache.
+
+```swift
+let snapshot = try await documents(db.collection("collections")
+    .whereField("ownerUid", isEqualTo: ownerUid))
+```
+
+**Why.** Firestore's default read waits for the server whenever it believes the device is online.
+On the shared simulator the network route stalls while still reporting `satisfied`, so that wait has
+no bound — and I watched this screen sit black for 20+ seconds with an empty navigation bar, which
+is exactly what "the Collection screen doesn't work" looks like from the outside. The store returned
+2 collections in 0.4 s the moment the cache was asked, so the data was never the problem.
+
+Server-first is deliberate: cache-first would be faster but would let one device never see another
+device's changes. The cache is only the *fallback*, for a network that stalls without failing.
+
+## 6. Honest limits, if asked
 
 | Question | Answer |
 |---|---|
 | "Why did it look broken?" | A fresh account has no collections, so the screen showed its designed empty state. Nothing was provisioned for the demo. |
 | "Why the launch flag?" | The shared environment has no tap automation, so Home's third-row link is unreachable by hand. On a real simulator window the link works. |
 | "Is the seed fake?" | No. It goes through `container.bookmarks`, the same store the screen reads, into the live project. Only the *content* is seeded, not the rendering. |
+| "Why was the screen black for a while?" | Two things: the read had no timeout (now capped at 4 s, §5), and these screens have no loading skeleton — they paint nothing until data arrives. In this headless simulator the first paint after launch can take 10–20 s. The captured figure is the fallback. |
 | "Where's the save sheet (I17)?" | Built and unit-tested (`BookmarkSaveViewModel`), but it opens from a long-press on a library item, which is a tap this environment cannot perform. |
