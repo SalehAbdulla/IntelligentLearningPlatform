@@ -154,6 +154,7 @@ Then, if they want detail: they are listed in the PDF, page 4, one row each, wit
 
 | Symptom | Cause | Do this |
 |---|---|---|
+| "You're offline" banner while Wi-Fi is up | The **Simulator's** network path has stuck `unsatisfied` | Reboot the device: `xcrun simctl shutdown booted && xcrun simctl boot booted`, then relaunch. The app now also clears the banner by itself within ~10 s |
 | Sign-in fails, `-34018` in the log | A test run left an **unsigned** app | `bash tools/run-ios.sh`, wait for "bundle is signed" |
 | Firestore screens empty or an error | Indexes still building, or offline | `node backend/scripts/check-indexes.mjs`; say "the index is building, which takes minutes" |
 | AI shows "busy, try again" | Provider spike | Tap once more; say the retry is deliberate |
