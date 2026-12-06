@@ -1,0 +1,159 @@
+name: Repo checks
+
+# ── WHY THIS IS ITS OWN WORKFLOW ───────────────────────────────────────────────
+# The checks in this file need a Python interpreter and a checkout, nothing more. They ran for
+# months as a job inside `ios.yml`, which meant every push that touched a Markdown file also
+# queued a `macos-26` runner in the same workflow run.
+#
+# That mattered: the November 2026 invoice was **$19.46**, of which **$14.20 was this project's
+# macOS minutes** (1,246 minutes at $0.062), billed because the repository was PRIVATE for part of
+# the month. A macOS minute is charged at ~10x a Linux one, so the expensive job now only runs when
+# iOS code actually changes (`ios.yml`), while these cheap checks keep running on every push -
+# which is where they are worth the most, because commit hygiene is exactly what a
+# documentation-only commit can get wrong.
+#
+# As of 6 Dec 2026 the repository is PUBLIC, and standard GitHub-hosted runners are free on public
+# repositories. This split costs nothing today and is what keeps the bill at zero if the
+# repository is ever made private again.
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+      - 'feat/**'
+      - 'fix/**'
+      - 'docs/**'
+      - 'chore/**'
+      - 'release/**'
+      - 'hotfix/**'
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+# A new push to the same branch cancels the previous run.
+concurrency:
+  group: repo-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ── Fast: everything that does not need a Mac ────────────────────────────────
+  # Runs in seconds, so a Windows member gets doc and lane feedback long before the
+  # ~10 minute macOS build finishes.
+  repo-checks:
+    name: Repo checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # check-release compares main against develop
+
+      # ── The log-level rules, where they cannot be skipped ──────────────────
+      # See tools/check-commits.sh for what it refuses and why. Three details matter here:
+      #
+      #   · IT RUNS FIRST, BEFORE `check-release`. That is not stylistic. The release step fetches
+      #     `main` and `develop` with `--depth=1`, which makes this checkout SHALLOW and turns
+      #     `origin/develop` into a grafted boundary with no parents — and a range measured from a
+      #     boundary commit is not "what this branch brings", it is the whole repository.
+      #     **Measured on this check's first three runs: 1345, then 14, then 1348 commits judged
+      #     against a branch that has 13.** The shallow guard below makes the step safe wherever it
+      #     is placed; the ordering keeps it honest as well.
+      #   · `--rules-ref` makes the BASE branch's rules judge the branch — its message pattern,
+      #     its allowlist, its lane guard and its `.mailmap`. Without it, the pull request that
+      #     changed a rule would be the one deciding whether it applies.
+      #   · the range is `origin/$BASE..HEAD` from the FRESHLY FETCHED base tip, never from
+      #     `github.event.pull_request.base.sha`. That SHA is the base as it was when the pull
+      #     request was OPENED, so a range from it sweeps in everything develop gained since —
+      #     including pull-request merge commits, which are authored by GitHub and are nobody's
+      #     work. Also measured: run 2 failed on `196bf0b`, the merge commit of PR #130.
+      #
+      # This is the check that would have caught `feat/F03-AI-SUMMARY` on the day it was pushed:
+      # five subjects that are not Conventional Commits, a personal author address, and — once a
+      # PR exists — an out-of-lane file. It exists because tools/commit.sh and tools/check-lane.sh
+      # are LOCAL tools, and a member who never runs them was contradicted by nothing at all
+      # (docs/12 §3.1: a rule that can be silently bypassed is not a rule).
+      - name: Commit hygiene (identity, message, lane)
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          REF_NAME: ${{ github.ref_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # `set -e` matters: without it a failed fetch is invisible and the range silently
+          # becomes something other than this branch. The tool refuses an implausible range as
+          # well, so this cannot fail quietly in either direction.
+          set -euo pipefail
+          if [ -f "$(git rev-parse --git-dir)/shallow" ]; then
+            echo "::warning::checkout is shallow — unshallowing so the range means what it says"
+            git fetch --unshallow --no-tags origin 2>/dev/null || true
+          fi
+          BASE="${BASE_REF:-develop}"
+          git fetch --no-tags origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
+          echo "origin/$BASE resolves to $(git rev-parse --short "origin/$BASE")"
+          if [ -n "$BASE_REF" ]; then
+            RANGE="origin/$BASE..HEAD"
+            BRANCH="$HEAD_REF"
+          else
+            RANGE="$(git merge-base "origin/$BASE" HEAD)..HEAD"
+            BRANCH="$REF_NAME"
+          fi
+          echo "judging $RANGE — $(git rev-list --no-merges --count "$RANGE") non-merge commits on '$BRANCH'"
+          bash tools/check-commits.sh --range "$RANGE" --branch "$BRANCH" --rules-ref "origin/$BASE"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Documentation and ownership integrity
+        run: python3 tools/verify-docs.py
+
+      # Checks every language that EXISTS (today: English) for key parity, placeholders
+      # and plurals. Arabic was descoped on 29 Nov 2026 (D31, docs/09), so the step is named
+      # for the contract rather than for a second language it no longer claims.
+      - name: String catalogue parity
+        run: python3 tools/check-strings.py
+
+      # The other half of localisation: `check-strings.py` proves the CATALOGUE is
+      # consistent with itself, this proves the SWIFT code only references keys that
+      # exist. Added 29 Nov 2026 after a detached build of `develop` failed on
+      # `L10n.summaryLanguageArabic`, a key that had been referenced for weeks without
+      # ever being declared - invisible locally because working copies deleted the line.
+      - name: Localisation references resolve
+        run: python3 tools/check-l10n-refs.py
+
+      - name: Colour-token parity
+        run: bash tools/check-tokens.sh
+
+      # ── The payment rules, where they cannot be skipped either ─────────────
+      # Until this step existed, `tsc --noEmit` was the bar for `backend/functions` and the payment
+      # logic — the signature check, the price resolution, the VAT arithmetic, the idempotency rule,
+      # the refund precondition — was provable only by reading it.
+      #
+      # `npm test` compiles and runs Node's OWN test runner: no new dependency, no Firebase
+      # project, no credentials, no network. It catches the two classes of bug that reading does
+      # not — the arithmetic (VAT is inclusive, so the tax inside a 1.900 total is 173 fils, not
+      # 190) and the CONTRACT between the Swift price table and this one, which no compiler sees.
+      #
+      # Node 22 is pinned rather than inherited from the runner because `engines.node` says 22 and
+      # the runner's default drifts: a test suite that depends on the image's Node is a suite that
+      # goes red for a reason unrelated to the change.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/functions/package-lock.json
+
+      - name: Cloud Functions payment rules
+        run: |
+          set -euo pipefail
+          cd backend/functions
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: main has not structurally drifted from develop
+        run: |
+          git fetch origin main develop --depth=1 2>/dev/null || true
+          bash tools/check-release.sh
