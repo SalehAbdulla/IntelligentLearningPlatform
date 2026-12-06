@@ -99,77 +99,19 @@ struct RootView: View {
             }
 
             Group {
-            if !container.hasResolvedAuth {
-                SplashView()
-            } else if let session = container.session {
-                // Signed in. Verification is checked BEFORE the home screen, because F01's
-                // stated goal is to get a VERIFIED user onto a role home, so an
-                // unverified session has not finished the feature, it has skipped a step.
-                if session.isEmailVerified {
-                    if showsProfileSetup {
-                        // Reaching the wizard honestly means registering, verifying and
-                        // filling the form, none of it scriptable here, because there is no
-                        // tap automation installed, so `-seedProfileSetup` opens it directly
-                        // and `-profileSetupStep` chooses which step, letting B02 or B03 be
-                        // reviewed without the steps before them.
-                        //
-                        // Otherwise the wizard RESUMES: it opens at the first step the stored
-                        // profile has not answered, and is seeded with what HAS been answered
-                        // so B04 summarises the whole profile rather than this session alone.
-                        ProfileSetupFlowView(
-                            profile: container.profile,
-                            catalogue: container.catalogue,
-                            startingAt: debugProfileSetupStep
-                                ?? ProfileSetupStep.resumePoint(for: container.storedProfile),
-                            answers: ProfileSetupAnswers(stored: container.storedProfile)
-                        ) {
-                            // B04 (the confirmation screen) is what calls this, so the wizard
-                            // ends when the STUDENT dismisses the summary rather than the
-                            // instant the last field saves. Latch it for this session AND ask
-                            // the server again, so the NEXT launch knows without being told.
-                            hasCompletedProfileSetup = true
-                            Task { await container.resolveProfile() }
-                        }
-                    } else if container.profileStatus.isResolved || hasCompletedProfileSetup {
-                        // The signed-in product path: five roots behind one floating tab bar.
-                        // `SignedInShellView` owns that spine; RootView keeps deciding WHEN a
-                        // student is allowed to see it.
-                        #if DEBUG
-                        if showsDebugBookmarks {
-                            DebugBookmarksScreen(container: container)
-                        } else {
-                            SignedInShellView(container: container)
-                        }
-                        #else
-                        SignedInShellView(container: container)
-                        #endif
-                    } else {
-                        // Signed in and verified, but the profile read has not answered yet.
-                        // The home screen would flash at a student who is about to be asked to
-                        // build a profile, and the wizard would do the reverse; the splash is
-                        // the honest wait, exactly as it is while auth resolves.
-                        SplashView()
-                    }
+                // A DEBUG hatch wins over the whole routing chain, and it is checked FIRST on
+                // purpose. Placed further down, it only applied once the profile read had answered,
+                // and that read can stall on a bad network - which leaves the app on `SplashView`,
+                // a black screen, and a demo that looks broken rather than slow (seen 6 Dec 2026).
+                #if DEBUG
+                if showsDebugBookmarks, container.hasResolvedAuth {
+                    DebugBookmarksScreen(container: container)
                 } else {
-                    // `session.email`, NOT `displayName`, this is the address the link was
-                    // sent to, and showing a name here both reads wrong and hides the
-                    // mistyped address that is the most common reason the email never
-                    // arrives. A screenshot caught this; the unit tests could not, because
-                    // they build the view model directly and never exercise this line.
-                    EmailVerificationView(auth: container.auth, email: session.email)
+                    productRoot
                 }
-            } else if !hasCompletedOnboarding {
-                // Onboarding sits BEFORE sign-in on purpose. It has to explain what the
-                // app is and what happens to your files before asking for an email
-                // address, otherwise the privacy claim arrives after the commitment.
-                OnboardingView(
-                    store: container.onboarding,
-                    startingPage: debugStartingPage,
-                    onFinish: { hasCompletedOnboarding = true }
-                )
-            } else {
-                AuthFlowView(container: container)
-            }
+                #else
+                productRoot
+                #endif
             }
         }
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: offline.isOffline)
@@ -182,6 +124,78 @@ struct RootView: View {
         .environment(\.locale, Locale(identifier: "en"))
         .preferredColorScheme(.dark)
         .tint(ColorTokens.primary)
+    }
+
+    /// Everything the app routes to when no DEBUG hatch is in charge.
+    ///
+    /// Split out of `body` so a hatch can replace the whole chain in one line instead of
+    /// duplicating it. The order below is the routing rule itself: splash until auth answers, then
+    /// verification, then the student's profile gate, then the shell.
+    @ViewBuilder
+    private var productRoot: some View {
+        if !container.hasResolvedAuth {
+            SplashView()
+        } else if let session = container.session {
+            // Signed in. Verification is checked BEFORE the home screen, because F01's
+            // stated goal is to get a VERIFIED user onto a role home, so an
+            // unverified session has not finished the feature, it has skipped a step.
+            if session.isEmailVerified {
+                if showsProfileSetup {
+                    // Reaching the wizard honestly means registering, verifying and
+                    // filling the form, none of it scriptable here, because there is no
+                    // tap automation installed, so `-seedProfileSetup` opens it directly
+                    // and `-profileSetupStep` chooses which step, letting B02 or B03 be
+                    // reviewed without the steps before them.
+                    //
+                    // Otherwise the wizard RESUMES: it opens at the first step the stored
+                    // profile has not answered, and is seeded with what HAS been answered
+                    // so B04 summarises the whole profile rather than this session alone.
+                    ProfileSetupFlowView(
+                        profile: container.profile,
+                        catalogue: container.catalogue,
+                        startingAt: debugProfileSetupStep
+                            ?? ProfileSetupStep.resumePoint(for: container.storedProfile),
+                        answers: ProfileSetupAnswers(stored: container.storedProfile)
+                    ) {
+                        // B04 (the confirmation screen) is what calls this, so the wizard
+                        // ends when the STUDENT dismisses the summary rather than the
+                        // instant the last field saves. Latch it for this session AND ask
+                        // the server again, so the NEXT launch knows without being told.
+                        hasCompletedProfileSetup = true
+                        Task { await container.resolveProfile() }
+                    }
+                } else if container.profileStatus.isResolved || hasCompletedProfileSetup {
+                    // The signed-in product path: five roots behind one floating tab bar.
+                    // `SignedInShellView` owns that spine; RootView keeps deciding WHEN a
+                    // student is allowed to see it.
+                    SignedInShellView(container: container)
+                } else {
+                    // Signed in and verified, but the profile read has not answered yet.
+                    // The home screen would flash at a student who is about to be asked to
+                    // build a profile, and the wizard would do the reverse; the splash is
+                    // the honest wait, exactly as it is while auth resolves.
+                    SplashView()
+                }
+            } else {
+                // `session.email`, NOT `displayName`, this is the address the link was
+                // sent to, and showing a name here both reads wrong and hides the
+                // mistyped address that is the most common reason the email never
+                // arrives. A screenshot caught this; the unit tests could not, because
+                // they build the view model directly and never exercise this line.
+                EmailVerificationView(auth: container.auth, email: session.email)
+            }
+        } else if !hasCompletedOnboarding {
+            // Onboarding sits BEFORE sign-in on purpose. It has to explain what the
+            // app is and what happens to your files before asking for an email
+            // address, otherwise the privacy claim arrives after the commitment.
+            OnboardingView(
+                store: container.onboarding,
+                startingPage: debugStartingPage,
+                onFinish: { hasCompletedOnboarding = true }
+            )
+        } else {
+            AuthFlowView(container: container)
+        }
     }
 
     /// Which branch should be showing. Derived rather than stored, so there is exactly one
