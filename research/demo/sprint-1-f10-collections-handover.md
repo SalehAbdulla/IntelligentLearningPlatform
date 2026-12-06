@@ -91,21 +91,27 @@ On the data:
 
 ## 5. What changed in her lane, and why
 
-One change, in `Core/Bookmarks/FirestoreBookmarkStore.swift`, for her to review:
+**a) `RootView`: the launcher is now checked before the routing chain.** It used to sit *after* the
+profile gate, so the screen only appeared once the profile read had answered. That read can stall on
+a bad network, and the app then sits on `SplashView` — a black screen with nothing on it. That is
+the black screen I chased for an hour: not her screen failing, the app never getting to it. Moved to
+the top (gated only on auth having resolved), F10 now paints in ~5 s and stays up (verified at 5 s,
+10 s, 30 s and 60 s idle).
 
-Reads are now **bounded**: server first, and if the server has not answered in **4 seconds**, the
-same query is answered from Firestore's cache.
+**b) `Core/Bookmarks/FirestoreBookmarkStore.swift`: reads are bounded** (her file, for her to review).
 
 ```swift
 let snapshot = try await documents(db.collection("collections")
     .whereField("ownerUid", isEqualTo: ownerUid))
 ```
 
+Server first, and if the server has not answered in **4 seconds**, the same query is answered from
+Firestore's cache.
+
 **Why.** Firestore's default read waits for the server whenever it believes the device is online.
-On the shared simulator the network route stalls while still reporting `satisfied`, so that wait has
-no bound — and I watched this screen sit black for 20+ seconds with an empty navigation bar, which
-is exactly what "the Collection screen doesn't work" looks like from the outside. The store returned
-2 collections in 0.4 s the moment the cache was asked, so the data was never the problem.
+On the shared simulator the route stalls while still reporting `satisfied`, so that wait has no
+bound. The store returned 2 collections in 0.4 s the moment the cache was asked, so the data was
+never the problem.
 
 Server-first is deliberate: cache-first would be faster but would let one device never see another
 device's changes. The cache is only the *fallback*, for a network that stalls without failing.
