@@ -339,10 +339,16 @@ private struct DebugBookmarksScreen: View {
         // A store failure is NOT dressed up as an empty account: if the read throws, the screen is
         // still shown and shows the same error the student would get, because hiding it would make
         // this launcher lie about the feature's error state.
-        if let existing = try? await container.bookmarks.all(), existing.isEmpty {
-            for seed in Self.seeds {
-                try? await container.bookmarks.add(seed)
+        do {
+            let existing = try await container.bookmarks.all()
+            if existing.isEmpty {
+                for seed in Self.seeds {
+                    try await container.bookmarks.add(seed)
+                }
             }
+        } catch {
+            // Left to the screen: it renders `AppError.from(error)`, which is the message a
+            // student would see, so a failure here is visible rather than swallowed.
         }
     }
 }
