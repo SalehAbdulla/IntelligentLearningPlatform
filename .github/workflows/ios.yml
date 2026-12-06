@@ -6,9 +6,22 @@ name: iOS
 # unverified. This workflow IS their build machine: it runs on GitHub's macOS runners
 # and reports the result back on the pull request.
 #
-# The repository is public, so GitHub-hosted runners cost nothing and are unlimited,
-# including the macOS ones. (macOS bills at 10x the Linux rate on private repos, which
-# is the only reason this would be a problem — it is not one here.)
+# ── WHAT IT COSTS, MEASURED ───────────────────────────────────────────────────
+# This paragraph used to say the runners were free "because the repository is public", and that
+# was true on the day it was written. It stopped being true when the repository was private for
+# part of November 2026, and the account was invoiced **$19.46** on 1 Dec 2026 with **$14.20 of it
+# this workflow's macOS minutes** - 1,246 of them at $0.062, roughly ten times a Linux minute.
+#
+# So the cost is now assumed, not hoped:
+#   · the Mac job runs only when `paths:` below matches, i.e. when something under `ios/` changed
+#     (documentation commits are ~most commits in this repository and cannot break a compile);
+#   · everything that does not need a Mac lives in `repo-checks.yml` and still runs on every push;
+#   · `timeout-minutes` caps a hung job instead of letting it run to the 6-hour limit;
+#   · `bash tools/check-actions-cost.sh` prints this month's bill by repository, and exits non-zero
+#     if anything is due - run it before a demo or a release.
+#
+# The account spending limit of $0 is the only thing that makes overage impossible, and it is set
+# in the browser, not in code: https://github.com/settings/billing/spending_limits
 #
 # ── WHY THE OUTPUT IS SHAPED THE WAY IT IS ─────────────────────────────────────
 # The thing reading this is **an AI agent**, not a person watching a progress bar. So:
@@ -28,6 +41,29 @@ name: iOS
 #     the point; a signed build would need certificates this project does not have.
 
 on:
+  # ── WHY THE PATHS FILTER, AND WHY IT IS THE WHOLE POINT ─────────────────────
+  # A `macos-26` minute bills at ~10x a Linux minute, so this workflow must not run for work that
+  # cannot break Swift. Measured on the November 2026 invoice: **1,246 macOS minutes = $14.20**, the
+  # largest single line on a $19.46 bill, accrued while the repository was private. Almost all of
+  # those runs were documentation commits - this repository is mostly documents - and none of them
+  # could have failed to compile.
+  #
+  # So this workflow now runs only when something under `ios/` changed. Everything else (commit
+  # hygiene, docs integrity, string parity, lane rules, the payment tests) lives in
+  # `repo-checks.yml` and still runs on EVERY push, because those checks are cheap and that is
+  # where they earn their keep.
+  #
+  # One consequence to know about: a pull request that changes only Markdown gets `Repo checks` and
+  # no iOS build. That is correct - there is no Swift in it - and the nightly-free model depends on
+  # it staying that way.
+  #
+  # NOTE THE ASYMMETRY: this trigger has NO `paths:` filter, and that is deliberate.
+  #
+  # `iOS build and test` is a REQUIRED status check on `develop` (verified with
+  # `gh api /repos/…/branches/develop/protection`). A required check that never reports does not
+  # pass - it blocks, and every documentation-only pull request would sit on "Expected - waiting
+  # for status to be reported" forever. So a pull request always runs the Mac job; the saving is
+  # taken on `push:` below, where no required-check semantics apply.
   pull_request:
     branches: [develop, main]
   # Feature branches too, and this is not a nicety.
@@ -50,8 +86,7 @@ on:
   #       Repo checks          SUCCESS      event=pull_request
   #
   # The `event` field is what keeps that readable rather than confusing, and a red row from
-  # EITHER run means the commit is broken. The minutes are free on a public repository, and
-  # `concurrency` still cancels superseded runs within a ref, so the real cost is queue depth.
+  # EITHER run means the commit is broken.
   #
   # DO NOT "fix" that by widening the concurrency group to cancel across the two events. It
   # would halve the runs and be worse: a *cancelled* run reads as a failure to the AI agent
@@ -67,6 +102,11 @@ on:
       - 'chore/**'
       - 'release/**'
       - 'hotfix/**'
+    # Swift and the project file only. A `docs/**` push now runs `repo-checks.yml` and stops
+    # there, which is the saving this whole file was changed for.
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
   workflow_dispatch:
 
 # A new push to the same branch cancels the previous run. On a 5-person team pushing
@@ -79,129 +119,11 @@ permissions:
   contents: read
 
 jobs:
-  # ── Fast: everything that does not need a Mac ────────────────────────────────
-  # Runs in seconds, so a Windows member gets doc and lane feedback long before the
-  # ~10 minute macOS build finishes.
-  repo-checks:
-    name: Repo checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0          # check-release compares main against develop
-
-      # ── The log-level rules, where they cannot be skipped ──────────────────
-      # See tools/check-commits.sh for what it refuses and why. Three details matter here:
-      #
-      #   · IT RUNS FIRST, BEFORE `check-release`. That is not stylistic. The release step fetches
-      #     `main` and `develop` with `--depth=1`, which makes this checkout SHALLOW and turns
-      #     `origin/develop` into a grafted boundary with no parents — and a range measured from a
-      #     boundary commit is not "what this branch brings", it is the whole repository.
-      #     **Measured on this check's first three runs: 1345, then 14, then 1348 commits judged
-      #     against a branch that has 13.** The shallow guard below makes the step safe wherever it
-      #     is placed; the ordering keeps it honest as well.
-      #   · `--rules-ref` makes the BASE branch's rules judge the branch — its message pattern,
-      #     its allowlist, its lane guard and its `.mailmap`. Without it, the pull request that
-      #     changed a rule would be the one deciding whether it applies.
-      #   · the range is `origin/$BASE..HEAD` from the FRESHLY FETCHED base tip, never from
-      #     `github.event.pull_request.base.sha`. That SHA is the base as it was when the pull
-      #     request was OPENED, so a range from it sweeps in everything develop gained since —
-      #     including pull-request merge commits, which are authored by GitHub and are nobody's
-      #     work. Also measured: run 2 failed on `196bf0b`, the merge commit of PR #130.
-      #
-      # This is the check that would have caught `feat/F03-AI-SUMMARY` on the day it was pushed:
-      # five subjects that are not Conventional Commits, a personal author address, and — once a
-      # PR exists — an out-of-lane file. It exists because tools/commit.sh and tools/check-lane.sh
-      # are LOCAL tools, and a member who never runs them was contradicted by nothing at all
-      # (docs/12 §3.1: a rule that can be silently bypassed is not a rule).
-      - name: Commit hygiene (identity, message, lane)
-        env:
-          HEAD_REF: ${{ github.head_ref }}
-          REF_NAME: ${{ github.ref_name }}
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          # `set -e` matters: without it a failed fetch is invisible and the range silently
-          # becomes something other than this branch. The tool refuses an implausible range as
-          # well, so this cannot fail quietly in either direction.
-          set -euo pipefail
-          if [ -f "$(git rev-parse --git-dir)/shallow" ]; then
-            echo "::warning::checkout is shallow — unshallowing so the range means what it says"
-            git fetch --unshallow --no-tags origin 2>/dev/null || true
-          fi
-          BASE="${BASE_REF:-develop}"
-          git fetch --no-tags origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
-          echo "origin/$BASE resolves to $(git rev-parse --short "origin/$BASE")"
-          if [ -n "$BASE_REF" ]; then
-            RANGE="origin/$BASE..HEAD"
-            BRANCH="$HEAD_REF"
-          else
-            RANGE="$(git merge-base "origin/$BASE" HEAD)..HEAD"
-            BRANCH="$REF_NAME"
-          fi
-          echo "judging $RANGE — $(git rev-list --no-merges --count "$RANGE") non-merge commits on '$BRANCH'"
-          bash tools/check-commits.sh --range "$RANGE" --branch "$BRANCH" --rules-ref "origin/$BASE"
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Documentation and ownership integrity
-        run: python3 tools/verify-docs.py
-
-      # Checks every language that EXISTS (today: English) for key parity, placeholders
-      # and plurals. Arabic was descoped on 29 Nov 2026 (D31, docs/09), so the step is named
-      # for the contract rather than for a second language it no longer claims.
-      - name: String catalogue parity
-        run: python3 tools/check-strings.py
-
-      # The other half of localisation: `check-strings.py` proves the CATALOGUE is
-      # consistent with itself, this proves the SWIFT code only references keys that
-      # exist. Added 29 Nov 2026 after a detached build of `develop` failed on
-      # `L10n.summaryLanguageArabic`, a key that had been referenced for weeks without
-      # ever being declared - invisible locally because working copies deleted the line.
-      - name: Localisation references resolve
-        run: python3 tools/check-l10n-refs.py
-
-      - name: Colour-token parity
-        run: bash tools/check-tokens.sh
-
-      # ── The payment rules, where they cannot be skipped either ─────────────
-      # Until this step existed, `tsc --noEmit` was the bar for `backend/functions` and the payment
-      # logic — the signature check, the price resolution, the VAT arithmetic, the idempotency rule,
-      # the refund precondition — was provable only by reading it.
-      #
-      # `npm test` compiles and runs Node's OWN test runner: no new dependency, no Firebase
-      # project, no credentials, no network. It catches the two classes of bug that reading does
-      # not — the arithmetic (VAT is inclusive, so the tax inside a 1.900 total is 173 fils, not
-      # 190) and the CONTRACT between the Swift price table and this one, which no compiler sees.
-      #
-      # Node 22 is pinned rather than inherited from the runner because `engines.node` says 22 and
-      # the runner's default drifts: a test suite that depends on the image's Node is a suite that
-      # goes red for a reason unrelated to the change.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: backend/functions/package-lock.json
-
-      - name: Cloud Functions payment rules
-        run: |
-          set -euo pipefail
-          cd backend/functions
-          npm ci --no-audit --no-fund
-          npm test
-
-      - name: main has not structurally drifted from develop
-        run: |
-          git fetch origin main develop --depth=1 2>/dev/null || true
-          bash tools/check-release.sh
-
   # ── The build machine ────────────────────────────────────────────────────────
   ios:
     name: iOS build and test
     runs-on: macos-26                 # macOS 26 + Xcode 26 → the iOS 26 SDK this project needs
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
