@@ -20,8 +20,17 @@ name: iOS
 #   · `bash tools/check-actions-cost.sh` prints this month's bill by repository, and exits non-zero
 #     if anything is due - run it before a demo or a release.
 #
-# The account spending limit of $0 is the only thing that makes overage impossible, and it is set
-# in the browser, not in code: https://github.com/settings/billing/spending_limits
+# ── THE ONLY HARD STOP IS IN THE BROWSER ──────────────────────────────────────
+# Filters reduce usage; they cannot make overage impossible. That takes a **budget with "Stop usage
+# when budget limit is reached"** ticked, at Settings → Billing → Budgets and alerts:
+#
+#   · Type: Product-level · Product: **Actions** · Amount: **$1**
+#   · ✅ Stop usage when budget limit is reached      ← without this it is only an email
+#
+# GitHub's own wording: "If you do not select one of these options, you will be notified by email
+# if you exceed your budget, but usage will not be stopped." The stop applies to METERED usage, so
+# free minutes on a PUBLIC repository do not consume it - which is why this repository being public
+# keeps CI at $0 while the budget caps the worst case at $1.
 #
 # ── WHY THE OUTPUT IS SHAPED THE WAY IT IS ─────────────────────────────────────
 # The thing reading this is **an AI agent**, not a person watching a progress bar. So:
