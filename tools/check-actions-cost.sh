@@ -18,14 +18,18 @@
 #   $0 for the same work. This script is how anyone can CHECK that rather than trust it.
 #
 # THE ONE GUARANTEE THIS SCRIPT CANNOT GIVE
-#   Only the spending limit stops a bill. GitHub does not expose it in the API, so it must be set
-#   by hand, once:
+#   Only a budget with the hard stop enabled prevents a bill. The API does not expose it, so it is
+#   set by hand, once, at **Settings → Billing → Budgets and alerts**:
 #
-#       https://github.com/settings/billing/spending_limits
-#       → "Actions and packages" → limit **$0** → Save
+#       Budget type   Product-level
+#       Product       Actions
+#       Amount        $1                       (worst case $1, not $19.46)
+#       "Stop usage when budget limit is reached"   ← MUST be ticked
 #
-#   With that set, a private repository simply stops running billable jobs when the included
-#   minutes are gone instead of invoicing for more. Public repositories are unaffected (free).
+#   Without the tick it is an EMAIL, not a cap. GitHub's own wording: "If you do not select one of
+#   these options, you will be notified by email if you exceed your budget, but usage will not be
+#   stopped." The stop applies to METERED usage only, so free minutes on a PUBLIC repository do not
+#   touch it - which is why CI keeps running at $0 with the budget capping the worst case.
 #
 # USAGE
 #   bash tools/check-actions-cost.sh              # this month
