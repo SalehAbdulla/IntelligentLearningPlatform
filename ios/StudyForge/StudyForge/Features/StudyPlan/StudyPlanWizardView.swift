@@ -37,7 +37,14 @@ struct StudyPlanWizardView: View {
                     }
 
                     if let error = viewModel.error {
-                        SFErrorBanner(error: error, onRecover: nil)
+                        // G05's recovery action: Retry reruns the SAME command. Every answer is still in
+                        // the wizard, so repeating the generation is the correct operation — and it is
+                        // the one the error's own `recoveryAction` ("Try again") promises.
+                        SFErrorBanner(
+                            error: error,
+                            onRecover: { Task { await viewModel.generate() } },
+                            recoverTitle: viewModel.retryTitle
+                        )
                     }
 
                     navigationButtons
@@ -55,6 +62,50 @@ struct StudyPlanWizardView: View {
                         .disabled(viewModel.isSaving)
                 }
             }
+            // F06-C. Presented from the wizard, not from the generating step, so cancelling returns
+            // the student to the plan they were about to create with every answer still filled in.
+            .sheet(isPresented: isShortfallPresented) { shortfallSheet }
+        }
+    }
+
+    /// `shortfall` is `private(set)` on the view model, so the sheet is bound to its PRESENCE and
+    /// dismissal routes back through the view model — which is what clears it. A binding that wrote
+    /// the property directly would let the view decide when the question is over.
+    private var isShortfallPresented: Binding<Bool> {
+        Binding(
+            get: { viewModel.shortfall != nil },
+            set: { presented in if !presented { viewModel.cancelGeneration() } }
+        )
+    }
+
+    @ViewBuilder
+    private var shortfallSheet: some View {
+        if let shortfall = viewModel.shortfall {
+            StudyPlanShortfallView(
+                title: viewModel.shortfallTitle,
+                bodyText: viewModel.shortfallBody,
+                requestedTitle: viewModel.requestedRowTitle(shortfall.requestedMinutes),
+                schedulableTitle: viewModel.schedulableRowTitle(shortfall.schedulableMinutes),
+                missingAmount: viewModel.durationTitle(shortfall.missingMinutes),
+                amountLabel: viewModel.shortfallTitle,
+                noSessionsTitle: viewModel.noSessionsSchedulableTitle,
+                showsNoSessions: shortfall.schedulableMinutes == 0,
+                acceptTitle: viewModel.acceptPartialTitle,
+                adjustTitle: viewModel.editAvailabilityTitle,
+                cancelTitle: viewModel.cancelTitle,
+                canAcceptPartial: viewModel.partialPlanPolicy.permitsPersistence,
+                isSaving: viewModel.isSaving,
+                onAccept: {
+                    Task {
+                        await viewModel.acceptPartialPlan()
+                        // Only leave the wizard once the store accepted the partial plan; a failed
+                        // write keeps the sheet open with the reason behind it.
+                        if viewModel.savedPlan != nil { onGenerated(); dismiss() }
+                    }
+                },
+                onAdjust: { viewModel.adjustAvailability() },
+                onCancel: { viewModel.cancelGeneration() }
+            )
         }
     }
 
@@ -131,6 +182,43 @@ struct StudyPlanWizardView: View {
                 ForEach(1...7, id: \.self) { weekday in
                     weekdayChip(weekday)
                 }
+            }
+
+            // F06-A — the 7 × 18 hourly grid, under the two controls that already shape the week:
+            // the hours say HOW MUCH, the chips say WHERE NOT, and the grid says WHEN.
+            availabilityGrid
+        }
+    }
+
+    /// The availability grid plus the honest capacity readout (F06-B).
+    ///
+    /// The readout is deliberately two numbers and not a verdict: "Requested: 480 min ·
+    /// Schedulable: 300 min" is a fact the student can act on, while "you can't do this" is a
+    /// decision. The verdict arrives only when they ask for the plan, in `StudyPlanShortfallView`.
+    private var availabilityGrid: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            StudyPlanAvailabilityGridView(
+                selection: viewModel.selection,
+                blockedWeekdays: viewModel.blockedWeekdaySet,
+                onToggle: { viewModel.toggleTimeSlot($0) }
+            )
+
+            if let capacity = viewModel.capacity, let summary = viewModel.capacitySummary {
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    if capacity.isInsufficient {
+                        // An existing key, used as the caption it already is. No new copy.
+                        Text(viewModel.shortfallTitle)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.error)
+                    }
+
+                    Text(summary)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -272,6 +360,40 @@ struct StudyPlanWizardView: View {
                 title: { viewModel.intensityTitle($0) }
             )
 
+            // G04 — session length, independent of intensity (`85:2124`).
+            //
+            // `sessionMinutes` is `nil` until the student touches this control, and `nil` means "the
+            // intensity's own length" (30/45/60) — the approved behaviour, and what every existing plan
+            // stores. The first step seeds `SessionDurationRule.defaultMinutes`; the label reuses the
+            // catalogue's existing `plan.duration`, so no new copy is invented. The range and step come
+            // from `SessionDurationRule`, whose numbers are PROPOSED to the owner in one place.
+            Stepper(
+                value: Binding(
+                    get: { viewModel.sessionMinutes ?? (viewModel.intensity ?? .balanced).sessionMinutes },
+                    set: { viewModel.sessionMinutes = SessionDurationRule.clamped($0) }
+                ),
+                in: SessionDurationRule.minimumMinutes...SessionDurationRule.maximumMinutes,
+                step: SessionDurationRule.incrementMinutes
+            ) {
+                HStack(spacing: Spacing.s2) {
+                    Text(viewModel.durationFieldTitle)
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.textPrimary)
+
+                    Spacer(minLength: Spacing.s2)
+
+                    Text(viewModel.durationTitle(
+                        viewModel.sessionMinutes ?? (viewModel.intensity ?? .balanced).sessionMinutes
+                    ))
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                }
+            }
+            .tint(ColorTokens.primary)
+            .accessibilityValue(viewModel.durationTitle(
+                viewModel.sessionMinutes ?? (viewModel.intensity ?? .balanced).sessionMinutes
+            ))
+
             SFPrimaryButton(
                 title: viewModel.generateTitle,
                 isLoading: viewModel.isSaving,
@@ -283,6 +405,22 @@ struct StudyPlanWizardView: View {
                 },
                 loadingTitle: viewModel.generateTitle
             )
+            // G05 — the generating state is PRESENTED, not merely drawn somewhere. `isSaving` is
+            // `private(set)` on an `@Observable` model, so setting it re-renders this branch; the overlay
+            // covers the step while the planner runs, and a duplicate tap is already blocked by the
+            // button's own `isLoading`. The retry closure is the same operation the banner offers, so the
+            // recovery path exists in one place rather than two that could drift.
+            .overlay {
+                if viewModel.isSaving {
+                    StudyPlanGeneratingView(
+                        title: viewModel.generateTitle,
+                        retryTitle: viewModel.retryTitle,
+                        error: nil,
+                        onRetry: { Task { await viewModel.generate() } }
+                    )
+                    .transition(.opacity)
+                }
+            }
         }
     }
 
