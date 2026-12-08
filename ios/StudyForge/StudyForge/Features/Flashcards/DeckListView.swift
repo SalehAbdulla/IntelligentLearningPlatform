@@ -53,7 +53,9 @@ struct DeckListView: View {
                 .accessibilityLabel(L10n.deckNewDeck.string)
             }
         }
-        .sheet(isPresented: $isCreating) {
+        .sheet(isPresented: $isCreating, onDismiss: {
+            Task { await viewModel.load() }
+        }) {
             FlashcardGenerateView(
                 initialMaterial: nil,
                 materialStore: materialStore,
