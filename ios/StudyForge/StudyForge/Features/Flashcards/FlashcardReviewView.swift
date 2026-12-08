@@ -15,6 +15,8 @@ struct FlashcardReviewView: View {
 
     @State private var viewModel: FlashcardReviewViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .largeTitle) private var checkSize: CGFloat = 64
 
     init(deck: Deck, store: any DeckStore) {
         _viewModel = State(initialValue: FlashcardReviewViewModel(deck: deck, store: store))
@@ -147,50 +149,72 @@ struct FlashcardReviewView: View {
     // MARK: Summary
 
     private var summary: some View {
-        VStack(spacing: Spacing.s6) {
-            Spacer(minLength: 0)
+        ScrollView {
+            VStack(spacing: Spacing.s6) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: checkSize * 0.42, weight: .bold))
+                    .foregroundStyle(ColorTokens.onAccent)
+                    .frame(width: checkSize, height: checkSize)
+                    .background(ColorTokens.success, in: .circle)
+                    .padding(.top, Spacing.s12)
+                    .accessibilityHidden(true)
 
-            Image(systemName: "checkmark.circle.fill")
-                .font(.sfDisplayL)
-                .foregroundStyle(ColorTokens.successText)
-                .accessibilityHidden(true)
+                Text(viewModel.sessionTitle)
+                    .font(.sfTitleM)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
 
-            Text(viewModel.sessionTitle)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
+                let layout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: Spacing.s2))
+                    : AnyLayout(HStackLayout(spacing: Spacing.s2))
+                layout {
+                    statTile(value: "\(viewModel.reviewedCount)", label: viewModel.reviewedLabel)
+                    statTile(value: "\(viewModel.accuracyPercent)%", label: viewModel.accuracyLabel)
+                    statTile(value: "\(viewModel.hardCount)", label: viewModel.hardLabel)
+                }
 
-            VStack(spacing: Spacing.s2) {
-                statRow(viewModel.reviewedLabel, "\(viewModel.reviewedCount)")
-                statRow(viewModel.accuracyLabel, "\(viewModel.accuracyPercent)%")
+                VStack(spacing: Spacing.s2) {
+                    SFPrimaryButton(title: viewModel.keepGoingTitle) { viewModel.keepGoing() }
+
+                    Button(viewModel.doneTitle) { dismiss() }
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(
+                            RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                                .strokeBorder(ColorTokens.outline)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .padding(.top, Spacing.s4)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.s4)
-            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-
-            SFPrimaryButton(title: viewModel.doneTitle) { dismiss() }
-
-            Button(viewModel.keepGoingTitle) { viewModel.keepGoing() }
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget)
-
-            Spacer(minLength: 0)
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth)
+            .frame(maxWidth: .infinity)
         }
-        .padding(Layout.screenMargin)
-        .frame(maxWidth: Layout.maxContentWidth)
-        .frame(maxWidth: .infinity)
     }
 
-    private func statRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-            Spacer(minLength: Spacing.s2)
+    private func statTile(value: String, label: String) -> some View {
+        VStack(spacing: Spacing.s1) {
             Text(value)
-                .font(.sfBodyEmph)
+                .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
+                .monospacedDigit()
+            Text(label)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.vertical, Spacing.s3)
+        .padding(.horizontal, Spacing.s2)
+        .frame(maxWidth: .infinity, minHeight: 72)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                .strokeBorder(ColorTokens.outline)
+        )
         .accessibilityElement(children: .combine)
     }
 
