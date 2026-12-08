@@ -144,15 +144,23 @@ final class FlashcardGenerateViewModel {
             let generated = try await router.makeFlashcards(
                 FlashcardRequest(context: context, count: count, difficulty: difficulty, cardType: cardType)
             )
-            cards = generated.value.map {
-                Flashcard(
-                    front: $0.front,
-                    back: $0.back,
+            var usable: [Flashcard] = []
+            for item in generated.value {
+                let front = item.front.trimmingCharacters(in: .whitespacesAndNewlines)
+                let back = item.back.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !front.isEmpty, !back.isEmpty else { continue }
+                usable.append(Flashcard(
+                    front: front,
+                    back: back,
                     cardType: cardType,
                     provenance: generated.provenance,
                     aiDrafted: true
-                )
+                ))
             }
+            if usable.isEmpty {
+                error = AppError.from(AIError.invalidOutput("no usable flashcards"))
+            }
+            cards = usable
         } catch {
             self.error = AppError.from(error)
         }
