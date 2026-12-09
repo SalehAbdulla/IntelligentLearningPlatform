@@ -1,0 +1,17 @@
+"deck.cardCount.one"        = "1 card";
+"deck.cardCount.other"      = "%lld cards";
+"deck.due"                  = "%lld due";
+"deck.lastReviewed"         = "Last reviewed %@";
+"deck.notReviewed"          = "Not reviewed yet";
+"deck.studied"              = "%@ studied";
+"deck.delete.action"        = "Delete";
+"deck.delete.title"         = "Delete “%@”?";
+"deck.delete.message"       = "Its cards and their review history will be removed from every device you sign in on.";
+"deck.delete.confirm"       = "Delete deck";
+"deck.delete.hint"          = "Swipe left on a deck to delete it.";
+"deck.card.due"             = "Due now";
+"deck.card.notDue"          = "Not due yet";
+"flashcard.generateCount"   = "Generate %lld cards";
+"flashcard.session.time"    = "Time";
+"flashcard.session.hard.one"   = "1 card rated Hard will come back sooner.";
+"flashcard.session.hard.other" = "%lld cards rated Hard will come back sooner.";

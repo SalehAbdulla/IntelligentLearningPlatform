@@ -33,14 +33,19 @@ final class FlashcardReviewViewModel {
     private(set) var reviewedCount = 0
     private(set) var correctCount = 0
     private(set) var hardCount = 0
+    private(set) var sessionDuration: TimeInterval = 0
     private(set) var error: AppError?
 
     private var deck: Deck
     private let store: any DeckStore
+    private let clock: () -> Date
+    private var sessionStartedAt: Date
 
-    init(deck: Deck, store: any DeckStore) {
+    init(deck: Deck, store: any DeckStore, clock: @escaping () -> Date = { .now }) {
         self.deck = deck
         self.store = store
+        self.clock = clock
+        self.sessionStartedAt = clock()
         let due = deck.cards.filter { $0.sr.isDue() }
         self.cards = due
         self.phase = due.isEmpty ? .empty : .reviewing
@@ -138,6 +143,7 @@ final class FlashcardReviewViewModel {
         }
 
         if currentIndex >= cards.count {
+            sessionDuration = max(0, clock().timeIntervalSince(sessionStartedAt))
             phase = .summary
         }
     }
@@ -151,6 +157,8 @@ final class FlashcardReviewViewModel {
         reviewedCount = 0
         correctCount = 0
         hardCount = 0
+        sessionDuration = 0
+        sessionStartedAt = clock()
         error = nil
         phase = due.isEmpty ? .empty : .reviewing
     }

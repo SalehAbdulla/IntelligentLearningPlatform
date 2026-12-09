@@ -135,7 +135,7 @@ struct FlashcardGenerateView: View {
             )
 
             SFPrimaryButton(
-                title: viewModel.generateTitle,
+                title: viewModel.count.map { FlashcardCopy.generateCount($0) } ?? viewModel.generateTitle,
                 isLoading: viewModel.isGenerating,
                 action: { Task { await viewModel.generate() } },
                 loadingTitle: viewModel.generatingTitle

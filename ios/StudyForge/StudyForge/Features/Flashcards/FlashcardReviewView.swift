@@ -112,11 +112,26 @@ struct FlashcardReviewView: View {
     }
 
     private var ratingButtons: some View {
-        HStack(spacing: Spacing.s2) {
-            ratingButton(.again)
-            ratingButton(.hard)
-            ratingButton(.good)
-            ratingButton(.easy)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                Grid(horizontalSpacing: Spacing.s2, verticalSpacing: Spacing.s2) {
+                    GridRow {
+                        ratingButton(.again)
+                        ratingButton(.hard)
+                    }
+                    GridRow {
+                        ratingButton(.good)
+                        ratingButton(.easy)
+                    }
+                }
+            } else {
+                HStack(spacing: Spacing.s2) {
+                    ratingButton(.again)
+                    ratingButton(.hard)
+                    ratingButton(.good)
+                    ratingButton(.easy)
+                }
+            }
         }
     }
 
@@ -132,7 +147,7 @@ struct FlashcardReviewView: View {
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
             .padding(.vertical, Spacing.s3)
             .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
             .overlay {
@@ -171,7 +186,17 @@ struct FlashcardReviewView: View {
                 layout {
                     statTile(value: "\(viewModel.reviewedCount)", label: viewModel.reviewedLabel)
                     statTile(value: "\(viewModel.accuracyPercent)%", label: viewModel.accuracyLabel)
-                    statTile(value: "\(viewModel.hardCount)", label: viewModel.hardLabel)
+                    statTile(value: FlashcardCopy.duration(viewModel.sessionDuration), label: FlashcardCopy.sessionTime)
+                }
+
+                if viewModel.hardCount > 0 {
+                    Label(FlashcardCopy.hardNote(viewModel.hardCount), systemImage: "arrow.counterclockwise")
+                        .font(.sfCallout.weight(.semibold))
+                        .foregroundStyle(ColorTokens.onPrimaryContainer)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(Spacing.s4)
+                        .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 VStack(spacing: Spacing.s2) {
