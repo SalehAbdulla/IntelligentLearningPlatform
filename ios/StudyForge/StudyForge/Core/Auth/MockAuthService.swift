@@ -66,11 +66,12 @@ final class MockAuthService: AuthService {
     }
 
     @discardableResult
-    func signUp(email: String, password: String, displayName: String) async throws -> UserSession {
+    func signUp(email: String, password: String, name: PersonName) async throws -> UserSession {
         try AuthInput.validate(email: email, password: password)
 
-        let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { throw AuthError.missingDisplayName }
+        // Same rule as the real service, so a test that passes on the mock cannot fail on
+        // Firebase for a reason the mock refused to model.
+        let name = try PersonName.validated(firstName: name.firstName, lastName: name.lastName)
 
         try await simulateWork()
         try throwIfForced()
@@ -81,7 +82,7 @@ final class MockAuthService: AuthService {
         emailVerified.withLock { $0 = false }
         let session = CustomClaims.leastPrivilege.session(
             uid: Self.uid(for: email),
-            displayName: name,
+            displayName: name.displayName,
             email: Self.normalise(email)
         )
         broadcaster.send(.signedIn(session))
