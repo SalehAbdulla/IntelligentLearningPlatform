@@ -188,7 +188,7 @@ struct EmailVerificationRoutingTests {
         _ = try? await auth.signUp(
             email: "new@studyforge.test",
             password: "Password1",
-            displayName: "New Student"
+            name: PersonName(firstName: "New", lastName: "Student")
         )
         return auth
     }
