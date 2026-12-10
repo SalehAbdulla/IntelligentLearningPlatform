@@ -3583,35 +3583,6 @@ index a92d0fe0..308b6274 100644
      /// `dailyAIGenerationLimit` uses `Int.max` as its "unlimited" sentinel, so it is
      /// translated here rather than compared in the view.
      private func aiText(_ plan: SubscriptionPlan) -> String {
-diff --git a/ios/StudyForge/StudyForge/Features/Summaries/SummaryQuotaView.swift b/ios/StudyForge/StudyForge/Features/Summaries/SummaryQuotaView.swift
-index 79aa24be..14c668b6 100644
---- a/ios/StudyForge/StudyForge/Features/Summaries/SummaryQuotaView.swift
-+++ b/ios/StudyForge/StudyForge/Features/Summaries/SummaryQuotaView.swift
-@@ -79,14 +79,18 @@ struct SummaryQuotaView: View {
-             .padding(.horizontal, Layout.screenMargin + Spacing.s3)
-             .padding(.bottom, Spacing.s6)
-         }
--        .sheet(isPresented: $isShowingPaywall, onDismiss: {
--            if !viewModel.isQuotaBlocked {
--                viewModel.backToConfigure()
--            }
--        }) {
-+        .sheet(isPresented: $isShowingPaywall) {
-             if let container {
-                 NavigationStack {
--                    PaywallView(container: container)
-+                    PaywallView(container: container, completionContext: .lockedFeature {
-+                        guard let uid = container.session?.id,
-+                              container.aiEntitlement.accountId == uid,
-+                              container.aiEntitlement.source == .confirmed,
-+                              container.aiEntitlement.plan.isPaid,
-+                              !viewModel.isQuotaBlocked else { return }
-+                        viewModel.backToConfigure()
-+                        isShowingPaywall = false
-+                    })
-                         .toolbar {
-                             ToolbarItem(placement: .cancellationAction) {
-                                 Button(L10n.commonCancel.string) { isShowingPaywall = false }
 diff --git a/ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings b/ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
 index 3cc33645..02d31b30 100644
 --- a/ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
