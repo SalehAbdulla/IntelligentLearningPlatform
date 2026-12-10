@@ -33,18 +33,27 @@ final class ProgressDashboardViewModel {
     private let studyPlans: any StudyPlanStore
     private let profile: any ProfileService
 
+    /// F06's archive, READ ONLY — `nil` when no archive is configured for this build.
+    ///
+    /// Optional rather than required so the dashboard keeps working exactly as it did before this
+    /// dependency existed: a build with no archive has no archived evidence to merge, which is a fact
+    /// rather than a failure.
+    private let archive: (any ArchivedLearningHistoryReading)?
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
         quizzes: any QuizStore,
         studyPlans: any StudyPlanStore,
-        profile: any ProfileService
+        profile: any ProfileService,
+        archive: (any ArchivedLearningHistoryReading)? = nil
     ) {
         self.materials = materials
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
         self.profile = profile
+        self.archive = archive
     }
 
     // MARK: Derived
@@ -53,8 +62,33 @@ final class ProgressDashboardViewModel {
     var isLoading: Bool { state.isLoading }
     var error: AppError? { if case .failed(let error) = state { return error }; return nil }
 
+    /// Which of the figures on this screen are honest, given what actually loaded.
+    ///
+    /// The dashboard is the only place the source health is KNOWN, because it is the thing that does
+    /// the reads, so it is the only place that may report it. `ProgressCalculator.dataQuality(for:)`
+    /// is the single decision; this property is that decision made available to the screen. Defaults
+    /// to "everything loaded", which is true before the first read and after a clean one.
+    private(set) var dataQuality = ProgressDataQuality()
+
+    /// The sentence naming what cannot be trusted, or `nil` when everything can.
+    ///
+    /// EXPOSED, NOT YET DRAWN. The catalogue has no key for it, and drawing the sentence the model
+    /// composes would put uncatalogued English on screen — the one thing `L10n` exists to prevent.
+    /// It is exposed so the mounting change is a view edit against an existing value rather than a
+    /// new rule, and so the behaviour is assertable without a screen. Blocked on the same owner-side
+    /// key patch as the badge grid and the export sheet.
+    var unavailableNotice: String? { dataQuality.unavailableNotice }
+
     /// True only when the stores loaded but there is genuinely nothing to show.
-    var showsEmpty: Bool { state.value?.hasData == false }
+    ///
+    /// Gated on every source that can record activity, because "no activity yet" is a claim about the
+    /// student and an unread source cannot support it. (A failed read that leaves nothing behind is
+    /// reported as an error rather than as an empty week — see `load()` — so this guard is defence in
+    /// depth rather than the only line of it.)
+    var showsEmpty: Bool {
+        guard state.value?.hasData == false else { return false }
+        return dataQuality.isActivityComplete
+    }
 
     // MARK: Copy
 
@@ -103,24 +137,55 @@ final class ProgressDashboardViewModel {
             mastery: L10n.progressMastery.string,
             streak: L10n.progressStreak.string,
             quizzes: L10n.progressQuizzesTaken.string,
-            cards: L10n.progressCardsMastered.string
+            cards: L10n.progressCardsMastered.string,
+            unavailable: L10n.homeUnavailable.string
         )
     }
 
-    func masteryValue(_ percent: Int) -> String { L10n.progressMasteryValue.string(percent) }
-    func streakValue(_ days: Int) -> String { L10n.progressStreakValue.string(days) }
-    func hoursValue(_ hours: Int) -> String { L10n.progressHoursValue.string(hours) }
+    // MARK: Unavailable figures (nil is not zero)
 
-    /// Whole hours, rounded — a dashboard states "5 h", not "4 h 37 m".
-    func hours(fromMinutes minutes: Int) -> Int { Int((Double(minutes) / 60).rounded()) }
+    /// What a figure reads when the source behind it could not be read.
+    ///
+    /// COMES FROM THE CATALOGUE, like every other string on this screen — `home.unavailable` is an
+    /// existing approved key that says exactly this ("Not available"), reused rather than invented so
+    /// no English literal enters the view and no owner-lane catalogue edit is needed. When the owner
+    /// adds `progress.unavailable`, this one line changes and nothing else does.
+    var unavailableValue: String { L10n.homeUnavailable.string }
 
-    func goalCaption(_ progress: ProgressSnapshot) -> String {
-        guard let goal = progress.weeklyGoalHours else { return "" }
-        return L10n.progressGoalCaption.string(hours(fromMinutes: progress.minutesThisWeek), goal)
+    /// The four headline figures, each rendered from its optional.
+    ///
+    /// `nil` means "could not be read" and prints the catalogue's unavailable label; a real `0` still
+    /// prints zero. The view therefore cannot accidentally show a confident zero it does not have.
+    func masteryValue(_ percent: Int?) -> String {
+        guard let percent else { return unavailableValue }
+        return L10n.progressMasteryValue.string(percent)
     }
 
-    func cardsValue(_ mastered: Int, _ total: Int) -> String {
-        L10n.progressCardsValue.string(mastered, total)
+    func streakValue(_ days: Int?) -> String {
+        guard let days else { return unavailableValue }
+        return L10n.progressStreakValue.string(days)
+    }
+
+    func hoursValue(_ hours: Int?) -> String {
+        guard let hours else { return unavailableValue }
+        return L10n.progressHoursValue.string(hours)
+    }
+
+    /// Whole hours, rounded — a dashboard states "5 h", not "4 h 37 m". `nil` stays `nil`.
+    func hours(fromMinutes minutes: Int?) -> Int? {
+        guard let minutes else { return nil }
+        return Int((Double(minutes) / 60).rounded())
+    }
+
+    func cardsValue(_ mastered: Int?, _ total: Int?) -> String? {
+        guard let mastered, let total else { return nil }
+        return L10n.progressCardsValue.string(mastered, total)
+    }
+
+    func goalCaption(_ progress: ProgressSnapshot) -> String {
+        guard let goal = progress.weeklyGoalHours,
+              let hours = hours(fromMinutes: progress.minutesThisWeek) else { return "" }
+        return L10n.progressGoalCaption.string(hours, goal)
     }
 
     // MARK: Actions
@@ -200,36 +265,80 @@ final class ProgressDashboardViewModel {
         loadGeneration += 1
         let generation = loadGeneration
         state = .loading
-        do {
-            async let materials = materials.all()
-            async let decks = decks.all()
-            async let quizzes = quizzes.all()
-            async let plans = studyPlans.all()
 
-            // The goal comes from the profile, which may not be readable — a dashboard should still
-            // render without it, so the goal bar is simply omitted rather than the screen failing.
-            let stored = try? await profile.fetchProfile()
+        // ONE FAILED SOURCE USED TO FAIL THE WHOLE SCREEN. The four reads were an `async let` group
+        // inside a single `do/catch`, so an unreadable deck hid a perfectly good study history, and a
+        // plan that could not be read reported nothing at all instead of reporting THAT. Each read is
+        // now captured on its own: the sources that did load still produce their figures, and
+        // `sourceHealth` carries the ones that did not, so the screen can say which figures are
+        // missing instead of presenting a broken read as an empty week.
+        //
+        // The plan is read first because its failure is the one worth naming — it is the only source
+        // that carries completed study minutes — so it is also the error reported when nothing loads.
+        var health = ProgressSourceHealth()
+        var planList: [StudyPlan] = []
+        var quizList: [Quiz] = []
+        var deckList: [Deck] = []
+        var materialList: [Material] = []
+        var firstFailure: (any Error)?
 
-            // WHICH plan matters once a re-plan exists. `plans.first` was the store's own order, which
-            // is a coin toss after a re-plan; `activePlan` is deterministic and stated in one sentence.
-            let plan = ProgressCalculator.activePlan(try await plans)
+        do { planList = try await studyPlans.all() }
+        catch { health.planLoadIncomplete = true; firstFailure = error }
 
-            let snapshot = ProgressCalculator.snapshot(
-                ProgressInput(
-                    materials: try await materials,
-                    decks: try await decks,
-                    quizzes: try await quizzes,
-                    plan: plan,
-                    weeklyGoalHours: stored?.weeklyStudyGoalHours,
-                    now: .now
-                )
-            )
-            guard generation == loadGeneration else { return }
-            state = .loaded(snapshot)
-        } catch {
-            guard generation == loadGeneration else { return }
-            state = .failed(AppError.from(error))
+        do { quizList = try await quizzes.all() }
+        catch { health.quizzesUnavailable = true; firstFailure = firstFailure ?? error }
+
+        do { deckList = try await decks.all() }
+        catch { health.flashcardsUnavailable = true; firstFailure = firstFailure ?? error }
+
+        do { materialList = try await materials.all() }
+        catch { health.materialsUnavailable = true; firstFailure = firstFailure ?? error }
+
+        // F06'S ARCHIVE, READ AND MERGED — never written. A deletion that lost its evidence is exactly
+        // the week this dashboard would otherwise report as empty, so an unread archive makes the
+        // activity totals UNKNOWN rather than smaller. No archive configured is not a failure: there
+        // is simply nothing to merge.
+        var archivedSessions: [ArchivedStudyRecord] = []
+        if let archive {
+            do { archivedSessions = try await archive.orphanedStudyRecords() }
+            catch { health.archiveUnavailable = true; firstFailure = firstFailure ?? error }
         }
+
+        // The goal comes from the profile, which may not be readable — a dashboard should still
+        // render without it, so the goal bar is simply omitted rather than the screen failing.
+        let stored = try? await profile.fetchProfile()
+
+        // WHICH plan matters once a re-plan exists. `plans.first` was the store's own order, which
+        // is a coin toss after a re-plan; `activePlan` is deterministic and stated in one sentence.
+        let input = ProgressInput(
+            materials: materialList,
+            decks: deckList,
+            quizzes: quizList,
+            plan: ProgressCalculator.activePlan(planList),
+            archivedSessions: archivedSessions,
+            weeklyGoalHours: stored?.weeklyStudyGoalHours,
+            sourceHealth: health,
+            now: .now
+        )
+        let snapshot = ProgressCalculator.snapshot(input)
+        let quality = ProgressCalculator.dataQuality(for: input)
+
+        guard generation == loadGeneration else { return }
+
+        // A FAILED READ IS NEVER PRESENTED AS AN EMPTY WEEK. Two different situations share the
+        // "nothing to show" shape: a student who genuinely has no activity, with every source read
+        // cleanly, and a screen whose sources failed and left nothing behind. Only the first may show
+        // the empty state; the second reports the failure, which the error state and its retry already
+        // do. When figures DID survive, they are drawn — the screen is partly true, and `dataQuality`
+        // records which parts are not.
+        if let firstFailure, snapshot.hasData == false {
+            state = .failed(AppError.from(firstFailure))
+            dataQuality = quality
+            return
+        }
+
+        state = .loaded(snapshot)
+        dataQuality = quality
     }
 
     // MARK: F07 additions (G12 badges, G13 export)
