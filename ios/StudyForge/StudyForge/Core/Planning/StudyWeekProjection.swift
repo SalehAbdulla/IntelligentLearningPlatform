@@ -317,9 +317,7 @@ enum StudyWeekProjector {
         case .notInferred:
             return false
         case .afterSessionEnds:
-            guard session.status == .pending, session.startedAt == nil else { return false }
-            let ends = session.scheduledAt.addingTimeInterval(TimeInterval(session.estimatedMinutes) * 60)
-            return ends < now
+            return session.derivedStatus(at: now) == .missed
         }
     }
 }

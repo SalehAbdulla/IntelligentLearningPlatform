@@ -68,7 +68,7 @@ struct ProgressSubjectDetailView: View {
                     }
                 }
                 .padding(Spacing.s4)
-                .background(ColorTokens.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                .background(ColorTokens.surfaceVariant, in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
 
                 progressBar
 
@@ -87,7 +87,7 @@ struct ProgressSubjectDetailView: View {
             }
             .padding(Spacing.s5)
         }
-        .background(ColorTokens.background.ignoresSafeArea())
+        .background(ColorTokens.surface.ignoresSafeArea())
         .navigationTitle(subject.subject)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -108,7 +108,7 @@ struct ProgressSubjectDetailView: View {
     private var progressBar: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                Capsule().fill(ColorTokens.surfaceSunken)
+                Capsule().fill(ColorTokens.surfaceVariant)
                 Capsule()
                     .fill(ColorTokens.primary)
                     .frame(width: max(0, min(1, subject.fraction)) * geometry.size.width)

@@ -53,14 +53,14 @@ struct ProgressAchievementsView: View {
                 .padding(Spacing.s5)
             }
         }
-        .background(ColorTokens.background.ignoresSafeArea())
+        .background(ColorTokens.surface.ignoresSafeArea())
     }
 
     private func badge(_ state: AchievementState) -> some View {
         VStack(spacing: Spacing.s2) {
             ZStack {
                 Circle()
-                    .stroke(ColorTokens.surfaceSunken, lineWidth: 6)
+                    .stroke(ColorTokens.surfaceVariant, lineWidth: 6)
                 Circle()
                     .trim(from: 0, to: state.progress)
                     .stroke(

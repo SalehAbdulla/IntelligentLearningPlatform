@@ -88,6 +88,75 @@ struct ProgressCalculatorTests {
         )
     }
 
+    @Test("A pending session becomes missed strictly after its end")
+    func missedSessionBoundary() {
+        let start = now.addingTimeInterval(-30 * 60)
+        var session = StudySession(subject: "Math", estimatedMinutes: 30, scheduledAt: start)
+
+        #expect(session.derivedStatus(at: now) == .upcoming)
+        #expect(session.derivedStatus(at: now.addingTimeInterval(1)) == .missed)
+
+        session.startedAt = start
+        #expect(session.derivedStatus(at: now.addingTimeInterval(1)) == .upcoming)
+    }
+
+    @Test("Shared review events are counted once by review ID")
+    func sharedReviewHistoryIsDeduplicated() async {
+        let recalled = ReviewEvent(
+            reviewId: "review-1", userId: "student", cardId: "card",
+            rating: .good, timestamp: now, outcome: .recalled
+        )
+        let lapsed = ReviewEvent(
+            reviewId: "review-2", userId: "student", cardId: "card",
+            rating: .again, timestamp: now, outcome: .lapsed
+        )
+        let source = InMemoryReviewEventSource(events: [recalled, recalled, lapsed])
+        let snapshot = ProgressCalculator.snapshot(.init(now: now, reviewEvents: await source.reviewEvents()))
+
+        #expect(snapshot.mastery.reviewPerformance == ReviewPerformance(recalled: 1, lapsed: 1))
+        #expect(snapshot.mastery.percent == 0)
+    }
+
+    @Test("Engagement does not increase mastery")
+    func engagementDoesNotIncreaseMastery() {
+        let baseline = ProgressCalculator.snapshot(.init(now: now))
+        let snapshot = ProgressCalculator.snapshot(.init(
+            now: now,
+            engagement: [.summaryReview, .groupRevision, .educationalChat]
+        ))
+
+        #expect(snapshot.engagement == ProgressEngagement(summaryReviews: 1, groupRevisions: 1, educationalChats: 1))
+        #expect(snapshot.mastery == baseline.mastery)
+    }
+
+    @Test("Plan completion, skips and misses count only toward adherence")
+    func adherenceIsSeparateFromMastery() {
+        let start = now.addingTimeInterval(-3600)
+        let plan = StudyPlan(
+            input: StudyPlanInput(subjects: ["Math"], weeklyHours: 2, intensity: .balanced),
+            sessions: [
+                StudySession(subject: "Math", estimatedMinutes: 30, scheduledAt: start, status: .completed),
+                StudySession(subject: "Math", estimatedMinutes: 30, scheduledAt: start, status: .skipped),
+                StudySession(subject: "Math", estimatedMinutes: 30, scheduledAt: start),
+                StudySession(subject: "Math", estimatedMinutes: 30, scheduledAt: now)
+            ],
+            createdAt: start,
+            updatedAt: now
+        )
+        let baseline = ProgressCalculator.snapshot(.init(now: now))
+        let snapshot = ProgressCalculator.snapshot(.init(plan: plan, now: now))
+
+        #expect(snapshot.adherence == PlanAdherence(completed: 1, skipped: 1, missed: 1, upcoming: 1))
+        #expect(snapshot.sessionsCompleted == 1)
+        #expect(snapshot.mastery == baseline.mastery)
+    }
+
+    private struct InMemoryReviewEventSource: ReviewEventSource {
+        let events: [ReviewEvent]
+
+        func reviewEvents() async -> [ReviewEvent] { events }
+    }
+
     // MARK: Weekly activity
 
     @Test("The week always has seven days, even with no activity")

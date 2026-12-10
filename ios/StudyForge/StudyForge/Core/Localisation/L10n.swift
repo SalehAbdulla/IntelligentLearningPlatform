@@ -474,6 +474,7 @@ enum L10n: String, CaseIterable, Sendable {
     case planStatusPending   = "plan.status.pending"
     case planStatusCompleted = "plan.status.completed"
     case planStatusSkipped   = "plan.status.skipped"
+    case planStatusMissed    = "plan.status.missed"
     case planStarted         = "plan.started"
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"

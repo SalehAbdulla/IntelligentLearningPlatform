@@ -74,6 +74,7 @@ enum MakeQuizOutcome: Equatable, Sendable {
 ///
 /// Deliberately narrow: F07 does not know what a `MaterialStore` is, and must not learn, or it becomes the
 /// second quiz feature this project forbids.
+@MainActor
 protocol MakeQuizPresenting {
     func presentMakeQuiz(_ route: MakeQuizRoute)
 }

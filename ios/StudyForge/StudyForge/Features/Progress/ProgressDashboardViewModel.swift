@@ -32,19 +32,22 @@ final class ProgressDashboardViewModel {
     private let quizzes: any QuizStore
     private let studyPlans: any StudyPlanStore
     private let profile: any ProfileService
+    private let reviewEventSource: (any ReviewEventSource)?
 
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
         quizzes: any QuizStore,
         studyPlans: any StudyPlanStore,
-        profile: any ProfileService
+        profile: any ProfileService,
+        reviewEventSource: (any ReviewEventSource)? = nil
     ) {
         self.materials = materials
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
         self.profile = profile
+        self.reviewEventSource = reviewEventSource
     }
 
     // MARK: Derived
@@ -205,6 +208,7 @@ final class ProgressDashboardViewModel {
             async let decks = decks.all()
             async let quizzes = quizzes.all()
             async let plans = studyPlans.all()
+            async let reviews = reviewEventSource?.reviewEvents() ?? []
 
             // The goal comes from the profile, which may not be readable — a dashboard should still
             // render without it, so the goal bar is simply omitted rather than the screen failing.
@@ -221,7 +225,8 @@ final class ProgressDashboardViewModel {
                     quizzes: try await quizzes,
                     plan: plan,
                     weeklyGoalHours: stored?.weeklyStudyGoalHours,
-                    now: .now
+                    now: .now,
+                    reviewEvents: try await reviews
                 )
             )
             guard generation == loadGeneration else { return }

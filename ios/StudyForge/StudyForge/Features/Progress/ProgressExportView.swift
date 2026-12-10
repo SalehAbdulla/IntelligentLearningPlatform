@@ -82,7 +82,7 @@ struct ProgressExportView: View {
             Spacer(minLength: 0)
         }
         .padding(Spacing.s5)
-        .background(ColorTokens.background.ignoresSafeArea())
+        .background(ColorTokens.surface.ignoresSafeArea())
         // One render per change of the sheet's inputs. `id` is a string of exactly the values the PDF
         // depends on, so toggling a switch re-renders and nothing else does.
         .task(id: exportFingerprint) { regeneratePDF() }

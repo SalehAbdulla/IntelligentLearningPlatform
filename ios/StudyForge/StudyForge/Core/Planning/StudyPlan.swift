@@ -252,6 +252,14 @@ enum StudySessionStatus: String, Sendable, Codable {
     case skipped
 }
 
+/// A session's display status at a supplied instant.
+enum DerivedStudySessionStatus: Equatable, Sendable {
+    case completed
+    case skipped
+    case missed
+    case upcoming
+}
+
 /// One scheduled study block.
 struct StudySession: Identifiable, Equatable, Sendable, Codable {
     let id: String
@@ -286,6 +294,16 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
 
     /// Started but not yet finished — what the week view marks and the detail sheet headlines.
     var isInProgress: Bool { status == .pending && startedAt != nil }
+
+    func derivedStatus(at now: Date) -> DerivedStudySessionStatus {
+        switch status {
+        case .completed: return .completed
+        case .skipped: return .skipped
+        case .pending:
+            let end = scheduledAt.addingTimeInterval(TimeInterval(estimatedMinutes) * 60)
+            return startedAt == nil && end < now ? .missed : .upcoming
+        }
+    }
 }
 
 /// A generated plan.

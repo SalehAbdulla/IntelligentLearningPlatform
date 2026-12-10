@@ -76,6 +76,43 @@ struct TopicMastery: Equatable, Sendable, Identifiable {
     var isWeak: Bool { total > 0 && mastery < 0.6 }
 }
 
+struct PlanAdherence: Equatable, Sendable {
+    var completed = 0
+    var skipped = 0
+    var missed = 0
+    var upcoming = 0
+}
+
+struct ReviewPerformance: Equatable, Sendable {
+    var recalled = 0
+    var lapsed = 0
+
+    var total: Int { recalled + lapsed }
+}
+
+struct MasteryEvidence: Equatable, Sendable {
+    let percent: Int
+    let quizzesTaken: Int
+    let quizAccuracyPercent: Int
+    let cardsMastered: Int
+    let cardsTotal: Int
+    let reviewPerformance: ReviewPerformance
+}
+
+enum EngagementActivity: Sendable {
+    case summaryReview
+    case groupRevision
+    case educationalChat
+}
+
+struct ProgressEngagement: Equatable, Sendable {
+    var summaryReviews = 0
+    var groupRevisions = 0
+    var educationalChats = 0
+
+    var total: Int { summaryReviews + groupRevisions + educationalChats }
+}
+
 /// Everything the dashboard shows, computed in one pass.
 struct ProgressSnapshot: Equatable, Sendable {
 
@@ -113,6 +150,21 @@ struct ProgressSnapshot: Equatable, Sendable {
     let cardsMastered: Int
     let cardsTotal: Int
 
+    var adherence = PlanAdherence()
+    var reviewPerformance = ReviewPerformance()
+    var engagement = ProgressEngagement()
+
+    var mastery: MasteryEvidence {
+        MasteryEvidence(
+            percent: masteryPercent,
+            quizzesTaken: quizzesTaken,
+            quizAccuracyPercent: averageQuizScore,
+            cardsMastered: cardsMastered,
+            cardsTotal: cardsTotal,
+            reviewPerformance: reviewPerformance
+        )
+    }
+
     /// Whether there is anything to show at all — an empty dashboard is a designed state.
     ///
     /// Gated on ACTIVITY rather than on substantive artefacts, because docs/02 §6 documents the
@@ -120,7 +172,7 @@ struct ProgressSnapshot: Equatable, Sendable {
     /// and the dashboard should say so rather than claim nothing happened. The gaps that remain —
     /// no cards, no quizzes, no plan — are each handled by that section's own empty copy.
     var hasData: Bool {
-        itemsCompleted > 0
+        itemsCompleted > 0 || engagement.total > 0 || reviewPerformance.total > 0
     }
 
     /// Progress toward the weekly goal, 0…1. `nil` when no goal is set.

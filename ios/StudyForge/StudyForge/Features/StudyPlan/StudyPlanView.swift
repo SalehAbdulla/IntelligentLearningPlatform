@@ -377,17 +377,31 @@ struct StudyPlanView: View {
 
     @ViewBuilder
     private func sessionAction(_ session: StudySession) -> some View {
+        let isMissed = viewModel.isMissed(session)
         if session.status == .pending {
             Menu {
+                if isMissed {
+                    Button(viewModel.replanTitle) { viewModel.beginReplan(.sessions([session.id])) }
+                }
                 Button(viewModel.markDoneTitle) { Task { await viewModel.markDone(session) } }
                 Button(viewModel.skipTitle, role: .destructive) { Task { await viewModel.skip(session) } }
             } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.sfBody)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                if isMissed {
+                    Text(L10n.planStatusMissed.string)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.warningText)
+                        .padding(.horizontal, Spacing.s2)
+                        .padding(.vertical, Spacing.s1)
+                        .background(ColorTokens.surface, in: Capsule())
+                        .frame(minHeight: Layout.minTouchTarget)
+                } else {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                }
             }
-            .accessibilityLabel(session.subject)
+            .accessibilityLabel(isMissed ? L10n.planStatusMissed.string : session.subject)
         } else {
             Text(session.status == .completed ? viewModel.markDoneTitle : viewModel.skipTitle)
                 .font(.sfCaption)

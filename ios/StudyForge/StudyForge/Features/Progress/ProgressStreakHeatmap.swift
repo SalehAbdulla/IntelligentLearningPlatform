@@ -41,7 +41,7 @@ struct ProgressStreakHeatmap: View {
 
     private func cell(_ day: DailyActivity) -> some View {
         RoundedRectangle(cornerRadius: 3, style: .continuous)
-            .fill(day.minutes == 0 ? ColorTokens.surfaceSunken : ColorTokens.primary.opacity(opacity(day.minutes)))
+            .fill(day.minutes == 0 ? ColorTokens.surfaceVariant : ColorTokens.primary.opacity(opacity(day.minutes)))
             .frame(width: 12, height: 12)
             .accessibilityLabel(Text(verbatim: "\(ProgressExportBuilder.day(day.day)) · \(day.minutes)"))
     }

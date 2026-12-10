@@ -25,6 +25,8 @@ struct ProgressInput: Sendable {
     var weeklyGoalHours: Int?
 
     var now: Date
+    var reviewEvents: [ReviewEvent]
+    var engagement: [EngagementActivity]
 
     init(
         materials: [Material] = [],
@@ -32,7 +34,9 @@ struct ProgressInput: Sendable {
         quizzes: [Quiz] = [],
         plan: StudyPlan? = nil,
         weeklyGoalHours: Int? = nil,
-        now: Date
+        now: Date,
+        reviewEvents: [ReviewEvent] = [],
+        engagement: [EngagementActivity] = []
     ) {
         self.materials = materials
         self.decks = decks
@@ -40,6 +44,8 @@ struct ProgressInput: Sendable {
         self.plan = plan
         self.weeklyGoalHours = weeklyGoalHours
         self.now = now
+        self.reviewEvents = reviewEvents
+        self.engagement = engagement
     }
 }
 
@@ -75,14 +81,56 @@ enum ProgressCalculator {
             weeklyGoalHours: input.weeklyGoalHours,
             weeklyActivity: currentWeek(days: days, calendar: calendar, now: input.now),
             history: history(days: days, calendar: calendar, now: input.now),
-            subjects: subjectProgress(input.plan),
+            subjects: subjectProgress(input.plan, now: input.now),
             topics: topicMastery(input.quizzes),
             itemsCompleted: days.values.reduce(0) { $0 + $1.items },
             quizzesTaken: input.quizzes.reduce(0) { $0 + $1.attempts.count },
             averageQuizScore: Int((quizStats.accuracy * 100).rounded()),
             cardsMastered: cardStats.mastered,
-            cardsTotal: cardStats.total
+            cardsTotal: cardStats.total,
+            adherence: adherence(input.plan, now: input.now),
+            reviewPerformance: reviewPerformance(input.reviewEvents, now: input.now),
+            engagement: engagementTotals(input.engagement)
         )
+    }
+
+    static func adherence(_ plan: StudyPlan?, now: Date) -> PlanAdherence {
+        var totals = PlanAdherence()
+        for session in plan?.sessions ?? [] {
+            switch session.derivedStatus(at: now) {
+            case .completed: totals.completed += 1
+            case .skipped: totals.skipped += 1
+            case .missed: totals.missed += 1
+            case .upcoming: totals.upcoming += 1
+            }
+        }
+        return totals
+    }
+
+    static func reviewPerformance(_ events: [ReviewEvent], now: Date) -> ReviewPerformance {
+        var totals = ReviewPerformance()
+        var seen = Set<String>()
+        // SM-2 state already reflects these reviews. Keep outcomes separate
+        // from the headline score so a review never contributes to it twice.
+        for event in events where event.timestamp <= now && seen.insert(event.reviewId).inserted {
+            switch event.outcome {
+            case .recalled: totals.recalled += 1
+            case .lapsed: totals.lapsed += 1
+            }
+        }
+        return totals
+    }
+
+    static func engagementTotals(_ activities: [EngagementActivity]) -> ProgressEngagement {
+        var totals = ProgressEngagement()
+        for activity in activities {
+            switch activity {
+            case .summaryReview: totals.summaryReviews += 1
+            case .groupRevision: totals.groupRevisions += 1
+            case .educationalChat: totals.educationalChats += 1
+            }
+        }
+        return totals
     }
 
     // MARK: - Activity
@@ -228,9 +276,10 @@ enum ProgressCalculator {
         for quiz in quizzes {
             // A question only counts once it has actually been answered.
             let answered = Dictionary(
-                uniqueKeysWithValues: quiz.attempts
+                quiz.attempts.sorted { $0.createdAt < $1.createdAt }
                     .flatMap(\.responses)
-                    .map { ($0.questionId, $0.isCorrect) }
+                    .map { ($0.questionId, $0.isCorrect) },
+                uniquingKeysWith: { _, latest in latest }
             )
             for question in quiz.questions {
                 guard let isCorrect = answered[question.id] else { continue }

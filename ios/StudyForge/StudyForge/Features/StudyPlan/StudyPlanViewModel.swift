@@ -431,6 +431,10 @@ final class StudyPlanViewModel {
     var skipTitle: String { L10n.planSkip.string }
     var replanTitle: String { L10n.planReplan.string }
 
+    func isMissed(_ session: StudySession) -> Bool {
+        session.derivedStatus(at: now()) == .missed
+    }
+
     // MARK: Session detail (G08)
 
     var sessionDetailTitle: String { L10n.planSessionDetail.string }
