@@ -22,6 +22,10 @@ struct PaymentView: View {
     /// than leaving the order summary behind a completed purchase.
     let onFinish: () -> Void
 
+    @State private var demoMethod: PaymentMethod?
+    @State private var showingApplePay = false
+    @State private var didFinish = false
+    @State private var checkoutTask: Task<Void, Never>?
     @State private var viewModel: PaymentViewModel
 
     init(container: AppContainer, order: Order, onFinish: @escaping () -> Void = {}) {
@@ -37,11 +41,30 @@ struct PaymentView: View {
                     SFErrorBanner(error: error)
                 }
 
+                if viewModel.isSimulated {
+                    Text(L10n.subscriptionDemoNotice.string)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+
                 switch viewModel.phase {
                 case .choosing:
-                    choosing
+                    if let demoMethod {
+                        demoEntry(demoMethod)
+                    } else {
+                        choosing
+                    }
                 case .processing:
                     processing
+                    if viewModel.isSimulated {
+                        Button(L10n.commonCancel.string) { checkoutTask?.cancel() }
+                    }
+                case .pending:
+                    Text(L10n.subscriptionDemoPendingStatus.string)
+                    SFPrimaryButton(title: viewModel.otherMethodTitle, action: viewModel.chooseAnotherMethod)
+                case .cancelled:
+                    Text(L10n.subscriptionDemoCancelled.string)
+                    SFPrimaryButton(title: viewModel.otherMethodTitle, action: viewModel.chooseAnotherMethod)
                 case .succeeded(_, let subscription):
                     success(subscription: subscription)
                 case .failed(let reason):
@@ -52,10 +75,71 @@ struct PaymentView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .sheet(isPresented: $showingApplePay) {
+            SimulatedApplePayView(
+                amount: MoneyText.price(viewModel.order.totalFils),
+                onResult: resolveDemo
+            )
+        }
+        .onDisappear { checkoutTask?.cancel() }
+        .onChange(of: container.session?.id) { _, _ in
+            checkoutTask?.cancel()
+        }
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(viewModel.isProcessing || viewModel.receipt != nil)
+        // A charge the gateway CONFIRMED changes what the account owns, so the AI ceiling is
+        // re-read before the next generation rather than at the next launch (F13). Keyed on the
+        // receipt's id so a retry that produces a second receipt re-runs it, and guarded so the
+        // initial, receipt-less appearance does nothing.
+        .task(id: viewModel.receipt?.id) {
+            guard viewModel.receipt != nil else { return }
+            await container.refreshAIEntitlement()
+        }
+    }
+
+    private func continueCheckout() {
+        guard checkoutTask == nil, !viewModel.isProcessing else { return }
+        viewModel.chooseAnotherMethod()
+        guard viewModel.isSimulated else {
+            startPayment()
+            return
+        }
+        if viewModel.method == .applePay {
+            showingApplePay = true
+        } else {
+            demoMethod = viewModel.method
+        }
+    }
+
+    @ViewBuilder
+    private func demoEntry(_ method: PaymentMethod) -> some View {
+        switch method {
+        case .card:
+            SimulatedCardEntryView(
+                payTitle: L10n.subscriptionDemoPay.string(MoneyText.price(viewModel.order.totalFils)),
+                onResult: resolveDemo
+            )
+        case .benefitPay:
+            SimulatedPaymentRedirectView(methodName: viewModel.methodName(method), onResult: resolveDemo)
+        case .applePay, .knet:
+            EmptyView()
+        }
+    }
+
+    private func resolveDemo(_ result: PaymentViewModel.DemoResult) {
+        demoMethod = nil
+        showingApplePay = false
+        startPayment(simulating: result)
+    }
+
+    private func startPayment(simulating result: PaymentViewModel.DemoResult = .confirmed) {
+        guard checkoutTask == nil, container.session?.id == viewModel.order.uid else { return }
+        checkoutTask = Task {
+            defer { checkoutTask = nil }
+            await viewModel.pay(simulating: result)
+        }
     }
 
     // MARK: L04 — method select
@@ -80,8 +164,8 @@ struct PaymentView: View {
             }
 
             SFPrimaryButton(
-                title: viewModel.payTitle,
-                action: { Task { await viewModel.pay() } }
+                title: viewModel.isSimulated ? L10n.commonContinue.string : viewModel.payTitle,
+                action: continueCheckout
             )
 
             Text(viewModel.secureNote)
@@ -139,7 +223,8 @@ struct PaymentView: View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
             HStack(spacing: Spacing.s3) {
                 ProgressView()
-                Text(viewModel.processingTitle)
+                Text(viewModel.isSimulated && viewModel.method == .applePay
+                         ? L10n.subscriptionDemoVerifying.string : viewModel.processingTitle)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
             }
@@ -202,7 +287,11 @@ struct PaymentView: View {
             .padding(Spacing.s4)
             .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
 
-            SFPrimaryButton(title: viewModel.doneTitle, action: onFinish)
+            SFPrimaryButton(title: viewModel.doneTitle, isEnabled: !didFinish) {
+                guard !didFinish, container.session?.id == viewModel.order.uid else { return }
+                didFinish = true
+                onFinish()
+            }
         }
     }
 
@@ -212,10 +301,10 @@ struct PaymentView: View {
         VStack(alignment: .leading, spacing: Spacing.s5) {
             SFErrorBanner(error: reason.asAppError)
 
-            if viewModel.canRetrySameMethod {
+            if viewModel.isSimulated || viewModel.canRetrySameMethod {
                 SFPrimaryButton(
                     title: viewModel.retryTitle,
-                    action: { Task { await viewModel.pay() } }
+                    action: continueCheckout
                 )
             }
 

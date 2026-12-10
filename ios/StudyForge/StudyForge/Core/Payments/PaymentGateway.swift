@@ -129,6 +129,7 @@ enum PaymentOutcome: Equatable, Sendable {
     case succeeded(subscription: Subscription, receipt: PaymentRecord)
     case failed(PaymentFailureReason)
     case cancelled
+    case pending
 }
 
 /// Takes payments and reports what the account owns.
