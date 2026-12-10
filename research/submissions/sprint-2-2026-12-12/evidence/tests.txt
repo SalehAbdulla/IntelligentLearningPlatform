@@ -1,0 +1,13 @@
+# Sprint 2 test evidence - Saleh Abdulla (202300540)
+# xcodebuild test, iPhone 17 simulator, 2026-12-10T07:00Z
+
+✔ Test run with 1075 tests in 153 suites passed after 5.632 seconds.
+
+suites exercised: 153
+
+# The suites this sprint added or changed:
+✔ Suite "Auth input validation" passed after 0.585 seconds.
+✔ Suite "Person name" passed after 0.558 seconds.
+✔ Suite "Auth error surface" passed after 0.567 seconds.
+✔ Suite "Sign-up view model" passed after 0.627 seconds.
+✔ Suite "Material library (C08)" passed after 0.633 seconds.
