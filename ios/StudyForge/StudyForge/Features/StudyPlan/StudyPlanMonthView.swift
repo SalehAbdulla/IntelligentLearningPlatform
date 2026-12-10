@@ -78,10 +78,10 @@ struct StudyPlanMonthView: View {
             } else if let error = viewModel.error {
                 SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                     .padding(Layout.screenMargin)
-            } else if let grid = viewModel.monthGrid {
+            } else if let monthGrid = viewModel.monthGrid {
                 // READ ONCE (Phase B review R1): one grid read per body evaluation, never one for the
                 // grid and another for the predicate.
-                monthContent(grid)
+                monthContent(monthGrid)
             } else if viewModel.plan != nil {
                 unavailableState
             } else {
@@ -127,9 +127,9 @@ struct StudyPlanMonthView: View {
 
     // MARK: Month content
 
-    private func monthContent(_ grid: StudyPlanMonthGrid) -> some View {
+    private func monthContent(_ monthGrid: StudyPlanMonthGrid) -> some View {
         let screen = StudyPlanMonthScreenBuilder.screen(
-            grid: grid,
+            grid: monthGrid,
             sessions: viewModel.plan?.sessions ?? [],
             exams: viewModel.plan?.input.examDates ?? [],
             calendar: calendar,
