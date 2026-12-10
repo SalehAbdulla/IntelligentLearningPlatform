@@ -153,7 +153,18 @@ jobs:
           npm ci --no-audit --no-fund
           npm test
 
+      # Scoped to pushes and manual runs, NOT pull requests.
+      #
+      # This compares `origin/main` against `origin/develop`, which is a property of the REPOSITORY,
+      # not of the branch being reviewed. On a pull request it therefore fails for a reason the
+      # author cannot fix - merging their branch does not move `main` - and because `Repo checks` is
+      # a required check on `develop`, every pull request in the team went red for it on 10 Dec 2026
+      # (main last moved on 24 Oct, 336 commits behind). A gate that is always red is a gate people
+      # learn to ignore, which is worse than no gate.
+      #
+      # A push to `develop` or `main`, or a manual run, is a moment when somebody CAN act on it.
       - name: main has not structurally drifted from develop
+        if: github.event_name != 'pull_request'
         run: |
           git fetch origin main develop --depth=1 2>/dev/null || true
           bash tools/check-release.sh
