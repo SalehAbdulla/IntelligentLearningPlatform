@@ -21,7 +21,9 @@ enum PaymentMethod: String, Sendable, Codable, CaseIterable, Identifiable {
     case card
     case benefitPay
     case applePay
-    case knet
+    case knet // Decodable for historical receipts only.
+
+    static let allCases: [Self] = [.card, .benefitPay, .applePay]
 
     var id: String { rawValue }
 
@@ -42,8 +44,8 @@ enum PaymentMethod: String, Sendable, Codable, CaseIterable, Identifiable {
     /// card-entry screen at all.
     var isRedirect: Bool {
         switch self {
-        case .benefitPay, .knet: true
-        case .card, .applePay: false
+        case .benefitPay: true
+        case .card, .applePay, .knet: false
         }
     }
 }
