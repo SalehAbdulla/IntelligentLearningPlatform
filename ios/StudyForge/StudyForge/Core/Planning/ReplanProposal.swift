@@ -58,6 +58,7 @@ struct ReplanProposal: Equatable, Sendable {
 
     /// How many sessions the request named. `0` on a proposal built without a request.
     var targetedCount: Int = 0
+    var replacementCount: Int = 0
 
     /// Whether accepting would alter the schedule at all.
     var hasChanges: Bool { diff.hasScheduleChanges }
@@ -71,13 +72,13 @@ struct ReplanProposal: Equatable, Sendable {
     /// every placeholder is meant to be re-placed, so a shorter proposed plan means the planner could
     /// not fit everything — the condition `replan()` reports as `insufficientCapacity` and refuses to
     /// save. Stated here as arithmetic so the preview and the live action cannot disagree.
-    var isShort: Bool { proposedSessions.count < diff.previousCount }
+    var isShort: Bool { shortfallCount > 0 }
 
     /// How many sessions the proposed plan is missing, `0` when none are.
     ///
     /// The number the preview puts beside a refusal. `isShort` is the verdict; this is the count
     /// behind it, and both come from the same subtraction so they cannot disagree.
-    var shortfallCount: Int { max(0, diff.previousCount - proposedSessions.count) }
+    var shortfallCount: Int { max(0, diff.previousCount + replacementCount - proposedSessions.count) }
 
     /// How many of the request's named sessions were actually re-placed.
     ///
@@ -113,13 +114,24 @@ struct ReplanProposal: Equatable, Sendable {
     ///   stale proposal is never "mostly" applicable.
     func revalidated(
         against current: StudyPlan,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        now: Date? = nil
     ) -> ReplanProposal? {
 
         guard current.id == planID else { return nil }
         guard !isStale(for: current) else { return nil }
 
-        let liveHistory = current.sessions.filter { $0.status != .pending || $0.startedAt != nil }
+        if let now {
+            let originals = Dictionary(grouping: current.sessions) { $0.id }
+            guard proposedSessions.allSatisfy({ proposed in
+                proposed.scheduledAt >= now || originals[proposed.id]?.contains(proposed) == true
+            }) else { return nil }
+        }
+
+        let liveHistory = current.sessions.filter { session in
+            session.status != .pending || session.startedAt != nil
+                || (now.map { session.isMissedForReplanning(at: $0) } ?? false)
+        }
         for original in liveHistory {
             guard let kept = proposedSessions.first(where: { $0.id == original.id }) else { return nil }
             guard kept.status == original.status,
@@ -235,8 +247,16 @@ enum ReplanProposer {
         // against the kept list — so a fresh placement can never land on a session the request did
         // not name. This replaces the old `status != .pending || startedAt != nil` filter with the
         // same three-group rule expressed once, in `ReplanRequest`.
-        let preserved = request.keptSessions(in: current, calendar: calendar)
-        let movable = request.movableSessions(in: current, calendar: calendar)
+        if case .sessions(let ids) = request.scope, ids.count == 1,
+           let missed = current.sessions.first(where: {
+               ids.contains($0.id) && $0.isMissedForReplanning(at: now)
+           }) {
+            return proposeReplacement(for: missed, current: current, now: now,
+                                      calendar: calendar, request: request)
+        }
+
+        let preserved = request.keptSessions(in: current, calendar: calendar, now: now)
+        let movable = request.movableSessions(in: current, calendar: calendar, now: now)
 
         let fresh = StudyPlanner.schedule(current.input, now: now, calendar: calendar)
 
@@ -259,16 +279,18 @@ enum ReplanProposer {
         var accepted: [StudySession] = []
         accepted.reserveCapacity(target)
 
+        let breakMinutes = current.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
         for candidate in eligible {
             guard accepted.count < target else { break }
-            guard !preserved.contains(where: { overlaps($0, candidate) }) else { continue }
-            guard !accepted.contains(where: { overlaps($0, candidate) }) else { continue }
+            guard !preserved.contains(where: {
+                BlockPlacement.conflicts($0, candidate, breakMinutes: breakMinutes)
+            }), !accepted.contains(where: {
+                BlockPlacement.conflicts($0, candidate, breakMinutes: breakMinutes)
+            }) else { continue }
             accepted.append(candidate)
         }
 
-        let placed = request.isWholePlan
-            ? accepted
-            : reidentified(accepted, from: movable)
+        let placed = reidentified(accepted, from: movable)
 
         let proposed = preserved + placed
         let diff = StudyPlanDiffer.diff(current: current, proposed: proposed, calendar: calendar)
@@ -285,25 +307,48 @@ enum ReplanProposer {
         )
     }
 
+    private static func proposeReplacement(
+        for missed: StudySession, current: StudyPlan, now: Date,
+        calendar: Calendar, request: ReplanRequest
+    ) -> ReplanProposal {
+        let replacementID = "replacement-\(missed.id)"
+        let alreadyPlaced = current.sessions.contains { $0.id == replacementID }
+        var sessions = current.sessions
+        if !alreadyPlaced,
+           case .ready(let addition) = AddStudyTimePlanner.assess(
+               plan: current,
+               request: AddStudyTimeRequest(subject: missed.subject, extraMinutes: missed.estimatedMinutes),
+               now: now, calendar: calendar
+           ),
+           addition.addedSessions.count == 1,
+           let slot = addition.addedSessions.first {
+            sessions.append(StudySession(
+                id: replacementID, subject: slot.subject,
+                estimatedMinutes: slot.estimatedMinutes, scheduledAt: slot.scheduledAt
+            ))
+        }
+        return ReplanProposal(
+            planID: current.id, baselineInput: current.input,
+            baselineCreatedAt: current.createdAt, baselineFingerprint: current.fingerprint,
+            proposedSessions: sessions, diff: StudyPlanDiffer.diff(current: current, proposed: sessions, calendar: calendar),
+            request: request, targetedCount: alreadyPlaced ? 0 : 1, replacementCount: alreadyPlaced ? 0 : 1
+        )
+    }
+
     /// Gives each fresh placement back the id of the session it replaces.
     ///
-    /// WHY A TARGETED RE-PLAN KEEPS IDS AND A WHOLE-PLAN RE-PLAN DOES NOT
-    /// -----------------------------------------------------------------
-    /// A whole-plan re-plan regenerates the week, so the planner's own ids are the honest answer and
-    /// the existing behaviour is left exactly as it is. A TARGETED re-plan is a different promise: the
-    /// student pointed at four sessions and asked for those to move. If the result carried four new
-    /// ids, the diff would report four removals plus four additions instead of four moves, every
-    /// pending reminder for those sessions would be cancelled and rescheduled under a new identifier,
-    /// and an open detail sheet would lose its selection. Matching by subject — in chronological order,
-    /// so the pairing is deterministic — keeps "the session the student picked" the same session.
+    /// Match by subject and original time so a move retains its reminder and progress identity.
     ///
     /// A candidate with no counterpart in `movable` (the planner placed more than was asked for —
     /// impossible while the loop stops at the target, but not worth assuming) keeps its own id.
-    private static func reidentified(
+    static func reidentified(
         _ accepted: [StudySession],
         from movable: [StudySession]
     ) -> [StudySession] {
-        var pool = movable.sorted { $0.scheduledAt < $1.scheduledAt }
+        var pool = movable.sorted {
+            if $0.scheduledAt != $1.scheduledAt { return $0.scheduledAt < $1.scheduledAt }
+            return $0.id < $1.id
+        }
 
         return accepted.map { candidate in
             let key = ReplanRequest.canonicalSubject(candidate.subject)
@@ -338,6 +383,7 @@ enum ReplanProposer {
 
         let proposal = propose(current: current, now: now, calendar: calendar, request: request)
 
+        if proposal.replacementCount > 0, proposal.isShort { return .insufficientCapacity(proposal) }
         guard proposal.diff.hasScheduleChanges else { return .unchanged(proposal) }
         guard !proposal.isShort else { return .insufficientCapacity(proposal) }
         return .ready(proposal)
