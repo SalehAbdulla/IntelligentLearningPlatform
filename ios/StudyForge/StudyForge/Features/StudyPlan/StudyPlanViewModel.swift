@@ -22,21 +22,38 @@ final class StudyPlanViewModel {
 
     /// The calendar every date-level calculation runs against.
     ///
-    /// Injected for the same reason `now` is: a pinned week, a DST boundary and a `firstWeekday` that
-    /// is not Monday are all impossible to assert against the device's changing settings. The week
-    /// projection, the day the student picks and the week arithmetic ALL read this one value, so they
-    /// cannot disagree about which day is which.
+    /// NORMALISED ONCE, HERE, rather than trusted at each call site. `StudyPlanCalendar.normalized`
+    /// forces the Gregorian identifier and the Monday-first week that the week strip and the month grid
+    /// both require, while keeping the caller's **time zone and locale** — which the DST cases depend on.
+    /// Doing it in `init` means the week projection, the day the student picks and the month projection
+    /// all share ONE calendar, so they cannot disagree about which day is which.
+    ///
+    /// Injected for the same reason `now` is: a pinned week, a DST boundary and a `firstWeekday` that is
+    /// not Monday are all impossible to assert against the device's changing settings.
+    ///
+    /// INTEGRATION NOTE (4 Dec 2026, PR #175 ⇄ #176). Both branches added a calendar HERE, at this exact
+    /// line, each with its own `init`. They are one property, and the NORMALISING form is the one kept:
+    /// every existing week suite already pins `firstWeekday = 2` (Monday), so normalising changes no
+    /// expectation on either side (measured — `F06-tasbeeh.md` §38.3) while removing the disagreement it
+    /// exists to prevent.
     private let calendar: Calendar
 
     init(
         store: any StudyPlanStore,
         now: @escaping () -> Date = { .now },
-        calendar: Calendar = .current
+        calendar: Calendar = StudyPlanCalendar.make()
     ) {
+        let resolved = StudyPlanCalendar.normalized(calendar)
         self.store = store
         self.now = now
-        self.calendar = calendar
-        self.displayedWeekStart = StudyWeekProjector.startOfWeek(containing: now(), calendar: calendar)
+        self.calendar = resolved
+        // BOTH projections are seeded from the injected clock, so a pinned-clock test sees the week and
+        // the month it pinned, and neither can disagree with "today" in the other.
+        self.displayedWeekStart = StudyWeekProjector.startOfWeek(containing: now(), calendar: resolved)
+        self.displayedMonth = StudyPlanCalendar.monthStart(containing: now(), in: resolved)
+        // Nothing is selected on launch: today is HIGHLIGHTED, not selected (C1), and a selection happens
+        // only from an explicit tap.
+        self.selectedDate = nil
     }
 
     // MARK: Calendar state (G06)
@@ -47,6 +64,13 @@ final class StudyPlanViewModel {
     /// date strip and the time grid name different weeks after a boundary step — the defect this
     /// property exists to make impossible.
     private(set) var displayedWeekStart: Date
+
+    /// The month the calendar is showing, at the start of its first day (G07 · D1).
+    ///
+    /// Seeded from the INJECTED clock in `init`, never from `Date()` here, so a pinned-clock test sees the
+    /// month it pinned. ONE value on purpose: the grid draws a month and the header names it, and a second
+    /// copy would let the header name a different month from the cells beneath it.
+    private(set) var displayedMonth: Date
 
     /// The day the student tapped, at the start of that day, or `nil` while nothing is picked.
     ///
@@ -70,25 +94,10 @@ final class StudyPlanViewModel {
         )
     }
 
-    /// Records the day the student tapped, and moves EVERY period that shows it.
-    ///
-    /// THE WEEK NOW FOLLOWS THE SELECTION (corrected 2 Dec 2026) — this is the G06 ⇄ G07 integration
-    /// component that can be completed on this side.
-    ///
-    /// It used to set `selectedDate` alone. On the week screen that was invisible, because the only day a
-    /// student could tap was in the visible strip. It stops being invisible the moment G07's month grid is
-    /// integrated: its rule (tapping a cell in an adjacent month opens that month) calls this method with a
-    /// day that is NOT in the current week, and the week strip would then show a week that does not contain
-    /// the day marked as selected — one tap, two contradictory answers.
-    ///
-    /// The fix is the union of the two branches' rules rather than a replacement of either: the selected day
-    /// moves the week AND (once the month screen is merged) the month. There is still ONE `selectedDate`;
-    /// `StudyPlanViewModel` deliberately does not gain a second, week-scoped selection.
-    func selectDate(_ date: Date) {
-        let day = calendar.startOfDay(for: date)
-        selectedDate = day
-        displayedWeekStart = StudyWeekProjector.startOfWeek(containing: day, calendar: calendar)
-    }
+    // `selectDate` is defined ONCE — further down, beside the month navigation — and it now moves the
+    // WEEK and the MONTH in a single call. That is precisely the union the note above predicted, so the
+    // week-scoped copy that used to live here was removed rather than kept alongside it: two definitions
+    // of one selection rule is the defect, not the fix.
 
     /// Steps the calendar by whole weeks, clamped nowhere: a plan can be looked at in any week, and
     /// refusing to move past the deadline would hide the sessions an exam clamp put there.
@@ -140,6 +149,274 @@ final class StudyPlanViewModel {
         return grouped.keys.sorted().map { day in
             (day, (grouped[day] ?? []).sorted { $0.scheduledAt < $1.scheduledAt })
         }
+    }
+
+    // MARK: Month calendar (G07 · Phase B)
+
+    /// What one day holds, for the Day Detail screen Phase C will draw.
+    ///
+    /// WHY A VALUE TYPE AND NOT MORE VIEW STATE
+    /// ----------------------------------------
+    /// The Day Detail screen needs four facts about a day — its sessions, its exams, how many of
+    /// each, and which of E9's four states it is in. All four are arithmetic over data the plan
+    /// already holds, so they are computed here, once, and compared with `==` in a test. A view that
+    /// derived them itself would be a second source of truth for the same numbers; this is the same
+    /// reasoning that kept Phase A's grid out of the view.
+    ///
+    /// NOTHING IS COPIED OUT OF THE PLAN. `sessions` and `exams` are the plan's own values, already
+    /// in the builder's total order, so identifiers, start times and statuses are the persisted ones
+    /// and Session Detail (G08) can be opened from `sessionIDs` without a lookup or a rewrite.
+    struct DayDetail: Equatable, Sendable {
+
+        /// The day being described, at the start of that day in the view model's calendar.
+        let date: Date
+
+        /// Every session on that day — the whole day, not the three dots a cell can draw (D2).
+        let sessions: [StudySession]
+
+        /// Every exam falling on that day — all of them, so a two-exam day lists two.
+        let exams: [CourseExam]
+
+        var sessionCount: Int { sessions.count }
+        var examCount: Int { exams.count }
+
+        /// Which of E9's four states the day is in.
+        ///
+        /// DELEGATES TO THE ONE CLASSIFIER (approved decision C3, 1 Dec 2026). This used to restate
+        /// Phase A's four-way `switch` and rely on a test to keep the two copies honest. Both now call
+        /// `StudyPlanDayContent.classify(sessionCount:examCount:)`, so there is exactly one rule and
+        /// nothing left to drift: the test that remains (`dayDetailContentMatchesItsGridCell`) proves
+        /// the two *call sites* agree rather than policing two implementations.
+        var content: StudyPlanDayContent {
+            StudyPlanDayContent.classify(sessionCount: sessionCount, examCount: examCount)
+        }
+
+        /// True when the day carries neither a session nor an exam.
+        ///
+        /// An ordinary day, never an error (E9): the empty state is designed, not improvised.
+        var isEmpty: Bool { content == .neither }
+
+        /// The session identifiers, in list order, for navigation into Session Detail (G08).
+        var sessionIDs: [String] { sessions.map(\.id) }
+    }
+
+    /// The displayed month as a whole number, 1 = January … 12 = December (B1).
+    ///
+    /// WHY NUMBERS AND NOT A NAME (and what Phase C should do instead — R3, 1 Dec 2026)
+    /// --------------------------------------------------------------------------------
+    /// This property exists so a view can ask "which month is this?" without inventing copy. An
+    /// earlier recommendation suggested adding `L10n` month-name keys for Phase D; **prefer native
+    /// locale-aware formatting instead**, which is what the platform already does correctly:
+    ///
+    /// ```swift
+    /// // Phase C, when localisation is in scope — no new strings, no hardcoded names:
+    /// let style = Date.FormatStyle(locale: locale, calendar: .gregorian, timeZone: zone)
+    /// displayedMonth.formatted(style.month(.wide).year())
+    /// ```
+    ///
+    /// `Date.FormatStyle` gives English, Arabic and every other locale's month name, its correct
+    /// ordering and its native digits, and it honours the same Gregorian calendar and zone this view
+    /// model is pinned to. Hand-written `L10n` month keys would be twelve strings × two languages that
+    /// have to be kept in step with the calendar forever, and would still need RTL handling that the
+    /// formatter already provides. **No `L10n` key was added in Phase B**, and `check-strings.py` still
+    /// reports 920 × 2.
+    ///
+    /// The two numbers stay because they are the *facts* a view needs (which cell is "October"), and
+    /// because a formatter needs a `Date`, not a name — Phase C reads `displayedMonth` for that.
+    var displayedMonthNumber: Int { calendar.component(.month, from: displayedMonth) }
+
+    /// The displayed year (B1), as the normalised Gregorian calendar numbers it.
+    var displayedYear: Int { calendar.component(.year, from: displayedMonth) }
+
+    /// The month grid for the displayed month, or `nil` when there is nothing to draw.
+    ///
+    /// READ-ONLY, AND THAT IS THE WHOLE POINT (B2/B5). It is a computed projection of `state` — the
+    /// sessions and `input.examDates` of the plan already in memory. Nothing is fetched, nothing is
+    /// written, and no second copy of a session or an exam is kept, so `markDone`, `skip`,
+    /// `reschedule`, `replan`, `start` and `load` all show up in the calendar because they change
+    /// `state` and nothing else has to be told. There is no cache to invalidate, and therefore no way
+    /// for the calendar to show a session the store no longer has.
+    ///
+    /// `nil` means "do not draw a month": either there is no plan, or the calendar cannot express the
+    /// month (Phase A returns `nil` rather than a short grid). Both are states Phase C already has to
+    /// handle — the existing empty state and the existing error banner.
+    ///
+    /// WHAT THIS DOES NOT DO: REDRAW AT MIDNIGHT (correction, review B-R02, 1 Dec 2026)
+    /// ------------------------------------------------------------------------------
+    /// Reading `now()` here makes the projection **correct every time it is read**. It does **not**
+    /// make the screen redraw when the date changes. A `@Observable` type tracks its *stored*
+    /// properties; a computed property that calls a closure registers no observation on the passage
+    /// of time, so nothing invalidates the view at 00:00. The earlier note in this change's first
+    /// review claimed otherwise and was wrong.
+    ///
+    /// Concretely, and stated as the three separate facts they are:
+    /// - **Correct recomputation on access** — yes, and pinned by
+    ///   `todayIndicatorFollowsTheInjectedClockWhenItAdvances`.
+    /// - **Automatic refresh at midnight** — **no**, and deliberately not added here: it needs either
+    ///   a timer or a scene-phase hook, and both are Phase C decisions (see the handover note).
+    /// - **Refresh after backgrounding** — also Phase C: it follows from re-reading this projection
+    ///   when the scene becomes active, which is a view-lifecycle concern, not a model one.
+    var monthGrid: StudyPlanMonthGrid? {
+        guard let plan else { return nil }
+        return StudyPlanMonthGridBuilder.grid(
+            containing: displayedMonth,
+            sessions: plan.sessions,
+            exams: plan.input.examDates,
+            selected: selectedDate,
+            today: now(),
+            calendar: calendar
+        )
+    }
+
+    /// Whether the displayed month can be drawn at all (B3's "unavailable calendar result").
+    ///
+    /// `false` only when a plan IS loaded and the calendar still refused the month — not merely when
+    /// the student has no plan. Phase C chooses between the grid, the existing empty state and the
+    /// existing banner on this, instead of guessing from a `nil` grid.
+    ///
+    /// WHY IT ASKS THE GRID ITSELF (correction R1, 1 Dec 2026)
+    /// ------------------------------------------------------
+    /// An intermediate revision answered this with Phase A's `daysInMonth` check alone, to avoid
+    /// building 35–42 cells a second time. That was **correctness traded for speed**: `grid` refuses a
+    /// month for three reasons — `daysInMonth` is `nil`, the count is outside 28…31, or the assembled
+    /// cells do not match the computed whole-week count — and a predicate that mirrors only the first
+    /// is a second, weaker implementation of a contract it does not own. It happens to agree under a
+    /// Gregorian calendar, and "happens to agree" is exactly the kind of claim that rots.
+    ///
+    /// So the predicate is the contract: `monthGrid != nil`. There is no duplicated guard, no mirrored
+    /// arithmetic, and nothing to re-prove if Phase A's refusal rule ever changes.
+    ///
+    /// THE COST, STATED RATHER THAN HIDDEN. Reading both this and `monthGrid` builds the month twice.
+    /// Phase C avoids that by reading `monthGrid` **once** — `if let grid = viewModel.monthGrid`,
+    /// else empty/banner — and treating this property as the rare boolean-only path. It is kept
+    /// because "can this month be drawn?" is a question a view legitimately asks before it decides
+    /// what to construct.
+    var isDisplayedMonthDrawable: Bool {
+        guard plan != nil else { return false }
+        return monthGrid != nil
+    }
+
+    // MARK: Month navigation and day detail (G07 · Phase B)
+    //
+    // THE PHASE C INTEGRATION CONTRACT — "DIRECT NAVIGATION" (approved decision C2, 1 Dec 2026)
+    // ========================================================================================
+    // The view navigates from the TAP. There is no navigation-event state in this view model: no
+    // `pendingDayDetail`, no one-shot intent, no observable "should navigate" flag. The behaviour
+    // Phase C must implement, exactly:
+    //
+    //   .onTapGesture { viewModel.selectDate(cell.date); openedDay = viewModel.selectedDayDetail }
+    //
+    // and nothing else. What each fact is, and is not:
+    //
+    // | Fact                            | Meaning                          | May trigger navigation? |
+    // |---------------------------------|----------------------------------|-------------------------|
+    // | `selectDate(_:)`                | the user's tap                   | **yes** — this is the only trigger |
+    // | `selectedDate`                  | which day is picked              | no |
+    // | `selectedDayDetail` / `canOpenDayDetail` | content exists for that day | **no** — data, not an event |
+    // | `isSelectionInDisplayedMonth`   | is that day on screen now        | no — a guard, if the view wants one |
+    // | `showPreviousMonth`/`showNextMonth` | moving the calendar         | **never** |
+    //
+    // The consequences the review asked for, and how each is guaranteed:
+    // - **A month change alone never navigates** — it mutates `displayedMonth` only.
+    // - **Returning from Day Detail never re-opens it** — dismissal is a view concern and this model
+    //   holds no "open" flag that could fire again; `selectedDate` simply stays as it was.
+    // - **Switching Week/Month never re-opens stale detail** — the same reasoning: no flag exists to
+    //   be observed. Both tabs read the same `selectedDate`, which is data.
+    // - **An earlier selection cannot open the wrong month's detail** — `isSelectionInDisplayedMonth`
+    //   is `false` while the retained selection is off-screen, so a view that guards on it cannot
+    //   present day detail for a day it is not showing.
+    // - **Empty days are valid destinations while a plan is loaded** — `selectedDayDetail` is
+    //   non-`nil` with `isEmpty == true`; "nothing planned" is content, not an absence of content.
+    // - **Loading, failed and unavailable states expose no navigation** — without a plan,
+    //   `dayDetail(for:)` and `selectedDayDetail` are `nil`, so there is nothing to push.
+
+    /// Steps back one month (D5), keeping the selection.
+    ///
+    /// Month-and-year arithmetic through Phase A's `addingMonths`, so January 2027 steps back to
+    /// December 2026 rather than to a date 31 days earlier — adding days lands in the wrong month
+    /// four times a year. Safe when the calendar cannot add a month: Phase A returns the month it was
+    /// given, so the state stays valid and never becomes `nil`, stale or a crash.
+    func showPreviousMonth() {
+        displayedMonth = StudyPlanCalendar.previousMonth(from: displayedMonth, in: calendar)
+    }
+
+    /// Steps forward one month (D5) — December 2026 → January 2027 — keeping the selection.
+    func showNextMonth() {
+        displayedMonth = StudyPlanCalendar.nextMonth(from: displayedMonth, in: calendar)
+    }
+
+    /// Picks a day, and moves the displayed month to the month that day belongs to (D5).
+    ///
+    /// THE "ADJACENT-MONTH" RULE, IN ONE PLACE. The grid draws `28 29 30` before 1 October and
+    /// `1 Nov` after 31 October; tapping one of those must open **its** month, not stay on October
+    /// with a stray selected cell. `monthToDisplay` is Phase A's answer to that question, so this
+    /// method never re-derives it. The tapped instant is normalised to the start of its day, because
+    /// every comparison in the projection works in whole days, and a raw `Date` from a tap carries a
+    /// time of day that no cell has.
+    func selectDate(_ date: Date) {
+        let day = StudyPlanCalendar.day(of: date, in: calendar)
+        selectedDate = day
+        displayedMonth = StudyPlanCalendar.monthToDisplay(selecting: day, in: calendar)
+        // THE WEEK FOLLOWS THE SAME SELECTION (PR #176 ⇄ #175, 4 Dec 2026). Without this line, tapping a
+        // cell in an ADJACENT month would move the grid to that month while the week strip went on showing
+        // a week that does not contain the day marked selected — one tap, two contradictory answers. There
+        // is still exactly ONE `selectedDate`; the week is derived from it, not stored twice.
+        displayedWeekStart = StudyWeekProjector.startOfWeek(containing: day, calendar: calendar)
+    }
+
+    /// The projection of the selected day, or `nil` when no day is picked or no plan is loaded.
+    ///
+    /// THIS IS A **DATA** QUESTION, NOT A NAVIGATION EVENT (clarified, review B-R03, 1 Dec 2026).
+    /// It stays non-`nil` for as long as a day is selected — including while the student is looking
+    /// at a different month — because clearing the selection on a month step would throw away the day
+    /// the student picked, which B1's state-preservation requirement forbids. Phase C must therefore
+    /// open Day Detail **from the tap**, never by observing this property become non-`nil`.
+    /// `isSelectionInDisplayedMonth` is the fact that tells the two situations apart.
+    var selectedDayDetail: DayDetail? {
+        guard let selectedDate else { return nil }
+        return dayDetail(for: selectedDate)
+    }
+
+    /// Whether the retained selection is on the screen the student is looking at (review B-R03).
+    ///
+    /// THE STALE-DAY-DETAIL PROBLEM THIS SOLVES. Select 5 December, press "next", and January appears
+    /// while 5 December is still the selection: `selectedDayDetail` still describes 5 December and
+    /// `canOpenDayDetail` is still `true`, because both are true statements about the *model*. A view
+    /// that treated either as "there is a day to open" could push Day Detail for a day it is not
+    /// showing. This property is `false` in exactly that case, so a view can tell "the selection is
+    /// behind us" from "the selection is here" without either clearing it or inspecting dates itself.
+    ///
+    /// `false` when nothing is selected, which keeps the empty case unambiguous.
+    var isSelectionInDisplayedMonth: Bool {
+        guard let selectedDate else { return false }
+        return StudyPlanCalendar.monthStart(containing: selectedDate, in: calendar) == displayedMonth
+    }
+
+    /// Whether a Day Detail screen would have content for the selected day.
+    ///
+    /// A named fact rather than `selectedDayDetail != nil` at the call site, so Phase C reads one
+    /// thing instead of testing three (a selection exists, a plan exists, the calendar agrees).
+    ///
+    /// IT IS NOT A NAVIGATION TRIGGER (clarified, review B-R03, 1 Dec 2026). "There is content" and
+    /// "open the screen" are different facts, and only the second belongs to the student's tap.
+    /// Pair it with `isSelectionInDisplayedMonth` when deciding whether a retained selection is
+    /// visible, and never open the screen because this flipped to `true`.
+    var canOpenDayDetail: Bool { selectedDayDetail != nil }
+
+    /// The projection of any day — the same function the selected day uses.
+    ///
+    /// - Parameter date: any instant inside the day of interest; only its calendar day is used.
+    /// - Returns: the day's sessions and exams, or `nil` when no plan is loaded. An empty day comes
+    ///   back as an `isEmpty` detail, never as `nil`: "nothing planned that day" and "nothing to show
+    ///   because there is no plan" are different facts (E9), and only the second is a missing plan.
+    func dayDetail(for date: Date) -> DayDetail? {
+        guard let plan else { return nil }
+        let day = StudyPlanCalendar.day(of: date, in: calendar)
+        return DayDetail(
+            date: day,
+            sessions: StudyPlanMonthGridBuilder.sessions(on: day, in: plan.sessions, calendar: calendar),
+            exams: StudyPlanMonthGridBuilder.exams(on: day, in: plan.input.examDates, calendar: calendar)
+        )
     }
 
     // MARK: Copy
@@ -231,8 +508,14 @@ final class StudyPlanViewModel {
     func start(_ session: StudySession) async {
         guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
         guard plan.sessions[index].startedAt == nil else { return }
-        plan.sessions[index].startedAt = .now
-        plan.updatedAt = .now
+        // ONE CLOCK READ FOR THE WHOLE OPERATION (approved decision C4, 1 Dec 2026).
+        // The session's marker and the plan's `updatedAt` describe the same moment, so they are taken
+        // from one snapshot: reading the device clock twice can straddle a second boundary and leave a
+        // plan whose marker is "later" than the write that carried it. Production behaviour is
+        // unchanged — the default clock is `Date.now`.
+        let clock = now()
+        plan.sessions[index].startedAt = clock
+        plan.updatedAt = clock
         await persist(plan)
     }
 
@@ -248,7 +531,10 @@ final class StudyPlanViewModel {
             .date(byAdding: .day, value: 1, to: session.scheduledAt) ?? session.scheduledAt
         plan.sessions[index].status = .pending
         plan.sessions[index].startedAt = nil
-        plan.updatedAt = .now
+        // The write's timestamp comes from the injected clock (C4), like every other session action.
+        // The ONE-DAY SHIFT above is still calendar arithmetic on the session's own time, not a clock
+        // read: "the same time tomorrow" is a business rule and must not inherit the wall clock.
+        plan.updatedAt = now()
         await persist(plan)
     }
 
@@ -876,7 +1162,12 @@ final class StudyPlanViewModel {
         guard live.sessions[index].status != status else { return }
 
         live.sessions[index].status = status
-        live.updatedAt = .now
+        // The INJECTED clock decides when the change happened (C4, from PR #175): `markDone` and `skip`
+        // are the two transitions a student makes, and both used to stamp the device clock, which made
+        // their tests non-deterministic. Applied to `live` — the document just re-read above — and NOT to
+        // `plan`, the screen's copy: PR #176 removed that write for the reason in the comment above, and
+        // taking the month branch's `plan.updatedAt = now()` verbatim would silently reintroduce it.
+        live.updatedAt = now()
         await persist(live)
     }
 

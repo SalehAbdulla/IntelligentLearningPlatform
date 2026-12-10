@@ -17,6 +17,14 @@
 > `StudyForgeTests/` (Swift Testing, `@testable import StudyForge`) needs the app target and SwiftUI.
 > The Xcode suites are written and parse-checked; their execution belongs to the macOS runner.
 
+> **Where the harness lives — corrected 4 December 2026.** `tools/tests/f06/` is **not on GitHub**. It is an
+> untracked scratch harness in this developer's Windows worktree; `tools/` is refused to a member lane until
+> **PR #173** lands the 1 December allocation. Every `bash tools/tests/f06/run.sh` command below therefore
+> reproduces **on this machine only**: a reader with the clone has the sources and this record, not the
+> runner. On a Mac the equivalent execution is Xcode's `StudyForgeTests` suite (**⌘U**, or
+> `xcodebuild test -scheme StudyForge -only-testing:StudyForgeTests`) — a different level of evidence, which
+> this report does not claim and does not substitute for.
+
 ---
 
 ## 1. What was actually executed

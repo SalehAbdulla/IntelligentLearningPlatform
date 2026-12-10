@@ -39,12 +39,25 @@ struct StudyPlanAddTimeView: View {
     /// session — the smallest request that is meaningful in this plan's own terms.
     @State private var extraMinutes: Int
 
-    init(viewModel: StudyPlanViewModel, plan: StudyPlan) {
+    /// - Parameter preselectedSubject: F07 G11's tapped subject, when this sheet was opened from the
+    ///   weakness radar's "Add to plan". Matched against the plan's OWN subjects, case- and
+    ///   whitespace-insensitively, so the control shows the plan's spelling. A subject the plan does not
+    ///   have is ignored rather than preselected, because the validator would refuse it on submit and the
+    ///   student would have to correct a choice they never made. `nil` keeps the original behaviour exactly,
+    ///   which is why every existing call site is unaffected.
+    init(viewModel: StudyPlanViewModel, plan: StudyPlan, preselectedSubject: String? = nil) {
         self.viewModel = viewModel
         self.plan = plan
-        _subject = State(initialValue: plan.input.subjects.first ?? "")
+        _subject = State(initialValue: AddStudyTimePreselection.subject(
+            from: preselectedSubject,
+            in: plan.input.subjects
+        ))
         _extraMinutes = State(initialValue: plan.input.effectiveSessionMinutes)
     }
+
+    /// The plan's own spelling of the requested subject is resolved by
+    /// `AddStudyTimePreselection.subject(from:in:)` — in `Core/Planning`, so the rule is executed by
+    /// `tools/tests/f06/run.sh` instead of only being parsed here.
 
     var body: some View {
         NavigationStack {

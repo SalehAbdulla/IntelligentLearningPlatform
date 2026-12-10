@@ -26,11 +26,78 @@ struct StudyPlanView: View {
     /// different questions, two different controls.
     @State private var isAddingTime = false
 
+    /// Which projection of the plan is on screen (decision D6).
+    ///
+    /// Week and Month are two readings of ONE plan, not two plans: `mode` switches the projection and
+    /// never rewrites the document, so the Week view's selection and the Month grid's month always
+    /// describe the same sessions.
+    @State private var mode: PlanMode = .week
+
     private let store: any StudyPlanStore
 
     init(store: any StudyPlanStore) {
         self.store = store
         _viewModel = State(initialValue: StudyPlanViewModel(store: store))
+    }
+
+    /// The displayed month, formatted — the month segment's title and the screen's own heading.
+    ///
+    /// It is the same formatter and the same calendar the month screen uses, so the control and the
+    /// screen it switches to cannot name different months.
+    private var monthTitle: String {
+        StudyPlanMonthScreenBuilder.title(
+            for: viewModel.displayedMonth,
+            calendar: StudyPlanCalendar.make()
+        )
+    }
+
+    // MARK: Week ⇄ month (decision D6)
+
+    /// Which projection of the same plan is on screen.
+    ///
+    /// D6 replaces the frame's one-way "Week ›" pill (`841:12`) with a two-way control, so the student
+    /// switches in place. Both projections read the ONE `StudyPlanViewModel` this view owns, which is
+    /// what preserves `displayedMonth` **and** `selectedDate` across the switch: there is no push, no
+    /// pop and no second model to re-seed.
+    private enum PlanMode: Hashable {
+        case week
+        case month
+    }
+
+    @ViewBuilder
+    private func planContent(_ plan: StudyPlan) -> some View {
+        VStack(spacing: 0) {
+            modePicker
+                .padding(.horizontal, Layout.screenMargin)
+                .padding(.top, Spacing.s3)
+
+            switch mode {
+            case .week:
+                weekView(plan)
+            case .month:
+                StudyPlanMonthView(viewModel: viewModel, store: store)
+            }
+        }
+    }
+
+    /// The two segments.
+    ///
+    /// THE TITLES ARE NOT "Week"/"Month". Those words have no keys, and `L10n.swift` is outside M3's
+    /// lane on this base, so writing them here would be a hard-coded string in a shipped control. The
+    /// week segment uses the existing `plan.weekHeading` ("This week"); the month segment names the
+    /// month it switches to, formatted ("October 2026"). Both describe what tapping them shows, which
+    /// is the property that matters — and neither is a false claim about another state. The intended
+    /// keys are recorded in the handover as `plan.month.segment.week` / `plan.month.segment.month`.
+    ///
+    /// `.labelsHidden()` hides the *caption*, not the accessibility label: the control is still
+    /// announced from `viewModel.title` ("Study plan") with the selected segment.
+    private var modePicker: some View {
+        Picker(viewModel.title, selection: $mode) {
+            Text(viewModel.weekHeading).tag(PlanMode.week)
+            Text(monthTitle).tag(PlanMode.month)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
     }
 
     var body: some View {
@@ -42,7 +109,7 @@ struct StudyPlanView: View {
                 SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                     .padding(Layout.screenMargin)
             } else if let plan = viewModel.plan {
-                weekView(plan)
+                planContent(plan)
             } else {
                 emptyState
             }
