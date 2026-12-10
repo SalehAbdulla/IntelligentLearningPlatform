@@ -1038,3 +1038,20 @@
 "coach.cloudPrivacyNote"          = "The cloud generates the wording, but the passages are found on your device. Your files are never uploaded.";
 "coach.continueOffline"           = "Continue offline";
 
+
+"subscription.demoNotice" = "Simulated payment. No money will be charged.";
+"subscription.demoCardEntry" = "Simulated card entry";
+"subscription.demoCardNote" = "This checkout uses a fixture card. No card details are collected.";
+"subscription.demoPay" = "Simulate payment (%@)";
+"subscription.demoRedirect" = "Simulated %@ handoff";
+"subscription.demoConfirm" = "Demo: confirm payment";
+"subscription.demoPending" = "Demo: leave pending";
+"subscription.demoTimeout" = "Demo: verification timed out";
+"subscription.demoFaceID" = "Simulated Face ID";
+"subscription.demoFail" = "Demo: payment failed";
+"subscription.demoPendingStatus" = "Payment pending";
+"subscription.demoCancelled" = "Payment cancelled";
+"subscription.demoVerifying" = "Verifying simulated Apple Pay";
+"subscription.restoreLoading" = "Checking purchases...";
+"subscription.restoreSuccess" = "Active subscription restored.";
+"subscription.restoreNone" = "No active purchases found.";
