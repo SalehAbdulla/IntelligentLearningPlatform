@@ -1,0 +1,76 @@
+# Sprint 2 commits - Saleh Abdulla (202300540)
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. ff9ae512
+# 36 commits. Each is followed by its GitHub URL.
+
+ff9ae512  2026-12-10  test(F02): pin the cloud badge and its spoken label
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ff9ae512
+64dfc087  2026-12-10  feat(F02): add the cloud badge strings
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/64dfc087
+d0ad1abc  2026-12-10  feat(F02): name the cloud badge
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d0ad1abc
+2e11dd8e  2026-12-10  feat(F02): own the cloud count and the row's spoken label
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2e11dd8e
+070cb466  2026-12-10  feat(F02): badge a material whose copy is in the cloud
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/070cb466
+85787838  2026-12-10  test(F01): sign up by name in the verification routing test
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/85787838
+81cacf0d  2026-12-10  test(F01): cover the two new auth error cases
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/81cacf0d
+e8bafcdd  2026-12-10  test(F01): assert sign-up rejects a blank name half
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e8bafcdd
+0111750c  2026-12-10  test(F01): drive the sign-up form through two name fields
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0111750c
+4b55b8b8  2026-12-10  feat(F01): add the first and last name strings
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4b55b8b8
+309ade01  2026-12-10  feat(F01): name the two fields in the catalogue
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/309ade01
+62e62463  2026-12-10  feat(F01): hold the mock to the same name rules
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/62e62463
+56cd95c6  2026-12-10  feat(F01): sign up by name and store both halves
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/56cd95c6
+63b0835c  2026-12-10  feat(F01): validate each name half on its own field
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/63b0835c
+2397fdff  2026-12-10  feat(F01): show first and last name as two fields
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2397fdff
+6bb87050  2026-12-10  test(F01): cover the domain rules, including ggg@gg.com
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6bb87050
+be70aec9  2026-12-10  feat(F01): refuse invented email domains, not just malformed addresses
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/be70aec9
+0531b050  2026-12-10  test(F01): pin the name rules across scripts and shapes
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0531b050
+e6600603  2026-12-10  feat(F01): model a person's name as first and last
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e6600603
+2e53b70b  2026-12-07  docs(ci): point the cost tool at the budget hard stop
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2e53b70b
+5db178d6  2026-12-07  docs(ci): name the budget hard stop, not the old spending limit
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5db178d6
+4c179f51  2026-12-06  chore(ci): add a tool that reports the Actions bill by repo
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4c179f51
+000d8394  2026-12-06  chore(ci): run the Mac job only when iOS code changes
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/000d8394
+449df096  2026-12-06  chore(ci): move the cheap checks out of the macOS workflow
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/449df096
+2cfd4898  2026-12-06  docs(demo): record the black-screen cause in the F10 handover
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2cfd4898
+b0c5a05b  2026-12-06  fix(debug): check the F10 hatch before the profile gate
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/b0c5a05b
+19873549  2026-12-06  docs(demo): refresh the F10 figure
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/19873549
+1f780965  2026-12-06  docs(demo): record the bounded-read fix in the F10 handover
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1f780965
+dd762df8  2026-12-06  chore(debug): tidy the F10 launcher
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/dd762df8
+929ac28b  2026-12-06  fix(F10): bound bookmark reads and fall back to cache
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/929ac28b
+22ab1335  2026-12-06  docs(demo): add the F10 collections figure
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/22ab1335
+e9b2564d  2026-12-06  docs(demo): hand Shahad the F10 collections screen and its verification
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e9b2564d
+3553e25b  2026-12-06  feat(debug): open F10 collections on launch for the shared simulator
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3553e25b
+6a113a41  2026-12-06  docs(viva): name the stuck-simulator network path in the recovery table
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6a113a41
+a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path event
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a1b10bc7
+7d222736  2026-12-06  fix(offline): re-confirm a shown offline banner on an interval
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
