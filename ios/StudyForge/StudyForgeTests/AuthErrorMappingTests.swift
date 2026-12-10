@@ -31,7 +31,7 @@ struct AuthErrorMappingTests {
         // The weakPassword reason is taken from the REAL validator rather than a
         // hand-written fixture. Writing "too short" here would assert on the test's own
         // string and pass even if production emitted something useless.
-        var errors: [AuthError] = [.invalidEmail, .emailAlreadyInUse, .missingDisplayName]
+        var errors: [AuthError] = [.invalidEmail, .emailAlreadyInUse, .missingDisplayName, .implausibleEmailDomain]
         do {
             try AuthInput.validate(email: "sara@studyforge.test", password: "short")
             Issue.record("expected a weakPassword error from the validator")
@@ -87,6 +87,8 @@ struct AuthErrorMappingTests {
             .networkUnavailable,
             .methodNotEnabled,
             .missingDisplayName,
+            .invalidName(reason: "Enter your first name."),
+            .implausibleEmailDomain,
             .unknown(underlying: "x"),
         ]
         for error in errors {
