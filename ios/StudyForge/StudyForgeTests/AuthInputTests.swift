@@ -65,6 +65,74 @@ struct AuthInputTests {
         }
     }
 
+    // MARK: - Domain quality (Sprint 2)
+
+    @Test("A well-formed address on an invented domain is refused, and the reason is the domain")
+    func rejectsInventedDomains() {
+        // The case that started this: it looks like an email, it passes every structural check,
+        // and it belongs to nobody. `gg.com` is a two-letter registrable label.
+        #expect(AuthInput.emailProblem("ggg@gg.com") == .domainLooksInvented)
+        #expect(AuthInput.isPlausibleEmail("ggg@gg.com") == false)
+        #expect(throws: AuthError.implausibleEmailDomain) {
+            try AuthInput.validate(email: "ggg@gg.com", password: "Password1")
+        }
+
+        for address in ["a@b.co", "user@x.co", "me@1.com", "test@ab.com"] {
+            #expect(AuthInput.emailProblem(address) == .domainLooksInvented, "\(address)")
+        }
+    }
+
+    @Test("Throwaway-mail domains are refused")
+    func rejectsDisposableDomains() {
+        for address in ["user@mailinator.com", "x@yopmail.com", "a@10minutemail.com"] {
+            #expect(AuthInput.emailProblem(address) == .domainLooksInvented, "\(address)")
+        }
+    }
+
+    @Test("Multi-label suffixes are handled: the registrable label is the third from the end")
+    func handlesTwoLabelSuffixes() {
+        // The trap: a naive "3+ characters before the dot" rule reads `ac` in `ac.uk` and refuses
+        // every university address in the country while accepting `ggg@gg.com`.
+        for address in [
+            "student@university.ac.uk",
+            "sara@cs.ox.ac.uk",
+            "admin@company.co.uk",
+            "x@school.edu.au",
+            "y@example.com.bh",
+        ] {
+            #expect(AuthInput.emailProblem(address) == nil, "\(address) should be accepted")
+        }
+    }
+
+    @Test("Genuinely short but real domains are allowlisted rather than rejected")
+    func allowsKnownShortDomains() {
+        for address in ["me@x.com", "me@me.com", "u@qq.com"] {
+            #expect(AuthInput.emailProblem(address) == nil, "\(address)")
+        }
+    }
+
+    @Test("The demo accounts still validate — the assessment depends on them")
+    func demoAccountsStillValidate() {
+        for address in [
+            "student@studyforge.test",
+            "tutor@studyforge.test",
+            "group@studyforge.test",
+            "admin@studyforge.test",
+        ] {
+            #expect(AuthInput.emailProblem(address) == nil, "\(address)")
+        }
+    }
+
+    @Test("An address one label long, or with a numeric TLD, is malformed rather than invented")
+    func distinguishesMalformedFromInvented() {
+        #expect(AuthInput.emailProblem("sara@localhost") == .malformed)
+        #expect(AuthInput.emailProblem("sara@example.123") == .malformed)
+        #expect(AuthInput.emailProblem("sara@-example.com") == .malformed)
+        #expect(AuthInput.emailProblem(".sara@example.com") == .malformed)
+        #expect(AuthInput.emailProblem("sara.@example.com") == .malformed)
+        #expect(AuthInput.emailProblem("sa..ra@example.com") == .malformed)
+    }
+
     @Test("A password one character below the minimum is rejected")
     func rejectsPasswordBelowMinimum() {
         let password = String(repeating: "a", count: AuthInput.minimumPasswordLength - 1)
