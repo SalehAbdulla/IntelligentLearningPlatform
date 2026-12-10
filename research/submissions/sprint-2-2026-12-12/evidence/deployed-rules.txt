@@ -1,0 +1,5 @@
+check-deployed-rules.js - studyforge-it8108
+  deployed  : 2026-12-03T08:58:41.801620Z
+  local file: backend/firestore.rules
+
+VERDICT: deployed rules match the repo
