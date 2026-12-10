@@ -87,6 +87,25 @@ final class MaterialLibraryViewModel {
     var noMatchesTitle: String { L10n.libraryNoMatchesTitle.string }
     var noMatchesBody: String { L10n.libraryNoMatchesBody.string }
 
+    /// How many visible materials have a cloud copy.
+    ///
+    /// Computed from the same array the list draws, so the count cannot disagree with the badges
+    /// beside it — the same rule the collections screen follows for its offline badge.
+    var cloudCopyCount: Int {
+        visibleMaterials.filter(\.isInCloud).count
+    }
+
+    /// The row's spoken label, including the state a screen reader cannot see.
+    ///
+    /// Kept here rather than assembled in the view so the sentence is testable: the cloud note is
+    /// invisible in the layout, which is exactly the kind of detail that silently stops being
+    /// included.
+    func accessibilityLabel(for material: Material) -> String {
+        let base = "\(material.title), \(material.source.title)"
+        guard material.isInCloud else { return base }
+        return "\(base), \(L10n.libraryInCloudA11y.string)"
+    }
+
     // MARK: Actions
 
     func load() async {
