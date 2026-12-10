@@ -365,6 +365,16 @@ placeholder values, and every number traceable to a store.
 | Zero warnings, suite recorded | M1 | Build log has no warnings; count in `ios/README.md` |
 | Feature freeze | all | Tag `demo-v1`; only `fix/` branches after |
 
+#### F13 correction evidence (10 December 2026)
+
+**Academic delivery scope (J-11):** Card, BenefitPay and Apple Pay use the labelled Development simulator. Verify success, failure, cancellation and pending on all three methods. Success writes a demo receipt and entitlement, then Done returns to the originating feature. External payments, credentials and Tap sandbox verification are future provider work. KNET remains history-only.
+
+- **Checkout / N3:** Previously, receipt Done always opened a new management screen. `PaywallView` now refreshes allowance and entitlement before dispatching the completion context. Existing management reloads its subscription and receipts and closes its upgrade route. The locked-feature callback is available for F03 adoption after review.
+- **Restore / N6:** `PaymentGateway.currentEntitlement` separates display from explicit restoration. `StoreKitGateway.restoreEntitlements` now returns no purchase when StoreKit has no qualifying transaction, while preserving the independent subscription record. Verified purchases still persist through the store.
+- **Lifecycle / N7:** `PaywallViewModel.currentPlan` shows Free for an expired paid record. `ManageSubscriptionView` offers local cancellation only through the simulator; provider renewal cancellation requires a provider flow.
+- **Evidence:** The worktree checks passed 59 backend unit cases, localization and design-token consistency. New cases `completionContexts`, `expiredEntitlementShowsFree` and `emptyRestorePreservesIndependentEntitlement` are pending Xcode execution. Demonstrate receipt Done from direct checkout and from Settings, decline without a grant, and a no-purchases restore while an independent entitlement survives.
+- **Attribution:** Saleh's original F13 baseline is PR #30. Tasbeeh's earlier reset regression is PR #147. WIP backup `c5e5efb5` contains recovered and assisted work. This correction is a separate, uncommitted delta under Tasbeeh's direction. Fatema is the assigned tester.
+
 ### G6 · VIVA readiness (13 Dec)
 
 Every member presents **two features they can defend** and their own `git log --author` trail. The
