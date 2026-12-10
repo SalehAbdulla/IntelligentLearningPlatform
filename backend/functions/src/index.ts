@@ -108,7 +108,7 @@ const TAP_API = 'https://api.tap.company/v2/charges';
 /** Tap's refund endpoint. Same trailing-slash rule as charges, same `beyond` port. */
 const TAP_REFUNDS_API = 'https://api.tap.company/v2/refunds';
 /** Tap hosted payment page: the student pays on Tap's page, then Tap redirects back. */
-const TAP_SOURCE_ALL = 'src_all';
+
 /** Where Tap sends the student back. Set TAP_REDIRECT_URL in the function env. */
 const TAP_RETURN_URL = process.env.TAP_REDIRECT_URL ?? 'https://studyforge.app/payment/return';
 /** Where Tap posts async status updates (this webhook). Set TAP_WEBHOOK_URL in the env. */
@@ -131,10 +131,18 @@ export const createCharge = onCall(
       throw new HttpsError('unauthenticated', 'Sign in before upgrading.');
     }
 
-    const { planId, term } = (request.data ?? {}) as {
+    const { planId, term, method = 'card' } = (request.data ?? {}) as {
       planId?: string;
       term?: 'monthly' | 'annual';
+      method?: string;
     };
+    if (method !== 'card' && method !== 'benefitPay') {
+      throw new HttpsError('invalid-argument', 'Unsupported sandbox payment method.');
+    }
+    const sandboxKey = TAP_SECRET_KEY.value();
+    if (!sandboxKey.startsWith('sk_test_')) {
+      throw new HttpsError('failed-precondition', 'A Tap sandbox key is required.');
+    }
 
     if (!planId || !PLANS[planId]) {
       throw new HttpsError('invalid-argument', 'Unknown plan.');
@@ -174,6 +182,9 @@ export const createCharge = onCall(
     // retryable, or a student whose card was refused once could never pay at all — which is why
     // this is a status check rather than merely "a row exists".
     if (prior && isLiveChargeStatus(priorStatus)) {
+      if ((prior.get('method') ?? 'card') !== method) {
+        throw new HttpsError('failed-precondition', 'Another payment method is already pending.');
+      }
       return {
         tapChargeId: String(prior.get('tapChargeId') ?? prior.id),
         redirectURL: (prior.get('redirectURL') as string | null) ?? null,
@@ -200,7 +211,7 @@ export const createCharge = onCall(
       customer: request.auth?.token?.email
         ? { email: String(request.auth.token.email) }
         : undefined,
-      source: { id: TAP_SOURCE_ALL },
+      source: { id: method === 'benefitPay' ? 'src_benefitpay' : 'src_card' },
       post: TAP_WEBHOOK_URL ? { url: TAP_WEBHOOK_URL } : undefined,
       redirect: { url: TAP_RETURN_URL },
     };
@@ -227,25 +238,28 @@ export const createCharge = onCall(
 
     // Record the attempt, keyed by the Tap charge id, so the webhook can match it and a later
     // restore can read the outcome.
-    await db.collection('payments').doc(String(charge.id)).set(
-      {
+    const paymentRef = db.collection('payments').doc(String(charge.id));
+    await db.runTransaction(async (tx) => {
+      const current = await tx.get(paymentRef);
+      tx.set(paymentRef, {
         uid,
         plan: planId,
         term,
         amountFils: amount,
         currency: TAP_CURRENCY,
-        status: charge.status ?? TAP_STATUS.initiated,
+        status: current.get('status') ??
+          (charge.status === TAP_STATUS.captured ? TAP_STATUS.initiated : (charge.status ?? TAP_STATUS.initiated)),
+        method,
         tapChargeId: charge.id,
         idempotencyKey,
-        redirectURL: charge.redirect?.url ?? charge.transaction?.url ?? null,
+        redirectURL: charge.transaction?.url ?? charge.redirect?.url ?? null,
         createdAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    );
+      }, { merge: true });
+    });
 
     return {
       tapChargeId: charge.id,
-      redirectURL: charge.redirect?.url ?? charge.transaction?.url ?? null,
+      redirectURL: charge.transaction?.url ?? charge.redirect?.url ?? null,
       status: charge.status ?? null,
     };
   },
