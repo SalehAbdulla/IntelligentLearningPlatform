@@ -340,6 +340,16 @@ enum L10n: String, CaseIterable, Sendable {
     /// The library's per-material "make flashcards" affordance.
     case libraryMakeCards        = "library.makeCards"
 
+    /// The badge on a material whose bytes are stored in the media host.
+    ///
+    /// Deliberately says where the COPY is, not that the material is "synced": the extracted
+    /// text lives on the device and is what the app reads, and the cloud copy is the archive that
+    /// survives a reinstall. The badge would be a lie if it promised more than that.
+    case libraryInCloud          = "library.inCloud"
+
+    /// Read out to VoiceOver as part of the row, because a badge is invisible to a screen reader.
+    case libraryInCloudA11y      = "library.inCloud.a11y"
+
     // MARK: F04 Decks
     case deckTitle           = "deck.title"
     case deckNewDeck         = "deck.newDeck"
