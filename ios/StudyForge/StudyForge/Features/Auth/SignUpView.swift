@@ -65,17 +65,29 @@ struct SignUpView: View {
     private var form: some View {
         VStack(alignment: .leading, spacing: Spacing.s5) {
 
-            SFTextField(
-                label: L10n.signUpName.string,
-                text: $viewModel.displayName,
-                hint: L10n.signUpNameHint.string,
-                error: viewModel.displayNameError,
-                contentType: .name,
-                // Names are capitalised; this is the one field where that is true.
-                autocapitalization: .words,
-                autocorrectionDisabled: false
-            )
-            .onChange(of: viewModel.displayName) { _, _ in viewModel.didEdit(.displayName) }
+            HStack(alignment: .top, spacing: Spacing.s4) {
+                SFTextField(
+                    label: L10n.signUpFirstName.string,
+                    text: $viewModel.firstName,
+                    hint: L10n.signUpNameHint.string,
+                    error: viewModel.firstNameError,
+                    contentType: .givenName,
+                    // Names are capitalised; this is the one place where that is true.
+                    autocapitalization: .words,
+                    autocorrectionDisabled: true
+                )
+                .onChange(of: viewModel.firstName) { _, _ in viewModel.didEdit(.firstName) }
+
+                SFTextField(
+                    label: L10n.signUpLastName.string,
+                    text: $viewModel.lastName,
+                    error: viewModel.lastNameError,
+                    contentType: .familyName,
+                    autocapitalization: .words,
+                    autocorrectionDisabled: true
+                )
+                .onChange(of: viewModel.lastName) { _, _ in viewModel.didEdit(.lastName) }
+            }
 
             SFTextField(
                 label: L10n.signUpEmail.string,
