@@ -45,12 +45,14 @@ actor FileStudyPlanStore: StudyPlanStore {
             plans.append(plan)
         }
         try persist(plans)
+        StudyPlanStoreChange.post(from: self)
     }
 
     func delete(id: String) async throws {
         var plans = try load()
         plans.removeAll { $0.id == id }
         try persist(plans)
+        StudyPlanStoreChange.post(from: self)
     }
 
     // MARK: Storage
