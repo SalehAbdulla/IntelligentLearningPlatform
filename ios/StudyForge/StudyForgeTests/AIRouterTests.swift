@@ -326,5 +326,50 @@ struct AIRouterBudgetTests {
         #expect(governor.usedToday == 1,
                 "a failed attempt must not be billed against the user's allowance")
     }
+
+    @Test("Two cloud generations cannot spend an allowance of one")
+    func allowanceOfOneIsNotOverspent() async throws {
+        let governor = AICostGovernor(plan: .free)
+        governor.limitOverride = 1
+
+        let router = makeRouter(
+            onDevice: StubProvider(tier: .onDevice,
+                                   availability: .unavailable(.simulatorUnsupported)),
+            cloud: StubProvider(tier: .firebaseAI),
+            governor: governor
+        )
+
+        _ = try await router.summarize(summaryRequest())
+        #expect(governor.usedToday == 1)
+
+        await #expect(throws: AIError.self) {
+            try await router.summarize(summaryRequest())
+        }
+        #expect(governor.usedToday == 1,
+                "the second request must be refused, not allowed to overdraw the day")
+    }
+
+    @Test("A failed cloud call gives its unit back, so the day is not silently spent")
+    func failedCloudCallRefunds() async {
+        let ledger = InMemoryAIUsageLedger()
+        let governor = AICostGovernor(ledger: ledger)
+        await governor.apply(AIEntitlement(plan: .free, source: .confirmed, accountId: "student"))
+        governor.limitOverride = 1
+
+        let router = makeRouter(
+            onDevice: StubProvider(tier: .onDevice,
+                                   availability: .unavailable(.simulatorUnsupported)),
+            cloud: StubProvider(tier: .firebaseAI, failsMidCall: true),
+            governor: governor
+        )
+
+        await #expect(throws: AIError.self) {
+            try await router.summarize(summaryRequest())
+        }
+
+        #expect(governor.usedToday == 0,
+                "the reservation must be released — the student produced nothing")
+        #expect(governor.hasBudget)
+    }
 }
 
