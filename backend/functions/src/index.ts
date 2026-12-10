@@ -32,6 +32,16 @@ import { defineSecret } from 'firebase-functions/params';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
+
+import {
+  decideReservation,
+  decideSettlement,
+  entitlementIsLive,
+  limitForPlan,
+  sanitise,
+  usageCount,
+  type OperationMap,
+} from './aiQuota.js';
 import {
   PLANS,
   TAP_CURRENCY,
@@ -504,7 +514,293 @@ export const refundCharge = onCall(
   },
 );
 
-// ═════════════ 4. rollupDailyMetrics — nightly aggregation ═════════════
+// ═════════════ 4. AI quota — server-authoritative reservations (F13) ═════════════
+//
+// WHY THIS LIVES ON THE SERVER
+// ----------------------------
+// `firestore.rules` already makes `aiUsage/{uid}/days/{day}` a client-READ, server-WRITE
+// collection, and this is the writer. That is not ceremony: a "read the count, then write count + 1"
+// performed in the app is atomic only inside one process on one device, so a student using a phone
+// and an iPad would spend the last unit twice. A Firestore transaction is the smallest thing that is
+// atomic across both.
+//
+// TWO RULES THE CLIENT CANNOT WIN
+// -------------------------------
+// 1. **The ceiling is resolved here.** The caller sends an operation id and nothing else; the plan
+//    comes from the entitlement record the payment webhook writes. A tampered client cannot ask for
+//    a bigger allowance because it has no way to express one.
+// 2. **The day key is computed here.** Accepting the client's day would let it send yesterday's key
+//    and mint a fresh allowance every time the limit was hit, and it would let a changed device
+//    clock move the boundary. The server's own Bahrain day is the only day there is.
+//
+// No money is moved, no provider is contacted and no production data is written by this section:
+// the only document it touches is the counter that already exists in the schema.
+
+/** An administrator's ceiling override lives here (F12, K07). Absent means "use the plan". */
+const AI_CONFIG_DOC = 'aiConfig/platform';
+const AI_PLAN_LIMITS_DOC = 'aiConfig/quotaPlanLimits';
+
+function quotaLimit(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+/** Changes allowance policy and records the actor and reason in the same write. */
+export const setAIQuotaLimit = onCall(async (request) => {
+  const actor = request.auth?.uid;
+  if (!actor) throw new HttpsError('unauthenticated', 'Sign in required.');
+  if (request.auth?.token.role !== 'admin') {
+    throw new HttpsError('permission-denied', 'Administrator access required.');
+  }
+
+  const { scope, target, limit, reason } = request.data ?? {};
+  if ((limit !== null && quotaLimit(limit) === undefined) ||
+      typeof reason !== 'string' || reason.trim().length === 0 || reason.length > 500) {
+    throw new HttpsError('invalid-argument', 'Provide a valid limit or null, and a reason.');
+  }
+
+  let path: string;
+  let field: string;
+  if (scope === 'plan' && (target === 'free' || target === 'plus' || target === 'pro')) {
+    path = AI_PLAN_LIMITS_DOC;
+    field = target;
+  } else if (scope === 'user' && typeof target === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(target)) {
+    path = `aiQuotaOverrides/${target}`;
+    field = 'limit';
+  } else {
+    throw new HttpsError('invalid-argument', 'Specify a valid plan or user.');
+  }
+
+  const ref = db.doc(path);
+  const audit = db.collection('auditLog').doc();
+  await db.runTransaction(async (tx) => {
+    const current = await tx.get(ref);
+    if (scope === 'user' && limit === null) {
+      tx.delete(ref);
+    } else {
+      tx.set(ref, { [field]: limit === null ? FieldValue.delete() : limit }, { merge: true });
+    }
+    tx.set(audit, {
+      actor, action: 'aiQuota.limitChanged', scope, target,
+      previousLimit: quotaLimit(current.get(field)) ?? null,
+      limit, reason: reason.trim(), at: FieldValue.serverTimestamp(),
+    });
+  });
+  return { updated: true };
+});
+
+/**
+ * The ceiling for this account, resolved server-side.
+ *
+ * Resolve the account's effective plan, then apply its user override, configured plan limit,
+ * legacy platform ceiling, or catalogue default in that order.
+ * An entitlement only counts while it is live — `active`, or `cancelled` but still inside
+ * `periodEnd` — so an expired, refunded or never-bought account is Free no matter what a client or
+ * a stale token says.
+ *
+ * The PLAN CEILINGS themselves live in `aiQuota.ts` with the rest of the quota decisions, so the
+ * product rules have exactly one home and can be tested without Firestore.
+ */
+async function aiLimitFor(uid: string): Promise<number> {
+  const [override, plans, legacyConfig, snapshot] = await Promise.all([
+    db.doc(`aiQuotaOverrides/${uid}`).get(),
+    db.doc(AI_PLAN_LIMITS_DOC).get(),
+    db.doc(AI_CONFIG_DOC).get(),
+    db.doc(`subscriptions/${uid}`).get(),
+  ]);
+  const userLimit = quotaLimit(override.get('limit'));
+  if (userLimit !== undefined) return userLimit;
+
+  const plan = String(snapshot.get('plan') ?? 'free');
+  const status = String(snapshot.get('status') ?? 'none');
+  const periodEnd = snapshot.get('periodEnd') as Timestamp | undefined;
+  const periodStart = snapshot.get('periodStart') as unknown;
+  const now = Date.now();
+  const end = periodEnd instanceof Timestamp ? periodEnd.toMillis() : undefined;
+  const validStart = periodStart === undefined ||
+    (periodStart instanceof Timestamp && end !== undefined && periodStart.toMillis() <= now && periodStart.toMillis() < end);
+  const live = validStart && entitlementIsLive(status, end, now);
+
+  const effectivePlan = live && (plan === 'plus' || plan === 'pro') ? plan : 'free';
+  return quotaLimit(plans.get(effectivePlan)) ??
+    quotaLimit(legacyConfig.get('dailyQuotaOverride')) ??
+    limitForPlan(effectivePlan);
+}
+
+/** The operation-id shape the app mints (`AIQuotaClaim.makeOperationId`). Opaque to this function. */
+const OPERATION_ID = /^[A-Za-z0-9_-]{8,80}$/;
+
+/** The request fingerprint the app sends: lowercase hex, bounded length. */
+const REQUEST_FINGERPRINT = /^[a-f0-9]{16,64}$/;
+
+/** Missing day documents start at zero. Existing records must be readable in full. */
+function quotaState(data: FirebaseFirestore.DocumentData | undefined): {
+  count: number;
+  operations: OperationMap;
+} {
+  if (!data) return { count: 0, operations: {} };
+  try {
+    const count = usageCount(data.count);
+    const operations = sanitise(data.taken === undefined ? {} : data.taken);
+    if (count < Object.keys(operations).length) throw new Error('Inconsistent quota count');
+    return { count, operations };
+  } catch {
+    throw new HttpsError('failed-precondition', 'AI usage could not be verified.');
+  }
+}
+
+/**
+ * Atomically claims one cloud generation for this account.
+ *
+ * THE DECISION ITSELF LIVES IN `aiQuota.ts`, where `node:test` can prove it without Firestore. What
+ * stays here is the part that needs a database: the transaction that makes the decision atomic, and
+ * the day the server owns.
+ *
+ * A fresh operation takes one unit. A matching pending operation refuses redispatch,
+ * including after its TTL. A released operation can retry under a new attempt.
+ * The ledger binds a client-reported fingerprint to the operation, while settlement
+ * requires the exact attempt. Provider execution remains outside this callable.
+ */
+export const reserveAIQuota = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in to use online AI.');
+
+  const operationId = String(request.data?.operationId ?? '');
+  if (!OPERATION_ID.test(operationId)) {
+    throw new HttpsError('invalid-argument', 'A valid operationId is required.');
+  }
+
+  const fingerprint = String(request.data?.requestFingerprint ?? '');
+  if (!REQUEST_FINGERPRINT.test(fingerprint)) {
+    // Without a fingerprint the id is not bound to a request, and the binding is the whole point.
+    throw new HttpsError('invalid-argument', 'A requestFingerprint is required.');
+  }
+
+  const now = Date.now();
+  const day = dayKey(new Date());
+  const limit = await aiLimitFor(uid);
+  const ref = db.collection('aiUsage').doc(uid).collection('days').doc(day);
+
+  return db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    const data = snapshot.data();
+
+    const { count, operations } = quotaState(data);
+
+    const decision = decideReservation({
+      operations,
+      count,
+      limit,
+      operationId,
+      requestFingerprint: fingerprint,
+      dayKey: day,
+      now,
+    });
+
+    if (decision.outcome !== 'granted') {
+      // Nothing is written on a refusal: no unit taken, no state moved.
+      return { outcome: decision.outcome, used: decision.used, attempt: 0, dayKey: day };
+    }
+
+    tx.set(
+      ref,
+      { count: decision.used, taken: decision.operations, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
+    return {
+      outcome: decision.outcome,
+      used: decision.used,
+      attempt: decision.attempt,
+      dayKey: day,
+    };
+  });
+});
+
+/**
+ * Records how a granted reservation ended.
+ *
+ * THE TRUST PROBLEM, stated plainly. This callable cannot tell whether a generation actually ran:
+ * tier 1 is a direct Gemini call from the device (`Core/AI/GeminiCloudProvider.swift`), so the only
+ * party that knows is the client, and the client is the party being metered. A settlement that
+ * REFUNDED on demand would therefore be a license to generate for free — reserve, generate, report
+ * `released`, repeat.
+ *
+ * So `released` is accepted as a STATE TRANSITION but **never refunds**. The unit stays spent. The
+ * outcome is returned so the device can correct its own mirror instead of believing it got a unit
+ * back that the server never gave.
+ *
+ * The honest consequence, and it is a product decision rather than an oversight: in a production
+ * configuration a generation that fails costs the student one unit, because the server cannot prove
+ * it did not happen. Closing that properly means moving tier 1 behind a Cloud Function proxy so the
+ * server performs the call and knows the answer — see the coordination note in the report.
+ *
+ * Idempotent by operation id: settling twice is a no-op, so a retried call cannot move the state
+ * twice. The day key is accepted only when it is the server's own day or the one before it.
+ */
+export const settleAIQuota = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in required.');
+
+  const operationId = String(request.data?.operationId ?? '');
+  const requestedDay = String(request.data?.dayKey ?? '');
+  const outcome = String(request.data?.outcome ?? '');
+  if (!OPERATION_ID.test(operationId)) {
+    throw new HttpsError('invalid-argument', 'A valid operationId is required.');
+  }
+  if (outcome !== 'consumed' && outcome !== 'released') {
+    throw new HttpsError('invalid-argument', 'outcome must be consumed or released.');
+  }
+
+  // The FENCING token the grant returned. Presenting it proves this settlement belongs to the
+  // attempt that currently owns the reservation, not to an abandoned one that just woke up.
+  const attempt = Number(request.data?.attempt ?? 0);
+  if (!Number.isInteger(attempt) || attempt < 1) {
+    throw new HttpsError('invalid-argument', 'The fencing attempt from the reservation is required.');
+  }
+
+  const today = dayKey(new Date());
+  if (requestedDay !== today && requestedDay !== previousDayKey(today)) {
+    throw new HttpsError('invalid-argument', 'dayKey is not a day that can still be settled.');
+  }
+
+  // The reservation is stored under the CALLER's own uid, so an operation taken by account A can
+  // never be settled while account B is signed in: B's document does not contain A's operation id,
+  // and this lookup would find nothing. Account identity is enforced by the path, not by a field.
+  const ref = db.collection('aiUsage').doc(uid).collection('days').doc(requestedDay);
+
+  return db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists) return { settled: false, refunded: false, used: 0 };
+
+    const data = snapshot.data();
+    const { count, operations } = quotaState(data);
+
+    const decision = decideSettlement({
+      operations,
+      count,
+      operationId,
+      attempt,
+      settlement: outcome,
+      now: Date.now(),
+    });
+
+    if (!decision.changed) {
+      // Unknown, terminally settled, or a STALE FENCE — a settlement from an abandoned attempt that
+      // finally answered. Rejecting it is the whole point of the attempt counter.
+      return { settled: false, refunded: false, used: decision.used, reason: decision.outcome };
+    }
+
+    tx.set(
+      ref,
+      { taken: decision.operations, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
+
+    // `count` is unchanged in BOTH cases. The unit was taken at reserve time and is not returned.
+    return { settled: true, refunded: false, used: decision.used, reason: decision.outcome };
+  });
+});
+
+// ═════════════ 5. rollupDailyMetrics — nightly aggregation ═════════════
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Bahrain is UTC+3 with no daylight saving, so a fixed offset is exact. */
