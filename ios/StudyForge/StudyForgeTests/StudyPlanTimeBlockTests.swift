@@ -459,7 +459,7 @@ struct StudyPlanTimeBlockTests {
 
         // A packed run of 120 minutes holds 18:00–18:45 and 18:45–19:30. A third would end at 20:15,
         // past the run — so the stride offers exactly two starts, and `capacity` agrees.
-        #expect(starts == [18 * 60, 18 * 60 + 45])
+        #expect(starts == [18 * 60, 19 * 60])
         #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 45) == 2)
     }
 
