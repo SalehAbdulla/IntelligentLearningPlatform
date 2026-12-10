@@ -48,7 +48,8 @@ struct ProgressExportLayoutTests {
             mastery: "Mastery",
             streak: "Day streak",
             quizzes: "Quizzes taken",
-            cards: "Cards mastered"
+            cards: "Cards mastered",
+            unavailable: "Not available"
         )
     }
 
@@ -71,7 +72,8 @@ struct ProgressExportLayoutTests {
             quizzesTaken: 2,
             averageQuizScore: 70,
             cardsMastered: 12,
-            cardsTotal: 40
+            cardsTotal: 40,
+            sessionsCompleted: 4
         )
     }
 

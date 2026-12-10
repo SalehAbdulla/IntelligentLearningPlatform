@@ -99,4 +99,11 @@ struct ProgressExportLabels: Equatable, Sendable {
     var streak: String
     var quizzes: String
     var cards: String
+
+    /// What a figure reads when its source could not be read.
+    ///
+    /// The report needs this for the same reason the dashboard does: a `0` in a PDF is a claim, and a
+    /// claim the app cannot make about a plan it never loaded. Supplied by the caller like every other
+    /// label, so the wording stays in the catalogue rather than in the builder.
+    var unavailable: String
 }

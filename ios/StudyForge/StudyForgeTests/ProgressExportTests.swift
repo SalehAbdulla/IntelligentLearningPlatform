@@ -33,7 +33,8 @@ struct ProgressExportTests {
             mastery: "Mastery",
             streak: "Streak",
             quizzes: "Quizzes",
-            cards: "Cards"
+            cards: "Cards",
+            unavailable: "Not available"
         )
     }
 
