@@ -43,6 +43,16 @@ final class AIRouter {
     var policy: AIRoutingPolicy = .onDeviceFirst
 
     init(providers: [AITier: any AIProvider], governor: AICostGovernor) {
+        #if DEBUG
+        if !governor.usesServerQuota,
+           ProcessInfo.processInfo.arguments.contains("-F13DemoAI") {
+            self.providers = providers.merging(
+                [.firebaseAI: MockProvider(tier: .firebaseAI, latency: .zero)]
+            ) { _, mock in mock }
+            self.governor = governor
+            return
+        }
+        #endif
         self.providers = providers
         self.governor = governor
     }
@@ -99,9 +109,21 @@ final class AIRouter {
                 reasons[tier] = reason
                 continue
             }
-            if tier != .onDevice, !governor.hasBudget {
-                reasons[tier] = .quotaExhausted
+            if provider is GeminiCloudProvider, !governor.usesServerQuota {
+                reasons[tier] = .quotaUnavailable
                 continue
+            }
+            if tier != .onDevice {
+                // An unreadable allowance outranks an exhausted one: it means "we cannot tell",
+                // which must be reported as such rather than as "you have used it all up".
+                if governor.usageState != .ok {
+                    reasons[tier] = .quotaUnavailable
+                    continue
+                }
+                if !governor.hasBudget {
+                    reasons[tier] = .quotaExhausted
+                    continue
+                }
             }
             return .preferred(tier)
         }
@@ -111,25 +133,59 @@ final class AIRouter {
     // MARK: - Generation
 
     func summarize(_ request: SummaryRequest) async throws -> AIGenerated<AISummary> {
-        try await execute(task: .summarize) { try await $0.summarize(request) }
+        let fingerprint = AIQuotaClaim.fingerprint(task: .summarize, parts: [
+            request.context.materialId, request.length.rawValue, request.style.rawValue,
+            request.focusTopics, String(request.context.text.count),
+        ])
+        return try await execute(task: .summarize, payloadFingerprint: fingerprint) {
+            try await $0.summarize(request)
+        }
     }
 
     func makeFlashcards(_ request: FlashcardRequest) async throws -> AIGenerated<[AIFlashcard]> {
-        try await execute(task: .makeFlashcards) { try await $0.makeFlashcards(request) }
+        let fingerprint = AIQuotaClaim.fingerprint(task: .makeFlashcards, parts: [
+            request.context.materialId, String(request.count),
+            request.difficulty.rawValue, request.cardType.rawValue,
+            String(request.context.text.count),
+        ])
+        return try await execute(task: .makeFlashcards, payloadFingerprint: fingerprint) {
+            try await $0.makeFlashcards(request)
+        }
     }
 
     func makeQuiz(_ request: QuizRequest) async throws -> AIGenerated<[AIQuizQuestion]> {
-        try await execute(task: .makeQuiz) { try await $0.makeQuiz(request) }
+        let fingerprint = AIQuotaClaim.fingerprint(task: .makeQuiz, parts: [
+            request.context.materialId, String(request.questionCount),
+            request.questionType.rawValue, String(request.context.text.count),
+        ])
+        return try await execute(task: .makeQuiz, payloadFingerprint: fingerprint) {
+            try await $0.makeQuiz(request)
+        }
     }
 
     func makeStudyPath(_ request: StudyPathRequest) async throws -> AIGenerated<[AIStudyStep]> {
-        try await execute(task: .studyPath) { try await $0.makeStudyPath(request) }
+        let fingerprint = AIQuotaClaim.fingerprint(task: .studyPath, parts: [
+            String(request.minutesAvailable),
+            request.language.rawValue,
+            request.learningStyle.rawValue,
+            request.weakTopics.map(\.topic).joined(separator: ","),
+        ])
+        return try await execute(task: .studyPath, payloadFingerprint: fingerprint) {
+            try await $0.makeStudyPath(request)
+        }
     }
 
     /// Answers a grounded question (F15). Routed like every other task, so the admin's policy and
     /// the daily budget apply to the coach exactly as they do to a summary.
     func answer(_ prompt: AICoachPrompt) async throws -> AIGenerated<AICoachAnswer> {
-        try await execute(task: .coachAnswer) { try await $0.answer(prompt) }
+        let fingerprint = AIQuotaClaim.fingerprint(task: .coachAnswer, parts: [
+            prompt.question,
+            prompt.depth,
+            prompt.chunks.map(\.materialId).joined(separator: ","),
+        ])
+        return try await execute(task: .coachAnswer, payloadFingerprint: fingerprint) {
+            try await $0.answer(prompt)
+        }
     }
 }
 
@@ -143,12 +199,14 @@ extension AIRouter {
     /// main actor is yielded during the call rather than blocked by it.
     fileprivate func execute<T: Sendable & Equatable>(
         task: AITask,
+        payloadFingerprint: String,
         using operation: (any AIProvider) async throws -> AIGenerated<T>
     ) async throws -> AIGenerated<T> {
 
         var reasons: [AITier: AIUnavailableReason] = [:]
         var fallbackFrom: AITier?
         let order = order(for: task)
+        let accountGeneration = governor.accountGeneration
 
         guard !order.isEmpty else {
             throw AIError.unavailable(.policyOfflineOnly)
@@ -167,24 +225,51 @@ extension AIRouter {
                 continue
             }
 
-            // Only cloud tiers consume budget. Tier 0 is free and unlimited, which is
-            // the whole point of routing to it first.
-            if tier != .onDevice, !governor.hasBudget {
-                reasons[tier] = .quotaExhausted
-                fallbackFrom = fallbackFrom ?? tier
+            // Reserve BEFORE the call, atomically (F13). The previous order — check the budget,
+            // generate, then record — left a window in which two requests could both pass a check
+            // against a remaining allowance of ONE and both proceed.
+            var reservation: AIQuotaReservation?
+            if provider is GeminiCloudProvider, !governor.usesServerQuota {
+                reasons[tier] = .quotaUnavailable
                 continue
             }
+            if tier != .onDevice {
+                let attempted = await governor.reserve(for: task, fingerprint: payloadFingerprint)
+                guard let attempted, attempted.isGranted else {
+                    // Refused, or no account to charge. Either way no cloud call is made.
+                    reasons[tier] = attempted?.refusalReason ?? .quotaUnavailable
+                    fallbackFrom = fallbackFrom ?? tier
+                    continue
+                }
+                reservation = attempted
+            }
 
+            try Task.checkCancellation()
+            guard governor.accountGeneration == accountGeneration else { throw AIError.cancelled }
             do {
                 let result = try await operation(provider)
-                governor.record(tier: tier, task: task)
+                // The generation reached the provider, so the unit is spent.
+                if let reservation {
+                    await governor.settle(reservation, outcome: .consumed)
+                }
+                guard governor.accountGeneration == accountGeneration else { throw AIError.cancelled }
+                try Task.checkCancellation()
                 lastDecision = decision(served: tier, fallbackFrom: fallbackFrom, reasons: reasons)
                 return result
 
-            } catch let error as AIError {
-                // An engine that dies MID-call is skipped rather than fatal, so a
-                // dropped connection becomes a fallback instead of a failure.
-                if case .unavailable(let reason) = error {
+            } catch {
+                // A remote failure may arrive after the provider accepted work. Keep the
+                // existing reservation unresolved and avoid a second automatic dispatch.
+                if reservation != nil, governor.usesServerQuota { throw error }
+                if let reservation {
+                    await governor.settle(reservation, outcome: .released)
+                }
+                guard governor.accountGeneration == accountGeneration, !Task.isCancelled else {
+                    throw AIError.cancelled
+                }
+
+                if let aiError = error as? AIError,
+                   case .unavailable(let reason) = aiError {
                     reasons[tier] = reason
                     fallbackFrom = fallbackFrom ?? tier
                     continue
