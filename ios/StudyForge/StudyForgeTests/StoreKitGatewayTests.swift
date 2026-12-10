@@ -23,7 +23,7 @@ struct StoreKitGatewayTests {
             ids.map { StoreProduct(id: $0, displayPrice: "BHD 1.900") }
         }
 
-        func purchase(productId: String) async throws -> VerifiedPurchase {
+        func purchase(productId: String, appAccountToken: UUID) async throws -> VerifiedPurchase {
             if let purchaseError { throw purchaseError }
             guard let purchaseResult else { throw StorePurchaseError.unavailable }
             return purchaseResult
@@ -48,14 +48,16 @@ struct StoreKitGatewayTests {
 
     private func verifiedPurchase(
         expires: Date? = Date.now.addingTimeInterval(30 * 24 * 3600),
-        revoked: Bool = false
+        revoked: Bool = false,
+        token: UUID? = StoreKitGateway.accountToken(for: "u1")
     ) -> VerifiedPurchase {
         VerifiedPurchase(
             productId: "com.studyforge.app.plus.monthly",
             transactionId: "2000000123",
             purchaseDate: .now,
             expirationDate: expires,
-            isRevoked: revoked
+            isRevoked: revoked,
+            appAccountToken: token
         )
     }
 
@@ -105,15 +107,62 @@ struct StoreKitGatewayTests {
         #expect(outcome == .failed(.gatewayUnavailable))
     }
 
-    @Test("Restore reads the active entitlement from StoreKit")
+    @Test("A current paid record is not evidence of a new StoreKit restore")
+    @MainActor
+    func emptyRestorePreservesIndependentEntitlement() async throws {
+        let existing = Subscription(
+            id: "u1", plan: .plus, status: .active, periodEnd: .distantFuture
+        )
+        let store = InMemorySubscriptionStore(seededWith: [existing])
+        let gateway = StoreKitGateway(store: FakeStoreKit(), entitlements: store)
+        let model = PaywallViewModel(uid: "u1", store: store, gateway: gateway)
+
+        await model.load()
+        await model.restore()
+
+        if case .none = model.restoreState {} else { Issue.record("Expected no StoreKit purchases") }
+        #expect(model.currentPlan == .free)
+        #expect(try await store.subscription(for: "u1") == existing)
+    }
+
+    @Test("Restore refuses another account's transaction and tokenless legacy transactions")
+    func restoreRejectsUnownedPurchases() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = StoreKitGateway(
+            store: FakeStoreKit(entitlements: [verifiedPurchase(), verifiedPurchase(token: nil)]),
+            entitlements: store
+        )
+
+        #expect(try await gateway.restoreEntitlements(uid: "u2") == nil)
+        #expect(try await store.subscription(for: "u2") == nil)
+        try await store.upsert(Subscription(id: "u2", plan: .plus, status: .active, periodEnd: .distantFuture))
+        #expect(try await gateway.currentEntitlement(uid: "u2") == nil)
+    }
+
+    @Test("A purchase verified for another account is never persisted")
+    func purchaseRejectsForeignToken() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = StoreKitGateway(
+            store: FakeStoreKit(purchaseResult: verifiedPurchase(token: StoreKitGateway.accountToken(for: "u2"))),
+            entitlements: store
+        )
+
+        #expect(try await gateway.startCheckout(order: order(), method: .card) == .failed(.cardDeclined))
+        #expect(try await store.subscription(for: "u1") == nil)
+    }
+
+    @Test("Restore persists the verified active entitlement without writing a receipt")
     func restoreReadsEntitlement() async throws {
+        let store = InMemorySubscriptionStore()
         let gateway = StoreKitGateway(
             store: FakeStoreKit(entitlements: [verifiedPurchase()]),
-            entitlements: InMemorySubscriptionStore()
+            entitlements: store
         )
 
         let restored = try await gateway.restoreEntitlements(uid: "u1")
         #expect(restored?.plan == .plus)
         #expect(restored?.isPremium == true)
+        #expect(try await store.subscription(for: "u1") == restored)
+        #expect(try await store.payments(for: "u1").isEmpty)
     }
 }
