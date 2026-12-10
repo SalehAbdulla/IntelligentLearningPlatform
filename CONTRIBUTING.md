@@ -62,10 +62,10 @@ pass in the 60% App Implementation & Demonstration.
 | Owner | Features |
 |---|---|
 | **M1** Saleh Abdulla `202300540` | F01 Auth & Onboarding · F02 Upload & Library · F14 Notifications |
-| **M2** Mohammed Almadhoon `202401702` | F03 Summary · F04 Flashcards · F05 Quiz · F11 Tutor Studio · F15 Companion (co) |
-| **M3** Tasbeeh Saeed `202305409` | F06 Study Plan · F07 Progress · F13 Payments · F15 Companion (co) |
+| **M2** Mohammed Almadhoon `202401702` | F03 Summary · F05 Quiz · F11 Tutor Studio · F15 Companion |
+| **M3** Tasbeeh Saeed `202305409` | F06 Study Plan · F07 Progress · F13 Payments |
 | **M4** Shahad Ashoor `202305767` | F08 Folders · F09 Group Spaces · F10 Bookmarks · F12 Admin |
-| **M5** Fatema Ghareeb `202304804` | F16 Admin-Moderated Group Chat · F17 Active Recall Space |
+| **M5** Fatema Ghareeb `202304804` | F04 Flashcards · F16 Admin-Moderated Group Chat · F17 Active Recall Space |
 
 Full detail, including who tests what: `docs/02-FEATURE-LIST-OWNERSHIP.md`.
 
@@ -201,49 +201,21 @@ gh pr merge --merge --delete-branch
 
 ### 3.1 Your features (and the ≥2 rule)
 
-The brief requires every developer to own **at least two features**. Every member meets it, and four of the five own three or more:
+Each member develops two allocation groups and tests two groups.
 
-| Member | Develops | Primary tester for |
+| Member | Develops | Tests |
 |---|---|---|
-| **M1** Saleh | F01, F02, F14 | F03, F07, F09, F15 |
-| **M2** Mohammed | F03, F04, F05, F11, F15 (co) | F06, F12, F17 |
-| **M3** Tasbeeh | F06, F07, F13, F15 (co) | F02, F08, F10, F14 |
-| **M4** Shahad | F08, F09, F10, F12 | F04, F11, F16 |
-| **M5** Fatema | F16, F17 | F01, F05, F13 |
+| **M1** Saleh | F01, F02, F14 | F03, F05, F15, F08, F09 |
+| **M2** Mohammed | F03, F05, F11, F15 | F10, F12, F16 |
+| **M3** Tasbeeh | F06, F07, F13 | F01, F14, F11 |
+| **M4** Shahad | F08, F09, F10, F12 | F02, F17, F04 |
+| **M5** Fatema | F04, F16, F17 | F06, F07, F13 |
 
-**Nobody tests a feature they developed.** For every feature the developer, the primary
-tester and the secondary tester are three different people, so each feature is read
-independently by at least three members. Log those tests in `research/testing/`.
-
-**M5 owns two features rather than three, and that is deliberate.** She joined on 14 Oct
-2026 and both of her features are **net-new** — each brings its own Swift module, its own
-Figma frame group, its own security rules and its own tests, so there is no existing code to
-inherit. She also carries a full three-feature testing rotation (F01, F05, F13). Feature
-count alone understates the load; `docs/02` §3 carries the frames-and-testers view that makes
-the balance auditable.
-
-The rotation matrix is `docs/02-FEATURE-LIST-OWNERSHIP.md` §7.
+See the [version 3 testing matrix](docs/02-FEATURE-LIST-OWNERSHIP.md#7-testing-rotation-matrix-rubric-tester-another-team-member-responsible-for-testing-the-feature).
 
 ### 3.2 Your file lane — this is what prevents merge conflicts
 
-Four members may be running AI agents at the same time. To make that safe, **every tracked app
-file belongs to exactly one lane** — verified against the tree rather than asserted: **392 app
-files, 204 of them in the four member modify-lanes (M2 77 · M3 54 · M4 68 · M5 5), zero claimed by
-two members, zero in no lane at all.** (This line read *49 files*, then *69*; both were counted by
-hand. On 22 Oct 2026 it was measured, and the measurement found **167 app files in no lane at
-all** — including `Core/Scheduling/SpacedRepetition.swift`, which M2's own brief tells him to
-hand-write, and **the three files M5's own TODOs point at**. Members' lanes are now
-**directories** rather than file lists, which is what [doc 14 §2](docs/14-COLLEAGUE-AI-AGENT-PROMPTS.md)
-had described all along.)
-
-> **Re-measured 23 Oct 2026, and one number above was wrong.** Parsing the guard's own `DIRS` /
-> `TOUCH` / `OWNED_DIRS` / `CARVE_OUTS` arrays and testing all 392 app files against them gives
-> **204** in the four member lanes, not 190: the 190 was the member-*only* count, and it had
-> quietly excluded **14 files the owner holds as well** — 13 existing `StudyForgeTests/` files
-> named individually in M2/M3/M4's `TOUCH`, plus `Features/Library/MaterialLibraryView.swift`.
-> **No file is in two members' lanes**, so the rule above still holds exactly as written; on those
-> 14 the two agents are **M1 and one member**, and that edit is rebased before it is pushed, never
-> forced. The full breakdown is in [doc 14 §1](docs/14-COLLEAGUE-AI-AGENT-PROMPTS.md).
+The guard applies the file permissions in `tools/check-lane.sh`. Tasbeeh has project-wide access. Saleh uses owner mode.
 
 **Run this before every commit and push:**
 
@@ -256,18 +228,10 @@ each as **yours**, **new (yours)**, **SHARED**, or **OUT OF LANE / FORBIDDEN**.
 
 | | M2 Mohammed | M3 Tasbeeh | M4 Shahad | M5 Fatema |
 |---|---|---|---|---|
-| **Branches** | `feat/F03-*` `F04-*` `F05-*` `F11-*` `F15-*` | `feat/F06-*` `F07-*` `F13-*` `F15-*` | `feat/F08-*` `F09-*` `F10-*` `F12-*` | `feat/F16-*` `F17-*` |
-| **Owns** | **Dirs:** `Core/{AI,Flashcards,Quizzes,Scheduling,Summaries,Tutor}/`, `Features/{Flashcards,Quizzes,Summaries,Tutor}/`. **Plus:** `Core/Admin/AIConfiguration.swift`, `Features/Coach/{CoachHome,CoachChat,CitationSheet}*.swift`, `Features/Library/MaterialLibraryView.swift`. **Minus:** `Core/Tutor/CohortSnapshot.swift` (M3's) | **Dirs:** `Core/{Payments,Planning,Progress}/`, `Features/{Progress,StudyPlan,Subscription}/`. **Plus:** `Features/Home/SignedInHomeView.swift`, `Core/Tutor/CohortSnapshot.swift`, `Features/Coach/StudyPath{View,ViewModel}.swift`. **Minus:** — | **Dirs:** `Core/{Admin,Bookmarks,Folders}/`, `Features/{Admin,Bookmarks,Folders,Groups}/`. **Plus:** `Core/Groups/{StudyGroup,LiveQuizSession,GroupStore,FileGroupStore,InMemoryGroupStore}.swift`. **Minus:** `Core/Admin/AIConfiguration.swift` (M2's), `Features/Groups/GroupChat*` + `Moderation/` (M5's) | **Dirs:** `Core/{Recall,Groups/Moderation}/`, `Features/{Recall,Groups/Moderation}/`. **Plus:** `Features/Groups/GroupChat{View,ViewModel}.swift` |
+| **Feature branches** | `feat/F03-*`, `feat/F05-*`, `feat/F11-*`, `feat/F15-*` | F06, F07 and F13 are her development assignments. The guard also accepts project-wide branch prefixes. | `feat/F08-*`, `feat/F09-*`, `feat/F10-*`, `feat/F12-*` | `feat/F04-*`, `feat/F16-*`, `feat/F17-*` |
+| **File lane** | `Core/{AI,Quizzes,Summaries,Tutor}/`, `Features/{Coach,Quizzes,Summaries,Tutor}/` and listed file exceptions | Project-wide access, including the planning, progress and payments modules | `Core/{Admin,Bookmarks,Folders}/`, `Features/{Admin,Bookmarks,Folders,Groups}/` and listed file exceptions | `Core/{Flashcards,Scheduling,Recall,Groups/Moderation}/`, `Features/{Flashcards,Recall,Groups/Moderation}/` and listed file exceptions |
 
-> **The boundary inside `Features/Coach/`, added 22 Oct 2026.** F15 is co-owned, and its screens
-> are assigned **by name** in [doc 03 §H](docs/03-SCREEN-INVENTORY.md): **M2 has 73–76, 79 and 80;
-> M3 has 77 and 78.** The files that draw them were in **no lane at all** until now — so
-> `check-lane.sh M3` refused `StudyPathView.swift` and `StudyPathViewModel.swift`, the two files
-> that implement screen 77 (`77_Coach_StudyPath_Recommended_{M3}`) and the "Add all to plan"
-> integration that writes into M3's own `StudyPlanStore`. M3 found this herself, auditing her F15
-> work read-only, before writing any code. **`Features/Library/MaterialLibraryView.swift` is the
-> one file where a member's lane meets the owner's:** F03's entry point is the library's summarise
-> sheet and M2 needed one line there (`SummaryFlowView` → `SummaryScreensView`).
+The guard lists individual file exceptions and test suites. M3 retains the F07 cohort snapshot seam in `Core/Tutor/`. M2 retains the F03 summary entry point in the library.
 
 > **The one boundary inside `Core/Groups/` and `Features/Groups/`.** M4 owns the F09
 > group-space and live-quiz files at the top level; **M5 owns only the `Moderation/`
@@ -278,7 +242,8 @@ each as **yours**, **new (yours)**, **SHARED**, or **OUT OF LANE / FORBIDDEN**.
 
 | Path | Owner |
 |---|---|
-| `docs/`, `deliverables/`, `backend/`, `tools/`, `.github/`, `README.md`, `CONTRIBUTING.md`, `.mailmap` | **M1 only** |
+| `docs/`, `deliverables/`, `backend/`, `tools/` | **M1 and M3** |
+| `.github/`, `README.md`, `CONTRIBUTING.md`, `.mailmap` | **M1** |
 | `ios/StudyForge/StudyForge.xcodeproj/` | **nobody, ever** |
 
 Full lane detail: `docs/14-COLLEAGUE-AI-AGENT-PROMPTS.md` §2, and your own handover file
@@ -703,14 +668,14 @@ to make your change pass is the fastest way to lose the VIVA.
 
 ### 8.4 Independent testing (the rotation)
 
-You are the **primary tester** for four features you did not build (see §3.1). That is not
+You are the **tester** for two allocation groups of features you did not build (see §3.1). That is not
 a formality — it is how the whole team gets to understand the whole app, which the brief
 requires.
 
 Write a log per feature in `research/testing/`, named `<Fxx>-<yourname>.md`:
 
 ```markdown
-# Test log — F06 Study Plan (tester: Mohammed Almadhoon, M2)
+# Test log — F06 Study Plan (tester: Fatema Ghareeb, M5)
 
 | | |
 |---|---|
