@@ -19,12 +19,17 @@ import SwiftUI
 struct PaywallView: View {
 
     let container: AppContainer
+    let completionContext: PaywallViewModel.CompletionContext
 
+    @Environment(\.dismiss) private var dismiss
     @State private var viewModel: PaywallViewModel
     @State private var showingCheckout = false
+    @State private var showingManagement = false
+    @State private var isCompleting = false
 
-    init(container: AppContainer) {
+    init(container: AppContainer, completionContext: PaywallViewModel.CompletionContext = .direct) {
         self.container = container
+        self.completionContext = completionContext
         _viewModel = State(initialValue: PaywallViewModel(
             uid: container.session?.id ?? "",
             store: container.subscriptions,
@@ -56,6 +61,7 @@ struct PaywallView: View {
                 )
 
                 footer
+                restoreStatus
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -65,19 +71,39 @@ struct PaywallView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        .sheet(isPresented: $showingManagement) {
+            NavigationStack {
+                ManageSubscriptionView(container: container)
+            }
+        }
         .navigationDestination(isPresented: $showingCheckout) {
             CheckoutView(
                 container: container,
                 plan: viewModel.selectedPlan,
                 term: viewModel.term,
                 onFinish: {
-                    // Collapsing this binding pops checkout AND the payment screen pushed on
-                    // top of it. The paywall stayed alive underneath, so its `task` will not
-                    // re-run, the entitlement is re-read explicitly instead.
-                    showingCheckout = false
-                    Task { await viewModel.load() }
+                    completePurchase()
                 }
             )
+        }
+    }
+
+    private func completePurchase() {
+        guard !isCompleting else { return }
+        isCompleting = true
+        Task {
+            defer { isCompleting = false }
+            if await completionContext.complete(refresh: {
+                await container.refreshAIEntitlement()
+                await viewModel.load()
+                showingCheckout = false
+            }) {
+                if container.payments is SimulatedTapGateway {
+                    dismiss()
+                } else {
+                    showingManagement = true
+                }
+            }
         }
     }
 
@@ -140,6 +166,28 @@ struct PaywallView: View {
                         .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var restoreStatus: some View {
+        switch viewModel.restoreState {
+        case .idle:
+            EmptyView()
+        case .loading:
+            ProgressView(L10n.subscriptionRestoreLoading.string)
+        case .success:
+            Text(L10n.subscriptionRestoreSuccess.string)
+            SFPrimaryButton(title: L10n.subscriptionTitle.string, action: {
+                viewModel.dismissRestore()
+                completePurchase()
+            })
+        case .none:
+            Text(L10n.subscriptionRestoreNone.string)
+            Button(L10n.commonDone.string, action: viewModel.dismissRestore)
+        case .error(let error):
+            SFErrorBanner(error: error, onRecover: { Task { await viewModel.restore() } })
+            Button(L10n.commonDone.string, action: viewModel.dismissRestore)
         }
     }
 
