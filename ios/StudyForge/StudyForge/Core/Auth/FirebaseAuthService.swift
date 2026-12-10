@@ -114,11 +114,12 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
     }
 
     @discardableResult
-    func signUp(email: String, password: String, displayName: String) async throws -> UserSession {
+    func signUp(email: String, password: String, name: PersonName) async throws -> UserSession {
         try AuthInput.validate(email: email, password: password)
 
-        let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { throw AuthError.missingDisplayName }
+        // Re-validated here even though the form already did: this is the seam every caller
+        // passes through, and a name that reached storage malformed would be uneditable later.
+        let name = try PersonName.validated(firstName: name.firstName, lastName: name.lastName)
 
         do {
             let result = try await Auth.auth().createUser(withEmail: email, password: password)
@@ -127,10 +128,10 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
             // The display name lives on the Auth record so other surfaces (and the
             // tutor roster) can show it without reading Firestore.
             let change = user.createProfileChangeRequest()
-            change.displayName = name
+            change.displayName = name.displayName
             try await change.commitChanges()
 
-            try await writeUserProfile(uid: user.uid, email: email, displayName: name)
+            try await writeUserProfile(uid: user.uid, email: email, name: name)
 
             // Claims do not exist yet — the `onUserCreate` function writes them — so this
             // returns least privilege, which is the correct and safe answer.
@@ -380,11 +381,11 @@ extension FirebaseAuthService {
     /// Note the asymmetry that makes this safe: the DOCUMENT is a convenience for
     /// display and joins, while the CLAIMS are what authorisation reads. Nothing this
     /// function writes grants a capability, so a client that lies here gains nothing.
-    private func writeUserProfile(uid: String, email: String, displayName: String) async throws {
+    private func writeUserProfile(uid: String, email: String, name: PersonName) async throws {
         try await firestore
             .collection(Self.usersCollection)
             .document(uid)
-            .setData(Self.newUserDocument(displayName: displayName, email: email), merge: true)
+            .setData(Self.newUserDocument(name: name, email: email), merge: true)
     }
 
     /// The document every account must have, in the only shape a client may create it in.
@@ -398,9 +399,13 @@ extension FirebaseAuthService {
     /// - Parameter email: optional, because an account can have none and still needs a
     ///   document. Lowercased, so one address typed two ways cannot become two spellings of
     ///   one account.
-    static func newUserDocument(displayName: String, email: String?) -> [String: Any] {
+    static func newUserDocument(name: PersonName, email: String?) -> [String: Any] {
         var document: [String: Any] = [
-            "displayName": displayName,
+            "displayName": name.displayName,
+            // The two halves are stored alongside the composed string so a roster can sort by
+            // family name without parsing one, and so a display-name edit cannot lose them.
+            "firstName": name.firstName,
+            "lastName": name.lastName,
             "role": AppRole.student.rawValue,
             "plan": SubscriptionPlan.free.rawValue,
             "createdAt": FieldValue.serverTimestamp(),
@@ -441,7 +446,12 @@ extension FirebaseAuthService {
         guard !snapshot.exists else { return }
 
         try await reference.setData(
-            newUserDocument(displayName: Self.displayName(for: user), email: user.email)
+            newUserDocument(
+                // This account was created outside the form, so the only name available is the
+                // Auth record's single string. Split it rather than storing an empty pair.
+                name: PersonName.split(Self.displayName(for: user)),
+                email: user.email
+            )
         )
     }
 }
