@@ -18,7 +18,7 @@ struct TapPaymentsGatewayTests {
         let ticket: ChargeTicket
         var shouldFail = false
 
-        func createCharge(planId: String, term: String) async throws -> ChargeTicket {
+        func createCharge(planId: String, term: String, method: PaymentMethod) async throws -> ChargeTicket {
             if shouldFail { throw ChargeCallerError.unavailable }
             return ticket
         }
@@ -120,8 +120,8 @@ struct TapPaymentsGatewayTests {
         #expect(opened.isEmpty)
     }
 
-    @Test("No entitlement inside the window is a 3-D Secure timeout")
-    func noEntitlementTimesOut() async throws {
+    @Test("A hosted charge without verified settlement stays pending")
+    func noEntitlementStaysPending() async throws {
         let gateway = TapPaymentsGateway(
             caller: FakeCaller(ticket: ChargeTicket(
                 tapChargeId: "tap_test_2",
@@ -135,6 +135,6 @@ struct TapPaymentsGatewayTests {
 
         let outcome = try await gateway.startCheckout(order: order(), method: .card)
 
-        #expect(outcome == .failed(.threeDSecureTimeout))
+        #expect(outcome == .pending)
     }
 }
