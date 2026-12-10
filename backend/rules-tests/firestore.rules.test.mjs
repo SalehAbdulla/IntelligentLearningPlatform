@@ -569,6 +569,9 @@ test('reviewQueue: DENY a student writing the queue', async () => {
 test('auditLog: DENY every client write, even by an admin (append-only via Cloud Functions)', async () => {
   const admin = as.admin().firestore();
   await assertFails(setDoc(doc(admin, 'auditLog/e1'), { action: 'tamper' }));
+  await assertFails(setDoc(doc(admin, 'aiConfig/quotaPlanLimits'), { free: 100 }));
+  await assertFails(setDoc(doc(admin, 'aiQuotaOverrides/student_1'), { limit: 100 }));
+  await assertFails(getDoc(doc(as.student().firestore(), 'aiQuotaOverrides/student_1')));
 });
 
 test('auditLog: DENY rewriting an existing entry, even as an admin', async () => {
