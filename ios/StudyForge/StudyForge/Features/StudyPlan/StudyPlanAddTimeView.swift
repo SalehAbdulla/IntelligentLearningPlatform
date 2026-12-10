@@ -68,7 +68,7 @@ struct StudyPlanAddTimeView: View {
                 }
                 .padding(Spacing.s4)
             }
-            .background(ColorTokens.background)
+            .background(ColorTokens.surface)
             .navigationTitle(viewModel.addTimeTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -210,7 +210,7 @@ extension StudyPlanAddTimeView {
 
     private func metric(value: String) -> some View {
         Text(value)
-            .font(.sfTitle3)
+            .font(.sfTitleM)
             .foregroundStyle(ColorTokens.textPrimary)
             .monospacedDigit()
             .frame(maxWidth: .infinity)
@@ -337,7 +337,7 @@ extension StudyPlanAddTimeView {
             }
         }
         .padding(Spacing.s4)
-        .background(ColorTokens.background)
+        .background(ColorTokens.surface)
     }
 
     private func field(symbol: String, label: String, value: String) -> some View {
