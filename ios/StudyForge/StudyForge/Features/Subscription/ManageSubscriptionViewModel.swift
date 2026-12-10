@@ -39,10 +39,12 @@ final class ManageSubscriptionViewModel {
 
     private let uid: String
     private let store: any SubscriptionStore
+    private let gateway: (any PaymentGateway)?
 
-    init(uid: String, store: any SubscriptionStore) {
+    init(uid: String, store: any SubscriptionStore, gateway: (any PaymentGateway)? = nil) {
         self.uid = uid
         self.store = store
+        self.gateway = gateway
     }
 
     // MARK: Derived
@@ -56,7 +58,7 @@ final class ManageSubscriptionViewModel {
     /// The distinct methods that actually appear in the history, most recent first.
     var methods: [PaymentMethod] {
         var seen: [PaymentMethod] = []
-        for receipt in receipts where !seen.contains(receipt.method) {
+        for receipt in receipts where PaymentMethod.allCases.contains(receipt.method) && !seen.contains(receipt.method) {
             seen.append(receipt.method)
         }
         return seen
@@ -132,11 +134,18 @@ final class ManageSubscriptionViewModel {
         state = .loading
         actionError = nil
         do {
-            let subscription = try await store.subscription(for: uid)
+            let subscription: Subscription?
+            if let gateway {
+                subscription = try await gateway.currentEntitlement(uid: uid)
+            } else {
+                subscription = try await store.subscription(for: uid)
+            }
             let payments = try await store.payments(for: uid)
             receipts = payments
             if defaultMethod == nil {
-                defaultMethod = payments.first(where: { $0.status == .succeeded })?.method
+                defaultMethod = payments.first { receipt in
+                    receipt.status == .succeeded && PaymentMethod.allCases.contains(receipt.method)
+                }?.method
             }
             state = .loaded(subscription)
         } catch {
@@ -165,6 +174,7 @@ final class ManageSubscriptionViewModel {
     /// Marks a method as the session default. See the note on `defaultMethod` for why this
     /// is not yet persisted.
     func makeDefault(_ method: PaymentMethod) {
+        guard methods.contains(method) else { return }
         defaultMethod = method
     }
 }
