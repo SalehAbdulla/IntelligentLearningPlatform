@@ -122,20 +122,22 @@ struct SignUpViewModelTests {
     @Test("A blank name is rejected before anything else")
     func blankNameIsRejected() async {
         let viewModel = SignUpViewModel(auth: MockAuthService(latency: .zero))
-        viewModel.displayName = "   "
+        viewModel.firstName = "   "
+        viewModel.lastName = ""
         viewModel.email = "sara@studyforge.test"
         viewModel.password = "Password1"
 
         await viewModel.submit()
 
-        #expect(viewModel.displayNameError != nil)
+        #expect(viewModel.firstNameError != nil)
         #expect(viewModel.emailError == nil)
     }
 
     @Test("A malformed email is a field error")
     func malformedEmailIsAFieldError() async {
         let viewModel = SignUpViewModel(auth: MockAuthService(latency: .zero))
-        viewModel.displayName = "Sara"
+        viewModel.firstName = "Sara"
+        viewModel.lastName = "Ali"
         viewModel.email = "nope"
         viewModel.password = "Password1"
 
@@ -151,7 +153,8 @@ struct SignUpViewModelTests {
         let viewModel = SignUpViewModel(
             auth: MockAuthService(latency: .zero, outcome: .fail(.emailAlreadyInUse))
         )
-        viewModel.displayName = "Sara"
+        viewModel.firstName = "Sara"
+        viewModel.lastName = "Ali"
         viewModel.email = "sara@studyforge.test"
         viewModel.password = "Password1"
 
@@ -166,7 +169,8 @@ struct SignUpViewModelTests {
         let viewModel = SignUpViewModel(
             auth: MockAuthService(latency: .zero, outcome: .fail(.networkUnavailable))
         )
-        viewModel.displayName = "Sara"
+        viewModel.firstName = "Sara"
+        viewModel.lastName = "Ali"
         viewModel.email = "sara@studyforge.test"
         viewModel.password = "Password1"
 
@@ -184,7 +188,8 @@ struct SignUpViewModelTests {
         // is the exact boundary the Firestore rules enforce.
         let auth = MockAuthService(latency: .zero)
         let viewModel = SignUpViewModel(auth: auth)
-        viewModel.displayName = "New Student"
+        viewModel.firstName = "New"
+        viewModel.lastName = "Student"
         viewModel.email = "new@studyforge.test"
         viewModel.password = "Password1"
 
