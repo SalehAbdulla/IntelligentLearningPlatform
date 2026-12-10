@@ -1,0 +1,109 @@
+//
+//  ProgressDataQualityTests.swift
+//  StudyForgeTests
+//
+//  F07 — "unavailable" is not "zero", and a failed source must only take down the figures that
+//  actually depend on it. These are the repository's permanent assertions for that rule.
+//
+
+import Foundation
+import Testing
+
+@testable import StudyForge
+
+@Suite("F07 progress data quality")
+struct ProgressDataQualityTests {
+
+    @Test("A complete load trusts every figure and says nothing")
+    func completeLoad() {
+        let quality = ProgressDataQuality(health: .complete)
+        #expect(quality.isComplete)
+        #expect(quality.isAdherenceAvailable)
+        #expect(quality.isStudyTimeAvailable)
+        #expect(quality.isStreakAvailable)
+        #expect(quality.isMasteryAvailable)
+        #expect(quality.isTopicMasteryAvailable)
+        #expect(quality.isCardMasteryAvailable)
+        #expect(quality.unavailableNotice == nil)
+    }
+
+    @Test("An unreadable plan makes study time, the streak and adherence unavailable — and nothing else")
+    func planFailure() {
+        let quality = ProgressDataQuality(health: ProgressSourceHealth(planLoadIncomplete: true))
+
+        #expect(!quality.isAdherenceAvailable)
+        #expect(!quality.isStudyTimeAvailable)
+        #expect(!quality.isStreakAvailable)
+        // Quiz and card evidence is untouched by a plan failure, so it stays trustworthy.
+        #expect(quality.isMasteryAvailable)
+        #expect(quality.isTopicMasteryAvailable)
+        #expect(quality.isCardMasteryAvailable)
+        #expect(!quality.isComplete)
+
+        let notice = try? #require(quality.unavailableNotice)
+        #expect(notice?.contains("study time") == true)
+        #expect(notice?.contains("mastery") == true)
+    }
+
+    @Test("Unreadable quizzes take down mastery and the radar but leave adherence intact")
+    func quizFailure() {
+        let quality = ProgressDataQuality(health: ProgressSourceHealth(quizzesUnavailable: true))
+
+        #expect(quality.isAdherenceAvailable)
+        #expect(quality.isStudyTimeAvailable)
+        #expect(!quality.isMasteryAvailable)
+        #expect(!quality.isTopicMasteryAvailable)
+        #expect(quality.isCardMasteryAvailable)
+        #expect(quality.unavailableNotice?.contains("weakness radar") == true)
+    }
+
+    @Test("Unreadable flashcards take down card mastery and the blend, but not topic mastery")
+    func flashcardFailure() {
+        let quality = ProgressDataQuality(health: ProgressSourceHealth(flashcardsUnavailable: true))
+
+        #expect(!quality.isCardMasteryAvailable)
+        #expect(!quality.isMasteryAvailable)
+        #expect(quality.isTopicMasteryAvailable)
+        #expect(quality.isAdherenceAvailable)
+    }
+
+    @Test("Several failures are all named in one sentence")
+    func multipleFailures() {
+        let quality = ProgressDataQuality(
+            health: ProgressSourceHealth(planLoadIncomplete: true, quizzesUnavailable: true)
+        )
+        let notice = quality.unavailableNotice ?? ""
+        #expect(notice.contains("study plan"))
+        #expect(notice.contains("quiz results"))
+        #expect(!quality.isComplete)
+    }
+
+    @Test("Every source failing is still a described state, not a crash or an empty string")
+    func everythingFails() {
+        let quality = ProgressDataQuality(
+            health: ProgressSourceHealth(
+                planLoadIncomplete: true,
+                quizzesUnavailable: true,
+                flashcardsUnavailable: true,
+                materialsUnavailable: true
+            )
+        )
+        #expect(!quality.isComplete)
+        #expect((quality.unavailableNotice?.count ?? 0) > 20)
+    }
+
+    @Test("The empty state needs every source that can record activity")
+    func emptyStateHonesty() {
+        // Three sources can record an activity item — a completed session, a reviewed deck, a quiz
+        // attempt — so "no activity yet" needs all three readable. Unknown is not "none".
+        #expect(ProgressDataQuality(health: .complete).isActivityComplete)
+        #expect(!ProgressDataQuality(health: ProgressSourceHealth(planLoadIncomplete: true)).isActivityComplete)
+        #expect(!ProgressDataQuality(health: ProgressSourceHealth(quizzesUnavailable: true)).isActivityComplete)
+        #expect(!ProgressDataQuality(health: ProgressSourceHealth(flashcardsUnavailable: true)).isActivityComplete)
+
+        // The material library is the exception, and deliberately so: since the 7 December 2026
+        // correction an import is not study activity, so an unreadable library cannot make the app
+        // unsure whether the student studied — it gates nothing.
+        #expect(ProgressDataQuality(health: ProgressSourceHealth(materialsUnavailable: true)).isActivityComplete)
+    }
+}
