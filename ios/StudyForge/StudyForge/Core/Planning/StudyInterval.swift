@@ -69,9 +69,9 @@ struct StudyInterval: Equatable, Hashable, Sendable {
     ///
     /// Adjacency is allowed: a session ending at 19:00 and one starting at 19:00 do not overlap, which
     /// is the rule `StudyPlanViewModel.collides` documents for re-plan preservation.
-    func overlaps(_ other: StudyInterval) -> Bool {
+    func overlaps(_ other: StudyInterval, minimumBreak: Int = 0) -> Bool {
         guard weekday == other.weekday else { return false }
-        return startMinute < other.endMinute && other.startMinute < endMinute
+        return startMinute < other.endMinute + minimumBreak && other.startMinute < endMinute + minimumBreak
     }
 
     /// True when the two spans touch end-to-start on the same weekday.
