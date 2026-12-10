@@ -57,12 +57,12 @@
 | Handle | Name | Student ID | Team role | Features owned | Frame suffix |
 |---|---|---|---|---|---|
 | **M1** | **Saleh Abdulla** | `202300540` | Data, Auth & Admin lead | F01, F02, F14 | `Saleh_202300540` |
-| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F04, F05, **F11**, **F15 (co)** | `Mohammed_202401702` |
-| **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, **F13**, **F15 (co)** | `Tasbeeh_202305409` |
-| **M4** | **Shahad Ashoor** | `202305767` | UI/UX, Collaboration & Admin lead | F08, F09, F10, **F12** | `Shahad_202305767` |
-| **M5** | **Fatema Ghareeb** | `202304804` | Collaboration & Recall lead | **F16**, **F17** | `Fatema_202304804` |
+| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F05, F11, F15 | `Mohammed_202401702` |
+| **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, F13 | `Tasbeeh_202305409` |
+| **M4** | **Shahad Ashoor** | `202305767` | UI/UX, Collaboration & Admin lead | F08, F09, F10, F12 | `Shahad_202305767` |
+| **M5** | **Fatema Ghareeb** | `202304804` | Collaboration & Recall lead | F04, F16, F17 | `Fatema_202304804` |
 
-All placeholder names have been replaced. The workstream of the **then-empty** fifth seat (F11/F12/F13) was redistributed by adjacency and **stays** redistributed; M5 owns the two features added with her, F16 and F17. See [doc 02 §2.1](docs/02-FEATURE-LIST-OWNERSHIP.md).
+See [allocation version 3 and the testing matrix](docs/02-FEATURE-LIST-OWNERSHIP.md#7-testing-rotation-matrix-rubric-tester-another-team-member-responsible-for-testing-the-feature).
 
 > **M3's student ID was corrected on 23 Oct 2026** — `202300549` → **`202305409`**, two digits had been transposed. Every **identity** reference, every **frame suffix** and the tooling now carry the corrected ID. The old address survives in exactly one place and for one reason: her twelve commits that were already merged are authored under it, so `.mailmap` keeps it as an **alias** to stop `git shortlog` orphaning them — **do not delete that line**. Dated evidence written before the correction (sprint logs, testing sheets, the F15 approval request) keeps the ID it was written with; that is the record, not an oversight.
 
