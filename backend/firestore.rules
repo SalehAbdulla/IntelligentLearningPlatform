@@ -162,7 +162,12 @@ service cloud.firestore {
     // Engine routing policy, prompt templates and per-user AI quotas.
     match /aiConfig/{docId} {
       allow read:  if isAdmin();
-      allow write: if isAdmin();
+      allow write: if isAdmin() && docId != 'quotaPlanLimits';
+    }
+
+    match /aiQuotaOverrides/{uid} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // Response cache keyed by SHA-256 of source text — never client-visible.
