@@ -1,0 +1,14 @@
+# A5 - Cloudinary PDF delivery, measured 10 Dec 2026
+# A stored PDF must be re-openable; these are the delivery URLs the app would use.
+
+GET https://res.cloudinary.com/cp6loixl/raw/upload/studyforge/studyforge/unixcheatsheet-cc6dcc47.pdf
+  -> HTTP 401 (263 bytes)
+GET https://res.cloudinary.com/cp6loixl/raw/upload/studyforge/probe-1796283628.pdf
+  -> HTTP 401 (245 bytes)
+
+BODY:
+{"success": false, "url": "https://res.cloudinary.com/cp6loixl/raw/upload/studyforge/probe-1796283628.pdf", "error":{"code":401, "message": "deny or ACL failure", "requestId": "96acb8eaf1d69ccf95cb857603d7dfc0c595599dc58acf6b8efa54a06ef17aa4" }}
+
+VERDICT: blocked. Cloudinary denies delivery of PDF/ZIP by default on this account.
+FIX: Console -> Settings -> Security -> allow delivery of PDF and ZIP files.
+The Admin API does not expose this switch: GET /v1_1/{cloud}/config returns identity only.
