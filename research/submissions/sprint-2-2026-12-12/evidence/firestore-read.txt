@@ -1,0 +1,153 @@
+materials documents: 2
+  ---
+  id             : 02E30A89-9EDB-40FB-ADC7-CD36D8916ABC
+  title          : Hello World
+  ownerUid       : B006WEF7hKN4nSdhqrZjvvS2jFE3
+  sourceType     : text
+  textHash       : 750ab8be4fcfcec9…
+  extractedChars : 71
+  text length    : 71
+  storagePath    : (none)
+  visibility     : private
+  createdAt      : 1795959004.6806412
+  ---
+  id             : E489D4BF-EAA9-4544-ACEF-72C9E31921B2
+  title          : Unix
+  ownerUid       : B006WEF7hKN4nSdhqrZjvvS2jFE3
+  sourceType     : pdf
+  textHash       : d075f5ef44c031f6…
+  extractedChars : 3687
+  text length    : 3687
+  storagePath    : studyforge/studyforge/unixcheatsheet-cc6dcc47.pdf
+  visibility     : private
+  createdAt      : 1796283365.693619
+
+users documents: 13
+  ---
+  uid                : B006WEF7hKN4nSdhqrZjvvS2jFE3
+  displayName        : Sara Ali
+  role / plan        : student / free
+  learningStyle      : visual
+  weeklyStudyGoalHrs : 1
+  targetGrade        : A
+  university / major : Bahrain Polytechnic / Programming
+  updatedAt          : 2026-11-29T13:27:54.345Z
+  ---
+  uid                : FQeJafMDKNSofEwccyxNAYSTsKy1
+  displayName        : Omar Noor
+  role / plan        : student / plus
+  learningStyle      : visual
+  weeklyStudyGoalHrs : 12
+  targetGrade        : A
+  university / major : Bahrain Polytechnic / Programming
+  updatedAt          : 2026-12-05T17:00:08.391Z
+  ---
+  uid                : GkFeD5eDsCemgOZbKI4lyFxgJvo1
+  displayName        : Zxdfghjk
+  role / plan        : student / free
+  learningStyle      : (missing)
+  weeklyStudyGoalHrs : (missing)
+  targetGrade        : (missing)
+  university / major : - / -
+  updatedAt          : (missing)
+  ---
+  uid                : K9CoOkh0dTYFxC6t0pMZRob429U2
+  displayName        : Rules Probe
+  role / plan        : student / free
+  learningStyle      : (missing)
+  weeklyStudyGoalHrs : (missing)
+  targetGrade        : (missing)
+  university / major : Bahrain Polytechnic / -
+  updatedAt          : (missing)
+  ---
+  uid                : LCle7QZMD3QAYDffiEClUCGN57s1
+  displayName        : Tasbeeh Saeed
+  role / plan        : student / free
+  learningStyle      : visual
+  weeklyStudyGoalHrs : 29
+  targetGrade        : C
+  university / major : Bahrain Polytechnic / Programming
+  updatedAt          : 2026-12-06T13:28:07.140Z
+  ---
+  uid                : RAxCkCfT4GhN7vSLA2Q44GWZoHS2
+  displayName        : StudyForge Admin
+  role / plan        : admin / pro
+  learningStyle      : (missing)
+  weeklyStudyGoalHrs : (missing)
+  targetGrade        : (missing)
+  university / major : - / -
+  updatedAt          : (missing)
+  ---
+  uid                : RC0FgkDpLhdPstFm6tH0ZDFq1tt2
+  displayName        : Saleh
+  role / plan        : student / free
+  learningStyle      : visual
+  weeklyStudyGoalHrs : 12
+  targetGrade        : A
+  university / major : Bahrain Polytechnic / Programminf
+  updatedAt          : 2026-12-05T17:03:14.205Z
+  ---
+  uid                : S8U8Z5dFskWb02QK8HiQ61TMsMF3
+  displayName        : Rules Probe
+  role / plan        : student / free
+  learningStyle      : (missing)
+  weeklyStudyGoalHrs : (missing)
+  targetGrade        : (missing)
+  university / major : Bahrain Polytechnic / -
+  updatedAt          : (missing)
+  ---
+  uid                : SjyvSRmb6XP1vMDDo4ZINqwtMyF2
+  displayName        : salehabdullaict
+  role / plan        : student / free
+  learningStyle      : (missing)
+  weeklyStudyGoalHrs : (missing)
+  targetGrade        : (missing)
+  university / major : Bahrain Polytechnic / Ict
+  updatedAt          : 2026-10-07T14:25:09.505Z
+  ---
+  uid                : YE8v0IuL84bMS32V9YaR1QbqsgU2
+  displayName        : Dr Ali Hassan
+  role / plan        : tutor / pro
+  learningStyle      : (missing)
+  weeklyStudyGoalHrs : (missing)
+  targetGrade        : (missing)
+  university / major : - / -
+  updatedAt          : (missing)
+  ---
+  uid                : cu9m14GBblWw4y6UM23oYeXYnjz1
+  displayName        : Diag
+  role / plan        : student / free
+  learningStyle      : (missing)
+  weeklyStudyGoalHrs : (missing)
+  targetGrade        : (missing)
+  university / major : Bahrain Polytechnic / Programming
+  updatedAt          : 2026-10-07T12:00:00.000Z
+  ---
+  uid                : gP3KjFvVbqTAsSCEaCeL7syDpFm2
+  displayName        : Rules Probe
+  role / plan        : student / free
+  learningStyle      : (missing)
+  weeklyStudyGoalHrs : (missing)
+  targetGrade        : (missing)
+  university / major : Bahrain Polytechnic / -
+  updatedAt          : (missing)
+  ---
+  uid                : mLYjFtotP2OGmD6uqUxboNu4Lzl2
+  displayName        : Sssss
+  role / plan        : student / free
+  learningStyle      : verbal
+  weeklyStudyGoalHrs : 12
+  targetGrade        : C
+  university / major : Bahrain Polytechnic / Start
+  updatedAt          : 2026-12-05T13:47:45.933Z
+
+collection coverage (parent / children):
+  summaries        1
+  decks            0  (cards=0)  <- empty, surface not used yet
+  quizzes          0  (questions=0)  <- empty, surface not used yet
+  quizAttempts     0  <- empty, surface not used yet
+  studyPlans       0  (sessions=0)  <- empty, surface not used yet
+  folders          0  (members=0, items=0)  <- empty, surface not used yet
+  groups           0  (members=0, messages=0)  <- empty, surface not used yet
+  notifications    0  <- empty, surface not used yet
+  users/*/private/prefs  0 of 13 students have saved choices
