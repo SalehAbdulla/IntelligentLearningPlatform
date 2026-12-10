@@ -1,0 +1,109 @@
+/* report.css - print-first styling for a sprint contribution report.
+ * A4, generous margins, no dark backgrounds (they waste toner and photograph badly),
+ * page-break rules that keep headings with their content, monospace evidence blocks.
+ * The PDF is produced by tools/build-sprint-pdf.sh; open report.html in a browser to preview.
+ */
+
+@page {
+  size: A4;
+  margin: 15mm 14mm 17mm 14mm;
+}
+
+:root {
+  --ink: #14161a;
+  --muted: #5a6270;
+  --rule: #d6dbe3;
+  --accent: #0a5fd0;
+  --done: #10743a;
+  --todo: #9a5a00;
+  --code-bg: #f5f7fa;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 10.5pt; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #fff;
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+}
+
+/* ── cover ───────────────────────────────────────────────────────────── */
+.cover { min-height: 240mm; display: flex; flex-direction: column; justify-content: space-between; }
+.cover__eyebrow { color: var(--accent); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: .72rem; }
+.cover h1 { font-size: 2.35rem; line-height: 1.1; margin: .3rem 0 .4rem; }
+.cover h2 { font-size: 1.1rem; font-weight: 500; color: var(--muted); margin: 0 0 1.6rem; }
+.cover dl { display: grid; grid-template-columns: 42mm 1fr; gap: .35rem 1rem; margin: 0; font-size: .95rem; }
+.cover dt { color: var(--muted); }
+.cover dd { margin: 0; font-weight: 600; }
+.cover__foot { border-top: 2px solid var(--ink); padding-top: .6rem; font-size: .82rem; color: var(--muted); }
+
+/* ── structure ───────────────────────────────────────────────────────── */
+section { page-break-inside: auto; }
+h2 {
+  font-size: 1.25rem; margin: 1.8rem 0 .6rem; padding-bottom: .25rem;
+  border-bottom: 1px solid var(--rule); page-break-after: avoid;
+}
+h3 { font-size: 1rem; margin: 1.2rem 0 .35rem; page-break-after: avoid; }
+p { margin: .45rem 0; }
+ul, ol { margin: .4rem 0 .6rem; padding-left: 1.15rem; }
+li { margin: .18rem 0; }
+.lede { font-size: 1.02rem; }
+.small { font-size: .85rem; color: var(--muted); }
+.newpage { page-break-before: always; }
+
+/* ── numbers strip ───────────────────────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 1rem 0 1.2rem; }
+.stat { border: 1px solid var(--rule); border-radius: 2mm; padding: 3mm; }
+.stat b { display: block; font-size: 1.45rem; line-height: 1.1; }
+.stat span { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+
+/* ── tables ──────────────────────────────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; margin: .6rem 0 1rem; font-size: .88rem; }
+th, td { text-align: left; vertical-align: top; padding: 2.1mm 2.4mm; border-bottom: 1px solid var(--rule); }
+th { background: #eef1f6; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+tbody tr:last-child td { border-bottom: 1px solid var(--rule); }
+
+/* ── checklists ──────────────────────────────────────────────────────── */
+ul.tasks { list-style: none; padding-left: 0; }
+ul.tasks li { padding-left: 6.2mm; position: relative; margin: .3rem 0; }
+ul.tasks li::before {
+  content: ""; position: absolute; left: 0; top: .18rem;
+  width: 3.4mm; height: 3.4mm; border: 1px solid var(--muted); border-radius: .7mm;
+}
+ul.tasks li.done::before { border-color: var(--done); background: var(--done); }
+ul.tasks li.done::after {
+  content: ""; position: absolute; left: .95mm; top: .55mm;
+  width: 1.4mm; height: 2.4mm; border-right: 1.6px solid #fff; border-bottom: 1.6px solid #fff;
+  transform: rotate(40deg);
+}
+.tag { font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: .2mm 1.4mm; border-radius: 1mm; }
+.tag--done { color: var(--done); background: #e7f4ec; }
+.tag--todo { color: var(--todo); background: #fdf1df; }
+
+/* ── figures ─────────────────────────────────────────────────────────── */
+.figures { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5mm; margin: .8rem 0; }
+figure { margin: 0; page-break-inside: avoid; }
+figure img { width: 100%; border: 1px solid var(--rule); border-radius: 2mm; }
+figcaption { font-size: .78rem; color: var(--muted); margin-top: .3rem; }
+figcaption b { color: var(--ink); }
+
+/* ── evidence blocks ─────────────────────────────────────────────────── */
+pre {
+  background: var(--code-bg); border-left: 2px solid var(--accent);
+  padding: 2.6mm 3mm; margin: .5rem 0 .9rem; overflow-x: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: .74rem; line-height: 1.4; white-space: pre-wrap; word-break: break-word;
+  page-break-inside: avoid;
+}
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .84em; background: var(--code-bg); padding: 0 .8mm; border-radius: .8mm; }
+.callout { border: 1px solid var(--rule); border-left: 3px solid var(--accent); padding: 2.5mm 3mm; margin: .7rem 0; font-size: .88rem; }
+.callout b { display: block; margin-bottom: .2rem; }
+
+footer.report-foot { margin-top: 1.4rem; border-top: 1px solid var(--rule); padding-top: .5rem; font-size: .76rem; color: var(--muted); }
+
+/* A callout must never split across pages: a marker reads a split box as a layout bug. */
+@media print { .callout { break-inside: avoid; } h2, h3 { break-after: avoid; } tr { break-inside: avoid; } }
