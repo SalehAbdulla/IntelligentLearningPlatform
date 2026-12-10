@@ -175,10 +175,27 @@ struct StudyPlanPlannerPlacementTests {
 
     @Test("Capacity, not optimism, decides how many sessions are placed")
     func capacityLimitsPlacement() {
-        // One hour on one Friday; 4 h requested. Exactly two 30-minute sessions fit.
+        // One selected hour holds only one 30-minute session with a 15-minute break.
         let sessions = withBlocks(weeklyHours: 4, blocks: slots(6, [19]))
-        #expect(sessions.count == 2)
-        #expect(sessions.allSatisfy { startMinute($0) == 19 * 60 || startMinute($0) == 19 * 60 + 30 })
+        #expect(sessions.count == 1)
+        #expect(sessions.first.map(startMinute) == 19 * 60)
+    }
+
+    @Test("Block generation enforces breaks and the exact deadline")
+    func approvedBlockConstraints() throws {
+        let start = try #require(calendar.date(bySettingHour: 18, minute: 0, second: 0, of: day(0)))
+        let deadline = start.addingTimeInterval(80 * 60)
+        let weekday = calendar.component(.weekday, from: start)
+        var input = StudyPlanInput(
+            subjects: ["Maths"], weeklyHours: 4, deadline: deadline, intensity: .light,
+            timeBlocks: slots(weekday, [18, 19])
+        )
+
+        let sessions = StudyPlanner.schedule(input, now: start, calendar: calendar)
+        #expect(sessions.map { $0.scheduledAt } == [start, start.addingTimeInterval(45 * 60)])
+
+        input.blockedDays = [weekday]
+        #expect(StudyPlanner.schedule(input, now: start, calendar: calendar).isEmpty)
     }
 
     @Test("Placement is deterministic")
@@ -224,7 +241,7 @@ struct StudyPlanPlannerPlacementTests {
             let hour = lc.component(.hour, from: session.scheduledAt)
             let minute = lc.component(.minute, from: session.scheduledAt)
             #expect(hour == 18 || hour == 19, "hour \(hour) was shifted by the transition")
-            #expect(minute == 0 || minute == 30, "a 30-minute session boundary")
+            #expect([0, 30, 45].contains(minute), "a 30-minute session plus a 15-minute break")
         }
         #expect(sessions.contains { lc.component(.day, from: $0.scheduledAt) == 29 },
                 "the 23-hour day is scheduled, not skipped")
