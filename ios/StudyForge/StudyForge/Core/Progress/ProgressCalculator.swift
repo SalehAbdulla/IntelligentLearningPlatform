@@ -21,8 +21,32 @@ struct ProgressInput: Sendable {
     var quizzes: [Quiz]
     var plan: StudyPlan?
 
+    /// The account this screen may trust, when the composition root knows it.
+    ///
+    /// `nil` means "no identity available here", which is the honest state on this branch: neither
+    /// `ProfileService` nor the dashboard carries a uid. When it IS supplied, archived evidence from any
+    /// other account is excluded — isolation proven at the merge, not assumed from the reader.
+    var expectedAccountID: String?
+
+    /// Completed sessions whose plan has been deleted, read from F06's archive.
+    ///
+    /// Empty in a build with no archive configured, which is the same statement as "nothing archived"
+    /// — and both mean the figures are unchanged rather than unavailable, because the active plan is
+    /// still the primary source.
+    var archivedSessions: [ArchivedStudyRecord]
+
     /// The student's weekly goal in hours, from B03. `nil` when unanswered.
     var weeklyGoalHours: Int?
+
+    /// Which sources actually loaded in full.
+    ///
+    /// DEFAULTS TO `.complete` ON PURPOSE — and the caller must therefore never leave it at the
+    /// default after a *failed* read. `ProgressDashboardViewModel` reads each source separately and
+    /// passes the failures it collected, so this field is the record of a PARTIAL load: the snapshot
+    /// is still built from the sources that did load, and `dataQuality(for:)` is what says which of
+    /// its figures may be shown. Silently assuming healthy is the bug this field exists to stop;
+    /// the honest way to keep the default is to have genuinely loaded everything.
+    var sourceHealth: ProgressSourceHealth
 
     var now: Date
 
@@ -31,14 +55,20 @@ struct ProgressInput: Sendable {
         decks: [Deck] = [],
         quizzes: [Quiz] = [],
         plan: StudyPlan? = nil,
+        archivedSessions: [ArchivedStudyRecord] = [],
+        expectedAccountID: String? = nil,
         weeklyGoalHours: Int? = nil,
+        sourceHealth: ProgressSourceHealth = .complete,
         now: Date
     ) {
         self.materials = materials
         self.decks = decks
         self.quizzes = quizzes
         self.plan = plan
+        self.archivedSessions = archivedSessions
+        self.expectedAccountID = expectedAccountID
         self.weeklyGoalHours = weeklyGoalHours
+        self.sourceHealth = sourceHealth
         self.now = now
     }
 }
@@ -62,37 +92,72 @@ enum ProgressCalculator {
         let days = activityDays(input, calendar: calendar)
         let quizStats = quizStatistics(input.quizzes)
         let cardStats = cardStatistics(input.decks)
+        let quality = dataQuality(for: input)
 
+        // NIL IS THE DECISION, AND IT IS TAKEN HERE. Each figure is computed as before, then withheld
+        // when the source it came from could not be read — so a `0` that survives this function is a
+        // real zero, and a screen never has to guess which kind of zero it is holding.
         return ProgressSnapshot(
-            masteryPercent: masteryPercent(
-                cardMasteryFraction: cardStats.fraction,
-                quizAccuracyFraction: quizStats.accuracy,
-                hasCards: cardStats.total > 0,
-                hasQuizzes: quizStats.responses > 0
-            ),
-            streakDays: streak(days: days, calendar: calendar, now: input.now),
-            minutesThisWeek: minutesInCurrentWeek(days: days, calendar: calendar, now: input.now),
+            masteryPercent: quality.isMasteryAvailable
+                ? masteryPercent(
+                    cardMasteryFraction: cardStats.fraction,
+                    quizAccuracyFraction: quizStats.accuracy,
+                    hasCards: cardStats.total > 0,
+                    hasQuizzes: quizStats.responses > 0
+                )
+                : nil,
+            streakDays: quality.isStreakAvailable
+                ? streak(days: days, calendar: calendar, now: input.now)
+                : nil,
+            minutesThisWeek: quality.isStudyTimeAvailable
+                ? minutesInCurrentWeek(days: days, calendar: calendar, now: input.now)
+                : nil,
             weeklyGoalHours: input.weeklyGoalHours,
-            weeklyActivity: currentWeek(days: days, calendar: calendar, now: input.now),
-            history: history(days: days, calendar: calendar, now: input.now),
-            subjects: subjectProgress(input.plan),
-            topics: topicMastery(input.quizzes),
-            itemsCompleted: days.values.reduce(0) { $0 + $1.items },
-            quizzesTaken: input.quizzes.reduce(0) { $0 + $1.attempts.count },
-            averageQuizScore: Int((quizStats.accuracy * 100).rounded()),
-            cardsMastered: cardStats.mastered,
-            cardsTotal: cardStats.total
+            // An unknown week draws no bars rather than seven empty ones.
+            weeklyActivity: quality.isActivityAvailable
+                ? currentWeek(days: days, calendar: calendar, now: input.now)
+                : [],
+            history: quality.isActivityAvailable
+                ? history(days: days, calendar: calendar, now: input.now)
+                : [],
+            subjects: quality.isAdherenceAvailable ? subjectProgress(input.plan) : [],
+            topics: quality.isTopicMasteryAvailable ? topicMastery(input.quizzes) : [],
+            // Activity is recorded by three sources, so the total is only known when all three were read.
+            itemsCompleted: quality.isActivityComplete
+                ? days.values.reduce(0) { $0 + $1.items }
+                : nil,
+            quizzesTaken: quality.isTopicMasteryAvailable
+                ? input.quizzes.reduce(0) { $0 + $1.attempts.count }
+                : nil,
+            averageQuizScore: quality.isTopicMasteryAvailable
+                ? Int((quizStats.accuracy * 100).rounded())
+                : nil,
+            cardsMastered: quality.isCardMasteryAvailable ? cardStats.mastered : nil,
+            cardsTotal: quality.isCardMasteryAvailable ? cardStats.total : nil,
+            sessionsCompleted: quality.isAdherenceAvailable
+                ? subjectProgress(input.plan).reduce(0) { $0 + $1.completedSessions }
+                : nil
         )
+    }
+
+    /// What the dashboard may state about this input.
+    ///
+    /// The ONE place the source-health contract is turned into a decision, so a screen cannot invent
+    /// its own interpretation. It changes no figure by itself — it says which figures are honest.
+    static func dataQuality(for input: ProgressInput) -> ProgressDataQuality {
+        ProgressDataQuality(health: input.sourceHealth)
     }
 
     // MARK: - Activity
 
-    /// What the student did, by day.
+    /// What the student actually did, by day.
     ///
-    /// Four honest sources, because there is no event log yet: a completed study session (the
-    /// minutes), a quiz attempt, an import, and a deck that has been reviewed (its `updatedAt`
-    /// only counts once at least one card has SM-2 history — otherwise merely saving a deck would
-    /// look like studying).
+    /// THREE SOURCES, AND NO IMPORTS (corrected 7 Dec 2026). This used to count a newly created
+    /// `Material` as an `item`, which meant importing a PDF advanced the study streak and the
+    /// "items completed" figure — engagement that proves nothing was studied. The Directives and
+    /// P02-B11 are explicit: an upload is not study activity, and neither is generating AI output.
+    /// The sources that remain are the ones that record an act of study: a **completed** session
+    /// (the minutes), a quiz attempt, and a deck that has actual SM-2 history.
     static func activityDays(_ input: ProgressInput, calendar: Calendar) -> [Date: DayTotals] {
         var totals: [Date: DayTotals] = [:]
 
@@ -100,10 +165,6 @@ enum ProgressCalculator {
             let key = calendar.startOfDay(for: date)
             totals[key, default: DayTotals()].minutes += minutes
             totals[key, default: DayTotals()].items += items
-        }
-
-        for material in input.materials {
-            record(material.createdAt, minutes: 0, items: 1)
         }
 
         for deck in input.decks where deck.cards.contains(where: { $0.sr.reps > 0 }) {
@@ -120,6 +181,33 @@ enum ProgressCalculator {
             // A completed session is where the minutes come from: it is the only artefact that
             // records an intended DURATION, and the student marked it done.
             record(session.scheduledAt, minutes: session.estimatedMinutes, items: 1)
+        }
+
+        // Evidence for sessions whose plan has since been deleted (F06's archive, read — never
+        // written — by F07). Counted only when the archived OUTCOME is `completed`: a skipped session
+        // is preserved as evidence and deliberately contributes nothing.
+        //
+        // DEDUPE ON THE APPROVED IDENTITY, not on subject or time — two real sessions can share both,
+        // while (planID, sessionID) cannot collide. A record whose plan still holds that session is
+        // already counted from the plan, and the same record delivered twice counts once.
+        let livePlanID = input.plan?.id
+        let liveSessionIDs = Set((input.plan?.sessions ?? []).map(\.id))
+        var countedEvidence = Set<String>()
+
+        // ACCOUNT ISOLATION, FAIL CLOSED. A response that mixes accounts is a contract violation, so
+        // none of it is merged rather than some of it — a partial merge would be unverifiable. When the
+        // composition root knows the account, records from any other are excluded outright.
+        let accountsPresent = Set(input.archivedSessions.map(\.accountID))
+        let accountsTrusted = accountsPresent.count <= 1
+
+        for archived in input.archivedSessions where archived.isStudyActivity {
+            guard accountsTrusted else { break }
+            if let expected = input.expectedAccountID, archived.accountID != expected { continue }
+            if archived.planID == livePlanID, liveSessionIDs.contains(archived.sessionID) { continue }
+            guard countedEvidence.insert(archived.id).inserted else { continue }
+            // The ACTIVITY DATE is `completedAt`, never `scheduledAt`, and the minutes are the measured
+            // ones or none: the estimate is a plan and writing it here would turn it into a measurement.
+            record(archived.completedAt, minutes: archived.measuredMinutes ?? 0, items: 1)
         }
 
         return totals
