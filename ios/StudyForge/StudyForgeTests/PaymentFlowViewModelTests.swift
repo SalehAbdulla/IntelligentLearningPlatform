@@ -75,6 +75,36 @@ struct PaymentFlowViewModelTests {
         #expect(try await store.payments(for: "u1").count == 1)
     }
 
+    @Test("Concurrent retries share one receipt, and a separate checkout can succeed")
+    func concurrentAndSeparatePurchases() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let firstOrder = try makeOrder()
+        async let first = gateway.startCheckout(order: firstOrder, method: .card)
+        async let retry = gateway.startCheckout(order: firstOrder, method: .card)
+        let outcomes = try await (first, retry)
+        #expect(outcomes.0 == outcomes.1)
+        #expect(try await store.payments(for: "u1").count == 1)
+
+        let secondOrder = try makeOrder(plan: .pro)
+        _ = try await gateway.startCheckout(order: secondOrder, method: .card)
+        #expect(try await store.payments(for: "u1").count == 2)
+        #expect(try await store.subscription(for: "u1")?.plan == .pro)
+    }
+
+    @Test("Cancelling simulated processing commits neither receipt nor entitlement")
+    func cancelledSimulationDoesNotPersist() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .seconds(1))
+        let viewModel = PaymentViewModel(order: try makeOrder(), gateway: gateway)
+        let task = Task { await viewModel.pay() }
+        task.cancel()
+        await task.value
+        #expect(viewModel.phase == .cancelled)
+        #expect(try await store.subscription(for: "u1") == nil)
+        #expect(try await store.payments(for: "u1").isEmpty)
+    }
+
     @Test("Trying another method returns to the picker with the failure cleared")
     func chooseAnotherMethod() async throws {
         let store = InMemorySubscriptionStore()
@@ -115,8 +145,41 @@ struct PaymentFlowViewModelTests {
         await viewModel.pay()
 
         let rows = viewModel.unlockedRows(.pro)
-        #expect(rows.count == 3)
-        // Pro is unlimited on materials and groups.
+        // R25: the materials and group-space rows were removed because no limit was enforced for
+        // them. Only the genuinely metered allowance remains, and Pro is unlimited on it.
+        #expect(rows.count == 1)
+        #expect(rows.first?.id == "ai")
         #expect(rows.contains { $0.value == L10n.subscriptionUnlimited.string })
     }
+    @Test("Every simulated method preserves the selection and grants only on confirmation",
+          arguments: PaymentMethod.allCases)
+    func simulatedMethodOutcomes(method: PaymentMethod) async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let order = try makeOrder()
+        let model = PaymentViewModel(order: order, gateway: gateway)
+        model.method = method
+
+        await model.pay(simulating: .cancelled)
+        #expect(model.phase == .cancelled)
+        #expect(model.method == method)
+        #expect(model.order == order)
+
+        await model.pay(simulating: .pending)
+        #expect(model.phase == .pending)
+        model.chooseAnotherMethod()
+        #expect(model.method == method)
+
+        await model.pay(simulating: .failed(.threeDSecureTimeout))
+        #expect(model.failureReason == .threeDSecureTimeout)
+        #expect(try await store.subscription(for: order.uid) == nil)
+        #expect(try await store.payments(for: order.uid).isEmpty)
+
+        await model.pay()
+        #expect(model.receipt?.method == method)
+        #expect(try await store.subscription(for: order.uid)?.isPremium == true)
+        await model.pay()
+        #expect(try await store.payments(for: order.uid).count == 1)
+    }
+
 }
