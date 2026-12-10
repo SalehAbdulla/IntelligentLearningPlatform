@@ -1,0 +1,87 @@
+diff --git a/ios/StudyForge/StudyForge/App/AddToPlanHandoff.swift b/ios/StudyForge/StudyForge/App/AddToPlanHandoff.swift
+new file mode 100644
+index 0000000..dbe3a54
+--- /dev/null
++++ b/ios/StudyForge/StudyForge/App/AddToPlanHandoff.swift
+@@ -0,0 +1,52 @@
++//
++//  AddToPlanHandoff.swift
++//  StudyForge
++//
++//  F07 G11 -> F06 G09: opens Add Study Time with the tapped subject selected.
++//
++//  LOADING IS A STATE, NOT A SPINNER. `StudyPlanViewModel` already models `.idle`, `.empty`,
++//  `.failed(AppError)` and `.loaded` (StudyPlanViewModel.swift:15,127-141), and `load()` records a
++//  failure as `.failed` (:485-491). This view renders those four states; it does not invent one.
++//
++
++import SwiftUI
++
++struct AddToPlanHandoff: View {
++
++    let intent: AddToPlanIntent
++    let container: AppContainer
++
++    @State private var viewModel: StudyPlanViewModel
++
++    init(intent: AddToPlanIntent, container: AppContainer) {
++        self.intent = intent
++        self.container = container
++        _viewModel = State(initialValue: StudyPlanViewModel(store: container.studyPlans))
++    }
++
++    var body: some View {
++        Group {
++            if let plan = viewModel.plan {
++                StudyPlanAddTimeView(
++                    viewModel: viewModel,
++                    plan: plan,
++                    preselectedSubject: intent.subject
++                )
++            } else if viewModel.error != nil {
++                VStack(spacing: 12) {
++                    // F06 owns the message; this screen only offers the retry.
++                    EmptyView()
++                    // (message deliberately not re-implemented here)
++                    Button(L10n.commonRetry.string) { Task { await viewModel.load() } }
++                }
++                .padding()
++            } else if viewModel.isEmpty {
++                Text(L10n.planEmptyTitle.string)
++                    .font(.sfCallout)
++            } else {
++                ProgressView()
++                    .task { await viewModel.load() }
++            }
++        }
++    }
++}
+diff --git a/ios/StudyForge/StudyForge/App/SignedInShellView.swift b/ios/StudyForge/StudyForge/App/SignedInShellView.swift
+index d073934..b13a46b 100644
+--- a/ios/StudyForge/StudyForge/App/SignedInShellView.swift
++++ b/ios/StudyForge/StudyForge/App/SignedInShellView.swift
+@@ -43,6 +43,9 @@ struct SignedInShellView: View {
+     /// exactly one answer to "where am I?".
+     @State private var selection: SFTab
+ 
++    /// The Add-to-Plan request F07 forwarded, or `nil` when the sheet is closed.
++    @State private var addToPlanIntent: AddToPlanIntent?
++
+     init(container: AppContainer) {
+         self.container = container
+         _selection = State(initialValue: Self.debugStartingTab ?? .home)
+@@ -100,9 +103,13 @@ struct SignedInShellView: View {
+                     decks: container.decks,
+                     quizzes: container.quizzes,
+                     studyPlans: container.studyPlans,
+-                    profile: container.profile
++                    profile: container.profile,
++                    onAddToPlan: { addToPlanIntent = $0 }
+                 )
+             }
++            .sheet(item: $addToPlanIntent) { intent in
++                AddToPlanHandoff(intent: intent, container: container)
++            }
+             .toolbar(.hidden, for: .tabBar)
+             .tag(SFTab.progress)
+ 

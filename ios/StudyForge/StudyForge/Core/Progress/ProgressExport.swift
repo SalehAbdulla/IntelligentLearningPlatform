@@ -1,0 +1,102 @@
+//
+//  ProgressExport.swift
+//  StudyForge
+//
+//  F07 G13 — the shape of an export, and nothing about how it is drawn.
+//
+//  WHY THE DOCUMENT IS A MODEL
+//  ---------------------------
+//  "Share as PDF" is a rendering concern; what the report SAYS is a data concern. Splitting them
+//  means the content can be asserted on Windows — byte-for-byte, twice — while the PDF itself stays a
+//  thin view-side renderer. It also means no layout, font or page size is invented here.
+//
+//  WHAT IS DELIBERATELY NOT DECIDED
+//  --------------------------------
+//  Which sections are on by default, and whether a range is days/weeks/terms, are product choices.
+//  The range is therefore expressed as `.last(days:)` or an explicit pair, and the options are
+//  supplied. Nothing in this file is an approved business rule; it is the envelope they fit into.
+//
+
+import Foundation
+
+/// The window an export covers. Inclusive at both ends by construction, so "1–7 November" contains
+/// seven days rather than six.
+enum ProgressExportRange: Equatable, Sendable {
+    case last(days: Int)
+    case custom(start: Date, end: Date)
+
+    /// Ordered, inclusive, start-of-day bounds. A reversed custom range is normalised rather than
+    /// rejected: it is the same window, and refusing it would make the picker's order a trap.
+    func interval(calendar: Calendar, now: Date) -> (start: Date, end: Date) {
+        switch self {
+        case .last(let days):
+            let span = max(1, days)
+            let end = calendar.startOfDay(for: now)
+            let start = calendar.date(byAdding: .day, value: -(span - 1), to: end) ?? end
+            return (start, end)
+        case .custom(let first, let second):
+            let a = calendar.startOfDay(for: first)
+            let b = calendar.startOfDay(for: second)
+            return a <= b ? (a, b) : (b, a)
+        }
+    }
+}
+
+/// What to include. Every section defaults to included, so the student never loses a section they
+/// asked for by forgetting to toggle it.
+struct ProgressExportOptions: Equatable, Sendable {
+    var includeStudyPlan = true
+    var includeQuizzes = true
+    var includeCards = true
+}
+
+/// What a row measures: the **selected period**, or the student's **current** standing.
+///
+/// This distinction is not cosmetic. `ProgressExportBuilder` has always computed minutes and active
+/// days over the chosen window but mastery, streak, cards and quizzes as all-time figures; a report
+/// that printed them in one undifferentiated list let a 30-day window look like it also described a
+/// year-long streak. The row now states which it is, and the layout groups by it.
+enum ProgressExportScope: Equatable, Sendable {
+    /// Computed over the selected range, and only over it.
+    case period
+    /// A figure as it stands now; deliberately NOT filtered by the range.
+    case current
+}
+
+/// One printed line. `label` is already localised by the caller, so the document has no copy of its
+/// own and this file needs no catalogue.
+struct ProgressExportRow: Identifiable, Equatable, Sendable {
+    let id: String
+    let label: String
+    let value: String
+
+    /// Defaults to `.current` because that is the safer failure: a period-scoped figure mislabelled as
+    /// current is a weaker claim than an all-time figure presented as if it belonged to 30 days.
+    var scope: ProgressExportScope = .current
+}
+
+/// The document model — deterministic by construction: identical inputs produce identical rows and an
+/// identical `render()` string, which is what the test asserts.
+struct ProgressExportDocument: Equatable, Sendable {
+    let title: String
+    let periodStart: Date
+    let periodEnd: Date
+    let generatedAt: Date
+    let rows: [ProgressExportRow]
+
+    var isEmpty: Bool { rows.isEmpty }
+}
+
+/// The localised strings the builder needs. Supplied by the view model, which reads `L10n`; the
+/// builder itself never touches the catalogue, so a test can pass plain strings.
+struct ProgressExportLabels: Equatable, Sendable {
+    var title: String
+    var period: String
+    var minutes: String
+    var activeDays: String
+    var sessionsCompleted: String
+    var mastery: String
+    var streak: String
+    var quizzes: String
+    var cards: String
+}

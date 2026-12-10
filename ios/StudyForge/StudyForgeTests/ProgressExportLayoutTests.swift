@@ -1,0 +1,329 @@
+//
+//  ProgressExportLayoutTests.swift
+//  StudyForgeTests
+//
+//  F07 G13 - the A4 report's body order, reporting scope, page breaks and file naming.
+//
+//  HOW TO RUN THESE (the reproducible path)
+//  ----------------------------------------
+//      xcodebuild test -scheme StudyForge \
+//        -only-testing:StudyForgeTests/ProgressExportLayoutTests
+//
+//  WHERE THE ASSERTIONS CAME FROM, AND WHAT IS NOT REPRODUCIBLE FROM THE REPOSITORY
+//  --------------------------------------------------------------------------------
+//  While the layout was written it was exercised by a throwaway Windows harness compiled from the real
+//  `Core/Progress` sources plus `tools/tests/f07/ModelStubs.swift`: 21 assertions first, 35 after the
+//  reporting-scope and variable-height work, 0 failures. That harness is NOT in the repository -
+//  `tools/` is outside the progress lane - so its command is deliberately not printed here as if it
+//  could be run from a clone. Its source is preserved for approval as
+//  `research/testing/F07-pdf-layout-harness.swift`; once that file is committed the command is:
+//
+//      cp research/testing/F07-pdf-layout-harness.swift /tmp/f07/main.swift
+//      swiftc -o /tmp/f07/harness <the six Core/Progress sources> \
+//        ios/StudyForge/StudyForge/Core/Planning/StudyPlan.swift \
+//        ios/StudyForge/StudyForge/Core/Planning/StudyPlanner.swift \
+//        tools/tests/f07/ModelStubs.swift /tmp/f07/main.swift && /tmp/f07/harness
+//
+//  The UIKit renderer is NOT covered by any of this: it needs a device, and no iOS or simulator
+//  execution is claimed anywhere in this branch.
+//
+
+import Foundation
+import Testing
+@testable import StudyForge
+
+@Suite("Export report layout")
+struct ProgressExportLayoutTests {
+
+    private let calendar = Calendar(identifier: .gregorian)
+    private let now = Date(timeIntervalSince1970: 1_773_000_000)
+
+    private var labels: ProgressExportLabels {
+        ProgressExportLabels(
+            title: "Export report",
+            period: "Period",
+            minutes: "Minutes studied",
+            activeDays: "Active days",
+            sessionsCompleted: "Sessions completed",
+            mastery: "Mastery",
+            streak: "Day streak",
+            quizzes: "Quizzes taken",
+            cards: "Cards mastered"
+        )
+    }
+
+    private var snapshot: ProgressSnapshot {
+        ProgressSnapshot(
+            masteryPercent: 55,
+            streakDays: 4,
+            minutesThisWeek: 120,
+            weeklyGoalHours: 5,
+            weeklyActivity: [],
+            history: [],
+            subjects: [
+                SubjectProgress(subject: "Maths", completedSessions: 3, totalSessions: 8,
+                                minutesStudied: 90, nextSessionAt: nil, lastCompletedAt: nil),
+                SubjectProgress(subject: "Physics", completedSessions: 1, totalSessions: 4,
+                                minutesStudied: 30, nextSessionAt: nil, lastCompletedAt: nil)
+            ],
+            topics: [],
+            itemsCompleted: 9,
+            quizzesTaken: 2,
+            averageQuizScore: 70,
+            cardsMastered: 12,
+            cardsTotal: 40
+        )
+    }
+
+    private func document() -> ProgressExportDocument {
+        ProgressExportBuilder.build(
+            snapshot: snapshot,
+            range: .last(days: 30),
+            labels: labels,
+            calendar: calendar,
+            now: now,
+            generatedAt: now
+        )
+    }
+
+    private func rowIDs(_ lines: [ProgressExportLine]) -> [String] {
+        lines.compactMap { line in
+            if case .row(let row) = line { return row.id }
+            return nil
+        }
+    }
+
+    private func isHeading(_ line: ProgressExportLine) -> Bool {
+        if case .heading = line { return true }
+        return false
+    }
+
+    // MARK: Body order
+
+    @Test("The body carries the period-scoped and the current metrics, and the period only once")
+    func bodyCarriesTheMetricRows() {
+        let document = document()
+        let ids = rowIDs(ProgressExportLayout.lines(document: document, snapshot: snapshot))
+
+        #expect(ids.contains("minutes"), "study time must be in the report")
+        #expect(ids.contains("activeDays"), "active days must be in the report")
+        #expect(ids.contains("sessions"), "completed sessions must be in the report")
+        #expect(!ids.contains("period"), "the period is printed in the header, not repeated as a row")
+    }
+
+    @Test("Each subject contributes exactly one line, named after the subject")
+    func subjectsAreOneLineEach() {
+        let document = document()
+        let lines = ProgressExportLayout.lines(document: document, snapshot: snapshot)
+
+        #expect(rowIDs(lines).contains("subject-Maths"))
+        #expect(rowIDs(lines).contains("subject-Physics"))
+        #expect(lines.count == document.rows.count - 1 + snapshot.subjects.count,
+                "metric rows minus the period row, plus one line per subject")
+    }
+
+    @Test("A heading is emitted only when the caller supplies one")
+    func headingIsOptIn() {
+        let document = document()
+        let plain = ProgressExportLayout.lines(document: document, snapshot: snapshot)
+        let headed = ProgressExportLayout.lines(
+            document: document, snapshot: snapshot, subjectsHeading: "Subjects"
+        )
+
+        #expect(!plain.contains(where: isHeading))
+        #expect(headed.contains(where: isHeading))
+    }
+
+    @Test("A snapshot with no subjects adds no subject lines")
+    func noSubjectsNoLines() {
+        let document = document()
+        let withoutSubjects = ProgressExportLayout.lines(document: document, snapshot: nil)
+
+        #expect(!rowIDs(withoutSubjects).contains { $0.hasPrefix("subject-") })
+        #expect(withoutSubjects.count == document.rows.count - 1)
+    }
+}
+
+extension ProgressExportLayoutTests {
+
+    @Test("The page is A4 portrait and always holds at least one line")
+    func pageIsA4() {
+        let layout = ProgressExportPageLayout.a4Portrait
+
+        #expect(abs(layout.width - 595.28) < 0.01, "210 mm at 72 dpi")
+        #expect(abs(layout.height - 841.89) < 0.01, "297 mm at 72 dpi")
+        #expect(layout.rowsPerPage > 0)
+        #expect(layout.contentHeight < layout.height - (layout.margin * 2) + 0.01,
+                "the header and the footer are reserved before any line is placed")
+    }
+
+    @Test("A report with no lines is still one page, so the header and footer print")
+    func emptyReportIsOnePage() {
+        #expect(ProgressExportPageLayout.a4Portrait.pageCount(forLineCount: 0) == 1)
+        #expect(ProgressExportLayout.paginate(lines: []).count == 1)
+    }
+
+    @Test("Exactly a page is one page; one line over is two")
+    func pageBoundaries() {
+        let layout = ProgressExportPageLayout.a4Portrait
+        #expect(layout.pageCount(forLineCount: layout.rowsPerPage) == 1)
+        #expect(layout.pageCount(forLineCount: layout.rowsPerPage + 1) == 2)
+    }
+
+    @Test("The page indicator is digits and a separator, so no catalogue key is needed")
+    func pageIndicatorHasNoWords() {
+        #expect(ProgressExportPageLayout.pageIndicator(2, of: 3) == "2 / 3")
+    }
+
+    @Test("A heading is never the last line of a page — it leads the next one")
+    func headingIsNeverStranded() {
+        let small = ProgressExportPageLayout(
+            width: 100, height: 200, margin: 10, headerHeight: 40, footerReserve: 20, rowHeight: 10
+        )
+        #expect(small.rowsPerPage == 12)
+
+        var lines: [ProgressExportLine] = (0..<11).map {
+            .row(ProgressExportRow(id: "r\($0)", label: "L", value: "V"))
+        }
+        lines.append(.heading("Subjects"))
+        lines.append(.row(ProgressExportRow(id: "s1", label: "Maths", value: "3/8 · 90")))
+        lines.append(.row(ProgressExportRow(id: "s2", label: "Physics", value: "1/4 · 30")))
+
+        let pages = ProgressExportLayout.paginate(lines: lines, layout: small)
+
+        #expect(pages.count == 2)
+        #expect(pages[0].count == 11, "the heading is carried forward, not left at the foot")
+        #expect(pages[1].first.map(isHeading) == true)
+        #expect(pages.flatMap { $0 }.count == lines.count, "no line is lost or duplicated")
+    }
+
+    @Test("Content is deterministic: the same inputs render the same period text and file name")
+    func contentIsDeterministic() {
+        let document = document()
+        let first = ProgressExportLayout.periodText(
+            start: document.periodStart, end: document.periodEnd, calendar: calendar
+        )
+        let second = ProgressExportLayout.periodText(
+            start: document.periodStart, end: document.periodEnd, calendar: calendar
+        )
+
+        #expect(first == second)
+        #expect(ProgressExportBuilder.render(document, calendar: calendar)
+                == ProgressExportBuilder.render(document, calendar: calendar))
+    }
+
+    @Test("The shared file is a .pdf with a deterministic, space-free name")
+    func fileNameIsDeterministic() {
+        let document = document()
+        let name = ProgressExportLayout.fileName(
+            start: document.periodStart, end: document.periodEnd, calendar: calendar
+        )
+
+        #expect(name.hasSuffix(".pdf"))
+        #expect(!name.contains(" "))
+        #expect(name.hasPrefix("progress-"))
+        #expect(name == ProgressExportLayout.fileName(
+            start: document.periodStart, end: document.periodEnd, calendar: calendar
+        ))
+    }
+
+    // MARK: Reporting scope
+
+    @Test("Period-scoped and current figures are distinguished on every metric")
+    func scopeIsStatedOnEveryMetric() {
+        let rows = document().rows
+
+        #expect(rows.first { $0.id == "minutes" }?.scope == ProgressExportScope.period)
+        #expect(rows.first { $0.id == "activeDays" }?.scope == ProgressExportScope.period)
+        #expect(rows.first { $0.id == "mastery" }?.scope == ProgressExportScope.current)
+        #expect(rows.first { $0.id == "streak" }?.scope == ProgressExportScope.current)
+        #expect(rows.first { $0.id == "sessions" }?.scope == ProgressExportScope.current)
+    }
+
+    @Test("The body prints the period block before the current block, never interleaved")
+    func bodyGroupsByScope() {
+        let lines = ProgressExportLayout.lines(
+            document: document(), snapshot: snapshot,
+            periodHeading: "In this period", currentHeading: "Current"
+        )
+
+        var seenCurrent = false
+        var misordered = false
+        for line in lines {
+            if case .row(let row) = line {
+                if row.scope == ProgressExportScope.current { seenCurrent = true }
+                if seenCurrent, row.scope == ProgressExportScope.period { misordered = true }
+            }
+        }
+
+        #expect(!misordered, "a period row must never follow a current row")
+        #expect(lines.first.map(isHeading) == true, "the period heading opens the body")
+    }
+
+    @Test("Subject totals sit in the current block, never under the period heading")
+    func subjectTotalsAreCurrent() {
+        let lines = ProgressExportLayout.lines(
+            document: document(), snapshot: snapshot, currentHeading: "Current"
+        )
+        let heading = lines.firstIndex { line in
+            if case .heading("Current") = line { return true }
+            return false
+        }
+        let subject = lines.firstIndex { $0 == .row(ProgressExportRow(
+            id: "subject-Maths", label: "Maths", value: "3/8 · 90", scope: .current)) }
+
+        #expect(heading != nil)
+        #expect(subject != nil)
+        #expect((heading ?? .max) < (subject ?? .min), "subjects belong to the current figures")
+    }
+
+    // MARK: Variable row heights
+
+    private var narrowPage: ProgressExportPageLayout {
+        ProgressExportPageLayout(
+            width: 100, height: 200, margin: 10, headerHeight: 40, footerReserve: 20, rowHeight: 10
+        )
+    }
+
+    @Test("Measured heights decide the page break, not a fixed row count")
+    func measuredHeightsDrivePagination() {
+        let rows: [ProgressExportLine] = (0..<5).map {
+            .row(ProgressExportRow(id: "r\($0)", label: "L", value: "V"))
+        }
+        let pages = ProgressExportLayout.paginate(
+            lines: rows, heights: [30, 30, 30, 30, 30], layout: narrowPage
+        )
+
+        #expect(pages.count == 2, "a 120pt page holds four 30pt rows")
+        #expect(pages[0].count == 4)
+        #expect(pages.flatMap { $0 }.count == 5, "no row is lost")
+    }
+
+    @Test("A heading still leads its page when heights vary")
+    func headingLeadsWithMeasuredHeights() {
+        var lines: [ProgressExportLine] = (0..<4).map {
+            .row(ProgressExportRow(id: "h\($0)", label: "L", value: "V"))
+        }
+        lines.append(.heading("Subjects"))
+        lines.append(.row(ProgressExportRow(id: "last", label: "L", value: "V")))
+
+        let pages = ProgressExportLayout.paginate(
+            lines: lines, heights: [30, 30, 30, 30, 30, 30], layout: narrowPage
+        )
+
+        #expect(pages.count == 2)
+        #expect(pages[1].first.map(isHeading) == true)
+    }
+
+    @Test("A row taller than the page is given its own page instead of looping")
+    func oversizedRowGetsItsOwnPage() {
+        let pages = ProgressExportLayout.paginate(
+            lines: [.row(ProgressExportRow(id: "x", label: "L", value: "V"))],
+            heights: [500],
+            layout: narrowPage
+        )
+
+        #expect(pages.count == 1)
+        #expect(pages[0].count == 1)
+    }
+}
