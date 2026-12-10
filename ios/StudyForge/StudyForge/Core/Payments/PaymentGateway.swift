@@ -35,6 +35,10 @@ import Foundation
 /// not an amount added on top. Getting that direction wrong is a receipt that overcharges.
 struct Order: Equatable, Sendable {
 
+    let simulationOperationID = UUID()
+
+    var simulationKey: String { "\(uid):simulation:\(simulationOperationID.uuidString)" }
+
     let uid: String
     let plan: SubscriptionPlan
     let term: BillingTerm
@@ -141,11 +145,17 @@ protocol PaymentGateway: Sendable {
     /// UI show a plan the account does not have.
     func startCheckout(order: Order, method: PaymentMethod) async throws -> PaymentOutcome
 
-    /// What the account currently owns, or `nil` if nothing has ever been bought.
-    ///
-    /// Used on launch and by L01's "restore purchases" — the client asks the source of
-    /// truth rather than trusting anything it remembers locally.
+    /// The current subscription for display, independent of an explicit restore result.
+    func currentEntitlement(uid: String) async throws -> Subscription?
+
+    /// Performs the gateway's explicit restore operation.
     func restoreEntitlements(uid: String) async throws -> Subscription?
+}
+
+extension PaymentGateway {
+    func currentEntitlement(uid: String) async throws -> Subscription? {
+        try await restoreEntitlements(uid: uid)
+    }
 }
 
 /// Failures specific to starting a checkout.
@@ -161,6 +171,13 @@ enum PaymentError: Error, Equatable {
     /// would be a mistake, so the gateway refuses rather than taking money.
     case alreadySubscribed
 
+    /// A verified purchase could not be written to the entitlement store (F13).
+    ///
+    /// Replaces a `try?` that turned a storage failure into a reported success. The student is not
+    /// charged twice for this — the App Store transaction is theirs — but the app must say so and
+    /// offer restore rather than show a receipt for an entitlement it could not persist.
+    case entitlementNotPersisted
+
     /// Maps into the app's single user-facing error type.
     var asAppError: AppError {
         switch self {
@@ -171,6 +188,8 @@ enum PaymentError: Error, Equatable {
         case .alreadySubscribed:
             // Not a scary failure: the account is ALREADY on the plan they asked for.
             .paymentFailed(reason: "You're already on this plan. Nothing was charged.")
+        case .entitlementNotPersisted:
+            .paymentFailed(reason: "Your purchase went through but we couldn't finish setting it up. Tap Restore purchases to try again.")
         }
     }
 }
