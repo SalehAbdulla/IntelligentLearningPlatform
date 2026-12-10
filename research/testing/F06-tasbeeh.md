@@ -3565,3 +3565,107 @@ Every path this branch actually contributes is inside M3's lane. Nothing outside
 spelling. Seven new harness assertions cover it (§39.5 counts them). It sits in the working tree of
 `feat/F06-calendar-month-view`, uncommitted, awaiting its own approval.
 
+
+## 39. Approved planning rules (10 December 2026)
+
+Tasbeeh confirmed team approval in the 10 December implementation task. The wizard requires an
+effective availability slot. Blocked weekdays take precedence without clearing the raw selection.
+The weekly goal is a target; selected contiguous blocks determine the capacity. The 15-minute break
+uses the interval recorded in the F06 handover. New block generation rejects an elapsed slot and a
+session that would finish past the deadline or cross midnight. A short plan is written only after
+explicit confirmation; it uses the previewed session IDs. The existing duration validation remains
+in force. Existing plans without time blocks continue to use the legacy scheduling representation.
+
+Replanning preserves completed, skipped, missed and already-started session records. It matches
+replacement placements to existing movable IDs deterministically by subject and original time.
+The integrated backup remains 4633d122. This correction is developed on feat/F06-availability-grid.
+The dirty availability tests and the Firestore compatibility worktree were preserved separately.
+
+Pending owner integration: Saleh assigns the shared Home, App lifecycle, F14 and Firebase writer.
+Home can supply the existing F01 weekly goal as the optional StudyPlanView input. F14 should dispatch
+the existing reconciliation coordinator on scene, permission and preference changes. Mohammed can
+review a typed F15 handoff using the existing AddStudyTimeRequest, with F06 retaining its validation
+and preview-before-save. The compatibility draft needs emulator checks for account-scoped retry,
+revision races and history-preserving deletion. F07 must consume exactly one canonical completion
+source per session ID. None of these shared-file edits was applied in this batch.
+
+## 40. Verification closure and approved archive contract
+
+Tasbeeh approved archival keyed by account ID, plan ID and session ID for completed, skipped,
+and already-missed sessions. Preserve original outcomes, timestamps, subject IDs and recorded
+study duration. Planned duration is not recorded study. Completed feeds study activity, streaks
+and recorded hours; skipped/missed feed adherence only; none feeds mastery. Deduplicate active
+and archived records on the same key in F07. Remove upcoming sessions, cancel their reminders
+after acknowledged deletion, and block deletion while a session remains in progress.
+
+Reuse the existing publisher, outbox and revision checks. The authenticated owner and expected
+revision must be checked against the same transaction that archives and deletes. Keep a durable
+operation acknowledgement and reuse the same operation ID on retry. Refuse a completed-deletion
+result on failure; do not cancel reminders or discard the active record before confirmation.
+
+Emulator cases:
+1. A reads revision N; B edits. A's stale delete/publish fails without changing plan, archive or
+   reminders. With a fresh revision, concurrent delete and completion have only one winner.
+2. Disconnect before dispatch and drop the acknowledgement after commit. Retry the same ID.
+   The first failure leaves the plan intact, replay returns one result and creates no duplicates.
+3. Switch accounts with queued work, attempt a foreign plan ID, then switch back. No queue
+   dispatch, reads, writes or reminders cross account boundaries.
+4. Delete a plan with completed/skipped/missed/upcoming/in-progress records. In-progress blocks
+   the whole request. After explicit resolution, archive the eligible outcomes and remove the
+   upcoming records atomically; cancel their reminders only after acknowledgement.
+5. Query active and archived records together before and after deletion. Count eligible completed
+   study evidence once, preserve adherence, and confirm mastery is unchanged.
+
+Apply shared Firebase changes only with Saleh's coordination. Neither the compatibility worktree
+nor the shared Home, lifecycle, F14 or F15 files were changed by this verification.
+
+### Failure reconciliation and publication order
+
+The earlier harness asserted back-to-back packing in its deadline, fragmented-capacity, DST,
+manual and reschedule fixtures. Keep the availability, local-clock and chronological-order
+assertions; change only the starts, counts and fixtures made obsolete by the approved break and
+missed-history rules. The replan fixture that tests a changed future schedule now uses future
+sessions. The harness no longer exits early from a single failing case.
+
+Two independent defects were fixed in production code. Block planning now counts calendar dates
+up to the deadline instead of truncating elapsed 24-hour periods. Add-time and explicit missed
+replacement examine possible start minutes after existing sessions and enforce the break and end
+cutoffs. An explicit single missed-session request keeps the original record, can create one
+replacement, refuses insufficient capacity, and reuses a deterministic replacement identity on
+retry. Rebuilding a stale preview retains the original request scope.
+
+The lane guard still refuses the two historical test paths because they existed on its merge base,
+are outside M3's existing-file directory grants, and are absent from TOUCH and SHARED. The NEW
+grant cannot apply. Their original working copies and exact patch are checksummed in
+research/testing/F06-foundation-harness/preserved-tests. Both tracked files remain as supplied.
+Ask Saleh to carry the exact two edits on an authorised owner branch, credited to their original
+contributor, or wait for a separately approved base that grants those existing files. Do not
+restore, hide, or stage the originals in this worktree.
+
+Publication sequence after authorization, one file per commit:
+- Planning: StudyInterval, BlockPlacement, StudyPlanner, ManualSessionDraft, AddStudyTime,
+  ReplanRequest, ReplanProposal (all under Core/Planning).
+- UI: StudyPlanViewModel, StudyPlanWizardViewModel, StudyPlanWizardView, StudyPlanView
+  (all under Features/StudyPlan). Use the dedicated StudyPlanView patch on the integrated base.
+- Tests: StudyPlanAddSessionTests, StudyPlanAvailabilityFlowTests, StudyPlanPlannerPlacementTests,
+  StudyPlanTimeBlockTests. Carry the two historical test edits separately through the approved lane.
+- Evidence: harness source, runner, each evidence artifact and F06-tasbeeh.md separately as selected.
+  Preserve the prior harness variant, read-only backup ref, and historical provenance.
+- Compatibility: keep Saleh's published baseline and the exact unpublished snapshot separate.
+  After review, order additive models and protocol defaults before stores/mappers and client use;
+  review the publisher, rules and export wiring with Saleh; land lifecycle/consumer wiring after
+  the F06/F07/F13 single-writer agreement. Check the Apple and Firebase builds at the split before
+  authorizing publication.
+
+The Foundation harness, wizard expiry probe and Swift syntax do not substitute for an iOS build,
+Xcode test run, real notifications or emulator replay. Exercise the archived scenario matrix with
+Fatema before claiming integrated behavior.
+
+Verification result (10 December 2026): the full Windows Foundation harness executed 494
+assertions with zero failures. The separate Swift 6 wizard probe exercised the actual
+StudyPlanWizardViewModel and in-memory store; an elapsed partial preview was refused with no
+write. An integration check verified that the minimal StudyPlanView goal handoff applies to
+4633d122, without applying it. The compatibility snapshot and the two preserved test patches
+passed reverse-application checks without changing the originals. The M3 lane check remains
+blocked on those two untouched tracked paths. No Mac, emulator, staging or production result
+is claimed.
