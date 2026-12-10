@@ -315,6 +315,8 @@
 /* Library: per-material generate affordance. */
 "library.summarise"          = "Summarise";
 "library.makeCards"          = "Make flashcards";
+"library.inCloud"            = "In the cloud";
+"library.inCloud.a11y"       = "a copy is stored in the cloud";
 
 /* ── F04 Decks (docs/03 §E, E01/E04) ─────────────────────────────────── */
 "deck.title"          = "Flashcards";
