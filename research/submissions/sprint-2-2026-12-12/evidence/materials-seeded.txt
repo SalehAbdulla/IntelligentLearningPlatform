@@ -1,0 +1,20 @@
+# Materials in the account, and what the screenshot shows
+# Read with Admin credentials; createdAt/storagePath are the stored values.
+
+The library figure (assets/library-cloud-badge.png) reads these documents. Three rows:
+  Unix cheat sheet  -> storagePath set  -> badge visible
+  Unix              -> storagePath set  -> badge visible
+  Hello World       -> no storagePath   -> no badge
+
+WHY ONE ROW IS SEEDED, STATED PLAINLY
+  probe-cloud-material-001 ("Unix cheat sheet") was written through the Firestore REST API as
+  student@studyforge.test, NOT through the import screen - there is no tap automation in this
+  environment, so importing by hand was impossible. It carries a REAL Cloudinary path
+  (studyforge/studyforge/unixcheatsheet-cc6dcc47.pdf) because it was written to show what the
+  screen draws for a material that has one. The badge logic under test is Material.isInCloud,
+  which is unit-tested in MaterialLibraryTests, not demonstrated by this document.
+
+The write was accepted by the deployed rules, which require ownerUid == uid() and a string
+textHash - so this is also evidence that the materials create rule works:
+  first attempt without textHash -> 403 PERMISSION_DENIED
+  with textHash                 -> 200
