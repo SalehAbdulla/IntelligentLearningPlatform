@@ -324,3 +324,93 @@ enum StudyWeekProjector {
     }
 }
 
+/// Where one block is drawn inside its day column, in points.
+///
+/// WHY THIS IS FOUNDATION CODE AND NOT A `body`. A block's drawn height is a RULE — "never taller than
+/// the gap to the next block, never shorter than a legible minimum" — and this project can only assert
+/// rules that are not inside SwiftUI (the author builds on Windows, the simulator belongs to the
+/// runner). Same reason `StudyWeekProjector` exists at all: the projection decides, the view draws.
+///
+/// It takes and returns `Double` POINTS, so it stays free of `CGFloat` and CoreGraphics and can be
+/// compiled and run on a machine with no SwiftUI at all. The view converts once, at the call site.
+enum StudyWeekBlockLayout {
+
+    /// Where to draw one block, and how tall.
+    ///
+    /// - Parameters:
+    ///   - startFraction: the block's start from the top of the axis, `0...1`.
+    ///   - heightFraction: its duration as a share of the axis, `0...1`.
+    ///   - columnHeight: the axis height in points.
+    ///   - minimumHeight: the shortest a block may be drawn, so a 15-minute session stays visible.
+    ///   - gap: the space kept between this block and the next one.
+    ///   - nextStartFraction: the next block's start in the same column, or `nil` for the last one.
+    /// - Returns: `top`, the offset from the top of the column, and `height`.
+    static func layout(
+        startFraction: Double,
+        heightFraction: Double,
+        columnHeight: Double,
+        minimumHeight: Double,
+        gap: Double,
+        nextStartFraction: Double? = nil
+    ) -> (top: Double, height: Double) {
+        let axis = max(0, columnHeight)
+        let top = axis * unit(startFraction)
+        let natural = axis * unit(heightFraction)
+        // The room this block has: up to the next block's top, or to the floor of the column for the
+        // last one. `gap` is subtracted from it so two blocks never share an edge — the minimum used
+        // to be applied WITHOUT this cap, which is exactly how three 17:00–19:15 sessions ended up
+        // stacked on each other.
+        let space = (nextStartFraction.map { axis * unit($0) } ?? axis) - top
+        // `max(0, …)` last: a block with no room left below it is drawn zero-height rather than
+        // spilling past the next block or past the floor of the column.
+        let height = max(0, min(max(minimumHeight, natural), space - gap))
+        return (top, height)
+    }
+
+    /// The HIT TARGET for one block: the drawn rect, grown to `minimumTarget` where the neighbouring
+    /// blocks leave room, and never past the MIDPOINT of a gap.
+    ///
+    /// WHY A SEPARATE RECT. At 44 pt an hour a 15-minute session is 11 pt of axis and, next to another
+    /// short session, is DRAWN at 7 pt — honest, but not a tappable target. Growing the drawn rect would
+    /// be a lie (the block would appear to last longer than it does); growing only the hit rect keeps the
+    /// picture truthful. The midpoint rule is what stops two grown targets from overlapping: each
+    /// neighbour claims at most half of the space between them, so they can meet but never overlap.
+    ///
+    /// - Parameter previousEndFraction: where the block before this one ends, `0...1`; `nil` at the top
+    ///   of the column.
+    /// - Returns: `top` and `height` of the rect to hit-test.
+    static func interaction(
+        startFraction: Double,
+        heightFraction: Double,
+        previousEndFraction: Double?,
+        nextStartFraction: Double?,
+        columnHeight: Double,
+        minimumTarget: Double
+    ) -> (top: Double, height: Double) {
+        let axis = max(0, columnHeight)
+        let top = axis * unit(startFraction)
+        let bottom = top + axis * unit(heightFraction)
+        let roomAbove = max(0, top - (previousEndFraction.map { axis * unit($0) } ?? 0))
+        let roomBelow = max(0, (nextStartFraction.map { axis * unit($0) } ?? axis) - bottom)
+        let deficit = max(0, minimumTarget - (bottom - top))
+        // Split evenly, then spend any deficit one side could not take on the side that still has room —
+        // still capped at HALF the gap to that neighbour, which is what keeps two targets apart.
+        var above = min(deficit / 2, roomAbove / 2)
+        var below = min(deficit - above, roomBelow / 2)
+        let leftover = deficit - above - below
+        if leftover > 0 {
+            let extraAbove = min(leftover, roomAbove / 2 - above)
+            above += extraAbove
+            below += min(leftover - extraAbove, roomBelow / 2 - below)
+        }
+        return (top - above, (bottom - top) + above + below)
+    }
+
+    /// Clamps a fraction into `0...1`, so a projection mid-write cannot draw a block above the column
+    /// or below its floor.
+    private static func unit(_ fraction: Double) -> Double {
+        guard fraction.isFinite else { return 0 }
+        return min(max(fraction, 0), 1)
+    }
+}
+
