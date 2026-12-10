@@ -58,11 +58,11 @@
 | 42 | `docs(F13): record simulated payment methods in the screen inventory` | `docs/03-SCREEN-INVENTORY.md` | Approved academic scope | A | D |
 | 43 | `docs(F13): record sprint delivery and attribution` | `docs/21-FINAL-SPRINT-PLAN.md` | 42 and verified implementation status | A | D |
 | 44 | `docs(F13): record final decisions and demo acceptance` | `docs/F13-FINAL-IMPLEMENTATION.md` | 42; keep Mac acceptance marked pending | A | D |
-| 45 | `docs(F13): preserve the verified F03 handoff patch` | `research/sprints/sprint-3/f13-closure/f03-integration.patch` | 41?s review patch; record Mohammed?s approval before public handoff | A/H | D/H |
-| 46 | `docs(F13): preserve the full review patch` | `research/sprints/sprint-3/f13-closure/f13-full.patch` | Reviewed source snapshot; F03 reference hunk is evidence only | A | D |
-| 47 | `docs(F13): preserve the incremental closure patch` | `research/sprints/sprint-3/f13-closure/f13-incremental.patch` | Reviewed pre-closure baseline and final source snapshot | A | D |
-| 48 | `docs(F13): publish sanitized academic verification evidence` | `research/sprints/sprint-3/f13-closure/README.md` | 43?47; verify scope and redactions before publication | A | D |
-| 49 | `docs(F13): record the granular publication sequence` | `research/sprints/sprint-3/f13-closure/commit-plan.md` | 48 for the complete evidence package; approval required before staging any row | A | D |
+| 45 | `docs(F13): preserve the verified F03 handoff patch` | `research/testing/f13-closure/f03-integration.patch` | 41?s review patch; record Mohammed?s approval before public handoff | A/H | D/H |
+| 46 | `docs(F13): preserve the full review patch` | `research/testing/f13-closure/f13-full.patch` | Reviewed source snapshot; F03 reference hunk is evidence only | A | D |
+| 47 | `docs(F13): preserve the incremental closure patch` | `research/testing/f13-closure/f13-incremental.patch` | Reviewed pre-closure baseline and final source snapshot | A | D |
+| 48 | `docs(F13): publish sanitized academic verification evidence` | `research/testing/f13-closure/README.md` | 43?47; verify scope and redactions before publication | A | D |
+| 49 | `docs(F13): record the granular publication sequence` | `research/testing/f13-closure/commit-plan.md` | 48 for the complete evidence package; approval required before staging any row | A | D |
 
 ## Compile-time exceptions
 
