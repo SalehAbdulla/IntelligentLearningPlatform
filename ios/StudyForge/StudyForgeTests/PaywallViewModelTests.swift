@@ -46,6 +46,43 @@ struct PaywallViewModelTests {
         #expect(viewModel.isCurrent(.pro))
     }
 
+    @Test("An expired paid record shows Free")
+    func expiredEntitlementShowsFree() async {
+        let model = makeViewModel(subscription: Subscription(
+            id: "u1", plan: .plus, status: .expired, periodEnd: .distantPast
+        ))
+        await model.load()
+        #expect(model.currentPlan == .free)
+    }
+
+    @Test("Completion refreshes before returning to management or the originating feature")
+    func completionContexts() async {
+        var events: [String] = []
+        let direct = await PaywallViewModel.CompletionContext.direct.complete {
+            events.append("refresh")
+        }
+        #expect(direct)
+        #expect(events == ["refresh"])
+
+        events.removeAll()
+        let management = await PaywallViewModel.CompletionContext.management {
+            events.append("management")
+        }.complete {
+            events.append("refresh")
+        }
+        #expect(!management)
+        #expect(events == ["refresh", "management"])
+
+        events.removeAll()
+        let feature = await PaywallViewModel.CompletionContext.lockedFeature {
+            events.append("feature")
+        }.complete {
+            events.append("refresh")
+        }
+        #expect(!feature)
+        #expect(events == ["refresh", "feature"])
+    }
+
     @Test("The annual term shows the annual price and a computed saving; monthly shows neither")
     func termDrivesPricing() {
         let viewModel = makeViewModel()
@@ -86,4 +123,24 @@ struct PaywallViewModelTests {
 
         #expect(viewModel.error != nil)
     }
+    @Test("Restore distinguishes empty, success, and storage error")
+    func restoreOutcomes() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let model = PaywallViewModel(uid: "u1", store: store, gateway: gateway)
+        await model.restore()
+        if case .none = model.restoreState {} else { Issue.record("Expected no purchases") }
+        model.dismissRestore()
+        if case .idle = model.restoreState {} else { Issue.record("Expected idle") }
+
+        let order = try Order.build(uid: "u1", plan: .plus, term: .monthly)
+        _ = try await gateway.startCheckout(order: order, method: .card)
+        await model.restore()
+        if case .success = model.restoreState {} else { Issue.record("Expected restore success") }
+
+        await store.forceFailure(.storageFailed)
+        await model.restore()
+        if case .error = model.restoreState {} else { Issue.record("Expected restore error") }
+    }
+
 }
