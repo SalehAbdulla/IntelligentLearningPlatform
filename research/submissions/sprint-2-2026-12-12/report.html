@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudyForge, Sprint 2 Contribution, Saleh Abdulla 202300540</title>
+<meta name="author" content="Saleh Abdulla (202300540)">
+<meta name="description" content="Individual contribution report, Sprint 2, IT8108 Intelligent Learning Platform">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+
+<!-- ─────────────────────────── COVER ─────────────────────────── -->
+<section class="cover">
+  <div>
+    <p class="cover__eyebrow">IT8108 · Intelligent Learning Platform · Sprint 2 Submission</p>
+    <h1>StudyForge<br>Sprint 2 contribution</h1>
+    <h2>A sign-up that collects a real name and a real domain, a library that says where its copies are, and an evidence pack built from git rather than memory</h2>
+
+    <p class="small" style="margin-top:.4rem">
+      Repository:
+      <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform">github.com/SalehAbdulla/IntelligentLearningPlatform</a>
+    </p>
+
+    <dl>
+      <dt>Student</dt><dd>Saleh Abdulla</dd>
+      <dt>Student ID</dt><dd>202300540</dd>
+      <dt>Group</dt><dd>Group 3, StudyForge</dd>
+      <dt>Sprint</dt><dd><b>Sprint 2 of 4</b> · 6 Dec to 12 Dec 2026</dd>
+      <dt>Role</dt><dd>M1: data, auth and admin lead</dd>
+      <dt>Features</dt><dd>F01 authentication · F02 material library · F14 notifications</dd>
+      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code></dd>
+      <dt>Report built</dt><dd data-generated-date>building</dd>
+    </dl>
+  </div>
+
+  <div class="cover__foot">
+    Every claim here is reproducible from the repository, and the command or file that proves it is named
+    beside it. Section 6 is unusually blunt: it lists what I did <i>not</i> finish, and why, because a
+    sprint report that hides its gaps is worth less than one that prices them.
+  </div>
+</section>
+
+<!-- ─────────────────────────── 1. GOALS ─────────────────────────── -->
+<section class="newpage">
+  <h2>1. Goals I set for this week, and where each one stands</h2>
+
+  <p>
+    Seven goals, written on the Monday. The statuses are the honest ones: two are blocked on something
+    outside the codebase, and they are marked blocked rather than quietly dropped.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th style="width:32%">Goal</th><th style="width:11%">Status</th><th>Where it landed</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>1.</b> A sign-up form that collects a name the way a directory needs it: first and last, separately</td>
+        <td><b>done</b></td>
+        <td><code>PersonName.swift</code>, <code>SignUpView</code>, <code>SignUpViewModel</code>; <code>users/{uid}</code> gains <code>firstName</code> and <code>lastName</code>. 5 tests.</td>
+      </tr>
+      <tr>
+        <td><b>2.</b> Registration that refuses an address nobody can receive, e.g. <code>ggg@gg.com</code></td>
+        <td><b>done</b></td>
+        <td><code>AuthInput.emailProblem(_:)</code> judges the domain, not only the shape. 7 tests, including the <code>.ac.uk</code> trap.</td>
+      </tr>
+      <tr>
+        <td><b>3.</b> The library shows which materials have a copy in the cloud</td>
+        <td><b>done</b></td>
+        <td>A badge on the row plus a VoiceOver sentence, and <code>cloudCopyCount</code>. 4 tests, one figure in section 4.</td>
+      </tr>
+      <tr>
+        <td><b>4.</b> Open a material from the cloud when there is no local copy</td>
+        <td><b>blocked</b></td>
+        <td>Blocked by defect 6: Cloudinary answers <code>401</code> for every stored PDF. The read path is designed but deliberately not shipped, because a button that always fails is worse than no button.</td>
+      </tr>
+      <tr>
+        <td><b>5.</b> Prove the synced collections on a second device</td>
+        <td><b>partly</b></td>
+        <td>Verified at the data layer, and by the app reading Firestore, but not by two screenshots: this environment has no tap automation, so the create-on-device-A step cannot be performed. Section 6 states this plainly.</td>
+      </tr>
+      <tr>
+        <td><b>6.</b> Keep the suite green while changing authentication</td>
+        <td><b>done</b></td>
+        <td><b>1075 tests in 153 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
+      </tr>
+      <tr>
+        <td><b>7.</b> Build the submission's evidence from git, not from memory</td>
+        <td><b>done</b></td>
+        <td><code>tools/build-sprint-evidence.py --sprint 2</code> now exists; <code>evidence/</code> holds six files, all regenerated.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+
+<!-- ─────────────────────────── 2. FEATURES ─────────────────────────── -->
+<section class="newpage">
+  <h2>2. The features and screens I worked on, and what each does now</h2>
+
+  <h3>2.1 A05 sign-up: two name fields, not one</h3>
+  <p>
+    The form asked for one “Full name”. That single string forced every caller to guess where the first
+    name ended: <code>users/{uid}</code> stored one opaque value, and “Sara Al Ali” could be a first name of
+    three words or a family name of two. It now asks for <b>First name</b> and <b>Last name</b>, each with
+    its own label, its own keyboard content type (<code>.givenName</code> / <code>.familyName</code>) and its
+    own inline error.
+  </p>
+  <p>
+    Both halves are validated in one place, <code>PersonName</code>, which the form <i>and</i> the auth
+    service call — so the screen and the service cannot disagree about what a valid name is. The rule is
+    permissive about script (<code>isLetter</code> is true for Arabic, Greek and Cyrillic, so
+    <code>سارة</code> passes) and strict only about characters that cannot appear in a person's name: digits,
+    punctuation other than the hyphen and apostrophe that real names use, and control characters. Both
+    errors appear at once, because reporting one empty field at a time makes a student submit twice to
+    learn twice.
+  </p>
+  <p>
+    <b>The composed <code>displayName</code> is unchanged</b>, and that was the point of the design: nine
+    screens read <code>UserSession.displayName</code>, and the Auth record's own display name is what a tutor
+    roster shows. Splitting the form therefore costs nothing outside sign-up.
+  </p>
+
+  <h3>2.2 A05 sign-up: the domain decides whether an address is real</h3>
+  <p>
+    Validation used to be structural only: one <code>@</code>, a dot in the domain, no leading or trailing
+    dot. <code>ggg@gg.com</code> passes all of that, and it is exactly the address a student types when they
+    are filling in a form to get past it. The validator now judges the domain in four steps: label rules, a
+    letters-only top-level domain, a disposable-domain blocklist, and the length of the <b>registrable
+    label</b> — the one that actually belongs to somebody.
+  </p>
+
+  <div class="callout">
+    <b>The trap a naive rule falls into, and the test that caught it.</b>
+    The obvious implementation is “the part before the dot must be at least three characters”. That reads
+    <code>ac</code> in <code>university.ac.uk</code> and <b>rejects every university address in the
+    country</b> while still accepting <code>ggg@gg.com</code> — the exact opposite of the goal. My own test
+    <code>sara@cs.ox.ac.uk</code> failed and exposed it. The fix: for a controlled suffix
+    (<code>ac.uk</code>, <code>co.uk</code>, <code>edu.au</code>) a domain is real by construction, so the
+    length rule does not apply; it applies only where a single label precedes the TLD.
+  </div>
+
+  <p>
+    Two failures now carry different sentences, because they need different fixes: <code>sara@localhost</code>
+    is <i>malformed</i> (“that doesn't look like an email address”), while <code>ggg@gg.com</code> is
+    well-formed on an <i>impossible domain</i> (“check the part after @”). A small allowlist keeps genuinely
+    short real domains (<code>x.com</code>, <code>me.com</code>) working rather than weakening the rule, and
+    the four demo accounts still validate — the assessment depends on them.
+  </p>
+
+  <h3>2.3 C08 library: where the copies are</h3>
+  <p>
+    <code>Material.isInCloud</code> existed from Sprint 1 and <b>was used by nothing</b> — a computed property
+    with no consumer, which is a claim the app makes to itself rather than to the student. The row now draws
+    an “In the cloud” badge when the material carries a <code>storagePath</code>, and the badge's meaning is
+    deliberately narrow: the bytes are stored, not that the material is “synced”. The extracted text is
+    local and is what the app reads; the cloud object is the archive that survives a reinstall.
+  </p>
+  <p>
+    The badge is drawn, so a screen reader would miss it entirely. The row's spoken label is therefore
+    assembled in the view model — <code>accessibilityLabel(for:)</code> — rather than in the view, which
+    makes the sentence testable. That is the kind of detail that silently disappears in a refactor, so it
+    has a test rather than a comment.
+  </p>
+</section>
+
+
+<!-- ─────────────────────────── 3. DEFECTS ─────────────────────────── -->
+<section class="newpage">
+  <h2>3. What broke, and what fixed it</h2>
+
+  <p>
+    Seven defects this sprint. Three are mine to own, two would have blocked the whole team, and two were
+    found <i>by writing the tests</i> rather than by running the app — which is the part worth explaining.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th style="width:26%">Defect</th><th style="width:38%">What was actually wrong</th><th>Fix</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>1. An impossible address was accepted</b></td>
+        <td>Validation checked shape only, so <code>ggg@gg.com</code> — well-formed and belonging to nobody — created an account.</td>
+        <td>The domain is judged: registrable label, letters-only TLD, disposable blocklist.</td>
+      </tr>
+      <tr>
+        <td><b>2. The domain rule would have rejected real universities</b></td>
+        <td>A “3+ characters before the dot” rule reads <code>ac</code> in <code>ac.uk</code> and refuses <code>cs.ox.ac.uk</code>.</td>
+        <td>Controlled suffixes are exempt from the length rule. Found by <code>sara@cs.ox.ac.uk</code>.</td>
+      </tr>
+      <tr>
+        <td><b>3. A property nobody used</b></td>
+        <td><code>isInCloud</code> was computed and read by no view: the app knew where its copies were and told no one.</td>
+        <td>The badge, plus the spoken label, plus the count.</td>
+      </tr>
+      <tr>
+        <td><b>4. The build machine was switched off</b></td>
+        <td><code>iOS</code> was <code>disabled_manually</code> while <code>iOS build and test</code> is a <b>required</b> check — so no pull request in the team could merge, for anyone.</td>
+        <td>Re-enabled, then proved a <code>macos-26</code> runner picks the job up before trusting it.</td>
+      </tr>
+      <tr>
+        <td><b>5. Evidence would have claimed Sprint 1's work again</b></td>
+        <td>The evidence builder anchored at <code>merge-base(develop, HEAD)</code>, which on a continuous branch re-counts every commit the Sprint 1 document already submitted.</td>
+        <td><code>--sprint</code> and <code>--since</code>; the header now names the base so the number can be checked.</td>
+      </tr>
+      <tr>
+        <td><b>6. The cloud copy cannot be reopened</b></td>
+        <td>Every stored PDF returns <code>401 deny or ACL failure</code> from its own delivery URL — Cloudinary blocks PDF/ZIP delivery by default, and the Admin API exposes no switch for it.</td>
+        <td><b>Not fixed.</b> Needs one dashboard toggle: Settings → Security → allow PDF and ZIP delivery. Recorded in <code>evidence/cloudinary-delivery.txt</code>.</td>
+      </tr>
+      <tr>
+        <td><b>7. <code>main</code> has drifted from <code>develop</code></td>
+        <td><code>check-release.sh</code> fails because <code>docs/evidence</code> (7 files) exists on <code>develop</code> and not on <code>main</code>, which last moved on 24 Oct. That makes <code>Repo checks</code> red on every push.</td>
+        <td><b>Not fixed.</b> Releasing <code>main</code> is a team decision, not a commit: it publishes teammates' work. Flagged, with the exact command.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <b>Why defects 2 and 5 matter more than they look.</b>
+    Neither was reachable by running the app: one needs an address the app would never produce, the other
+    only appears the <i>second</i> time evidence is generated. Both were found by writing something that
+    states what “correct” means — a test case and an anchor date — and watching it disagree. That is the
+    difference between a suite that proves a feature works and one that proves it is <i>right</i>.
+  </div>
+</section>
+
+<!-- ─────────────────────────── 4. THE APP ─────────────────────────── -->
+<section class="newpage">
+  <h2>4. The app, running</h2>
+
+  <p>
+    One figure this sprint, and it is the one that shows a new behaviour: three materials, two of which carry
+    a cloud copy and one of which does not. The badge is therefore <b>conditional</b>, not decorative.
+  </p>
+
+  <div class="figures" style="grid-template-columns: 1fr">
+    <figure>
+      <img src="assets/library-cloud-badge.png" alt="The library list showing two materials badged In the cloud and one without" style="width:auto;max-height:132mm;display:block;margin:0 auto">
+      <figcaption><b data-figure-number></b> C08, the library. “Unix cheat sheet” and “Unix” carry a
+      <code>storagePath</code> and are badged <b>In the cloud</b>; “Hello World” has no stored path and is
+      not. The list is read from <code>FirestoreMaterialStore</code>, so this is the app's real data
+      path.</figcaption>
+    </figure>
+  </div>
+
+  <p class="small">
+    How this was captured, because the environment matters: this machine has no tap automation (no
+    <code>idb</code>, no <code>cliclick</code>, and the Xcode install ships no <code>Simulator.app</code>),
+    so the library was opened with a DEBUG-only launch argument, <code>-openLibrary</code>, that chooses
+    which screen a signed-in session lands on. It cannot skip sign-in and is compiled out of Release. The
+    documents it displays are the account's real ones; <code>evidence/materials-seeded.txt</code> states
+    which row was written by a script and why.
+  </p>
+</section>
+
+<!-- ─────────────────────────── 5. CUTS ─────────────────────────── -->
+<section class="newpage">
+  <h2>5. What I cut, and what that costs</h2>
+
+  <p>
+    A three-day sprint with two external blockers produces cuts. They are listed here with a price rather
+    than removed from the plan, because a cut that is priced is a decision and a cut that is silent is a
+    surprise in the viva.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th style="width:28%">Cut</th><th style="width:10%">Size</th><th>Why, and what it costs</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>progress</code> + <code>topicMastery</code> + <code>aiUsage</code></td>
+        <td>~4 h</td>
+        <td>These are <b>not a store</b>: their rules are <code>allow write: if false</code> because they are derived server-side from <code>quizAttempts</code>. The right shape is a read-only repository plus a Cloud Function, which is a Sprint 3 job. Cost: the progress dashboard still reads derived local state.</td>
+      </tr>
+      <tr>
+        <td><code>courses</code> / <code>enrollments</code> / <code>reviewQueue</code></td>
+        <td>~8 h</td>
+        <td>Tutor-facing, gated on role checks that are tested but not exercised. Cost: the tutor studio keeps its file-backed store.</td>
+      </tr>
+      <tr>
+        <td>Open a material from the cloud (goal 4)</td>
+        <td>~1 h</td>
+        <td>Blocked by defect 6, not by time. Cost: the badge tells the student a copy exists and the app cannot yet fetch it.</td>
+      </tr>
+      <tr>
+        <td>Two-device screenshot for the sync proof</td>
+        <td>~30 min</td>
+        <td>No tap automation here. Cost: the sync claim rests on the data layer and the rules probes rather than on two photographs. The <i>code</i> is unaffected; the <i>evidence</i> is weaker than I would like, and saying so is the point.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ─────────────────────────── 6. CONNECTIONS ─────────────────────────── -->
+<section class="newpage">
+  <h2>6. How this work connects to the rest of the group's app</h2>
+
+  <table>
+    <thead>
+      <tr><th style="width:24%">Teammate</th><th>What my change means for their work</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>M2, Mohammed</b><br>F03/F04/F05/F11</td>
+        <td>Nothing breaks: <code>displayName</code> is still composed and still one string, so every summary, deck and quiz header prints the same thing. <code>users/{uid}</code> gains two fields; no reader must change, and a reader that wants the family name no longer parses one.</td>
+      </tr>
+      <tr>
+        <td><b>M3, Tasbeeh</b><br>F06/F08/F10/F14</td>
+        <td>The name split lands in <code>PersonName</code>, a Core type with no Firebase and no view — the same shape as her planner types, so it is unit-testable without a project.</td>
+      </tr>
+      <tr>
+        <td><b>M4, Shahad</b><br>F08/F09/F10/F12</td>
+        <td>The library badge sits beside her bookmark entry point on the same row and reuses <code>SFBadge</code> rather than inventing a chip, so the two read as one design.</td>
+      </tr>
+      <tr>
+        <td><b>M5, Fatema</b><br>F16/F17</td>
+        <td>The email-domain rule protects her recall-space invitations: an account on a throwaway domain cannot be verified later, and an unverified account cannot join a group.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ─────────────────────────── 7. EVIDENCE ─────────────────────────── -->
+<section class="newpage">
+  <h2>7. Files, commits and the evidence behind every number</h2>
+
+  <p>
+    Nothing in this report is counted by hand. Each figure is regenerated from the repository by a command
+    named here, so a marker can re-run it and get the same answer.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th style="width:30%">Claim</th><th style="width:32%">File</th><th>Regenerate with</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>36 commits, each with its URL</td>
+        <td><code>evidence/commits.txt</code></td>
+        <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
+      </tr>
+      <tr>
+        <td>6 files created, 21 modified, each with a blob URL</td>
+        <td><code>evidence/files-changed.txt</code></td>
+        <td>same command</td>
+      </tr>
+      <tr>
+        <td>1075 tests in 153 suites</td>
+        <td><code>evidence/tests.txt</code></td>
+        <td><code>xcodebuild test -scheme StudyForge</code></td>
+      </tr>
+      <tr>
+        <td>The server really holds the materials the screen shows</td>
+        <td><code>evidence/firestore-read.txt</code></td>
+        <td><code>node backend/scripts/verify-writes.mjs</code> (read-only)</td>
+      </tr>
+      <tr>
+        <td>Deployed rules match the repo</td>
+        <td><code>evidence/deployed-rules.txt</code></td>
+        <td><code>node tools/check-deployed-rules.js</code></td>
+      </tr>
+      <tr>
+        <td>Defect 6: a stored PDF is refused</td>
+        <td><code>evidence/cloudinary-delivery.txt</code></td>
+        <td><code>curl</code> against the delivery URL</td>
+      </tr>
+      <tr>
+        <td>Which row of the figure was seeded, and why</td>
+        <td><code>evidence/materials-seeded.txt</code></td>
+        <td>written once, by hand</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>What I can defend live, without notes</h3>
+  <ol>
+    <li><b>Why the domain, not the address, is the bug.</b> <code>ggg@gg.com</code> is syntactically valid; what is wrong is that no one receives mail at it, and shape-only validation cannot see that.</li>
+    <li><b>Why <code>ac.uk</code> is the hard part.</b> The registrable label is third from the end under a controlled suffix and second otherwise — and getting it wrong refuses Oxford while accepting the address we set out to refuse.</li>
+    <li><b>Why the name is two fields but one <code>displayName</code>.</b> A directory needs the halves; nine screens need the whole, so the type composes rather than replaces.</li>
+    <li><b>Why the badge says “in the cloud”, not “synced”.</b> The text is local and the cloud object is an archive; a stronger word would be a promise the app does not keep.</li>
+    <li><b>What I did not finish, and why.</b> Two external blockers: a Cloudinary account switch and the absence of tap automation. Section 5 prices both.</li>
+  </ol>
+
+  <p class="small">
+    The one-sentence version: <i>this sprint I made registration collect a name that can be used and an
+    address that can be reached, made the library tell the truth about where its copies are, and turned the
+    submission's evidence into something the repository produces rather than something I remember.</i>
+  </p>
+</section>
+
+<script src="report.js"></script>
+</body>
+</html>
