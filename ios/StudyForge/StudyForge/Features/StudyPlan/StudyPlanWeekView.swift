@@ -21,6 +21,18 @@ struct StudyPlanWeekView: View {
 
     let week: StudyWeek
 
+    /// The plan's OWN calendar (Gregorian, Monday-first, device zone) — the one every date below is
+    /// formatted in.
+    ///
+    /// TEMPORARILY DEFAULTED on `feat/F06-calendar-week-view` (10 Dec 2026) so that this file's own
+    /// commit builds before its caller passes the value — the repository's one-file-per-commit rule
+    /// allows no two-file exception. `StudyPlanView` already passes `planCalendar` explicitly, so the
+    /// default is dead code on the branch and the follow-up commit deletes it.
+    ///
+    /// Why it must not stay: `Date.FormatStyle`'s defaults read the DEVICE calendar, so a default of
+    /// `.current` anywhere in this chain would let the strip and the month grid name different days.
+    var calendar: Calendar = StudyPlanCalendar.make()
+
     /// Localised fragments supplied by the caller (`L10n.planNoSessions`, `L10n.planNewPlan`).
     let emptyDayTitle: String
 
@@ -36,25 +48,38 @@ struct StudyPlanWeekView: View {
     /// drop against the plan on disk; nothing on screen moves until that write succeeds.
     let onMoveSession: (StudyWeekBlock, Int) -> Void
 
-    /// Grows with the text size rather than clipping the blocks.
-    @ScaledMetric(relativeTo: .body) private var columnHeight: CGFloat = 420
+    /// Points per HOUR on the day axis.
+    ///
+    /// WAS a flat 420 for the whole window. Eighteen hours in 420 pt is 23.3 pt an hour, so a 45-minute
+    /// session was 17.5 pt tall — shorter than the 40 pt floor it was then given, which is why three
+    /// evening sessions drew on top of one another. Scaling the axis with the clock makes a block's
+    /// height MEAN its duration, and the scaled metric keeps that true at every text size.
+    @ScaledMetric(relativeTo: .body) private var hourHeight: CGFloat = 44
 
-    private var minimumBoardWidth: CGFloat {
-        CGFloat(week.days.count) * Layout.minTouchTarget
-            + CGFloat(max(0, week.days.count - 1)) * Spacing.s1
+    /// The height of the day axis: the projection's own window, at `hourHeight` per hour.
+    ///
+    /// Read from `StudyWeek.windowStartMinute`/`.windowEndMinute` rather than assumed 06:00–24:00, so a
+    /// week that reaches outside the availability grid is drawn on the axis the projection measured.
+    private var columnHeight: CGFloat {
+        CGFloat(max(0, week.windowEndMinute - week.windowStartMinute)) / 60 * hourHeight
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             weekNavigation
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: Spacing.s1) {
-                    ForEach(week.days) { day in
-                        dayColumn(day)
-                    }
+            // SEVEN EQUAL COLUMNS, NOT A SCROLLING BOARD.
+            //
+            // In a horizontal `ScrollView` the content is proposed a nil width, so every label reported
+            // its FULL intrinsic width — the empty-day sentence alone is wide — and the board grew to
+            // several hundred points: Mon 7 and Tue 8 scrolled off the start and Sun 13 clipped at the
+            // end. The old `minimumBoardWidth` never bound, because 7 × 44 + 6 × 4 = 332 pt is already
+            // narrower than the 361 pt an iPhone leaves inside the screen margin. Sharing the width is
+            // what makes "the whole week at once" true on every device and text size.
+            HStack(alignment: .top, spacing: Spacing.s1) {
+                ForEach(week.days) { day in
+                    dayColumn(day)
                 }
-                .frame(minWidth: minimumBoardWidth, alignment: .leading)
             }
         }
     }
@@ -69,12 +94,13 @@ struct StudyPlanWeekView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(ColorTokens.primary)
-            .accessibilityLabel(Text(week.weekStart, format: .dateTime.month(.wide).day()))
+            .accessibilityLabel(Text(weekLabel(stepping: -1)))
 
             Spacer(minLength: Spacing.s2)
 
-            // FORMATTED, not assembled from words: "Oct 5" in any locale.
-            Text(week.weekStart, format: .dateTime.month(.abbreviated).day())
+            // FORMATTED, not assembled from words: "Oct 5" in any locale — and in the PLAN's calendar,
+            // which `Date.FormatStyle`'s own defaults do not use.
+            Text(StudyPlanMonthScreenBuilder.shortDay(for: week.weekStart, calendar: calendar))
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .accessibilityHidden(true)
@@ -87,8 +113,24 @@ struct StudyPlanWeekView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(ColorTokens.primary)
-            .accessibilityLabel(Text(week.weekStart, format: .dateTime.month(.wide).day()))
+            .accessibilityLabel(Text(weekLabel(stepping: 1)))
         }
+    }
+
+    /// The week a chevron goes to, formatted — the DESTINATION, not the week already on screen.
+    ///
+    /// Both chevrons used to announce `week.weekStart`, so "next week" read back the date you were
+    /// already on. The month screen names its destinations (`StudyPlanMonthView.monthStepButton`); this
+    /// is the same rule, stepped in the WEEK's own calendar so a region whose week starts on Saturday is
+    /// not shifted by a `Calendar.current` step.
+    private func weekLabel(stepping weeks: Int) -> String {
+        let destination = StudyWeekProjector.weekStart(byAdding: weeks, to: week.weekStart, calendar: calendar)
+        return StudyPlanMonthScreenBuilder.shortDay(for: destination, calendar: calendar)
+    }
+
+    /// The one formatter this view draws dates with: the plan's calendar and a real locale.
+    private var dateStyle: Date.FormatStyle {
+        StudyPlanMonthScreenBuilder.style(for: calendar)
     }
 }
 
@@ -104,33 +146,44 @@ extension StudyPlanWeekView {
                     .fill(ColorTokens.surfaceVariant.opacity(0.35))
 
                 if day.blocks.isEmpty {
+                    // A ~48 pt column cannot hold a sentence. Two centred lines that shrink, instead of
+                    // one line whose intrinsic width used to widen the whole board.
                     Text(emptyDayTitle)
                         .font(.sfCaption)
                         .foregroundStyle(ColorTokens.textTertiary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.6)
+                        .multilineTextAlignment(.center)
                         .padding(Spacing.s1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .center)
                         .accessibilityHidden(true)
                 } else {
                     ForEach(day.blocks) { block in
-                        blockView(block)
+                        blockView(block, in: day)
                     }
                 }
             }
             .frame(maxWidth: .infinity, minHeight: columnHeight, alignment: .topLeading)
             .contentShape(.rect)
             .onTapGesture { onSelectDay(day.date) }
+            // A TAP GESTURE IS INVISIBLE TO VOICEOVER. This default action reaches the same route — the
+            // day's detail sheet (G08), which lists every session with its own controls — and that is how
+            // a session drawn at 7 pt stays reachable without aiming at a 7 pt target.
+            .accessibilityAction { onSelectDay(day.date) }
         }
-        .frame(minWidth: Layout.minTouchTarget)
+        // The seven columns SHARE the width (the board is no longer a scroll view), so a column is
+        // never narrower than its share and never wider than its longest label.
+        .frame(maxWidth: .infinity)
     }
 
     /// The date chip. The day number is FORMATTED, so it uses the locale's numerals.
     private func dayChip(_ day: StudyWeekDay) -> some View {
         VStack(spacing: 2) {
-            Text(day.date, format: .dateTime.weekday(.narrow))
+            Text(day.date.formatted(dateStyle.weekday(.narrow)))
                 .font(.sfCaption)
                 .foregroundStyle(day.isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textSecondary)
 
-            Text(day.date, format: .dateTime.day())
+            Text(day.date.formatted(dateStyle.day()))
                 .font(.sfBodyEmph)
                 .foregroundStyle(day.isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textPrimary)
         }
@@ -145,14 +198,55 @@ extension StudyPlanWeekView {
                 .strokeBorder(day.isToday ? ColorTokens.primary : Color.clear, lineWidth: 2)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide).day().month(.wide)))
+        .accessibilityLabel(Text(day.date.formatted(dateStyle.weekday(.wide).day().month(.wide))))
         .accessibilityAddTraits(day.isSelected ? .isSelected : [])
     }
 
+    /// The blocks before and after `block` in its column, as axis fractions.
+    ///
+    /// `StudyWeekProjector.project` emits `blocks` ascending by start minute, so this is one scan and not
+    /// a sort. Both neighbours are needed: the NEXT one caps the drawn height, and the PAIR bounds the hit
+    /// target (`StudyWeekBlockLayout.interaction`), which is what lets a 7 pt block be tapped without
+    /// stealing taps from the blocks beside it.
+    private func neighbours(of block: StudyWeekBlock, in day: StudyWeekDay) -> (previousEnd: Double?, nextStart: Double?) {
+        var previousEnd: Double?
+        var nextStart: Double?
+        for other in day.blocks where other.sessionID != block.sessionID {
+            if other.startMinute + other.estimatedMinutes <= block.startMinute {
+                previousEnd = other.startFraction + other.heightFraction
+            } else if other.startMinute > block.startMinute, nextStart == nil {
+                nextStart = other.startFraction
+            }
+        }
+        return (previousEnd, nextStart)
+    }
+
     /// One session block, placed by its START FRACTION inside the column.
-    private func blockView(_ block: StudyWeekBlock) -> some View {
-        let top = columnHeight * block.startFraction
-        let height = max(Spacing.s10, columnHeight * block.heightFraction)
+    ///
+    /// The geometry is `StudyWeekBlockLayout.layout`'s, not this file's: the rule that keeps a block
+    /// from covering the next one is arithmetic, and arithmetic in a `body` is the one thing this
+    /// project cannot assert on the machine it is written on.
+    private func blockView(_ block: StudyWeekBlock, in day: StudyWeekDay) -> some View {
+        let neighbours = neighbours(of: block, in: day)
+        let visual = StudyWeekBlockLayout.layout(
+            startFraction: block.startFraction,
+            heightFraction: block.heightFraction,
+            columnHeight: Double(columnHeight),
+            minimumHeight: Double(Spacing.s10),
+            gap: Double(Spacing.s1),
+            nextStartFraction: neighbours.nextStart
+        )
+        // The tap target: the drawn rect grown to the 44 pt minimum where the neighbours leave room, and
+        // never past the midpoint of a gap, so a 7 pt block is tappable without stealing its neighbours'.
+        let target = StudyWeekBlockLayout.interaction(
+            startFraction: block.startFraction,
+            heightFraction: block.heightFraction,
+            previousEndFraction: neighbours.previousEnd,
+            nextStartFraction: neighbours.nextStart,
+            columnHeight: Double(columnHeight),
+            minimumTarget: Double(Layout.minTouchTarget)
+        )
+        let timeText = block.scheduledAt.formatted(dateStyle.hour().minute())
 
         return Button {
             onOpenSession(StudySession(
@@ -169,7 +263,7 @@ extension StudyPlanWeekView {
                     .foregroundStyle(ColorTokens.textPrimary)
                     .lineLimit(1)
 
-                Text(block.scheduledAt, format: .dateTime.hour().minute())
+                Text(timeText)
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .lineLimit(1)
@@ -204,12 +298,16 @@ extension StudyPlanWeekView {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .frame(height: height)
-        .offset(y: top)
+        .frame(height: CGFloat(visual.height))
+        .frame(height: CGFloat(target.height), alignment: .top)
+        // AFTER the frames, so the whole grown rect is tappable and not only the drawn 7 pt.
+        .contentShape(.rect)
+        .offset(y: CGFloat(target.top))
         .accessibilityLabel(block.subject)
-        .accessibilityValue(Text(block.scheduledAt, format: .dateTime.hour().minute()))
-        .accessibilityHint(Text(statusTitle(block.status)))
-        // Missed is a DASHED BORDER + a trait, not a sentence we have no key for.
+        // The STATE is part of the value, not only a border: "Missed" is an existing key
+        // (`plan.status.missed`), so the dashed edge finally has a word behind it.
+        .accessibilityValue(Text("\(timeText) · \(stateTitle(block))"))
+        .accessibilityHint(Text(stateTitle(block)))
         .accessibilityAddTraits(block.isMissed ? .isStaticText : [])
         // G06 — DRAG TO RESCHEDULE (`65_StudyPlan_Calendar_Week_{M3}`: "drag handle on blocks").
         //
@@ -266,5 +364,14 @@ extension StudyPlanWeekView {
         case .completed: L10n.planStatusCompleted.string
         case .skipped: L10n.planStatusSkipped.string
         }
+    }
+
+    /// The state a block is IN, for a screen reader — "Missed" is a state of its own, not "Pending".
+    ///
+    /// Only keys that already exist (`plan.status.missed`), which is why the dashed border no longer has
+    /// to carry the whole story by itself. The G06 banner sentence (`plan.missed.banner`) still needs a
+    /// `.stringsdict` plural and decision D-09 answered, so it stays deferred — see the handover note.
+    private func stateTitle(_ block: StudyWeekBlock) -> String {
+        block.isMissed ? L10n.planStatusMissed.string : statusTitle(block.status)
     }
 }
