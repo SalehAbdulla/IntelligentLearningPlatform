@@ -55,6 +55,21 @@ enum AuthError: Error, Equatable {
     /// The sign-in method is not enabled in the project (e.g. Email/Password, Apple).
     case methodNotEnabled
     case missingDisplayName
+
+    /// A half of a person's name that cannot be stored, with the sentence that says why.
+    ///
+    /// Carries its message rather than enumerating a case per rule: the reachable failures are
+    /// "empty", "too long" and "contains something that is not a name character", and a form
+    /// needs one sentence per field, not three error types per field.
+    case invalidName(reason: String)
+
+    /// The address is well-formed, but its DOMAIN cannot belong to a real person or
+    /// organisation — `ggg@gg.com`, `a@b.co`, `user@mailinator.com`.
+    ///
+    /// Kept separate from `invalidEmail` because the fix is different and so is the sentence:
+    /// "check the part after @" is actionable, "that doesn't look like an email address" is not,
+    /// when the address the student typed does look like one.
+    case implausibleEmailDomain
     case unknown(underlying: String)
 
     /// Maps to the app's single user-facing error type so no screen sees a raw
@@ -67,6 +82,12 @@ enum AuthError: Error, Equatable {
             .authInvalidInput(reason: reason)
         case .missingDisplayName:
             .authInvalidInput(reason: "Please enter your name so your tutor can identify you.")
+        case .invalidName(let reason):
+            .authInvalidInput(reason: reason)
+        case .implausibleEmailDomain:
+            .authInvalidInput(
+                reason: "Check the part after @ — that domain doesn't look like a real one."
+            )
         case .emailAlreadyInUse:
             .authInvalidInput(reason: "An account already exists for that email. Try signing in instead.")
         case .wrongCredentials:
@@ -104,7 +125,7 @@ protocol AuthService: Sendable {
     func currentSession() -> UserSession?
 
     @discardableResult
-    func signUp(email: String, password: String, displayName: String) async throws -> UserSession
+    func signUp(email: String, password: String, name: PersonName) async throws -> UserSession
 
     @discardableResult
     func signIn(email: String, password: String) async throws -> UserSession
@@ -181,11 +202,15 @@ enum AuthInput {
     /// Checking locally gives the user an instant answer instead of a round trip that
     /// was always going to fail.
     static func validate(email: String, password: String) throws {
-        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard isPlausibleEmail(trimmedEmail) else {
+        switch emailProblem(email) {
+        case nil:
+            break
+        case .malformed?:
             throw AuthError.invalidEmail
+        case .domainLooksInvented?:
+            throw AuthError.implausibleEmailDomain
         }
+
         guard password.count >= minimumPasswordLength else {
             throw AuthError.weakPassword(
                 reason: "Use at least \(minimumPasswordLength) characters so your account stays secure."
@@ -193,24 +218,123 @@ enum AuthInput {
         }
     }
 
-    /// Structural check only.
-    ///
-    /// Deliberately NOT a full RFC 5322 regex: those reject valid addresses, and the
-    /// only authority on whether an address works is whether mail arrives. This catches
-    /// typos, which is all it should try to do.
+    /// Structural and domain check. `true` when `emailProblem(_:)` finds nothing.
     static func isPlausibleEmail(_ email: String) -> Bool {
-        guard !email.contains(" "), email.count >= 5 else { return false }
-        let parts = email.split(separator: "@", omittingEmptySubsequences: false)
-        guard parts.count == 2 else { return false }
-
-        let local = parts[0]
-        let domain = parts[1]
-        guard !local.isEmpty, !domain.isEmpty else { return false }
-
-        return domain.contains(".")
-            && !domain.hasPrefix(".")
-            && !domain.hasSuffix(".")
+        emailProblem(email) == nil
     }
+
+    /// Why an address was refused, when it was.
+    ///
+    /// Two kinds, because they need different sentences: a MALFORMED address is a typo in what
+    /// was typed, while a well-formed address on an impossible domain (`ggg@gg.com`) is a
+    /// placeholder somebody meant to replace.
+    enum EmailProblem: Sendable, Equatable {
+        case malformed
+        case domainLooksInvented
+    }
+
+    /// Domain suffixes that are TWO labels long.
+    ///
+    /// The detail a naive validator gets wrong. In `student@university.ac.uk` the label that
+    /// belongs to the institution is `university`, not `ac` — so a rule like "the part before the
+    /// dot must be 3+ characters" would reject every `.ac.uk`, `.co.uk` and `.com.au` address
+    /// while happily accepting `ggg@gg.com`. The registrable label is the third from the end for
+    /// these suffixes and the second for everything else.
+    ///
+    /// Not a full Public Suffix List: a curated subset covering what a cohort types. A missing
+    /// entry only means the looser rule applies, never a false rejection.
+    private static let twoLabelSuffixes: Set<String> = [
+        "co.uk", "ac.uk", "org.uk", "gov.uk", "net.uk", "sch.uk",
+        "com.au", "net.au", "org.au", "edu.au",
+        "co.nz", "co.za", "co.in", "co.jp", "or.jp", "ne.jp", "ac.jp",
+        "com.br", "com.mx", "com.tr", "com.sa", "com.bh", "com.ae", "co.ae",
+        "edu.sa", "edu.bh", "com.kw", "com.qa", "com.om", "com.eg", "com.jo",
+        "com.sg", "com.hk", "com.my", "com.pk", "com.ng", "com.ph",
+    ]
+
+    /// Real domains whose registrable label is shorter than three characters.
+    ///
+    /// The length rule is what refuses `gg.com`, and it would also refuse these. Listed by name
+    /// rather than weakening the rule: a two-letter domain is overwhelmingly a placeholder, and
+    /// the handful that are real are known.
+    private static let shortDomainAllowlist: Set<String> = [
+        "x.com", "me.com", "qq.com", "fb.com", "aa.com",
+    ]
+
+    /// Throwaway-mail providers. Refused, not warned about: an account created here cannot be
+    /// verified later and cannot be contacted by a tutor.
+    private static let disposableDomains: Set<String> = [
+        "mailinator.com", "guerrillamail.com", "sharklasers.com", "10minutemail.com",
+        "temp-mail.org", "tempmail.com", "throwawaymail.com", "yopmail.com",
+        "dispostable.com", "getnada.com", "maildrop.cc", "trashmail.com",
+    ]
+
+    /// Shortest registrable label accepted: `ggg@gg.com` is refused, `ggg@ggg.com` is not.
+    private static let minimumRegistrableLabelLength = 3
+
+    /// Returns `nil` for an acceptable address, or the problem with it.
+    ///
+    /// Runs before any network call, so a typo gets an instant answer. Shared by the mock and the
+    /// real service — which is what stops the mock accepting input production would reject.
+    static func emailProblem(_ rawEmail: String) -> EmailProblem? {
+        let email = rawEmail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+        // 254 is the RFC 5321 maximum total length; 64 is the local-part maximum.
+        guard !email.isEmpty, email.count <= 254 else { return .malformed }
+        guard !email.contains(where: \.isWhitespace) else { return .malformed }
+
+        let parts = email.split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return .malformed }
+
+        let local = String(parts[0])
+        let domain = String(parts[1])
+
+        guard !local.isEmpty, local.count <= 64 else { return .malformed }
+        // A dot at either end, or two in a row, is never valid — and it is the shape of the
+        // copy-paste accidents that end in a bounce.
+        guard !local.hasPrefix("."), !local.hasSuffix("."), !local.contains("..") else {
+            return .malformed
+        }
+        guard local.allSatisfy({ $0.isLetter || $0.isNumber || Self.localPartCharacters.contains($0) })
+        else { return .malformed }
+
+        let labels = domain.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        guard labels.count >= 2 else { return .malformed }
+
+        for label in labels {
+            guard (1...63).contains(label.count) else { return .malformed }
+            guard !label.hasPrefix("-"), !label.hasSuffix("-") else { return .malformed }
+            guard label.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) else {
+                return .malformed
+            }
+        }
+
+        guard let tld = labels.last, tld.count >= 2, tld.allSatisfy(\.isLetter) else {
+            return .malformed
+        }
+
+        if Self.disposableDomains.contains(domain) { return .domainLooksInvented }
+
+        // A `co.uk` / `ac.uk` / `edu.au` suffix is a CONTROLLED registry: a domain under it is
+        // real by construction, and its own label may legitimately be short (`ox.ac.uk`,
+        // `cs.ox.ac.uk`). Applying the length rule here would refuse Oxford to catch `gg.com`.
+        let suffixIsTwoLabels = labels.count >= 3
+            && Self.twoLabelSuffixes.contains(labels.suffix(2).joined(separator: "."))
+        if suffixIsTwoLabels { return nil }
+
+        let registrable = labels[labels.count - 2]
+
+        if Self.shortDomainAllowlist.contains(domain) { return nil }
+
+        guard registrable.count >= Self.minimumRegistrableLabelLength,
+              registrable.contains(where: \.isLetter)
+        else { return .domainLooksInvented }
+
+        return nil
+    }
+
+    /// The non-alphanumeric characters RFC 5322 §3.2.3 allows unquoted in the local part.
+    private static let localPartCharacters = Set("!#$%&'*+/=?^_`{|}~-.")
 }
 
 
