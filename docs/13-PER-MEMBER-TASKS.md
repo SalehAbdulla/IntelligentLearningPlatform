@@ -8,7 +8,7 @@
 > [M5 Fatema](TODO-M5-fatema.md). Each sets the member's
 > git identity, requires a written plan before any code, enforces one commit per file and a
 > push on completion, and requires **at least two of that member's features** to carry a
-> real, tested, committed change. Each also pins an exact, **disjoint** file lane so four
+> real, tested, committed change. Each also pins an file lane so four
 > agents can run at once without merge conflicts -
 > [doc 14](14-COLLEAGUE-AI-AGENT-PROMPTS.md) has the lane map, and
 > `bash tools/check-lane.sh M2|M3|M4|M5` enforces it.
@@ -36,11 +36,11 @@
 
 ## M1, Saleh Abdulla (`202300540`)
 
-**Develops:** F01 (auth and roles), F02 (upload and library), F14 (notifications).
-**Tests:** F03, F07, F09, F15.
+**Develops:** F01 (auth and roles), F02 (upload and library), F14 (notifications). Groups G01 and G02.
+**Tests:** F03, F05, F15 (G03) and F08, F09 (G07).
 
 - [ ] Keep F01/F02/F14 green; add any missing error and empty states.
-- [ ] Write and commit **test logs** for the four features you test (F03, F07, F09, F15) in `research/testing/`.
+- [ ] Write and commit **test logs** for G03 and G07 in `research/testing/`.
 - [ ] **Split the codebase so others can own it:** hand each member their feature's key files and a 5-line explanation, so they can begin reviewing and correcting.
 - [ ] Author the **sprint review recording** and the per-sprint goal for the current sprint (`research/sprints/sprint-<N>/goal.md`).
 - [ ] Keep the security model current: rules + emulator tests as F12/F13 land.
@@ -48,52 +48,52 @@
 
 ## M2, Mohammed Almadhoon (`202401702`)
 
-**Develops:** F03 (summary), F04 (flashcards and SM-2), F05 (quiz), F11 (tutor studio), F15 (co: RAG and retrieval).
-**Tests:** F06, F12, F13.
+**Develops:** F03 (summary), F05 (quiz), F11 (tutor studio), F15 (adaptive coach, excluding RAG). Groups G03 and G04.
+**Tests:** F10, F12 (G08) and F16 (G09).
 
-- [ ] **Take ownership of your five features.** Open each in the app, read the code, and find at least one real improvement per feature; commit it yourself (`git log --author` must show you).
-- [ ] Own the **AI-quality story**: write prompt-evaluation notes and an accuracy review of generated summaries, cards and quiz answers (this is a headline innovation, §13 items 1, 2).
-- [ ] Hand-write the parts that matter: the **SM-2 interval maths** and the **retrieval scoring**, so there is at least one piece of your work with no AI tool behind it.
-- [ ] Write and commit **test logs** for F06, F12, F13 in `research/testing/`.
+- [ ] **Take ownership of your four features.** Open each in the app, read the code, and find at least one real improvement per feature; commit it yourself (`git log --author` must show you).
+- [ ] Own the **AI-quality story**: write prompt-evaluation notes and an accuracy review of generated summaries and quiz answers (this is a headline innovation, §13 items 1, 2).
+- [ ] Hand-write the parts that matter: the **quiz attempt scoring** and the **adaptive study-path logic**, so there is at least one piece of your work with no AI tool behind it.
+- [ ] Write and commit **test logs** for G08 and G09 in `research/testing/`.
 - [ ] Demo your own features at the sprint review.
 - [ ] Cheat sheet: `research/cheatsheets/mohammed.md`.
 
 ## M3, Tasbeeh Saeed (`202305409`)
 
-**Develops:** F06 (study plan), F07 (progress), F13 (subscription and payments), F15 (co: planner and AI router).
-**Tests:** F02, F08, F10, F14.
+**Develops:** F06 (study plan), F07 (progress), F13 (subscription and payments). Groups G05 and G06.
+**Tests:** F01, F14 (G01) and F11 (G04).
 
-- [ ] **Take ownership of your four features.** Read the code, make a real change in each, and commit it under your own name.
+- [ ] **Take ownership of your three features.** Read the code, make a real change in each, and commit it under your own name.
 - [ ] Own the **architecture and payments** story: document the `PaymentGateway` abstraction and the Tap sandbox flow (the ethics finding in the design document §16.1 is yours to defend).
 - [ ] Hand-write the parts that matter: the **scheduler / planner** logic and the **AI cost-governor** budget maths.
-- [ ] Write and commit **test logs** for F02, F08, F10, F14 in `research/testing/`.
+- [ ] Write and commit **test logs** for G01 and G04 in `research/testing/`.
 - [ ] Run the **emulator rules tests** and record the result (security is a coding-convention and LO3 talking point).
 - [ ] Demo your own features at the sprint review.
 - [ ] Cheat sheet: `research/cheatsheets/tasbeeh.md`.
 
 ## M4, Shahad Ashoor (`202305767`)
 
-**Develops:** F08 (shared folders), F09 (group spaces), F10 (bookmarks), F12 (admin).
-**Tests:** F01, F04, F05, F11.
+**Develops:** F08 (shared folders), F09 (group spaces), F10 (bookmarks), F12 (admin). Groups G07 and G08.
+**Tests:** F02 (G02) and F17, F04 (G10).
 
 - [ ] **Take ownership of your four features.** Read the code, make a real change in each, and commit it under your own name.
 - [ ] Own the **UI/UX and accessibility** story: run the VoiceOver, Dynamic Type (AX5) and contrast passes and record the evidence (this is your contribution to the must-pass VIVA and to SDG 10).
 - [ ] Own the **Figma prototype**: the frames already carry your student ID (`Shahad_202305767`); extend and wire them, and produce the `.fig` export checkpoint.
-- [ ] Write and commit **test logs** for F01, F04, F05, F11 in `research/testing/`.
+- [ ] Write and commit **test logs** for G02 and G10 in `research/testing/`.
 - [ ] Coordinate the **sprint review recording** so every member is filmed demoing their own work.
 - [ ] Cheat sheet: `research/cheatsheets/shahad.md`.
 
 ## M5, Fatema Ghareeb (`202304804`)
 
-**Develops:** F16 (admin-moderated group chat), F17 (active recall space).
-**Tests:** F01, F05, F13.
+**Develops:** F04 (flashcards and spaced repetition), F16 (admin-moderated group chat), F17 (active recall space). Groups G09 and G10.
+**Tests:** F06, F07 (G05) and F13 (G06).
 
-> **Joined 14 Oct 2026**, filling the brief's default fifth seat. Her two features were added with her and are **net-new**, so she authors them from her first commit - there is no "someone else wrote this" problem to work around, which is the whole point of this file.
+> **Joined 14 Oct 2026**, filling the brief's default fifth seat. F16 and F17 were added when she joined. Version 3 also assigns her F04. Earlier F04 work remains credited to its authors.
 
-- [ ] **Take ownership of your two features.** Read the surrounding code first (F09's `GroupChatView`, F04's `SpacedRepetition`), write a plan, then build F17's queue and settings and F16's moderator model; commit under your own name.
+- [ ] **Take ownership of your three features.** Read the surrounding code first (F09's `GroupChatView`, F04's `SpacedRepetition`), write a plan, then improve F04's review flow, F17's queue and settings, and F16's moderator model; commit under your own name.
 - [ ] Own the **spaced-repetition story**: be able to explain, out loud, how SM-2 computes the next interval and exactly where your Recall Space calls it. This is the F17 answer to the VIVA question *"what does this specific function do?"*.
 - [ ] Hand-write the parts that matter: the **due-today queue ordering** and the **daily-limit / learning-step state machine**.
-- [ ] Write and commit **test logs** for F01, F05, F13 in `research/testing/`.
+- [ ] Write and commit **test logs** for G05 and G06 in `research/testing/`.
 - [x] Figma groups **N** and **O** (frames 142–154) - **drawn by M1 and M3** on 24 Oct 2026 and named for them. Your part is the feature spec and the review, not the drawing.
 - [ ] Demo your own features at the sprint review.
 - [ ] Cheat sheet: `research/cheatsheets/fatema.md`.
@@ -130,7 +130,7 @@ A member does not count as having contributed in a sprint until these exist for 
 
 > M1's task in section **M1** is "split the codebase so others can own it". These three briefs do that: each is one real TODO from the code, with the files, the seam, the acceptance criterion and the exact commit to make. The work stays the teammate's to read, change, test and commit, so the git history stays theirs.
 
-### M2: track "Hard" separately from "correct" in SM-2
+### M5: track "Hard" separately from "correct" in SM-2
 
 - **TODO:** `ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewViewModel.swift:119`
 - **What it is:** a "Hard" grade is an SM-2 *success*, but it is not the same as "Good" or "Easy", so the session summary currently folds it into `correctCount`.
