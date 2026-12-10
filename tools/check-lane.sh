@@ -88,6 +88,7 @@ CARVE_OUTS=(
   "ios/StudyForge/StudyForge/Features/Groups/Moderation/"
 )
 OWNER_MODE=0
+PROJECT_WIDE=0
 
 case "$MEMBER" in
   owner) NAME="Saleh Abdulla (repository owner)"; ID=202300540; WHO=owner
@@ -240,11 +241,19 @@ case "$MEMBER" in
       ) ;;
   M3) NAME="Tasbeeh Saeed"; ID=202305409; WHO=tasbeeh
       FEATURES="F06 F07 F13 F15"
-      BRANCH_RE='^feat/F(06|07|13|15)-'
+      # Project-wide access from PR #173. Feature ownership stays in FEATURES.
+      PROJECT_WIDE=1
+      BRANCH_RE='^(feat/F(0[1-9]|1[0-7])-|fix/|docs/|chore/|release/)'
       # M3's own modules (docs/02 §2): the planner and the wizard, progress, payments and
       # subscription. `Core/Payments/` mattered most - all seventeen of its files existed and none
       # of them was in her lane, so the F13 work her brief describes could not be started.
       DIRS=(
+        "ios/StudyForge/StudyForge/"
+        "ios/StudyForge/StudyForgeTests/"
+        "docs/"
+        "deliverables/"
+        "tools/"
+        "backend/"
         "ios/StudyForge/StudyForge/Core/Payments/"
         "ios/StudyForge/StudyForge/Core/Planning/"
         "ios/StudyForge/StudyForge/Core/Progress/"
@@ -401,8 +410,8 @@ SHARED=(
 # backend and the repo-level files ARE the owner's lane (see OWNED_DIRS above), so only the
 # project file stays forbidden for the owner. `backend/` was forbidden to EVERYONE until
 # 18 Oct 2026, which contradicted docs/10 §4 - where M1 owns the Firebase project and the rules
-# in S0 and the security audit plus rules re-test in S5. It stays forbidden for M2–M5.
-if [[ "$OWNER_MODE" -eq 1 ]]; then
+# in S0 and the security audit plus rules re-test in S5. PR #173 also grants backend access to M3.
+if [[ "$OWNER_MODE" -eq 1 || "$PROJECT_WIDE" -eq 1 ]]; then
   FORBIDDEN_RE='^(ios/StudyForge/StudyForge\.xcodeproj/|ios/StudyForge/StudyForge\.xcworkspace/)'
 else
   FORBIDDEN_RE='^(ios/StudyForge/StudyForge\.xcodeproj/|ios/StudyForge/StudyForge\.xcworkspace/|docs/|deliverables/|backend/|tools/|\.github/|README\.md$|\.mailmap$|\.gitignore$)'
@@ -413,6 +422,7 @@ FAILED=0
 
 hdr "check-lane.sh - $NAME ($MEMBER, $ID)"
 hdr "your features: $FEATURES"
+[[ "$PROJECT_WIDE" -eq 1 ]] && ylw "PROJECT-WIDE access: every feature, test and doc. Implementation ownership is unchanged."
 
 # ── 1. branch guard ─────────────────────────────────────────────────────
 PROTECTED_BYPASS=0
@@ -517,7 +527,8 @@ while IFS= read -r f; do
   # carve-outs are checked here, so a file given to someone else is never claimed by the
   # directory it happens to sit in.
   if [[ "$OWNER_MODE" -eq 0 && "$DIRS_LEN" -gt 0 ]] && under_dir "$f" "${DIRS[@]}" \
-     && { [[ "$CARVE_LEN" -eq 0 ]] || ! under_dir "$f" "${CARVE_OUTS[@]}"; }; then
+     && { [[ "$CARVE_LEN" -eq 0 ]] || [[ "$PROJECT_WIDE" -eq 1 ]] \
+          || ! under_dir "$f" "${CARVE_OUTS[@]}"; }; then
     grn "  yours         $f"
     continue
   fi
