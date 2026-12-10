@@ -176,8 +176,8 @@ struct StudyPlanAddSessionTests {
         #expect(await store.all().first?.sessions.count == 1, "exactly one session exists")
     }
 
-    @Test("An adjacent session is allowed — ending where the next begins is not a clash")
-    func adjacentSessionIsAllowed() async {
+    @Test("An adjacent session is refused when selected blocks require a break")
+    func adjacentSessionRequiresBreak() async {
         let store = seededStore()
         let viewModel = makeViewModel(store: store)
         await viewModel.load()
@@ -187,8 +187,12 @@ struct StudyPlanAddSessionTests {
         let second = await viewModel.addManualSession(draft(startMinute: 18 * 60 + 45, minutes: 15))
 
         #expect(first == .saved)
-        #expect(second == .saved, "adjacency is free: got \(second)")
-        #expect(await store.all().first?.sessions.count == 2)
+        guard case .rejected(let validation) = second else {
+            Issue.record("Expected the missing break to refuse placement")
+            return
+        }
+        #expect(validation.issues.contains(.overlapsExisting))
+        #expect(await store.all().first?.sessions.count == 1)
     }
 
     @Test("With no plan loaded there is nothing to add to, and nothing is invented")
