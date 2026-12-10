@@ -106,6 +106,8 @@ struct RootView: View {
                 #if DEBUG
                 if showsDebugBookmarks, container.hasResolvedAuth {
                     DebugBookmarksScreen(container: container)
+                } else if showsDebugLibrary, container.hasResolvedAuth {
+                    DebugLibraryScreen(container: container)
                 } else {
                     productRoot
                 }
@@ -258,6 +260,21 @@ struct RootView: View {
         return .valueProp
     }
 
+    /// DEBUG-only: opens the library (F02's C08) straight from launch.
+    ///
+    ///     xcrun simctl launch <device> com.studyforge.app -openLibrary
+    ///
+    /// Same reason as `-openBookmarks`: this environment has no tap automation, so a screenshot of
+    /// the library — the one screen that shows the cloud badge — is otherwise unreachable. It only
+    /// chooses which screen a signed-in session lands on, and it is compiled out of Release.
+    private var showsDebugLibrary: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-openLibrary")
+        #else
+        return false
+        #endif
+    }
+
     /// DEBUG-only: opens the bookmark collections screen (F10, M4's lane) straight from launch.
     ///
     ///     xcrun simctl launch <device> com.studyforge.app -openBookmarks
@@ -276,6 +293,34 @@ struct RootView: View {
         #endif
     }
 }
+
+// MARK: - DEBUG: library launcher
+
+#if DEBUG
+/// Opens F02's library (C08) on launch, so the cloud badge can be captured without taps.
+///
+/// Unlike the bookmark launcher this seeds nothing: the library reads the real
+/// `FirestoreMaterialStore`, so whatever the account actually holds is what the screenshot shows.
+/// A seeded screenshot would prove nothing about the screen's data path.
+private struct DebugLibraryScreen: View {
+
+    let container: AppContainer
+
+    var body: some View {
+        NavigationStack {
+            MaterialLibraryView(
+                store: container.materials,
+                media: container.media,
+                summaryStore: container.summaries,
+                deckStore: container.decks,
+                router: container.ai,
+                bookmarkStore: container.bookmarks
+            )
+        }
+        .background(ColorTokens.surface)
+    }
+}
+#endif
 
 // MARK: - DEBUG: bookmark collections launcher
 
