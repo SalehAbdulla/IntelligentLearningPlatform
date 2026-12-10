@@ -1,0 +1,524 @@
+--- /dev/null
++++ b/backend/functions/scripts/c10-emulator.test.mjs
+@@ -0,0 +1,66 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { getFirestore, Timestamp } from 'firebase-admin/firestore';
++
++const project = 'demo-studyforge';
++assert.equal(process.env.GCLOUD_PROJECT, project);
++assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? '', /^127\.0\.0\.1:\d+$/);
++const { setAIQuotaLimit, reserveAIQuota } = await import('../lib/index.js');
++const db = getFirestore();
++const admin = { uid: 'quota-test-admin', token: { role: 'admin' } };
++const student = { uid: 'quota-test-student', token: { role: 'student' } };
++const second = { uid: 'quota-test-second', token: { role: 'student' } };
++const quota = (data, auth = admin) => setAIQuotaLimit.run({ auth, data });
++const reserve = (auth, id) => reserveAIQuota.run({
++  auth, data: { operationId: 'quota-test-' + id, requestFingerprint: 'a'.repeat(64) },
++});
++const change = (scope, target, limit) => ({ scope, target, limit, reason: 'Emulator regression' });
++
++test('C-10 callable authorization, plan and user policy, atomic audit, and preserved usage', async () => {
++  const plan = db.doc('aiConfig/quotaPlanLimits');
++  const override = db.doc('aiQuotaOverrides/' + student.uid);
++  const audits = db.collection('auditLog');
++  const policy = change('plan', 'plus', 1);
++  assert.equal((await audits.get()).size, 0);
++  await assert.rejects(setAIQuotaLimit.run({ data: policy }), { code: 'unauthenticated' });
++  await assert.rejects(quota(policy, student), { code: 'permission-denied' });
++  await assert.rejects(quota(change('plan', 'plus', -1)), { code: 'invalid-argument' });
++  assert.equal((await audits.get()).size, 0);
++  assert.equal((await plan.get()).exists, false);
++
++  for (const account of [student, second]) {
++    await db.doc('subscriptions/' + account.uid).set({
++      plan: 'plus', status: 'active', periodEnd: Timestamp.fromMillis(Date.now() + 86_400_000),
++    });
++  }
++
++  await quota(policy);
++  assert.equal((await plan.get()).get('plus'), 1);
++  const firstAudit = (await audits.get()).docs[0].data();
++  assert.equal(firstAudit.actor, admin.uid);
++  assert.equal(firstAudit.previousLimit, null);
++  assert.equal(firstAudit.limit, 1);
++  assert.equal(firstAudit.reason, policy.reason);
++  assert.ok(firstAudit.at instanceof Timestamp);
++
++  const first = await reserve(student, 'first');
++  assert.equal(first.outcome, 'granted');
++  assert.notEqual((await reserve(student, 'over-plan')).outcome, 'granted');
++  assert.equal((await reserve(second, 'second-account')).outcome, 'granted');
++
++  await quota(change('user', student.uid, 2));
++  assert.equal((await override.get()).get('limit'), 2);
++  assert.equal((await reserve(student, 'overridden')).used, 2);
++  assert.notEqual((await reserve(second, 'other-account')).outcome, 'granted');
++
++  const usage = db.doc('aiUsage/' + student.uid + '/days/' + first.dayKey);
++  const before = (await usage.get()).data();
++  await quota(change('user', student.uid, null));
++  assert.equal((await override.get()).exists, false);
++  assert.notEqual((await reserve(student, 'after-removal')).outcome, 'granted');
++  assert.deepEqual((await usage.get()).data(), before);
++
++  const records = (await audits.get()).docs.map((doc) => doc.data());
++  assert.equal(records.length, 3);
++  assert.ok(records.some((row) => row.target === student.uid && row.previousLimit === 2 && row.limit === null));
++});
+--- a/docs/03-SCREEN-INVENTORY.md
++++ b/docs/03-SCREEN-INVENTORY.md
+@@ -310,7 +310,7 @@
+ | L01 | `118_Paywall_Plans__{M3}` | F13 | P0 | **Three plan cards** (Free / Plus / Pro) with **BHD pricing**, **monthly-annual toggle with save %**, **recommended ribbon**, **Continue** primary, **restore purchases** link. |
+ | L02 | `119_Paywall_FeatureCompare__{M3}` | F13 | P1 | **Comparison table** of AI generations, materials, group spaces, offline export per tier, **sticky plan headers**, **Choose plan** buttons. |
+ | L03 | `120_Checkout_OrderSummary_BHD__{M3}` | F13 | P0 | **Order summary**: plan, term, **subtotal / VAT 10% / total in BHD**, **promo-code field**, **terms checkbox**, **Proceed to payment**. |
+-| L04 | `121_Payment_Method_Select__{M3}` | F13 | P0 | **Payment method cards**: Card · BenefitPay (sandbox) · Apple Pay (simulation), with **supported-network icons** (Visa/Mastercard), **secure-payment trust row**. |
++| L04 | `121_Payment_Method_Select__{M3}` | F13 | P0 | **Payment method cards**: Card · BenefitPay (simulation) · Apple Pay (simulation), with **supported-network icons** (Visa/Mastercard), **secure-payment trust row**. |
+ | L05 | `122_Payment_Card_Entry__{M3}` | F13 | P0 | **Tap Card SDK** secure fields (number/expiry/CVV), **no card data ever touches our servers**; **save card** toggle, **Pay BHD 4.900** primary, **PCI-DSS note**. |
+ | L06 | `123_Payment_BenefitPay_Redirect__{M3}` | F13 | P1 | **Web-redirect handoff** state with a clear explanation ("You'll return to StudyForge automatically"), **cancel** action, **progress indicator**. |
+ | L07 | `124_Payment_Processing__{M3}` | F13 | P0 | **Processing overlay** with **never-double-charge** copy and a **Do not close** instruction. |
+--- a/docs/21-FINAL-SPRINT-PLAN.md
++++ b/docs/21-FINAL-SPRINT-PLAN.md
+@@ -367,6 +367,8 @@
+ 
+ #### F13 correction evidence (10 December 2026)
+ 
++**Academic delivery scope (J-11):** Card, BenefitPay and Apple Pay use the labelled Development simulator. Verify success, failure, cancellation and pending on all three methods. Success writes a demo receipt and entitlement, then Done returns to the originating feature. External payments, credentials and Tap sandbox verification are future provider work. KNET remains history-only.
++
+ - **Checkout / N3:** Previously, receipt Done always opened a new management screen. `PaywallView` now refreshes allowance and entitlement before dispatching the completion context. Existing management reloads its subscription and receipts and closes its upgrade route. The locked-feature callback is available for F03 adoption after review.
+ - **Restore / N6:** `PaymentGateway.currentEntitlement` separates display from explicit restoration. `StoreKitGateway.restoreEntitlements` now returns no purchase when StoreKit has no qualifying transaction, while preserving the independent subscription record. Verified purchases still persist through the store.
+ - **Lifecycle / N7:** `PaywallViewModel.currentPlan` shows Free for an expired paid record. `ManageSubscriptionView` offers local cancellation only through the simulator; provider renewal cancellation requires a provider flow.
+--- a/docs/F13-FINAL-IMPLEMENTATION.md
++++ b/docs/F13-FINAL-IMPLEMENTATION.md
+@@ -5,18 +5,20 @@
+ - F03 returns to Summary after a successful entitlement refresh. Preserve the inputs and require the student to select Generate.
+ - U3 shares Free 15/day, Plus 100/day, and Pro unlimited plan allowance across F03, F04, F05, and F15. Apply abuse protection separately. On-device, cached, and saved-content operations are exempt.
+ - J-10 permits clearly labelled Apple Pay simulation only. PassKit is outside delivery scope.
+-- J-11 calls for BenefitPay sandbox verification. KNET remains decodable for historical receipts.
++- J-11 approves labelled BenefitPay simulation for academic delivery. Tap sandbox verification is optional future provider work. KNET remains decodable for historical receipts.
+ - C-09 charges confirmed cloud success, releases trusted confirmed failure, and reconciles uncertain outcomes.
+ - C-10 supports admin-configurable plan limits and authorized, audited per-user overrides. Changing or removing a limit preserves recorded usage.
+ - Payment, management, restore, and AI resolve entitlement for the same signed-in account. Staging shares its Firestore subscription store with the Tap gateway.
+ 
+-## Sandbox verification
++## Academic payment acceptance
+ 
+-Use a designated Tap sandbox account and sandbox payment instrument. Confirm method availability before running checkout. Verify cancellation and pending outcomes, then correlate a successful sandbox redirect with its webhook, receipt, and entitlement refresh. Verify duplicate delivery against the same order. Record environment, build revision, and outcomes with credentials removed. This work does not establish a successful sandbox transaction.
++Use the Development academic demo. For Card, BenefitPay, and Apple Pay, verify visible simulation labels and exercise success, failure, cancellation and pending. Only success grants the demo entitlement and writes a receipt. Done returns to the feature that opened checkout. Failure, cancellation and pending leave entitlement and billing history unchanged. Repeat Done and confirm there is one receipt. Verify that the demo gateway cannot be selected in staging or production.
++
++No merchant credentials, provider calls, or real payments are required. Existing Tap and StoreKit integrations are reserved for separately approved provider work.
+ 
+ ## Implementation and sprint evidence
+ 
+-This increment keeps the original recovery changes in the existing F13 worktree. Its separate incremental diff identifies the work for individual review and attribution. Payment selection excludes historical KNET receipts. Tap checkout selects Card or BenefitPay and requires a sandbox secret. The app matches a confirmed receipt to the account and returned charge ID. Apple Pay remains a labelled simulation.
++This increment keeps the original recovery changes in the existing F13 worktree. Its separate incremental diff identifies the work for individual review and attribution. Payment selection excludes historical KNET receipts. The academic path uses labelled simulations for Card, BenefitPay and Apple Pay. The separate Tap integration still requires a sandbox secret if enabled for future provider work.
+ 
+ The entitlement and quota work shares the staging subscription store, checks the signed-in account before continuing, and adds server-authorized quota policy changes with an audit entry in the same transaction. Quota policy edits do not write to usage counters. F03 continuation is present in this worktree and still needs cross-branch integration review. F12 still needs the admin UI connected to the audited quota operations. StoreKit restore still needs verified account binding before product sign-off.
+ 
+--- a/ios/StudyForge/StudyForge/App/AppContainer.swift
++++ b/ios/StudyForge/StudyForge/App/AppContainer.swift
+@@ -366,7 +366,11 @@
+         // Development stays on the deterministic simulator, so the demo and CI never depend on
+         // a deployed function or a Tap account. Staging uses Tap; production uses StoreKit (a
+         // real App Store release must). See `defaultGateway`.
+-        self.payments = payments ?? Self.defaultGateway(environment: environment, store: subscriptions)
++        if environment != .dev, payments is SimulatedTapGateway {
++            self.payments = Self.defaultGateway(environment: environment, store: subscriptions)
++        } else {
++            self.payments = payments ?? Self.defaultGateway(environment: environment, store: subscriptions)
++        }
+         self.courses = courses
+         self.coach = coach
+         self.retrieval = retrieval
+@@ -410,7 +414,12 @@
+ 
+         let resolved: AIEntitlement
+         do {
+-            let record = try await subscriptions.subscription(for: requestedUid)
++            let record: Subscription?
++            if let storeKit = payments as? StoreKitGateway {
++                record = try await storeKit.currentEntitlement(uid: requestedUid)
++            } else {
++                record = try await subscriptions.subscription(for: requestedUid)
++            }
+             guard self.session?.id == requestedUid else { return }
+             resolved = AIEntitlement.resolve(
+                 subscription: record,
+--- a/ios/StudyForge/StudyForge/Core/Payments/StoreKitGateway.swift
++++ b/ios/StudyForge/StudyForge/Core/Payments/StoreKitGateway.swift
+@@ -20,6 +20,7 @@
+ //
+ 
+ import Foundation
++import CryptoKit
+ 
+ actor StoreKitGateway: PaymentGateway {
+ 
+@@ -31,15 +32,27 @@
+         self.entitlements = entitlements
+     }
+ 
++    /// Stable across devices without exposing the application account ID to StoreKit.
++    static func accountToken(for uid: String) -> UUID {
++        var bytes = Array(SHA256.hash(data: Data("com.studyforge.app.storekit.account.v1:".appending(uid).utf8)))
++        bytes[6] = (bytes[6] & 0x0F) | 0x80
++        bytes[8] = (bytes[8] & 0x3F) | 0x80
++        return UUID(uuid: (
++            bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
++            bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
++        ))
++    }
++
+     func startCheckout(order: Order, method: PaymentMethod) async throws -> PaymentOutcome {
+-        guard !order.uid.isEmpty, method != .knet,
++        guard !order.uid.isEmpty, order.promoCode == nil, method == .card,
+               let productId = StoreKitCatalogue.productId(order.plan, order.term) else {
+             return .failed(.gatewayUnavailable)
+         }
+ 
++        let token = Self.accountToken(for: order.uid)
+         let purchase: VerifiedPurchase
+         do {
+-            purchase = try await store.purchase(productId: productId)
++            purchase = try await store.purchase(productId: productId, appAccountToken: token)
+         } catch StorePurchaseError.userCancelled {
+             // The student backed out. Not an error; the picker simply stays open.
+             return .cancelled
+@@ -50,7 +63,7 @@
+         }
+ 
+         let now = Date.now
+-        guard !purchase.isRevoked, purchase.productId == productId,
++        guard purchase.appAccountToken == token, !purchase.isRevoked, purchase.productId == productId,
+               let end = purchase.expirationDate,
+               purchase.purchaseDate <= now, end > now, purchase.purchaseDate < end else {
+             return .failed(.cardDeclined)
+@@ -101,25 +114,33 @@
+     }
+ 
+     func currentEntitlement(uid: String) async throws -> Subscription? {
+-        try await entitlements.subscription(for: uid)
++        await verifiedEntitlement(uid: uid)
+     }
+ 
+     func restoreEntitlements(uid: String) async throws -> Subscription? {
+         guard !uid.isEmpty else { throw PaymentError.notSignedIn }
++        guard let subscription = await verifiedEntitlement(uid: uid) else { return nil }
++        try await entitlements.upsert(subscription)
++        return subscription
++    }
++
++    private func verifiedEntitlement(uid: String) async -> Subscription? {
++        guard !uid.isEmpty else { return nil }
+         let now = Date.now
+         let purchases = await store.currentEntitlements()
+-        let active = purchases.first { purchase in
+-            guard !purchase.isRevoked else { return false }
++        let token = Self.accountToken(for: uid)
++        let active = purchases.filter { purchase in
++            guard purchase.appAccountToken == token, !purchase.isRevoked else { return false }
+             guard StoreKitCatalogue.plan(forProductId: purchase.productId) != nil,
+                   let expiration = purchase.expirationDate else { return false }
+             return expiration > now && purchase.purchaseDate < expiration && purchase.purchaseDate <= now
+-        }
++        }.max { $0.purchaseDate < $1.purchaseDate }
+ 
+         guard let active, let (plan, _) = StoreKitCatalogue.plan(forProductId: active.productId) else {
+             return nil
+         }
+ 
+-        let subscription = Subscription(
++        return Subscription(
+             id: uid,
+             plan: plan,
+             status: .active,
+@@ -128,7 +149,5 @@
+             tapChargeId: active.transactionId,
+             autoRenews: true
+         )
+-        try await entitlements.upsert(subscription)
+-        return subscription
+     }
+ }
+--- a/ios/StudyForge/StudyForge/Core/Payments/StoreKitPurchasing.swift
++++ b/ios/StudyForge/StudyForge/Core/Payments/StoreKitPurchasing.swift
+@@ -30,6 +30,7 @@
+     let purchaseDate: Date
+     let expirationDate: Date?
+     let isRevoked: Bool
++    let appAccountToken: UUID?
+ }
+ 
+ /// Why a StoreKit purchase did not complete.
+@@ -45,7 +46,7 @@
+ /// The StoreKit operations the gateway performs.
+ protocol StoreKitPurchasing: Sendable {
+     func products(for ids: [String]) async throws -> [StoreProduct]
+-    func purchase(productId: String) async throws -> VerifiedPurchase
++    func purchase(productId: String, appAccountToken: UUID) async throws -> VerifiedPurchase
+     func currentEntitlements() async -> [VerifiedPurchase]
+ }
+ 
+@@ -58,14 +59,15 @@
+         }
+     }
+ 
+-    func purchase(productId: String) async throws -> VerifiedPurchase {
++    func purchase(productId: String, appAccountToken: UUID) async throws -> VerifiedPurchase {
+         guard let product = try await Product.products(for: [productId]).first else {
+             throw StorePurchaseError.unavailable
+         }
+ 
+-        switch try await product.purchase() {
++        switch try await product.purchase(options: [.appAccountToken(appAccountToken)]) {
+         case .success(let verification):
+-            guard case .verified(let transaction) = verification else {
++            guard case .verified(let transaction) = verification,
++                  transaction.appAccountToken == appAccountToken else {
+                 throw StorePurchaseError.unavailable
+             }
+             // Finishing the transaction is the app's job, and only for a verified one.
+@@ -96,7 +98,8 @@
+             transactionId: String(transaction.id),
+             purchaseDate: transaction.purchaseDate,
+             expirationDate: transaction.expirationDate,
+-            isRevoked: transaction.revocationDate != nil
++            isRevoked: transaction.revocationDate != nil,
++            appAccountToken: transaction.appAccountToken
+         )
+     }
+ }
+--- a/ios/StudyForge/StudyForge/Core/Payments/TapPaymentsGateway.swift
++++ b/ios/StudyForge/StudyForge/Core/Payments/TapPaymentsGateway.swift
+@@ -45,7 +45,7 @@
+     }
+ 
+     func startCheckout(order: Order, method: PaymentMethod) async throws -> PaymentOutcome {
+-        guard method == .card || method == .benefitPay else { return .failed(.gatewayUnavailable) }
++        guard order.promoCode == nil, method == .card || method == .benefitPay else { return .failed(.gatewayUnavailable) }
+         // 1. Start the charge on the server. A failure here never charged anyone.
+         let ticket: ChargeTicket
+         do {
+--- a/ios/StudyForge/StudyForge/Features/Subscription/ManageSubscriptionView.swift
++++ b/ios/StudyForge/StudyForge/Features/Subscription/ManageSubscriptionView.swift
+@@ -27,7 +27,8 @@
+         self.container = container
+         _viewModel = State(initialValue: ManageSubscriptionViewModel(
+             uid: container.session?.id ?? "",
+-            store: container.subscriptions
++            store: container.subscriptions,
++            gateway: container.payments
+         ))
+     }
+ 
+--- a/ios/StudyForge/StudyForge/Features/Subscription/ManageSubscriptionViewModel.swift
++++ b/ios/StudyForge/StudyForge/Features/Subscription/ManageSubscriptionViewModel.swift
+@@ -39,10 +39,12 @@
+ 
+     private let uid: String
+     private let store: any SubscriptionStore
++    private let gateway: (any PaymentGateway)?
+ 
+-    init(uid: String, store: any SubscriptionStore) {
++    init(uid: String, store: any SubscriptionStore, gateway: (any PaymentGateway)? = nil) {
+         self.uid = uid
+         self.store = store
++        self.gateway = gateway
+     }
+ 
+     // MARK: Derived
+@@ -132,7 +134,12 @@
+         state = .loading
+         actionError = nil
+         do {
+-            let subscription = try await store.subscription(for: uid)
++            let subscription: Subscription?
++            if let gateway {
++                subscription = try await gateway.currentEntitlement(uid: uid)
++            } else {
++                subscription = try await store.subscription(for: uid)
++            }
+             let payments = try await store.payments(for: uid)
+             receipts = payments
+             if defaultMethod == nil {
+--- a/ios/StudyForge/StudyForge/Features/Subscription/PaymentView.swift
++++ b/ios/StudyForge/StudyForge/Features/Subscription/PaymentView.swift
+@@ -119,8 +119,7 @@
+         case .card:
+             SimulatedCardEntryView(
+                 payTitle: L10n.subscriptionDemoPay.string(MoneyText.price(viewModel.order.totalFils)),
+-                onPay: { resolveDemo(.confirmed) },
+-                onCancel: { resolveDemo(.cancelled) }
++                onResult: resolveDemo
+             )
+         case .benefitPay:
+             SimulatedPaymentRedirectView(methodName: viewModel.methodName(method), onResult: resolveDemo)
+--- a/ios/StudyForge/StudyForge/Features/Subscription/PaymentViewModel.swift
++++ b/ios/StudyForge/StudyForge/Features/Subscription/PaymentViewModel.swift
+@@ -61,7 +61,8 @@
+     // MARK: Derived
+ 
+     var methods: [PaymentMethod] {
+-        isSimulated ? PaymentMethod.allCases : [.card, .benefitPay]
++        if isSimulated { return PaymentMethod.allCases }
++        return gateway is StoreKitGateway ? [.card] : [.card, .benefitPay]
+     }
+ 
+     var isProcessing: Bool { if case .processing = phase { return true }; return false }
+@@ -212,12 +213,8 @@
+                 phase = .pending
+                 return
+             case .cancelled:
+-                if method == .applePay {
+-                    error = nil
+-                    phase = .cancelled
+-                } else {
+-                    chooseAnotherMethod()
+-                }
++                error = nil
++                phase = .cancelled
+                 return
+             }
+         }
+--- a/ios/StudyForge/StudyForge/Features/Subscription/PaywallView.swift
++++ b/ios/StudyForge/StudyForge/Features/Subscription/PaywallView.swift
+@@ -21,6 +21,7 @@
+     let container: AppContainer
+     let completionContext: PaywallViewModel.CompletionContext
+ 
++    @Environment(\.dismiss) private var dismiss
+     @State private var viewModel: PaywallViewModel
+     @State private var showingCheckout = false
+     @State private var showingManagement = false
+@@ -97,7 +98,11 @@
+                 await viewModel.load()
+                 showingCheckout = false
+             }) {
+-                showingManagement = true
++                if container.payments is SimulatedTapGateway {
++                    dismiss()
++                } else {
++                    showingManagement = true
++                }
+             }
+         }
+     }
+--- a/ios/StudyForge/StudyForge/Features/Subscription/SimulatedCardEntryView.swift
++++ b/ios/StudyForge/StudyForge/Features/Subscription/SimulatedCardEntryView.swift
+@@ -2,8 +2,7 @@
+ 
+ struct SimulatedCardEntryView: View {
+     let payTitle: String
+-    let onPay: () -> Void
+-    let onCancel: () -> Void
++    let onResult: (PaymentViewModel.DemoResult) -> Void
+ 
+     var body: some View {
+         VStack(alignment: .leading, spacing: Spacing.s4) {
+@@ -16,8 +15,10 @@
+                 .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+             Text(L10n.subscriptionDemoCardNote.string)
+                 .foregroundStyle(ColorTokens.textSecondary)
+-            SFPrimaryButton(title: payTitle, action: onPay)
+-            Button(L10n.commonCancel.string, action: onCancel)
++            SFPrimaryButton(title: payTitle) { onResult(.confirmed) }
++            Button(L10n.subscriptionDemoFail.string) { onResult(.failed(.cardDeclined)) }
++            Button(L10n.subscriptionDemoPending.string) { onResult(.pending) }
++            Button(L10n.commonCancel.string) { onResult(.cancelled) }
+         }
+     }
+ }
+--- a/ios/StudyForge/StudyForgeTests/ManageSubscriptionViewModelTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ManageSubscriptionViewModelTests.swift
+@@ -108,6 +108,13 @@
+         #expect(viewModel.defaultMethod == .card, "seeded from the most recent successful charge")
+     }
+ 
++    @Test("Legacy KNET receipts still decode without restoring the checkout option")
++    func historicalKNETMethod() throws {
++        let method = try JSONDecoder().decode(PaymentMethod.self, from: Data(#""knet""#.utf8))
++        #expect(method == .knet)
++        #expect(!PaymentMethod.allCases.contains(method))
++    }
++
+     @Test("Making a method default updates the session choice")
+     func makeDefault() async {
+         let store = InMemorySubscriptionStore(receipts: [
+--- a/ios/StudyForge/StudyForgeTests/PaymentFlowViewModelTests.swift
++++ b/ios/StudyForge/StudyForgeTests/PaymentFlowViewModelTests.swift
+@@ -161,7 +161,7 @@
+         model.method = method
+ 
+         await model.pay(simulating: .cancelled)
+-        #expect(model.phase == (method == .applePay ? .cancelled : .choosing))
++        #expect(model.phase == .cancelled)
+         #expect(model.method == method)
+         #expect(model.order == order)
+ 
+--- a/ios/StudyForge/StudyForgeTests/StoreKitGatewayTests.swift
++++ b/ios/StudyForge/StudyForgeTests/StoreKitGatewayTests.swift
+@@ -23,7 +23,7 @@
+             ids.map { StoreProduct(id: $0, displayPrice: "BHD 1.900") }
+         }
+ 
+-        func purchase(productId: String) async throws -> VerifiedPurchase {
++        func purchase(productId: String, appAccountToken: UUID) async throws -> VerifiedPurchase {
+             if let purchaseError { throw purchaseError }
+             guard let purchaseResult else { throw StorePurchaseError.unavailable }
+             return purchaseResult
+@@ -48,14 +48,16 @@
+ 
+     private func verifiedPurchase(
+         expires: Date? = Date.now.addingTimeInterval(30 * 24 * 3600),
+-        revoked: Bool = false
++        revoked: Bool = false,
++        token: UUID? = StoreKitGateway.accountToken(for: "u1")
+     ) -> VerifiedPurchase {
+         VerifiedPurchase(
+             productId: "com.studyforge.app.plus.monthly",
+             transactionId: "2000000123",
+             purchaseDate: .now,
+             expirationDate: expires,
+-            isRevoked: revoked
++            isRevoked: revoked,
++            appAccountToken: token
+         )
+     }
+ 
+@@ -119,8 +121,34 @@
+         await model.restore()
+ 
+         if case .none = model.restoreState {} else { Issue.record("Expected no StoreKit purchases") }
+-        #expect(model.currentPlan == .plus)
++        #expect(model.currentPlan == .free)
+         #expect(try await store.subscription(for: "u1") == existing)
++    }
++
++    @Test("Restore refuses another account's transaction and tokenless legacy transactions")
++    func restoreRejectsUnownedPurchases() async throws {
++        let store = InMemorySubscriptionStore()
++        let gateway = StoreKitGateway(
++            store: FakeStoreKit(entitlements: [verifiedPurchase(), verifiedPurchase(token: nil)]),
++            entitlements: store
++        )
++
++        #expect(try await gateway.restoreEntitlements(uid: "u2") == nil)
++        #expect(try await store.subscription(for: "u2") == nil)
++        try await store.upsert(Subscription(id: "u2", plan: .plus, status: .active, periodEnd: .distantFuture))
++        #expect(try await gateway.currentEntitlement(uid: "u2") == nil)
++    }
++
++    @Test("A purchase verified for another account is never persisted")
++    func purchaseRejectsForeignToken() async throws {
++        let store = InMemorySubscriptionStore()
++        let gateway = StoreKitGateway(
++            store: FakeStoreKit(purchaseResult: verifiedPurchase(token: StoreKitGateway.accountToken(for: "u2"))),
++            entitlements: store
++        )
++
++        #expect(try await gateway.startCheckout(order: order(), method: .card) == .failed(.cardDeclined))
++        #expect(try await store.subscription(for: "u1") == nil)
+     }
+ 
+     @Test("Restore persists the verified active entitlement without writing a receipt")
