@@ -167,7 +167,9 @@ struct ManageSubscriptionView: View {
                     SFDetailRow(row: DetailRow(
                         id: receipt.id,
                         label: receipt.paidAt.formatted(date: .abbreviated, time: .omitted),
-                        value: MoneyText.price(receipt.amountFils)
+                        value: receipt.tapChargeId.hasPrefix("tap_test_")
+                            ? "\(MoneyText.price(receipt.amountFils)) ? Simulated"
+                            : MoneyText.price(receipt.amountFils)
                     ))
                 }
             } else {

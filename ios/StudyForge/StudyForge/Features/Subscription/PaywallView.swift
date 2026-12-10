@@ -22,6 +22,7 @@ struct PaywallView: View {
 
     @State private var viewModel: PaywallViewModel
     @State private var showingCheckout = false
+    @State private var showingManagement = false
 
     init(container: AppContainer) {
         self.container = container
@@ -56,6 +57,7 @@ struct PaywallView: View {
                 )
 
                 footer
+                restoreStatus
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -65,6 +67,11 @@ struct PaywallView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        .sheet(isPresented: $showingManagement) {
+            NavigationStack {
+                ManageSubscriptionView(container: container)
+            }
+        }
         .navigationDestination(isPresented: $showingCheckout) {
             CheckoutView(
                 container: container,
@@ -75,6 +82,7 @@ struct PaywallView: View {
                     // top of it. The paywall stayed alive underneath, so its `task` will not
                     // re-run, the entitlement is re-read explicitly instead.
                     showingCheckout = false
+                    showingManagement = true
                     Task { await viewModel.load() }
                 }
             )
@@ -140,6 +148,28 @@ struct PaywallView: View {
                         .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var restoreStatus: some View {
+        switch viewModel.restoreState {
+        case .idle:
+            EmptyView()
+        case .loading:
+            ProgressView(L10n.subscriptionRestoreLoading.string)
+        case .success:
+            Text(L10n.subscriptionRestoreSuccess.string)
+            SFPrimaryButton(title: L10n.subscriptionTitle.string, action: {
+                viewModel.dismissRestore()
+                showingManagement = true
+            })
+        case .none:
+            Text(L10n.subscriptionRestoreNone.string)
+            Button(L10n.commonDone.string, action: viewModel.dismissRestore)
+        case .error(let error):
+            SFErrorBanner(error: error, onRecover: { Task { await viewModel.restore() } })
+            Button(L10n.commonDone.string, action: viewModel.dismissRestore)
         }
     }
 

@@ -45,6 +45,9 @@ actor SimulatedTapGateway: PaymentGateway {
     /// The next charge fails with this, until cleared. This is L09's failure path and the
     /// only way to reach it on demand.
     private var forcedFailure: PaymentFailureReason?
+    #if DEBUG
+    private var pendingOperationIDs: Set<UUID> = []
+    #endif
 
     /// Last-four shown on a simulated card receipt. Tap's documented sandbox card ends in
     /// 4242, so a screenshot of a test receipt is recognisably a test receipt.
@@ -58,26 +61,31 @@ actor SimulatedTapGateway: PaymentGateway {
     // MARK: PaymentGateway
 
     func startCheckout(order: Order, method: PaymentMethod) async throws -> PaymentOutcome {
-        if latency > .zero {
-            try? await Task.sleep(for: latency)
-        }
+        if latency > .zero { try await Task.sleep(for: latency) }
+        try Task.checkCancellation()
 
-        // 1. Idempotency. A retried tap on the same day reuses the charge that already
-        //    happened rather than creating a second one (docs/04 §6 point 4).
-        if let existing = try await store.succeededPayment(idempotencyKey: order.idempotencyKey),
-           let subscription = try await store.subscription(for: order.uid) {
+        if let existing = try await store.succeededPayment(idempotencyKey: order.simulationKey) {
+            guard let subscription = try await store.subscription(for: order.uid),
+                  subscription.tapChargeId == existing.tapChargeId else {
+                throw PaymentError.alreadySubscribed
+            }
             return .succeeded(subscription: subscription, receipt: existing)
         }
 
-        // 2. The injected decline. A failed attempt is recorded for an honest history, but
-        //    NO entitlement is written — a decline must not leave a half-upgraded account.
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-F13DemoDecline") {
+            return .failed(.cardDeclined)
+        }
+        if ProcessInfo.processInfo.arguments.contains("-F13DemoPending"),
+           pendingOperationIDs.insert(order.simulationOperationID).inserted {
+            return .pending
+        }
+        #endif
+
         if let reason = forcedFailure {
-            try await store.record(declineRecord(for: order, reason: reason, method: method))
             return .failed(reason)
         }
 
-        // 3. Success: write the entitlement AND the receipt, in that order, exactly as the
-        //    webhook does before it answers Tap 200.
         let now = Date.now
         let chargeId = "tap_test_\(UUID().uuidString.prefix(12))"
 
@@ -102,15 +110,12 @@ actor SimulatedTapGateway: PaymentGateway {
             method: method,
             last4: method == .card ? sandboxCardLast4 : nil,
             tapChargeId: chargeId,
-            idempotencyKey: order.idempotencyKey,
+            idempotencyKey: order.simulationKey,
             status: .succeeded,
             paidAt: now
         )
 
-        try await store.upsert(subscription)
-        try await store.record(receipt)
-
-        return .succeeded(subscription: subscription, receipt: receipt)
+        return try await store.commitSimulatedPurchase(subscription, receipt: receipt)
     }
 
     func restoreEntitlements(uid: String) async throws -> Subscription? {
@@ -137,31 +142,4 @@ actor SimulatedTapGateway: PaymentGateway {
             to: start
         ) ?? start
     }
-
-    /// The record left behind by a decline. `status: .failed`, and a charge id that is
-    /// clearly not a real reference, so a failed attempt can never be mistaken for a
-    /// receipt.
-    private func declineRecord(
-        for order: Order,
-        reason: PaymentFailureReason,
-        method: PaymentMethod
-    ) -> PaymentRecord {
-        PaymentRecord(
-            id: UUID().uuidString,
-            uid: order.uid,
-            plan: order.plan,
-            term: order.term,
-            amountFils: order.totalFils,
-            vatFils: order.vatFils,
-            currency: order.currency,
-            method: method,
-            last4: nil,
-            tapChargeId: "declined_\(reason.rawValue)",
-            idempotencyKey: order.idempotencyKey,
-            status: .failed,
-            paidAt: .now
-        )
-    }
 }
-
-

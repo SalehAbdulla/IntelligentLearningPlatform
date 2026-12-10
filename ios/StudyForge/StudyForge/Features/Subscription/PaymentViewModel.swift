@@ -23,8 +23,17 @@ final class PaymentViewModel {
     enum Phase: Equatable {
         case choosing
         case processing
+        case pending
+        case cancelled
         case succeeded(receipt: PaymentRecord, subscription: Subscription)
         case failed(reason: PaymentFailureReason)
+    }
+
+    enum DemoResult: Sendable {
+        case confirmed
+        case failed(PaymentFailureReason)
+        case pending
+        case cancelled
     }
 
     // MARK: Bound state
@@ -37,6 +46,8 @@ final class PaymentViewModel {
     /// A failure that happened BEFORE a charge — e.g. no signed-in account. Distinct from
     /// a declined payment, which the failure screen renders.
     private(set) var error: AppError?
+
+    var isSimulated: Bool { gateway is SimulatedTapGateway }
 
     let order: Order
 
@@ -145,17 +156,24 @@ final class PaymentViewModel {
 
     /// L08's "unlocked features" — the entitlements of the plan just bought, read from the
     /// catalogue so the receipt cannot promise something the plan does not include.
+    ///
+    /// R25. This list used to carry two more rows, *materials included* and *group spaces*, and
+    /// neither limit was enforced anywhere in the app — the catalogue values behind them existed
+    /// only for display. A receipt that promises a limit nobody applies is a promise the product
+    /// does not keep, so the owner's decision (docs/09 §1, 28 Oct 2026) was to stop advertising
+    /// them rather than to invent caps across F02's library and F09's groups at the last minute.
+    ///
+    /// What remains is only what is genuinely true: the daily cloud-generation allowance, which
+    /// `AICostGovernor` enforces, and — from the footer of the same screen — on-device AI, which is
+    /// unlimited on every tier including Free.
     func unlockedRows(_ plan: SubscriptionPlan) -> [DetailRow] {
         let unlimited = L10n.subscriptionUnlimited.string
-        func count(_ value: Int?) -> String { value.map(String.init) ?? unlimited }
 
         // `dailyAIGenerationLimit` uses `Int.max` for unlimited, so it is masked here.
         let ai = plan.dailyAIGenerationLimit == .max ? unlimited : "\(plan.dailyAIGenerationLimit)"
 
         return [
             DetailRow(id: "ai", label: L10n.subscriptionFeatureAI.string, value: ai),
-            DetailRow(id: "materials", label: L10n.subscriptionFeatureMaterials.string, value: count(plan.includedMaterials)),
-            DetailRow(id: "groups", label: L10n.subscriptionFeatureGroups.string, value: count(plan.includedGroupSpaces)),
         ]
     }
 
@@ -163,8 +181,44 @@ final class PaymentViewModel {
 
     /// Requests the charge. On success the ENTITLEMENT comes back from the gateway, which
     /// is the only writer of it — this view model never decides that a plan is owned.
-    func pay() async {
-        guard !isProcessing else { return }
+    func pay(simulating result: DemoResult = .confirmed) async {
+        guard !isProcessing, receipt == nil else { return }
+        if isSimulated {
+            if method == .applePay {
+                switch result {
+                case .failed, .pending:
+                    error = nil
+                    phase = .processing
+                    do {
+                        try await Task.sleep(for: .milliseconds(400))
+                    } catch {
+                        phase = .cancelled
+                        return
+                    }
+                case .confirmed, .cancelled:
+                    break
+                }
+            }
+            switch result {
+            case .confirmed: break
+            case .failed(let reason):
+                error = nil
+                phase = .failed(reason: reason)
+                return
+            case .pending:
+                error = nil
+                phase = .pending
+                return
+            case .cancelled:
+                if method == .applePay {
+                    error = nil
+                    phase = .cancelled
+                } else {
+                    chooseAnotherMethod()
+                }
+                return
+            }
+        }
         error = nil
         phase = .processing
 
@@ -175,8 +229,12 @@ final class PaymentViewModel {
             case .failed(let reason):
                 phase = .failed(reason: reason)
             case .cancelled:
-                phase = .choosing
+                phase = .cancelled
+            case .pending:
+                phase = .pending
             }
+        } catch is CancellationError {
+            phase = .cancelled
         } catch {
             // A thrown error means the charge never started (no session, bad plan). Show it
             // and return to choosing, so the student can act on it.

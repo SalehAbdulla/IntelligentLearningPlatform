@@ -35,6 +35,10 @@ import Foundation
 /// not an amount added on top. Getting that direction wrong is a receipt that overcharges.
 struct Order: Equatable, Sendable {
 
+    let simulationOperationID = UUID()
+
+    var simulationKey: String { "\(uid):simulation:\(simulationOperationID.uuidString)" }
+
     let uid: String
     let plan: SubscriptionPlan
     let term: BillingTerm
@@ -125,6 +129,7 @@ enum PaymentOutcome: Equatable, Sendable {
     case succeeded(subscription: Subscription, receipt: PaymentRecord)
     case failed(PaymentFailureReason)
     case cancelled
+    case pending
 }
 
 /// Takes payments and reports what the account owns.
@@ -161,6 +166,13 @@ enum PaymentError: Error, Equatable {
     /// would be a mistake, so the gateway refuses rather than taking money.
     case alreadySubscribed
 
+    /// A verified purchase could not be written to the entitlement store (F13).
+    ///
+    /// Replaces a `try?` that turned a storage failure into a reported success. The student is not
+    /// charged twice for this — the App Store transaction is theirs — but the app must say so and
+    /// offer restore rather than show a receipt for an entitlement it could not persist.
+    case entitlementNotPersisted
+
     /// Maps into the app's single user-facing error type.
     var asAppError: AppError {
         switch self {
@@ -171,6 +183,8 @@ enum PaymentError: Error, Equatable {
         case .alreadySubscribed:
             // Not a scary failure: the account is ALREADY on the plan they asked for.
             .paymentFailed(reason: "You're already on this plan. Nothing was charged.")
+        case .entitlementNotPersisted:
+            .paymentFailed(reason: "Your purchase went through but we couldn't finish setting it up. Tap Restore purchases to try again.")
         }
     }
 }

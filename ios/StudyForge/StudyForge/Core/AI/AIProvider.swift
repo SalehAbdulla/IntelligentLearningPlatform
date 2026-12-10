@@ -144,6 +144,14 @@ enum AIError: Error, Equatable {
         switch self {
         case .unavailable(.quotaExhausted):
             .aiQuotaExceeded(resetsAt: Self.nextMidnight())
+        // The allowance could not be READ. That is a service problem rather than an exhausted one,
+        // so it must not be reported as "you have used up today's AI" — the student has not.
+        case .unavailable(.quotaUnavailable):
+            .server(reference: "ai-quota-unavailable")
+        // A duplicate of a generation that is running or already ran. Not a fault and not a spend:
+        // the honest surface is "not permitted right now", with the reason on the AI screen.
+        case .unavailable(.generationAlreadyRunning):
+            .notPermitted
         case .unavailable(.simulatorUnsupported),
              .unavailable(.deviceNotEligible),
              .unavailable(.appleIntelligenceNotEnabled),

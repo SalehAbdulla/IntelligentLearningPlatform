@@ -105,15 +105,18 @@ struct StoreKitGatewayTests {
         #expect(outcome == .failed(.gatewayUnavailable))
     }
 
-    @Test("Restore reads the active entitlement from StoreKit")
+    @Test("Restore persists the verified active entitlement without writing a receipt")
     func restoreReadsEntitlement() async throws {
+        let store = InMemorySubscriptionStore()
         let gateway = StoreKitGateway(
             store: FakeStoreKit(entitlements: [verifiedPurchase()]),
-            entitlements: InMemorySubscriptionStore()
+            entitlements: store
         )
 
         let restored = try await gateway.restoreEntitlements(uid: "u1")
         #expect(restored?.plan == .plus)
         #expect(restored?.isPremium == true)
+        #expect(try await store.subscription(for: "u1") == restored)
+        #expect(try await store.payments(for: "u1").isEmpty)
     }
 }

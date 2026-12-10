@@ -245,6 +245,13 @@ final class AppContainer {
     /// Drives `RootView`'s routing.
     var session: UserSession?
 
+    /// The AI entitlement the governor is currently enforcing (F13 → F03/F04/F05/F15).
+    ///
+    /// Exposed so a quota screen can say which state it is showing — confirmed, cached or
+    /// unavailable — rather than presenting all three as "Free". The governor remains the thing
+    /// that ENFORCES it; this is the composition root's record of what it last applied.
+    private(set) var aiEntitlement: AIEntitlement = .signedOut
+
     /// True once auth has answered for the first time. Distinguishes "not signed in"
     /// from "we don't know yet", the difference between a correct launch and a
     /// sign-in screen that flashes and disappears.
@@ -279,6 +286,13 @@ final class AppContainer {
     /// main-actor isolated, can cancel it. A plain `@MainActor var` cannot be touched
     /// from `deinit` under strict concurrency.
     private nonisolated let authObservation = Mutex<Task<Void, Never>?>(nil)
+
+    /// The live entitlement listener, restarted whenever the signed-in account changes.
+    ///
+    /// Held the same way as `authObservation`, and for the same reason: `deinit` must cancel it, and
+    /// a listener left running against a signed-out account would keep applying somebody else's
+    /// refunds.
+    private nonisolated let entitlementObservation = Mutex<Task<Void, Never>?>(nil)
 
     init(
         environment: AppEnvironment,
@@ -375,6 +389,47 @@ final class AppContainer {
         ai.governor.limitOverride = configuration.dailyQuotaOverride
     }
 
+    /// Re-resolves the signed-in account's AI entitlement and hands it to the governor (F13).
+    ///
+    /// The answer to the defect where the governor was built with `.free` and nothing ever raised
+    /// it, so a Plus subscriber stayed on the Free allowance. This is the ONLY place the
+    /// entitlement store is read for AI purposes, so the summaries, cards, quizzes and coach all
+    /// spend one governor and cannot disagree. Called on every auth event and after a confirmed
+    /// payment — never from a screen's own state, because a UI selection must not grant a ceiling.
+    func refreshAIEntitlement() async {
+        guard let session else {
+            aiEntitlement = .signedOut
+            await ai.governor.apply(.signedOut)
+            return
+        }
+
+        // Captured before the first suspension point. The store read is a network round trip, and
+        // the student can sign out or switch account during it; an answer for the account that was
+        // signed in a moment ago must not be written over the one who is signed in now.
+        let requestedUid = session.id
+
+        let resolved: AIEntitlement
+        do {
+            let record = try await subscriptions.subscription(for: requestedUid)
+            guard self.session?.id == requestedUid else { return }
+            resolved = AIEntitlement.resolve(
+                subscription: record,
+                accountId: requestedUid,
+                source: .confirmed
+            )
+        } catch {
+            guard self.session?.id == requestedUid else { return }
+            // A read that failed must never UPGRADE. `forFailedRead` re-uses the last confirmed
+            // answer for the SAME account and labels it `cached` or `stale` by age; everybody else
+            // gets the free floor labelled `unavailable`, so "you are Free" and "we could not
+            // check" stay distinguishable instead of collapsing into one answer.
+            resolved = aiEntitlement.forFailedRead(accountId: requestedUid)
+        }
+
+        aiEntitlement = resolved
+        await ai.governor.apply(resolved)
+    }
+
     /// Asks the catalogue store what the wizard's pickers should offer.
     ///
     /// Called once at launch, like `applyAIConfiguration`. A failure leaves `AcademicCatalogue.empty`
@@ -407,12 +462,48 @@ final class AppContainer {
                 guard let self else { return }
                 self.session = state.session
                 if state.isResolved { self.hasResolvedAuth = true }
+                // F13 → AI: re-resolved on EVERY auth event, not just the first. A sign-out has to
+                // drop the ceiling to Free, and a different student signing in must neither inherit
+                // the previous account's allowance nor its spent count.
+                await self.refreshAIEntitlement()
+                // And kept live afterwards: a refund or cancellation written by the Tap webhook
+                // must reach the AI ceiling in seconds, not at the next launch.
+                await self.observeEntitlementChanges(for: state.session)
                 // Re-checked on every auth event, not just the first: a sign-out has to
                 // clear the answer, and signing in as somebody else has to re-ask.
                 await self.refreshProfileStatus(for: state.session)
             }
         }
         authObservation.withLock { $0 = task }
+    }
+
+    /// Keeps the entitlement live rather than only as fresh as the last authentication event.
+    ///
+    /// The Firestore store yields on every change to `subscriptions/{uid}`, so a refund, a
+    /// cancellation or a renewal written by the webhook reaches the governor within seconds. Stores
+    /// that cannot observe changes yield a finished stream (the protocol default), so this is a
+    /// no-op for them, which is why a Debug build behaves exactly as it did.
+    ///
+    /// Restarted per account and cancelled on sign-out: a listener left pointing at the previous
+    /// student would keep applying their refunds to whoever is signed in now.
+    private func observeEntitlementChanges(for session: UserSession?) async {
+        entitlementObservation.withLock { $0?.cancel() }
+
+        guard let session else {
+            entitlementObservation.withLock { $0 = nil }
+            return
+        }
+
+        let stream = await subscriptions.subscriptionChanges(for: session.id)
+        let task = Task { [weak self] in
+            for await _ in stream {
+                guard let self else { return }
+                // The account can change between two yields of the same stream.
+                guard self.session?.id == session.id else { return }
+                await self.refreshAIEntitlement()
+            }
+        }
+        entitlementObservation.withLock { $0 = task }
     }
 
     /// Asks the server whether the signed-in student has a profile, and records the answer.
@@ -457,6 +548,7 @@ final class AppContainer {
         // Cancelled explicitly: without this, a container created and discarded, as
         // previews and tests do, would leave a task awaiting a stream forever.
         authObservation.withLock { $0?.cancel() }
+        entitlementObservation.withLock { $0?.cancel() }
     }
 }
 
@@ -572,6 +664,14 @@ extension AppContainer {
             materials: materials,
             media: CloudinaryMediaStorageService(),
             summaries: FileSummaryStore(),
+            // The ledger is chosen by environment (see `defaultUsageLedger`): staging and
+            // production ask the server, because only a server transaction is atomic ACROSS
+            // devices; a Debug build uses the on-device file ledger as an explicitly-labelled
+            // development fallback. Previews and tests keep the default in-memory governor.
+            ai: AIRouter(
+                providers: [.onDevice: OnDeviceProvider(), .firebaseAI: GeminiCloudProvider()],
+                governor: AICostGovernor(ledger: Self.defaultUsageLedger(environment: environment))
+            ),
             decks: FileDeckStore(),
             quizzes: FileQuizStore(),
             studyPlans: ReminderSyncingStudyPlanStore(
@@ -599,6 +699,26 @@ extension AppContainer {
             courses: FileCourseStore(),
             coach: FileCoachStore()
         )
+    }
+
+    /// The quota ledger a build uses when none was injected.
+    ///
+    /// `.dev` — every Debug build, the Simulator and CI — uses the on-device file ledger, and that
+    /// is an explicitly-labelled DEVELOPMENT FALLBACK: no `reserveAIQuota` function is deployed, and
+    /// the paywall's allowance still has to be demonstrable. It is not the authority, and no
+    /// shipping build ever sees it.
+    ///
+    /// `.staging` and `.prod` use `FirestoreAIUsageLedger`, where one server transaction does the
+    /// check and the increment on `aiUsage/{uid}/days/{day}`. That is the only arrangement that is
+    /// atomic ACROSS devices — an in-process actor, however carefully written, is atomic only
+    /// within one device.
+    static func defaultUsageLedger(environment: AppEnvironment) -> any AIUsageLedger {
+        switch environment {
+        case .dev:
+            return FileAIUsageLedger()
+        case .staging, .prod:
+            return FirestoreAIUsageLedger()
+        }
     }
 
     /// The gateway a build uses when none was injected.

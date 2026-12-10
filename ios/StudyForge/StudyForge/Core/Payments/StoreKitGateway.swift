@@ -77,10 +77,20 @@ actor StoreKitGateway: PaymentGateway {
             paidAt: purchase.purchaseDate
         )
 
-        // Mirror the verified transaction into the app's store, so the rest of the app reads
-        // an App Store entitlement exactly as it reads a Tap one.
-        try? await entitlements.upsert(subscription)
-        try? await entitlements.record(receipt)
+        // Mirror the verified transaction into the app's store, so the rest of the app reads an
+        // App Store entitlement exactly as it reads a Tap one.
+        //
+        // NOT `try?`. It used to be, and that was a false-success defect: if the write failed the
+        // app returned `.succeeded`, the receipt screen appeared, and the AI ceiling never rose —
+        // because `refreshAIEntitlement` re-reads this store and would have found nothing. A
+        // purchase that cannot be persisted must be reported as a failure the student can act on
+        // ("restore purchases") rather than a success that silently is not one.
+        do {
+            try await entitlements.upsert(subscription)
+            try await entitlements.record(receipt)
+        } catch {
+            throw PaymentError.entitlementNotPersisted
+        }
 
         return .succeeded(subscription: subscription, receipt: receipt)
     }
@@ -89,14 +99,16 @@ actor StoreKitGateway: PaymentGateway {
         let purchases = await store.currentEntitlements()
         let active = purchases.first { purchase in
             guard !purchase.isRevoked else { return false }
-            return (purchase.expirationDate ?? .distantFuture) > .now
+            guard StoreKitCatalogue.plan(forProductId: purchase.productId) != nil,
+                  let expiration = purchase.expirationDate else { return false }
+            return expiration > .now && purchase.purchaseDate < expiration && purchase.purchaseDate <= .now
         }
 
         guard let active, let (plan, _) = StoreKitCatalogue.plan(forProductId: active.productId) else {
             return try await entitlements.subscription(for: uid)
         }
 
-        return Subscription(
+        let subscription = Subscription(
             id: uid,
             plan: plan,
             status: .active,
@@ -105,5 +117,7 @@ actor StoreKitGateway: PaymentGateway {
             tapChargeId: active.transactionId,
             autoRenews: true
         )
+        try await entitlements.upsert(subscription)
+        return subscription
     }
 }

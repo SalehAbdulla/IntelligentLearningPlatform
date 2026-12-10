@@ -94,6 +94,18 @@ enum AIUnavailableReason: String, Sendable, CaseIterable {
     case offline
     /// The daily generation budget is spent.
     case quotaExhausted
+    /// The allowance could not be read, so no cloud generation can be authorised (F13).
+    ///
+    /// Deliberately separate from `.quotaExhausted`: the student has not spent their allowance,
+    /// the app simply cannot prove how much of it is left. Telling them "you've reached today's
+    /// limit" would be a lie, and hand them a reason to complain that cannot be resolved.
+    case quotaUnavailable
+    /// This exact generation is already running, or has already run (F13).
+    ///
+    /// Distinct from the two above because nothing is wrong with the allowance and nothing has
+    /// been spent twice — the request is simply a duplicate of one already in flight or already
+    /// done. Reporting it as a quota problem would send the student to the paywall for no reason.
+    case generationAlreadyRunning
     /// The admin's routing policy forbids the cloud, and this task cannot run on-device.
     case policyOfflineOnly
 
@@ -107,6 +119,8 @@ enum AIUnavailableReason: String, Sendable, CaseIterable {
         case .notImplemented: "Not available in this build"
         case .offline: "You're offline"
         case .quotaExhausted: "You've reached today's AI limit"
+        case .quotaUnavailable: "We can't check your AI allowance right now"
+        case .generationAlreadyRunning: "That generation is already in progress"
         case .policyOfflineOnly: "This task needs an internet connection"
         }
     }
@@ -133,6 +147,10 @@ enum AIUnavailableReason: String, Sendable, CaseIterable {
             "Reconnect to use the cloud engine, or switch to the on-device engine to keep working."
         case .quotaExhausted:
             "Your free generations reset tomorrow. On-device generation has no limit."
+        case .quotaUnavailable:
+            "Your allowance is stored securely and we could not reach it just now. On-device generation still works, and nothing has been used up."
+        case .generationAlreadyRunning:
+            "This one is already being generated. Give it a moment to finish rather than starting it twice — nothing extra has been used."
         case .policyOfflineOnly:
             "Your institution has set StudyForge to stay on-device. This task needs an internet connection, so it cannot run right now."
         }
@@ -148,6 +166,8 @@ enum AIUnavailableReason: String, Sendable, CaseIterable {
         case .notImplemented: nil
         case .offline: "Retry"
         case .quotaExhausted: "Use on-device instead"
+        case .quotaUnavailable: "Retry"
+        case .generationAlreadyRunning: nil
         case .policyOfflineOnly: nil
         }
     }

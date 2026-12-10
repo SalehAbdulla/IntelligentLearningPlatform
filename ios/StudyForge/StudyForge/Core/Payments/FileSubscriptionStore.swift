@@ -62,6 +62,27 @@ actor FileSubscriptionStore: SubscriptionStore {
         try persist(database)
     }
 
+    func commitSimulatedPurchase(
+        _ subscription: Subscription, receipt: PaymentRecord
+    ) async throws -> PaymentOutcome {
+        try Task.checkCancellation()
+        var database = try load()
+        if let existing = database.receipts.first(where: {
+            $0.uid == receipt.uid && $0.idempotencyKey == receipt.idempotencyKey && $0.status == .succeeded
+        }) {
+            guard let current = database.subscriptions[receipt.uid], current.tapChargeId == existing.tapChargeId else {
+                // The receipt remains in history after a later purchase. Never restore its old plan.
+                throw PaymentError.alreadySubscribed
+            }
+            return .succeeded(subscription: current, receipt: existing)
+        }
+
+        database.subscriptions[subscription.id] = subscription
+        database.receipts.append(receipt)
+        try persist(database)
+        return .succeeded(subscription: subscription, receipt: receipt)
+    }
+
     func succeededPayment(idempotencyKey: String) async throws -> PaymentRecord? {
         try load().receipts.first {
             $0.idempotencyKey == idempotencyKey && $0.status == .succeeded

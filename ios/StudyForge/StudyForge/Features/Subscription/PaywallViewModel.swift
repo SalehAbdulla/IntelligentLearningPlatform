@@ -29,7 +29,17 @@ final class PaywallViewModel {
     /// The entitlement as last read. `loaded(nil)` means "no subscription yet".
     private(set) var state: LoadState<Subscription?> = .idle
 
-    private(set) var isRestoring = false
+    enum RestoreState {
+        case idle, loading, success, none
+        case error(AppError)
+    }
+
+    private(set) var restoreState: RestoreState = .idle
+
+    var isRestoring: Bool {
+        if case .loading = restoreState { return true }
+        return false
+    }
 
     private let uid: String
     private let gateway: any PaymentGateway
@@ -117,8 +127,19 @@ final class PaywallViewModel {
     /// L01's "restore purchases" — a re-read with a visible in-progress state, because a
     /// user who taps it expects something to happen even when the answer is unchanged.
     func restore() async {
-        isRestoring = true
-        defer { isRestoring = false }
-        await load()
+        guard !isRestoring else { return }
+        restoreState = .loading
+        do {
+            let restored = try await gateway.restoreEntitlements(uid: uid)
+            state = .loaded(restored)
+            restoreState = restored?.isPremium == true ? .success : .none
+        } catch {
+            restoreState = .error(AppError.from(error))
+        }
+    }
+
+    func dismissRestore() {
+        guard !isRestoring else { return }
+        restoreState = .idle
     }
 }

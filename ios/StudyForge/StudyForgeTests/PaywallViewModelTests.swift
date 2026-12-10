@@ -86,4 +86,24 @@ struct PaywallViewModelTests {
 
         #expect(viewModel.error != nil)
     }
+    @Test("Restore distinguishes empty, success, and storage error")
+    func restoreOutcomes() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let model = PaywallViewModel(uid: "u1", store: store, gateway: gateway)
+        await model.restore()
+        if case .none = model.restoreState {} else { Issue.record("Expected no purchases") }
+        model.dismissRestore()
+        if case .idle = model.restoreState {} else { Issue.record("Expected idle") }
+
+        let order = try Order.build(uid: "u1", plan: .plus, term: .monthly)
+        _ = try await gateway.startCheckout(order: order, method: .card)
+        await model.restore()
+        if case .success = model.restoreState {} else { Issue.record("Expected restore success") }
+
+        await store.forceFailure(.storageFailed)
+        await model.restore()
+        if case .error = model.restoreState {} else { Issue.record("Expected restore error") }
+    }
+
 }
