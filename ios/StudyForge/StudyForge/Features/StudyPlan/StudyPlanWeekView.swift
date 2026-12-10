@@ -24,14 +24,11 @@ struct StudyPlanWeekView: View {
     /// The plan's OWN calendar (Gregorian, Monday-first, device zone) — the one every date below is
     /// formatted in.
     ///
-    /// TEMPORARILY DEFAULTED on `feat/F06-calendar-week-view` (10 Dec 2026) so that this file's own
-    /// commit builds before its caller passes the value — the repository's one-file-per-commit rule
-    /// allows no two-file exception. `StudyPlanView` already passes `planCalendar` explicitly, so the
-    /// default is dead code on the branch and the follow-up commit deletes it.
-    ///
-    /// Why it must not stay: `Date.FormatStyle`'s defaults read the DEVICE calendar, so a default of
-    /// `.current` anywhere in this chain would let the strip and the month grid name different days.
-    var calendar: Calendar = StudyPlanCalendar.make()
+    /// Required rather than defaulted: `Date.FormatStyle`'s defaults read the DEVICE calendar, so a
+    /// default anywhere in this chain would let the strip and the month grid name different days for
+    /// one instant. The temporary default that made this file's own commit build is gone now that
+    /// `StudyPlanView` passes `planCalendar` explicitly.
+    let calendar: Calendar
 
     /// Localised fragments supplied by the caller (`L10n.planNoSessions`, `L10n.planNewPlan`).
     let emptyDayTitle: String
