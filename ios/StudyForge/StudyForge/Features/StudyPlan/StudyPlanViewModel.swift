@@ -280,7 +280,9 @@ final class StudyPlanViewModel {
     func replan() async {
         guard var plan else { return }
 
-        let preserved = plan.sessions.filter { $0.status != .pending || $0.startedAt != nil }
+        let clock = now()
+        let preserved = ReplanRequest.wholePlan.keptSessions(in: plan, calendar: calendar, now: clock)
+        let movable = ReplanRequest.wholePlan.movableSessions(in: plan, calendar: calendar, now: clock)
 
         // Option A (approved compatibility carve-out): no history anywhere → the pre-G09
         // contract. Regenerate the entire week from a fresh planner run; nothing is "erased"
@@ -289,8 +291,9 @@ final class StudyPlanViewModel {
         // Outcome follows the same rule as every other exit path: `.saved` is claimed only
         // after the store accepted the write.
         if preserved.isEmpty {
-            let clock = now()
-            plan.sessions = StudyPlanner.schedule(plan.input, now: clock)
+            plan.sessions = ReplanProposer.reidentified(
+                StudyPlanner.schedule(plan.input, now: clock), from: movable
+            )
             plan.updatedAt = clock
             lastReplanOutcome = nil
             await persist(plan)
@@ -312,7 +315,6 @@ final class StudyPlanViewModel {
             return
         }
 
-        let clock = now()
         var eligible = candidates(
             from: StudyPlanner.schedule(plan.input, now: clock),
             avoiding: preserved
@@ -340,7 +342,7 @@ final class StudyPlanViewModel {
             return
         }
 
-        plan.sessions = preserved + Array(eligible.prefix(target))
+        plan.sessions = preserved + ReplanProposer.reidentified(Array(eligible.prefix(target)), from: movable)
         plan.updatedAt = clock
         // Same rule as the no-op path above: `.saved` only after the store accepted the write.
         lastReplanOutcome = nil
@@ -485,13 +487,13 @@ final class StudyPlanViewModel {
             return
         }
 
-        guard let valid = proposal.revalidated(against: live, calendar: calendar) else {
+        guard let valid = proposal.revalidated(against: live, calendar: calendar, now: now()) else {
             // Stale. Nothing is written and the week is untouched; the comparison is rebuilt from the
             // live plan so the student is never shown numbers about a plan that has moved.
             replanStaleRejected = true
             replanPreview = .idle
             state = .loaded(live)
-            beginReplan()
+            beginReplan(proposal.request)
             return
         }
 
