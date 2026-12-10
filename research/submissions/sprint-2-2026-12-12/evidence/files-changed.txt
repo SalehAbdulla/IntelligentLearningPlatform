@@ -1,0 +1,60 @@
+# Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
+# 6 created, 21 modified, against base 7a6a7051
+
+CREATED
+  .github/workflows/repo-checks.yml
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/.github/workflows/repo-checks.yml
+  ios/StudyForge/StudyForge/Core/Auth/PersonName.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/PersonName.swift
+  ios/StudyForge/StudyForgeTests/PersonNameTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/PersonNameTests.swift
+  research/demo/f10-collections.png
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/demo/f10-collections.png
+  research/demo/sprint-1-f10-collections-handover.md
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/demo/sprint-1-f10-collections-handover.md
+  tools/check-actions-cost.sh
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/check-actions-cost.sh
+
+MODIFIED
+  .github/workflows/ios.yml
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/.github/workflows/ios.yml
+  ios/StudyForge/StudyForge/App/RootView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/RootView.swift
+  ios/StudyForge/StudyForge/Core/Auth/AuthService.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/AuthService.swift
+  ios/StudyForge/StudyForge/Core/Auth/FirebaseAuthService.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/FirebaseAuthService.swift
+  ios/StudyForge/StudyForge/Core/Auth/MockAuthService.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/MockAuthService.swift
+  ios/StudyForge/StudyForge/Core/Bookmarks/FirestoreBookmarkStore.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Bookmarks/FirestoreBookmarkStore.swift
+  ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
+  ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
+  ios/StudyForge/StudyForge/Features/Auth/SignUpView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/SignUpView.swift
+  ios/StudyForge/StudyForge/Features/Auth/SignUpViewModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/SignUpViewModel.swift
+  ios/StudyForge/StudyForge/Features/Library/MaterialLibraryView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Library/MaterialLibraryView.swift
+  ios/StudyForge/StudyForge/Features/Library/MaterialLibraryViewModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Library/MaterialLibraryViewModel.swift
+  ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
+  ios/StudyForge/StudyForgeTests/AuthErrorMappingTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/AuthErrorMappingTests.swift
+  ios/StudyForge/StudyForgeTests/AuthInputTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/AuthInputTests.swift
+  ios/StudyForge/StudyForgeTests/AuthServiceTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/AuthServiceTests.swift
+  ios/StudyForge/StudyForgeTests/AuthViewModelTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/AuthViewModelTests.swift
+  ios/StudyForge/StudyForgeTests/EmailVerificationTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/EmailVerificationTests.swift
+  ios/StudyForge/StudyForgeTests/MaterialLibraryTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/MaterialLibraryTests.swift
+  ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
+  research/demo/sprint-1-viva.md
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/demo/sprint-1-viva.md
