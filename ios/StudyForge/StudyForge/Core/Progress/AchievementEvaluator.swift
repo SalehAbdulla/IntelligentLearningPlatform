@@ -24,15 +24,15 @@ enum AchievementEvaluator {
     /// must never unlock on missing data.
     static func current(for metric: AchievementMetric, in snapshot: ProgressSnapshot) -> Int {
         switch metric {
-        case .streakDays: return snapshot.streakDays
-        case .masteryPercent: return snapshot.masteryPercent
+        case .streakDays: return snapshot.streakDays ?? 0
+        case .masteryPercent: return snapshot.masteryPercent ?? 0
         case .subjectMasteryPercent:
             // `SubjectProgress.percent` is the calculator's own per-subject figure (0…100 Int), so the
             // "any individual subject" rule reads it directly. No subjects ⇒ 0 ⇒ no badge.
             return snapshot.subjects.map(\.percent).max() ?? 0
-        case .cardsMastered: return snapshot.cardsMastered
-        case .quizzesTaken: return snapshot.quizzesTaken
-        case .sessionsCompleted: return snapshot.sessionsCompleted
+        case .cardsMastered: return snapshot.cardsMastered ?? 0
+        case .quizzesTaken: return snapshot.quizzesTaken ?? 0
+        case .sessionsCompleted: return snapshot.sessionsCompleted ?? 0
         }
     }
 
