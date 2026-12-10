@@ -25,7 +25,7 @@ import Testing
 struct StudyPlanAvailabilityFlowTests {
 
     /// A pinned instant — never `Date.now`.
-    private let now = Date(timeIntervalSince1970: 1_773_000_000)
+    private let now = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_773_000_000))
 
     private var calendar: Calendar { .current }
     private var baseDay: Date { calendar.startOfDay(for: now) }
@@ -129,8 +129,8 @@ struct StudyPlanAvailabilityFlowTests {
         let capacity = try #require(viewModel.capacity)
         #expect(capacity.requestedMinutes == 240, "4 h asked for")
         #expect(capacity.effectiveMinutes == 120, "2 h painted")
-        #expect(capacity.schedulableMinutes == 120, "four 30-minute sessions fit the run")
-        #expect(capacity.missingMinutes == 120, "2 h cannot be placed")
+        #expect(capacity.schedulableMinutes == 90, "three sessions fit with 15-minute breaks")
+        #expect(capacity.missingMinutes == 150, "the goal exceeds the usable capacity")
         #expect(capacity.isInsufficient)
     }
 
@@ -148,18 +148,18 @@ struct StudyPlanAvailabilityFlowTests {
         viewModel.weeklyHours = 2          // 120 min asked for
         viewModel.intensity = .light       // 30-minute sessions
         // Two hours today = the whole weekly window's capacity for this weekday.
-        viewModel.setSelection([slot(19), slot(18)])   // deliberately out of order
+        viewModel.setSelection([slot(20), slot(19), slot(18)])   // deliberately out of order
 
         await viewModel.generate()
 
         let saved = try #require(viewModel.savedPlan, "a plan whose capacity is met must save")
-        #expect(saved.input.timeBlocks == [slot(18), slot(19)], "canonical order, both cells")
+        #expect(saved.input.timeBlocks == [slot(18), slot(19), slot(20)], "canonical order, both cells")
         #expect(saved.input.weeklyHours == 2)
-        #expect(saved.sessions.count == 4, "120 min ÷ 30 = four sessions")
+        #expect(saved.sessions.count == 4, "four sessions meet the goal with breaks")
 
         let stored = try await store.all()
         #expect(stored.count == 1)
-        #expect(stored.first?.input.timeBlocks == [slot(18), slot(19)],
+        #expect(stored.first?.input.timeBlocks == [slot(18), slot(19), slot(20)],
                 "what the wizard drew is what disk holds")
     }
 
@@ -184,8 +184,8 @@ struct StudyPlanAvailabilityFlowTests {
 
         let shortfall = try #require(viewModel.shortfall, "the student is asked, not told")
         #expect(shortfall.requestedMinutes == 240)
-        #expect(shortfall.schedulableMinutes == 120)
-        #expect(shortfall.missingMinutes == 120)
+        #expect(shortfall.schedulableMinutes == 90)
+        #expect(shortfall.missingMinutes == 150)
         #expect(viewModel.savedPlan == nil, "no plan was saved")
         #expect(try await store.all().isEmpty, "the store was never touched")
     }
@@ -216,7 +216,7 @@ struct StudyPlanAvailabilityFlowTests {
         let saved = try #require(viewModel.savedPlan)
         #expect(saved.sessions.map(\.id) == draft.sessions.map(\.id),
                 "the accepted plan is the one the student was shown, not a re-run")
-        #expect(saved.sessions.count == 4, "it holds exactly what could be placed")
+        #expect(saved.sessions.count == 3, "it holds exactly what could be placed")
         #expect(viewModel.shortfall == nil, "the question closes only after the write")
 
         // No `partial` flag is persisted while J-4 is unapproved; the shortfall is still derivable
@@ -227,7 +227,32 @@ struct StudyPlanAvailabilityFlowTests {
 
         let stored = try await store.all()
         #expect(stored.count == 1)
-        #expect(stored.first?.sessions.count == 4)
+        #expect(stored.first?.sessions.count == 3)
+    }
+
+    @Test("An elapsed partial preview cannot be saved")
+    func expiredPartialPreviewRefusesSave() async throws {
+        let store = InMemoryStudyPlanStore()
+        var clock = now
+        let wizard = StudyPlanWizardViewModel(
+            store: store, now: { clock },
+            availabilityRequirement: .atLeastOneEffectiveSlot, partialPlanPolicy: .permitted
+        )
+        wizard.subjects = ["Maths"]
+        wizard.weeklyHours = 4
+        wizard.intensity = .light
+        wizard.setSelection(eveningToday)
+        await wizard.generate()
+        let preview = try #require(wizard.shortfall)
+        let start = try #require(preview.plan.sessions.first?.scheduledAt)
+        clock = start.addingTimeInterval(1)
+
+        await wizard.acceptPartialPlan()
+
+        #expect(wizard.shortfall == nil)
+        #expect(wizard.savedPlan == nil)
+        #expect(wizard.error != nil)
+        #expect(try await store.all().isEmpty)
     }
 
     @Test("Cancelling writes nothing and leaves the answers intact")
