@@ -351,7 +351,9 @@ struct AIRouterBudgetTests {
 
     @Test("A failed cloud call gives its unit back, so the day is not silently spent")
     func failedCloudCallRefunds() async {
-        let governor = AICostGovernor(plan: .free)
+        let ledger = InMemoryAIUsageLedger()
+        let governor = AICostGovernor(ledger: ledger)
+        await governor.apply(AIEntitlement(plan: .free, source: .confirmed, accountId: "student"))
         governor.limitOverride = 1
 
         let router = makeRouter(

@@ -77,8 +77,16 @@ struct AICostGovernorTests {
     }
 
     @Test("The pro plan has no practical ceiling")
-    func proPlanIsUnlimited() {
-        let (governor, _) = makeGovernor(plan: .pro)
+    func proPlanIsUnlimited() async {
+        let now = Date()
+        let governor = AICostGovernor(clock: { now })
+        await governor.apply(AIEntitlement(
+            plan: .pro,
+            source: .confirmed,
+            accountId: "pro-student",
+            paidUntil: now.addingTimeInterval(86_400)
+        ))
+        #expect(governor.plan == .pro)
         governor.seed(usedToday: 100_000)
         #expect(governor.hasBudget, "pro must not run out during a demo")
     }
