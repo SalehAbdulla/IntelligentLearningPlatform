@@ -1,0 +1,5 @@
+﻿Source worktree HEAD: 18e83378f215c9a76c6dcdd1cd0254e4c988d55c
+Working copies are uncommitted. Preserve authorship from the existing branch/working-copy history; this copy does not attribute the unpublished edits.
+BC23A1758B5F0FB1166C254101AA61CD8D3329C63740E5CCC897456121EB2C68  ios/StudyForge/StudyForgeTests/StudyPlanAvailabilityTests.swift
+7C929099AEECC815B94D7FEA16A4D93E1CFD9413ADA0D4D8A900A2363C37C49B  ios/StudyForge/StudyForgeTests/StudyPlanReplanHistoryTests.swift
+AF78338BAF72E524D5529B96926DCC530F81F0DB817D8B00C9AD8260F183CCDD  working-copy.patch
