@@ -212,6 +212,16 @@ struct MaterialLibraryView: View {
                         .foregroundStyle(ColorTokens.textPrimary)
                         .lineLimit(2)
 
+                    // A3: the copy that survives a reinstall. Shown only when the upload really
+                    // recorded a path, so the badge cannot claim a copy that does not exist.
+                    if material.isInCloud {
+                        SFBadge(
+                            title: L10n.libraryInCloud.string,
+                            systemImage: "icloud",
+                            emphasis: .soft
+                        )
+                    }
+
                     if !material.tags.isEmpty {
                         Text(material.tags.map { "#\($0)" }.joined(separator: "  "))
                             .font(.sfCaption)
@@ -221,7 +231,9 @@ struct MaterialLibraryView: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(material.title), \(material.source.title)")
+            // The badge is drawn, so a screen reader would miss it entirely: the cloud state is
+            // part of the row's label instead.
+            .accessibilityLabel(viewModel.accessibilityLabel(for: material))
 
             Spacer(minLength: 0)
 
