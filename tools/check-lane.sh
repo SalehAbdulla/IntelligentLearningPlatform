@@ -80,8 +80,6 @@ DIRS=()
 CARVE_OUTS=(
   # M3 - F07's tutor metrics, inside M2's Core/Tutor/
   "ios/StudyForge/StudyForge/Core/Tutor/CohortSnapshot.swift"
-  # M2 - F15's admin config, inside M4's Core/Admin/
-  "ios/StudyForge/StudyForge/Core/Admin/AIConfiguration.swift"
   # M5 - F16, inside M4's Features/Groups/
   "ios/StudyForge/StudyForge/Features/Groups/GroupChatView.swift"
   "ios/StudyForge/StudyForge/Features/Groups/GroupChatViewModel.swift"
@@ -189,33 +187,45 @@ case "$MEMBER" in
       )
       NEW=() ;;
   M2) NAME="Mohammed Almadhoon"; ID=202401702; WHO=mohammed
-      FEATURES="F03 F04 F11 F15"
-      # 1 Dec 2026 allocation (docs/02 §2.3). F05 is no longer his, but `05` stays in BRANCH_RE and
-      # `Core|Features/Quizzes/` stay in DIRS: PR #170 is open on them. Revocation is a separate
-      # proposal, not this change.
-      BRANCH_RE='^feat/F(03|04|05|11|15)-'
+      FEATURES="F03 F05 F11 F15"
+      BRANCH_RE='^feat/F(03|05|11|15)-'
       # The directories M2 owns outright - existing files and new ones alike (docs/02 §2). These
-      # are the modules his five features live in. `Core/Tutor/` is his F11 area except
+      # are the modules his four features live in. `Core/Tutor/` is his F11 area except
       # `CohortSnapshot.swift`, which is F07's and is carved out for M3 above.
       DIRS=(
+        "ios/StudyForge/StudyForge/Features/Coach/"
         "ios/StudyForge/StudyForge/Core/AI/"
-        "ios/StudyForge/StudyForge/Core/Flashcards/"
         "ios/StudyForge/StudyForge/Core/Quizzes/"
-        "ios/StudyForge/StudyForge/Core/Scheduling/"
         "ios/StudyForge/StudyForge/Core/Summaries/"
         "ios/StudyForge/StudyForge/Core/Tutor/"
-        "ios/StudyForge/StudyForge/Features/Flashcards/"
         "ios/StudyForge/StudyForge/Features/Quizzes/"
         "ios/StudyForge/StudyForge/Features/Summaries/"
         "ios/StudyForge/StudyForge/Features/Tutor/"
       )
       TOUCH=(
+        # F15 adaptive coaching and planning.
+        "ios/StudyForge/StudyForge/Core/Coach/CoachPlanningService.swift"
+        "ios/StudyForge/StudyForge/Core/Coach/CoachService.swift"
+        "ios/StudyForge/StudyForge/Core/Coach/CoachStore.swift"
+        "ios/StudyForge/StudyForge/Core/Coach/CoachThread.swift"
+        "ios/StudyForge/StudyForge/Core/Coach/FileCoachStore.swift"
+        "ios/StudyForge/StudyForge/Core/Coach/InMemoryCoachStore.swift"
+        "ios/StudyForge/StudyForge/Core/Coach/AnswerFeedback.swift"
+        "ios/StudyForge/StudyForge/Features/Coach/StudyPathView.swift"
+        "ios/StudyForge/StudyForge/Features/Coach/StudyPathViewModel.swift"
+        "ios/StudyForge/StudyForgeTests/QuizGenerateViewModelTests.swift"
+        "ios/StudyForge/StudyForgeTests/QuizStoreTests.swift"
+        "ios/StudyForge/StudyForgeTests/QuizTakeViewModelTests.swift"
+        "ios/StudyForge/StudyForgeTests/QuizSessionViewModelTests.swift"
+        "ios/StudyForge/StudyForgeTests/QuizSessionTimingTests.swift"
+        "ios/StudyForge/StudyForgeTests/QuizQuestionShaperTests.swift"
+        "ios/StudyForge/StudyForgeTests/QuizzesHomeViewModelTests.swift"
         "ios/StudyForge/StudyForge/Core/AI/PromptTemplates.swift"
         "ios/StudyForge/StudyForge/Core/AI/AITier.swift"
         "ios/StudyForge/StudyForge/Core/AI/AIRouter.swift"
         "ios/StudyForge/StudyForge/Core/AI/AIProvider.swift"
         "ios/StudyForge/StudyForge/Core/AI/OnDeviceProvider.swift"
-        # F15 retrieval + generation layer (docs/02 §5: M2 owns what the model is allowed to see).
+        # Existing retrieval code predates allocation v3. F15's v3 scope excludes RAG.
         # These were missing from every lane until 17 Oct 2026 - including LocalRetrievalService,
         # which then broke the build on stable Xcode with nobody able to fix it legitimately.
         "ios/StudyForge/StudyForge/Core/Coach/RetrievalService.swift"
@@ -223,23 +233,14 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForge/Core/Coach/Embedding.swift"
         "ios/StudyForge/StudyForge/Core/Coach/TextChunk.swift"
         "ios/StudyForge/StudyForge/Core/Coach/Citation.swift"
-        # F15's screens 73-76, 79 and 80 are M2's (docs/02 §5, docs/03 §H), so the Coach UI that
-        # renders them is his too. `Features/Coach/` was in NO lane at all until 22 Oct 2026 -
-        # the same defect as the two notes above and M5's two chat files: the feature was split,
-        # the screens were assigned by name, and nobody was given the files that draw them.
+        # Existing Coach UI, including previously credited work.
         "ios/StudyForge/StudyForge/Features/Coach/CoachHomeView.swift"
         "ios/StudyForge/StudyForge/Features/Coach/CoachHomeViewModel.swift"
         "ios/StudyForge/StudyForge/Features/Coach/CoachChatView.swift"
         "ios/StudyForge/StudyForge/Features/Coach/CoachChatViewModel.swift"
         "ios/StudyForge/StudyForge/Features/Coach/CitationSheetView.swift"
-        "ios/StudyForge/StudyForge/Core/Admin/AIConfiguration.swift"
-        "ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewViewModel.swift"
-        "ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewView.swift"
-        "ios/StudyForge/StudyForge/Features/Flashcards/FlashcardGenerateViewModel.swift"
         "ios/StudyForge/StudyForgeTests/AIRouterTests.swift"
         "ios/StudyForge/StudyForgeTests/AIVocabularyTests.swift"
-        "ios/StudyForge/StudyForgeTests/FlashcardReviewViewModelTests.swift"
-        "ios/StudyForge/StudyForgeTests/FlashcardGenerateViewModelTests.swift"
         "ios/StudyForge/StudyForgeTests/SummaryFlowViewModelTests.swift"
         # F03's entry point is the library's summarise sheet, so F03 is the feature that has to
         # change this file - the same rule that handed M5 the two GroupChat files. The change is
@@ -264,17 +265,16 @@ case "$MEMBER" in
       )
       NEW=(
         "ios/StudyForge/StudyForge/Core/AI/"
-        "ios/StudyForge/StudyForge/Features/Flashcards/"
         "ios/StudyForge/StudyForge/Features/Summaries/"
         "ios/StudyForge/StudyForge/Features/Quizzes/"
         "ios/StudyForge/StudyForge/Features/Tutor/"
         "ios/StudyForge/StudyForgeTests/"
       ) ;;
   M3) NAME="Tasbeeh Saeed"; ID=202305409; WHO=tasbeeh
-      FEATURES="F06 F07 F13 F15"
-      # 1 Dec 2026 — PROJECT-WIDE access restored on `develop` (docs/02 §2.3, docs/24 OWN-14).
+      FEATURES="F06 F07 F13"
+      # 1 Dec 2026 — PROJECT-WIDE access restored on `develop` (docs/24 OWN-14).
       # It exists on feat/ios-native-polish but was missing here, so on this base she could edit
-      # only her six modules. ACCESS only: implementation ownership stays F06/F07/F13/F15 and
+      # only her six modules. ACCESS only: implementation ownership is F06/F07/F13 and
       # FEATURES above is what the banner prints. The pattern is widened for the same reason.
       PROJECT_WIDE=1
       BRANCH_RE='^(feat/F(0[1-9]|1[0-7])-|fix/|docs/|chore/|release/)'
@@ -298,22 +298,6 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForge/Features/Subscription/"
       )
       TOUCH=(
-        # F15 planner + router integration (docs/02 §5: M3 owns what the student should do next).
-        # Missing from every lane until 17 Oct 2026, same as M2's half above.
-        "ios/StudyForge/StudyForge/Core/Coach/CoachPlanningService.swift"
-        "ios/StudyForge/StudyForge/Core/Coach/CoachService.swift"
-        "ios/StudyForge/StudyForge/Core/Coach/CoachStore.swift"
-        "ios/StudyForge/StudyForge/Core/Coach/CoachThread.swift"
-        "ios/StudyForge/StudyForge/Core/Coach/FileCoachStore.swift"
-        "ios/StudyForge/StudyForge/Core/Coach/InMemoryCoachStore.swift"
-        "ios/StudyForge/StudyForge/Core/Coach/AnswerFeedback.swift"
-        # F15 screen 77 (`77_Coach_StudyPath_Recommended_{M3}`, docs/03 §H) is M3's, and so is the
-        # "Add all to plan" integration behind it: it writes into F06's `StudyPlanStore`, which is
-        # hers. Both files were in NO lane at all until 22 Oct 2026 - found by M3 in a read-only
-        # audit - so the screen the inventory names her as the owner of could not be implemented
-        # or tested legitimately.
-        "ios/StudyForge/StudyForge/Features/Coach/StudyPathView.swift"
-        "ios/StudyForge/StudyForge/Features/Coach/StudyPathViewModel.swift"
         "ios/StudyForge/StudyForge/Core/Planning/StudyPlan.swift"
         "ios/StudyForge/StudyForge/Core/Planning/StudyPlanner.swift"
         "ios/StudyForge/StudyForge/Core/Planning/StudyPlanStore.swift"
@@ -337,10 +321,6 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForgeTests/AICostGovernorTests.swift"
       )
       NEW=(
-        # Screen 78 (`78_Coach_QuizMe_Voice_{M3}`, docs/03 §H, P2) does not exist yet; when it is
-        # built it lands here. Every other screen in `Features/Coach/` already has its file, and
-        # those files are M2's (see his TOUCH above), so a NEW file in this directory is screen 78's.
-        "ios/StudyForge/StudyForge/Features/Coach/"
         "ios/StudyForge/StudyForge/Core/Planning/"
         "ios/StudyForge/StudyForge/Core/Payments/"
         "ios/StudyForge/StudyForge/Features/StudyPlan/"
@@ -349,11 +329,9 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForgeTests/"
       ) ;;
   M4) NAME="Shahad Ashoor"; ID=202305767; WHO=shahad
-      FEATURES="F08 F09 F10"
-      # 1 Dec 2026 allocation (docs/02 §2.3). `12` stays in BRANCH_RE and the Admin dirs stay in
-      # DIRS — her F12 ownership is historical and is not revoked here.
+      FEATURES="F08 F09 F10 F12"
       BRANCH_RE='^feat/F(08|09|10|12)-'
-      # M4's own modules (docs/02 §2). `Features/Groups/` is his F09 area except the two chat
+      # M4's own modules (docs/02 §2). `Features/Groups/` is her F09 area except the two chat
       # files and `Moderation/`, which are F16's and are carved out for M5 above; `Core/Groups/`
       # top-level files stay listed in TOUCH below for the same reason.
       DIRS=(
@@ -366,6 +344,7 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForge/Features/Groups/"
       )
       TOUCH=(
+        "ios/StudyForge/StudyForge/Core/Admin/AIConfiguration.swift"
         "ios/StudyForge/StudyForge/Core/Groups/StudyGroup.swift"
         "ios/StudyForge/StudyForge/Core/Groups/LiveQuizSession.swift"
         "ios/StudyForge/StudyForge/Core/Groups/GroupStore.swift"
@@ -396,31 +375,19 @@ case "$MEMBER" in
         "ios/StudyForge/StudyForgeTests/"
       ) ;;
   M5) NAME="Fatema Ghareeb"; ID=202304804; WHO=fatema
-      FEATURES="F05 F12 F16 F17"
-      # 1 Dec 2026 allocation (docs/02 §2.3). `04` is kept in the pattern although F04 returned to
-      # M2: BRANCH_RE only warns, and her F04 branches stay comparable rather than flagged.
-      BRANCH_RE='^feat/F(04|05|12|16|17)-'
+      FEATURES="F04 F16 F17"
+      BRANCH_RE='^feat/F(04|16|17)-'
       # M5's own modules (docs/02 §2). This is the fix that mattered most to her: her five open
       # TODOs live in `Core/Recall/RecallQueue.swift`, `RecallSettings.swift` and
       # `Core/Groups/Moderation/GroupModeration.swift`, all three of which EXISTED and appeared in
       # her lane only under NEW - and NEW means "does not exist yet", so the guard refused every
       # one of them. She could not have started.
       DIRS=(
-        # F12 (admin) — present on the polish base, MISSING here. Added 1 Dec 2026.
-        "ios/StudyForge/StudyForge/Core/Admin/"
-        # F04 — RETAINED, not current ownership. Kept so nothing approved is revoked mid-flight.
+        "ios/StudyForge/StudyForge/Core/Scheduling/"
         "ios/StudyForge/StudyForge/Core/Flashcards/"
-        # F05 (transferred to M5, 1 Dec 2026). Without this she could not open a single EXISTING
-        # quiz file: F05 appeared for her only under NEW, which admits files absent at BASE.
-        "ios/StudyForge/StudyForge/Core/Quizzes/"
         "ios/StudyForge/StudyForge/Core/Recall/"
         "ios/StudyForge/StudyForge/Core/Groups/Moderation/"
-        # F12 (admin) — screens. Added 1 Dec 2026, see above.
-        "ios/StudyForge/StudyForge/Features/Admin/"
-        # F04 — RETAINED (see Core/Flashcards/ above).
         "ios/StudyForge/StudyForge/Features/Flashcards/"
-        # F05 — screens, see Core/Quizzes/ above.
-        "ios/StudyForge/StudyForge/Features/Quizzes/"
         "ios/StudyForge/StudyForge/Features/Recall/"
         "ios/StudyForge/StudyForge/Features/Groups/Moderation/"
       )
@@ -435,24 +402,14 @@ case "$MEMBER" in
       #   guard's NEW rule only accepts files that do not yet exist). F16 is the feature that
       #   has to change them, so they are now owned, by M5.
       TOUCH=(
-        "ios/StudyForge/StudyForge/Features/Groups/GroupChatView.swift"
-        "ios/StudyForge/StudyForge/Features/Groups/GroupChatViewModel.swift"
-        # 1 Dec 2026 — F05 tests. ALL SEVEN are named, not just the three on this base: four of
-        # them (QuizSessionViewModelTests, QuizSessionTimingTests, QuizQuestionShaperTests,
-        # QuizzesHomeViewModelTests) exist only in #169 ⊂ #170 ⊂ #168. Naming them now means the
-        # permission does not silently vanish once those files become existing files at BASE,
-        # where NEW stops applying. TOUCH is existence-agnostic, so the four absent names are inert.
-        "ios/StudyForge/StudyForgeTests/QuizGenerateViewModelTests.swift"
-        "ios/StudyForge/StudyForgeTests/QuizStoreTests.swift"
-        "ios/StudyForge/StudyForgeTests/QuizTakeViewModelTests.swift"
-        "ios/StudyForge/StudyForgeTests/QuizSessionViewModelTests.swift"
-        "ios/StudyForge/StudyForgeTests/QuizSessionTimingTests.swift"
-        "ios/StudyForge/StudyForgeTests/QuizQuestionShaperTests.swift"
-        "ios/StudyForge/StudyForgeTests/QuizzesHomeViewModelTests.swift"
-        # F04 — RETAINED (F04 is M2's now); F12 suite.
+        "ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewViewModel.swift"
+        "ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewView.swift"
+        "ios/StudyForge/StudyForge/Features/Flashcards/FlashcardGenerateViewModel.swift"
         "ios/StudyForge/StudyForgeTests/FlashcardReviewViewModelTests.swift"
         "ios/StudyForge/StudyForgeTests/FlashcardGenerateViewModelTests.swift"
-        "ios/StudyForge/StudyForgeTests/AdminTests.swift"
+        "ios/StudyForge/StudyForgeTests/SpacedRepetitionTests.swift"
+        "ios/StudyForge/StudyForge/Features/Groups/GroupChatView.swift"
+        "ios/StudyForge/StudyForge/Features/Groups/GroupChatViewModel.swift"
       )
       NEW=(
         "ios/StudyForge/StudyForge/Core/Groups/Moderation/"
