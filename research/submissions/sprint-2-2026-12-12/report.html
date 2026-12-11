@@ -242,8 +242,9 @@
   <h2>3. What broke, and what fixed it</h2>
 
   <p>
-    Seven defects this sprint. Three are mine to own, two would have blocked the whole team, and two were
-    found <i>by writing the tests</i> rather than by running the app — which is the part worth explaining.
+    Eight defects this sprint. Three are mine to own, two would have blocked the whole team, two were found
+    <i>by writing the tests</i> rather than by running the app, and the last was found by using the app and
+    finding a control that could not be reached at all.
   </p>
 
   <table>
@@ -285,6 +286,11 @@
         <td><b>7. <code>main</code> has drifted from <code>develop</code></td>
         <td><code>check-release.sh</code> fails because <code>docs/evidence</code> (7 files) exists on <code>develop</code> and not on <code>main</code>, which last moved on 24 Oct. That makes <code>Repo checks</code> red on every push.</td>
         <td><b>Not fixed.</b> Releasing <code>main</code> is a team decision, not a commit: it publishes teammates' work. Flagged, with the exact command.</td>
+      </tr>
+      <tr>
+        <td><b>8. Sign out could not be reached</b></td>
+        <td>The floating tab bar sits in a <code>safeAreaInset</code>, which insets the content beneath it — except inside a page that hosts its own <code>NavigationStack</code>, where the inset is consumed at the <code>TabView</code> level. On Home, the <b>sign-out button</b> (the last thing in the scroll view, and the only sign-out in the app) sat underneath the glass with no way to scroll it clear. Reported by the owner on 10 Dec.</td>
+        <td><code>Layout.floatingBarClearance</code>, applied as explicit safe-area padding on all five tab roots: the inset positions the BAR, this protects the CONTENT.</td>
       </tr>
     </tbody>
   </table>
@@ -410,12 +416,12 @@
     </thead>
     <tbody>
       <tr>
-        <td>66 commits of work, each with its URL</td>
+        <td>68 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
       <tr>
-        <td>9 files created, 37 modified, each with a blob URL</td>
+        <td>9 files created, 39 modified, each with a blob URL</td>
         <td><code>evidence/files-changed.txt</code></td>
         <td>same command</td>
       </tr>
