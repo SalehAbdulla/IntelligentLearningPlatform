@@ -93,6 +93,45 @@ while read -r src; do
 done < <(grep -o 'src="assets/[^"]*"' "$DIR/report.html" | sed 's/src="//; s/"$//')
 (( MISSING_ASSETS == 0 )) && ok "every referenced asset exists"
 
+# ── 2b. The evidence must describe the CURRENT tree, and the report must agree ──
+say ""
+say "evidence consistency"
+COMMITS="$DIR/evidence/commits.txt"
+if [[ -f "$COMMITS" ]]; then
+  HEAD_SHORT="$(git rev-parse --short HEAD)"
+  EVIDENCE_HEAD="$(sed -n '2p' "$COMMITS" | sed 's/.*\.\. //' | tr -d ' ')"
+  if [[ -z "$EVIDENCE_HEAD" ]]; then
+    fail "cannot read the head sha from commits.txt line 2" "regenerate with build-sprint-evidence.py"
+  elif [[ "$EVIDENCE_HEAD" != "$HEAD_SHORT" ]]; then
+    fail "evidence describes $EVIDENCE_HEAD but HEAD is $HEAD_SHORT" \
+         "python3 tools/build-sprint-evidence.py --sprint $SPRINT   (the numbers in the report go stale too)"
+  else
+    ok "evidence was generated from HEAD ($HEAD_SHORT)"
+  fi
+
+  CLAIMED="$(grep -o '<td>[0-9]\+ commits' "$DIR/report.html" | grep -o '[0-9]\+' | head -1)"
+  ACTUAL="$(sed -n '3p' "$COMMITS" | grep -o '[0-9]\+' | head -1)"
+  if [[ -n "$CLAIMED" && -n "$ACTUAL" && "$CLAIMED" != "$ACTUAL" ]]; then
+    fail "the report claims $CLAIMED commits, the evidence holds $ACTUAL" \
+         "update the number in section 7 (and anywhere else it appears) after regenerating"
+  elif [[ -n "$CLAIMED" ]]; then
+    ok "the report's commit count ($CLAIMED) matches the evidence"
+  fi
+
+  CLAIMED_FILES="$(grep -o '<td>[0-9]\+ files created, [0-9]\+ modified' "$DIR/report.html" | head -1 | grep -o '[0-9]\+' | tr '\n' ' ')"
+  if [[ -n "$CLAIMED_FILES" ]]; then
+    read -r CREATE_CLAIM MOD_CLAIM <<< "$CLAIMED_FILES"
+    CREATE_ACTUAL="$(grep -o '^# [0-9]\+ created' "$DIR/evidence/files-changed.txt" | grep -o '[0-9]\+')"
+    MOD_ACTUAL="$(grep -o '[0-9]\+ modified' "$DIR/evidence/files-changed.txt" | grep -o '[0-9]\+' | head -1)"
+    if [[ "$CREATE_CLAIM" != "$CREATE_ACTUAL" || "$MOD_CLAIM" != "$MOD_ACTUAL" ]]; then
+      fail "the report claims $CREATE_CLAIM created / $MOD_CLAIM modified, evidence says $CREATE_ACTUAL / $MOD_ACTUAL" \
+           "update section 7 after regenerating the evidence"
+    else
+      ok "file counts match ($CREATE_ACTUAL created, $MOD_ACTUAL modified)"
+    fi
+  fi
+fi
+
 # ── 3. The PDF is newer than the source it was built from ─────────────────────
 if [[ -n "$PDF" ]]; then
   say ""
