@@ -143,6 +143,9 @@ enum L10n: String, CaseIterable, Sendable {
     // MARK: Session
     case sessionSignedInAs        = "session.signedInAs"
     case sessionSignOut           = "session.signOut"
+    case sessionSignOutConfirmTitle  = "session.signOut.confirmTitle"
+    case sessionSignOutConfirmBody   = "session.signOut.confirmBody"
+    case sessionSignOutConfirmAction = "session.signOut.confirmAction"
 
     // MARK: Home placeholder (capability read-out)
     case homeCapabilitiesHeading = "home.capabilities.heading"
