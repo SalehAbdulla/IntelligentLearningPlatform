@@ -86,22 +86,28 @@ struct LoginView: View {
             )
             .onChange(of: viewModel.email) { _, _ in viewModel.didEdit(.email) }
 
-            SFPasswordField(
-                label: L10n.loginPassword.string,
-                text: $viewModel.password,
-                placeholder: "••••••••",
-                error: viewModel.passwordError,
-                contentType: .password,
-                submitLabel: .go,
-                onSubmit: { Task { await viewModel.submit() } }
-            )
-            .onChange(of: viewModel.password) { _, _ in viewModel.didEdit(.password) }
+            // The reset link sits UNDER the password field and is trailing-aligned, because it is
+            // about that field: as a separate row further down it floated between the form and the
+            // button, which reads as a third option rather than a repair for the line above it.
+            VStack(alignment: .trailing, spacing: Spacing.s2) {
+                SFPasswordField(
+                    label: L10n.loginPassword.string,
+                    text: $viewModel.password,
+                    placeholder: "••••••••",
+                    error: viewModel.passwordError,
+                    contentType: .password,
+                    submitLabel: .go,
+                    onSubmit: { Task { await viewModel.submit() } }
+                )
+                .onChange(of: viewModel.password) { _, _ in viewModel.didEdit(.password) }
 
-            Button(L10n.loginForgot.string, action: onForgotPassword)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
-                .accessibilityAddTraits(.isButton)
+                Button(L10n.loginForgot.string, action: onForgotPassword)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.primary)
+                    // The whole 44 pt band is tappable, not just the glyphs.
+                    .frame(minHeight: Layout.minTouchTarget, alignment: .trailing)
+                    .accessibilityAddTraits(.isButton)
+            }
         }
     }
 }
