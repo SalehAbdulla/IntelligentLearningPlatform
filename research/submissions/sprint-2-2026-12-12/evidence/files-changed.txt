@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
-# 8 created, 26 modified, against base 7a6a7051
+# 8 created, 29 modified, against base 7a6a7051
 
 CREATED
   .github/workflows/repo-checks.yml
@@ -52,6 +52,10 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Library/MaterialLibraryViewModel.swift
   ios/StudyForge/StudyForge/Features/Onboarding/OnboardingView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Onboarding/OnboardingView.swift
+  ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupFlowModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupFlowModel.swift
+  ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupFlowView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupFlowView.swift
   ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
   ios/StudyForge/StudyForgeTests/AuthErrorMappingTests.swift
@@ -68,6 +72,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/MaterialLibraryTests.swift
   ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
+  ios/StudyForge/StudyForgeTests/ProfileSetupFlowModelTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/ProfileSetupFlowModelTests.swift
   research/demo/sprint-1-viva.md
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/demo/sprint-1-viva.md
   tools/build-sprint-evidence.py
