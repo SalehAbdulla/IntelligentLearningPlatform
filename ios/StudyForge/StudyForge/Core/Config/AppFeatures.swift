@@ -21,13 +21,18 @@ enum AppFeatures {
 
     /// Draw "Sign up with Apple" and its divider on the sign-up and log-in screens.
     ///
-    /// Turned **on** at the owner's request so the option is visible in the app and in the
-    /// submission build. It is not functional yet: with no capability and no verification
-    /// endpoint, tapping it reports "not available yet" rather than signing anyone in.
+    /// **Off for the submission.** Sign in with Apple needs a paid Apple Developer Program
+    /// membership to sign the `com.apple.developer.applesignin` entitlement, and this project has
+    /// no entitlements file at all — so the button could only ever report that it does not work.
+    /// A prominent control that always fails is worse than no control.
     ///
-    /// ⚠️ TODO(F01/backend): it becomes real once (1) `com.apple.developer.applesignin` is in an
-    /// entitlements file, (2) an endpoint verifies the identity token against the raw nonce, and
-    /// (3) the Apple provider is enabled in the Firebase console. Set this to `false` again if the
-    /// submission should not show a control that cannot complete.
-    static let signInWithAppleEnabled = true
+    /// ⚠️ TODO(F01/backend): set to `true` once all three exist:
+    ///   1. `com.apple.developer.applesignin` in an entitlements file (Xcode → Signing &
+    ///      Capabilities → + Capability → Sign in with Apple) — requires the paid membership.
+    ///   2. An Apple **Services ID** and **.p8 key** from the Developer portal.
+    ///   3. The Apple provider enabled in Firebase Authentication, with those credentials.
+    /// The client half is written and waiting: `SFAppleSignInSection` builds the request and
+    /// handles the callback, `LoginViewModel`/`SignUpViewModel.reportAppleSignInUnavailable()`
+    /// stand in for the credential exchange until an `AuthService` method exists for it.
+    static let signInWithAppleEnabled = false
 }
