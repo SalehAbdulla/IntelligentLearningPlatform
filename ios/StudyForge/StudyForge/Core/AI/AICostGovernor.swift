@@ -108,6 +108,17 @@ final class AICostGovernor {
 
     var usesServerQuota: Bool { ledger is FirestoreAIUsageLedger }
 
+    /// Whether a cloud generation can be authorised at all.
+    ///
+    /// A server ledger can prove the account's total on every device, so the cloud tier is open.
+    /// No ledger at all is the preview and unit-test configuration, where the session counter is
+    /// the whole truth — the same behaviour the app shipped with before the server ledger existed,
+    /// and `reserve` still refuses an overdraft there. A ledger that is present but is NOT the
+    /// server's (a Debug build's file ledger) cannot answer another device, so the cloud tier
+    /// stays shut and the student is told the allowance is unreadable rather than being handed a
+    /// ceiling that nothing enforces.
+    var authorisesCloudGeneration: Bool { ledger == nil || usesServerQuota }
+
     /// Supplies "now". Injected rather than called directly so the daily reset can be
     /// tested without waiting until midnight.
     @ObservationIgnored
