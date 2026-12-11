@@ -61,6 +61,9 @@ enum L10n: String, CaseIterable, Sendable {
     // MARK: A05 Sign up
     case signUpTitle          = "auth.signUp.title"
     case signUpSubtitle       = "auth.signUp.subtitle"
+    case signUpWithApple      = "auth.signUp.withApple"
+    case signUpOrDivider      = "auth.signUp.orDivider"
+    case appleSignInUnavailable = "auth.signUp.appleUnavailable"
     case signUpFirstName      = "auth.signUp.firstName"
     case signUpLastName       = "auth.signUp.lastName"
     case signUpNameHint       = "auth.signUp.nameHint"
