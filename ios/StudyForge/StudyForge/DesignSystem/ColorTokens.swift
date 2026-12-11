@@ -92,6 +92,15 @@ enum ColorTokens {
     static let surfaceVariant     = Color(light: 0xF8FAFC, dark: 0x131C2E)
     static let outline            = Color(light: 0xE2E8F0, dark: 0x263149)
 
+    /// The fill inside a form field.
+    ///
+    /// Its own token rather than `surfaceVariant`, because a *field* has a harder job than a card:
+    /// it must read as somewhere to type, not as a panel. The old fill was 0x131C2E against a
+    /// 0x0B1220 screen — about 3% lighter, which on a phone at arm's length reads as one flat
+    /// navy shape with text hovering in it. This is roughly 8% lighter, which is the point at
+    /// which the box becomes visible without a border having to draw it.
+    static let fieldFill          = Color(light: 0xEEF2F8, dark: 0x1E2A42)
+
     // MARK: Text
 
     /// 17.9:1 on light surface — AAA.
