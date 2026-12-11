@@ -132,8 +132,14 @@ struct SignedInHomeView: View {
             // The large title is the tab's name, not a status sentence, "You're signed in"
             // was a placeholder from before the spine existed, and it read as a claim rather
             // than a place. The greeting below carries the student's name.
+            //
+            // `.inline`, matching the other four tab roots. Home used `.large` while Library,
+            // Study, Progress and Profile were inline, and switching tabs flashed the *previous*
+            // tab's title through the large-title area before settling — the ghost "Progress"
+            // seen on Home (reported 10 Dec 2026). One display mode across the tab roots settles it;
+            // the greeting in the content carries the hierarchy a large title would have.
             .navigationTitle(L10n.tabHome.string)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // B05 puts a bell in the header. It is a real route into M01, not a badge
                 // decoration: the inbox link further down is the same destination, and the
