@@ -127,4 +127,22 @@ struct ProfileSetupFlowModelTests {
         model.goBack()
         #expect(model.step == .studyGoals, "stepping back out of the confirmation screen would hide what was saved")
     }
+
+    @Test("The progress bar reports the step, and a finished wizard reads complete")
+    func progressFractionFollowsTheStep() {
+        // 1 of 3, 2 of 3, then 1.0 — never 3/3 of a *step* standing in for a finished wizard, which
+        // is the off-by-one a bar makes visible and a "Step 3 of 3" label does not.
+        let first = ProfileSetupFlowModel(startingAt: .academic)
+        #expect(abs(first.progressFraction - 1.0 / 3.0) < 0.0001)
+
+        let second = ProfileSetupFlowModel(startingAt: .learningStyle)
+        #expect(abs(second.progressFraction - 2.0 / 3.0) < 0.0001)
+
+        let last = ProfileSetupFlowModel(startingAt: .studyGoals)
+        #expect(abs(last.progressFraction - 1.0) < 0.0001)
+
+        last.record(StudyGoals(weeklyStudyGoalHours: 6, targetGrade: .b))
+        #expect(last.isComplete)
+        #expect(last.progressFraction == 1.0, "a finished wizard must read as complete, not as its last step")
+    }
 }
