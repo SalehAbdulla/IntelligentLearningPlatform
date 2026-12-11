@@ -356,6 +356,8 @@ enum L10n: String, CaseIterable, Sendable {
     /// text lives on the device and is what the app reads, and the cloud copy is the archive that
     /// survives a reinstall. The badge would be a lie if it promised more than that.
     case libraryInCloud          = "library.inCloud"
+    case libraryOnDevice         = "library.onDevice"
+    case libraryDownload         = "library.download"
 
     /// Read out to VoiceOver as part of the row, because a badge is invisible to a screen reader.
     case libraryInCloudA11y      = "library.inCloud.a11y"
