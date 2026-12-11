@@ -53,8 +53,15 @@ final class LoginViewModel {
 
     private let auth: any AuthService
 
-    init(auth: any AuthService) {
+    /// See `SignUpViewModel.liveValidationDelay`: judged on the pause, not on every keystroke.
+    private let liveValidationDelay: Duration
+
+    /// The pending live check, so a new keystroke can cancel the previous one.
+    private var liveValidation: Task<Void, Never>?
+
+    init(auth: any AuthService, liveValidationDelay: Duration = .milliseconds(450)) {
         self.auth = auth
+        self.liveValidationDelay = liveValidationDelay
     }
 
     // MARK: Presentation helpers
@@ -84,6 +91,25 @@ final class LoginViewModel {
     func didEdit(_ field: Field) {
         guard fieldErrors[field] != nil else { return }
         fieldErrors[field] = nil
+    }
+
+    /// Called on every keystroke in the email field: clear at once, judge on the pause.
+    ///
+    /// Log in validates format only — whether an address has an account is the server's answer,
+    /// and asking it on every keystroke would be a request per character.
+    func emailChanged() {
+        liveValidation?.cancel()
+        fieldErrors[.email] = nil
+
+        let value = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+
+        liveValidation = Task { [liveValidationDelay] in
+            try? await Task.sleep(for: liveValidationDelay)
+            guard !Task.isCancelled else { return }
+            guard value == self.email.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+            fieldErrors[.email] = SignUpViewModel.emailProblemMessage(for: value)
+        }
     }
 
     func submit() async {
