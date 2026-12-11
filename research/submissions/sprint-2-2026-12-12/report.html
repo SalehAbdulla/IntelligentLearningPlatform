@@ -83,7 +83,7 @@
       <tr>
         <td><b>6.</b> Keep the suite green while changing authentication</td>
         <td><b>done</b></td>
-        <td><b>1084 tests in 153 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
+        <td><b>1087 tests in 154 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
       </tr>
       <tr>
         <td><b>7.</b> Build the submission's evidence from git, not from memory</td>
@@ -214,6 +214,27 @@
       resets. The key button is the <b>DEBUG-only</b> account switcher — a no-op in Release.</figcaption>
     </figure>
   </div>
+
+  <h3>2.5 A01: the app comes alive while it checks your session</h3>
+  <p>
+    The splash is not decoration — it is what <code>AuthState.unknown</code> looks like. Firebase
+    resolves a persisted session asynchronously, and without this screen a returning student sees the
+    log-in page flash before being thrown to their home screen. So the animation had to be added
+    <i>inside</i> that wait, never in front of it.
+  </p>
+  <p>
+    What moves: the mark settles in on one spring, and a soft halo breathes underneath it while the
+    session resolves. Nothing is staged or sequenced to a beat — a splash that plays a three-part
+    intro is three chances to feel slow. The halo carries no information the spinner does not, which
+    is why it is slow (1.8 s) and why the spinner stayed.
+  </p>
+  <p>
+    <b>The budget is a test, not a taste.</b> <code>SplashTimingsTests</code> asserts that the
+    entrance fits inside a 0.9 s launch budget, and that the budget itself never exceeds a second. If
+    somebody later lengthens the intro, the suite fails rather than the launch quietly getting
+    slower. With <b>Reduce Motion</b> on there is no scale and no breath: the entrance becomes a
+    cross-fade, because the screen still has to change state but must not move to do it.
+  </p>
 </section>
 
 <!-- ─────────────────────────── 3. DEFECTS ─────────────────────────── -->
@@ -389,17 +410,17 @@
     </thead>
     <tbody>
       <tr>
-        <td>64 commits of work, each with its URL</td>
+        <td>66 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
       <tr>
-        <td>8 files created, 36 modified, each with a blob URL</td>
+        <td>9 files created, 37 modified, each with a blob URL</td>
         <td><code>evidence/files-changed.txt</code></td>
         <td>same command</td>
       </tr>
       <tr>
-        <td>1084 tests in 153 suites</td>
+        <td>1087 tests in 154 suites</td>
         <td><code>evidence/tests.txt</code></td>
         <td><code>xcodebuild test -scheme StudyForge</code></td>
       </tr>
