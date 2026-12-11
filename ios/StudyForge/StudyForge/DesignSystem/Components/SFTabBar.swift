@@ -77,6 +77,18 @@ enum SFTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     }
 }
 
+/// Reports the bar's measured height up to the shell.
+///
+/// The bar floats over page content, so a page cannot ask the layout how much space to leave —
+/// nothing has told it the bar exists. Each page reserves exactly this many points instead,
+/// which is why the number is measured rather than declared.
+struct TabBarHeightPreferenceKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 /// The floating Liquid Glass bar.
 ///
 /// Presentation only: it reads and writes a selection binding and knows nothing about the
@@ -118,6 +130,15 @@ struct SFTabBar: View {
         // labels' contrast with it. A near-opaque surface tone sits between the content and the
         // glass: the refraction still reads, the colour bleed does not (reported 10 Dec 2026).
         .background(ColorTokens.surface.opacity(0.72), in: .capsule)
+        // The bar reports its own height so each page can reserve exactly that much. A guessed
+        // constant is the bug this replaces: the bar floats over the content rather than
+        // shortening it, so any number smaller than the bar leaves the bottom row unreachable
+        // (reported twice, 10 Dec 2026). Measured, it also tracks Dynamic Type.
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: TabBarHeightPreferenceKey.self, value: proxy.size.height)
+            }
+        }
         .glassEffect(.regular, in: .capsule)
         .overlay {
             // A hairline of light along the top-left edge, the detail that makes glass read
