@@ -129,6 +129,7 @@ struct ManageSubscriptionView: View {
             Text(viewModel.paymentMethodsTitle)
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
 
             ForEach(viewModel.methods, id: \.self) { method in
                 HStack(spacing: Spacing.s3) {
@@ -171,6 +172,7 @@ struct ManageSubscriptionView: View {
             Text(viewModel.historyTitle)
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
 
             if viewModel.hasHistory {
                 ForEach(viewModel.receipts) { receipt in
