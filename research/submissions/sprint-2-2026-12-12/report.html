@@ -162,8 +162,44 @@
     makes the sentence testable. That is the kind of detail that silently disappears in a refactor, so it
     has a test rather than a comment.
   </p>
-</section>
 
+  <h3>2.4 A02–A04 and A07: a pass over the first two screens a student ever sees</h3>
+  <p>
+    Onboarding and sign-in are the only screens every user meets, and both had a layout problem that
+    no test can see. On the three onboarding slides a short block of text sat pinned to the top with
+    roughly half a screen of dead air beneath it; on sign-in the reset link floated between the form
+    and the primary button, reading as a third option rather than a repair for the field above it.
+  </p>
+  <p>
+    Four changes, each small and each chosen for a reason:
+  </p>
+  <ul>
+    <li><b>The illustration gained a tinted disc.</b> A bare glyph beside a 34 pt headline read as a
+      placeholder. The disc gives it the weight of a drawn illustration without adding an asset, and
+      it still scales with Dynamic Type.</li>
+    <li><b>Slide content is vertically centred.</b> <code>containerRelativeFrame</code> makes the slide
+      at least the height of the page, so the block sits in the optical middle instead of the top —
+      and because it is a <i>minimum</i>, the two taller slides and large accessibility sizes still
+      scroll rather than clip.</li>
+    <li><b>“Forgot password?” is now inside the password group, trailing-aligned.</b> It belongs to
+      that field; beside the button it looked like a way past the screen.</li>
+    <li><b>The whole 44 pt band of the link is tappable</b>, not only the glyphs — the old row was
+      left-aligned, so the target sat under the text and the rest of the row did nothing.</li>
+  </ul>
+
+  <div class="figures">
+    <figure>
+      <img src="assets/onboarding-value-prop.png" alt="First onboarding slide with a tinted illustration disc, headline and body">
+      <figcaption><b data-figure-number></b> A02 after the pass: the disc, and a slide centred in its
+      space rather than pinned under the status bar.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/login-welcome.png" alt="Log in screen with the reset link under the password field">
+      <figcaption><b data-figure-number></b> A07 after the pass: the reset link sits under the field it
+      resets. The key button is the <b>DEBUG-only</b> account switcher — a no-op in Release.</figcaption>
+    </figure>
+  </div>
+</section>
 
 <!-- ─────────────────────────── 3. DEFECTS ─────────────────────────── -->
 <section class="newpage">
@@ -338,12 +374,12 @@
     </thead>
     <tbody>
       <tr>
-        <td>45 commits of work, each with its URL</td>
+        <td>48 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
       <tr>
-        <td>7 files created, 22 modified, each with a blob URL</td>
+        <td>7 files created, 25 modified, each with a blob URL</td>
         <td><code>evidence/files-changed.txt</code></td>
         <td>same command</td>
       </tr>
