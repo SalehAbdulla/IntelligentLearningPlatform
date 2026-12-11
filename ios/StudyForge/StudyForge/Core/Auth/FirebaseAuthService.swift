@@ -114,7 +114,12 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
     }
 
     @discardableResult
-    func signUp(email: String, password: String, name: PersonName) async throws -> UserSession {
+    func signUp(
+        email: String,
+        password: String,
+        name: PersonName,
+        requestedRole: AppRole
+    ) async throws -> UserSession {
         try AuthInput.validate(email: email, password: password)
 
         // Re-validated here even though the form already did: this is the seam every caller
@@ -131,7 +136,7 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
             change.displayName = name.displayName
             try await change.commitChanges()
 
-            try await writeUserProfile(uid: user.uid, email: email, name: name)
+            try await writeUserProfile(uid: user.uid, email: email, name: name, requestedRole: requestedRole)
 
             // Claims do not exist yet — the `onUserCreate` function writes them — so this
             // returns least privilege, which is the correct and safe answer.
@@ -381,11 +386,32 @@ extension FirebaseAuthService {
     /// Note the asymmetry that makes this safe: the DOCUMENT is a convenience for
     /// display and joins, while the CLAIMS are what authorisation reads. Nothing this
     /// function writes grants a capability, so a client that lies here gains nothing.
-    private func writeUserProfile(uid: String, email: String, name: PersonName) async throws {
+    private func writeUserProfile(
+        uid: String,
+        email: String,
+        name: PersonName,
+        requestedRole: AppRole = .student
+    ) async throws {
+        var document = Self.newUserDocument(name: name, email: email)
+
+        // A tutor request is recorded, not granted.
+        //
+        // `role` stays `student` — the security rules pin it to exactly that on create, and the
+        // real role is a custom claim only a trusted server can set. This extra field is the
+        // applicant's stated intent, so an administrator can honour it by setting the claim.
+        // Nothing in the app reads it as authority.
+        //
+        // Set only here, never in `newUserDocument`: that shape is shared with
+        // `ensureUserDocument`, whose write path is an *update* governed by an allowlist that
+        // does not include this field.
+        if requestedRole == .tutor {
+            document["requestedRole"] = AppRole.tutor.rawValue
+        }
+
         try await firestore
             .collection(Self.usersCollection)
             .document(uid)
-            .setData(Self.newUserDocument(name: name, email: email), merge: true)
+            .setData(document, merge: true)
     }
 
     /// The document every account must have, in the only shape a client may create it in.
