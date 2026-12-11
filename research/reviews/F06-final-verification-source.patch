@@ -1,0 +1,917 @@
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/AddStudyTime.swift b/ios/StudyForge/StudyForge/Core/Planning/AddStudyTime.swift
+index 80ff41e6..24415922 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/AddStudyTime.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/AddStudyTime.swift
+@@ -146,7 +146,10 @@ struct AddStudyTimeProposal: Equatable, Sendable {
+         guard current.fingerprint == baselineFingerprint else { return nil }
+ 
+         for addition in addedSessions {
+-            let clashesWithLive = current.sessions.contains { overlaps($0, addition) }
++            let breakMinutes = current.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
++            let clashesWithLive = current.sessions.contains {
++                BlockPlacement.conflicts($0, addition, breakMinutes: breakMinutes)
++            }
+             guard !clashesWithLive else { return nil }
+         }
+ 
+@@ -166,11 +169,6 @@ struct AddStudyTimeProposal: Equatable, Sendable {
+     }
+ 
+     /// Half-open interval overlap: adjacency is not a collision.
+-    private func overlaps(_ a: StudySession, _ b: StudySession) -> Bool {
+-        let aEnd = a.scheduledAt.addingTimeInterval(TimeInterval(a.estimatedMinutes) * 60)
+-        let bEnd = b.scheduledAt.addingTimeInterval(TimeInterval(b.estimatedMinutes) * 60)
+-        return a.scheduledAt < bEnd && b.scheduledAt < aEnd
+-    }
+ }
+ 
+ /// What a request to add time produced.
+@@ -370,13 +368,22 @@ enum AddStudyTimePlanner {
+                 )
+ 
+                 guard let start = starts.first(where: { minute in
+-                    guard let instant = instant(minuteOfDay: minute, on: day, calendar: calendar)
+-                    else { return false }
++                    guard let instant = instant(minuteOfDay: minute, on: day, calendar: calendar),
++                          instant >= now else { return false }
++                    let end = instant.addingTimeInterval(TimeInterval(length) * 60)
++                    guard calendar.isDate(end.addingTimeInterval(-1), inSameDayAs: day),
++                          plan.input.deadline.map({ end <= $0 }) ?? true,
++                          !plan.input.examDates.contains(where: {
++                              $0.subject == subject && end > calendar.startOfDay(for: $0.date)
++                          }) else { return false }
+                     let probe = StudySession(
+                         id: "probe", subject: subject,
+                         estimatedMinutes: length, scheduledAt: instant
+                     )
+-                    return !occupied.contains { overlaps($0, probe) }
++                    let breakMinutes = plan.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
++                    return !occupied.contains {
++                        BlockPlacement.conflicts($0, probe, breakMinutes: breakMinutes)
++                    }
+                 }) else {
+                     // This length does not fit on this day. Try the NEXT length rather than writing a
+                     // shorter session than the student asked for.
+@@ -420,9 +427,11 @@ enum AddStudyTimePlanner {
+         guard sessionMinutes > 0 else { return [] }
+ 
+         if !timeBlocks.isEmpty {
+-            return BlockPlacement.candidateStarts(
+-                on: weekday, in: timeBlocks, sessionMinutes: sessionMinutes
+-            )
++            return BlockPlacement.runs(on: weekday, in: timeBlocks).flatMap { run -> [Int] in
++                let lastStart = run.endMinute - sessionMinutes
++                guard lastStart >= run.startMinute else { return [] }
++                return Array(run.startMinute...lastStart)
++            }
+         }
+ 
+         var starts: [Int] = []
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/BlockPlacement.swift b/ios/StudyForge/StudyForge/Core/Planning/BlockPlacement.swift
+index aa90611d..7d484d49 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/BlockPlacement.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/BlockPlacement.swift
+@@ -25,6 +25,14 @@ import Foundation
+ /// Deterministic placement candidates inside a set of selected blocks.
+ enum BlockPlacement {
+ 
++    static let minimumBreakMinutes = 15
++
++    static func conflicts(_ first: StudySession, _ second: StudySession, breakMinutes: Int = 0) -> Bool {
++        let firstEnd = first.scheduledAt.addingTimeInterval(TimeInterval(first.estimatedMinutes + breakMinutes) * 60)
++        let secondEnd = second.scheduledAt.addingTimeInterval(TimeInterval(second.estimatedMinutes + breakMinutes) * 60)
++        return first.scheduledAt < secondEnd && second.scheduledAt < firstEnd
++    }
++
+     /// The selected cells of one weekday as intervals, ascending.
+     static func intervals(on weekday: Int, in slots: [TimeSlot]) -> [StudyInterval] {
+         AvailabilityMinutes.slotsByWeekday(slots)[weekday]?
+@@ -44,7 +52,7 @@ enum BlockPlacement {
+     ///
+     /// A start is offered only when the WHOLE session fits inside one run, so a candidate can never
+     /// imply an appointment running into an hour the student did not select. Consecutive candidates are
+-    /// `sessionMinutes` apart, which is what makes a packed block produce a stable, repeatable list
++    /// one session and one minimum break apart, producing a stable, repeatable list
+     /// rather than an arbitrary selection of minutes.
+     ///
+     /// - Returns: `[]` for a non-positive duration, an unknown weekday, or no run long enough — never a
+@@ -60,7 +68,7 @@ enum BlockPlacement {
+             var minute = run.startMinute
+             while minute + sessionMinutes <= run.endMinute {
+                 starts.append(minute)
+-                minute += sessionMinutes
++                minute += sessionMinutes + minimumBreakMinutes
+             }
+         }
+         return starts
+@@ -69,9 +77,7 @@ enum BlockPlacement {
+     /// How many sessions of `sessionMinutes` fit on `weekday` — the count behind the candidate list.
+     static func capacity(on weekday: Int, in slots: [TimeSlot], sessionMinutes: Int) -> Int {
+         guard sessionMinutes > 0 else { return 0 }
+-        return runs(on: weekday, in: slots).reduce(0) { total, run in
+-            total + run.durationMinutes / sessionMinutes
+-        }
++        return candidateStarts(on: weekday, in: slots, sessionMinutes: sessionMinutes).count
+     }
+ 
+     /// The same two answers for the whole week, keyed by weekday — for a capacity table or a test that
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/ManualSessionDraft.swift b/ios/StudyForge/StudyForge/Core/Planning/ManualSessionDraft.swift
+index 9d9c6c41..5b5802c8 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/ManualSessionDraft.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/ManualSessionDraft.swift
+@@ -100,9 +100,12 @@ enum ManualSessionValidator {
+         if dayStart < calendar.startOfDay(for: now) { issues.append(.inThePast) }
+         if plan.input.blockedDays.contains(weekday) { issues.append(.blockedDay) }
+ 
+-        if let deadline = plan.input.deadline,
+-           dayStart > calendar.startOfDay(for: deadline) {
+-            issues.append(.afterDeadline)
++        if let deadline = plan.input.deadline {
++            let endDate = calendar.date(byAdding: .minute, value: end, to: dayStart)
++            let exceedsDeadline = plan.input.timeBlocks.isEmpty
++                ? dayStart > calendar.startOfDay(for: deadline)
++                : endDate.map { $0 > deadline } ?? true
++            if exceedsDeadline { issues.append(.afterDeadline) }
+         }
+ 
+         if let exam = plan.input.examDates.first(where: { $0.subject == draft.subject }),
+@@ -138,7 +141,8 @@ enum ManualSessionValidator {
+                     // is recoverable; accepting an overlap is not.
+                     return existingStart < end
+                 }
+-                return span.overlaps(candidate)
++                let minimumBreak = plan.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
++                return span.overlaps(candidate, minimumBreak: minimumBreak)
+             }
+             if clash { issues.append(.overlapsExisting) }
+         }
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/ReplanProposal.swift b/ios/StudyForge/StudyForge/Core/Planning/ReplanProposal.swift
+index 06f6d2a7..847f177b 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/ReplanProposal.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/ReplanProposal.swift
+@@ -58,6 +58,7 @@ struct ReplanProposal: Equatable, Sendable {
+ 
+     /// How many sessions the request named. `0` on a proposal built without a request.
+     var targetedCount: Int = 0
++    var replacementCount: Int = 0
+ 
+     /// Whether accepting would alter the schedule at all.
+     var hasChanges: Bool { diff.hasScheduleChanges }
+@@ -71,13 +72,13 @@ struct ReplanProposal: Equatable, Sendable {
+     /// every placeholder is meant to be re-placed, so a shorter proposed plan means the planner could
+     /// not fit everything — the condition `replan()` reports as `insufficientCapacity` and refuses to
+     /// save. Stated here as arithmetic so the preview and the live action cannot disagree.
+-    var isShort: Bool { proposedSessions.count < diff.previousCount }
++    var isShort: Bool { shortfallCount > 0 }
+ 
+     /// How many sessions the proposed plan is missing, `0` when none are.
+     ///
+     /// The number the preview puts beside a refusal. `isShort` is the verdict; this is the count
+     /// behind it, and both come from the same subtraction so they cannot disagree.
+-    var shortfallCount: Int { max(0, diff.previousCount - proposedSessions.count) }
++    var shortfallCount: Int { max(0, diff.previousCount + replacementCount - proposedSessions.count) }
+ 
+     /// How many of the request's named sessions were actually re-placed.
+     ///
+@@ -113,13 +114,24 @@ struct ReplanProposal: Equatable, Sendable {
+     ///   stale proposal is never "mostly" applicable.
+     func revalidated(
+         against current: StudyPlan,
+-        calendar: Calendar = .current
++        calendar: Calendar = .current,
++        now: Date? = nil
+     ) -> ReplanProposal? {
+ 
+         guard current.id == planID else { return nil }
+         guard !isStale(for: current) else { return nil }
+ 
+-        let liveHistory = current.sessions.filter { $0.status != .pending || $0.startedAt != nil }
++        if let now {
++            let originals = Dictionary(grouping: current.sessions) { $0.id }
++            guard proposedSessions.allSatisfy({ proposed in
++                proposed.scheduledAt >= now || originals[proposed.id]?.contains(proposed) == true
++            }) else { return nil }
++        }
++
++        let liveHistory = current.sessions.filter { session in
++            session.status != .pending || session.startedAt != nil
++                || (now.map { session.isMissedForReplanning(at: $0) } ?? false)
++        }
+         for original in liveHistory {
+             guard let kept = proposedSessions.first(where: { $0.id == original.id }) else { return nil }
+             guard kept.status == original.status,
+@@ -235,8 +247,16 @@ enum ReplanProposer {
+         // against the kept list — so a fresh placement can never land on a session the request did
+         // not name. This replaces the old `status != .pending || startedAt != nil` filter with the
+         // same three-group rule expressed once, in `ReplanRequest`.
+-        let preserved = request.keptSessions(in: current, calendar: calendar)
+-        let movable = request.movableSessions(in: current, calendar: calendar)
++        if case .sessions(let ids) = request.scope, ids.count == 1,
++           let missed = current.sessions.first(where: {
++               ids.contains($0.id) && $0.isMissedForReplanning(at: now)
++           }) {
++            return proposeReplacement(for: missed, current: current, now: now,
++                                      calendar: calendar, request: request)
++        }
++
++        let preserved = request.keptSessions(in: current, calendar: calendar, now: now)
++        let movable = request.movableSessions(in: current, calendar: calendar, now: now)
+ 
+         let fresh = StudyPlanner.schedule(current.input, now: now, calendar: calendar)
+ 
+@@ -259,16 +279,18 @@ enum ReplanProposer {
+         var accepted: [StudySession] = []
+         accepted.reserveCapacity(target)
+ 
++        let breakMinutes = current.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
+         for candidate in eligible {
+             guard accepted.count < target else { break }
+-            guard !preserved.contains(where: { overlaps($0, candidate) }) else { continue }
+-            guard !accepted.contains(where: { overlaps($0, candidate) }) else { continue }
++            guard !preserved.contains(where: {
++                BlockPlacement.conflicts($0, candidate, breakMinutes: breakMinutes)
++            }), !accepted.contains(where: {
++                BlockPlacement.conflicts($0, candidate, breakMinutes: breakMinutes)
++            }) else { continue }
+             accepted.append(candidate)
+         }
+ 
+-        let placed = request.isWholePlan
+-            ? accepted
+-            : reidentified(accepted, from: movable)
++        let placed = reidentified(accepted, from: movable)
+ 
+         let proposed = preserved + placed
+         let diff = StudyPlanDiffer.diff(current: current, proposed: proposed, calendar: calendar)
+@@ -285,25 +307,48 @@ enum ReplanProposer {
+         )
+     }
+ 
++    private static func proposeReplacement(
++        for missed: StudySession, current: StudyPlan, now: Date,
++        calendar: Calendar, request: ReplanRequest
++    ) -> ReplanProposal {
++        let replacementID = "replacement-\(missed.id)"
++        let alreadyPlaced = current.sessions.contains { $0.id == replacementID }
++        var sessions = current.sessions
++        if !alreadyPlaced,
++           case .ready(let addition) = AddStudyTimePlanner.assess(
++               plan: current,
++               request: AddStudyTimeRequest(subject: missed.subject, extraMinutes: missed.estimatedMinutes),
++               now: now, calendar: calendar
++           ),
++           addition.addedSessions.count == 1,
++           let slot = addition.addedSessions.first {
++            sessions.append(StudySession(
++                id: replacementID, subject: slot.subject,
++                estimatedMinutes: slot.estimatedMinutes, scheduledAt: slot.scheduledAt
++            ))
++        }
++        return ReplanProposal(
++            planID: current.id, baselineInput: current.input,
++            baselineCreatedAt: current.createdAt, baselineFingerprint: current.fingerprint,
++            proposedSessions: sessions, diff: StudyPlanDiffer.diff(current: current, proposed: sessions, calendar: calendar),
++            request: request, targetedCount: alreadyPlaced ? 0 : 1, replacementCount: alreadyPlaced ? 0 : 1
++        )
++    }
++
+     /// Gives each fresh placement back the id of the session it replaces.
+     ///
+-    /// WHY A TARGETED RE-PLAN KEEPS IDS AND A WHOLE-PLAN RE-PLAN DOES NOT
+-    /// -----------------------------------------------------------------
+-    /// A whole-plan re-plan regenerates the week, so the planner's own ids are the honest answer and
+-    /// the existing behaviour is left exactly as it is. A TARGETED re-plan is a different promise: the
+-    /// student pointed at four sessions and asked for those to move. If the result carried four new
+-    /// ids, the diff would report four removals plus four additions instead of four moves, every
+-    /// pending reminder for those sessions would be cancelled and rescheduled under a new identifier,
+-    /// and an open detail sheet would lose its selection. Matching by subject — in chronological order,
+-    /// so the pairing is deterministic — keeps "the session the student picked" the same session.
++    /// Match by subject and original time so a move retains its reminder and progress identity.
+     ///
+     /// A candidate with no counterpart in `movable` (the planner placed more than was asked for —
+     /// impossible while the loop stops at the target, but not worth assuming) keeps its own id.
+-    private static func reidentified(
++    static func reidentified(
+         _ accepted: [StudySession],
+         from movable: [StudySession]
+     ) -> [StudySession] {
+-        var pool = movable.sorted { $0.scheduledAt < $1.scheduledAt }
++        var pool = movable.sorted {
++            if $0.scheduledAt != $1.scheduledAt { return $0.scheduledAt < $1.scheduledAt }
++            return $0.id < $1.id
++        }
+ 
+         return accepted.map { candidate in
+             let key = ReplanRequest.canonicalSubject(candidate.subject)
+@@ -338,6 +383,7 @@ enum ReplanProposer {
+ 
+         let proposal = propose(current: current, now: now, calendar: calendar, request: request)
+ 
++        if proposal.replacementCount > 0, proposal.isShort { return .insufficientCapacity(proposal) }
+         guard proposal.diff.hasScheduleChanges else { return .unchanged(proposal) }
+         guard !proposal.isShort else { return .insufficientCapacity(proposal) }
+         return .ready(proposal)
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/ReplanRequest.swift b/ios/StudyForge/StudyForge/Core/Planning/ReplanRequest.swift
+index 6e533f50..afdf9fd1 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/ReplanRequest.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/ReplanRequest.swift
+@@ -128,6 +128,13 @@ struct ReplanRequest: Equatable, Sendable {
+ }
+ 
+ 
++extension StudySession {
++    func isMissedForReplanning(at instant: Date) -> Bool {
++        status == .pending && startedAt == nil
++            && scheduledAt.addingTimeInterval(TimeInterval(estimatedMinutes * 60)) < instant
++    }
++}
++
+ // MARK: - What the scope names, split by what may move
+ 
+ extension ReplanRequest {
+@@ -141,9 +148,12 @@ extension ReplanRequest {
+     ///
+     /// History inside the scope is still TARGETED — the preview reports it — but it is never moved.
+     /// This is the same three-group rule the whole-plan re-plan keeps.
+-    func movableSessions(in plan: StudyPlan, calendar: Calendar = .current) -> [StudySession] {
++    func movableSessions(in plan: StudyPlan, calendar: Calendar = .current, now: Date? = nil) -> [StudySession] {
+         targetedSessions(in: plan, calendar: calendar)
+-            .filter { $0.status == .pending && $0.startedAt == nil }
++            .filter { session in
++                session.status == .pending && session.startedAt == nil
++                    && (now.map { !session.isMissedForReplanning(at: $0) } ?? true)
++            }
+     }
+ 
+     /// The sessions that must survive untouched: everything outside the scope, plus history inside it.
+@@ -151,8 +161,8 @@ extension ReplanRequest {
+     /// RETURNED IN THE PLAN'S OWN ORDER, and it is the list the placement loop validates against, so a
+     /// fresh placement can never land on a session the request did not name. That is the collision
+     /// rule stated once, at the only place that can enforce it.
+-    func keptSessions(in plan: StudyPlan, calendar: Calendar = .current) -> [StudySession] {
+-        let movable = Set(movableSessions(in: plan, calendar: calendar).map(\.id))
++    func keptSessions(in plan: StudyPlan, calendar: Calendar = .current, now: Date? = nil) -> [StudySession] {
++        let movable = Set(movableSessions(in: plan, calendar: calendar, now: now).map(\.id))
+         return plan.sessions.filter { !movable.contains($0.id) }
+     }
+ 
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/StudyInterval.swift b/ios/StudyForge/StudyForge/Core/Planning/StudyInterval.swift
+index 1581685d..8ab3730f 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/StudyInterval.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/StudyInterval.swift
+@@ -69,9 +69,9 @@ struct StudyInterval: Equatable, Hashable, Sendable {
+     ///
+     /// Adjacency is allowed: a session ending at 19:00 and one starting at 19:00 do not overlap, which
+     /// is the rule `StudyPlanViewModel.collides` documents for re-plan preservation.
+-    func overlaps(_ other: StudyInterval) -> Bool {
++    func overlaps(_ other: StudyInterval, minimumBreak: Int = 0) -> Bool {
+         guard weekday == other.weekday else { return false }
+-        return startMinute < other.endMinute && other.startMinute < endMinute
++        return startMinute < other.endMinute + minimumBreak && other.startMinute < endMinute + minimumBreak
+     }
+ 
+     /// True when the two spans touch end-to-start on the same weekday.
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/StudyPlanner.swift b/ios/StudyForge/StudyForge/Core/Planning/StudyPlanner.swift
+index 0fd9d1de..596b18de 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/StudyPlanner.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/StudyPlanner.swift
+@@ -84,12 +84,16 @@ enum StudyPlanner {
+         // seven minutes long. The named decision collapses `.intensity` and `.refused` to the intensity
+         // in ONE place, and it is also where a future approved policy for `.refused` would land.
+         let sessionMinutes = input.effectiveSessionMinutes
+-        let sessionCount = max(1, input.weeklyHours * 60 / sessionMinutes)
++        let wholeSessions = input.weeklyHours * 60 / sessionMinutes
++        let sessionCount = input.timeBlocks.isEmpty ? max(1, wholeSessions) : wholeSessions
+ 
+         // The plan runs until the deadline, or a week when there is none.
+         let end = input.deadline ?? now.addingTimeInterval(7 * 86_400)
+         let daySpan = calendar.dateComponents([.day], from: now, to: end).day ?? 7
+-        let days = max(1, daySpan)
++        let days = input.timeBlocks.isEmpty
++            ? max(1, daySpan)
++            : blockWindowDays(now: now, deadline: input.deadline, calendar: calendar)
++        guard days > 0 else { return [] }
+ 
+         let baseDay = calendar.startOfDay(for: now)
+         let blocked = Set(input.blockedDays)
+@@ -108,7 +112,11 @@ enum StudyPlanner {
+             baseDay: baseDay,
+             blocked: blocked,
+             horizons: horizons(for: input, days: days, baseDay: baseDay, calendar: calendar),
+-            calendar: calendar
++            calendar: calendar,
++            earliestStart: now,
++            deadline: input.deadline,
++            examCutoffs: Dictionary(input.examDates.map { ($0.subject, calendar.startOfDay(for: $0.date)) },
++                                    uniquingKeysWith: min)
+         )
+ 
+         // The ONLY branch on blocks. An input without blocks cannot reach the new code at all,
+@@ -118,6 +126,15 @@ enum StudyPlanner {
+             : scheduleInsideBlocks(plan, blocks: input.timeBlocks)
+     }
+ 
++    static func blockWindowDays(now: Date, deadline: Date?, calendar: Calendar = .current) -> Int {
++        guard let deadline else { return 7 }
++        guard deadline > now else { return 0 }
++        let firstDay = calendar.startOfDay(for: now)
++        let lastDay = calendar.startOfDay(for: deadline)
++        let dayOffset = calendar.dateComponents([.day], from: firstDay, to: lastDay).day ?? 0
++        return dayOffset + (deadline > lastDay ? 1 : 0)
++    }
++
+     /// The fixed inputs both paths share. A value, so neither path can mutate the other's view.
+     private struct Plan {
+         let subjects: [String]
+@@ -128,6 +145,9 @@ enum StudyPlanner {
+         let blocked: Set<Int>
+         let horizons: [String: Horizon]
+         let calendar: Calendar
++        let earliestStart: Date
++        let deadline: Date?
++        let examCutoffs: [String: Date]
+     }
+ 
+     // MARK: Legacy weekday grid (no blocks)
+@@ -267,6 +287,14 @@ enum StudyPlanner {
+                         minuteOfDay: start, on: day, calendar: plan.calendar
+                     )
+ 
++                    let end = instant.addingTimeInterval(TimeInterval(plan.sessionMinutes * 60))
++                    guard instant >= plan.earliestStart,
++                          plan.calendar.startOfDay(for: instant) == day,
++                          plan.calendar.startOfDay(for: end.addingTimeInterval(-1)) == day,
++                          plan.deadline.map({ end <= $0 }) ?? true,
++                          plan.examCutoffs[subject].map({ end <= $0 }) ?? true
++                    else { continue }
++
+                     sessions.append(
+                         StudySession(
+                             subject: subject,
+diff --git a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
+index 0679317f..4f03012f 100644
+--- a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
++++ b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
+@@ -27,9 +27,11 @@ struct StudyPlanView: View {
+     @State private var isAddingTime = false
+ 
+     private let store: any StudyPlanStore
++    private let weeklyGoalHours: Int?
+ 
+-    init(store: any StudyPlanStore) {
++    init(store: any StudyPlanStore, weeklyGoalHours: Int? = nil) {
+         self.store = store
++        self.weeklyGoalHours = weeklyGoalHours
+         _viewModel = State(initialValue: StudyPlanViewModel(store: store))
+     }
+ 
+@@ -86,7 +88,7 @@ struct StudyPlanView: View {
+             }
+         }
+         .sheet(isPresented: $isCreating) {
+-            StudyPlanWizardView(store: store) {
++            StudyPlanWizardView(store: store, weeklyGoalHours: weeklyGoalHours) {
+                 Task { await viewModel.load() }
+             }
+         }
+diff --git a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanViewModel.swift b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanViewModel.swift
+index 7c16e6ed..6bb5b5d3 100644
+--- a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanViewModel.swift
++++ b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanViewModel.swift
+@@ -280,7 +280,9 @@ final class StudyPlanViewModel {
+     func replan() async {
+         guard var plan else { return }
+ 
+-        let preserved = plan.sessions.filter { $0.status != .pending || $0.startedAt != nil }
++        let clock = now()
++        let preserved = ReplanRequest.wholePlan.keptSessions(in: plan, calendar: calendar, now: clock)
++        let movable = ReplanRequest.wholePlan.movableSessions(in: plan, calendar: calendar, now: clock)
+ 
+         // Option A (approved compatibility carve-out): no history anywhere → the pre-G09
+         // contract. Regenerate the entire week from a fresh planner run; nothing is "erased"
+@@ -289,8 +291,9 @@ final class StudyPlanViewModel {
+         // Outcome follows the same rule as every other exit path: `.saved` is claimed only
+         // after the store accepted the write.
+         if preserved.isEmpty {
+-            let clock = now()
+-            plan.sessions = StudyPlanner.schedule(plan.input, now: clock)
++            plan.sessions = ReplanProposer.reidentified(
++                StudyPlanner.schedule(plan.input, now: clock), from: movable
++            )
+             plan.updatedAt = clock
+             lastReplanOutcome = nil
+             await persist(plan)
+@@ -312,7 +315,6 @@ final class StudyPlanViewModel {
+             return
+         }
+ 
+-        let clock = now()
+         var eligible = candidates(
+             from: StudyPlanner.schedule(plan.input, now: clock),
+             avoiding: preserved
+@@ -340,7 +342,7 @@ final class StudyPlanViewModel {
+             return
+         }
+ 
+-        plan.sessions = preserved + Array(eligible.prefix(target))
++        plan.sessions = preserved + ReplanProposer.reidentified(Array(eligible.prefix(target)), from: movable)
+         plan.updatedAt = clock
+         // Same rule as the no-op path above: `.saved` only after the store accepted the write.
+         lastReplanOutcome = nil
+@@ -485,13 +487,13 @@ final class StudyPlanViewModel {
+             return
+         }
+ 
+-        guard let valid = proposal.revalidated(against: live, calendar: calendar) else {
++        guard let valid = proposal.revalidated(against: live, calendar: calendar, now: now()) else {
+             // Stale. Nothing is written and the week is untouched; the comparison is rebuilt from the
+             // live plan so the student is never shown numbers about a plan that has moved.
+             replanStaleRejected = true
+             replanPreview = .idle
+             state = .loaded(live)
+-            beginReplan()
++            beginReplan(proposal.request)
+             return
+         }
+ 
+diff --git a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardView.swift b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardView.swift
+index 717f6a70..653e0ffa 100644
+--- a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardView.swift
++++ b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardView.swift
+@@ -16,8 +16,16 @@ struct StudyPlanWizardView: View {
+     /// Called once a plan has been generated, so the week view behind it can reload.
+     let onGenerated: () -> Void
+ 
+-    init(store: any StudyPlanStore, onGenerated: @escaping () -> Void) {
+-        _viewModel = State(initialValue: StudyPlanWizardViewModel(store: store))
++    init(store: any StudyPlanStore, weeklyGoalHours: Int? = nil, onGenerated: @escaping () -> Void) {
++        let model = StudyPlanWizardViewModel(
++            store: store,
++            availabilityRequirement: .atLeastOneEffectiveSlot,
++            partialPlanPolicy: .permitted
++        )
++        if let weeklyGoalHours, (1...40).contains(weeklyGoalHours) {
++            model.weeklyHours = weeklyGoalHours
++        }
++        _viewModel = State(initialValue: model)
+         self.onGenerated = onGenerated
+     }
+ 
+@@ -167,9 +175,9 @@ struct StudyPlanWizardView: View {
+                 .foregroundStyle(ColorTokens.textPrimary)
+ 
+             SFSegmentedField(
+-                label: viewModel.availabilityHeading,
++                label: viewModel.weeklyGoalTitle,
+                 selection: $viewModel.weeklyHours,
+-                options: [4, 8, 12, 16, 20],
++                options: Array(Set([4, 8, 12, 16, 20] + [viewModel.weeklyHours ?? 8])).sorted(),
+                 title: { "\($0)" }
+             )
+ 
+diff --git a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift
+index 9bd0140e..6f3b94ea 100644
+--- a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift
++++ b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift
+@@ -33,6 +33,8 @@ final class StudyPlanWizardViewModel {
+     // Step 2 — availability
+     var weeklyHours: Int? = 8
+ 
++    var weeklyGoalTitle: String { L10n.progressGoalHeading.string }
++
+     /// Weekdays the student cannot study — `Calendar` numbering, 1 = Sunday … 7 = Saturday.
+     /// Sorted and unique (`toggleBlockedDay` keeps it that way), matching `StudyPlanInput`'s
+     /// canonical form, so what the planner reads, what a test asserts and what disk holds is
+@@ -250,10 +252,7 @@ final class StudyPlanWizardViewModel {
+     /// The days the planner will spread the plan over: today → deadline, or a week with none.
+     /// Mirrors `StudyPlanner.schedule`'s own span so the readout and the plan cannot disagree.
+     var capacityWindowDays: Int {
+-        let clock = now()
+-        let end = hasDeadline ? deadline : clock.addingTimeInterval(7 * 86_400)
+-        let span = Calendar.current.dateComponents([.day], from: clock, to: end).day ?? 7
+-        return max(1, span)
++        StudyPlanner.blockWindowDays(now: now(), deadline: hasDeadline ? deadline : nil)
+     }
+ 
+     /// Requested / effective / genuinely schedulable minutes for the current selection.
+@@ -511,13 +510,19 @@ final class StudyPlanWizardViewModel {
+ 
+     // MARK: Partial plan (F06-C)
+ 
+-    /// Accepts the plan the student was shown and persists it, flagged as partial.
++    /// Accepts and saves the exact partial plan shown to the student.
+     ///
+     /// GATED TWICE, deliberately: the UI disables the button unless the policy permits, and this
+     /// guard refuses the call anyway, so no future caller can bypass a pending business decision by
+     /// invoking the method directly.
+     func acceptPartialPlan() async {
+         guard partialPlanPolicy.permitsPersistence, let shortfall, !isSaving else { return }
++        let clock = now()
++        guard shortfall.plan.sessions.allSatisfy({ $0.scheduledAt >= clock }) else {
++            self.shortfall = nil
++            error = .server(reference: "plan-shortfall-expired")
++            return
++        }
+         isSaving = true
+         defer { isSaving = false }
+ 
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanAddSessionTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanAddSessionTests.swift
+index 60e41ca2..7ca8a6a9 100644
+--- a/ios/StudyForge/StudyForgeTests/StudyPlanAddSessionTests.swift
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanAddSessionTests.swift
+@@ -176,8 +176,8 @@ struct StudyPlanAddSessionTests {
+         #expect(await store.all().first?.sessions.count == 1, "exactly one session exists")
+     }
+ 
+-    @Test("An adjacent session is allowed — ending where the next begins is not a clash")
+-    func adjacentSessionIsAllowed() async {
++    @Test("An adjacent session is refused when selected blocks require a break")
++    func adjacentSessionRequiresBreak() async {
+         let store = seededStore()
+         let viewModel = makeViewModel(store: store)
+         await viewModel.load()
+@@ -187,8 +187,12 @@ struct StudyPlanAddSessionTests {
+         let second = await viewModel.addManualSession(draft(startMinute: 18 * 60 + 45, minutes: 15))
+ 
+         #expect(first == .saved)
+-        #expect(second == .saved, "adjacency is free: got \(second)")
+-        #expect(await store.all().first?.sessions.count == 2)
++        guard case .rejected(let validation) = second else {
++            Issue.record("Expected the missing break to refuse placement")
++            return
++        }
++        #expect(validation.issues.contains(.overlapsExisting))
++        #expect(await store.all().first?.sessions.count == 1)
+     }
+ 
+     @Test("With no plan loaded there is nothing to add to, and nothing is invented")
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanAvailabilityFlowTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanAvailabilityFlowTests.swift
+index 863bc36a..34cac6d5 100644
+--- a/ios/StudyForge/StudyForgeTests/StudyPlanAvailabilityFlowTests.swift
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanAvailabilityFlowTests.swift
+@@ -25,7 +25,7 @@ import Testing
+ struct StudyPlanAvailabilityFlowTests {
+ 
+     /// A pinned instant — never `Date.now`.
+-    private let now = Date(timeIntervalSince1970: 1_773_000_000)
++    private let now = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_773_000_000))
+ 
+     private var calendar: Calendar { .current }
+     private var baseDay: Date { calendar.startOfDay(for: now) }
+@@ -129,8 +129,8 @@ struct StudyPlanAvailabilityFlowTests {
+         let capacity = try #require(viewModel.capacity)
+         #expect(capacity.requestedMinutes == 240, "4 h asked for")
+         #expect(capacity.effectiveMinutes == 120, "2 h painted")
+-        #expect(capacity.schedulableMinutes == 120, "four 30-minute sessions fit the run")
+-        #expect(capacity.missingMinutes == 120, "2 h cannot be placed")
++        #expect(capacity.schedulableMinutes == 90, "three sessions fit with 15-minute breaks")
++        #expect(capacity.missingMinutes == 150, "the goal exceeds the usable capacity")
+         #expect(capacity.isInsufficient)
+     }
+ 
+@@ -148,18 +148,18 @@ struct StudyPlanAvailabilityFlowTests {
+         viewModel.weeklyHours = 2          // 120 min asked for
+         viewModel.intensity = .light       // 30-minute sessions
+         // Two hours today = the whole weekly window's capacity for this weekday.
+-        viewModel.setSelection([slot(19), slot(18)])   // deliberately out of order
++        viewModel.setSelection([slot(20), slot(19), slot(18)])   // deliberately out of order
+ 
+         await viewModel.generate()
+ 
+         let saved = try #require(viewModel.savedPlan, "a plan whose capacity is met must save")
+-        #expect(saved.input.timeBlocks == [slot(18), slot(19)], "canonical order, both cells")
++        #expect(saved.input.timeBlocks == [slot(18), slot(19), slot(20)], "canonical order, both cells")
+         #expect(saved.input.weeklyHours == 2)
+-        #expect(saved.sessions.count == 4, "120 min ÷ 30 = four sessions")
++        #expect(saved.sessions.count == 4, "four sessions meet the goal with breaks")
+ 
+         let stored = try await store.all()
+         #expect(stored.count == 1)
+-        #expect(stored.first?.input.timeBlocks == [slot(18), slot(19)],
++        #expect(stored.first?.input.timeBlocks == [slot(18), slot(19), slot(20)],
+                 "what the wizard drew is what disk holds")
+     }
+ 
+@@ -184,8 +184,8 @@ struct StudyPlanAvailabilityFlowTests {
+ 
+         let shortfall = try #require(viewModel.shortfall, "the student is asked, not told")
+         #expect(shortfall.requestedMinutes == 240)
+-        #expect(shortfall.schedulableMinutes == 120)
+-        #expect(shortfall.missingMinutes == 120)
++        #expect(shortfall.schedulableMinutes == 90)
++        #expect(shortfall.missingMinutes == 150)
+         #expect(viewModel.savedPlan == nil, "no plan was saved")
+         #expect(try await store.all().isEmpty, "the store was never touched")
+     }
+@@ -216,7 +216,7 @@ struct StudyPlanAvailabilityFlowTests {
+         let saved = try #require(viewModel.savedPlan)
+         #expect(saved.sessions.map(\.id) == draft.sessions.map(\.id),
+                 "the accepted plan is the one the student was shown, not a re-run")
+-        #expect(saved.sessions.count == 4, "it holds exactly what could be placed")
++        #expect(saved.sessions.count == 3, "it holds exactly what could be placed")
+         #expect(viewModel.shortfall == nil, "the question closes only after the write")
+ 
+         // No `partial` flag is persisted while J-4 is unapproved; the shortfall is still derivable
+@@ -227,7 +227,32 @@ struct StudyPlanAvailabilityFlowTests {
+ 
+         let stored = try await store.all()
+         #expect(stored.count == 1)
+-        #expect(stored.first?.sessions.count == 4)
++        #expect(stored.first?.sessions.count == 3)
++    }
++
++    @Test("An elapsed partial preview cannot be saved")
++    func expiredPartialPreviewRefusesSave() async throws {
++        let store = InMemoryStudyPlanStore()
++        var clock = now
++        let wizard = StudyPlanWizardViewModel(
++            store: store, now: { clock },
++            availabilityRequirement: .atLeastOneEffectiveSlot, partialPlanPolicy: .permitted
++        )
++        wizard.subjects = ["Maths"]
++        wizard.weeklyHours = 4
++        wizard.intensity = .light
++        wizard.setSelection(eveningToday)
++        await wizard.generate()
++        let preview = try #require(wizard.shortfall)
++        let start = try #require(preview.plan.sessions.first?.scheduledAt)
++        clock = start.addingTimeInterval(1)
++
++        await wizard.acceptPartialPlan()
++
++        #expect(wizard.shortfall == nil)
++        #expect(wizard.savedPlan == nil)
++        #expect(wizard.error != nil)
++        #expect(try await store.all().isEmpty)
+     }
+ 
+     @Test("Cancelling writes nothing and leaves the answers intact")
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanPlannerPlacementTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanPlannerPlacementTests.swift
+index 946f148c..03f40d3d 100644
+--- a/ios/StudyForge/StudyForgeTests/StudyPlanPlannerPlacementTests.swift
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanPlannerPlacementTests.swift
+@@ -175,10 +175,27 @@ struct StudyPlanPlannerPlacementTests {
+ 
+     @Test("Capacity, not optimism, decides how many sessions are placed")
+     func capacityLimitsPlacement() {
+-        // One hour on one Friday; 4 h requested. Exactly two 30-minute sessions fit.
++        // One selected hour holds only one 30-minute session with a 15-minute break.
+         let sessions = withBlocks(weeklyHours: 4, blocks: slots(6, [19]))
+-        #expect(sessions.count == 2)
+-        #expect(sessions.allSatisfy { startMinute($0) == 19 * 60 || startMinute($0) == 19 * 60 + 30 })
++        #expect(sessions.count == 1)
++        #expect(sessions.first.map(startMinute) == 19 * 60)
++    }
++
++    @Test("Block generation enforces breaks and the exact deadline")
++    func approvedBlockConstraints() throws {
++        let start = try #require(calendar.date(bySettingHour: 18, minute: 0, second: 0, of: day(0)))
++        let deadline = start.addingTimeInterval(80 * 60)
++        let weekday = calendar.component(.weekday, from: start)
++        var input = StudyPlanInput(
++            subjects: ["Maths"], weeklyHours: 4, deadline: deadline, intensity: .light,
++            timeBlocks: slots(weekday, [18, 19])
++        )
++
++        let sessions = StudyPlanner.schedule(input, now: start, calendar: calendar)
++        #expect(sessions.map { $0.scheduledAt } == [start, start.addingTimeInterval(45 * 60)])
++
++        input.blockedDays = [weekday]
++        #expect(StudyPlanner.schedule(input, now: start, calendar: calendar).isEmpty)
+     }
+ 
+     @Test("Placement is deterministic")
+@@ -224,7 +241,7 @@ struct StudyPlanPlannerPlacementTests {
+             let hour = lc.component(.hour, from: session.scheduledAt)
+             let minute = lc.component(.minute, from: session.scheduledAt)
+             #expect(hour == 18 || hour == 19, "hour \(hour) was shifted by the transition")
+-            #expect(minute == 0 || minute == 30, "a 30-minute session boundary")
++            #expect([0, 30, 45].contains(minute), "a 30-minute session plus a 15-minute break")
+         }
+         #expect(sessions.contains { lc.component(.day, from: $0.scheduledAt) == 29 },
+                 "the 23-hour day is scheduled, not skipped")
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanTimeBlockTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanTimeBlockTests.swift
+index 39f31557..57d45995 100644
+--- a/ios/StudyForge/StudyForgeTests/StudyPlanTimeBlockTests.swift
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanTimeBlockTests.swift
+@@ -459,7 +459,7 @@ struct StudyPlanTimeBlockTests {
+ 
+         // A packed run of 120 minutes holds 18:00–18:45 and 18:45–19:30. A third would end at 20:15,
+         // past the run — so the stride offers exactly two starts, and `capacity` agrees.
+-        #expect(starts == [18 * 60, 18 * 60 + 45])
++        #expect(starts == [18 * 60, 19 * 60])
+         #expect(BlockPlacement.capacity(on: 2, in: selection.canonicalSlots, sessionMinutes: 45) == 2)
+     }
+ 
+diff --git a/research/testing/F06-tasbeeh.md b/research/testing/F06-tasbeeh.md
+index 3b00c87b..89833319 100644
+--- a/research/testing/F06-tasbeeh.md
++++ b/research/testing/F06-tasbeeh.md
+@@ -3565,3 +3565,107 @@ Every path this branch actually contributes is inside M3's lane. Nothing outside
+ spelling. Seven new harness assertions cover it (§39.5 counts them). It sits in the working tree of
+ `feat/F06-calendar-month-view`, uncommitted, awaiting its own approval.
+ 
++
++## 39. Approved planning rules (10 December 2026)
++
++Tasbeeh confirmed team approval in the 10 December implementation task. The wizard requires an
++effective availability slot. Blocked weekdays take precedence without clearing the raw selection.
++The weekly goal is a target; selected contiguous blocks determine the capacity. The 15-minute break
++uses the interval recorded in the F06 handover. New block generation rejects an elapsed slot and a
++session that would finish past the deadline or cross midnight. A short plan is written only after
++explicit confirmation; it uses the previewed session IDs. The existing duration validation remains
++in force. Existing plans without time blocks continue to use the legacy scheduling representation.
++
++Replanning preserves completed, skipped, missed and already-started session records. It matches
++replacement placements to existing movable IDs deterministically by subject and original time.
++The integrated backup remains 4633d122. This correction is developed on feat/F06-availability-grid.
++The dirty availability tests and the Firestore compatibility worktree were preserved separately.
++
++Pending owner integration: Saleh assigns the shared Home, App lifecycle, F14 and Firebase writer.
++Home can supply the existing F01 weekly goal as the optional StudyPlanView input. F14 should dispatch
++the existing reconciliation coordinator on scene, permission and preference changes. Mohammed can
++review a typed F15 handoff using the existing AddStudyTimeRequest, with F06 retaining its validation
++and preview-before-save. The compatibility draft needs emulator checks for account-scoped retry,
++revision races and history-preserving deletion. F07 must consume exactly one canonical completion
++source per session ID. None of these shared-file edits was applied in this batch.
++
++## 40. Verification closure and approved archive contract
++
++Tasbeeh approved archival keyed by account ID, plan ID and session ID for completed, skipped,
++and already-missed sessions. Preserve original outcomes, timestamps, subject IDs and recorded
++study duration. Planned duration is not recorded study. Completed feeds study activity, streaks
++and recorded hours; skipped/missed feed adherence only; none feeds mastery. Deduplicate active
++and archived records on the same key in F07. Remove upcoming sessions, cancel their reminders
++after acknowledged deletion, and block deletion while a session remains in progress.
++
++Reuse the existing publisher, outbox and revision checks. The authenticated owner and expected
++revision must be checked against the same transaction that archives and deletes. Keep a durable
++operation acknowledgement and reuse the same operation ID on retry. Refuse a completed-deletion
++result on failure; do not cancel reminders or discard the active record before confirmation.
++
++Emulator cases:
++1. A reads revision N; B edits. A's stale delete/publish fails without changing plan, archive or
++   reminders. With a fresh revision, concurrent delete and completion have only one winner.
++2. Disconnect before dispatch and drop the acknowledgement after commit. Retry the same ID.
++   The first failure leaves the plan intact, replay returns one result and creates no duplicates.
++3. Switch accounts with queued work, attempt a foreign plan ID, then switch back. No queue
++   dispatch, reads, writes or reminders cross account boundaries.
++4. Delete a plan with completed/skipped/missed/upcoming/in-progress records. In-progress blocks
++   the whole request. After explicit resolution, archive the eligible outcomes and remove the
++   upcoming records atomically; cancel their reminders only after acknowledgement.
++5. Query active and archived records together before and after deletion. Count eligible completed
++   study evidence once, preserve adherence, and confirm mastery is unchanged.
++
++Apply shared Firebase changes only with Saleh's coordination. Neither the compatibility worktree
++nor the shared Home, lifecycle, F14 or F15 files were changed by this verification.
++
++### Failure reconciliation and publication order
++
++The earlier harness asserted back-to-back packing in its deadline, fragmented-capacity, DST,
++manual and reschedule fixtures. Keep the availability, local-clock and chronological-order
++assertions; change only the starts, counts and fixtures made obsolete by the approved break and
++missed-history rules. The replan fixture that tests a changed future schedule now uses future
++sessions. The harness no longer exits early from a single failing case.
++
++Two independent defects were fixed in production code. Block planning now counts calendar dates
++up to the deadline instead of truncating elapsed 24-hour periods. Add-time and explicit missed
++replacement examine possible start minutes after existing sessions and enforce the break and end
++cutoffs. An explicit single missed-session request keeps the original record, can create one
++replacement, refuses insufficient capacity, and reuses a deterministic replacement identity on
++retry. Rebuilding a stale preview retains the original request scope.
++
++The lane guard still refuses the two historical test paths because they existed on its merge base,
++are outside M3's existing-file directory grants, and are absent from TOUCH and SHARED. The NEW
++grant cannot apply. Their original working copies and exact patch are checksummed in
++research/testing/F06-foundation-harness/preserved-tests. Both tracked files remain as supplied.
++Ask Saleh to carry the exact two edits on an authorised owner branch, credited to their original
++contributor, or wait for a separately approved base that grants those existing files. Do not
++restore, hide, or stage the originals in this worktree.
++
++Publication sequence after authorization, one file per commit:
++- Planning: StudyInterval, BlockPlacement, StudyPlanner, ManualSessionDraft, AddStudyTime,
++  ReplanRequest, ReplanProposal (all under Core/Planning).
++- UI: StudyPlanViewModel, StudyPlanWizardViewModel, StudyPlanWizardView, StudyPlanView
++  (all under Features/StudyPlan). Use the dedicated StudyPlanView patch on the integrated base.
++- Tests: StudyPlanAddSessionTests, StudyPlanAvailabilityFlowTests, StudyPlanPlannerPlacementTests,
++  StudyPlanTimeBlockTests. Carry the two historical test edits separately through the approved lane.
++- Evidence: harness source, runner, each evidence artifact and F06-tasbeeh.md separately as selected.
++  Preserve the prior harness variant, read-only backup ref, and historical provenance.
++- Compatibility: keep Saleh's published baseline and the exact unpublished snapshot separate.
++  After review, order additive models and protocol defaults before stores/mappers and client use;
++  review the publisher, rules and export wiring with Saleh; land lifecycle/consumer wiring after
++  the F06/F07/F13 single-writer agreement. Check the Apple and Firebase builds at the split before
++  authorizing publication.
++
++The Foundation harness, wizard expiry probe and Swift syntax do not substitute for an iOS build,
++Xcode test run, real notifications or emulator replay. Exercise the archived scenario matrix with
++Fatema before claiming integrated behavior.
++
++Verification result (10 December 2026): the full Windows Foundation harness executed 494
++assertions with zero failures. The separate Swift 6 wizard probe exercised the actual
++StudyPlanWizardViewModel and in-memory store; an elapsed partial preview was refused with no
++write. An integration check verified that the minimal StudyPlanView goal handoff applies to
++4633d122, without applying it. The compatibility snapshot and the two preserved test patches
++passed reverse-application checks without changing the originals. The M3 lane check remains
++blocked on those two untouched tracked paths. No Mac, emulator, staging or production result
++is claimed.

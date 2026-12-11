@@ -1,0 +1,25 @@
+--- a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
++++ b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
+@@ -34,9 +34,11 @@
+     @State private var mode: PlanMode = .week
+ 
+     private let store: any StudyPlanStore
+-
+-    init(store: any StudyPlanStore) {
++    private let weeklyGoalHours: Int?
++
++    init(store: any StudyPlanStore, weeklyGoalHours: Int? = nil) {
+         self.store = store
++        self.weeklyGoalHours = weeklyGoalHours
+         _viewModel = State(initialValue: StudyPlanViewModel(store: store))
+     }
+ 
+@@ -153,7 +155,7 @@
+             }
+         }
+         .sheet(isPresented: $isCreating) {
+-            StudyPlanWizardView(store: store) {
++            StudyPlanWizardView(store: store, weeklyGoalHours: weeklyGoalHours) {
+                 Task { await viewModel.load() }
+             }
+         }

@@ -3669,3 +3669,126 @@ write. An integration check verified that the minimal StudyPlanView goal handoff
 passed reverse-application checks without changing the originals. The M3 lane check remains
 blocked on those two untouched tracked paths. No Mac, emulator, staging or production result
 is claimed.
+
+---
+
+## F06 Windows harness — capacity coverage and the FULL-tier dependency chain (10 December 2026)
+
+### Why a Windows harness at all
+
+F06's 20 Swift Testing suites need Xcode and a simulator, so on Windows they are unrun code. The planning
+core they exercise is pure Foundation, so `tools/tests/f06/` compiles the **original production files** —
+nothing stubbed, nothing re-implemented — and executes assertions against the real scheduler, the real
+block geometry and the real capacity maths.
+
+Run it from the repository root:
+
+```bash
+bash tools/tests/f06/typecheck.sh        # CORE: 7 production files, type-check only
+bash tools/tests/f06/run.sh              # CORE: compile + execute
+bash tools/tests/f06/typecheck.sh full   # CORE + AddStudyTime + ReplanProposal + ReplanRequest
+```
+
+### What it covers (executed, 10 December 2026)
+
+| Case | Production code exercised | Assertions |
+|---|---|---|
+P01 | `StudyPlanner.schedule` — subject, status, duration, past/future bounds, unique ids | 7 |
+P02 | `StudyPlanner.blockWindowDays` — elapsed deadline ⇒ 0, same-day deadline ⇒ ≥ 1, monotonic, bounded | 5 |
+P03 | blocked weekdays — no session lands on the blocked day (convention-agnostic) | 2 |
+P04 | reproducibility of instants and durations; ids are minted per generation | 4 |
+P05 | `BlockPlacement.conflicts` — back-to-back, minimum break, containment, symmetry | 5 |
+P06 | `StudyPlan` — completed and skipped sessions survive as history | 3 |
+**P07 (new)** | `AvailabilityCapacityCalculator.evaluate` — effective vs schedulable, zero request, huge request, exact shortfall identity | 6 |
+**P08 (new)** | `AvailabilityCapacityCalculator.evaluate` with the only slot day blocked — no effective time, `hasNoSchedulableSession`, full shortfall | 4 |
+
+**Total: 36 assertions, 0 failures.** Both new cases are invariances that hold whatever the grid's slot
+length is, so they cannot pass by encoding a guessed constant.
+
+### FULL tier — the dependency chain, measured
+
+`AddStudyTime.swift` and `ReplanProposal.swift` do **not** compile standalone. Diagnosed by compiler error,
+not by inspection:
+
+| Step | Missing symbol | Where it is declared | Result |
+|---|---|---|---|
+1 | `StudyPlan.fingerprint`, `ReplanRequest` | `ReplanProposal.swift`, `ReplanRequest.swift` | both added to the FULL tier |
+2 | `ReplanProposal.swift:334` — `StudyPlanDiff` / `StudyPlanDiffer` not in scope | **declared in `StudyPlanDiff.swift`** | added → **FULL PASSES — 11 files compiled**
+
+> **CORRECTION (same day, measured):** FULL is no longer blocked and the paragraph below is superseded.
+> The entire remaining dependency chain was **one** pure production file, `StudyPlanDiff.swift`, which
+> declares `StudyPlanDiff` and `StudyPlanDiffer` (used by `ReplanProposal.diff` and the targeted re-plan
+> path). With it added, `bash tools/tests/f06/typecheck.sh full` reports **PASS — 11 files compiled**, and
+> none of the eleven imports SwiftUI, Firebase or Observation. Add Study Time and Replanning production
+> logic is therefore compilable and testable on Windows; assertions against it are the next step and none
+> is claimed yet.
+
+**Conclusion, stated plainly: CORE is supported and green; FULL is not yet supported.** The remaining gap is
+an unmapped production dependency inside the targeted-re-plan area — not SwiftUI, Firebase or Observation,
+which none of the CORE files import. Mapping it is the next step, and until it is done no add-time or
+re-plan assertion is claimed.
+
+### What still requires macOS / Xcode / Firebase
+
+All 20 Swift Testing suites (view models, SwiftUI, reminders), the SwiftUI screens, the Firestore plan store
+and the archive contract. None of them is claimed as executed here.
+
+### Two behaviours the harness recorded rather than assumed
+
+1. `StudySession.id` is minted **per generation** — identical input gives identical times and durations but
+   new ids. Correct by design: the archive key is `session-{planId}-{sessionId}` over the *stored* id.
+2. `blockWindowDays` returns **0** for a deadline that has already elapsed (e.g. today's midnight at 10:00).
+   The first draft of the check expected 1; the check was wrong, the planner was right.
+
+
+### Executed coverage — add study time and re-planning (10 December 2026)
+
+The FULL tier is no longer type-check only. `run.sh` now compiles the same eleven production files the
+FULL typecheck compiles — including `StudyPlanDiff.swift`, `ReplanRequest.swift`, `ReplanProposal.swift`
+and `AddStudyTime.swift` — and executes assertions against them. **Nothing is stubbed; every expectation
+below is read from the production API, not guessed.**
+
+| Case | Production API exercised | Assertions | Result |
+|---|---|---|---|
+P09 | `AddStudyTimePlanner.sessionLengths(for:sessionMinutes:)` — sum, cap, no empty chunk, two different session lengths | 5 | PASS |
+P10 | `AddStudyTimePlanner.validate(_:against:)` — known subject ⇒ nil, blank ⇒ `.emptySubject`, unknown ⇒ `.unknownSubject("Physics")`, zero minutes ⇒ refused; `assess(plan:request:now:calendar:)` ⇒ `.rejected` | 5 | PASS |
+P11 | `StudyPlanDiffer.diff(current:proposed:calendar:)` — same inputs ⇒ equal diff, moved session ⇒ different diff | 2 | PASS |
+
+**Totals: 48 assertions, 0 failures** (the original 36 CORE assertions unchanged and still green).
+
+Coverage classes, stated separately:
+
+| Class | What it proves |
+|---|---|
+Type-check | 11 production files compile on `x86_64-unknown-windows-msvc`, no Apple frameworks |
+Executed | 48 assertions over the scheduler, block geometry, capacity, add-time split and validation, and the plan diff |
+Untested here | every SwiftUI view, the view models, reminders, the Firestore plan store, the archive contract — macOS/Xcode (and the emulator for anything Firestore) |
+
+Not yet asserted, because their entry points are private or unread: elapsed and clashing start rejection in
+the placement path, and `ReplanProposer`'s targeted replacement identity. Both remain macOS-suite items
+until their public seams are mapped.
+
+### The two remaining seams, mapped — 10 December 2026
+
+**1. Add-time placement validation.** The public surface is
+`AddStudyTimePlanner.assess(plan:request:now:calendar:) -> AddStudyTimeAssessment`, whose cases are
+`.ready(proposal)`, `.insufficientCapacity(proposal)` and `.rejected(validation)`, with `proposal`,
+`isConfirmable` and `validation` accessors. The elapsed/clash rejection happens INSIDE placement (the
+private `place`), and `AddStudyTimeValidation` deliberately has no elapsed/clash case — so it is asserted
+as the invariant placement guarantees, using production code only (`hasOverlap`, added in case **P12**):
+no added session overlaps another, none starts in the past, none overlaps the session already in the plan,
+and the added minutes never exceed the request. `hasOverlap` itself is asserted on a hand-built pair
+(contained ⇒ true, an hour apart ⇒ false).
+
+**2. `ReplanProposer.propose(current:now:calendar:request:)`** — signature read from source, so it is
+executable here. Case **P13** asserts the whole-plan default: the proposal names its plan and the exact
+`baselineFingerprint` it was built from (which is what makes a stale accept detectable), the completed
+session survives with its id, time AND status, the skipped session likewise, and the count never shrinks by
+more than the one missed session being moved.
+
+**Executed totals: 61 assertions, 0 failures** (48 + 8 in P12 + 5 in P13). CORE typecheck: 7 files PASS.
+FULL typecheck: 11 files PASS.
+
+**Still platform-only (unchanged, and not claimed):** the `request: .sessions([ids])` targeted scope, whose
+`ReplanRequest` constructor was not read; `StudyPlanAddTimeTests` and `StudyPlanTargetedReplanTests` on
+Mac; every SwiftUI view and view model; the Firestore plan store and the archive contract.

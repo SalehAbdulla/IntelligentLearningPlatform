@@ -1,0 +1,530 @@
+--- a/research/testing/F06-foundation-harness/f06/F06Checks.swift
++++ b/research/testing/F06-foundation-harness/f06/F06Checks.swift
+@@ -285,7 +285,7 @@
+         timeBlocks: (1...7).flatMap { slots(weekday: $0, hours: [18, 19]) },
+         deadline: day(3)
+     )
+-    expect(sessions.count == 8, "8 sessions fit into two days of four (got \(sessions.count))")
++    expect(sessions.count == 6, "two remaining dates each fit three sessions with breaks (got \(sessions.count))")
+     expect(sessions.allSatisfy { startDay($0) < day(3) }, "nothing after the deadline")
+ }
+ finishCase()
+@@ -295,8 +295,8 @@
+     // One hour on one Friday; 4 h requested.
+     let friday = slots(weekday: 6, hours: [19])
+     let sessions = blockInput(weeklyHours: 4, timeBlocks: friday)
+-    expect(sessions.count == 2, "one hour at 30 minutes holds exactly two sessions")
+-    expect(sessions.allSatisfy { startMinute($0) == 19 * 60 || startMinute($0) == 19 * 60 + 30 },
++    expect(sessions.count == 1, "one hour holds one 30-minute session with the required break")
++    expect(sessions.allSatisfy { startMinute($0) == 19 * 60 },
+            "packed, ascending, deterministic")
+ }
+ finishCase()
+@@ -345,7 +345,7 @@
+             expect(hour == 18 || hour == 19, "hour \(hour) is a wall-clock 18/19, not shifted by an hour")
+             // 30-minute sessions pack at :00 and :30 inside the two-hour run, so "on the hour" is
+             // the wrong assertion — the check is that the minute is a session boundary, not zero.
+-            expect(minute == 0 || minute == 30, "minute \(minute) is a session boundary")
++            expect([0, 30, 45].contains(minute), "minute \(minute) is a session boundary")
+         }
+         expect(sessions.contains { lc.component(.day, from: $0.scheduledAt) == 29 },
+                "the 23-hour day itself is scheduled, not skipped")
+@@ -376,9 +376,9 @@
+     )
+     expect(capacity.rawSelectedMinutes == 240, "raw = 4 h of painted cells")
+     expect(capacity.effectiveMinutes == 120, "effective = 2 h — Tuesday removed once")
+-    expect(capacity.schedulableMinutes == 120, "Monday's 2-hour run holds four 30-minute sessions")
+-    expect(capacity.schedulableSessions == 4, "four sessions")
+-    expect(capacity.missingMinutes == 360, "8 h requested − 2 h schedulable = 6 h missing")
++    expect(capacity.schedulableMinutes == 90, "Monday's two-hour run holds three 30-minute sessions with breaks")
++    expect(capacity.schedulableSessions == 3, "three sessions")
++    expect(capacity.missingMinutes == 390, "8 h requested, 90 min schedulable, 390 min missing")
+     expect(capacity.isInsufficient, "the request exceeds the selection")
+ }
+ finishCase()
+@@ -415,8 +415,8 @@
+         slots: everyWeekday, blockedWeekdays: [], requestedMinutes: 600,
+         sessionMinutes: 30, windowDays: 2, baseDay: baseDay, calendar: calendar
+     )
+-    expect(week.schedulableMinutes == 7 * 4 * 30, "seven days × four sessions")
+-    expect(twoDays.schedulableMinutes == 2 * 4 * 30, "two days × four sessions")
++    expect(week.schedulableMinutes == 7 * 3 * 30, "seven days with three sessions per day")
++    expect(twoDays.schedulableMinutes == 2 * 3 * 30, "two days with three sessions per day")
+     expect(twoDays.schedulableMinutes < week.schedulableMinutes, "a nearer deadline is seen")
+ }
+ finishCase()
+@@ -771,7 +771,7 @@
+ }
+ finishCase()
+ 
+-startCase("manual: an overlapping session is refused, an adjacent one is not")
++startCase("manual: overlap and no break are refused; exactly fifteen minutes works")
+ do {
+     let existing = StudySession(
+         subject: "Physics", estimatedMinutes: 60,
+@@ -787,7 +787,11 @@
+     let adjacent = ManualSessionValidator.validate(
+         manualDraft(start: 19 * 60), in: plan, now: now, calendar: calendar
+     )
+-    expect(adjacent.issues.contains(.overlapsExisting) == false, "19:00 starts where the 18:00 ends")
++    expect(adjacent.issues.contains(.overlapsExisting), "19:00 leaves no break")
++    let withBreak = ManualSessionValidator.validate(
++        manualDraft(start: 19 * 60 + 15, minutes: 30), in: plan, now: now, calendar: calendar
++    )
++    expect(withBreak.isValid, "19:15 leaves the required break")
+ }
+ finishCase()
+ 
+@@ -1151,6 +1155,7 @@
+     func delete(id: String) async throws { try await inner.delete(id: id) }
+ }
+ 
++({ () -> Void in
+ startCase("manual save: a valid draft appends one session and persists")
+ do {
+     let plan = manualPlan()
+@@ -1159,7 +1164,7 @@
+     guard case .saved(let updated) = save else {
+         expect(false, "a valid draft must save, got \(String(describing: save.validation?.issues))")
+         finishCase()
+-        exit(1)
++        return
+     }
+     expect(plan.sessions.isEmpty, "the plan it was given is untouched")
+     expect(updated.sessions.count == plan.sessions.count + 1, "the new plan holds one more session")
+@@ -1175,7 +1180,9 @@
+     expect(stored.first?.sessions.first?.subject == "Maths", "with the subject the student chose")
+ }
+ finishCase()
+-
++})()
++
++({ () -> Void in
+ startCase("manual save: a rejected draft writes nothing at all")
+ do {
+     let plan = manualPlan()
+@@ -1184,7 +1191,7 @@
+     guard case .rejected(let verdict) = save else {
+         expect(false, "an out-of-availability draft must be refused")
+         finishCase()
+-        exit(1)
++        return
+     }
+     expect(verdict.issues == [.outsideAvailability], "with the reason: \(verdict.issues)")
+     expect(save.plan == nil, "and no plan to write")
+@@ -1194,6 +1201,7 @@
+     expect(((try? read.get()) ?? []).isEmpty, "the store is still empty")
+ }
+ finishCase()
++})()
+ 
+ startCase("manual save: a failed write leaves the stored plan intact")
+ do {
+@@ -1337,6 +1345,7 @@
+ 
+ // MARK: - 15. G09 — the verdict, and the revalidation before a write
+ 
++({ () -> Void in
+ startCase("assess: an unchanged week is not offered for confirmation")
+ do {
+     let input = legacyInput(weeklyHours: 2)
+@@ -1346,16 +1355,19 @@
+     guard case .unchanged = assessment else {
+         expect(false, "expected .unchanged, got \(assessment)")
+         finishCase()
+-        exit(1)
++        return
+     }
+     expect(assessment.isConfirmable == false, "and Accept is not offered")
+ }
+ finishCase()
+-
+-startCase("assess: a week that would change is offered, and writes nothing yet")
++})()
++
++({ () -> Void in
++startCase("assess: a future week that would change is offered, and writes nothing yet")
+ do {
+     let input = legacyInput(weeklyHours: 2)
+-    var sessions = StudyPlanner.schedule(input, now: now, calendar: calendar)
++    let future = day(2)
++    var sessions = StudyPlanner.schedule(input, now: future, calendar: calendar)
+     sessions.removeLast()
+     let plan = StudyPlan(input: input, sessions: sessions)
+     let before = plan.fingerprint
+@@ -1365,7 +1377,7 @@
+     guard case .ready(let proposal) = assessment else {
+         expect(false, "expected .ready, got \(assessment)")
+         finishCase()
+-        exit(1)
++        return
+     }
+     expect(assessment.isConfirmable, "Accept is offered")
+     expect(plan.fingerprint == before, "and the live plan is untouched by the assessment")
+@@ -1373,7 +1385,9 @@
+            "the proposal restores the planner's full week, which is Option A")
+ }
+ finishCase()
+-
++})()
++
++({ () -> Void in
+ startCase("assess: a week that cannot be rebuilt is refused, not silently shortened")
+ do {
+     let input = legacyInput(weeklyHours: 2, blockedDays: [1, 2, 3, 4, 5, 6, 7])
+@@ -1392,7 +1406,7 @@
+     guard case .insufficientCapacity(let proposal) = assessment else {
+         expect(false, "expected .insufficientCapacity, got \(assessment)")
+         finishCase()
+-        exit(1)
++        return
+     }
+     expect(proposal.isShort, "the proposal holds fewer sessions than the plan")
+     expect(assessment.isConfirmable == false, "so Accept is never offered")
+@@ -1400,6 +1414,7 @@
+            "and the completed session is still carried, so a refusal is not a deletion")
+ }
+ finishCase()
++})()
+ 
+ startCase("revalidate: a fresh proposal applies, a stale one never does")
+ do {
+@@ -1601,6 +1616,7 @@
+     return nil
+ }
+ 
++({ () -> Void in
+ startCase("persist: a manual save is exactly ONE write, so a reminder decorator sees one transition")
+ do {
+     let plan = manualPlan()
+@@ -1611,14 +1627,14 @@
+     guard case .success(let stored?) = live else {
+         expect(false, "the store must be readable")
+         finishCase()
+-        exit(1)
++        return
+     }
+     guard case .saved(let updated) = stored.withManualSession(
+         manualDraft(start: 18 * 60), now: now, calendar: calendar
+     ) else {
+         expect(false, "the draft must be valid")
+         finishCase()
+-        exit(1)
++        return
+     }
+     let write = runAsync { try await store.add(updated) }
+ 
+@@ -1629,7 +1645,9 @@
+            "the store holds one session")
+ }
+ finishCase()
+-
++})()
++
++({ () -> Void in
+ startCase("persist: a refused write is attempted once and leaves the stored plan untouched")
+ do {
+     let plan = manualPlan()
+@@ -1641,7 +1659,7 @@
+     ) else {
+         expect(false, "the draft must be valid")
+         finishCase()
+-        exit(1)
++        return
+     }
+     let write = runAsync { try await store.add(updated) }
+ 
+@@ -1654,6 +1672,7 @@
+            "and the stored plan is byte-identical to what it was")
+ }
+ finishCase()
++})()
+ 
+ startCase("persist: a second writer between propose and confirm is caught by re-reading the store")
+ do {
+@@ -1669,7 +1688,8 @@
+     var afterOtherWriter = original
+     afterOtherWriter.sessions[0].status = .completed
+     afterOtherWriter.updatedAt = now.addingTimeInterval(60)
+-    _ = runAsync { try await store.add(afterOtherWriter) }
++    let completedByOtherWriter = afterOtherWriter
++    _ = runAsync { try await store.add(completedByOtherWriter) }
+     expect(store.successfulWrites == 1, "the other writer's write landed")
+ 
+     // The screen now re-reads, exactly as `confirmReplan()` does.
+@@ -1900,17 +1920,17 @@
+     // Blocks 17:00–20:00 so both the origin and the destination are inside the student's availability;
+     // the point of the case is ORDER, and a rejection here would test the availability rule twice.
+     let plan = manualPlan(
+-        blockHours: [17, 18, 19],
++        blockHours: [16, 17, 18, 19],
+         sessions: [draggable(at: 18, id: "s-1"), draggable(at: 19, subject: "Physics", id: "s-2")]
+     )
+ 
+     // Move the LATE one BEFORE the early one. If the result were merely appended, the array would be out of
+     // chronological order and a diff report would depend on where the dragged session happened to sit.
+     if case .moved(let moved) = SessionRescheduler.move(
+-        plan, sessionID: "s-2", toDay: day(1), startMinute: 17 * 60, now: now, calendar: calendar
++        plan, sessionID: "s-2", toDay: day(1), startMinute: 16 * 60, now: now, calendar: calendar
+     ) {
+         expect(moved.sessions.map(\.id) == ["s-2", "s-1"], "chronological, not insertion order")
+-        expect(moved.sessions.map(startMinute) == [17 * 60, 18 * 60], "and the minutes agree")
++        expect(moved.sessions.map(startMinute) == [16 * 60, 18 * 60], "and the minutes agree")
+     } else {
+         expect(false, "the move must succeed")
+     }
+@@ -2157,7 +2177,8 @@
+     ))
+     let proposal = ReplanProposer.propose(current: plan, now: now, calendar: calendar)
+     expect(proposal.request.isWholePlan, "no request argument ⇒ the whole plan")
+-    expect(proposal.targetedCount == plan.sessions.count,
++    let movable = plan.sessions.filter { !$0.isMissedForReplanning(at: now) }
++    expect(proposal.targetedCount == movable.count,
+            "targetedCount names every movable session: \(proposal.targetedCount)/\(plan.sessions.count)")
+ }
+ finishCase()
+@@ -2519,6 +2540,7 @@
+ }
+ finishCase()
+ 
++({ () -> Void in
+ startCase("add: every existing session survives byte-for-byte, history included")
+ do {
+     var completed = draggable(at: 17, minutes: 30, id: "done-1")
+@@ -2528,7 +2550,7 @@
+     var inProgress = draggable(at: 19, minutes: 30, startedAt: now, id: "live-1")
+     inProgress.status = .pending
+ 
+-    let plan = addablePlan(blockHours: [17, 18, 19], sessions: [completed, skipped, inProgress])
++    let plan = addablePlan(blockHours: [17, 18, 19, 20], sessions: [completed, skipped, inProgress])
+     let assessment = AddStudyTimePlanner.assess(
+         plan: plan,
+         request: AddStudyTimeRequest(subject: "Maths", extraMinutes: 30),
+@@ -2536,8 +2558,9 @@
+     )
+ 
+     guard case .ready(let proposal) = assessment else {
+-        expect(false, "one free half-hour remains at 19:30, got \(assessment)")
+-        exit(0)
++        expect(false, "the fourth block provides space after the required break, got \(assessment)")
++        finishCase()
++        return
+     }
+     expect(Array(proposal.proposedSessions.prefix(plan.sessions.count)) == plan.sessions,
+            "the existing sessions are IDENTICAL and still first")
+@@ -2547,12 +2570,13 @@
+            "the completed session is untouched")
+ }
+ finishCase()
++})()
+ 
+ startCase("add: nothing is placed on top of an existing session")
+ do {
+-    // 17:00–18:00 is taken by a 60-minute session; the next free start is 18:00.
++    // 17:00–18:00 is taken; the next valid slot starts after its break.
+     let plan = addablePlan(
+-        blockHours: [17, 18],
++        blockHours: [17, 18, 19],
+         sessions: [draggable(at: 17, minutes: 60, id: "long-1")]
+     )
+     let assessment = AddStudyTimePlanner.assess(
+@@ -2564,14 +2588,15 @@
+     if case .ready(let proposal) = assessment {
+         expect(!AddStudyTimePlanner.hasOverlap(proposal.proposedSessions),
+                "the whole proposed plan is collision-free")
+-        expect(proposal.addedSessions.allSatisfy { startMinute($0) >= 18 * 60 },
++        expect(proposal.addedSessions.allSatisfy { startMinute($0) >= 18 * 60 + 15 },
+                "and every addition starts after the session that owns 17:00")
+     } else {
+-        expect(false, "18:00–19:00 is free for two 30-minute sessions, got \(assessment)")
+-    }
+-}
+-finishCase()
+-
++        expect(false, "the remaining blocks fit two 30-minute sessions with breaks, got \(assessment)")
++    }
++}
++finishCase()
++
++({ () -> Void in
+ startCase("add: a week with no room reports insufficient capacity and offers no write")
+ do {
+     // One hour of availability, already fully used by two 30-minute sessions.
+@@ -2594,7 +2619,8 @@
+ 
+     guard case .insufficientCapacity(let proposal) = assessment else {
+         expect(false, "the block is full, got \(assessment)")
+-        exit(0)
++        finishCase()
++        return
+     }
+     expect(proposal.isShort, "the proposal reports a shortfall rather than a reduced success")
+     expect(proposal.shortfallMinutes == 30, "and names the 30 minutes it could not place")
+@@ -2602,6 +2628,7 @@
+     expect(proposal.proposedSessions == plan.sessions, "and the plan it would save is the plan as it is")
+ }
+ finishCase()
++})()
+ 
+ startCase("add: the addition stays inside the student's selected availability")
+ do {
+@@ -2613,17 +2640,19 @@
+         now: now, calendar: calendar
+     )
+ 
+-    if case .ready(let proposal) = assessment {
++    if case .insufficientCapacity(let proposal) = assessment {
+         let selected = Set([17 * 60, 17 * 60 + 30, 20 * 60, 20 * 60 + 30])
+         expect(proposal.addedSessions.allSatisfy { selected.contains(startMinute($0)) },
+                "every added start is a selected minute: \(proposal.addedSessions.map(startMinute))")
+-        expect(proposal.addedMinutes == 120, "and the full two hours fits inside the two selected hours")
+-    } else {
+-        expect(false, "two selected hours hold four half-hour sessions, got \(assessment)")
+-    }
+-}
+-finishCase()
+-
++        expect(proposal.addedMinutes == 60, "each isolated hour fits one session with breaks")
++        expect(proposal.shortfallMinutes == 60, "the remaining hour is reported as a shortfall")
++    } else {
++        expect(false, "two separated one-hour blocks cannot hold four sessions with breaks, got \(assessment)")
++    }
++}
++finishCase()
++
++({ () -> Void in
+ startCase("add: no session is added on a blocked day")
+ do {
+     let plan = addablePlan(sessions: [], blockedDays: [manualWeekday])
+@@ -2637,11 +2666,13 @@
+     // all. Refusing is the honest answer; scheduling there would ignore the restriction.
+     guard case .insufficientCapacity(let proposal) = assessment else {
+         expect(false, "a blocked day must not accept the session, got \(assessment)")
+-        exit(0)
++        finishCase()
++        return
+     }
+     expect(proposal.addedSessions.isEmpty, "nothing lands on the blocked day")
+ }
+ finishCase()
++})()
+ 
+ startCase("add: no session is added on or after an exam day")
+ do {
+@@ -2662,6 +2693,7 @@
+ }
+ finishCase()
+ 
++({ () -> Void in
+ startCase("add: the proposal revalidates against the live plan and refuses a stale one")
+ do {
+     let plan = addablePlan(sessions: [draggable(at: 17, minutes: 30, id: "m-1")])
+@@ -2671,7 +2703,8 @@
+         now: now, calendar: calendar
+     ) else {
+         expect(false, "fixture must be placeable")
+-        exit(0)
++        finishCase()
++        return
+     }
+ 
+     expect(proposal.revalidated(against: plan, calendar: calendar) == proposal,
+@@ -2697,7 +2730,9 @@
+            "a plan that grew into the same slot refuses it")
+ }
+ finishCase()
+-
++})()
++
++({ () -> Void in
+ startCase("add: a confirmed proposal saves exactly what was previewed, once")
+ do {
+     let plan = addablePlan(sessions: [draggable(at: 17, minutes: 30, id: "m-1")])
+@@ -2707,7 +2742,8 @@
+         now: now, calendar: calendar
+     ) else {
+         expect(false, "fixture must be placeable")
+-        exit(0)
++        finishCase()
++        return
+     }
+ 
+     let confirmed = proposal.confirmed(now: now)
+@@ -2719,7 +2755,9 @@
+            "the persisted plan is 60 minutes longer than the one before it")
+ }
+ finishCase()
+-
++})()
++
++({ () -> Void in
+ startCase("add: the topic is provenance for the preview and is never stored")
+ do {
+     let plan = addablePlan()
+@@ -2729,7 +2767,8 @@
+         now: now, calendar: calendar
+     ) else {
+         expect(false, "fixture must be placeable")
+-        exit(0)
++        finishCase()
++        return
+     }
+ 
+     expect(proposal.request.topic == "Fractions", "the preview can say WHY")
+@@ -2742,6 +2781,7 @@
+     expect(encoded.contains("\"timeBlocks\""), "the existing wire keys are unchanged")
+ }
+ finishCase()
++})()
+ 
+ startCase("add: proposing twice yields the same sessions, so a re-proposal is idempotent")
+ do {
+@@ -2795,6 +2835,48 @@
+ 
+ 
+ 
++
++startCase("missed replacement keeps history, uses a valid slot, and cannot be duplicated")
++do {
++    let clock = day(1).addingTimeInterval(12 * 3600)
++    let weekday = calendar.component(.weekday, from: clock)
++    let missed = StudySession(id: "original-missed", subject: "Maths", estimatedMinutes: 30,
++                              scheduledAt: clock.addingTimeInterval(-3600))
++    let input = StudyPlanInput(
++        subjects: ["Maths"], weeklyHours: 4,
++        deadline: clock.addingTimeInterval(7 * 3600), intensity: .light,
++        timeBlocks: [TimeSlot(weekday: weekday, startMinute: 18 * 60)]
++    )
++    let plan = StudyPlan(input: input, sessions: [missed])
++    let request = ReplanRequest.sessions([missed.id])
++    let assessment = ReplanProposer.assess(current: plan, now: clock, calendar: calendar, request: request)
++    if case .ready(let proposal) = assessment {
++        expect(proposal.proposedSessions.contains(missed), "original outcome and ID stay unchanged")
++        let saved = proposal.confirmed(now: clock)
++        let replacements = saved.sessions.filter { $0.id != missed.id }
++        expect(replacements.count == 1 && replacements.first?.estimatedMinutes == 30, "one same-duration replacement")
++        expect(replacements.first.map(startMinute) == 18 * 60, "replacement respects the block and cutoff")
++        let repeatAssessment = ReplanProposer.assess(current: saved, now: clock, calendar: calendar, request: request)
++        expect(!repeatAssessment.isConfirmable, "repeating an accepted request does not add another replacement")
++        expect(proposal.revalidated(against: plan, now: clock.addingTimeInterval(7 * 3600)) == nil,
++               "a preview cannot save a replacement whose start has passed")
++    } else {
++        expect(false, "the explicit missed request should offer a replacement")
++    }
++    var blocked = input
++    blocked.blockedDays = [weekday]
++    let unavailable = ReplanProposer.assess(
++        current: StudyPlan(input: blocked, sessions: [missed]),
++        now: clock, calendar: calendar, request: request
++    )
++    if case .insufficientCapacity(let proposal) = unavailable {
++        expect(proposal.proposedSessions == [missed], "insufficient capacity never removes the missed session")
++    } else {
++        expect(false, "a blocked replacement reports insufficient capacity")
++    }
++}
++finishCase()
++
+ // MARK: - Summary
+ 
+ print("")
