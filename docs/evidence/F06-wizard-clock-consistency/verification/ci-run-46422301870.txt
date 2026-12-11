@@ -1,0 +1,68 @@
+F06 — CI evidence: first real execution of the correction
+Recorded 30 November 2026 · author Tasbeeh Saeed (`202305409`, M3, GitHub Tasbeeh37)
+Status: EXECUTED — this file is the executed result. The earlier reports in this folder remain accurate
+snapshots of their own stage, when nothing had been run.
+
+RUN
+  Workflow      : iOS
+  Event         : push
+  Run ID        : 46422301870
+  URL           : https://github.com/SalehAbdulla/IntelligentLearningPlatform/actions/runs/46422301870
+  Tested commit : 46e31b3871a35140a012b3046f7c0cfa7fd6377b  (branch feat/F06-wizard-clock-consistency)
+  Started       : 2026-11-30T12:49Z   Finished: 2026-11-30T12:53Z
+  PR            : #172 (head feat/F06-wizard-clock-consistency -> base develop)
+
+JOB RESULTS
+  iOS build and test : success
+  Repo checks        : failure — LANE ONLY (see below)
+
+BUILD
+  The simulation build and the test run completed. No compile error was reported.
+
+SUITE EXECUTED
+  Suite "Wizard clock injection (F06)" started  12:53:19.703Z
+  Suite "Wizard clock injection (F06)" passed   12:53:35.820Z   (17.347 s)
+
+PER-TEST RESULTS (from the run log; durations as logged)
+  PASS  15.333 s  Enabling an exam date seeds it seven days after the injected clock
+  PASS  15.333 s  Re-enabling keeps the date the student chose
+  PASS  15.335 s  Disabling an exam date clears it
+  PASS  14.988 s  generate() anchors the schedule at the injected clock
+  PASS  14.979 s  A deadline of today keeps every session on the injected day
+  PASS  14.988 s  Validation and scheduling share one clock reading across midnight
+  PASS  15.335 s  Two generations from the same pinned clock agree on every session date
+
+  All seven cases are green. The pre-existing suites in the same target also ran in this job; their
+  individual results are part of the same successful job.
+
+INTERPRETATION, STATED PRECISELY
+  - The seven tests are no longer "NOT RUN". They were written, executed and passed on the commit above.
+  - This does NOT establish that every predicted EXPECTED outcome in the documentation was observed.
+    Two of the seven are regression guards expected to pass before and after; their passing here is
+    consistent with that expectation but does not prove the historical code failed the other five.
+  - No red-then-green demonstration was executed. Demonstrating the failure would require running the
+    suite against the pre-correction source, which has not been done.
+
+REPO CHECKS — THE EXACT FAILURE
+  Step   : Commit hygiene (identity, message, lane)
+  Output : commits checked 23 · identity failures 0 · message failures 0
+  FORBIDDEN     docs/evidence/F06-wizard-clock-consistency/**        (the evidence set)
+  yours         ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift
+  OUT OF LANE   ios/StudyForge/StudyForgeTests/StudyPlanWizardViewModelTests.swift
+  VERDICT: STOP. You touched something outside your lane.
+
+  Reading: the failure is lane membership, not authoring quality. Identity and message checks are both
+  clean. The lane definition in force on this base grants M3 neither `docs/**` nor `StudyForgeTests/**`.
+  Nothing was bypassed and no permission was changed; resolving it is the repository owner's decision.
+
+ATTRIBUTION
+  GitHub attributes commit 46e31b38 to account Tasbeeh37 (commit API `author.login`).
+  Author and committer on every commit: Tasbeeh Saeed <202305409@student.polytechnic.bh>.
+
+STILL NOT VERIFIED (manual work that this run does not replace)
+  - physical device run
+  - manual simulator session
+  - VoiceOver walk and AX5 Dynamic Type
+  - Arabic RTL screenshot
+  - Light-mode audit
+  - independent test log by the named tester (M5 Fatema)
