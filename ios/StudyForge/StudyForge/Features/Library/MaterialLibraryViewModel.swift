@@ -34,8 +34,23 @@ final class MaterialLibraryViewModel {
 
     private let store: any MaterialStore
 
-    init(store: any MaterialStore) {
+    /// The media host, when one is wired. Optional because the library is usable without a cloud
+    /// configuration (D29): without it, every item is already on this device.
+    private let media: (any MediaStorageService)?
+
+    /// Materials whose bytes are being fetched right now.
+    private(set) var downloadingIds: Set<String> = []
+
+    /// Materials fetched during this session. Deliberately in-memory: the on-disk cache is the
+    /// next piece of work, and claiming a download that a relaunch loses would be a lie.
+    private(set) var downloadedIds: Set<String> = []
+
+    /// Why the last download failed, if it did.
+    private(set) var downloadError: AppError?
+
+    init(store: any MaterialStore, media: (any MediaStorageService)? = nil) {
         self.store = store
+        self.media = media
     }
 
     // MARK: Derived
@@ -126,6 +141,59 @@ final class MaterialLibraryViewModel {
             await load()
         } catch {
             state = .failed(AppError.from(error))
+        }
+    }
+
+    // MARK: Cloud copy
+
+    /// Whether this material can be pulled down from the media host.
+    ///
+    /// False for pasted text and links: there is no file behind them, so offering a download would
+    /// promise bytes that do not exist.
+    func canDownload(_ material: Material) -> Bool {
+        media != nil && material.isInCloud && !isDownloaded(material)
+    }
+
+    func isDownloaded(_ material: Material) -> Bool {
+        downloadedIds.contains(material.id)
+    }
+
+    func isDownloading(_ material: Material) -> Bool {
+        downloadingIds.contains(material.id)
+    }
+
+    /// Fetches an item's bytes from the media host.
+    ///
+    /// This is the read half of F02's storage path: until now the app could upload and never
+    /// fetch, so the `fetch(_:kind:)` implementations and their tests were unreachable from the
+    /// UI. Downloading proves the round trip — the same object the upload wrote comes back.
+    func download(_ material: Material) async {
+        guard let media, let path = material.storagePath, let kind = Self.mediaKind(for: material) else {
+            return
+        }
+        guard !downloadingIds.contains(material.id) else { return }
+
+        downloadError = nil
+        downloadingIds.insert(material.id)
+        defer { downloadingIds.remove(material.id) }
+
+        do {
+            _ = try await media.fetch(path, kind: kind)
+            downloadedIds.insert(material.id)
+        } catch {
+            downloadError = AppError.from(error)
+        }
+    }
+
+    /// The media host's word for this material's file type.
+    ///
+    /// `link` and `text` have no file, which is why this is optional rather than a default: a
+    /// guessed kind would ask the host for the wrong resource and fail with a confusing 404.
+    static func mediaKind(for material: Material) -> MediaKind? {
+        switch material.source {
+        case .pdf, .scan: .document
+        case .image: .image
+        case .link, .text: nil
         }
     }
 }
