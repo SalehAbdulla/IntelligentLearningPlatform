@@ -1,9 +1,13 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 99cc82aa
-# 66 commits. Each is followed by its GitHub URL.
-# 65 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 660fd03b
+# 68 commits. Each is followed by its GitHub URL.
+# 70 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+a6f5ca2f  2026-12-11  fix(ui): stop the tab bar covering the last row of every tab
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a6f5ca2f
+b13fe135  2026-12-11  feat(ui): reserve clearance above the floating tab bar
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/b13fe135
 a2f39645  2026-12-11  test(ui): keep the splash inside its launch budget
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a2f39645
 99110714  2026-12-11  feat(ui): animate the launch mark inside a stale-proof budget
@@ -138,6 +142,11 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+660fd03b  2026-12-11  docs(sprint-2): record the unreachable sign-out defect
+c5844374  2026-12-11  docs(sprint-2): record the unreachable sign-out defect
+4139814c  2026-12-11  docs(sprint-2): record the unreachable sign-out defect
+92e8cae8  2026-12-11  docs(sprint-2): evidence refresh
+5c4e7776  2026-12-11  docs(sprint-2): evidence refresh
 99cc82aa  2026-12-11  docs(sprint-2): record the launch animation
 f6c04949  2026-12-11  docs(sprint-2): record the launch animation
 13f511b1  2026-12-11  docs(sprint-2): record the launch animation
