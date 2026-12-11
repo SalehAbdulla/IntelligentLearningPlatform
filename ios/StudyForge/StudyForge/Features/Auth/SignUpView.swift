@@ -18,6 +18,8 @@ struct SignUpView: View {
 
     @State private var viewModel: SignUpViewModel
     @Environment(\.colorScheme) private var colorScheme
+    /// Measured height of the pinned footer; reserved as scroll content padding.
+    @State private var footerHeight: CGFloat = 0
 
     let onLogInInstead: () -> Void
 
@@ -27,17 +29,25 @@ struct SignUpView: View {
     }
 
     var body: some View {
-        SFAuthScaffold(topPadding: Spacing.s2) {
+        SFAuthScaffold(topPadding: Spacing.s2, bottomPadding: footerHeight) {
             signUpHeader
 
-            if let error = viewModel.error {
-                SFErrorBanner(
-                    error: error,
-                    onRecover: { Task { await viewModel.submit() } }
-                )
-            }
-
             form
+
+            // Directly above the action it explains, not at the top of the form: an error at the
+            // top pushes every field down and makes the layout jump at the exact moment the user
+            // is trying to read it.
+            if let error = viewModel.error {
+                SFInlineError(
+                    title: error.title,
+                    message: error.message,
+                    // Retry only for failures that can succeed on a second attempt. "That email
+                    // already has an account" is not one of them: the fix is to change the address,
+                    // and a button that repeats the same rejection is noise.
+                    retry: Self.isTransient(error) ? { Task { await viewModel.submit() } } : nil
+                )
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
 
             SFPrimaryButton(
                 title: L10n.signUpSubmit.string,
@@ -59,8 +69,17 @@ struct SignUpView: View {
                 alignment: .center,
                 action: onLogInInstead
             )
-            // The inset floats over the scroll view, so give it the screen's own background or
-            // the form scrolls visibly behind the footer.
+            // Measured here, not via a PreferenceKey: preferences set inside `safeAreaInset`
+            // content did not reach the outer view (`reserved=0.0` in the log while the footer
+            // was 68 pt tall). Reading the size straight into state on layout is boring and
+            // works.
+            .background {
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { footerHeight = proxy.size.height }
+                        .onChange(of: proxy.size.height) { _, height in footerHeight = height }
+                }
+            }
             .background(ColorTokens.surface)
         }
         // Inline, and an empty title: this screen's name is the `.largeTitle` in its own content.
@@ -68,6 +87,30 @@ struct SignUpView: View {
         // that sat between the back button and "Create your account".
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        // Appearing and disappearing without animating makes the whole column jump; this pairs
+        // with the transition above so the card eases in and the button slides, never blinks.
+        .animation(.easeInOut(duration: 0.2), value: viewModel.error)
+        // Announced once, when it appears: a VoiceOver user who is mid-form should not have to
+        // hunt for why the button did nothing.
+        .onChange(of: viewModel.error) { _, newValue in
+            guard let newValue else { return }
+            AccessibilityNotification.Announcement(
+                "\(newValue.title). \(newValue.message)"
+            ).post()
+        }
+    }
+
+    // MARK: Errors
+
+    /// Whether trying again could plausibly succeed.
+    ///
+    /// Network-shaped failures can; input rejections and policy refusals cannot — retrying those
+    /// just repeats the same message, which reads as the app not listening.
+    private static func isTransient(_ error: AppError) -> Bool {
+        switch error {
+        case .offline, .timedOut, .server: true
+        default: false
+        }
     }
 
     // MARK: Header
@@ -166,7 +209,8 @@ struct SignUpView: View {
     private var appleSection: some View {
         VStack(spacing: Spacing.s4) {
             SignInWithAppleButton(.signUp) { _ in
-                // TODO(F01/backend): build the ASAuthorizationAppleIDRequest with a nonce.
+                // TODO(F01/backend): build the ASAuthorizationAppleIDRequest with a raw nonce, and
+                // send `SHA256(nonce)` on the request while keeping the raw value for verification.
             } onCompletion: { _ in
                 viewModel.reportAppleSignInUnavailable()
             }
@@ -199,7 +243,10 @@ struct SignUpView: View {
     private var form: some View {
         VStack(alignment: .leading, spacing: Spacing.s5) {
 
-            appleSection
+            // Off until the capability and the verification endpoint exist. See `AppFeatures`.
+            if AppFeatures.signInWithAppleEnabled {
+                appleSection
+            }
 
             nameFields
 
