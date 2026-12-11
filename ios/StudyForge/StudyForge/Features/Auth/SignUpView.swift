@@ -105,6 +105,19 @@ struct SignUpView: View {
                 "\(newValue.title). \(newValue.message)"
             ).post()
         }
+        #if DEBUG
+        // Screenshot/demo hatch: open the form with an address already typed, so the live
+        // validation can be shown without typing. Compiled out of Release, like the other hatches.
+        //
+        //     xcrun simctl launch <device> com.studyforge.app -authRoute signup -signUpEmail kkk@kk.com
+        .task {
+            let arguments = ProcessInfo.processInfo.arguments
+            guard let flag = arguments.firstIndex(of: "-signUpEmail"),
+                  arguments.index(after: flag) < arguments.endIndex else { return }
+            viewModel.email = arguments[arguments.index(after: flag)]
+            viewModel.emailChanged()
+        }
+        #endif
     }
 
     // MARK: Role
@@ -231,7 +244,7 @@ struct SignUpView: View {
             autocorrectionDisabled: true,
             showsLabel: false
         )
-        .onChange(of: viewModel.firstName) { _, _ in viewModel.didEdit(.firstName) }
+        .onChange(of: viewModel.firstName) { _, value in viewModel.nameChanged(.firstName, in: value) }
     }
 
     private var lastNameField: some View {
@@ -245,7 +258,7 @@ struct SignUpView: View {
             autocorrectionDisabled: true,
             showsLabel: false
         )
-        .onChange(of: viewModel.lastName) { _, _ in viewModel.didEdit(.lastName) }
+        .onChange(of: viewModel.lastName) { _, value in viewModel.nameChanged(.lastName, in: value) }
     }
 
     private var appleSection: some View {
@@ -277,7 +290,7 @@ struct SignUpView: View {
                 contentType: .emailAddress,
                 showsLabel: false
             )
-            .onChange(of: viewModel.email) { _, _ in viewModel.didEdit(.email) }
+            .onChange(of: viewModel.email) { _, _ in viewModel.emailChanged() }
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 SFPasswordField(
