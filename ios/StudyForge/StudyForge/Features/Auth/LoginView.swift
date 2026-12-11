@@ -43,16 +43,6 @@ struct LoginView: View {
                 subtitle: L10n.loginSubtitle.string
             )
 
-            // Off until the capability and the verification endpoint exist. The same flag as
-            // sign-up: two screens, one switch, so they can never disagree about whether the
-            // provider is available.
-            if AppFeatures.signInWithAppleEnabled {
-                SFAppleSignInSection(
-                    kind: .signIn,
-                    onUnavailable: { viewModel.reportAppleSignInUnavailable() }
-                )
-            }
-
             if let error = viewModel.error {
                 SFErrorBanner(
                     error: error,
@@ -71,6 +61,17 @@ struct LoginView: View {
                 action: { Task { await viewModel.submit() } },
                 loadingTitle: L10n.loginSubmitting.string
             )
+
+            // Apple sits *below* the email route here, the opposite of sign-up: on log-in the
+            // common case is a student with an account already, so email leads and the alternative
+            // follows it. On sign-up there is no account yet and the shortcuts belong first.
+            if AppFeatures.signInWithAppleEnabled {
+                SFAppleSignInSection(
+                    kind: .signIn,
+                    dividerPosition: .above,
+                    onUnavailable: { viewModel.reportAppleSignInUnavailable() }
+                )
+            }
 
             SFAuthFooter(
                 prompt: L10n.loginNoAccount.string,
