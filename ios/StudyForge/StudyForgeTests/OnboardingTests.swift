@@ -149,4 +149,53 @@ struct OnboardingViewModelTests {
         viewModel.advance()
         #expect(viewModel.position == 2)
     }
+
+    // MARK: - Sprint 2 additions
+
+    @Test("A counter says where the student is, not merely how many slides exist")
+    func counterNamesThePosition() {
+        let (viewModel, _) = model()
+
+        // Dots alone make a person count. The sentence comes from the catalogue so it is localised
+        // and matches the wording the design already specified.
+        #expect(viewModel.counterLabel == L10n.onboardingPageIndicator.string(1, 3))
+
+        viewModel.advance()
+        #expect(viewModel.counterLabel == L10n.onboardingPageIndicator.string(2, 3))
+    }
+
+    @Test("Skip disappears on the last slide, where it would duplicate Get started")
+    func skipIsHiddenOnTheLastPage() {
+        let (viewModel, _) = model()
+
+        #expect(viewModel.showsSkip, "slides 1-2 need an exit that is not the CTA")
+
+        viewModel.advance()
+        viewModel.advance()
+
+        #expect(viewModel.isOnLastPage)
+        #expect(viewModel.showsSkip == false, "on A04 Skip and Get started do the same thing")
+    }
+
+    @Test("The VoiceOver step changes page but never finishes the flow")
+    func stepByMovesWithoutCompleting() {
+        let (viewModel, store) = model()
+
+        viewModel.step(by: 1)
+        #expect(viewModel.position == 2)
+        #expect(store.hasCompletedOnboarding == false)
+
+        // Clamped at both ends rather than wrapping or crashing.
+        viewModel.step(by: 5)
+        #expect(viewModel.position == 3)
+        #expect(store.hasCompletedOnboarding == false, "an adjustment is not an answer to Get started")
+
+        viewModel.step(by: -5)
+        #expect(viewModel.position == 1)
+
+        // The button still finishes from the last page: the adjustment is a different gesture.
+        viewModel.select(.privacy)
+        viewModel.advance()
+        #expect(viewModel.isFinished)
+    }
 }
