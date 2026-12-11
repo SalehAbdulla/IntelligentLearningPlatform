@@ -1,9 +1,13 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. c24a85c8
-# 64 commits. Each is followed by its GitHub URL.
-# 60 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 99cc82aa
+# 66 commits. Each is followed by its GitHub URL.
+# 65 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+a2f39645  2026-12-11  test(ui): keep the splash inside its launch budget
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a2f39645
+99110714  2026-12-11  feat(ui): animate the launch mark inside a stale-proof budget
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/99110714
 a15ac7e1  2026-12-11  test(ui): pin the counter, the Skip rule and the adjustable step
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a15ac7e1
 f077b666  2026-12-11  feat(ui): hide Skip on the last slide and make the pager adjustable
@@ -134,6 +138,11 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+99cc82aa  2026-12-11  docs(sprint-2): record the launch animation
+f6c04949  2026-12-11  docs(sprint-2): record the launch animation
+13f511b1  2026-12-11  docs(sprint-2): record the launch animation
+a5486df8  2026-12-11  docs(sprint-2): evidence refresh
+1b398856  2026-12-11  docs(sprint-2): evidence refresh
 c24a85c8  2026-12-11  docs(sprint-2): record the onboarding accessibility pass
 03ca8d92  2026-12-11  docs(sprint-2): record the onboarding accessibility pass
 151d2a40  2026-12-11  docs(sprint-2): record the onboarding accessibility pass
