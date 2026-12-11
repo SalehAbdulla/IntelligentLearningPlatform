@@ -37,6 +37,8 @@ struct SignUpView: View {
         SFAuthScaffold(topPadding: Spacing.s2, bottomPadding: footerHeight) {
             signUpHeader
 
+            rolePicker
+
             form
 
             // Directly above the action it explains, not at the top of the form: an error at the
@@ -103,6 +105,48 @@ struct SignUpView: View {
                 "\(newValue.title). \(newValue.message)"
             ).post()
         }
+    }
+
+    // MARK: Role
+
+    /// Who is joining. First question on the screen, because it decides what onboarding asks next.
+    ///
+    /// A segmented picker rather than two cards: it is the native control for "one of two", it
+    /// reads correctly at accessibility sizes, and VoiceOver announces it as an adjustable
+    /// control rather than two unrelated buttons.
+    private var rolePicker: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Text(L10n.signUpRolePrompt.string)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+
+            Picker(L10n.signUpRolePrompt.string, selection: $viewModel.requestedRole) {
+                Text(L10n.sessionRoleStudent.string).tag(AppRole.student)
+                Text(L10n.sessionRoleTutor.string).tag(AppRole.tutor)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel(L10n.signUpRolePrompt.string)
+
+            // Said plainly, because the alternative is a student who chose "Tutor" wondering why
+            // their account behaves like a student's. The claim is the authority, and only an
+            // administrator can set it.
+            if viewModel.requestedRole == .tutor {
+                Label {
+                    Text(L10n.signUpTutorNote.string)
+                        .font(.footnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "info.circle")
+                        .font(.footnote)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(ColorTokens.primary)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.requestedRole)
     }
 
     // MARK: Errors
