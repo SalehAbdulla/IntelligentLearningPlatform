@@ -1,11 +1,13 @@
 # Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
-# 7 created, 25 modified, against base 7a6a7051
+# 8 created, 26 modified, against base 7a6a7051
 
 CREATED
   .github/workflows/repo-checks.yml
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/.github/workflows/repo-checks.yml
   ios/StudyForge/StudyForge/Core/Auth/PersonName.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/PersonName.swift
+  ios/StudyForge/StudyForge/DesignSystem/Components/SFIconDisc.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFIconDisc.swift
   ios/StudyForge/StudyForgeTests/PersonNameTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/PersonNameTests.swift
   research/demo/f10-collections.png
@@ -36,6 +38,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
+  ios/StudyForge/StudyForge/Features/Auth/EmailVerificationView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/EmailVerificationView.swift
   ios/StudyForge/StudyForge/Features/Auth/LoginView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/LoginView.swift
   ios/StudyForge/StudyForge/Features/Auth/SignUpView.swift
