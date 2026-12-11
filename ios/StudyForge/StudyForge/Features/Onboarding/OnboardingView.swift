@@ -96,14 +96,9 @@ struct OnboardingView: View {
                 // The illustration sits in a tinted disc rather than floating on the background.
                 // A bare glyph at this size looked like a placeholder next to a 34 pt headline; the
                 // disc gives it the weight of a drawn illustration and keeps the optical centre of
-                // the slide where the design puts it. Still a symbol, so it scales with Dynamic
-                // Type and costs nothing in the download.
-                Image(systemName: page.symbolName)
-                    .font(.system(size: 44, weight: .semibold))
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(width: 88, height: 88)
-                    .background(ColorTokens.primary.opacity(0.12), in: .circle)
-                    .accessibilityHidden(true) // decorative; the title carries the meaning
+                // the slide where the design puts it. Shared with A06 and the empty states, so the
+                // three cannot drift apart.
+                SFIconDisc(symbolName: page.symbolName)
 
                 VStack(alignment: .leading, spacing: Spacing.s3) {
                     Text(page.title)
