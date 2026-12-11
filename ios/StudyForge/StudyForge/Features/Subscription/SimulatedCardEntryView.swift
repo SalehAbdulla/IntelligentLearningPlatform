@@ -8,6 +8,7 @@ struct SimulatedCardEntryView: View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
             Text(L10n.subscriptionDemoCardEntry.string)
                 .font(.sfTitleM)
+                .accessibilityAddTraits(.isHeader)
             Label(L10n.subscriptionCardEnding.string("4242"), systemImage: PaymentMethod.card.symbolName)
                 .font(.sfBodyEmph)
                 .padding(Spacing.s4)
@@ -16,6 +17,7 @@ struct SimulatedCardEntryView: View {
             Text(L10n.subscriptionDemoCardNote.string)
                 .foregroundStyle(ColorTokens.textSecondary)
             SFPrimaryButton(title: payTitle) { onResult(.confirmed) }
+                .accessibilityHint(L10n.subscriptionDemoNotice.string)
             Button(L10n.subscriptionDemoFail.string) { onResult(.failed(.cardDeclined)) }
             Button(L10n.subscriptionDemoPending.string) { onResult(.pending) }
             Button(L10n.commonCancel.string) { onResult(.cancelled) }
