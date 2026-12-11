@@ -81,6 +81,31 @@ final class PaymentViewModel {
     /// "Try another method". A declined card will decline again; a timeout may not.
     var canRetrySameMethod: Bool { failureReason?.isRetryable ?? false }
 
+    /// What VoiceOver should say when the transaction lands in a new phase.
+    ///
+    /// `nil` for `.choosing` and `.processing` on purpose: announcing "processing" interrupts the
+    /// tap that caused it and only repeats a spinner that is already on screen. The four terminal
+    /// states are announced because the whole screen is replaced — a VoiceOver user who taps "Pay"
+    /// otherwise hears nothing at all and cannot tell a receipt from a decline.
+    ///
+    /// The text comes from the catalogue, not from a phrase built here, so the announcement and the
+    /// visible copy can never drift apart. Arabic is NOT implemented and its decision is pending;
+    /// an approved Arabic catalogue would carry this line without a code change.
+    var phaseAnnouncement: String? {
+        switch phase {
+        case .choosing, .processing:
+            nil
+        case .pending:
+            L10n.subscriptionDemoPendingStatus.string
+        case .cancelled:
+            L10n.subscriptionDemoCancelled.string
+        case .succeeded:
+            successBody.isEmpty ? successTitle : successTitle + ". " + successBody
+        case .failed:
+            failedTitle
+        }
+    }
+
     // MARK: Copy
 
     var title: String { L10n.subscriptionPaymentTitle.string }
