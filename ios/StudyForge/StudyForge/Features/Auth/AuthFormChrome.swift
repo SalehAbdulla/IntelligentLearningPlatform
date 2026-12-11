@@ -31,8 +31,17 @@ struct SFAuthScaffold<Content: View>: View {
     /// same margin there leaves a dead band under it that reads as a layout bug.
     private let topPadding: CGFloat
 
-    init(topPadding: CGFloat = Layout.screenMargin, @ViewBuilder content: @escaping () -> Content) {
+    /// Extra space below the last row, so a pinned footer cannot cover it. Zero on screens with
+    /// no footer.
+    private let bottomPadding: CGFloat
+
+    init(
+        topPadding: CGFloat = Layout.screenMargin,
+        bottomPadding: CGFloat = 0,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
         self.topPadding = topPadding
+        self.bottomPadding = bottomPadding
         self.content = content
     }
 
@@ -42,7 +51,7 @@ struct SFAuthScaffold<Content: View>: View {
                 content()
             }
             .padding(.horizontal, Layout.screenMargin)
-            .padding(.bottom, Layout.screenMargin)
+            .padding(.bottom, Layout.screenMargin + bottomPadding)
             .padding(.top, topPadding)
             .frame(maxWidth: Layout.maxContentWidth)
             .frame(maxWidth: .infinity)
@@ -98,6 +107,15 @@ struct SFAuthFooter: View {
         }
         .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading)
         .padding(.bottom, Spacing.s6)
+        // Hairline so content passing behind the pinned footer reads as behind it, not as part of
+        // the footer.
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(ColorTokens.outline)
+                .frame(height: 1)
+                .opacity(0.6)
+        }
+        .background(ColorTokens.surface)
     }
 }
 
