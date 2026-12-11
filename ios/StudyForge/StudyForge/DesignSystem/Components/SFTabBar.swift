@@ -112,6 +112,12 @@ struct SFTabBar: View {
         .frame(maxWidth: maxBarWidth)
         // iOS 26's real material: translucent, refractive, and it samples the content
         // scrolling underneath rather than painting a flat grey over it.
+        //
+        // The neutral underlay is not decoration. Glass samples whatever is behind the view, so a
+        // blue control scrolling past used to turn the whole capsule bright blue and drag the
+        // labels' contrast with it. A near-opaque surface tone sits between the content and the
+        // glass: the refraction still reads, the colour bleed does not (reported 10 Dec 2026).
+        .background(ColorTokens.surface.opacity(0.72), in: .capsule)
         .glassEffect(.regular, in: .capsule)
         .overlay {
             // A hairline of light along the top-left edge, the detail that makes glass read
