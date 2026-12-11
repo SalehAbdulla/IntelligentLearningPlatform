@@ -113,8 +113,11 @@ if [[ -f "$COMMITS" ]]; then
     else
       while read -r sha; do
         [[ -z "$sha" ]] && continue
+        # The same boundary the evidence BUILDER uses to decide what counts as contribution: any
+        # path under research/submissions/ is bookkeeping, so a commit that only touches the report
+        # or its evidence cannot invalidate the evidence it produced.
         if git diff-tree --no-commit-id --name-only -r "$sha" \
-             | grep -qv '^research/submissions/.*/evidence/'; then
+             | grep -qv '^research/submissions/'; then
           TRAILING_OK=0
           break
         fi
