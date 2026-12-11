@@ -104,16 +104,25 @@ if [[ -f "$COMMITS" ]]; then
     fail "cannot read the head sha from commits.txt line 2" "regenerate with build-sprint-evidence.py"
   elif [[ "$EVIDENCE_HEAD" != "$HEAD_SHORT" ]]; then
     # The chicken-and-egg at the end of a sprint: regenerating the evidence and COMMITTING it adds
-    # one commit, so an exact match can never hold after the refresh commit. That single case is
-    # allowed - and only when HEAD itself touches nothing but evidence files, so a real code commit
-    # after the refresh is still caught.
-    ONLY_EVIDENCE=0
-    if git diff-tree --no-commit-id --name-only -r HEAD | grep -qv '^research/submissions/.*/evidence/'; then
-      ONLY_EVIDENCE=1
+    # commits, so an exact match cannot hold after the refresh. Any number of trailing commits is
+    # allowed - but every one of them must touch nothing except evidence files, so a real code
+    # commit made after the refresh is still caught.
+    TRAILING_OK=1
+    if ! git merge-base --is-ancestor "$EVIDENCE_HEAD" HEAD 2>/dev/null; then
+      TRAILING_OK=0
+    else
+      while read -r sha; do
+        [[ -z "$sha" ]] && continue
+        if git diff-tree --no-commit-id --name-only -r "$sha" \
+             | grep -qv '^research/submissions/.*/evidence/'; then
+          TRAILING_OK=0
+          break
+        fi
+      done < <(git rev-list "$EVIDENCE_HEAD..HEAD")
     fi
-    PREV="$(git rev-parse --short HEAD~1 2>/dev/null || true)"
-    if [[ "$ONLY_EVIDENCE" -eq 0 && "$EVIDENCE_HEAD" == "$PREV" ]]; then
-      ok "evidence trails HEAD by its own refresh commit ($EVIDENCE_HEAD)"
+
+    if [[ "$TRAILING_OK" -eq 1 ]]; then
+      ok "evidence trails HEAD only by its own refresh commits ($EVIDENCE_HEAD)"
     else
       fail "evidence describes $EVIDENCE_HEAD but HEAD is $HEAD_SHORT" \
            "python3 tools/build-sprint-evidence.py --sprint $SPRINT   (the numbers in the report go stale too)"
