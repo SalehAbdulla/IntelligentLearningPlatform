@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
-# 7 created, 22 modified, against base 7a6a7051
+# 7 created, 25 modified, against base 7a6a7051
 
 CREATED
   .github/workflows/repo-checks.yml
@@ -20,6 +20,8 @@ CREATED
 MODIFIED
   .github/workflows/ios.yml
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/.github/workflows/ios.yml
+  ios/StudyForge/StudyForge/App/AppContainer.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/AppContainer.swift
   ios/StudyForge/StudyForge/App/RootView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/RootView.swift
   ios/StudyForge/StudyForge/Core/Auth/AuthService.swift
@@ -34,6 +36,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
+  ios/StudyForge/StudyForge/Features/Auth/LoginView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/LoginView.swift
   ios/StudyForge/StudyForge/Features/Auth/SignUpView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/SignUpView.swift
   ios/StudyForge/StudyForge/Features/Auth/SignUpViewModel.swift
@@ -42,6 +46,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Library/MaterialLibraryView.swift
   ios/StudyForge/StudyForge/Features/Library/MaterialLibraryViewModel.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Library/MaterialLibraryViewModel.swift
+  ios/StudyForge/StudyForge/Features/Onboarding/OnboardingView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Onboarding/OnboardingView.swift
   ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings
   ios/StudyForge/StudyForgeTests/AuthErrorMappingTests.swift
