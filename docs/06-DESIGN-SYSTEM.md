@@ -33,6 +33,7 @@ Contrast ratios below are computed against the WCAG 2.2 relative-luminance formu
 | `onError` | `#FFFFFF` | Label on filled buttons and the loading spinner. **Named `onError` but used on `primary`, not on `error`** - see [docs/09 R24](../docs/09-RISKS-OPEN-QUESTIONS.md) | 5.8:1 on `primary` | ✅ AA |
 | `surface` | `#FFFFFF` | Base background | - | - |
 | `surfaceVariant` | `#F8FAFC` | Cards, grouped sections | - | - |
+| `fieldFill` | `#EEF2F8` | Form field interiors | - | - |
 | `outline` | `#E2E8F0` | Dividers, input borders | - | - |
 | `textPrimary` | `#0F172A` | Headings, body | **17.9:1** | ✅ AAA |
 | `textSecondary` | `#475569` | Supporting copy | 7.6:1 | ✅ AAA |
@@ -68,6 +69,7 @@ The decorative backdrop glows are restricted to one cool family (blue `#0062CC` 
 |---|---|---|---|
 | `surface` | `#0B1220` | - | - |
 | `surfaceVariant` | `#131C2E` | - | - |
+| `fieldFill` | `#1E2A42` | - | Fill inside form fields; ~8% above `surface` so the box reads without a border |
 | `outline` | `#263149` | - | - |
 | `primary` | `#0A84FF` | 5.1:1 | ✅ AA |
 | `accent` | `#FB923C` | fill only | - |
