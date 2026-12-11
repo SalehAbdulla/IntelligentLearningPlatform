@@ -136,6 +136,66 @@ struct PaymentFlowViewModelTests {
         #expect(values.contains(receipt.tapChargeId))
     }
 
+    @Test("The receipt's breakdown adds up in fils, and comes from the persisted record")
+    func receiptBreakdownAddsUp() async throws {
+        let viewModel = PaymentViewModel(
+            order: try makeOrder(),
+            gateway: SimulatedTapGateway(store: InMemorySubscriptionStore(), latency: .zero)
+        )
+
+        await viewModel.pay()
+
+        let receipt = try #require(viewModel.receipt)
+        let money = viewModel.receiptBreakdown(receipt)
+
+        // The requirement's assertion, in integer fils: nothing rounds, so a wrong
+        // inclusive/exclusive direction cannot hide behind a formatted string.
+        #expect(money.subtotalFils + money.vatFils == money.totalFils)
+        #expect(money.totalFils == receipt.amountFils,
+                "the total is what the record says was charged, not a re-derived price")
+        #expect(money.vatFils == receipt.vatFils)
+        #expect(money.subtotalFils == receipt.amountFils - receipt.vatFils)
+        #expect(money.vatFils > 0 && money.vatFils < money.totalFils,
+                "VAT is a portion of the inclusive total, so it can never equal or exceed it")
+
+        let rows = viewModel.receiptRows(receipt)
+        #expect(Array(rows.prefix(3).map(\.id)) == ["subtotal", "vat", "total"])
+        #expect(Array(rows.suffix(3).map(\.id)) == ["method", "reference", "date"],
+                "the method, reference and date rows survive the breakdown")
+        #expect(rows[0].value == MoneyText.price(money.subtotalFils))
+        #expect(rows[1].value == MoneyText.price(money.vatFils))
+        #expect(rows[2].value == MoneyText.price(money.totalFils))
+    }
+
+    @Test("A malformed record cannot render a negative subtotal or VAT above the total")
+    func receiptBreakdownClampsBadRecords() throws {
+        let viewModel = PaymentViewModel(
+            order: try makeOrder(),
+            gateway: SimulatedTapGateway(store: InMemorySubscriptionStore(), latency: .zero)
+        )
+        let bad = PaymentRecord(
+            id: "bad",
+            uid: "u1",
+            plan: .plus,
+            term: .monthly,
+            amountFils: 1_000,
+            vatFils: 5_000,
+            currency: MoneyCurrency.bhd,
+            method: .card,
+            last4: nil,
+            tapChargeId: "tap_bad",
+            idempotencyKey: "k",
+            status: .succeeded,
+            paidAt: .now
+        )
+
+        let money = viewModel.receiptBreakdown(bad)
+
+        #expect(money.subtotalFils == 0)
+        #expect(money.vatFils == 1_000)
+        #expect(money.subtotalFils + money.vatFils == money.totalFils)
+    }
+
     @Test("The unlocked list is the plan's entitlement, with unlimited spelled out")
     func unlockedRows() async throws {
         let store = InMemorySubscriptionStore()
