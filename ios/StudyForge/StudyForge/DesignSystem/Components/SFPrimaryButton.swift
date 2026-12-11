@@ -58,11 +58,17 @@ struct SFPrimaryButton: View {
             .frame(minHeight: Layout.minTouchTarget)
             .foregroundStyle(ColorTokens.onError)
             .background(
-                isInteractive ? ColorTokens.primary : ColorTokens.primary.opacity(0.45),
+                ColorTokens.primary,
                 in: .rect(cornerRadius: Radius.m)
             )
         }
         .disabled(!isInteractive)
+        // Dimmed as a whole rather than re-filled: an earlier version set the *fill* to 45% of
+        // the tint over the navy surface, which produced a murky dark blue that read as a broken
+        // button rather than a disabled one. Fading the finished button — label included — is
+        // what the system does, and it keeps the colour recognisable.
+        .opacity(isInteractive ? 1 : 0.4)
+        .animation(.easeInOut(duration: 0.2), value: isInteractive)
         // One element, one label — the spinner is decorative once the label carries the
         // meaning.
         .accessibilityElement(children: .ignore)
