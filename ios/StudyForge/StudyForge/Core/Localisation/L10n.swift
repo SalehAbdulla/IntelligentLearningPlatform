@@ -159,6 +159,9 @@ enum L10n: String, CaseIterable, Sendable {
     // MARK: Roles and plans
     case sessionRoleStudent       = "session.role.student"
     case sessionRoleTutor         = "session.role.tutor"
+    // Role choice at registration (A05). Reuses `session.role.*` — one name per role, not two.
+    case signUpRolePrompt         = "auth.signUp.role.prompt"
+    case signUpTutorNote          = "auth.signUp.role.tutorNote"
     case sessionRoleAdmin         = "session.role.admin"
     case sessionPlanFree          = "session.plan.free"
     case sessionPlanPlus          = "session.plan.plus"
