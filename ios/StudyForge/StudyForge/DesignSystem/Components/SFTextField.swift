@@ -75,7 +75,7 @@ struct SFTextField: View {
                 .submitLabel(submitLabel)
                 .focused($isFocused)
                 .onSubmit(onSubmit)
-                .sfFieldBackground(hasError: hasError)
+                .sfFieldBackground(hasError: hasError, isFocused: isFocused)
                 // The border is decoration; this is what makes the error reachable
                 // without sight.
                 .accessibilityLabel(accessibilityDescription)
