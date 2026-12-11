@@ -131,6 +131,11 @@
 /* ── Session / router ───────────────────────────────────────────────────── */
 "session.signedInAs"         = "Signed in as %@";
 "session.signOut"            = "Log out";
+// Logging out is a one-way door on a device: the cached library, the offline copies and the
+// bookmarks all belong to the session that just ended. Confirm it, and say what is kept.
+"session.signOut.confirmTitle"  = "Log out of StudyForge?";
+"session.signOut.confirmBody"   = "Your materials stay safely in your account. You'll need to sign in again on this device to see them.";
+"session.signOut.confirmAction" = "Log out";
 
 /* The student tab bar, short labels, because five of them share one bar. */
 "session.tab.home"           = "Home";
