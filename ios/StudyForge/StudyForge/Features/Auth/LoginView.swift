@@ -43,6 +43,16 @@ struct LoginView: View {
                 subtitle: L10n.loginSubtitle.string
             )
 
+            // Off until the capability and the verification endpoint exist. The same flag as
+            // sign-up: two screens, one switch, so they can never disagree about whether the
+            // provider is available.
+            if AppFeatures.signInWithAppleEnabled {
+                SFAppleSignInSection(
+                    kind: .signIn,
+                    onUnavailable: { viewModel.reportAppleSignInUnavailable() }
+                )
+            }
+
             if let error = viewModel.error {
                 SFErrorBanner(
                     error: error,
