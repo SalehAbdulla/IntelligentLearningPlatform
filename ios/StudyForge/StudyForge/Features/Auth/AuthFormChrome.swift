@@ -47,7 +47,10 @@ struct SFAuthScaffold<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+            // `s5`, not `s6`: on a 667 pt screen the form was overflowing by roughly a line, and a
+            // legal sentence with its last line hidden behind the pinned footer reads as broken
+            // rather than scrollable. Four points a gap is invisible; the line is not.
+            VStack(alignment: .leading, spacing: Spacing.s5) {
                 content()
             }
             .padding(.horizontal, Layout.screenMargin)
