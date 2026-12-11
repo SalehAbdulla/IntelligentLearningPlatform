@@ -83,7 +83,7 @@
       <tr>
         <td><b>6.</b> Keep the suite green while changing authentication</td>
         <td><b>done</b></td>
-        <td><b>1090 tests in 154 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
+        <td><b>1095 tests in 154 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
       </tr>
       <tr>
         <td><b>7.</b> Build the submission's evidence from git, not from memory</td>
@@ -220,6 +220,15 @@
       because it decides what onboarding asks next; the privacy promise is a row with a lock rather
       than a subtitle nobody reads; the fields carry their names as placeholders and stand at one
       height (measured 52 pt, see §3.2) instead of the 68 pt the password row used to be.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="assets/signup-live-email.png" alt="Sign-up form with kkk@kk.com typed and a red inline error under the email field">
+      <figcaption><b data-figure-number></b> The same screen with <code>kkk@kk.com</code> typed. The
+      address is well-formed and belongs to nobody, so it is refused for the domain rather than the
+      shape — <b>while typing</b>, after a 450 ms pause, not only on submit. The check is debounced
+      because judging every keystroke marks <code>s</code>, <code>sa</code>, <code>sar</code> invalid
+      and teaches the student to ignore the field.</figcaption>
     </figure>
   </div>
 
@@ -434,7 +443,7 @@
         <td>same command</td>
       </tr>
       <tr>
-        <td>1090 tests in 154 suites</td>
+        <td>1095 tests in 154 suites</td>
         <td><code>evidence/tests.txt</code></td>
         <td><code>xcodebuild test -scheme StudyForge</code></td>
       </tr>
