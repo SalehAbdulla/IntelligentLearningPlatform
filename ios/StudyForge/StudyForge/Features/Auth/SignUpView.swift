@@ -12,10 +12,12 @@
 //
 
 import SwiftUI
+import AuthenticationServices
 
 struct SignUpView: View {
 
     @State private var viewModel: SignUpViewModel
+    @Environment(\.colorScheme) private var colorScheme
 
     let onLogInInstead: () -> Void
 
@@ -25,13 +27,8 @@ struct SignUpView: View {
     }
 
     var body: some View {
-        SFAuthScaffold {
-            // This subtitle is a privacy claim, not filler: it states where materials go,
-            // which is the architecture decision D24 made real.
-            SFAuthHeader(
-                title: L10n.signUpTitle.string,
-                subtitle: L10n.signUpSubtitle.string
-            )
+        SFAuthScaffold(topPadding: Spacing.s2) {
+            signUpHeader
 
             if let error = viewModel.error {
                 SFErrorBanner(
@@ -42,8 +39,6 @@ struct SignUpView: View {
 
             form
 
-            legal
-
             SFPrimaryButton(
                 title: L10n.signUpSubmit.string,
                 isLoading: viewModel.isSubmitting,
@@ -52,12 +47,48 @@ struct SignUpView: View {
                 loadingTitle: L10n.signUpSubmitting.string
             )
 
+            legal
+        }
+        // Pinned to the bottom inset rather than trailing the scroll content: as the last item in
+        // the stack it floated wherever the form happened to end, leaving a band of empty navy
+        // under it on a large phone and pushing it off-screen on a small one.
+        .safeAreaInset(edge: .bottom) {
             SFAuthFooter(
                 prompt: L10n.signUpHaveAccount.string,
                 actionTitle: L10n.signUpLogIn.string,
+                alignment: .center,
                 action: onLogInInstead
             )
+            // The inset floats over the scroll view, so give it the screen's own background or
+            // the form scrolls visibly behind the footer.
+            .background(ColorTokens.surface)
         }
+        // Inline, and an empty title: this screen's name is the `.largeTitle` in its own content.
+        // Left to default, the bar reserves large-title height with nothing in it — the dead band
+        // that sat between the back button and "Create your account".
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: Header
+
+    /// Title plus the privacy promise, in that order.
+    ///
+    /// The promise used to be the subtitle — a sentence that looked like every other subtitle and
+    /// was therefore read as one. It is now a `SFPrivacyNote`, which says "this is a system
+    /// property", not "this is marketing copy".
+    private var signUpHeader: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(L10n.signUpTitle.string)
+                .font(.largeTitle.bold())
+                .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            SFPrivacyNote(text: L10n.signUpSubtitle.string)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isHeader)
     }
 
     // MARK: Sections
@@ -99,12 +130,14 @@ struct SignUpView: View {
         SFTextField(
             label: L10n.signUpFirstName.string,
             text: $viewModel.firstName,
+            placeholder: L10n.signUpFirstName.string,
             error: viewModel.firstNameError,
             contentType: .givenName,
             // Names are capitalised; this is the one place where that is true. Autocorrect is off
             // too: it turns surnames into dictionary words.
             autocapitalization: .words,
-            autocorrectionDisabled: true
+            autocorrectionDisabled: true,
+            showsLabel: false
         )
         .onChange(of: viewModel.firstName) { _, _ in viewModel.didEdit(.firstName) }
     }
@@ -113,26 +146,73 @@ struct SignUpView: View {
         SFTextField(
             label: L10n.signUpLastName.string,
             text: $viewModel.lastName,
+            placeholder: L10n.signUpLastName.string,
             error: viewModel.lastNameError,
             contentType: .familyName,
             autocapitalization: .words,
-            autocorrectionDisabled: true
+            autocorrectionDisabled: true,
+            showsLabel: false
         )
         .onChange(of: viewModel.lastName) { _, _ in viewModel.didEdit(.lastName) }
     }
 
+    /// Apple's own button, above the email form.
+    ///
+    /// ⚠️ TODO(F01/backend): the handler does not authenticate yet. `SignInWithAppleButton` needs
+    /// the Apple provider enabled in the Firebase console and a nonce round-trip on a server we
+    /// do not have (Spark plan — see D24). Until then this reports that plainly through the
+    /// error banner rather than pretending a tap signed anyone in. The button is here because the
+    /// screen is meant to show the sign-up options it will have, not the subset it has today.
+    private var appleSection: some View {
+        VStack(spacing: Spacing.s4) {
+            SignInWithAppleButton(.signUp) { _ in
+                // TODO(F01/backend): build the ASAuthorizationAppleIDRequest with a nonce.
+            } onCompletion: { _ in
+                viewModel.reportAppleSignInUnavailable()
+            }
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(height: Layout.fieldHeight)
+            .clipShape(.rect(cornerRadius: Radius.m))
+            .accessibilityLabel(L10n.signUpWithApple.string)
+
+            orDivider
+        }
+    }
+
+    private var orDivider: some View {
+        HStack(spacing: Spacing.s3) {
+            dividerRule
+            Text(L10n.signUpOrDivider.string)
+                .font(.footnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+            dividerRule
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var dividerRule: some View {
+        Rectangle()
+            .fill(ColorTokens.outline)
+            .frame(height: 1)
+    }
+
     private var form: some View {
         VStack(alignment: .leading, spacing: Spacing.s5) {
+
+            appleSection
 
             nameFields
 
             SFTextField(
                 label: L10n.signUpEmail.string,
                 text: $viewModel.email,
-                placeholder: "you@example.com",
+                placeholder: L10n.signUpEmail.string,
                 error: viewModel.emailError,
                 keyboard: .emailAddress,
-                contentType: .username
+                // `.emailAddress` rather than `.username`: this field *is* the identifier, and
+                // the content type is what lets iOS offer the address it already knows.
+                contentType: .emailAddress,
+                showsLabel: false
             )
             .onChange(of: viewModel.email) { _, _ in viewModel.didEdit(.email) }
 
@@ -140,14 +220,17 @@ struct SignUpView: View {
                 SFPasswordField(
                     label: L10n.signUpPassword.string,
                     text: $viewModel.password,
-                    placeholder: "••••••••",
+                    placeholder: L10n.signUpPassword.string,
                     hint: L10n.signUpPasswordHint.string(AuthInput.minimumPasswordLength),
                     error: viewModel.passwordError,
                     // `.newPassword` so iOS offers a strong password here, and the saved
                     // one on the log-in screen.
                     contentType: .newPassword,
                     submitLabel: .go,
-                    onSubmit: { Task { await viewModel.submit() } }
+                    onSubmit: { Task { await viewModel.submit() } },
+                    showsLabel: false,
+                    // The rule ticks off while it is being met, not after submitting.
+                    isHintSatisfied: viewModel.password.count >= AuthInput.minimumPasswordLength
                 )
                 .onChange(of: viewModel.password) { _, _ in viewModel.didEdit(.password) }
 
@@ -164,37 +247,40 @@ struct SignUpView: View {
     }
 
     private var legal: some View {
-        // Rendered as one wrapping sentence, "By continuing you agree to our Terms of
-        // Service and Privacy Policy." Keeping it as one attributed string preserves the
-        // sentence's word order and lets it wrap naturally.
+        // Below the button, centred, `.caption`: this is the smallest type on the screen and it
+        // belongs where the eye already is when it decides to tap.
         //
-        // ⚠️ These are styled as links but are NOT tappable: the documents do not exist
-        // yet. Marked here rather than faked with a dead `Link`.
+        // The two documents do not exist yet. The URLs below are placeholders and are marked as
+        // such; they are centralised here so replacing them is one edit, not two hunts through
+        // an attributed string.
         Text(legalSentence)
-            .font(.sfFootnote)
+            .font(.caption)
             .foregroundStyle(ColorTokens.textSecondary)
+            .multilineTextAlignment(.center)
+            .tint(ColorTokens.primary)
+            .frame(maxWidth: .infinity)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(
-                "\(L10n.signUpTermsPrefix.string) \(L10n.signUpTerms.string) "
-                + "\(L10n.signUpTermsJoiner.string) \(L10n.signUpPrivacy.string). "
-                + L10n.signUpTermsUnavailable.string
-            )
     }
 
-    private var legalSentence: AttributedString {
-        var sentence = AttributedString(
-            "\(L10n.signUpTermsPrefix.string) \(L10n.signUpTerms.string) "
-            + "\(L10n.signUpTermsJoiner.string) \(L10n.signUpPrivacy.string)."
-        )
+    // TODO(F01/legal): replace with the published documents before launch.
+    private static let termsURL = URL(string: "https://studyforge.app/terms")
+    private static let privacyURL = URL(string: "https://studyforge.app/privacy")
 
-        // Styled to read as links; see the note above on why they do not navigate yet.
-        for phrase in [L10n.signUpTerms.string, L10n.signUpPrivacy.string] {
-            if let range = sentence.range(of: phrase) {
-                sentence[range].foregroundColor = ColorTokens.primary
-                sentence[range].underlineStyle = .single
-            }
-        }
-        return sentence
+    /// Markdown, because SwiftUI renders `[text](url)` as a tappable link *inside* the sentence
+    /// with the surrounding words intact — the alternative is a stack of separate `Link`s, which
+    /// cannot wrap mid-sentence.
+    ///
+    /// `AttributedString(markdown:)`, not `AttributedString(_:)`: the plain initialiser does not
+    /// parse link syntax, so the sentence would ship with literal brackets in it.
+    private var legalSentence: AttributedString {
+        let terms = Self.termsURL?.absoluteString ?? ""
+        let privacy = Self.privacyURL?.absoluteString ?? ""
+        let markdown = "\(L10n.signUpTermsPrefix.string) [\(L10n.signUpTerms.string)](\(terms)) "
+            + "\(L10n.signUpTermsJoiner.string) [\(L10n.signUpPrivacy.string)](\(privacy))."
+
+        // No `foregroundColor` pass here: colouring every run would also colour the two links and
+        // defeat the tint that marks them. `Text`'s own styling covers the plain runs.
+        return (try? AttributedString(markdown: markdown)) ?? AttributedString(markdown)
     }
 }
 
