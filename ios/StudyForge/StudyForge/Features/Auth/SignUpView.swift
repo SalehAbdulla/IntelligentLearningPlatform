@@ -12,12 +12,10 @@
 //
 
 import SwiftUI
-import AuthenticationServices
 
 struct SignUpView: View {
 
     @State private var viewModel: SignUpViewModel
-    @Environment(\.colorScheme) private var colorScheme
     /// Measured height of the pinned footer; reserved as scroll content padding.
     @State private var footerHeight: CGFloat = 0
 
@@ -25,6 +23,13 @@ struct SignUpView: View {
 
     init(auth: any AuthService, onLogInInstead: @escaping () -> Void) {
         _viewModel = State(initialValue: SignUpViewModel(auth: auth))
+        self.onLogInInstead = onLogInInstead
+    }
+
+    /// Injects a prepared view model, so a preview (or a test host) can open the screen already
+    /// filled, already failing, or already submitting without driving the UI to get there.
+    init(viewModel: SignUpViewModel, onLogInInstead: @escaping () -> Void) {
+        _viewModel = State(initialValue: viewModel)
         self.onLogInInstead = onLogInInstead
     }
 
@@ -199,49 +204,16 @@ struct SignUpView: View {
         .onChange(of: viewModel.lastName) { _, _ in viewModel.didEdit(.lastName) }
     }
 
-    /// Apple's own button, above the email form.
-    ///
-    /// ⚠️ TODO(F01/backend): the handler does not authenticate yet. `SignInWithAppleButton` needs
-    /// the Apple provider enabled in the Firebase console and a nonce round-trip on a server we
-    /// do not have (Spark plan — see D24). Until then this reports that plainly through the
-    /// error banner rather than pretending a tap signed anyone in. The button is here because the
-    /// screen is meant to show the sign-up options it will have, not the subset it has today.
     private var appleSection: some View {
-        VStack(spacing: Spacing.s4) {
-            SignInWithAppleButton(.signUp) { _ in
-                // TODO(F01/backend): build the ASAuthorizationAppleIDRequest with a raw nonce, and
-                // send `SHA256(nonce)` on the request while keeping the raw value for verification.
-            } onCompletion: { _ in
-                viewModel.reportAppleSignInUnavailable()
-            }
-            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-            .frame(height: Layout.fieldHeight)
-            .clipShape(.rect(cornerRadius: Radius.m))
-            .accessibilityLabel(L10n.signUpWithApple.string)
-
-            orDivider
-        }
-    }
-
-    private var orDivider: some View {
-        HStack(spacing: Spacing.s3) {
-            dividerRule
-            Text(L10n.signUpOrDivider.string)
-                .font(.footnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-            dividerRule
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var dividerRule: some View {
-        Rectangle()
-            .fill(ColorTokens.outline)
-            .frame(height: 1)
+        // One implementation, two screens: see `SFAppleSignInSection`.
+        SFAppleSignInSection(
+            kind: .signUp,
+            onUnavailable: { viewModel.reportAppleSignInUnavailable() }
+        )
     }
 
     private var form: some View {
-        VStack(alignment: .leading, spacing: Spacing.s5) {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
 
             // Off until the capability and the verification endpoint exist. See `AppFeatures`.
             if AppFeatures.signInWithAppleEnabled {
@@ -333,14 +305,56 @@ struct SignUpView: View {
 
 // MARK: - Previews
 
-#Preview("A05 Sign up") {
+/// Fills every field with something that already passes the form's rules.
+@MainActor
+private func filledSignUpModel(latency: Duration = .zero) -> SignUpViewModel {
+    let model = SignUpViewModel(auth: MockAuthService(latency: latency))
+    model.firstName = "Sara"
+    model.lastName = "Abdulla"
+    model.email = "sara@studyforge.test"
+    model.password = "correcthorse"
+    return model
+}
+
+#Preview("A05 Sign up: empty") {
     SignUpView(auth: MockAuthService(latency: .zero), onLogInInstead: {})
 }
 
-#Preview("A05 Sign up: email already registered") {
+#Preview("A05 Sign up: filled and valid") {
+    SignUpView(viewModel: filledSignUpModel(), onLogInInstead: {})
+}
+
+#Preview("A05 Sign up: validation error") {
     let auth = MockAuthService(latency: .zero)
     auth.forceFailure(.emailAlreadyInUse)
+    let model = SignUpViewModel(auth: auth)
+    model.firstName = "Sara"
+    model.lastName = "Abdulla"
+    model.email = "taken@studyforge.test"
+    model.password = "correcthorse"
+    return SignUpView(viewModel: model, onLogInInstead: {})
+}
 
-    return SignUpView(auth: auth, onLogInInstead: {})
+#Preview("A05 Sign up: submitting") {
+    // One model, submitted after it is on screen: a slow mock keeps `isSubmitting` true long
+    // enough to look at. Submitting a second instance would show an idle screen.
+    let model = filledSignUpModel(latency: .seconds(30))
+    return SignUpView(viewModel: model, onLogInInstead: {})
+        .task { await model.submit() }
+}
+
+#Preview("A05 Sign up: light") {
+    SignUpView(viewModel: filledSignUpModel(), onLogInInstead: {})
+        .preferredColorScheme(.light)
+}
+
+#Preview("A05 Sign up: dark") {
+    SignUpView(viewModel: filledSignUpModel(), onLogInInstead: {})
+        .preferredColorScheme(.dark)
+}
+
+#Preview("A05 Sign up: accessibility XXXL") {
+    SignUpView(viewModel: filledSignUpModel(), onLogInInstead: {})
+        .environment(\.dynamicTypeSize, .accessibility5)
 }
 
