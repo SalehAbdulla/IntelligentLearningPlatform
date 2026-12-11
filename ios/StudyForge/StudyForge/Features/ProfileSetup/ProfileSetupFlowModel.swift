@@ -77,6 +77,16 @@ final class ProfileSetupFlowModel {
     /// done, and stepping back from a summary would be a lie about what was saved).
     var canGoBack: Bool { !isComplete && step.previous != nil }
 
+    /// How far through the wizard the student is, in 0...1, for the progress bar in the chrome.
+    ///
+    /// Derived from the step's own 1-based number against the designed count, so a fourth step
+    /// would move the bar without touching this. A finished wizard reads 1.0 rather than stopping
+    /// short at 3/3ths-of-a-step, because "complete" should look complete.
+    var progressFraction: Double {
+        if isComplete { return 1 }
+        return Double(step.number) / Double(ProfileSetupStep.designedCount)
+    }
+
     /// Returns to the previous step, leaving every saved answer in place.
     ///
     /// The answer is NOT cleared: each step writes its own fields to `users/{uid}` as it is
