@@ -17,9 +17,21 @@ import AuthenticationServices
 
 struct SFAppleSignInSection: View {
 
+    /// Where the rule goes relative to the button.
+    ///
+    /// It separates two routes, so it must sit on the side *facing* the other route. Sign-up puts
+    /// Apple first, so the divider follows it; log-in puts it last, so the divider precedes it.
+    /// A divider after the final control is a line with nothing on the other side of it.
+    enum DividerPosition {
+        case above
+        case below
+    }
+
     /// `.signUp` shows "Sign up with Apple", `.signIn` shows "Continue with Apple" — two of
     /// Apple's own fixed button wordings, which is why they are not in the localisation table.
     var kind: SignInWithAppleButton.Label = .signUp
+
+    var dividerPosition: DividerPosition = .below
 
     /// Called when Apple returns, until the real credential exchange exists.
     let onUnavailable: () -> Void
@@ -28,36 +40,50 @@ struct SFAppleSignInSection: View {
 
     var body: some View {
         VStack(spacing: Spacing.s4) {
-            SignInWithAppleButton(kind) { _ in
-                // TODO(F01/backend): build the ASAuthorizationAppleIDRequest with a raw nonce:
-                // request `nonce` = SHA256(raw) and scopes [.fullName, .email]. Apple returns the
-                // name and address only on FIRST authorisation, so they must be persisted on the
-                // callback below rather than read later.
-            } onCompletion: { result in
-                // A cancelled sheet is a decision, not a failure: no error UI for it.
-                if case let .failure(error) = result,
-                   (error as? ASAuthorizationError)?.code == .canceled {
-                    return
-                }
-                // TODO(F01/backend): send identityToken + authorizationCode + rawNonce to the
-                // injected auth service. No provider exists yet, so say so plainly instead of
-                // pretending a tap signed anyone in.
-                onUnavailable()
+            if dividerPosition == .above {
+                divider
             }
-            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-            .frame(height: Layout.fieldHeight)
-            .clipShape(.rect(cornerRadius: Radius.m))
-            .accessibilityLabel(L10n.signUpWithApple.string)
 
-            HStack(spacing: Spacing.s3) {
-                dividerRule
-                Text(L10n.signUpOrDivider.string)
-                    .font(.footnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                dividerRule
+            appleButton
+
+            if dividerPosition == .below {
+                divider
             }
-            .accessibilityHidden(true)
         }
+    }
+
+    private var appleButton: some View {
+        SignInWithAppleButton(kind) { _ in
+            // TODO(F01/backend): build the ASAuthorizationAppleIDRequest with a raw nonce:
+            // request `nonce` = SHA256(raw) and scopes [.fullName, .email]. Apple returns the
+            // name and address only on FIRST authorisation, so they must be persisted on the
+            // callback below rather than read later.
+        } onCompletion: { result in
+            // A cancelled sheet is a decision, not a failure: no error UI for it.
+            if case let .failure(error) = result,
+               (error as? ASAuthorizationError)?.code == .canceled {
+                return
+            }
+            // TODO(F01/backend): send identityToken + authorizationCode + rawNonce to the
+            // injected auth service. No provider exists yet, so say so plainly instead of
+            // pretending a tap signed anyone in.
+            onUnavailable()
+        }
+        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+        .frame(height: Layout.fieldHeight)
+        .clipShape(.rect(cornerRadius: Radius.m))
+        .accessibilityLabel(L10n.signUpWithApple.string)
+    }
+
+    private var divider: some View {
+        HStack(spacing: Spacing.s3) {
+            dividerRule
+            Text(L10n.signUpOrDivider.string)
+                .font(.footnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+            dividerRule
+        }
+        .accessibilityHidden(true)
     }
 
     private var dividerRule: some View {
