@@ -97,6 +97,10 @@ struct MaterialLibraryView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPrompt))
+        // Pull to refresh: the library is the one screen whose content changes from somewhere
+        // else — a tutor publishes, another device uploads, a summary finishes generating. The
+        // gesture is what a student reaches for before they reach for a reload button.
+        .refreshable { await viewModel.load() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
