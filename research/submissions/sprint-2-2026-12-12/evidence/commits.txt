@@ -1,41 +1,23 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 96839f7e
-# 54 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 94a95501
+# 44 commits. Each is followed by its GitHub URL.
+# 22 further commits only touched this submission directory and are listed
+#   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
-96839f7e  2026-12-10  docs(sprint-2): rebuild the PDF after the freshness check
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/96839f7e
+53af1ee5  2026-12-11  feat(tools): keep the file counts stable across refreshes
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/53af1ee5
+abcf7a48  2026-12-11  feat(tools): allow only the evidence refresh commit to trail HEAD
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/abcf7a48
+4bef34d2  2026-12-11  feat(tools): count contribution commits, not evidence refreshes
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4bef34d2
+a0230e1a  2026-12-11  feat(tools): catch stale evidence and numbers that disagree
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a0230e1a
 59dd666b  2026-12-10  fix(ci): judge release drift where it can be acted on
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/59dd666b
 8cb84cfd  2026-12-10  feat(tools): gate a sprint pack before it is uploaded
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8cb84cfd
-de45e931  2026-12-10  docs(sprint-2): add the contribution report and its PDF
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/de45e931
-2e2bce7b  2026-12-10  docs(sprint-2): add the contribution report and its PDF
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2e2bce7b
-4573b52a  2026-12-10  docs(sprint-2): add the contribution report and its PDF
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4573b52a
-81506e90  2026-12-10  docs(sprint-2): add the contribution report and its PDF
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/81506e90
-f64fda74  2026-12-10  docs(sprint-2): state exactly what the library figure reads
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f64fda74
-da712d19  2026-12-10  docs(sprint-2): add the cloud badge figure
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/da712d19
 eb510e2e  2026-12-10  feat(debug): open the library on launch for headless capture
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/eb510e2e
-2ada0a99  2026-12-10  docs(sprint-2): add tests.txt to the evidence pack
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2ada0a99
-2be68abc  2026-12-10  docs(sprint-2): add firestore-read.txt to the evidence pack
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2be68abc
-5d71a789  2026-12-10  docs(sprint-2): add files-changed.txt to the evidence pack
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5d71a789
-6960ee93  2026-12-10  docs(sprint-2): add deployed-rules.txt to the evidence pack
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6960ee93
-74b062c9  2026-12-10  docs(sprint-2): add commits.txt to the evidence pack
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/74b062c9
-50c55050  2026-12-10  docs(sprint-2): add cloudinary-delivery.txt to the evidence pack
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/50c55050
-71d54af1  2026-12-10  docs(sprint-2): record what the evidence pack now proves
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/71d54af1
 ec997005  2026-12-10  feat(tools): let the evidence builder target a sprint
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ec997005
 ff9ae512  2026-12-10  test(F02): pin the cloud badge and its spoken label
@@ -110,3 +92,27 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a1b10bc7
 7d222736  2026-12-06  fix(offline): re-confirm a shown offline banner on an interval
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
+
+BOOKKEEPING (not counted as contribution)
+94a95501  2026-12-11  docs(sprint-2): rebuild after the count update
+ff78a9aa  2026-12-11  docs(sprint-2): keep the README in step with the evidence
+1c0596df  2026-12-11  docs(sprint-2): quote the contribution counts the evidence now reports
+f2540433  2026-12-11  docs(sprint-2): refresh the pack after regenerating evidence
+5890ecd3  2026-12-11  docs(sprint-2): refresh the pack after regenerating evidence
+55b21c2f  2026-12-11  docs(sprint-2): refresh the pack after regenerating evidence
+41bd5c1d  2026-12-11  docs(sprint-2): keep the README counts in step
+be5607d2  2026-12-11  docs(sprint-2): state the regenerated counts
+96839f7e  2026-12-10  docs(sprint-2): rebuild the PDF after the freshness check
+de45e931  2026-12-10  docs(sprint-2): add the contribution report and its PDF
+2e2bce7b  2026-12-10  docs(sprint-2): add the contribution report and its PDF
+4573b52a  2026-12-10  docs(sprint-2): add the contribution report and its PDF
+81506e90  2026-12-10  docs(sprint-2): add the contribution report and its PDF
+f64fda74  2026-12-10  docs(sprint-2): state exactly what the library figure reads
+da712d19  2026-12-10  docs(sprint-2): add the cloud badge figure
+2ada0a99  2026-12-10  docs(sprint-2): add tests.txt to the evidence pack
+2be68abc  2026-12-10  docs(sprint-2): add firestore-read.txt to the evidence pack
+5d71a789  2026-12-10  docs(sprint-2): add files-changed.txt to the evidence pack
+6960ee93  2026-12-10  docs(sprint-2): add deployed-rules.txt to the evidence pack
+74b062c9  2026-12-10  docs(sprint-2): add commits.txt to the evidence pack
+50c55050  2026-12-10  docs(sprint-2): add cloudinary-delivery.txt to the evidence pack
+71d54af1  2026-12-10  docs(sprint-2): record what the evidence pack now proves
