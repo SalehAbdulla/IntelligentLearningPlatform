@@ -84,13 +84,17 @@ struct SFPasswordField: View {
                     Image(systemName: isRevealed ? "eye.slash" : "eye")
                         .font(.sfBody)
                         .foregroundStyle(ColorTokens.textSecondary)
-                        .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                        // Width only, stretched to the box's height. A 44×44 button here is what
+                        // made this row taller than every other field; the target is the whole
+                        // row, which is more than 44 pt tall and easier to hit.
+                        .frame(width: Layout.minTouchTarget)
+                        .frame(maxHeight: .infinity)
                         .contentShape(.rect)
                 }
                 .accessibilityLabel(isRevealed ? L10n.commonHidePassword.string : L10n.commonShowPassword.string)
                 .accessibilityAddTraits(.isButton)
             }
-            .sfFieldBackground(hasError: hasError)
+            .sfFieldBackground(hasError: hasError, isFocused: isFocused)
 
             // Feedback comes from the shared field chrome, so a password field and a text
             // field cannot render the same error two different ways.
