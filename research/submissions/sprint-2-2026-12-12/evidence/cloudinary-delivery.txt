@@ -1,5 +1,8 @@
-# A5 - Cloudinary PDF delivery, measured 10 Dec 2026
-# A stored PDF must be re-openable; these are the delivery URLs the app would use.
+# A5 - Cloudinary PDF delivery: found broken, then fixed, then re-verified
+# Measured 10 Dec 2026. Kept as a before/after rather than replaced: the 401 is the finding, the
+# 200 is the fix, and a report that only showed the fix would hide the work.
+
+BEFORE (10 Dec 2026, ~08:00 UTC) — every stored PDF refused by its own delivery URL:
 
 GET https://res.cloudinary.com/cp6loixl/raw/upload/studyforge/studyforge/unixcheatsheet-cc6dcc47.pdf
   -> HTTP 401 (263 bytes)
@@ -7,8 +10,24 @@ GET https://res.cloudinary.com/cp6loixl/raw/upload/studyforge/probe-1796283628.p
   -> HTTP 401 (245 bytes)
 
 BODY:
-{"success": false, "url": "https://res.cloudinary.com/cp6loixl/raw/upload/studyforge/probe-1796283628.pdf", "error":{"code":401, "message": "deny or ACL failure", "requestId": "96acb8eaf1d69ccf95cb857603d7dfc0c595599dc58acf6b8efa54a06ef17aa4" }}
+{"success": false, "error":{"code":401, "message": "deny or ACL failure"}}
 
-VERDICT: blocked. Cloudinary denies delivery of PDF/ZIP by default on this account.
-FIX: Console -> Settings -> Security -> allow delivery of PDF and ZIP files.
-The Admin API does not expose this switch: GET /v1_1/{cloud}/config returns identity only.
+CAUSE: Cloudinary denies delivery of PDF and ZIP files by default on a new account, and the Admin
+API exposes no switch for it - GET /v1_1/{cloud}/config returns identity only
+({"cloud_name":"...","created_at":"...","id":"..."}). It is a dashboard setting:
+  Console -> Settings -> Security -> "Allow delivery of PDF and ZIP files" -> Save
+
+AFTER (10 Dec 2026, ~12:20 UTC), the same two URLs, unchanged:
+
+GET https://res.cloudinary.com/cp6loixl/raw/upload/studyforge/studyforge/unixcheatsheet-cc6dcc47.pdf
+  -> HTTP 200 (147922 bytes, application/pdf)
+GET https://res.cloudinary.com/cp6loixl/raw/upload/studyforge/probe-1796283628.pdf
+  -> HTTP 200 (193 bytes, application/pdf)
+
+And the bytes are a real document, not an error page:
+  $ file /tmp/dl.pdf
+  /tmp/dl.pdf: PDF document, version 1.4, 1 pages
+
+VERDICT: resolved. A material's cloud copy can now be read back, which is what
+MediaStorageService.fetch(_:kind:) was written against - see evidence/tests.txt for the read path's
+tests, including one that pins this exact 401 as the failure it must report.
