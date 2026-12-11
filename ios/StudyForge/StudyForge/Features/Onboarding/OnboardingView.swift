@@ -93,9 +93,16 @@ struct OnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
 
+                // The illustration sits in a tinted disc rather than floating on the background.
+                // A bare glyph at this size looked like a placeholder next to a 34 pt headline; the
+                // disc gives it the weight of a drawn illustration and keeps the optical centre of
+                // the slide where the design puts it. Still a symbol, so it scales with Dynamic
+                // Type and costs nothing in the download.
                 Image(systemName: page.symbolName)
-                    .font(.system(size: 52, weight: .semibold))
+                    .font(.system(size: 44, weight: .semibold))
                     .foregroundStyle(ColorTokens.primary)
+                    .frame(width: 88, height: 88)
+                    .background(ColorTokens.primary.opacity(0.12), in: .circle)
                     .accessibilityHidden(true) // decorative; the title carries the meaning
 
                 VStack(alignment: .leading, spacing: Spacing.s3) {
@@ -124,8 +131,13 @@ struct OnboardingView: View {
                     privacyClaims
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Layout.screenMargin)
-            .padding(.top, Spacing.s8)
+            .padding(.vertical, Spacing.s8)
+            // Vertically centred in the pager's space, so a short slide does not leave half a
+            // screen of dead air below it. Long slides and large type sizes still scroll: the
+            // frame is a MINIMUM height, not a clip.
+            .containerRelativeFrame(.vertical) { length, _ in max(length, 0) }
             .frame(maxWidth: Layout.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
