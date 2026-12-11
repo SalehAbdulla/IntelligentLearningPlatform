@@ -125,7 +125,12 @@ protocol AuthService: Sendable {
     func currentSession() -> UserSession?
 
     @discardableResult
-    func signUp(email: String, password: String, name: PersonName) async throws -> UserSession
+    func signUp(
+        email: String,
+        password: String,
+        name: PersonName,
+        requestedRole: AppRole
+    ) async throws -> UserSession
 
     @discardableResult
     func signIn(email: String, password: String) async throws -> UserSession
@@ -335,6 +340,20 @@ enum AuthInput {
 
     /// The non-alphanumeric characters RFC 5322 §3.2.3 allows unquoted in the local part.
     private static let localPartCharacters = Set("!#$%&'*+/=?^_`{|}~-.")
+}
+
+// MARK: - Convenience
+
+extension AuthService {
+
+    /// Registration with no stated role.
+    ///
+    /// An overload rather than a default argument: protocol requirements cannot carry default
+    /// values, and most call sites — tests, previews, fixtures — genuinely mean "the ordinary
+    /// student case". Only the sign-up form asks.
+    func signUp(email: String, password: String, name: PersonName) async throws -> UserSession {
+        try await signUp(email: email, password: password, name: name, requestedRole: .student)
+    }
 }
 
 
