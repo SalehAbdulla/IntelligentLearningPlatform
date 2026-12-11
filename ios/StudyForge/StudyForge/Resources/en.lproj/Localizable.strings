@@ -49,6 +49,10 @@
 /* ── A05 Sign up ────────────────────────────────────────────────────────── */
 "auth.signUp.title"          = "Create your account";
 "auth.signUp.subtitle"       = "Your materials stay on your device. Only summaries sync.";
+"auth.signUp.withApple"      = "Sign up with Apple";
+"auth.signUp.orDivider"      = "or";
+// Said plainly, because the alternative is a button that appears to work and does not.
+"auth.signUp.appleUnavailable" = "Sign up with Apple isn't available yet. Use your email address to create an account.";
 "auth.signUp.firstName"      = "First name";
 "auth.signUp.lastName"       = "Last name";
 "auth.signUp.nameHint"       = "So your tutor can identify you.";
