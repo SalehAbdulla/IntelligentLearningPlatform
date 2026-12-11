@@ -298,4 +298,91 @@ struct ForgotPasswordViewModelTests {
     }
 }
 
+@Suite("Live field validation")
+@MainActor
+struct LiveValidationTests {
+
+    /// A view model whose debounce is zero, so the check runs on the next turn of the run loop
+    /// instead of after 450 ms of real time.
+    private func immediateSignUp() -> SignUpViewModel {
+        SignUpViewModel(auth: MockAuthService(latency: .zero), liveValidationDelay: .zero)
+    }
+
+    @Test("kkk@kk.com is rejected while typing, not only on submit")
+    func inventedDomainIsRejectedLive() async {
+        let viewModel = immediateSignUp()
+        viewModel.email = "kkk@kk.com"
+
+        viewModel.emailChanged()
+        await Task.yield()
+        try? await Task.sleep(for: .milliseconds(20))
+
+        // Both `kk` halves are too short to belong to anyone, so this is the "looks invented"
+        // case rather than a malformed one — the same verdict `submit()` would reach.
+        #expect(viewModel.emailError == SignUpViewModel.emailProblemMessage(for: "kkk@kk.com"))
+        #expect(viewModel.emailError != nil)
+    }
+
+    @Test("A well-formed address produces no error, and clears a previous one")
+    func validAddressClearsTheError() async {
+        let viewModel = immediateSignUp()
+
+        viewModel.email = "kkk@kk.com"
+        viewModel.emailChanged()
+        try? await Task.sleep(for: .milliseconds(20))
+        #expect(viewModel.emailError != nil)
+
+        viewModel.email = "sara@studyforge.test"
+        viewModel.emailChanged()
+        // Cleared at once, before the debounce even fires: a stale error must not follow the caret.
+        #expect(viewModel.emailError == nil)
+
+        try? await Task.sleep(for: .milliseconds(20))
+        #expect(viewModel.emailError == nil)
+    }
+
+    @Test("An empty field is not an error until submit")
+    func emptyIsNotScolded() async {
+        let viewModel = immediateSignUp()
+        viewModel.email = ""
+        viewModel.emailChanged()
+        try? await Task.sleep(for: .milliseconds(20))
+
+        #expect(viewModel.emailError == nil)
+    }
+
+    @Test("A name over the cap is flagged immediately, because the cap is invisible")
+    func nameLengthIsLive() {
+        let viewModel = immediateSignUp()
+        let tooLong = String(repeating: "a", count: PersonName.maximumFieldLength + 1)
+
+        viewModel.firstName = tooLong
+        viewModel.nameChanged(.firstName, in: tooLong)
+
+        #expect(viewModel.firstNameError != nil)
+
+        // And typing back under the cap clears it.
+        let fine = String(repeating: "a", count: PersonName.maximumFieldLength)
+        viewModel.firstName = fine
+        viewModel.nameChanged(.firstName, in: fine)
+
+        #expect(viewModel.firstNameError == nil)
+    }
+
+    @Test("Log in judges the address live too, using the same sentence as sign-up")
+    func loginUsesTheSameMessage() async {
+        let viewModel = LoginViewModel(
+            auth: MockAuthService(latency: .zero),
+            liveValidationDelay: .zero
+        )
+        viewModel.email = "kkk@kk.com"
+
+        viewModel.emailChanged()
+        try? await Task.sleep(for: .milliseconds(20))
+
+        #expect(viewModel.emailError == SignUpViewModel.emailProblemMessage(for: "kkk@kk.com"))
+        #expect(viewModel.emailError != nil)
+    }
+}
+
 
