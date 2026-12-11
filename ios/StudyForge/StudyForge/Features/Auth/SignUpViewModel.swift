@@ -43,6 +43,14 @@ final class SignUpViewModel {
     var email = ""
     var password = ""
 
+    /// What the applicant says they are.
+    ///
+    /// Chosen first, before any details, because it decides what the rest of onboarding asks for.
+    /// It is a *request*: `signUp` records it in `users/{uid}.requestedRole`, while the real role
+    /// stays `student` until a trusted server sets the custom claim. See `FirebaseAuthService
+    /// .writeUserProfile`.
+    var requestedRole: AppRole = .student
+
     // MARK: Derived state
 
     private(set) var isSubmitting = false
@@ -138,7 +146,8 @@ final class SignUpViewModel {
                 name: PersonName(
                     firstName: PersonName.normalise(firstName),
                     lastName: PersonName.normalise(lastName)
-                )
+                ),
+                requestedRole: requestedRole
             )
             // Success flips auth state; the router takes over from here.
         } catch let authError as AuthError {
