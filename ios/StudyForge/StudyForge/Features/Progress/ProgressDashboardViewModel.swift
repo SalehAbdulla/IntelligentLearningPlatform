@@ -40,13 +40,35 @@ final class ProgressDashboardViewModel {
     /// rather than a failure.
     private let archive: (any ArchivedLearningHistoryReading)?
 
+    /// Where earned badges are persisted, and whose they are — both `nil` by default.
+    ///
+    /// BADGES WERE EVALUATED AND NEVER SAVED (fixed 10 December 2026). The evaluator drew them, and
+    /// `AchievementAwarder.refresh` writes them — but nothing called it, so "earned on 3 Dec" was
+    /// recomputed on every launch and the instant was lost. The two things it needs are a durable
+    /// store and a verified uid; the store is F07's, the uid is the one piece this feature cannot
+    /// supply for itself (blocker §19.2 #5), so it arrives as a parameter instead of being guessed
+    /// from a profile that does not carry it.
+    ///
+    /// Both default to `nil`, which is exactly the behaviour that shipped: a badge is drawn from the
+    /// snapshot and nothing is written. That is also what makes this seam safe to add before the
+    /// identity decision lands.
+    private let achievementStore: (any AchievementStore)?
+    private let userID: String?
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
         quizzes: any QuizStore,
         studyPlans: any StudyPlanStore,
         profile: any ProfileService,
-        archive: (any ArchivedLearningHistoryReading)? = nil
+        archive: (any ArchivedLearningHistoryReading)? = nil,
+        // The wording for "nothing has been assessed yet". Defaulted so every existing call site keeps
+        // compiling and the behaviour is visible rather than accidental: an em dash is a placeholder,
+        // not a sentence, and the composition replaces it with the approved key when it exists.
+        notAssessedValue: String = "—",
+        // The award path's two dependencies. Both `nil` ⇒ badges are drawn, nothing is written.
+        achievementStore: (any AchievementStore)? = nil,
+        userID: String? = nil
     ) {
         self.materials = materials
         self.decks = decks
@@ -54,6 +76,9 @@ final class ProgressDashboardViewModel {
         self.studyPlans = studyPlans
         self.profile = profile
         self.archive = archive
+        self.notAssessedValue = notAssessedValue
+        self.achievementStore = achievementStore
+        self.userID = userID
     }
 
     // MARK: Derived
@@ -138,7 +163,11 @@ final class ProgressDashboardViewModel {
             streak: L10n.progressStreak.string,
             quizzes: L10n.progressQuizzesTaken.string,
             cards: L10n.progressCardsMastered.string,
-            unavailable: L10n.homeUnavailable.string
+            unavailable: L10n.homeUnavailable.string,
+            // The PDF carries the same three-way outcome as the screen: a measured figure, the
+            // not-assessed wording, or "unavailable". Supplying the placeholder rather than leaving it
+            // empty keeps the document consistent with what the student just read on screen.
+            notAssessed: notAssessedValue
         )
     }
 
@@ -152,13 +181,56 @@ final class ProgressDashboardViewModel {
     /// adds `progress.unavailable`, this one line changes and nothing else does.
     var unavailableValue: String { L10n.homeUnavailable.string }
 
+    /// What the mastery figure reads when NOTHING HAS BEEN ASSESSED yet.
+    ///
+    /// THE THIRD OUTCOME, added 10 December 2026. "Not available" is wrong here — nothing failed to
+    /// load; the student simply has no quiz answers or card reviews to measure yet — and `0 %` is worse,
+    /// because it states a score nobody measured. Sessions completed, minutes studied and a full plan
+    /// are attendance, and attendance never becomes mastery.
+    ///
+    /// A TYPOGRAPHIC placeholder by default rather than a sentence: the catalogue has no approved key
+    /// for this yet (`progress.notAssessed` is the owner's to add, because `L10n` is the owner's lane),
+    /// and `L10nTests` fails a catalogue key with no `L10n` case, so this screen cannot add one itself.
+    /// The composition supplies the approved wording through the initialiser the day it lands, with no
+    /// change to this file's logic and none to the view.
+    let notAssessedValue: String
+
     /// The four headline figures, each rendered from its optional.
     ///
     /// `nil` means "could not be read" and prints the catalogue's unavailable label; a real `0` still
     /// prints zero. The view therefore cannot accidentally show a confident zero it does not have.
+    ///
+    /// MASTERY TAKES THE EVIDENCE, NOT THE NUMBER (10 December 2026). Passing `masteryPercent` alone
+    /// made the screen unable to tell a measured zero from an absent measurement, so a student who had
+    /// only attended sessions was shown "0 %" mastery. The three-way value below is that distinction.
+    func masteryValue(_ evidence: MasteryEvidence) -> String {
+        switch evidence {
+        case .assessed(let percent): return L10n.progressMasteryValue.string(percent)
+        case .notAssessed: return notAssessedValue
+        case .unavailable: return unavailableValue
+        }
+    }
+
+    /// A plain percentage, for figures that are known whenever the row is drawn.
+    ///
+    /// Used for ADHERENCE (a subject's completed/planned sessions) and for per-topic mastery, which are
+    /// not the headline blend and carry no third state. Kept separate from `masteryValue` on purpose:
+    /// routing a subject's session ratio through the mastery formatter is how the two ideas get
+    /// confused again.
+    func percentValue(_ percent: Int) -> String {
+        L10n.progressMasteryValue.string(percent)
+    }
+
+    /// A percentage that may be missing, rendered as the catalogue's unavailable label when it is.
+    ///
+    /// KEPT, AND NOT ROUTED THROUGH THE EVIDENCE FORM (10 December 2026). Callers that hold a plain
+    /// `Int?` — `ProgressDashboardViewModelTests` asserts `masteryValue(80)`, and any future row that
+    /// has no third state — still get the old behaviour: a number, or "Not available". It cannot say
+    /// "not assessed", which is exactly why the headline figure uses `masteryValue(_: MasteryEvidence)`
+    /// instead: a nullable percent cannot distinguish an absent measurement from an unread source.
     func masteryValue(_ percent: Int?) -> String {
         guard let percent else { return unavailableValue }
-        return L10n.progressMasteryValue.string(percent)
+        return percentValue(percent)
     }
 
     func streakValue(_ days: Int?) -> String {
@@ -339,6 +411,28 @@ final class ProgressDashboardViewModel {
 
         state = .loaded(snapshot)
         dataQuality = quality
+
+        // AFTER the figures are published, never before: a slow or failing store must not delay or
+        // break the dashboard. See `awardIfPossible`.
+        await awardIfPossible(snapshot)
+    }
+
+    /// Persists newly earned badges, when a durable store and a verified identity are both available.
+    ///
+    /// WHY IT IS NOT AN ERROR PATH: a badge that could not be saved is not a figure the student asked
+    /// for, and the next load retries idempotently — `store.award` refuses an id already held, so a
+    /// retry can never move an earned instant. Swallowing the failure keeps a storage fault from
+    /// replacing a working dashboard with an error screen, which is the trade §18 already made for the
+    /// profile read.
+    private func awardIfPossible(_ snapshot: ProgressSnapshot) async {
+        guard let achievementStore, let userID else { return }
+        storedAchievements = (try? await AchievementAwarder.refresh(
+            store: achievementStore,
+            rules: achievementRules,
+            snapshot: snapshot,
+            userID: userID,
+            now: .now
+        )) ?? []
     }
 
     // MARK: F07 additions (G12 badges, G13 export)
@@ -364,6 +458,14 @@ final class ProgressDashboardViewModel {
     var earnedAchievements: [AchievementState] {
         achievements.filter(\.isEarned)
     }
+
+    /// What this student HOLDS, as persisted — empty until a store and an identity are supplied.
+    ///
+    /// NOT the same list as `earnedAchievements`: that one is derived from the snapshot in front of you
+    /// and changes the moment a streak lapses, while this one is what the store was told and keeps the
+    /// instant each badge was actually earned. The grid keys "earned" off the snapshot and "earned on"
+    /// off this, which is the distinction `AchievementRow` already draws.
+    private(set) var storedAchievements: [EarnedAchievement] = []
 
     /// The export document for a range, with the caller's localised labels. `nil` until the dashboard
     /// has loaded, so the share action cannot offer an empty report.

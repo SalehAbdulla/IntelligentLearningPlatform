@@ -106,4 +106,13 @@ struct ProgressExportLabels: Equatable, Sendable {
     /// claim the app cannot make about a plan it never loaded. Supplied by the caller like every other
     /// label, so the wording stays in the catalogue rather than in the builder.
     var unavailable: String
+
+    /// What the mastery row reads when nothing has been ASSESSED yet — a third outcome, distinct from
+    /// both a figure and an unreadable source.
+    ///
+    /// DEFAULTED TO EMPTY, and then the builder falls back to `unavailable`. There is no approved
+    /// catalogue key for it yet (`progress.notAssessed` is the owner's to add), and a report that
+    /// invented the sentence would put uncatalogued English in a document the student may hand to a
+    /// tutor. The mechanism is finished; supplying the approved wording is one argument.
+    var notAssessed: String = ""
 }

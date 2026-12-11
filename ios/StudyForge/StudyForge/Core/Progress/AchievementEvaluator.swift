@@ -10,29 +10,37 @@
 //  between two loads looks broken even when every value is right. "Earned first" would be a product
 //  decision; reordering invisibly would be a worse one, so neither happens here.
 //
-//  A metric with no rule is never evaluated, and a rule whose metric the snapshot cannot describe
-//  (there is none today) would report 0 — the conservative reading, not a guess.
+//  A metric with no rule is never evaluated, and a rule whose metric the snapshot cannot state reports
+//  `nil` — "not assessed" — which no positive threshold can earn.
 //
 
 import Foundation
 
 enum AchievementEvaluator {
 
-    /// The snapshot's number for one metric.
+    /// The snapshot's number for one metric, or `nil` when the snapshot cannot state one.
     ///
-    /// A metric the snapshot cannot describe reports **0** — the conservative reading, because a badge
-    /// must never unlock on missing data.
-    static func current(for metric: AchievementMetric, in snapshot: ProgressSnapshot) -> Int {
+    /// `nil` IS NOT ZERO (10 December 2026). A metric used to report `0` whenever the figure was
+    /// missing, which was safe for unlocking but wrong on screen — "0/75" is a claim that the student
+    /// scored nothing, when the truth is that nobody asked. `AchievementState` treats `nil` as "not
+    /// assessed" and refuses to earn a positive badge on it, so the conservative behaviour is kept and
+    /// the misleading figure is gone.
+    static func current(for metric: AchievementMetric, in snapshot: ProgressSnapshot) -> Int? {
         switch metric {
-        case .streakDays: return snapshot.streakDays ?? 0
-        case .masteryPercent: return snapshot.masteryPercent ?? 0
+        case .streakDays: return snapshot.streakDays
+        case .masteryPercent:
+            // The blended header figure, and only when learning evidence produced it. A student who has
+            // only completed sessions has no assessment, so this is `nil` and no badge can unlock.
+            return snapshot.masteryEvidence.percent
         case .subjectMasteryPercent:
-            // `SubjectProgress.percent` is the calculator's own per-subject figure (0…100 Int), so the
-            // "any individual subject" rule reads it directly. No subjects ⇒ 0 ⇒ no badge.
-            return snapshot.subjects.map(\.percent).max() ?? 0
-        case .cardsMastered: return snapshot.cardsMastered ?? 0
-        case .quizzesTaken: return snapshot.quizzesTaken ?? 0
-        case .sessionsCompleted: return snapshot.sessionsCompleted ?? 0
+            // DEMONSTRATED mastery of the strongest subject — quiz answers joined to the plan's subject
+            // names. It is deliberately NOT `SubjectProgress.percent`, which is adherence: sessions
+            // attended are not knowledge demonstrated, and reading them here let a student earn a
+            // "75 % mastery" badge without answering a single question. No evidence ⇒ no entry ⇒ `nil`.
+            return snapshot.subjectMastery.values.max()
+        case .cardsMastered: return snapshot.cardsMastered
+        case .quizzesTaken: return snapshot.quizzesTaken
+        case .sessionsCompleted: return snapshot.sessionsCompleted
         }
     }
 

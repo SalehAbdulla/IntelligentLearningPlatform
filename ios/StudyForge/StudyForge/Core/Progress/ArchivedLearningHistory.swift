@@ -99,3 +99,114 @@ protocol ArchivedLearningHistoryReading: Sendable {
     /// against another user, so F07 verifies rather than inventing a second isolation rule.
     func orphanedStudyRecords() async throws -> [ArchivedStudyRecord]
 }
+
+// MARK: - The adapter to F06's event source
+
+/// One archived session as the bridge RECEIVES it.
+///
+/// WHY A PROJECTION TYPE EXISTS AT ALL. F06's `LearningHistoryEvent` is declared on
+/// `feat/F06-plan-firestore-compat`, which is not merged into this branch, so naming it here would not
+/// compile, and referring to it through a conditional import would make the reader untestable on
+/// Windows. This value therefore carries exactly the nine fields the archive contract defines, in F07's
+/// own terms; the composition root supplies one closure that maps F06's event onto it. Nothing is
+/// re-derived and nothing is defaulted: a field the source omits stays optional here.
+struct ArchivedStudyEvent: Equatable, Sendable {
+
+    /// Whose study this is. The reader checks it against the account it asked for.
+    let ownerUid: String
+    let planId: String
+    let sessionId: String
+    let subject: String
+
+    /// Preserved exactly as the source reported it — `completed`, `skipped` or `pending`.
+    let outcome: StudySessionStatus
+
+    /// When the session was PLANNED for. Reference only; never the activity date.
+    let scheduledAt: Date
+
+    /// When the student said they finished it. The only honest activity date.
+    let completedAt: Date
+
+    /// Minutes planned. A plan, never a measurement.
+    let estimatedMinutes: Int
+
+    /// Minutes observed, or `nil` when the source cannot know. Never synthesised here.
+    let measuredMinutes: Int?
+}
+
+/// The one seam the composition root has to satisfy from F06.
+///
+/// THE UID IS A PARAMETER, NOT STATE — deliberately. F06's real API is
+/// `recordedEvents(ownerUid:)`; keeping the owner visible here means the bridge cannot quietly read
+/// "whoever is signed in" at a different moment than the caller intended, and it makes the source's
+/// owner-scoping testable without a network or a Firebase project.
+protocol ArchivedStudyEventSource: Sendable {
+
+    /// Archived events belonging to `ownerUid`, and only that account.
+    func events(ownerUid: String) async throws -> [ArchivedStudyEvent]
+}
+
+/// Why the reader refuses to hand records back.
+enum ArchivedStudyRecordError: Error, Equatable {
+
+    /// The source returned evidence filed against a different account than the one requested.
+    case foreignAccount(expected: String, received: String)
+}
+
+/// F07's read seam, satisfied from F06's archive. ONE archive, ONE writer: this is a query, not a store.
+struct ArchivedStudyRecordReader: ArchivedLearningHistoryReading {
+
+    /// Who is signed in, resolved AT READ TIME.
+    ///
+    /// A CLOSURE, NOT A STRING. The account can change between the container being built and the
+    /// dashboard loading, and a captured string would keep reading the previous account's archive after
+    /// a switch. Returning `nil` means "nobody is signed in", which is answered with no records rather
+    /// than an error.
+    private let ownerUid: @Sendable () -> String?
+
+    private let source: any ArchivedStudyEventSource
+
+    init(ownerUid: @Sendable @escaping () -> String?, source: any ArchivedStudyEventSource) {
+        self.ownerUid = ownerUid
+        self.source = source
+    }
+
+    func orphanedStudyRecords() async throws -> [ArchivedStudyRecord] {
+        // FAIL CLOSED ON A MISSING OR BLANK OWNER. An unauthenticated read has no account to scope to,
+        // so it returns NOTHING and does not call the source at all: no records is the honest answer,
+        // and it is the only one that cannot disclose somebody else's evidence.
+        guard let uid = ownerUid()?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !uid.isEmpty else {
+            return []
+        }
+
+        let events = try await source.events(ownerUid: uid)
+
+        // THE SOURCE IS CONTRACTUALLY OWNER-SCOPED; THIS VERIFIES IT RATHER THAN TRUSTING IT. The note on
+        // `ArchivedLearningHistoryReading` already says F07 verifies rather than inventing a second
+        // isolation rule, so evidence filed under another account is a CONTRACT VIOLATION that must be
+        // raised. Filtering it away instead would hide a broken source and still let one foreign row
+        // through on every read that followed.
+        for event in events where event.ownerUid != uid {
+            throw ArchivedStudyRecordError.foreignAccount(expected: uid, received: event.ownerUid)
+        }
+
+        // NO FILTERING AND NO DEDUPLICATION HERE. F07's merge dedupes on (planID, sessionID) and excludes
+        // anything the live plan still holds; a reader that repeated those rules would be a second copy
+        // of them, and the copy is what would drift.
+        return events.map { event in
+            ArchivedStudyRecord(
+                accountID: event.ownerUid,
+                planID: event.planId,
+                sessionID: event.sessionId,
+                subject: event.subject,
+                outcome: event.outcome,
+                scheduledAt: event.scheduledAt,
+                completedAt: event.completedAt,
+                estimatedMinutes: event.estimatedMinutes,
+                measuredMinutes: event.measuredMinutes
+            )
+        }
+    }
+}
+

@@ -136,7 +136,17 @@ enum ProgressCalculator {
             cardsTotal: quality.isCardMasteryAvailable ? cardStats.total : nil,
             sessionsCompleted: quality.isAdherenceAvailable
                 ? subjectProgress(input.plan).reduce(0) { $0 + $1.completedSessions }
-                : nil
+                : nil,
+            // WHETHER THE BLEND IS AN ASSESSMENT AT ALL. Sessions completed, minutes studied and even
+            // a full plan are ATTENDANCE: they demonstrate no knowledge, so they can never make this
+            // true. Only an answered question or a reviewed card can. When neither exists the figure
+            // is withheld and the screen says "not assessed" instead of printing the blend's 0.
+            masteryIsAssessed: quizStats.responses > 0 || cardStats.hasLearningEvidence,
+            // The per-subject figure the mastery BADGES read: quiz evidence joined to the plan's
+            // subjects, never adherence (`SubjectProgress.percent`).
+            subjectMastery: quality.isTopicMasteryAvailable
+                ? subjectMastery(input.quizzes, plan: input.plan)
+                : [:]
         )
     }
 
@@ -339,13 +349,86 @@ enum ProgressCalculator {
         .sorted { $0.mastery < $1.mastery }
     }
 
+    // MARK: - Per-subject mastery (learning evidence only)
+
+    /// Demonstrated mastery for each PLAN SUBJECT, 0…100, from answered quiz questions.
+    ///
+    /// WHY THIS IS NOT `SubjectProgress.percent` (10 December 2026)
+    /// -----------------------------------------------------------
+    /// `SubjectProgress.percent` is sessions completed / sessions planned — *adherence*. The approved
+    /// mastery badges read "reach 75 % in one SUBJECT", and the evaluator used to read that adherence
+    /// figure, so attending sessions without ever answering a question could unlock a mastery badge.
+    /// Adherence and mastery are different facts and this function is the boundary between them.
+    ///
+    /// THE JOIN IS BY NAME, and that is the honest limit of it. A `Quiz` carries a title and a material
+    /// id but no subject, and a `QuizQuestion` carries a `topic`; the plan carries subject names. So a
+    /// question is attributed to a subject when its topic and the subject name agree after trimming and
+    /// case-folding. Where the app cannot make that link, the subject is simply ABSENT from the result
+    /// — absent is a true statement ("not assessed"), whereas a fallback to adherence would be a false
+    /// one. Nothing is invented to fill the gap.
+    ///
+    /// - Returns: subject name → percent, only for subjects with at least one answered question.
+    static func subjectMastery(_ quizzes: [Quiz], plan: StudyPlan?) -> [String: Int] {
+        guard let plan else { return [:] }
+        let subjects = Set(plan.sessions.map(\.subject))
+
+        // Only questions that were actually ANSWERED count, exactly as in `topicMastery`.
+        var correct: [String: Int] = [:]
+        var total: [String: Int] = [:]
+        for quiz in quizzes {
+            let answered = Dictionary(
+                uniqueKeysWithValues: quiz.attempts
+                    .flatMap(\.responses)
+                    .map { ($0.questionId, $0.isCorrect) }
+            )
+            for question in quiz.questions {
+                guard let isCorrect = answered[question.id],
+                      let subject = matchSubject(for: question.topic, among: subjects)
+                else { continue }
+                total[subject, default: 0] += 1
+                if isCorrect { correct[subject, default: 0] += 1 }
+            }
+        }
+
+        return total.reduce(into: [:]) { result, entry in
+            let (subject, count) = entry
+            let hits = correct[subject] ?? 0
+            result[subject] = count == 0 ? 0 : Int((Double(hits) / Double(count) * 100).rounded())
+        }
+    }
+
+    /// The plan subject a quiz topic names, or `nil` when it names none.
+    ///
+    /// Case- and whitespace-insensitive, and stable when two subjects would both match, because a
+    /// dictionary built from a `Set` must not make the answer depend on iteration order: the exact
+    /// spelling wins, then the lexicographically smallest.
+    static func matchSubject(for topic: String, among subjects: Set<String>) -> String? {
+        let needle = topic.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return nil }
+        if subjects.contains(topic) { return topic }
+        return subjects
+            .filter { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == needle }
+            .sorted()
+            .first
+    }
+
     // MARK: - Card statistics
 
     struct CardStats: Equatable {
         var mastered = 0
         var total = 0
 
+        /// Cards that have actually been REVIEWED at least once.
+        ///
+        /// `total` counts cards that exist; this counts cards that have been studied. The difference
+        /// is what makes "0 % mastery" a lie for a student who imported a deck and reviewed nothing —
+        /// an unreviewed card is unassessed, and the blend must be able to see that.
+        var seen = 0
+
         var fraction: Double { total == 0 ? 0 : Double(mastered) / Double(total) }
+
+        /// Whether any card carries review history, so mastery has something to average.
+        var hasLearningEvidence: Bool { seen > 0 }
     }
 
     /// Counts cards, and how many are mastered (interval at or beyond the mastered threshold).
@@ -353,7 +436,13 @@ enum ProgressCalculator {
         let cards = decks.flatMap(\.cards)
         return CardStats(
             mastered: cards.filter { $0.sr.interval >= masteredIntervalDays }.count,
-            total: cards.count
+            total: cards.count,
+            // A card counts as reviewed once SM-2 has moved it: a successful rep, or a non-zero
+            // interval. Those are the two facts both trees expose — the harness's stub models exactly
+            // `reps` and `interval` — so `lapses` is not consulted. A card lapsed back to reps 0 /
+            // interval 0 is therefore indistinguishable from a new one here; that is the documented
+            // limit of this count, and it errs toward "not assessed", never toward a false figure.
+            seen: cards.filter { $0.sr.reps > 0 || $0.sr.interval > 0 }.count
         )
     }
 

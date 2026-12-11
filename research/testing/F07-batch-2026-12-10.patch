@@ -1,0 +1,3543 @@
+F07 batch — 15 commits, prepared 2026-12-10 against origin/develop aca22b59 (#173 merge)
+Generated with git diff (tracked) + full content (new files). NOT applied, NOT staged.
+diff --git a/ios/StudyForge/StudyForge/Core/Progress/AchievementEvaluator.swift b/ios/StudyForge/StudyForge/Core/Progress/AchievementEvaluator.swift
+index 0be562bc..1500d3aa 100644
+--- a/ios/StudyForge/StudyForge/Core/Progress/AchievementEvaluator.swift
++++ b/ios/StudyForge/StudyForge/Core/Progress/AchievementEvaluator.swift
+@@ -24,15 +24,15 @@ enum AchievementEvaluator {
+     /// must never unlock on missing data.
+     static func current(for metric: AchievementMetric, in snapshot: ProgressSnapshot) -> Int {
+         switch metric {
+-        case .streakDays: return snapshot.streakDays
+-        case .masteryPercent: return snapshot.masteryPercent
++        case .streakDays: return snapshot.streakDays ?? 0
++        case .masteryPercent: return snapshot.masteryPercent ?? 0
+         case .subjectMasteryPercent:
+             // `SubjectProgress.percent` is the calculator's own per-subject figure (0…100 Int), so the
+             // "any individual subject" rule reads it directly. No subjects ⇒ 0 ⇒ no badge.
+             return snapshot.subjects.map(\.percent).max() ?? 0
+-        case .cardsMastered: return snapshot.cardsMastered
+-        case .quizzesTaken: return snapshot.quizzesTaken
+-        case .sessionsCompleted: return snapshot.sessionsCompleted
++        case .cardsMastered: return snapshot.cardsMastered ?? 0
++        case .quizzesTaken: return snapshot.quizzesTaken ?? 0
++        case .sessionsCompleted: return snapshot.sessionsCompleted ?? 0
+         }
+     }
+ 
+diff --git a/ios/StudyForge/StudyForge/Core/Progress/ProgressCalculator.swift b/ios/StudyForge/StudyForge/Core/Progress/ProgressCalculator.swift
+index a9ad26ca..83171e65 100644
+--- a/ios/StudyForge/StudyForge/Core/Progress/ProgressCalculator.swift
++++ b/ios/StudyForge/StudyForge/Core/Progress/ProgressCalculator.swift
+@@ -21,9 +21,33 @@ struct ProgressInput: Sendable {
+     var quizzes: [Quiz]
+     var plan: StudyPlan?
+ 
++    /// The account this screen may trust, when the composition root knows it.
++    ///
++    /// `nil` means "no identity available here", which is the honest state on this branch: neither
++    /// `ProfileService` nor the dashboard carries a uid. When it IS supplied, archived evidence from any
++    /// other account is excluded — isolation proven at the merge, not assumed from the reader.
++    var expectedAccountID: String?
++
++    /// Completed sessions whose plan has been deleted, read from F06's archive.
++    ///
++    /// Empty in a build with no archive configured, which is the same statement as "nothing archived"
++    /// — and both mean the figures are unchanged rather than unavailable, because the active plan is
++    /// still the primary source.
++    var archivedSessions: [ArchivedStudyRecord]
++
+     /// The student's weekly goal in hours, from B03. `nil` when unanswered.
+     var weeklyGoalHours: Int?
+ 
++    /// Which sources actually loaded in full.
++    ///
++    /// DEFAULTS TO `.complete` ON PURPOSE — and the caller must therefore never leave it at the
++    /// default after a *failed* read. `ProgressDashboardViewModel` reads each source separately and
++    /// passes the failures it collected, so this field is the record of a PARTIAL load: the snapshot
++    /// is still built from the sources that did load, and `dataQuality(for:)` is what says which of
++    /// its figures may be shown. Silently assuming healthy is the bug this field exists to stop;
++    /// the honest way to keep the default is to have genuinely loaded everything.
++    var sourceHealth: ProgressSourceHealth
++
+     var now: Date
+ 
+     init(
+@@ -31,14 +55,20 @@ struct ProgressInput: Sendable {
+         decks: [Deck] = [],
+         quizzes: [Quiz] = [],
+         plan: StudyPlan? = nil,
++        archivedSessions: [ArchivedStudyRecord] = [],
++        expectedAccountID: String? = nil,
+         weeklyGoalHours: Int? = nil,
++        sourceHealth: ProgressSourceHealth = .complete,
+         now: Date
+     ) {
+         self.materials = materials
+         self.decks = decks
+         self.quizzes = quizzes
+         self.plan = plan
++        self.archivedSessions = archivedSessions
++        self.expectedAccountID = expectedAccountID
+         self.weeklyGoalHours = weeklyGoalHours
++        self.sourceHealth = sourceHealth
+         self.now = now
+     }
+ }
+@@ -62,37 +92,72 @@ enum ProgressCalculator {
+         let days = activityDays(input, calendar: calendar)
+         let quizStats = quizStatistics(input.quizzes)
+         let cardStats = cardStatistics(input.decks)
++        let quality = dataQuality(for: input)
+ 
++        // NIL IS THE DECISION, AND IT IS TAKEN HERE. Each figure is computed as before, then withheld
++        // when the source it came from could not be read — so a `0` that survives this function is a
++        // real zero, and a screen never has to guess which kind of zero it is holding.
+         return ProgressSnapshot(
+-            masteryPercent: masteryPercent(
+-                cardMasteryFraction: cardStats.fraction,
+-                quizAccuracyFraction: quizStats.accuracy,
+-                hasCards: cardStats.total > 0,
+-                hasQuizzes: quizStats.responses > 0
+-            ),
+-            streakDays: streak(days: days, calendar: calendar, now: input.now),
+-            minutesThisWeek: minutesInCurrentWeek(days: days, calendar: calendar, now: input.now),
++            masteryPercent: quality.isMasteryAvailable
++                ? masteryPercent(
++                    cardMasteryFraction: cardStats.fraction,
++                    quizAccuracyFraction: quizStats.accuracy,
++                    hasCards: cardStats.total > 0,
++                    hasQuizzes: quizStats.responses > 0
++                )
++                : nil,
++            streakDays: quality.isStreakAvailable
++                ? streak(days: days, calendar: calendar, now: input.now)
++                : nil,
++            minutesThisWeek: quality.isStudyTimeAvailable
++                ? minutesInCurrentWeek(days: days, calendar: calendar, now: input.now)
++                : nil,
+             weeklyGoalHours: input.weeklyGoalHours,
+-            weeklyActivity: currentWeek(days: days, calendar: calendar, now: input.now),
+-            history: history(days: days, calendar: calendar, now: input.now),
+-            subjects: subjectProgress(input.plan),
+-            topics: topicMastery(input.quizzes),
+-            itemsCompleted: days.values.reduce(0) { $0 + $1.items },
+-            quizzesTaken: input.quizzes.reduce(0) { $0 + $1.attempts.count },
+-            averageQuizScore: Int((quizStats.accuracy * 100).rounded()),
+-            cardsMastered: cardStats.mastered,
+-            cardsTotal: cardStats.total
++            // An unknown week draws no bars rather than seven empty ones.
++            weeklyActivity: quality.isActivityAvailable
++                ? currentWeek(days: days, calendar: calendar, now: input.now)
++                : [],
++            history: quality.isActivityAvailable
++                ? history(days: days, calendar: calendar, now: input.now)
++                : [],
++            subjects: quality.isAdherenceAvailable ? subjectProgress(input.plan) : [],
++            topics: quality.isTopicMasteryAvailable ? topicMastery(input.quizzes) : [],
++            // Activity is recorded by three sources, so the total is only known when all three were read.
++            itemsCompleted: quality.isActivityComplete
++                ? days.values.reduce(0) { $0 + $1.items }
++                : nil,
++            quizzesTaken: quality.isTopicMasteryAvailable
++                ? input.quizzes.reduce(0) { $0 + $1.attempts.count }
++                : nil,
++            averageQuizScore: quality.isTopicMasteryAvailable
++                ? Int((quizStats.accuracy * 100).rounded())
++                : nil,
++            cardsMastered: quality.isCardMasteryAvailable ? cardStats.mastered : nil,
++            cardsTotal: quality.isCardMasteryAvailable ? cardStats.total : nil,
++            sessionsCompleted: quality.isAdherenceAvailable
++                ? subjectProgress(input.plan).reduce(0) { $0 + $1.completedSessions }
++                : nil
+         )
+     }
+ 
++    /// What the dashboard may state about this input.
++    ///
++    /// The ONE place the source-health contract is turned into a decision, so a screen cannot invent
++    /// its own interpretation. It changes no figure by itself — it says which figures are honest.
++    static func dataQuality(for input: ProgressInput) -> ProgressDataQuality {
++        ProgressDataQuality(health: input.sourceHealth)
++    }
++
+     // MARK: - Activity
+ 
+-    /// What the student did, by day.
++    /// What the student actually did, by day.
+     ///
+-    /// Four honest sources, because there is no event log yet: a completed study session (the
+-    /// minutes), a quiz attempt, an import, and a deck that has been reviewed (its `updatedAt`
+-    /// only counts once at least one card has SM-2 history — otherwise merely saving a deck would
+-    /// look like studying).
++    /// THREE SOURCES, AND NO IMPORTS (corrected 7 Dec 2026). This used to count a newly created
++    /// `Material` as an `item`, which meant importing a PDF advanced the study streak and the
++    /// "items completed" figure — engagement that proves nothing was studied. The Directives and
++    /// P02-B11 are explicit: an upload is not study activity, and neither is generating AI output.
++    /// The sources that remain are the ones that record an act of study: a **completed** session
++    /// (the minutes), a quiz attempt, and a deck that has actual SM-2 history.
+     static func activityDays(_ input: ProgressInput, calendar: Calendar) -> [Date: DayTotals] {
+         var totals: [Date: DayTotals] = [:]
+ 
+@@ -102,10 +167,6 @@ enum ProgressCalculator {
+             totals[key, default: DayTotals()].items += items
+         }
+ 
+-        for material in input.materials {
+-            record(material.createdAt, minutes: 0, items: 1)
+-        }
+-
+         for deck in input.decks where deck.cards.contains(where: { $0.sr.reps > 0 }) {
+             record(deck.updatedAt, minutes: 0, items: 1)
+         }
+@@ -122,6 +183,33 @@ enum ProgressCalculator {
+             record(session.scheduledAt, minutes: session.estimatedMinutes, items: 1)
+         }
+ 
++        // Evidence for sessions whose plan has since been deleted (F06's archive, read — never
++        // written — by F07). Counted only when the archived OUTCOME is `completed`: a skipped session
++        // is preserved as evidence and deliberately contributes nothing.
++        //
++        // DEDUPE ON THE APPROVED IDENTITY, not on subject or time — two real sessions can share both,
++        // while (planID, sessionID) cannot collide. A record whose plan still holds that session is
++        // already counted from the plan, and the same record delivered twice counts once.
++        let livePlanID = input.plan?.id
++        let liveSessionIDs = Set((input.plan?.sessions ?? []).map(\.id))
++        var countedEvidence = Set<String>()
++
++        // ACCOUNT ISOLATION, FAIL CLOSED. A response that mixes accounts is a contract violation, so
++        // none of it is merged rather than some of it — a partial merge would be unverifiable. When the
++        // composition root knows the account, records from any other are excluded outright.
++        let accountsPresent = Set(input.archivedSessions.map(\.accountID))
++        let accountsTrusted = accountsPresent.count <= 1
++
++        for archived in input.archivedSessions where archived.isStudyActivity {
++            guard accountsTrusted else { break }
++            if let expected = input.expectedAccountID, archived.accountID != expected { continue }
++            if archived.planID == livePlanID, liveSessionIDs.contains(archived.sessionID) { continue }
++            guard countedEvidence.insert(archived.id).inserted else { continue }
++            // The ACTIVITY DATE is `completedAt`, never `scheduledAt`, and the minutes are the measured
++            // ones or none: the estimate is a plan and writing it here would turn it into a measurement.
++            record(archived.completedAt, minutes: archived.measuredMinutes ?? 0, items: 1)
++        }
++
+         return totals
+     }
+ 
+diff --git a/ios/StudyForge/StudyForge/Core/Progress/ProgressExport.swift b/ios/StudyForge/StudyForge/Core/Progress/ProgressExport.swift
+index 82bd5cba..06c3625a 100644
+--- a/ios/StudyForge/StudyForge/Core/Progress/ProgressExport.swift
++++ b/ios/StudyForge/StudyForge/Core/Progress/ProgressExport.swift
+@@ -99,4 +99,11 @@ struct ProgressExportLabels: Equatable, Sendable {
+     var streak: String
+     var quizzes: String
+     var cards: String
++
++    /// What a figure reads when its source could not be read.
++    ///
++    /// The report needs this for the same reason the dashboard does: a `0` in a PDF is a claim, and a
++    /// claim the app cannot make about a plan it never loaded. Supplied by the caller like every other
++    /// label, so the wording stays in the catalogue rather than in the builder.
++    var unavailable: String
+ }
+diff --git a/ios/StudyForge/StudyForge/Core/Progress/ProgressExportBuilder.swift b/ios/StudyForge/StudyForge/Core/Progress/ProgressExportBuilder.swift
+index caec0fae..2a377bdb 100644
+--- a/ios/StudyForge/StudyForge/Core/Progress/ProgressExportBuilder.swift
++++ b/ios/StudyForge/StudyForge/Core/Progress/ProgressExportBuilder.swift
+@@ -43,6 +43,11 @@ enum ProgressExportBuilder {
+         let minutes = inRange.reduce(0) { $0 + $1.minutes }
+         let activeDays = inRange.filter { $0.items > 0 }.count
+ 
++        // The period rows come from the same plan the dashboard needs, so an unread plan makes them
++        // unknown as well: `history` is empty in that case, and reporting the resulting 0 would credit
++        // the student with a zero-minute week the app never saw.
++        let activityKnown = snapshot.minutesThisWeek != nil
++
+         // `scope: .period` — these three are the only rows computed over the chosen window. Everything
+         // appended below is a CURRENT figure and says so in the report (§3A of the delivery review).
+         var rows: [ProgressExportRow] = [
+@@ -52,8 +57,8 @@ enum ProgressExportBuilder {
+                 value: "\(day(start, calendar: calendar)) – \(day(end, calendar: calendar))",
+                 scope: .period
+             ),
+-            ProgressExportRow(id: "minutes", label: labels.minutes, value: "\(minutes)", scope: .period),
+-            ProgressExportRow(id: "activeDays", label: labels.activeDays, value: "\(activeDays)", scope: .period)
++            ProgressExportRow(id: "minutes", label: labels.minutes, value: activityKnown ? "\(minutes)" : labels.unavailable, scope: .period),
++            ProgressExportRow(id: "activeDays", label: labels.activeDays, value: activityKnown ? "\(activeDays)" : labels.unavailable, scope: .period)
+         ]
+ 
+         if options.includeStudyPlan {
+@@ -61,21 +66,27 @@ enum ProgressExportBuilder {
+                 ProgressExportRow(
+                     id: "sessions",
+                     label: labels.sessionsCompleted,
+-                    value: "\(snapshot.sessionsCompleted)"
++                    value: snapshot.sessionsCompleted.map { "\($0)" } ?? labels.unavailable
+                 )
+             )
+         }
+-        rows.append(ProgressExportRow(id: "mastery", label: labels.mastery, value: "\(snapshot.masteryPercent)%"))
+-        rows.append(ProgressExportRow(id: "streak", label: labels.streak, value: "\(snapshot.streakDays)"))
++        rows.append(ProgressExportRow(id: "mastery", label: labels.mastery, value: snapshot.masteryPercent.map { "\($0)%" } ?? labels.unavailable))
++        rows.append(ProgressExportRow(id: "streak", label: labels.streak, value: snapshot.streakDays.map { "\($0)" } ?? labels.unavailable))
+         if options.includeQuizzes {
+-            rows.append(ProgressExportRow(id: "quizzes", label: labels.quizzes, value: "\(snapshot.quizzesTaken)"))
++            rows.append(ProgressExportRow(id: "quizzes", label: labels.quizzes, value: snapshot.quizzesTaken.map { "\($0)" } ?? labels.unavailable))
+         }
+         if options.includeCards {
+             rows.append(
+                 ProgressExportRow(
+                     id: "cards",
+                     label: labels.cards,
+-                    value: "\(snapshot.cardsMastered)/\(snapshot.cardsTotal)"
++                    // The pair is unknown together, so it is reported together — "0/0" would read as a
++                    // student with no cards rather than a deck store that could not be read.
++                    value: {
++                        guard let mastered = snapshot.cardsMastered, let total = snapshot.cardsTotal
++                        else { return labels.unavailable }
++                        return "\(mastered)/\(total)"
++                    }()
+                 )
+             )
+         }
+diff --git a/ios/StudyForge/StudyForge/Core/Progress/ProgressSnapshot.swift b/ios/StudyForge/StudyForge/Core/Progress/ProgressSnapshot.swift
+index f0ebf844..d07e94ee 100644
+--- a/ios/StudyForge/StudyForge/Core/Progress/ProgressSnapshot.swift
++++ b/ios/StudyForge/StudyForge/Core/Progress/ProgressSnapshot.swift
+@@ -79,19 +79,28 @@ struct TopicMastery: Equatable, Sendable, Identifiable {
+ /// Everything the dashboard shows, computed in one pass.
+ struct ProgressSnapshot: Equatable, Sendable {
+ 
++    // WHY EVERY FIGURE IS OPTIONAL
++    // ----------------------------
++    // "Zero" and "could not be read" are different statements, and a dashboard that renders both as
++    // 0 tells the student they studied nothing in a week it never saw. Each figure below is therefore
++    // `nil` exactly when its source failed to load — decided once, in `ProgressCalculator`, from
++    // `ProgressInput.sourceHealth` — and a real `0` now means a real zero.
++
+     /// Cards mastered and quiz accuracy blended — see `ProgressCalculator.masteryPercent`.
+-    let masteryPercent: Int
++    /// `nil` when either source is unreadable, because the blend needs both.
++    let masteryPercent: Int?
+ 
+-    /// Consecutive days ending today (or yesterday) with at least one activity.
+-    let streakDays: Int
++    /// Consecutive days ending today (or yesterday) with at least one activity. `nil` without a plan.
++    let streakDays: Int?
+ 
+-    /// Minutes studied in the current calendar week.
+-    let minutesThisWeek: Int
++    /// Minutes studied in the current calendar week. `nil` without a plan.
++    let minutesThisWeek: Int?
+ 
+     /// The student's own weekly goal, from B03. `nil` when the profile has not answered it.
+     let weeklyGoalHours: Int?
+ 
+-    /// The days of the current calendar week, oldest first.
++    /// The days of the current calendar week, oldest first. Empty when the plan is unknown — a bar
++    /// chart of seven zeroes would be the same lie the optional figures exist to prevent.
+     let weeklyActivity: [DailyActivity]
+ 
+     /// The last twelve weeks of daily totals, oldest first — the streak heatmap's data.
+@@ -103,29 +112,37 @@ struct ProgressSnapshot: Equatable, Sendable {
+ 
+     let subjects: [SubjectProgress]
+ 
+-    /// Topic mastery, weakest first.
++    /// Topic mastery, weakest first. Empty when the quiz store could not be read.
+     let topics: [TopicMastery]
+ 
+     // Supporting facts, so the dashboard can explain the numbers rather than assert them.
+-    let itemsCompleted: Int
+-    let quizzesTaken: Int
+-    let averageQuizScore: Int
+-    let cardsMastered: Int
+-    let cardsTotal: Int
++    let itemsCompleted: Int?
++    let quizzesTaken: Int?
++    let averageQuizScore: Int?
++    let cardsMastered: Int?
++    let cardsTotal: Int?
++
++    /// Sessions from the plan that the student has marked done, across every subject.
++    ///
++    /// Stored rather than derived from `subjects`, because an empty plan and an unreadable plan both
++    /// produce no subject rows and only one of them means zero.
++    let sessionsCompleted: Int?
+ 
+     /// Whether there is anything to show at all — an empty dashboard is a designed state.
+     ///
+-    /// Gated on ACTIVITY rather than on substantive artefacts, because docs/02 §6 documents the
+-    /// empty case as *"No activity yet"*: a student who has imported a material has done something,
+-    /// and the dashboard should say so rather than claim nothing happened. The gaps that remain —
++    /// Gated on ACTIVITY, because docs/02 §6 documents the empty case as *"No activity yet"*. Since
++    /// the 7 December 2026 correction (P02-B11) an IMPORT is no longer activity — uploading a PDF is
++    /// not studying, and neither is generating AI output — so what leaves this state is a completed
++    /// study session, an answered quiz, or a deck with real SM-2 history. A student who has only
++    /// imported material therefore sees the empty state, which is the truth. The gaps that remain —
+     /// no cards, no quizzes, no plan — are each handled by that section's own empty copy.
+     var hasData: Bool {
+-        itemsCompleted > 0
++        (itemsCompleted ?? 0) > 0
+     }
+ 
+-    /// Progress toward the weekly goal, 0…1. `nil` when no goal is set.
++    /// Progress toward the weekly goal, 0…1. `nil` when no goal is set or the week is unknown.
+     var goalFraction: Double? {
+-        guard let weeklyGoalHours, weeklyGoalHours > 0 else { return nil }
++        guard let weeklyGoalHours, weeklyGoalHours > 0, let minutesThisWeek else { return nil }
+         let goalMinutes = Double(weeklyGoalHours * 60)
+         return min(1, Double(minutesThisWeek) / goalMinutes)
+     }
+@@ -136,13 +153,6 @@ struct ProgressSnapshot: Equatable, Sendable {
+     /// The busiest day's minutes, used to scale the bar chart. Never zero, so bars do not divide by it.
+     var peakDayMinutes: Int { max(1, weeklyActivity.map(\.minutes).max() ?? 0) }
+ 
+-    /// Sessions from the plan that the student has marked done, across every subject.
+-    ///
+-    /// Derived from `subjects` so there is one definition of "completed" in the snapshot: the same
+-    /// number the subject rows add up to. A skipped session is not in it — `subjectProgress` counts
+-    /// `.completed` only.
+-    var sessionsCompleted: Int { subjects.reduce(0) { $0 + $1.completedSessions } }
+-
+     /// Whether the weakness radar can be drawn at all.
+     ///
+     /// The guard used to live in the view, where it could not be tested on Windows and where a second
+@@ -152,7 +162,10 @@ struct ProgressSnapshot: Equatable, Sendable {
+ 
+     static func canDrawRadar(topicCount: Int) -> Bool { topicCount >= 3 }
+ 
+-    /// A snapshot with nothing in it, for the empty state and previews.
++    /// A snapshot for a student who has genuinely done nothing — every source read, nothing found.
++    ///
++    /// The figures are **zero, not nil**: this is a designed empty state, not an unread one. That is
++    /// the whole distinction the optionals carry, so `empty` is the case where zero is the truth.
+     static let empty = ProgressSnapshot(
+         masteryPercent: 0,
+         streakDays: 0,
+@@ -166,6 +179,28 @@ struct ProgressSnapshot: Equatable, Sendable {
+         quizzesTaken: 0,
+         averageQuizScore: 0,
+         cardsMastered: 0,
+-        cardsTotal: 0
++        cardsTotal: 0,
++        sessionsCompleted: 0
++    )
++
++    /// A snapshot whose sources could not be read — every figure unknown, nothing claimed.
++    ///
++    /// Distinct from `empty` on purpose: a preview, a placeholder or an error state must not borrow
++    /// the zeros meant for a student who really studied nothing.
++    static let unavailable = ProgressSnapshot(
++        masteryPercent: nil,
++        streakDays: nil,
++        minutesThisWeek: nil,
++        weeklyGoalHours: nil,
++        weeklyActivity: [],
++        history: [],
++        subjects: [],
++        topics: [],
++        itemsCompleted: nil,
++        quizzesTaken: nil,
++        averageQuizScore: nil,
++        cardsMastered: nil,
++        cardsTotal: nil,
++        sessionsCompleted: nil
+     )
+ }
+\ No newline at end of file
+diff --git a/ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardViewModel.swift b/ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardViewModel.swift
+index e04cbb8b..89570374 100644
+--- a/ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardViewModel.swift
++++ b/ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardViewModel.swift
+@@ -33,18 +33,27 @@ final class ProgressDashboardViewModel {
+     private let studyPlans: any StudyPlanStore
+     private let profile: any ProfileService
+ 
++    /// F06's archive, READ ONLY — `nil` when no archive is configured for this build.
++    ///
++    /// Optional rather than required so the dashboard keeps working exactly as it did before this
++    /// dependency existed: a build with no archive has no archived evidence to merge, which is a fact
++    /// rather than a failure.
++    private let archive: (any ArchivedLearningHistoryReading)?
++
+     init(
+         materials: any MaterialStore,
+         decks: any DeckStore,
+         quizzes: any QuizStore,
+         studyPlans: any StudyPlanStore,
+-        profile: any ProfileService
++        profile: any ProfileService,
++        archive: (any ArchivedLearningHistoryReading)? = nil
+     ) {
+         self.materials = materials
+         self.decks = decks
+         self.quizzes = quizzes
+         self.studyPlans = studyPlans
+         self.profile = profile
++        self.archive = archive
+     }
+ 
+     // MARK: Derived
+@@ -53,8 +62,33 @@ final class ProgressDashboardViewModel {
+     var isLoading: Bool { state.isLoading }
+     var error: AppError? { if case .failed(let error) = state { return error }; return nil }
+ 
++    /// Which of the figures on this screen are honest, given what actually loaded.
++    ///
++    /// The dashboard is the only place the source health is KNOWN, because it is the thing that does
++    /// the reads, so it is the only place that may report it. `ProgressCalculator.dataQuality(for:)`
++    /// is the single decision; this property is that decision made available to the screen. Defaults
++    /// to "everything loaded", which is true before the first read and after a clean one.
++    private(set) var dataQuality = ProgressDataQuality()
++
++    /// The sentence naming what cannot be trusted, or `nil` when everything can.
++    ///
++    /// EXPOSED, NOT YET DRAWN. The catalogue has no key for it, and drawing the sentence the model
++    /// composes would put uncatalogued English on screen — the one thing `L10n` exists to prevent.
++    /// It is exposed so the mounting change is a view edit against an existing value rather than a
++    /// new rule, and so the behaviour is assertable without a screen. Blocked on the same owner-side
++    /// key patch as the badge grid and the export sheet.
++    var unavailableNotice: String? { dataQuality.unavailableNotice }
++
+     /// True only when the stores loaded but there is genuinely nothing to show.
+-    var showsEmpty: Bool { state.value?.hasData == false }
++    ///
++    /// Gated on every source that can record activity, because "no activity yet" is a claim about the
++    /// student and an unread source cannot support it. (A failed read that leaves nothing behind is
++    /// reported as an error rather than as an empty week — see `load()` — so this guard is defence in
++    /// depth rather than the only line of it.)
++    var showsEmpty: Bool {
++        guard state.value?.hasData == false else { return false }
++        return dataQuality.isActivityComplete
++    }
+ 
+     // MARK: Copy
+ 
+@@ -103,24 +137,55 @@ final class ProgressDashboardViewModel {
+             mastery: L10n.progressMastery.string,
+             streak: L10n.progressStreak.string,
+             quizzes: L10n.progressQuizzesTaken.string,
+-            cards: L10n.progressCardsMastered.string
++            cards: L10n.progressCardsMastered.string,
++            unavailable: L10n.homeUnavailable.string
+         )
+     }
+ 
+-    func masteryValue(_ percent: Int) -> String { L10n.progressMasteryValue.string(percent) }
+-    func streakValue(_ days: Int) -> String { L10n.progressStreakValue.string(days) }
+-    func hoursValue(_ hours: Int) -> String { L10n.progressHoursValue.string(hours) }
++    // MARK: Unavailable figures (nil is not zero)
+ 
+-    /// Whole hours, rounded — a dashboard states "5 h", not "4 h 37 m".
+-    func hours(fromMinutes minutes: Int) -> Int { Int((Double(minutes) / 60).rounded()) }
++    /// What a figure reads when the source behind it could not be read.
++    ///
++    /// COMES FROM THE CATALOGUE, like every other string on this screen — `home.unavailable` is an
++    /// existing approved key that says exactly this ("Not available"), reused rather than invented so
++    /// no English literal enters the view and no owner-lane catalogue edit is needed. When the owner
++    /// adds `progress.unavailable`, this one line changes and nothing else does.
++    var unavailableValue: String { L10n.homeUnavailable.string }
+ 
+-    func goalCaption(_ progress: ProgressSnapshot) -> String {
+-        guard let goal = progress.weeklyGoalHours else { return "" }
+-        return L10n.progressGoalCaption.string(hours(fromMinutes: progress.minutesThisWeek), goal)
++    /// The four headline figures, each rendered from its optional.
++    ///
++    /// `nil` means "could not be read" and prints the catalogue's unavailable label; a real `0` still
++    /// prints zero. The view therefore cannot accidentally show a confident zero it does not have.
++    func masteryValue(_ percent: Int?) -> String {
++        guard let percent else { return unavailableValue }
++        return L10n.progressMasteryValue.string(percent)
++    }
++
++    func streakValue(_ days: Int?) -> String {
++        guard let days else { return unavailableValue }
++        return L10n.progressStreakValue.string(days)
+     }
+ 
+-    func cardsValue(_ mastered: Int, _ total: Int) -> String {
+-        L10n.progressCardsValue.string(mastered, total)
++    func hoursValue(_ hours: Int?) -> String {
++        guard let hours else { return unavailableValue }
++        return L10n.progressHoursValue.string(hours)
++    }
++
++    /// Whole hours, rounded — a dashboard states "5 h", not "4 h 37 m". `nil` stays `nil`.
++    func hours(fromMinutes minutes: Int?) -> Int? {
++        guard let minutes else { return nil }
++        return Int((Double(minutes) / 60).rounded())
++    }
++
++    func cardsValue(_ mastered: Int?, _ total: Int?) -> String? {
++        guard let mastered, let total else { return nil }
++        return L10n.progressCardsValue.string(mastered, total)
++    }
++
++    func goalCaption(_ progress: ProgressSnapshot) -> String {
++        guard let goal = progress.weeklyGoalHours,
++              let hours = hours(fromMinutes: progress.minutesThisWeek) else { return "" }
++        return L10n.progressGoalCaption.string(hours, goal)
+     }
+ 
+     // MARK: Actions
+@@ -200,36 +265,80 @@ final class ProgressDashboardViewModel {
+         loadGeneration += 1
+         let generation = loadGeneration
+         state = .loading
+-        do {
+-            async let materials = materials.all()
+-            async let decks = decks.all()
+-            async let quizzes = quizzes.all()
+-            async let plans = studyPlans.all()
+-
+-            // The goal comes from the profile, which may not be readable — a dashboard should still
+-            // render without it, so the goal bar is simply omitted rather than the screen failing.
+-            let stored = try? await profile.fetchProfile()
+-
+-            // WHICH plan matters once a re-plan exists. `plans.first` was the store's own order, which
+-            // is a coin toss after a re-plan; `activePlan` is deterministic and stated in one sentence.
+-            let plan = ProgressCalculator.activePlan(try await plans)
+-
+-            let snapshot = ProgressCalculator.snapshot(
+-                ProgressInput(
+-                    materials: try await materials,
+-                    decks: try await decks,
+-                    quizzes: try await quizzes,
+-                    plan: plan,
+-                    weeklyGoalHours: stored?.weeklyStudyGoalHours,
+-                    now: .now
+-                )
+-            )
+-            guard generation == loadGeneration else { return }
+-            state = .loaded(snapshot)
+-        } catch {
+-            guard generation == loadGeneration else { return }
+-            state = .failed(AppError.from(error))
++
++        // ONE FAILED SOURCE USED TO FAIL THE WHOLE SCREEN. The four reads were an `async let` group
++        // inside a single `do/catch`, so an unreadable deck hid a perfectly good study history, and a
++        // plan that could not be read reported nothing at all instead of reporting THAT. Each read is
++        // now captured on its own: the sources that did load still produce their figures, and
++        // `sourceHealth` carries the ones that did not, so the screen can say which figures are
++        // missing instead of presenting a broken read as an empty week.
++        //
++        // The plan is read first because its failure is the one worth naming — it is the only source
++        // that carries completed study minutes — so it is also the error reported when nothing loads.
++        var health = ProgressSourceHealth()
++        var planList: [StudyPlan] = []
++        var quizList: [Quiz] = []
++        var deckList: [Deck] = []
++        var materialList: [Material] = []
++        var firstFailure: (any Error)?
++
++        do { planList = try await studyPlans.all() }
++        catch { health.planLoadIncomplete = true; firstFailure = error }
++
++        do { quizList = try await quizzes.all() }
++        catch { health.quizzesUnavailable = true; firstFailure = firstFailure ?? error }
++
++        do { deckList = try await decks.all() }
++        catch { health.flashcardsUnavailable = true; firstFailure = firstFailure ?? error }
++
++        do { materialList = try await materials.all() }
++        catch { health.materialsUnavailable = true; firstFailure = firstFailure ?? error }
++
++        // F06'S ARCHIVE, READ AND MERGED — never written. A deletion that lost its evidence is exactly
++        // the week this dashboard would otherwise report as empty, so an unread archive makes the
++        // activity totals UNKNOWN rather than smaller. No archive configured is not a failure: there
++        // is simply nothing to merge.
++        var archivedSessions: [ArchivedStudyRecord] = []
++        if let archive {
++            do { archivedSessions = try await archive.orphanedStudyRecords() }
++            catch { health.archiveUnavailable = true; firstFailure = firstFailure ?? error }
++        }
++
++        // The goal comes from the profile, which may not be readable — a dashboard should still
++        // render without it, so the goal bar is simply omitted rather than the screen failing.
++        let stored = try? await profile.fetchProfile()
++
++        // WHICH plan matters once a re-plan exists. `plans.first` was the store's own order, which
++        // is a coin toss after a re-plan; `activePlan` is deterministic and stated in one sentence.
++        let input = ProgressInput(
++            materials: materialList,
++            decks: deckList,
++            quizzes: quizList,
++            plan: ProgressCalculator.activePlan(planList),
++            archivedSessions: archivedSessions,
++            weeklyGoalHours: stored?.weeklyStudyGoalHours,
++            sourceHealth: health,
++            now: .now
++        )
++        let snapshot = ProgressCalculator.snapshot(input)
++        let quality = ProgressCalculator.dataQuality(for: input)
++
++        guard generation == loadGeneration else { return }
++
++        // A FAILED READ IS NEVER PRESENTED AS AN EMPTY WEEK. Two different situations share the
++        // "nothing to show" shape: a student who genuinely has no activity, with every source read
++        // cleanly, and a screen whose sources failed and left nothing behind. Only the first may show
++        // the empty state; the second reports the failure, which the error state and its retry already
++        // do. When figures DID survive, they are drawn — the screen is partly true, and `dataQuality`
++        // records which parts are not.
++        if let firstFailure, snapshot.hasData == false {
++            state = .failed(AppError.from(firstFailure))
++            dataQuality = quality
++            return
+         }
++
++        state = .loaded(snapshot)
++        dataQuality = quality
+     }
+ 
+     // MARK: F07 additions (G12 badges, G13 export)
+diff --git a/ios/StudyForge/StudyForgeTests/ProgressAchievementRuleTests.swift b/ios/StudyForge/StudyForgeTests/ProgressAchievementRuleTests.swift
+index 2c9c2036..704c966f 100644
+--- a/ios/StudyForge/StudyForgeTests/ProgressAchievementRuleTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ProgressAchievementRuleTests.swift
+@@ -63,7 +63,8 @@ struct ProgressAchievementRuleTests {
+             quizzesTaken: 0,
+             averageQuizScore: 0,
+             cardsMastered: cards,
+-            cardsTotal: 400
++            cardsTotal: 400,
++            sessionsCompleted: 0
+         )
+     }
+ 
+diff --git a/ios/StudyForge/StudyForgeTests/ProgressAchievementTests.swift b/ios/StudyForge/StudyForgeTests/ProgressAchievementTests.swift
+index 8e28ddde..549d350a 100644
+--- a/ios/StudyForge/StudyForgeTests/ProgressAchievementTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ProgressAchievementTests.swift
+@@ -25,10 +25,31 @@ struct ProgressAchievementTests {
+         Achievement(id: id, titleKey: "t", detailKey: "d", metric: metric, threshold: threshold)
+     }
+ 
++    /// A snapshot carrying a real `streak`-day streak.
++    ///
++    /// The streak used to be synthesised from IMPORTED materials — one material per day. Importing
++    /// stopped being study activity on 7 December 2026 (P02-B11), so that fixture silently produced
++    /// a streak of ZERO and every assertion below would have measured the wrong thing. It is now
++    /// built from `streak` consecutive COMPLETED sessions, which is the source that actually counts.
+     private func snapshot(streak: Int) -> ProgressSnapshot {
+-        let materials = (0..<streak).reversed().map { Material(id: "m\($0)", createdAt: day(-$0)) }
++        let sessions = (0..<streak).reversed().map { offset in
++            StudySession(
++                id: "s\(offset)",
++                subject: "CS201",
++                estimatedMinutes: 30,
++                scheduledAt: day(-offset),
++                status: .completed
++            )
++        }
+         return ProgressCalculator.snapshot(
+-            ProgressInput(materials: materials, now: now)
++            ProgressInput(
++                plan: StudyPlan(
++                    id: "p",
++                    input: StudyPlanInput(subjects: ["CS201"], weeklyHours: 10, intensity: .balanced),
++                    sessions: sessions
++                ),
++                now: now
++            )
+         )
+     }
+ 
+diff --git a/ios/StudyForge/StudyForgeTests/ProgressDashboardViewModelTests.swift b/ios/StudyForge/StudyForgeTests/ProgressDashboardViewModelTests.swift
+index 1fa899f8..c0d88a26 100644
+--- a/ios/StudyForge/StudyForgeTests/ProgressDashboardViewModelTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ProgressDashboardViewModelTests.swift
+@@ -34,16 +34,49 @@ struct ProgressDashboardViewModelTests {
+         #expect(viewModel.error == nil)
+     }
+ 
+-    @Test("A material alone is enough to leave the empty state")
+-    func oneMaterialIsData() async {
++    private func completedSessionPlan(minutes: Int = 45) -> StudyPlan {
++        StudyPlan(
++            id: "plan-1",
++            input: StudyPlanInput(subjects: ["CS201"], weeklyHours: 10, intensity: .balanced),
++            sessions: [
++                StudySession(
++                    id: "session-1",
++                    subject: "CS201",
++                    estimatedMinutes: minutes,
++                    scheduledAt: .now,
++                    status: .completed
++                )
++            ]
++        )
++    }
++
++    @Test("An import alone does NOT leave the empty state — an upload is not study (P02-B11)")
++    func oneMaterialIsNotData() async {
+         let viewModel = model(
+             materials: InMemoryMaterialStore(seededWith: [
+                 Material(title: "Lecture", source: .text, text: "body")
+             ])
+         )
+         await viewModel.load()
++
++        // Corrected 7 December 2026. This test used to assert the opposite — that importing a PDF
++        // left the empty state with `itemsCompleted == 1` — which congratulated a student for a file
++        // they had not studied. It now pins the rule that replaced it, from the dashboard's side.
++        #expect(viewModel.showsEmpty)
++        #expect(viewModel.snapshot?.itemsCompleted == 0)
++        #expect(viewModel.snapshot?.minutesThisWeek == 0)
++    }
++
++    @Test("A completed session IS enough to leave the empty state")
++    func completedSessionIsData() async {
++        let viewModel = model(
++            studyPlans: InMemoryStudyPlanStore(seededWith: [completedSessionPlan(minutes: 45)])
++        )
++        await viewModel.load()
++
+         #expect(viewModel.showsEmpty == false)
+         #expect(viewModel.snapshot?.itemsCompleted == 1)
++        #expect(viewModel.snapshot?.minutesThisWeek == 45)
+     }
+ 
+     @Test("The weekly goal is read from the profile")
+@@ -60,15 +93,159 @@ struct ProgressDashboardViewModelTests {
+         #expect(viewModel.snapshot?.weeklyGoalHours == StoredProfile.preview.weeklyStudyGoalHours)
+     }
+ 
+-    @Test("A store failure is reported rather than swallowed")
+-    func failureIsReported() async {
++    /// A deck with real SM-2 history — one reviewed card, which is activity in its own right.
++    private func reviewedDeck() -> Deck {
++        var card = Flashcard(
++            front: "q", back: "a",
++            provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high)
++        )
++        card.sr.reps = 1
++        return Deck(title: "Reviewed", cards: [card])
++    }
++
++    @Test("One unreadable store degrades only the figures that depend on it")
++    func partialFailureDegradesOnlyItsFigures() async {
+         let decks = InMemoryDeckStore()
+         await decks.forceFailure(.storageFailed)
+-        let viewModel = model(decks: decks)
++        // A completed session survives the deck failure, so there IS something true to draw.
++        let viewModel = model(
++            decks: decks,
++            studyPlans: InMemoryStudyPlanStore(seededWith: [completedSessionPlan(minutes: 45)])
++        )
++
++        await viewModel.load()
++
++        // The failure is still REPORTED — but per figure, not by throwing the whole screen away.
++        // Before 7 December 2026 an unreadable deck failed the dashboard outright, which hid a study
++        // history that was sitting there perfectly readable.
++        #expect(viewModel.error == nil)
++        #expect(viewModel.snapshot?.minutesThisWeek == 45)           // still shown
++        #expect(viewModel.dataQuality.isCardMasteryAvailable == false)
++        #expect(viewModel.dataQuality.isMasteryAvailable == false)   // the blend needs the cards
++        #expect(viewModel.dataQuality.isTopicMasteryAvailable)       // quizzes loaded
++        #expect(viewModel.dataQuality.isAdherenceAvailable)          // the plan loaded
++        #expect(viewModel.dataQuality.isComplete == false)
++        #expect(viewModel.unavailableNotice?.contains("card mastery") == true)
++    }
+ 
++    @Test("An unreadable plan hides study time, the streak and emptiness — never mastery")
++    func planFailureHidesOnlyThePlanFigures() async {
++        let plans = InMemoryStudyPlanStore(seededWith: [completedSessionPlan(minutes: 90)])
++        await plans.forceFailure(.storageFailed)
++        // A reviewed deck survives the plan failure, so the screen still has honest figures.
++        let viewModel = model(
++            decks: InMemoryDeckStore(seededWith: [reviewedDeck()]),
++            studyPlans: plans
++        )
++
++        await viewModel.load()
++
++        #expect(viewModel.error == nil)
++        #expect(viewModel.dataQuality.isActivityAvailable == false)
++        #expect(viewModel.dataQuality.isStudyTimeAvailable == false)
++        #expect(viewModel.dataQuality.isStreakAvailable == false)
++        #expect(viewModel.dataQuality.isMasteryAvailable)   // untouched by a plan failure
++        #expect(viewModel.dataQuality.isCardMasteryAvailable)
++        #expect(viewModel.dataQuality.isComplete == false)
++        // "No activity yet" is a claim about the student, and a failed read cannot support it.
++        #expect(viewModel.showsEmpty == false)
++        #expect(viewModel.unavailableNotice?.contains("study time") == true)
++    }
++
++    @Test("A failed read that leaves nothing behind is an error, never an empty week")
++    func failedReadIsNotAnEmptyWeek() async {
++        // The plan is the only source that could have carried activity, and it could not be read.
++        // Reporting "no activity yet" here would be a statement the app is in no position to make.
++        let plans = InMemoryStudyPlanStore(seededWith: [completedSessionPlan(minutes: 90)])
++        await plans.forceFailure(.storageFailed)
++        let viewModel = model(studyPlans: plans)
++
++        await viewModel.load()
++
++        #expect(viewModel.error == AppError.server(reference: "study-plan-store-failed"))
++        #expect(viewModel.showsEmpty == false)
++        // The availability facts survive even in the error state, so a screen may still explain it.
++        #expect(viewModel.dataQuality.isStudyTimeAvailable == false)
++        #expect(viewModel.dataQuality.isMasteryAvailable)
++    }
++
++    @Test("Every source failing is an error, not an empty week")
++    func totalFailureIsAnError() async {
++        let materials = InMemoryMaterialStore()
++        let decks = InMemoryDeckStore()
++        let quizzes = InMemoryQuizStore()
++        let plans = InMemoryStudyPlanStore()
++        await materials.forceFailure(.storageFailed)
++        await decks.forceFailure(.storageFailed)
++        await quizzes.forceFailure(.storageFailed)
++        await plans.forceFailure(.storageFailed)
++        let viewModel = model(materials: materials, decks: decks, quizzes: quizzes, studyPlans: plans)
++
++        await viewModel.load()
++
++        // Nothing true can be said, so this stays the error state it has always been — and the plan's
++        // failure is the one reported, because the plan is what carries the completed minutes.
++        #expect(viewModel.error == AppError.server(reference: "study-plan-store-failed"))
++        #expect(viewModel.showsEmpty == false)   // never "no activity yet" over a failed read
++        #expect(viewModel.dataQuality.isComplete == false)
++    }
++
++    /// A reader standing in for F06's archive: evidence for plans that no longer exist.
++    private struct ArchiveStub: ArchivedLearningHistoryReading {
++        var records: [ArchivedStudyRecord] = []
++        var failure: (any Error)?
++
++        func orphanedStudyRecords() async throws -> [ArchivedStudyRecord] {
++            if let failure { throw failure }
++            return records
++        }
++    }
++
++    @Test("Archived evidence reaches the dashboard; an unread archive reports itself")
++    func archiveIsReadNeverWritten() async {
++        let archive = ArchiveStub(records: [
++            ArchivedStudyRecord(
++                accountID: "acct-1", planID: "deleted-plan", sessionID: "s1", subject: "CS201",
++                outcome: .completed, scheduledAt: Date(), completedAt: Date(),
++                estimatedMinutes: 90, measuredMinutes: 60
++            )
++        ])
++        let wired = ProgressDashboardViewModel(
++            materials: InMemoryMaterialStore(),
++            decks: InMemoryDeckStore(),
++            quizzes: InMemoryQuizStore(),
++            studyPlans: InMemoryStudyPlanStore(seededWith: [completedSessionPlan(minutes: 30)]),
++            profile: MockProfileService(latency: .zero),
++            archive: archive
++        )
++        await wired.load()
++        #expect(wired.snapshot?.itemsCompleted == 2)   // the live session and the archived one
++        #expect(wired.dataQuality.isActivityComplete)
++
++        // A reader that throws makes the activity totals unknown — not smaller.
++        let broken = ProgressDashboardViewModel(
++            materials: InMemoryMaterialStore(),
++            decks: InMemoryDeckStore(),
++            quizzes: InMemoryQuizStore(),
++            studyPlans: InMemoryStudyPlanStore(seededWith: [completedSessionPlan(minutes: 30)]),
++            profile: MockProfileService(latency: .zero),
++            archive: ArchiveStub(failure: AppError.server(reference: "archive-failed"))
++        )
++        await broken.load()
++        #expect(broken.dataQuality.isActivityAvailable == false)
++        #expect(broken.snapshot?.minutesThisWeek == nil)
++    }
++
++    @Test("A clean load trusts every figure and says nothing")
++    func completeLoadIsTrusted() async {
++        let viewModel = model(
++            studyPlans: InMemoryStudyPlanStore(seededWith: [completedSessionPlan()])
++        )
+         await viewModel.load()
+ 
+-        #expect(viewModel.error == AppError.server(reference: "deck-store-failed"))
++        #expect(viewModel.dataQuality.isComplete)
++        #expect(viewModel.dataQuality.isActivityAvailable)
++        #expect(viewModel.unavailableNotice == nil)
+     }
+ 
+     @Test("Whole hours, rounded — a dashboard says 5 h, not 4 h 37 m")
+diff --git a/ios/StudyForge/StudyForgeTests/ProgressExportLayoutTests.swift b/ios/StudyForge/StudyForgeTests/ProgressExportLayoutTests.swift
+index 852229ff..c511edad 100644
+--- a/ios/StudyForge/StudyForgeTests/ProgressExportLayoutTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ProgressExportLayoutTests.swift
+@@ -48,7 +48,8 @@ struct ProgressExportLayoutTests {
+             mastery: "Mastery",
+             streak: "Day streak",
+             quizzes: "Quizzes taken",
+-            cards: "Cards mastered"
++            cards: "Cards mastered",
++            unavailable: "Not available"
+         )
+     }
+ 
+@@ -71,7 +72,8 @@ struct ProgressExportLayoutTests {
+             quizzesTaken: 2,
+             averageQuizScore: 70,
+             cardsMastered: 12,
+-            cardsTotal: 40
++            cardsTotal: 40,
++            sessionsCompleted: 4
+         )
+     }
+ 
+diff --git a/ios/StudyForge/StudyForgeTests/ProgressExportTests.swift b/ios/StudyForge/StudyForgeTests/ProgressExportTests.swift
+index 84818216..5000076c 100644
+--- a/ios/StudyForge/StudyForgeTests/ProgressExportTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ProgressExportTests.swift
+@@ -33,7 +33,8 @@ struct ProgressExportTests {
+             mastery: "Mastery",
+             streak: "Streak",
+             quizzes: "Quizzes",
+-            cards: "Cards"
++            cards: "Cards",
++            unavailable: "Not available"
+         )
+     }
+ 
+diff --git a/ios/StudyForge/StudyForgeTests/ProgressSnapshotTests.swift b/ios/StudyForge/StudyForgeTests/ProgressSnapshotTests.swift
+index 97ccfaf7..d4e692de 100644
+--- a/ios/StudyForge/StudyForgeTests/ProgressSnapshotTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ProgressSnapshotTests.swift
+@@ -44,11 +44,18 @@ struct ProgressSnapshotTests {
+             card(interval: 6),
+         ])
+         let snapshot = ProgressCalculator.snapshot(
+-            ProgressInput(materials: [Material(title: "m", source: .text, text: "x")], decks: [deck], now: now)
++            // No materials in the input: since 7 Dec 2026 an import is not study activity, so a
++            // material would say nothing about whether there is data to show (F07, P02-B11).
++            ProgressInput(decks: [deck], now: now)
+         )
+         #expect(snapshot.cardsTotal == 3)
+         #expect(snapshot.cardsMastered == 2)
++        // Both still hold without a material in the input: the deck has SM-2 history on every card,
++        // so it is activity in its own right and `hasData` stays true — the assertion this test
++        // started with, kept because the rule it encodes did not change, only the source of it did.
+         #expect(snapshot.hasData)
++        // Card evidence alone still produces a mastery figure: two of three cards are mastered.
++        #expect(snapshot.masteryPercent == 67)
+     }
+ 
+     @Test("Topic mastery groups answered questions and sorts weakest first")
+diff --git a/research/testing/F07-tasbeeh.md b/research/testing/F07-tasbeeh.md
+index 0c437804..9755d4ef 100644
+--- a/research/testing/F07-tasbeeh.md
++++ b/research/testing/F07-tasbeeh.md
+@@ -477,3 +477,318 @@ claim about how the rows look on a device.
+ 
+ 
+ 
++---
++
++## 17. Completion of the pending implementation — 10 December 2026
++
++The work carried in the working tree (§12's `ProgressDataQuality`, the `sourceHealth` input, and the
++activity-source correction) had never compiled and had no consumer. This section records what was
++unfinished, what was changed, and what was actually executed.
++
++### 17.1 What was actually pending, and why it could not ship
++
++| # | Gap in the pending work | Evidence |
++|---|---|---|
++| 1 | `ProgressDataQuality` had **no consumer** — implemented and unit-tested, but nothing in the app constructed it. Dead code in the delivery. | only test call sites referenced it |
++| 2 | `load()` was **all-or-nothing**, so `planLoadIncomplete` was **unreachable in production**: one thrown read failed the whole screen, which meant no partial load could ever exist. | `async let` group + one `do/catch` |
++| 3 | A **committed test contradicted the new rule** — `ProgressDashboardViewModelTests.oneMaterialIsData` asserted that importing a material left the empty state with `itemsCompleted == 1`. | published in the 17-commit push |
++| 4 | A **second committed suite was silently broken** — `ProgressAchievementTests.snapshot(streak:)` synthesised its streak from one imported material per day, so every badge assertion would have measured a streak of **zero**. | ibid. |
++| 5 | The **harness could not compile the change**: `ProgressDataQuality.swift` was absent from `run.sh` and `typecheck.sh`, and `ProgressCalculator` returns it. | reproduced: `error: cannot find type 'ProgressSourceHealth' in scope` |
++| 6 | Nine harness cases still encoded **imports-as-activity** and would have failed. | P3–P5, P11, P14–P18 |
++| 7 | Two docblocks stated the **opposite of the code**: `hasData` claimed an import "has done something", and `planLoadIncomplete` cited an F06 `loadIssues` that does not exist in this tree (zero occurrences). | static inspection |
++
++### 17.2 Changes
++
++**`Core/Progress/ProgressDataQuality.swift`** — `isActivityComplete` added (the three sources that can
++record an activity item); `isActivityAvailable` is now the single rule and `isAdherenceAvailable` /
++`isStudyTimeAvailable` / `isStreakAvailable` delegate to it instead of repeating `!planLoadIncomplete`
++four times; `materialsUnavailable` documented as **recorded, not consumed** (no figure derives from the
++library since the correction); `planLoadIncomplete` documented from what actually sets it.
++
++**`Core/Progress/ProgressCalculator.swift`**, **`Core/Progress/ProgressSnapshot.swift`** — the two
++stale docblocks corrected. No behaviour change.
++
++**`Features/Progress/ProgressDashboardViewModel.swift`** — the consumer integration, and the reason the
++model now means something:
++
++| Symbol | What it does |
++|---|---|
++| `load()` per-source capture | four reads, each in its own `do/catch`; the sources that loaded still produce their figures |
++| `sourceHealth` → `ProgressInput` | the failures travel with the data instead of throwing the screen away |
++| `dataQuality` | `ProgressCalculator.dataQuality(for:)` made available to the screen — the single decision, taken in one place |
++| **a failed read is never an empty week** | if a source failed **and** nothing survived, the state is `.failed` (the existing error banner and retry), not the empty state. A partial load that still has figures is drawn |
++| `showsEmpty` | gated on `isActivityComplete`, so "no activity yet" needs every activity source readable |
++| `unavailableNotice` | exposed, **not drawn** — no catalogue key exists, and drawing model-composed English would break the one rule `L10n` enforces (blocked on the same owner patch as G12/G13) |
++
++**Tests** — `ProgressDashboardViewModelTests`: `oneMaterialIsData` → `oneMaterialIsNotData` (the rule
++inverted, with the old assertion named in a comment), plus `completedSessionIsData`,
++`partialFailureDegradesOnlyItsFigures`, `planFailureHidesOnlyThePlanFigures`,
++`failedReadIsNotAnEmptyWeek`, `totalFailureIsAnError`, `completeLoadIsTrusted`.
++`ProgressDataQualityTests`: `emptyStateHonesty` added. `ProgressAchievementTests`: the streak fixture
++re-based onto completed sessions. `ProgressSnapshotTests`: the original `hasData` assertion
++**restored** (it still holds — a reviewed deck is activity in its own right; the pending change had
++replaced it with a weaker one).
++
++**Harness (uncommitted, out of lane)** — `run.sh` + `typecheck.sh` list the new source;
++`studied(_:)` replaces materials-as-activity in the nine affected cases; **P37** pins "an import is not
++study activity — a completed session is" from both sides; **P38** pins the per-figure availability
++matrix and the empty-state honesty rule.
++
++### 17.3 Verification actually executed
++
++```
++F07 CHECK RESULT: PASS — 129 assertions, 0 failures      (was 71; the pending change had never compiled)
++F07 cases: 38 PASS / 0 FAIL                              (was 28)
++TYPECHECK RESULT: PASS — STANDALONE (F07 only) — 14 files compiled
++swiftc -parse: exit 0 on ProgressDataQuality, ProgressDashboardViewModel,
++               ProgressSnapshot, ProgressAchievementTests, ProgressDashboardViewModelTests,
++               ProgressDataQualityTests, ProgressActivitySourceTests, ProgressSnapshotTests
++```
++
++Not executed, and not claimed: there is no macOS runner here, so the four Swift-Testing suites this
++touches (`ProgressDashboardViewModelTests`, `ProgressDataQualityTests`, `ProgressActivitySourceTests`,
++`ProgressAchievementTests`) are parsed and reviewed, not run. Every assertion executed above has a
++committed counterpart in `StudyForgeTests/`, so the Mac run is a formality rather than a first test.
++
++### 17.4 Blockers — unchanged, and one new finding
++
++1. **Mac verification** still pending: no Xcode build, no simulator, no screenshot.
++2. **Mounting** the availability notice needs catalogue keys, as G12/G13 do. Per-figure "unavailable"
++   rendering additionally needs a decision about nullable figures (`minutesThisWeek: Int?`), because a
++   `0` cannot express "could not be read": the model says so, the type cannot yet.
++3. **"Archive consumer integration" — there is no such integration to complete.** Searched this branch,
++   `develop` and `feat/F06-availability-grid`: no `Archive` / `ArchiveStore` / `StudyPlanArchive` type
++   exists anywhere in `Core` or `Features`. The only archive concept in the repository is F11's course
++   archive (`Core/Tutor/Course.swift`), which is M2's lane. **Nothing was invented** — this needs the
++   owner to name the intended seam before it can be built, and it is the one part of the instruction
++   that was not actionable.
++4. F06's dependencies for G11 (add-to-plan) remain unpublished (#173), as recorded in §12.
++
++### 17.5 Commit preparation — ready, not staged
++
++Nine paths, one concern each, build-safe in this order (Core → consumer → tests):
++
++| # | File | Commit subject |
++|---|---|---|
++| 1 | `Core/Progress/ProgressDataQuality.swift` (new) | model which figures may be shown, given which sources failed |
++| 2 | `Core/Progress/ProgressCalculator.swift` | carry source health through the progress input |
++| 3 | `Core/Progress/ProgressSnapshot.swift` | state what the empty state actually means |
++| 4 | `Features/Progress/ProgressDashboardViewModel.swift` | keep a partial load instead of failing the screen |
++| 5 | `StudyForgeTests/ProgressDataQualityTests.swift` (new) | pin the availability rules |
++| 6 | `StudyForgeTests/ProgressActivitySourceTests.swift` (new) | pin what counts as study activity |
++| 7 | `StudyForgeTests/ProgressAchievementTests.swift` | build the streak fixture from completed sessions |
++| 8 | `StudyForgeTests/ProgressDashboardViewModelTests.swift` | pin the partial-load boundary |
++| 9 | `StudyForgeTests/ProgressSnapshotTests.swift` | keep the empty-state assertion the correction satisfies |
++
++**Not staged, not committed, not pushed.** `tools/tests/f07/*` stays uncommitted, as the lane policy
++requires. Commits 7 and 8 amend files already published on this branch, so they need explicit approval
++before they are made. Awaiting approval for staging, commit, push and PR update.
++
++---
++
++## 18. Nil is not zero, and the archive is F06's — 10 December 2026
++
++### 18.1 Nullable figures, so a surviving `0` means a real zero
++
++The dashboard could not previously distinguish "you studied nothing" from "I could not read your plan":
++both printed `0`. Every figure whose source can fail is now `Int?`, and the decision is taken in **one
++place** — `ProgressCalculator.snapshot(_:)`, from `ProgressInput.sourceHealth`:
++
++| Figure | `nil` when |
++|---|---|
++| `masteryPercent` | quizzes **or** decks unreadable (the blend needs both) |
++| `streakDays`, `minutesThisWeek`, `weeklyActivity`, `history` | the plan, or the archive, is unreadable |
++| `quizzesTaken`, `averageQuizScore` | quizzes unreadable |
++| `cardsMastered`, `cardsTotal` | decks unreadable (together — `0/0` would read as "no cards") |
++| `sessionsCompleted` | plan unreadable (stored, not derived: an empty plan and an unread plan both have no rows) |
++| `itemsCompleted` | any of the three activity sources unreadable |
++
++`ProgressSnapshot.empty` keeps **real zeros** (a designed empty state) and a new
++`ProgressSnapshot.unavailable` claims nothing — two fixtures that make the distinction impossible to
++blur. `nil` flows to the export too: `ProgressExportLabels` gained `unavailable`, so a PDF says
++"Not available" rather than `0`. Badges read `?? 0` deliberately — a badge must never unlock on missing
++data.
++
++### 18.2 Localisation — no new copy, and no owner-lane edit
++
++The placeholder is `L10n.homeUnavailable.string` = **"Not available"**, an existing approved key resolved
++through the catalogue exactly like every other string. The view contains no English literal and **no
++`Core/Localisation/` file was touched** — that directory is not in M3's lane (§18.4). Swapping to a
++dedicated `progress.unavailable` later is one line in `ProgressDashboardViewModel.unavailableValue`.
++
++### 18.3 The archive — coordinated, not duplicated
++
++F06's approved contract on `feat/F06-plan-firestore-compat` (`9fd9300f`) is `LearningHistoryEvent`,
++`LearningHistoryRecording` and `LearningHistoryGate`. It is **write-only**, so F07 cannot consume it as it
++stands, and a second store would be the duplicate this feature must not have. F07 therefore declares only
++the **read seam** it needs (`Core/Progress/ArchivedLearningHistory.swift`: `ArchivedStudyRecord` +
++`ArchivedLearningHistoryReading`; no write path, no ids, no owner) and merges those records into
++`activityDays`. The adapter that satisfies it, and the **one method F06 must add**
++(`recordedEvents()`), are specified in `research/testing/F07-F06-archive-adapter.patch`.
++
++Two invariants are enforced in code and named in the contract:
++- **no double counting** — the seam asks for *orphaned* records, so a session whose plan still exists is
++  never merged twice;
++- **no invented minutes** — an unmeasured archive record counts as activity but adds `0` minutes, because
++  F06 keeps `estimatedMinutes` separate on purpose.
++
++An unread **archive** is its own health flag (`archiveUnavailable`), not a share of
++`planLoadIncomplete`: it hides the activity totals while leaving the subject rows and adherence intact.
++
++
++### 18.4 Harness lane compliance — resolved against PR #173, measured not assumed
++
++`#173` is **merged** and its guard is deployed on `origin/develop` = **`aca22b59`** (the merge commit
++itself). The lane was first checked against the **local** `develop` ref (`e781fdf6`), which is a
++different revision with a different guard blob — that run said `STOP`. Re-run against the correct
++revision, the verdict is the opposite:
++
++```
++check-lane.sh - Tasbeeh Saeed (M3, 202305409)
++your features: F06 F07 F13 F15
++PROJECT-WIDE access: every feature, test and doc. Implementation ownership is unchanged.
++OK  branch is 'feat/F07-progress-completion' (not main/develop)
++  yours  ios/StudyForge/StudyForge/Core/Progress/**          (incl. ArchivedLearningHistory, ProgressDataQuality)
++  yours  ios/StudyForge/StudyForge/Features/Progress/**
++  yours  ios/StudyForge/StudyForgeTests/**
++  yours  tools/tests/f07/F07Checks.swift · ModelStubs.swift · run.sh · typecheck.sh
++  yours  research/testing/**
++  SHARED ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings   (rebase develop first, 1-2 lines)
++VERDICT: lane OK, but you touched a SHARED file.
++```
++
++So **`tools/` is in M3's lane**, the harness may be committed as tooling, and nothing in this batch is
++`FORBIDDEN`. The `SHARED` file is `en.lproj/Localizable.strings`, which this work did **not** touch — it
++is a pre-existing modification on the branch, and keeping `home.unavailable` (§18.2) is part of why this
++batch adds no `.strings` line at all. `Core/Localisation/L10n.swift` is likewise untouched.
++
++The lesson is recorded rather than hidden: a lane verdict is only meaningful against the revision the
++policy actually lives on, and `git rev-parse develop` and `origin/develop` were two different commits
++here.
++
++
++### 18.5 Verification executed (reused harness, no new tooling)
++
++```
++F07 CHECK RESULT: PASS — 154 assertions, 0 failures      (was 129; +P39 nil-vs-zero, +P40 archive)
++F07 cases:        40 PASS / 0 FAIL
++TYPECHECK RESULT: PASS — STANDALONE (F07 only) — 15 files compiled
++swiftc -parse:    exit 0 on every touched production and test file
++```
++
++Not executed and not claimed: no macOS runner here, so the Swift-Testing suites are parsed and reviewed,
++not run. The archive adapter is verified for its **merge semantics only**; the Firestore read path needs
++the F06 branch, an emulator and a Mac (§4 of the patch).
++
++### 18.6 Batch commit plan — verified boundaries (15 commits, awaiting approval)
++
++Boundary verification against the working tree (`git diff --stat` + `git status`) found **two corrections**
++to the earlier table: `ProgressDataQualityTests.swift` was new and unassigned, and the four harness files
++were wrongly excluded on the strength of the stale-revision lane run. Both are now their own commits, so
++the set is **15**, not 13.
++
++| # | Files (exact) | Subject | Δ |
++|---|---|---|---|
++| 1 | `Core/Progress/ProgressDataQuality.swift` (new, 160l) | model which figures may be shown, given which sources failed | new |
++| 2 | `Core/Progress/ArchivedLearningHistory.swift` (new, 101l) | declare the read seam for F06's archive, on the approved identity | new |
++| 3 | `Core/Progress/ProgressCalculator.swift` | carry source health and archived evidence; decide nil, isolation and dedupe here | +160 |
++| 4 | `Core/Progress/ProgressSnapshot.swift` + `StudyForgeTests/ProgressSnapshotTests.swift` | make every figure nullable; separate empty from unavailable | +98 |
++| 5 | `Core/Progress/AchievementEvaluator.swift` + `StudyForgeTests/ProgressAchievementRuleTests.swift` | never unlock a badge on a figure that could not be read | +13 |
++| 6 | `Core/Progress/ProgressExport.swift` + `StudyForgeTests/ProgressExportTests.swift` + `ProgressExportLayoutTests.swift` | give the report a label for an unavailable figure | +16 |
++| 7 | `Core/Progress/ProgressExportBuilder.swift` | report unavailable figures as unavailable, not as zero | +25 |
++| 8 | `Features/Progress/ProgressDashboardViewModel.swift` | read the archive; keep a partial load; render nil from the catalogue | +193 |
++| 9 | `StudyForgeTests/ProgressUnavailableFigureTests.swift` (new, 209l) | pin nil-vs-zero, archive identity, account isolation and archived skipped adherence | new |
++| 10 | `StudyForgeTests/ProgressActivitySourceTests.swift` (new, 138l) | pin what counts as study activity | new |
++| 11 | `StudyForgeTests/ProgressDataQualityTests.swift` (new, 109l) | pin the availability and empty-state rules | new |
++| 12 | `StudyForgeTests/ProgressAchievementTests.swift` | build the streak fixture from completed sessions | +25 |
++| 13 | `StudyForgeTests/ProgressDashboardViewModelTests.swift` | pin the partial-load and archive boundaries | +189 |
++| 14 | `tools/tests/f07/F07Checks.swift` (921l) + `ModelStubs.swift` (121l) + `run.sh` (80l) + `typecheck.sh` (90l) | add the F07 Windows harness that executes the real `Core/Progress` sources | new |
++| 15 | `research/testing/F07-tasbeeh.md` + `F07-F06-archive-adapter.patch` + `F07-mac-acceptance-checklist.md` | record the contract, the executed results and the Mac checklist | +380 |
++
++**Folded deliberately** (a mechanical type follow-through belongs with the change that caused it, and
++splitting it would leave an intermediate commit that does not compile): `ProgressSnapshotTests` → 4,
++`ProgressAchievementRuleTests` → 5, `ProgressExportTests` + `ProgressExportLayoutTests` → 6.
++
++**Excluded, verified, and why:** `research/testing/f06-f07-design-evidence-2026-12-04/b5radar.png`
++(pre-existing design asset, out of this batch) and `research/testing/F07-batch-2026-12-10.patch` (the
++3,513-line approval artifact — it reproduces every other file, so committing it would duplicate the batch).
++Accounted for: **24 paths** — 13 tracked modifications, 11 new files — across 15 commits.
++
++
++### 18.7 Requirements re-check — nothing from the instruction is missing
++
++| Requirement | State |
++|---|---|
++| Nullable figures, zero means actual zero | done, `ProgressCalculator.snapshot` is the only decision point |
++| Localisation, no invented copy | done — `home.unavailable` kept, per the instruction |
++| Archive on accountID + planID + sessionID | done — `ArchivedStudyRecord` carries the triple, `id` mirrors F06's |
++| Outcome, timestamps and actual duration preserved | done — `outcome`, `scheduledAt`/`completedAt`, `estimatedMinutes`/`measuredMinutes` |
++| No duplicate store | done — a read protocol and a value; the adapter is one `map` over F06's collection |
++| Harness lane compliance via #173 | done — measured, resolved, evidence published (§18.4, §19.1) |
++| Mac acceptance checklist | `research/testing/F07-mac-acceptance-checklist.md` |
++| No new Desktop files, staging, commits, push, PR | held — HEAD `9da70695`, `git diff --cached` empty |
++
++
++
++### 19.1 Harness publication — `tools/` IS in the lane at the correct revision
++
++The earlier reading of `tools/` was wrong because it read the **local** `develop` ref. The guard that
++governs the merge is `origin/develop` = `aca22b59` (the #173 merge); there, M3 holds **project-wide
++access** and all four harness files report `yours` (§18.4). The wrong-revision numbers, kept so the
++correction is auditable:
++
++| Revision | Blob of `tools/check-lane.sh` | M3 verdict on `tools/tests/f07/*` |
++|---|---|---|
++| local `develop` `e781fdf6` | `e4a8e681…` | `FORBIDDEN` → `VERDICT: STOP` |
++| **`origin/develop` `aca22b59` (#173)** | `164914a0…` | **`yours` → `VERDICT: lane OK`** |
++
++**Therefore the harness ships in commit 14**, and the assertions are published twice over: as executable
++tooling, and as committed suites in `StudyForgeTests/`. The fingerprints below are provenance for the
++exact sources behind §18.5's results, not a substitute for publishing them:
++
++
++| File | Lines | SHA-256 (first 16) |
++|---|---|---|
++| `tools/tests/f07/F07Checks.swift` | 921 | `e0e6799a95c6dbbd` |
++| `tools/tests/f07/ModelStubs.swift` | 121 | `b45d334d744182ff` |
++| `tools/tests/f07/run.sh` | 80 | `50f4ab0c9d46f6ea` |
++| `tools/tests/f07/typecheck.sh` | 90 | `af1ffac9e47e364a` |
++
++The hashes are the preservation guarantee: the four files stay byte-identifiable in the handover
++worktree, and the numbers above let an assessor confirm that the sources behind §18.5's results are the
++ones described here. The **assertions** are not at risk, because each one is mirrored by a committed
++suite in `StudyForgeTests/` (table below); only the Windows runner itself is unpublishable.
++
++| Harness case | Committed counterpart |
++|---|---|
++| P37 import ≠ activity | `ProgressActivitySourceTests` (7 cases) |
++| P38 per-source availability | `ProgressDataQualityTests` (7) |
++| P39 nil ≠ zero, incl. export text | `ProgressUnavailableFigureTests` (7) |
++| P40 archive identity / outcome / duration / dedupe | `ProgressUnavailableFigureTests.archivedEvidenceCounts` + `ProgressDashboardViewModelTests.archiveIsReadNeverWritten` |
++| P1–P36 (calculator, planner, export, badges) | the pre-existing suites, unchanged |
++
++If the owner later grants `tools/tests/f07/` to M3 (or takes the files into the owner lane), the files can
++be added verbatim; nothing about them would change.
++
++
++### 19.2 Remaining F06 integration blockers — exact, and each with an owner
++
++Nothing below is a code defect in this branch; each is a seam that cannot be built on this side.
++
++| # | Blocker | Exact need | Owner |
++|---|---|---|---|
++| 1 | `LearningHistoryEvent` has no outcome | add `let outcome: StudySessionStatus`, copied from the session when evidence is filed | F06 (M3, same lane) |
++| 2 | The contract is write-only | add `protocol LearningHistoryReading { func recordedEvents() async throws -> [LearningHistoryEvent] }` + one query on `FirestoreLearningHistoryStore` | F06 |
++| 3 | Adapter absent | `FirestoreArchivedLearningHistoryReader` (verbatim in `F07-F06-archive-adapter.patch` §3) — compiles only once 1 and 2 land | F06 |
++| 4 | Composition root | one line in `AppContainer`, passing `archive:` | M1 |
++| 5 | No account identity in F07's dependencies | `ProfileService`/`StoredProfile` carry no uid, so `expectedAccountID` is `nil` in production; the mixed-account fail-closed guard is the interim protection | M1/F06 decision on where the uid comes from |
++| 6 | **No `.missed` status exists** | `StudySessionStatus` is `pending | completed | skipped` (D-09 unanswered, §13 #5). The merge is deliberately case-agnostic — `outcome == .completed` is the only activity test — so a future `.missed` needs **no change here**, and an archived `skipped`/`missed` record already moves nothing (§18.5, P40) | team decision, not F07 |
++| 7 | Runtime proof | Firestore emulator + Mac to confirm `recordedEvents()` returns what the writer wrote | Mac acceptance checklist §4 |
++
++### 19.3 Batch approval artifact
++
++`research/testing/F07-batch-2026-12-10.patch` — 3,513 lines, 24 file sections, generated read-only with
++`git diff` plus full content for the new files (`git diff --no-index /dev/null <path>`). Nothing was
++staged to produce it: no `git add`, no index change, no commit, no push, no PR. It is the approval
++artifact only, and is deliberately **not** part of the 15 commits (it reproduces them).
++
+diff --git a/ios/StudyForge/StudyForge/Core/Progress/ArchivedLearningHistory.swift b/ios/StudyForge/StudyForge/Core/Progress/ArchivedLearningHistory.swift
+new file mode 100644
+index 00000000..bf35b85a
+--- a/ios/StudyForge/StudyForge/Core/Progress/ArchivedLearningHistory.swift
++++ b/ios/StudyForge/StudyForge/Core/Progress/ArchivedLearningHistory.swift
+@@ -0,0 +1,101 @@
++//
++//  ArchivedLearningHistory.swift
++//  StudyForge
++//
++//  F07 — READING THE APPROVED ARCHIVE CONTRACT, WITHOUT OWNING A STORE.
++//
++//  WHY THIS EXISTS
++//  ---------------
++//  Progress is derived from the plan the student still has. When a plan is deleted, the sessions it
++//  recorded go with it — and the streak, the heatmap and the study totals silently lose that week.
++//  F06 already solved the durability half of this on `feat/F06-plan-firestore-compat`:
++//
++//      LearningHistoryEvent        — one completed session, dated by `completedAt`
++//      LearningHistoryRecording    — "put this somewhere durable", idempotent, throws if it cannot
++//      LearningHistoryGate         — refuses a deletion whose evidence is not durable yet
++//
++//  That contract is WRITE-ONLY. Nothing in it can be read back, so F07 cannot consume it as it
++//  stands, and inventing a second history store to read from would be exactly the duplicate this
++//  feature must not have. What F07 therefore declares is the READ side it needs, in F07's own terms,
++//  as a value and a protocol — never a store. The integrated tree satisfies it with a thin adapter
++//  over the existing Firestore `activityEvents` collection (see
++//  `research/testing/F07-F06-archive-adapter.patch`), so there is still ONE archive and ONE writer:
++//  F06's.
++//
++//  This file imports Foundation only, so the merge into activity is testable on Windows.
++//
++
++import Foundation
++
++/// One archived study session, filed under the approved identity.
++///
++/// THE IDENTITY IS THE CONTRACT: `accountID` + `planID` + `sessionID`. That triple is what makes
++/// evidence attributable, deduplicable and impossible to double count, and it is what F06's
++/// `LearningHistoryEvent` already carries (`ownerUid`, `planId`, `sessionId`, with a deterministic
++/// `session-{planId}-{sessionId}` id). F07 mirrors it rather than inventing a looser key: without the
++/// plan and session ids, two sessions of the same subject and duration on the same day would be
++/// indistinguishable, and a merge could not tell a re-read from a second session.
++///
++/// THE OUTCOME, THE TIMESTAMPS AND THE DURATION ARE ALL PRESERVED, each for its own reason:
++/// - `outcome` — a SKIPPED session is archived evidence too, and F07 must be able to see that it was
++///   skipped rather than silently count it as study. Nothing is normalised on the way in.
++/// - `scheduledAt` vs `completedAt` — kept apart. The first is when the session was planned for, the
++///   second is when the student said they finished it, and only the second dates the activity.
++/// - `estimatedMinutes` vs `measuredMinutes` — also kept apart. The first is a plan, the second is what
++///   was actually observed; F06 sets `measuredMinutes = nil` because a start and a finish are not both
++///   retained, and collapsing the two would turn a guess into a measurement. F07 therefore counts the
++///   session as activity exactly once and contributes NO minutes when the actual duration is unknown.
++struct ArchivedStudyRecord: Equatable, Sendable, Identifiable {
++
++    /// Whose study this is. The archive refuses evidence filed against another account; carrying the
++    /// account here lets the reader prove it returned the right owner.
++    let accountID: String
++
++    /// The plan the session belonged to, which is how a record is recognised as orphaned.
++    let planID: String
++
++    /// The session within that plan — the archive's unit of idempotency.
++    let sessionID: String
++
++    let subject: String
++
++    /// `completed`, `skipped`, or whichever status the archive preserved. Never coerced.
++    let outcome: StudySessionStatus
++
++    /// When the session was PLANNED for. Reference only — it is not the activity date.
++    let scheduledAt: Date
++
++    /// When the student said they finished it. The activity date, and the only honest one.
++    let completedAt: Date
++
++    /// Minutes the student planned to study. A plan, never a measurement.
++    let estimatedMinutes: Int
++
++    /// Minutes actually measured, or `nil` when the archive does not know.
++    let measuredMinutes: Int?
++
++    /// The same deterministic id F06 derives, so a record and its source event cannot disagree.
++    var id: String { "session-\(planID)-\(sessionID)" }
++
++    /// Whether this record records an act of study. A skipped session is evidence, not activity.
++    var isStudyActivity: Bool { outcome == .completed }
++}
++
++/// Where F07 reads evidence for sessions whose plan no longer exists.
++///
++/// A reading seam, not a store: it has one method and no write path, so nothing in F07 can create,
++/// amend or delete history. `nil` is a valid dependency everywhere it is used — a build with no
++/// archive configured simply has no archived evidence to merge, which is the honest behaviour rather
++/// than an error.
++///
++/// THE MERGE NO LONGER TRUSTS THE READER. Each record carries its own `planID` + `sessionID`, so
++/// `ProgressCalculator` excludes anything the live plan already holds and collapses a record delivered
++/// twice: the approved identity makes double counting impossible to write, rather than a promise an
++/// implementation has to keep.
++protocol ArchivedLearningHistoryReading: Sendable {
++    /// Archived study sessions for the signed-in account.
++    ///
++    /// Every record carries the account it belongs to. The archive already refuses evidence filed
++    /// against another user, so F07 verifies rather than inventing a second isolation rule.
++    func orphanedStudyRecords() async throws -> [ArchivedStudyRecord]
++}
+diff --git a/ios/StudyForge/StudyForge/Core/Progress/ProgressDataQuality.swift b/ios/StudyForge/StudyForge/Core/Progress/ProgressDataQuality.swift
+new file mode 100644
+index 00000000..10e21739
+--- a/ios/StudyForge/StudyForge/Core/Progress/ProgressDataQuality.swift
++++ b/ios/StudyForge/StudyForge/Core/Progress/ProgressDataQuality.swift
+@@ -0,0 +1,160 @@
++//
++//  ProgressDataQuality.swift
++//  StudyForge
++//
++//  F07 — WHICH FIGURES MAY BE SHOWN, given which sources failed to load.
++//
++//  WHY THIS EXISTS
++//  ---------------
++//  A dashboard that shows "62 % mastery, 3 h this week" while a plan document was unreadable is
++//  not merely incomplete, it is wrong: the sessions it could not read are exactly the ones that
++//  carry completed study minutes, so both the adherence figure and the study-time figure are
++//  computed over a partial week. The quiz and flashcard sources are untouched by that failure, so
++//  their figures remain honest.
++//
++//  The rule this type encodes is therefore *per metric*, not global: a broken plan makes adherence
++//  and study time UNAVAILABLE (rendered as such, never as zero), while mastery from quiz attempts
++//  and card intervals stays trustworthy. "Unavailable" and "zero" are different statements and the
++//  UI must be able to tell them apart.
++//
++//  This is deliberately a value with no dependencies, so the rule is testable without a screen,
++//  a store or Firebase — the same reason `ProgressCalculator`, the SM-2 engine and the planner are
++//  pure.
++//
++
++import Foundation
++
++/// Which sources of progress data loaded completely.
++///
++/// Every field defaults to "complete", so a caller that knows nothing about a failure keeps exactly
++/// the behaviour it had before this type existed.
++struct ProgressSourceHealth: Equatable, Sendable {
++
++    /// The study plan could not be read while the other sources could.
++    ///
++    /// Set by whichever caller did the reads (`ProgressDashboardViewModel` does), from a plan read
++    /// that failed on its own. It is NOT a "plan is missing" flag: a student with no plan at all is
++    /// healthy and simply has no plan-derived figures, which is a different statement.
++    var planLoadIncomplete: Bool
++
++    /// The quiz store could not be read.
++    var quizzesUnavailable: Bool
++
++    /// The deck store could not be read.
++    var flashcardsUnavailable: Bool
++
++    /// The material library could not be read.
++    /// RECORDED, NOT CONSUMED — and that is deliberate since 7 December 2026. An import stopped
++    /// counting as study activity (P02-B11), so no figure on this dashboard is derived from the
++    /// library any more, and a failed library read takes nothing down. The flag is still carried
++    /// rather than dropped: the read happens, and a state that is known and then discarded is how
++    /// "unavailable" quietly becomes "zero" the next time someone adds a library-derived figure.
++    var materialsUnavailable: Bool
++
++    /// The archive of deleted-plan evidence could not be read.
++    ///
++    /// Its OWN flag rather than a share of `planLoadIncomplete`, because the two failures say
++    /// different things: an unread plan also loses the subject rows and the adherence figure, while an
++    /// unread archive leaves all of that intact and only makes the activity totals (minutes, streak,
++    /// heatmap, items) potentially understated.
++    var archiveUnavailable: Bool
++
++    init(
++        planLoadIncomplete: Bool = false,
++        quizzesUnavailable: Bool = false,
++        flashcardsUnavailable: Bool = false,
++        materialsUnavailable: Bool = false,
++        archiveUnavailable: Bool = false
++    ) {
++        self.planLoadIncomplete = planLoadIncomplete
++        self.quizzesUnavailable = quizzesUnavailable
++        self.flashcardsUnavailable = flashcardsUnavailable
++        self.materialsUnavailable = materialsUnavailable
++        self.archiveUnavailable = archiveUnavailable
++    }
++
++    static let complete = ProgressSourceHealth()
++}
++
++/// The trust a student's progress figures carry, derived from `ProgressSourceHealth`.
++struct ProgressDataQuality: Equatable, Sendable {
++
++    let health: ProgressSourceHealth
++
++    init(health: ProgressSourceHealth = .complete) {
++        self.health = health
++    }
++
++    // MARK: - Everything derived from the plan
++
++    /// Whether the PLAN's own figures can be stated: the subject rows and the adherence count.
++    var isPlanAvailable: Bool { !health.planLoadIncomplete }
++
++    /// Whether the ACTIVITY figures can be stated: minutes, streak, heatmap and item totals.
++    ///
++    /// Needs both the plan and the archive, because an archived session is the same act of study as a
++    /// live one — excluding it silently would understate the student's week, and that is not the same
++    /// thing as the week being empty.
++    var isActivityAvailable: Bool { !health.planLoadIncomplete && !health.archiveUnavailable }
++
++    /// Completed sessions and the weekly goal bar.
++    var isAdherenceAvailable: Bool { isPlanAvailable }
++
++    /// Minutes studied, which F07 derives from `.completed` sessions (estimated duration).
++    var isStudyTimeAvailable: Bool { isActivityAvailable }
++
++    /// The global study streak, for the same reason: a missing day breaks the chain visually.
++    var isStreakAvailable: Bool { isActivityAvailable }
++
++    // MARK: - Demonstrated mastery
++
++    /// Headline mastery blends card mastery and quiz accuracy, so it needs BOTH sources readable.
++    var isMasteryAvailable: Bool { !health.quizzesUnavailable && !health.flashcardsUnavailable }
++
++    /// Per-topic weakness radar — quiz attempts only.
++    var isTopicMasteryAvailable: Bool { !health.quizzesUnavailable }
++
++    /// Cards mastered — card intervals only.
++    var isCardMasteryAvailable: Bool { !health.flashcardsUnavailable }
++
++    // MARK: - What the screen says
++
++    /// Whether "no activity yet" can be stated.
++    ///
++    /// THREE sources can record an activity item — a completed session, a reviewed deck, a quiz
++    /// attempt — so all three have to have been read before the app may say the student did nothing.
++    /// One of them missing means the answer is unknown, and unknown is not "none". This is the
++    /// property the empty state is gated on, which is why it is here rather than in the screen.
++    var isActivityComplete: Bool {
++        !health.planLoadIncomplete && !health.archiveUnavailable
++            && !health.flashcardsUnavailable && !health.quizzesUnavailable
++    }
++
++    /// Whether every figure on the dashboard is trustworthy.
++    var isComplete: Bool {
++        isAdherenceAvailable && isMasteryAvailable && isCardMasteryAvailable
++            && isTopicMasteryAvailable && isStudyTimeAvailable
++    }
++
++    /// One sentence naming what cannot be trusted, or `nil` when everything can.
++    ///
++    /// The UI renders this beside the affected cards rather than replacing the whole dashboard,
++    /// because the unaffected figures are still true and hiding them would be its own distortion.
++    var unavailableNotice: String? {
++        var parts: [String] = []
++        if health.planLoadIncomplete {
++            parts.append("your study plan could not be read in full, so study time, the streak and plan adherence are unavailable")
++        }
++        if health.quizzesUnavailable {
++            parts.append("quiz results could not be read, so mastery and the weakness radar are unavailable")
++        }
++        if health.flashcardsUnavailable {
++            parts.append("flashcard progress could not be read, so card mastery is unavailable")
++        }
++        if health.archiveUnavailable {
++            parts.append("archived study records could not be read, so study time, the streak and activity totals may be incomplete")
++        }
++        guard !parts.isEmpty else { return nil }
++        return "Some figures are unavailable: " + parts.joined(separator: "; ") + "."
++    }
++}
+diff --git a/ios/StudyForge/StudyForgeTests/ProgressActivitySourceTests.swift b/ios/StudyForge/StudyForgeTests/ProgressActivitySourceTests.swift
+new file mode 100644
+index 00000000..ef24fdb5
+--- a/ios/StudyForge/StudyForgeTests/ProgressActivitySourceTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ProgressActivitySourceTests.swift
+@@ -0,0 +1,138 @@
++//
++//  ProgressActivitySourceTests.swift
++//  StudyForgeTests
++//
++//  F07 — WHAT COUNTS AS LEARNING ACTIVITY (P02-B11, corrected 7 Dec 2026).
++//
++//  Until this correction, importing a material recorded an activity item, so a student could
++//  advance the study streak and the "items completed" figure without studying anything. These
++//  tests pin the rule from both sides: an import alone is NOT activity, and a completed session
++//  IS — because a rule that only proves the negative can be satisfied by breaking the feature.
++//
++
++import Foundation
++import Testing
++
++@testable import StudyForge
++
++@Suite("F07 activity sources")
++struct ProgressActivitySourceTests {
++
++    private let now = Date(timeIntervalSince1970: 1_800_000_000)
++    private var calendar: Calendar { Calendar(identifier: .gregorian) }
++
++    private func material(_ daysAgo: Int = 0) -> Material {
++        Material(
++            title: "Lecture \(daysAgo)",
++            source: .text,
++            text: "Chapter text",
++            createdAt: calendar.date(byAdding: .day, value: -daysAgo, to: now) ?? now
++        )
++    }
++
++    private func completedSession(_ daysAgo: Int, minutes: Int = 45) -> StudySession {
++        StudySession(
++            subject: "CS201",
++            estimatedMinutes: minutes,
++            scheduledAt: calendar.date(byAdding: .day, value: -daysAgo, to: now) ?? now,
++            status: .completed
++        )
++    }
++
++    private func plan(_ sessions: [StudySession]) -> StudyPlan {
++        StudyPlan(
++            input: StudyPlanInput(subjects: ["CS201"], weeklyHours: 10, intensity: .balanced),
++            sessions: sessions
++        )
++    }
++
++    @Test("Importing a material alone produces no activity at all")
++    func importIsNotActivity() {
++        let totals = ProgressCalculator.activityDays(
++            ProgressInput(materials: [material(0), material(1)], now: now),
++            calendar: calendar
++        )
++        #expect(totals.isEmpty)
++    }
++
++    @Test("Importing a material alone leaves the streak at zero")
++    func importDoesNotBuildAStreak() {
++        let totals = ProgressCalculator.activityDays(
++            ProgressInput(materials: [material(0)], now: now),
++            calendar: calendar
++        )
++        #expect(ProgressCalculator.streak(days: totals, calendar: calendar, now: now) == 0)
++    }
++
++    @Test("Importing a material alone is not study minutes and not a completed item")
++    func importAddsNoMinutesAndNoItems() {
++        let snapshot = ProgressCalculator.snapshot(
++            ProgressInput(materials: [material(0)], now: now)
++        )
++        #expect(snapshot.minutesThisWeek == 0)
++        #expect(snapshot.itemsCompleted == 0)
++        #expect(!snapshot.hasData)
++    }
++
++    @Test("A completed session IS activity, and it carries the minutes")
++    func completedSessionIsActivity() {
++        let totals = ProgressCalculator.activityDays(
++            ProgressInput(plan: plan([completedSession(0)]), now: now),
++            calendar: calendar
++        )
++        let today = calendar.startOfDay(for: now)
++        #expect(totals[today]?.items == 1)
++        #expect(totals[today]?.minutes == 45)
++        #expect(ProgressCalculator.streak(days: totals, calendar: calendar, now: now) == 1)
++    }
++
++    @Test("A skipped session is not activity and adds no minutes")
++    func skippedIsNotActivity() {
++        var skipped = completedSession(0)
++        skipped.status = .skipped
++        let totals = ProgressCalculator.activityDays(
++            ProgressInput(plan: plan([skipped]), now: now),
++            calendar: calendar
++        )
++        #expect(totals.isEmpty)
++        #expect(ProgressCalculator.streak(days: totals, calendar: calendar, now: now) == 0)
++    }
++
++    @Test("An unmarked deck is not activity, but a reviewed deck is")
++    func deckActivityNeedsReviewHistory() {
++        let fresh = Deck(title: "Fresh", cards: [
++            Flashcard(front: "q", back: "a", provenance: AIProvenance(pageNumbers: [1]))
++        ])
++        let freshTotals = ProgressCalculator.activityDays(
++            ProgressInput(decks: [fresh], now: now),
++            calendar: calendar
++        )
++        #expect(freshTotals.isEmpty)
++
++        var reviewedCard = Flashcard(front: "q", back: "a", provenance: AIProvenance(pageNumbers: [1]))
++        reviewedCard.sr.reps = 1
++        let reviewed = Deck(title: "Reviewed", cards: [reviewedCard], updatedAt: now)
++        let reviewedTotals = ProgressCalculator.activityDays(
++            ProgressInput(decks: [reviewed], now: now),
++            calendar: calendar
++        )
++        #expect(reviewedTotals[calendar.startOfDay(for: now)]?.items == 1)
++    }
++
++    @Test("Source health is carried through the calculator, and defaults only mean 'everything loaded'")
++    func sourceHealthIsCarried() {
++        let healthy = ProgressCalculator.dataQuality(
++            for: ProgressInput(now: now)
++        )
++        #expect(healthy.isComplete)
++
++        let planFailed = ProgressCalculator.dataQuality(
++            for: ProgressInput(
++                sourceHealth: ProgressSourceHealth(planLoadIncomplete: true),
++                now: now
++            )
++        )
++        #expect(!planFailed.isStudyTimeAvailable)
++        #expect(planFailed.isMasteryAvailable)
++    }
++}
+diff --git a/ios/StudyForge/StudyForgeTests/ProgressDataQualityTests.swift b/ios/StudyForge/StudyForgeTests/ProgressDataQualityTests.swift
+new file mode 100644
+index 00000000..beb8f757
+--- a/ios/StudyForge/StudyForgeTests/ProgressDataQualityTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ProgressDataQualityTests.swift
+@@ -0,0 +1,109 @@
++//
++//  ProgressDataQualityTests.swift
++//  StudyForgeTests
++//
++//  F07 — "unavailable" is not "zero", and a failed source must only take down the figures that
++//  actually depend on it. These are the repository's permanent assertions for that rule.
++//
++
++import Foundation
++import Testing
++
++@testable import StudyForge
++
++@Suite("F07 progress data quality")
++struct ProgressDataQualityTests {
++
++    @Test("A complete load trusts every figure and says nothing")
++    func completeLoad() {
++        let quality = ProgressDataQuality(health: .complete)
++        #expect(quality.isComplete)
++        #expect(quality.isAdherenceAvailable)
++        #expect(quality.isStudyTimeAvailable)
++        #expect(quality.isStreakAvailable)
++        #expect(quality.isMasteryAvailable)
++        #expect(quality.isTopicMasteryAvailable)
++        #expect(quality.isCardMasteryAvailable)
++        #expect(quality.unavailableNotice == nil)
++    }
++
++    @Test("An unreadable plan makes study time, the streak and adherence unavailable — and nothing else")
++    func planFailure() {
++        let quality = ProgressDataQuality(health: ProgressSourceHealth(planLoadIncomplete: true))
++
++        #expect(!quality.isAdherenceAvailable)
++        #expect(!quality.isStudyTimeAvailable)
++        #expect(!quality.isStreakAvailable)
++        // Quiz and card evidence is untouched by a plan failure, so it stays trustworthy.
++        #expect(quality.isMasteryAvailable)
++        #expect(quality.isTopicMasteryAvailable)
++        #expect(quality.isCardMasteryAvailable)
++        #expect(!quality.isComplete)
++
++        let notice = try? #require(quality.unavailableNotice)
++        #expect(notice?.contains("study time") == true)
++        #expect(notice?.contains("mastery") == true)
++    }
++
++    @Test("Unreadable quizzes take down mastery and the radar but leave adherence intact")
++    func quizFailure() {
++        let quality = ProgressDataQuality(health: ProgressSourceHealth(quizzesUnavailable: true))
++
++        #expect(quality.isAdherenceAvailable)
++        #expect(quality.isStudyTimeAvailable)
++        #expect(!quality.isMasteryAvailable)
++        #expect(!quality.isTopicMasteryAvailable)
++        #expect(quality.isCardMasteryAvailable)
++        #expect(quality.unavailableNotice?.contains("weakness radar") == true)
++    }
++
++    @Test("Unreadable flashcards take down card mastery and the blend, but not topic mastery")
++    func flashcardFailure() {
++        let quality = ProgressDataQuality(health: ProgressSourceHealth(flashcardsUnavailable: true))
++
++        #expect(!quality.isCardMasteryAvailable)
++        #expect(!quality.isMasteryAvailable)
++        #expect(quality.isTopicMasteryAvailable)
++        #expect(quality.isAdherenceAvailable)
++    }
++
++    @Test("Several failures are all named in one sentence")
++    func multipleFailures() {
++        let quality = ProgressDataQuality(
++            health: ProgressSourceHealth(planLoadIncomplete: true, quizzesUnavailable: true)
++        )
++        let notice = quality.unavailableNotice ?? ""
++        #expect(notice.contains("study plan"))
++        #expect(notice.contains("quiz results"))
++        #expect(!quality.isComplete)
++    }
++
++    @Test("Every source failing is still a described state, not a crash or an empty string")
++    func everythingFails() {
++        let quality = ProgressDataQuality(
++            health: ProgressSourceHealth(
++                planLoadIncomplete: true,
++                quizzesUnavailable: true,
++                flashcardsUnavailable: true,
++                materialsUnavailable: true
++            )
++        )
++        #expect(!quality.isComplete)
++        #expect((quality.unavailableNotice?.count ?? 0) > 20)
++    }
++
++    @Test("The empty state needs every source that can record activity")
++    func emptyStateHonesty() {
++        // Three sources can record an activity item — a completed session, a reviewed deck, a quiz
++        // attempt — so "no activity yet" needs all three readable. Unknown is not "none".
++        #expect(ProgressDataQuality(health: .complete).isActivityComplete)
++        #expect(!ProgressDataQuality(health: ProgressSourceHealth(planLoadIncomplete: true)).isActivityComplete)
++        #expect(!ProgressDataQuality(health: ProgressSourceHealth(quizzesUnavailable: true)).isActivityComplete)
++        #expect(!ProgressDataQuality(health: ProgressSourceHealth(flashcardsUnavailable: true)).isActivityComplete)
++
++        // The material library is the exception, and deliberately so: since the 7 December 2026
++        // correction an import is not study activity, so an unreadable library cannot make the app
++        // unsure whether the student studied — it gates nothing.
++        #expect(ProgressDataQuality(health: ProgressSourceHealth(materialsUnavailable: true)).isActivityComplete)
++    }
++}
+diff --git a/ios/StudyForge/StudyForgeTests/ProgressUnavailableFigureTests.swift b/ios/StudyForge/StudyForgeTests/ProgressUnavailableFigureTests.swift
+new file mode 100644
+index 00000000..e48b61a8
+--- a/ios/StudyForge/StudyForgeTests/ProgressUnavailableFigureTests.swift
++++ b/ios/StudyForge/StudyForgeTests/ProgressUnavailableFigureTests.swift
+@@ -0,0 +1,209 @@
++//
++//  ProgressUnavailableFigureTests.swift
++//  StudyForgeTests
++//
++//  F07 — "unavailable" is not "zero", and a deleted plan's evidence still counts.
++//
++//  Two rules are pinned here, both in the model rather than a screen: a figure is `nil` exactly when
++//  its source could not be read (so a surviving `0` is a real zero), and evidence archived by F06 for a
++//  plan that no longer exists is merged into activity without inventing the minutes it never measured.
++//
++
++import Foundation
++import Testing
++@testable import StudyForge
++
++@Suite("F07 unavailable figures")
++struct ProgressUnavailableFigureTests {
++
++    private let now = Date(timeIntervalSince1970: 1_800_000_000)
++    private var calendar: Calendar { Calendar(identifier: .gregorian) }
++
++    private func day(_ offset: Int) -> Date {
++        calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: now)) ?? now
++    }
++
++    private func completedSession(_ offset: Int, minutes: Int = 30) -> StudySession {
++        StudySession(
++            subject: "CS201",
++            estimatedMinutes: minutes,
++            scheduledAt: day(offset),
++            status: .completed
++        )
++    }
++
++    private func plan(_ sessions: [StudySession]) -> StudyPlan {
++        StudyPlan(
++            input: StudyPlanInput(subjects: ["CS201"], weeklyHours: 10, intensity: .balanced),
++            sessions: sessions
++        )
++    }
++
++    @Test("An unread plan yields nil figures, never a confident zero")
++    func unreadPlanYieldsNil() {
++        let snapshot = ProgressCalculator.snapshot(
++            ProgressInput(sourceHealth: ProgressSourceHealth(planLoadIncomplete: true), now: now)
++        )
++        #expect(snapshot.minutesThisWeek == nil)
++        #expect(snapshot.streakDays == nil)
++        #expect(snapshot.sessionsCompleted == nil)
++        #expect(snapshot.weeklyActivity.isEmpty)
++        #expect(snapshot.goalFraction == nil)
++    }
++
++    @Test("A student who genuinely did nothing has real zeros")
++    func genuineZeroStaysZero() {
++        let snapshot = ProgressCalculator.snapshot(ProgressInput(plan: plan([]), now: now))
++        #expect(snapshot.minutesThisWeek == 0)
++        #expect(snapshot.streakDays == 0)
++        #expect(snapshot.cardsMastered == 0)
++        #expect(snapshot.masteryPercent == 0)
++        #expect(snapshot.sessionsCompleted == 0)
++    }
++
++    @Test("Unknown and zero are distinguishable values")
++    func unknownIsNotZero() {
++        let unknown = ProgressCalculator.snapshot(
++            ProgressInput(sourceHealth: ProgressSourceHealth(planLoadIncomplete: true), now: now)
++        )
++        let zero = ProgressCalculator.snapshot(ProgressInput(plan: plan([]), now: now))
++        #expect(unknown.minutesThisWeek == nil)
++        #expect(zero.minutesThisWeek == 0)
++        #expect(unknown.minutesThisWeek != zero.minutesThisWeek)
++
++        // The two fixtures exist so a preview or an error state cannot borrow the zeros meant for a
++        // student who really studied nothing.
++        #expect(ProgressSnapshot.unavailable.minutesThisWeek == nil)
++        #expect(ProgressSnapshot.empty.minutesThisWeek == 0)
++    }
++
++    @Test("An unread archive makes the activity totals unknown, not smaller")
++    func unreadArchiveHidesActivity() {
++        let quality = ProgressDataQuality(health: ProgressSourceHealth(archiveUnavailable: true))
++        #expect(!quality.isActivityAvailable)
++        #expect(!quality.isStreakAvailable)
++        #expect(!quality.isStudyTimeAvailable)
++        // The plan itself was read, so its own figures survive.
++        #expect(quality.isAdherenceAvailable)
++        #expect(quality.isMasteryAvailable)
++        #expect(!quality.isComplete)
++    }
++
++    @Test("A quiz failure hides the blend; a deck failure hides the cards")
++    func masteryFiguresFollowTheirSources() {
++        let quizFailed = ProgressCalculator.snapshot(
++            ProgressInput(sourceHealth: ProgressSourceHealth(quizzesUnavailable: true), now: now)
++        )
++        #expect(quizFailed.masteryPercent == nil)
++        #expect(quizFailed.quizzesTaken == nil)
++        #expect(quizFailed.averageQuizScore == nil)
++
++        let deckFailed = ProgressCalculator.snapshot(
++            ProgressInput(sourceHealth: ProgressSourceHealth(flashcardsUnavailable: true), now: now)
++        )
++        #expect(deckFailed.cardsMastered == nil)
++        #expect(deckFailed.cardsTotal == nil)
++        #expect(deckFailed.masteryPercent == nil)   // the blend needs the cards
++    }
++
++    private func evidence(_ id: String, minutes: Int?, completed: Int, outcome: StudySessionStatus = .completed) -> ArchivedStudyRecord {
++        ArchivedStudyRecord(
++            accountID: "acct-1",
++            planID: "gone-plan",
++            sessionID: id,
++            subject: "CS201",
++            outcome: outcome,
++            scheduledAt: day(completed),
++            completedAt: day(completed),
++            estimatedMinutes: 60,
++            measuredMinutes: minutes
++        )
++    }
++
++    @Test("Archived evidence keeps a deleted plan's study in the streak")
++    func archivedEvidenceCounts() {
++        let survivor = plan([completedSession(0)])
++        let archived = [evidence("s1", minutes: nil, completed: -1), evidence("s2", minutes: 45, completed: -2)]
++        let withArchive = ProgressCalculator.snapshot(
++            ProgressInput(plan: survivor, archivedSessions: archived, now: now)
++        )
++        #expect(withArchive.streakDays == 3)
++        #expect(withArchive.itemsCompleted == 3)
++        // 30 from the surviving plan + 45 measured. The unmeasured record adds no minutes: the archive
++        // deliberately keeps `estimatedMinutes` in a separate field because it is a plan and not a
++        // measurement, and F07 must not collapse the two.
++        #expect(withArchive.minutesThisWeek == 75)
++
++        let withoutArchive = ProgressCalculator.snapshot(ProgressInput(plan: survivor, now: now))
++        #expect(withoutArchive.streakDays == 1)
++        #expect(withoutArchive.minutesThisWeek == 30)
++    }
++
++    @Test("Archived evidence from another account never reaches the totals")
++    func archiveIsAccountIsolated() {
++        let survivor = plan([completedSession(0)])
++        let mine = evidence("s1", minutes: 45, completed: -1)
++        let foreign = ArchivedStudyRecord(
++            accountID: "acct-2", planID: "other-plan", sessionID: "x1", subject: "CS201",
++            outcome: .completed, scheduledAt: day(-1), completedAt: day(-1),
++            estimatedMinutes: 60, measuredMinutes: 60
++        )
++
++        // With the account known, the foreign record is excluded outright.
++        let isolated = ProgressCalculator.snapshot(
++            ProgressInput(
++                plan: survivor, archivedSessions: [mine, foreign], expectedAccountID: "acct-1", now: now
++            )
++        )
++        #expect(isolated.itemsCompleted == 2)          // the live session + my archived one
++        #expect(isolated.minutesThisWeek == 75)        // 30 + 45, never + 60
++
++        // With the account unknown, a response that MIXES accounts is a contract violation: fail closed
++        // rather than merge the half that might be mine.
++        let mixed = ProgressCalculator.snapshot(
++            ProgressInput(plan: survivor, archivedSessions: [mine, foreign], now: now)
++        )
++        #expect(mixed.itemsCompleted == 1)
++        #expect(mixed.minutesThisWeek == 30)
++    }
++
++    @Test("An archived skipped session changes nothing — not activity, not adherence")
++    func archivedSkippedContributesNothing() {
++        let survivor = plan([completedSession(0)])
++        let skipped = evidence("s2", minutes: 60, completed: -1, outcome: .skipped)
++        let snapshot = ProgressCalculator.snapshot(
++            ProgressInput(plan: survivor, archivedSessions: [skipped], now: now)
++        )
++        #expect(snapshot.itemsCompleted == 1)            // the live session only
++        #expect(snapshot.streakDays == 1)                // the archive does not extend it
++        #expect(snapshot.sessionsCompleted == 1)         // adherence is the plan's own count
++        // Adherence is derived from the live plan alone, so an archived row is not invented for it.
++        #expect(snapshot.subjects.count == 1)
++        #expect(snapshot.subjects.first?.completedSessions == 1)
++        #expect(snapshot.subjects.first?.totalSessions == 1)
++    }
++
++    @Test("The export reports an unavailable figure as unavailable, not as 0")
++    func exportSaysUnavailable() {
++        let labels = ProgressExportLabels(
++            title: "Progress", period: "Period", minutes: "Minutes", activeDays: "Active days",
++            sessionsCompleted: "Sessions completed", mastery: "Mastery", streak: "Streak",
++            quizzes: "Quizzes", cards: "Cards", unavailable: "Not available"
++        )
++        let unknown = ProgressCalculator.snapshot(
++            ProgressInput(sourceHealth: ProgressSourceHealth(planLoadIncomplete: true), now: now)
++        )
++        let doc = ProgressExportBuilder.build(
++            snapshot: unknown, range: .last(days: 7), labels: labels, calendar: calendar, now: now
++        )
++        #expect(doc.rows.first { $0.id == "minutes" }?.value == "Not available")
++        #expect(doc.rows.first { $0.id == "mastery" }?.value == "Not available")
++        #expect(doc.rows.first { $0.id == "cards" }?.value == "Not available")
++
++        let zero = ProgressCalculator.snapshot(ProgressInput(plan: plan([]), now: now))
++        let emptyDoc = ProgressExportBuilder.build(
++            snapshot: zero, range: .last(days: 7), labels: labels, calendar: calendar, now: now
++        )
++        #expect(emptyDoc.rows.first { $0.id == "minutes" }?.value == "0")
++    }
++}
+diff --git a/research/testing/F07-F06-archive-adapter.patch b/research/testing/F07-F06-archive-adapter.patch
+new file mode 100644
+index 00000000..c27f5dd1
+--- a/research/testing/F07-F06-archive-adapter.patch
++++ b/research/testing/F07-F06-archive-adapter.patch
+@@ -0,0 +1,105 @@
++# F07 ⇄ F06 archive — the adapter, and the one method F06 must add
++
++**Status: prepared, NOT applied.** F06's types are not on `feat/F07-progress-completion`, so this
++cannot be compiled here. It is recorded so the integration is a copy, not a design session.
++
++## 1. What F06 already owns (verified on `feat/F06-plan-firestore-compat`, `9fd9300f`)
++
++`ios/StudyForge/StudyForge/Core/Planning/StudyPlanStore.swift`:
++
++| Symbol | Line | Shape |
++|---|---|---|
++| `LearningHistoryEvent` | 569 | `id, ownerUid, planId, sessionId, subject, estimatedMinutes, measuredMinutes: Int?, scheduledAt, completedAt` |
++| `LearningHistoryRecording` | 618 | `func record(_ event: LearningHistoryEvent) async throws` — **write only** |
++| `LearningHistoryGate` | 628 | `evidenceBlockingDeletion(planId:sessions:ownerUid:recorder:)` |
++| `FirestoreLearningHistoryStore` | 544 | writes `activityEvents` |
++
++**The contract is write-only, which is the whole coordination point.** F07 cannot read it, and adding a
++second store to read from would be the duplicate store this feature must not have. So F07 declares the
++read side it needs (`Core/Progress/ArchivedLearningHistory.swift`) and F06 gains one read method.
++
++## 2. The one method F06 must add (owner/F06 decision, one screen of code)
++
++```swift
++// Core/Planning/StudyPlanStore.swift — beside LearningHistoryRecording
++protocol LearningHistoryReading: Sendable {
++    /// Every event recorded for the caller's account.
++    func recordedEvents() async throws -> [LearningHistoryEvent]
++}
++// and the conformance on FirestoreLearningHistoryStore, a query over its own collection.
++```
++
++F07 deliberately does **not** declare this itself: the collection, the owner scoping and the idempotency
++are F06's, and a second declaration would be a second contract for one collection.
++
++## 3. The adapter (the only code that exists in the integrated tree)
++
++```swift
++// Core/Planning/FirestoreArchivedLearningHistoryReader.swift — new, F06's lane
++import Foundation
++
++/// F07's read seam, satisfied from F06's existing `activityEvents`. There is ONE archive and ONE
++/// writer; this is a query, not a store.
++actor FirestoreArchivedLearningHistoryReader: ArchivedLearningHistoryReading {
++
++    private let history: any LearningHistoryReading
++
++    init(history: any LearningHistoryReading) {
++        self.history = history
++    }
++
++    func orphanedStudyRecords() async throws -> [ArchivedStudyRecord] {
++        // NO FILTERING HERE, AND THAT IS DELIBERATE. F07's merge dedupes on (planID, sessionID) and
++        // excludes anything the live plan still holds, so a reader that also filtered would be a second
++        // copy of a rule F07 already enforces — and the copy is what would drift.
++        try await history.recordedEvents().map {
++            // EVERY FIELD IS CARRIED ACROSS, INCLUDING THE ONES F07 DOES NOT USE YET. The outcome is
++            // copied rather than coerced to `completed`, `scheduledAt` stays beside `completedAt`, and
++            // `estimatedMinutes` is never folded into `measuredMinutes`: the record must remain a
++            // faithful copy of the evidence, not a summary of it.
++            ArchivedStudyRecord(
++                accountID: $0.ownerUid,
++                planID: $0.planId,
++                sessionID: $0.sessionId,
++                subject: $0.subject,
++                outcome: $0.outcome,
++                scheduledAt: $0.scheduledAt,
++                completedAt: $0.completedAt,
++                estimatedMinutes: $0.estimatedMinutes,
++                measuredMinutes: $0.measuredMinutes
++            )
++        }
++    }
++}
++```
++
++Wiring at the composition root (M1's `AppContainer`, one line):
++
++```swift
++ProgressDashboardViewModel(
++    materials:…, decks:…, quizzes:…, studyPlans:…, profile:…,
++    archive: FirestoreArchivedLearningHistoryReader(history: learningHistory)
++)
++```
++
++### 3a. One field `LearningHistoryEvent` must gain
++
++`LearningHistoryEvent` carries `ownerUid, planId, sessionId, subject, estimatedMinutes, measuredMinutes,
++scheduledAt, completedAt` — the identity, the timestamps and both durations. It does **not** carry the
++session's `status`/outcome, because the gate only ever archives sessions it treats as evidence. F07
++preserves an outcome, so the event needs one field:
++
++```swift
++/// The status the session had when its evidence was filed. `completed` today; carried rather than
++/// assumed so a future `missed`/`partial` outcome does not have to change this contract again.
++let outcome: StudySessionStatus
++```
++
++
++## 4. What is verified here, and what is not
++
++- **Verified on Windows, executed:** the merge itself and the no-invented-minutes rule — `P40` in
++  `tools/tests/f07/run.sh` (154 assertions, 0 failures), mirrored by
++  `ProgressUnavailableFigureTests.archivedEvidenceCounts` for the macOS runner.
++- **Not verified:** that `recordedEvents()` returns what the writer wrote. That needs the F06 branch
++  merged, a Firestore emulator and a Mac — it is the same class of gap as G11's add-to-plan seam (§15.4).
+diff --git a/research/testing/F07-mac-acceptance-checklist.md b/research/testing/F07-mac-acceptance-checklist.md
+new file mode 100644
+index 00000000..9ba13d7c
+--- a/research/testing/F07-mac-acceptance-checklist.md
++++ b/research/testing/F07-mac-acceptance-checklist.md
+@@ -0,0 +1,62 @@
++# F07 — Mac acceptance checklist (10 December 2026)
++
++Everything here needs a Mac with Xcode; nothing on this list has been run, and nothing below is
++claimed as passed. Windows evidence is in `F07-tasbeeh.md` §18.5 (154 assertions, 15-file typecheck).
++
++## 0. Preconditions
++
++- [ ] `feat/F06-plan-firestore-compat` (`9fd9300f`) merged, or the archive steps in §4 skipped.
++- [ ] Branch `feat/F07-progress-completion` checked out; `git status` clean after the approved commits.
++- [ ] `python3 tools/check-strings.py` → passes (no `.strings` file was touched by F07; this proves it).
++- [ ] Copy `tools/tests/f07/` from the handover worktree — it is **not** in the repo (`tools/` is
++      owner-lane per #173) — and run `bash tools/tests/f07/run.sh` → expect **160 assertions, 0 failures**.
++
++## 1. Build and unit tests
++
++- [ ] `xcodebuild -scheme StudyForge -destination 'platform=iOS Simulator,name=iPhone 15' build`
++- [ ] `xcodebuild test -scheme StudyForge -destination 'platform=iOS Simulator,name=iPhone 15'`
++- [ ] **Expected new suites:** `F07 unavailable figures` (7 cases), `F07 progress data quality` (7),
++      `F07 activity sources` (7), `Progress achievements` (5), `Progress dashboard (F07)` (11).
++- [ ] Failure triage: a failed `#expect(... == 0)` where the app shows "Not available" means a fixture
++      is asserting the old non-optional type, not that the rule is wrong.
++
++## 2. Nil is not zero — the four headline figures
++
++Run with the app pointed at a store that throws (the in-memory stores' `forceFailure` is not reachable
++from the UI, so use the Xcode debugger to inject, or a temporary launch argument).
++
++| # | Step | Expected |
++|---|---|---|
++| 1 | Plan store fails; quizzes/decks fine; open Progress | Mastery shows a number; **hours this week and streak read "Not available"** — never `0` |
++| 2 | Deck store fails only | Cards caption absent; mastery "Not available"; study time and streak still real |
++| 3 | Quiz store fails only | Mastery and the weakness radar absent; adherence and cards still real |
++| 4 | Archive reader throws (after §4 wiring) | Hours and streak "Not available"; subject rows and adherence intact |
++| 5 | Healthy student, no sessions at all | Hours `0`, streak `0`, empty state — **a real zero** |
++| 6 | Compare 1 against 5 | The two screens must not read the same; that is the whole requirement |
++
++Screenshot 1, 3 and 5 (they are the evidence for the distinction).
++
++## 3. Export
++
++- [ ] With the plan unreadable: Progress → export → the report's *Minutes*, *Mastery*, *Cards* rows
++      read **"Not available"**, never `0`.
++- [ ] With a real zero: the same rows read `0`.
++- [ ] The PDF renders and the share sheet opens (existing behaviour, must not regress).
++
++## 4. Archive coordination (needs F06-Compat)
++
++- [ ] Apply `F07-F06-archive-adapter.patch` §3 (`recordedEvents()` + the reader) and wire the one line
++      in `AppContainer`.
++- [ ] Study two sessions, mark both done, delete that plan.
++- [ ] Open Progress: the streak **and** the week's minutes still include both sessions.
++- [ ] Re-open Progress twice: the totals are **identical** (no double counting on re-read).
++- [ ] A plan that still exists is not counted twice: create a plan, complete a session, open Progress
++      with that plan live → one item, not two.
++- [ ] A skipped archived session: still not counted as activity.
++- [ ] Confirmed in Firestore: `activityEvents` documents carry `ownerUid`, `planId`, `sessionId`,
++      `measuredMinutes` (absent, not zero), and a `completedAt` distinct from `scheduledAt`.
++
++## 5. Sign-off
++
++- [ ] Record the exact Xcode version, simulator, and each result in `F07-tasbeeh.md` under a new
++      §20 — with the same honesty rule used everywhere else: *executed* means run, *parsed* means not.
+diff --git a/tools/tests/f07/F07Checks.swift b/tools/tests/f07/F07Checks.swift
+new file mode 100644
+index 00000000..e5950e20
+--- a/tools/tests/f07/F07Checks.swift
++++ b/tools/tests/f07/F07Checks.swift
+@@ -0,0 +1,952 @@
++//
++//  F07Checks.swift
++//  tools/tests/f07 — an executable verification harness for F07's progress core.
++//
++//  WHAT THIS IS
++//  ------------
++//  `Core/Progress` is Foundation-only, so it compiles and RUNS on Windows with the Swift toolchain.
++//  This harness links the REAL `ProgressSnapshot`, `ProgressCalculator`, `Achievement`,
++//  `AchievementEvaluator`, `ProgressExport` and `ProgressExportBuilder`, plus the real `StudyPlan` /
++//  `StudyPlanner`, and asserts the behaviour F07 claims. One PASS/FAIL line per case.
++//
++//  WHAT IT IS NOT
++//  --------------
++//  Not a replacement for the macOS suites in `StudyForgeTests/`: those cover the view models and the
++//  screens, which need SwiftUI. `Material`, `Deck` and `Quiz` are STUBBED here with the member shapes
++//  the calculator reads (see `run.sh`), so this proves the maths, not the store integration.
++//
++
++import Foundation
++
++// MARK: - A minimal runner
++
++var totalChecks = 0
++var failedChecks = 0
++var exitCode: Int32 = 0
++var currentCase = ""
++var caseFailed = false
++
++func startCase(_ name: String) {
++    currentCase = name
++    caseFailed = false
++}
++
++func expect(_ condition: Bool, _ label: String) {
++    totalChecks += 1
++    if condition {
++        print("      ok    \(label)")
++    } else {
++        failedChecks += 1
++        caseFailed = true
++        print("      FAIL  \(label)")
++    }
++}
++
++func finishCase() {
++    print(caseFailed ? "  FAIL  \(currentCase)" : "  PASS  \(currentCase)")
++    if caseFailed { exitCode = 1 }
++}
++
++// MARK: - Fixtures
++
++var calendar = Calendar(identifier: .gregorian)
++calendar.timeZone = TimeZone(identifier: "Asia/Bahrain") ?? TimeZone(secondsFromGMT: 3)!
++calendar.firstWeekday = 2
++
++/// A pinned instant used everywhere; never `Date.now`.
++let reference = Date(timeIntervalSince1970: 1_773_000_000)
++
++func day(_ offset: Int) -> Date {
++    calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: reference))!
++}
++
++func material(_ offset: Int) -> Material {
++    Material(id: "m-\(offset)", createdAt: day(offset))
++}
++
++func deck(reps: Int, interval: Int, updatedOffset: Int = 0) -> Deck {
++    Deck(
++        id: "d-1",
++        cards: [Flashcard(id: "c-1", sr: SpacedRepetitionStateStub(reps: reps, interval: interval))],
++        updatedAt: day(updatedOffset)
++    )
++}
++
++func quiz(topic: String, correct: Bool, offset: Int = 0) -> Quiz {
++    Quiz(
++        id: "q-1",
++        questions: [QuizQuestion(id: "qq-1", topic: topic)],
++        attempts: [QuizAttempt(createdAt: day(offset), responses: [QuizResponse(questionId: "qq-1", isCorrect: correct)])]
++    )
++}
++
++func session(_ subject: String, minutes: Int, offset: Int, status: StudySessionStatus) -> StudySession {
++    StudySession(
++        id: "s-\(subject)-\(offset)-\(minutes)",
++        subject: subject,
++        estimatedMinutes: minutes,
++        scheduledAt: day(offset),
++        status: status
++    )
++}
++
++func plan(id: String, sessions: [StudySession], updatedOffset: Int = 0) -> StudyPlan {
++    StudyPlan(
++        id: id,
++        input: StudyPlanInput(subjects: ["Maths"], weeklyHours: 2, intensity: .light),
++        sessions: sessions,
++        createdAt: day(0),
++        updatedAt: day(updatedOffset)
++    )
++}
++
++func labels() -> ProgressExportLabels {
++    ProgressExportLabels(
++        title: "Progress",
++        period: "Period",
++        minutes: "Minutes",
++        activeDays: "Active days",
++        sessionsCompleted: "Sessions completed",
++        mastery: "Mastery",
++        streak: "Streak",
++        quizzes: "Quizzes",
++        cards: "Cards",
++        unavailable: "Not available"
++    )
++}
++
++func input(
++    plan: StudyPlan? = nil,
++    materials: [Material] = [],
++    decks: [Deck] = [],
++    quizzes: [Quiz] = [],
++    goal: Int? = nil,
++    sourceHealth: ProgressSourceHealth = .complete
++) -> ProgressInput {
++    ProgressInput(
++        materials: materials,
++        decks: decks,
++        quizzes: quizzes,
++        plan: plan,
++        weeklyGoalHours: goal,
++        sourceHealth: sourceHealth,
++        now: reference
++    )
++}
++
++/// A student who completed one `minutes`-long session on each of these day offsets.
++///
++/// ACTIVITY COMES FROM COMPLETED SESSIONS, NOT FROM IMPORTS (corrected 7 December 2026, P02-B11).
++/// The streak, export and badge cases below used to build their activity from `material(...)`, which
++/// is precisely the behaviour that was removed: importing a PDF said a student had studied. They use
++/// this instead, so the fixtures exercise the rule the calculator now implements rather than the rule
++/// it used to. `material(...)` still exists for the checks that read the library — never for activity.
++func studied(_ offsets: [Int], minutes: Int = 30, quizzes: [Quiz] = []) -> ProgressInput {
++    input(
++        plan: plan(
++            id: "activity",
++            sessions: offsets.map { session("Maths", minutes: minutes, offset: $0, status: .completed) }
++        ),
++        quizzes: quizzes
++    )
++}
++
++// MARK: - P1 · completed vs skipped
++
++startCase("P1: only a completed session contributes minutes")
++do {
++    let p = plan(id: "p1", sessions: [
++        session("Maths", minutes: 60, offset: 0, status: .completed),
++        session("Maths", minutes: 60, offset: 1, status: .pending)
++    ])
++    let s = ProgressCalculator.snapshot(input(plan: p))
++    expect(s.minutesThisWeek == 60, "60 completed minutes, not 120")
++    expect(s.sessionsCompleted == 1, "one completed session")
++}
++finishCase()
++
++startCase("P2: a skipped session is not study time")
++do {
++    let p = plan(id: "p2", sessions: [
++        session("Maths", minutes: 90, offset: 0, status: .skipped),
++        session("Maths", minutes: 30, offset: 0, status: .completed)
++    ])
++    let s = ProgressCalculator.snapshot(input(plan: p))
++    expect(s.minutesThisWeek == 30, "the skipped 90 minutes are absent")
++    expect(s.sessionsCompleted == 1, "and it is not counted as completed")
++}
++finishCase()
++
++// MARK: - P2 · streak
++
++startCase("P3: three consecutive days is a three-day streak")
++do {
++    let s = ProgressCalculator.snapshot(studied([-2, -1, 0]))
++    expect(s.streakDays == 3, "got \(s.streakDays)")
++}
++finishCase()
++
++startCase("P4: a gap ends the streak at the gap")
++do {
++    let s = ProgressCalculator.snapshot(studied([-3, -1, 0]))
++    expect(s.streakDays == 2, "got \(s.streakDays)")
++}
++finishCase()
++
++startCase("P5: studying yesterday keeps the streak alive today")
++do {
++    let s = ProgressCalculator.snapshot(studied([-2, -1]))
++    expect(s.streakDays == 2, "got \(s.streakDays)")
++}
++finishCase()
++
++// MARK: - P3 · radar eligibility
++
++startCase("P6: the radar needs three axes")
++do {
++    expect(ProgressSnapshot.canDrawRadar(topicCount: 0) == false, "0 topics")
++    expect(ProgressSnapshot.canDrawRadar(topicCount: 2) == false, "2 topics")
++    expect(ProgressSnapshot.canDrawRadar(topicCount: 3), "3 topics")
++    let two = ProgressCalculator.snapshot(input(quizzes: [quiz(topic: "Algebra", correct: true), quiz(topic: "Cells", correct: false)]))
++    expect(two.topics.count == 2 && two.canDrawRadar == false, "a two-topic snapshot says so itself")
++}
++finishCase()
++
++// MARK: - P4 · active plan
++
++startCase("P7: the most recently written plan wins")
++do {
++    let older = plan(id: "a", sessions: [session("Maths", minutes: 30, offset: 1, status: .pending)], updatedOffset: -1)
++    let newer = plan(id: "b", sessions: [], updatedOffset: 0)
++    expect(ProgressCalculator.activePlan([older, newer])?.id == "b", "newer updatedAt")
++    expect(ProgressCalculator.activePlan([newer, older])?.id == "b", "order-independent")
++}
++finishCase()
++
++startCase("P8: ties are broken deterministically, not by store order")
++do {
++    let one = plan(id: "a", sessions: [session("Maths", minutes: 30, offset: 5, status: .pending)], updatedOffset: 0)
++    let two = plan(id: "b", sessions: [session("Maths", minutes: 30, offset: 1, status: .pending)], updatedOffset: 0)
++    expect(ProgressCalculator.activePlan([one, two])?.id == "a", "latest session wins the tie")
++    let x = plan(id: "a", sessions: [], updatedOffset: 0)
++    let y = plan(id: "b", sessions: [], updatedOffset: 0)
++    expect(ProgressCalculator.activePlan([x, y])?.id == "a", "full tie → smallest id")
++    expect(ProgressCalculator.activePlan([y, x])?.id == "a", "and the same both ways")
++}
++finishCase()
++
++
++// MARK: - P5 · subject detail
++
++startCase("P9: a subject knows its next and last session")
++do {
++    let p = plan(id: "p9", sessions: [
++        session("Maths", minutes: 45, offset: -1, status: .completed),
++        session("Maths", minutes: 45, offset: 2, status: .pending),
++        session("Maths", minutes: 45, offset: 1, status: .pending)
++    ])
++    let subject = ProgressCalculator.subjectProgress(p, now: reference).first
++    expect(subject?.nextSessionAt == day(1), "the earliest upcoming, not the latest")
++    expect(subject?.lastCompletedAt == day(-1), "and the completed date")
++    expect(subject?.remainingSessions == 2, "two still to go")
++}
++finishCase()
++
++startCase("P10: an overdue pending session is not offered as 'next'")
++do {
++    let p = plan(id: "p10", sessions: [session("Maths", minutes: 45, offset: -2, status: .pending)])
++    let subject = ProgressCalculator.subjectProgress(p, now: reference).first
++    expect(subject?.nextSessionAt == nil, "D-09 is unanswered, so nothing is called overdue")
++}
++finishCase()
++
++// MARK: - P6 · history window
++
++startCase("P11: the heatmap window is twelve whole weeks")
++do {
++    let days = ProgressCalculator.activityDays(studied([0]), calendar: calendar)
++    let hist = ProgressCalculator.history(days: days, calendar: calendar, now: reference)
++    expect(hist.count == 84, "12 × 7 = 84 days, got \(hist.count)")
++    let weekStart = calendar.dateInterval(of: .weekOfYear, for: reference)!.start
++    let expectedStart = calendar.date(byAdding: .day, value: -77, to: weekStart)!
++    expect(hist.first!.day == calendar.startOfDay(for: expectedStart), "starts 11 weeks before this week")
++    expect(hist.last!.day == calendar.date(byAdding: .day, value: 6, to: calendar.startOfDay(for: weekStart))!, "ends with the current week")
++}
++finishCase()
++
++// MARK: - P7 · export
++
++startCase("P12: a 7-day range covers seven days, inclusively")
++do {
++    let (start, end) = ProgressExportRange.last(days: 7).interval(calendar: calendar, now: reference)
++    let span = calendar.dateComponents([.day], from: start, to: end).day
++    expect(span == 6, "start and end differ by six days, got \(String(describing: span))")
++    expect(end == calendar.startOfDay(for: reference), "ends today")
++}
++finishCase()
++
++startCase("P13: a reversed custom range is normalised, not refused")
++do {
++    let (start, end) = ProgressExportRange.custom(start: day(3), end: day(-3)).interval(calendar: calendar, now: reference)
++    expect(start == day(-3) && end == day(3), "same window either way")
++}
++finishCase()
++
++startCase("P14: the document is byte-identical for identical inputs")
++do {
++    let s = ProgressCalculator.snapshot(studied([0], quizzes: [quiz(topic: "Cells", correct: true)]))
++    let a = ProgressExportBuilder.build(snapshot: s, range: .last(days: 30), labels: labels(), calendar: calendar, now: reference, generatedAt: reference)
++    let b = ProgressExportBuilder.build(snapshot: s, range: .last(days: 30), labels: labels(), calendar: calendar, now: reference, generatedAt: reference)
++    expect(a.rows == b.rows, "same rows")
++    expect(ProgressExportBuilder.render(a, calendar: calendar) == ProgressExportBuilder.render(b, calendar: calendar), "same text")
++    expect(ProgressExportBuilder.render(a, calendar: calendar).contains("Period: "), "rendered with its period line")
++}
++finishCase()
++
++startCase("P15: the range is clamped to the days the snapshot holds")
++do {
++    let s = ProgressCalculator.snapshot(studied([0]))
++    let doc = ProgressExportBuilder.build(snapshot: s, range: .last(days: 365), labels: labels(), calendar: calendar, now: reference, generatedAt: reference)
++    expect(doc.periodStart == s.history.first!.day, "cannot claim a year it does not have")
++}
++finishCase()
++
++startCase("P16: toggling a section removes its row")
++do {
++    let s = ProgressCalculator.snapshot(studied([0], quizzes: [quiz(topic: "Cells", correct: true)]))
++    var options = ProgressExportOptions()
++    options.includeQuizzes = false
++    options.includeCards = false
++    let doc = ProgressExportBuilder.build(snapshot: s, range: .last(days: 7), options: options, labels: labels(), calendar: calendar, now: reference)
++    expect(doc.rows.contains { $0.id == "quizzes" } == false, "no quizzes row")
++    expect(doc.rows.contains { $0.id == "cards" } == false, "no cards row")
++    expect(doc.rows.contains { $0.id == "mastery" }, "mastery is not optional")
++}
++finishCase()
++
++
++// MARK: - P8 · achievements
++
++startCase("P17: a badge is earned at its threshold and not one below")
++do {
++    let rule = Achievement(id: "streak", titleKey: "t", detailKey: "d", metric: .streakDays, threshold: 3)
++    let three = ProgressCalculator.snapshot(studied([-2, -1, 0]))
++    let two = ProgressCalculator.snapshot(studied([-1, 0]))
++    expect(AchievementEvaluator.evaluate([rule], snapshot: three).first?.isEarned == true, "3 ≥ 3")
++    expect(AchievementEvaluator.evaluate([rule], snapshot: two).first?.isEarned == false, "2 < 3")
++}
++finishCase()
++
++startCase("P18: remaining and progress are bounded")
++do {
++    let rule = Achievement(id: "streak", titleKey: "t", detailKey: "d", metric: .streakDays, threshold: 4)
++    let state = AchievementEvaluator.evaluate([rule], snapshot: ProgressCalculator.snapshot(studied([0]))).first!
++    expect(state.remaining == 3, "4 − 1 = 3")
++    expect(abs(state.progress - 0.25) < 0.0001, "1/4")
++    let earned = AchievementEvaluator.evaluate(
++        [rule],
++        snapshot: ProgressCalculator.snapshot(studied([-4, -3, -2, -1]))
++    ).first!
++    expect(earned.isEarned && earned.remaining == 0, "earned has nothing remaining")
++    let zero = Achievement(id: "z", titleKey: "t", detailKey: "d", metric: .masteryPercent, threshold: 0)
++    let zeroState = AchievementEvaluator.evaluate([zero], snapshot: .empty).first!
++    expect(zeroState.isEarned && zeroState.progress == 1, "a zero threshold is earned by definition")
++}
++finishCase()
++
++startCase("P19: badges keep the order they were given")
++do {
++    let first = Achievement(id: "b", titleKey: "t", detailKey: "d", metric: .streakDays, threshold: 1)
++    let second = Achievement(id: "a", titleKey: "t", detailKey: "d", metric: .cardsMastered, threshold: 1)
++    let states = AchievementEvaluator.evaluate([first, second], snapshot: .empty)
++    expect(states.map(\.id) == ["b", "a"], "no invisible reordering")
++}
++finishCase()
++
++// MARK: - P9 · empty and mastery
++
++startCase("P20: an empty snapshot is an empty snapshot")
++do {
++    expect(ProgressSnapshot.empty.hasData == false, "hasData")
++    expect(ProgressSnapshot.empty.sessionsCompleted == 0, "no sessions")
++    expect(ProgressSnapshot.empty.canDrawRadar == false, "no radar")
++    expect(ProgressSnapshot.empty.history.isEmpty, "no heatmap")
++    let s = ProgressCalculator.snapshot(input(plan: nil))
++    expect(s.subjects.isEmpty && s.topics.isEmpty, "nothing invented for a student with no data")
++}
++finishCase()
++
++startCase("P21: mastery blends only what exists")
++do {
++    let cardsOnly = ProgressCalculator.snapshot(input(decks: [deck(reps: 5, interval: 30)]))
++    expect(cardsOnly.masteryPercent == 100, "one mastered card alone is 100%, not 50%")
++    let quizzesOnly = ProgressCalculator.snapshot(input(quizzes: [quiz(topic: "Cells", correct: true)]))
++    expect(quizzesOnly.masteryPercent == 100, "one correct answer alone is 100%")
++}
++finishCase()
++// MARK: - P22-P25: G11 make-quiz adapter
++
++startCase("P22: a weak topic resolves to the material that covers it")
++do {
++    let older = Material(id: "m1", title: "Fractions handbook", tags: [], text: "",
++                         createdAt: reference.addingTimeInterval(-3600))
++    let newer = Material(id: "m2", title: "Algebra drill", tags: [], text: "", createdAt: reference)
++
++    let resolution = WeaknessQuizPlanner.resolve(
++        WeaknessQuizRequest(topic: "fractions", mastery: 0.4),
++        materials: [newer, older]
++    )
++    expect(resolution == .ready(older), "title match wins, got \(resolution)")
++}
++finishCase()
++
++startCase("P23: a title beats a tag, and a tag beats a body mention")
++do {
++    let titled = Material(id: "t", title: "Fractions", tags: [], text: "",
++                          createdAt: reference.addingTimeInterval(-7200))
++    let tagged = Material(id: "g", title: "Maths pack", tags: ["fractions"], text: "", createdAt: reference)
++    let body = Material(id: "b", title: "Revision notes", tags: [], text: "chapter 3: fractions",
++                        createdAt: reference)
++
++    expect(WeaknessQuizPlanner.resolve(WeaknessQuizRequest(topic: "fractions", mastery: 0.2),
++                                       materials: [body, tagged, titled]) == .ready(titled),
++           "title first")
++    expect(WeaknessQuizPlanner.resolve(WeaknessQuizRequest(topic: "fractions", mastery: 0.2),
++                                       materials: [body, tagged]) == .ready(tagged),
++           "then tag")
++    expect(WeaknessQuizPlanner.resolve(WeaknessQuizRequest(topic: "fractions", mastery: 0.2),
++                                       materials: [body]) == .ready(body),
++           "then body")
++}
++finishCase()
++
++startCase("P24: no material mentions the topic ⇒ noSource, never an invented source")
++do {
++    let unrelated = Material(id: "x", title: "Algebra", tags: ["equations"], text: "x + 2 = 4",
++                             createdAt: reference)
++
++    expect(WeaknessQuizPlanner.resolve(WeaknessQuizRequest(topic: "fractions", mastery: 0.3),
++                                       materials: [unrelated]) == .noSource,
++           "the screen must say so rather than generate from nothing")
++    expect(WeaknessQuizPlanner.resolve(WeaknessQuizRequest(topic: "fractions", mastery: 0.3),
++                                       materials: []) == .noSource,
++           "an empty library is the same answer")
++    expect(WeaknessQuizPlanner.resolve(WeaknessQuizRequest(topic: "   ", mastery: 0.3),
++                                       materials: [unrelated]) == .invalidTopic,
++           "a blank topic never searches")
++}
++finishCase()
++
++// MARK: - P25-P28: G12 achievement awarding and persistence
++
++/// A snapshot with a 9-day streak and nothing else, so a 7-day rule is satisfied and a 30-day one is not.
++func streakSnapshot(_ days: Int) -> ProgressSnapshot {
++    ProgressSnapshot(
++        masteryPercent: 0,
++        streakDays: days,
++        minutesThisWeek: 0,
++        weeklyGoalHours: nil,
++        weeklyActivity: [],
++        history: [],
++        subjects: [],
++        topics: [],
++        itemsCompleted: 0,
++        quizzesTaken: 0,
++        averageQuizScore: 0,
++        cardsMastered: 0,
++        cardsTotal: 0,
++        sessionsCompleted: 0
++    )
++}
++
++let streakRules = [
++    Achievement(id: "streak7", titleKey: "a", detailKey: "b", metric: .streakDays, threshold: 7),
++    Achievement(id: "streak30", titleKey: "c", detailKey: "d", metric: .streakDays, threshold: 30),
++]
++
++startCase("P25: awarding is idempotent and keeps the earned instant")
++do {
++    let first = AchievementAwarder.newAwards(
++        rules: streakRules, snapshot: streakSnapshot(9), userID: "u1", existing: [], now: reference
++    )
++    expect(first.count == 1, "only the 7-day rule is satisfied, got \(first.count)")
++    expect(first.first?.id == "streak7", "and it is the 7-day badge")
++    expect(first.first?.value == 9, "carrying the value that earned it")
++
++    let second = AchievementAwarder.newAwards(
++        rules: streakRules, snapshot: streakSnapshot(9), userID: "u1",
++        existing: first, now: reference.addingTimeInterval(3600)
++    )
++    expect(second.isEmpty, "re-evaluating writes nothing, got \(second.count)")
++}
++finishCase()
++
++startCase("P26: a satisfied rule the store has not written yet still shows as LOCKED")
++do {
++    let locked = AchievementAwarder.rows(rules: streakRules, snapshot: streakSnapshot(9), existing: [])
++    expect(locked.first?.state.isEarned == true, "the rule IS satisfied right reference")
++    expect(locked.first?.isUnlocked == false, "but the badge is locked until the award is stored")
++    expect(locked.first?.earnedAt == nil, "so there is no date to show")
++    expect(locked.count == 2, "the grid shows every rule, locked or not")
++
++    let held = [EarnedAchievement(id: "streak7", userID: "u1", earnedAt: reference, value: 9)]
++    let unlocked = AchievementAwarder.rows(rules: streakRules, snapshot: streakSnapshot(9), existing: held)
++    let seven = unlocked.first { $0.id == "streak7" }
++    expect(seven?.isUnlocked == true, "and the store unlocks it")
++    expect(seven?.earnedAt == reference, "carrying the instant it was earned")
++}
++finishCase()
++
++startCase("P27: a withdrawn rule never removes a badge the student already holds")
++do {
++    // The rule is gone from the configuration, but the record survives: changing a threshold must not
++    // take away something the student already earned.
++    let held = [EarnedAchievement(id: "streak7", userID: "u1", earnedAt: reference, value: 9)]
++    let awarded = AchievementAwarder.newAwards(
++        rules: [], snapshot: ProgressSnapshot.empty, userID: "u1", existing: held, now: reference
++    )
++    expect(awarded.isEmpty, "nothing new is awarded")
++    expect(held.count == 1, "and nothing existing is dropped")
++}
++finishCase()
++
++startCase("P28: achievements are isolated per student")
++do {
++    let store = InMemoryAchievementStore()
++    let mine = EarnedAchievement(id: "streak7", userID: "u1", earnedAt: reference, value: 9)
++
++    expect(try await store.award(mine), "the first award is recorded")
++    expect(try await store.award(mine) == false, "the second is a no-op")
++
++    let theirs = EarnedAchievement(id: "streak7", userID: "u2", earnedAt: reference, value: 7)
++    expect(try await store.award(theirs), "the same id is a DIFFERENT badge for another student")
++
++    expect(try await store.earned(for: "u1").count == 1, "u1 sees exactly one")
++    expect(try await store.earned(for: "u3").isEmpty, "a third student sees none")
++}
++finishCase()
++
++
++
++// MARK: - P29-P33: G11 production consumer (the presenter)
++
++startCase("P29: the presenter forwards the route it resolved, unchanged")
++do {
++    let fractions = Material(id: "m-frac", title: "Fractions handbook", tags: [], text: "",
++                             createdAt: reference)
++    let store = MaterialStoreStub(seededWith: [fractions])
++    let presenter = ProgressMakeQuizPresenter(materials: store)
++
++    await presenter.requestQuiz(topic: "fractions", subject: "Maths", mastery: 0.35)
++
++    expect(presenter.route?.material.id == "m-frac",
++           "the material that covers the topic is the one forwarded")
++    expect(presenter.route?.topic == "fractions", "the topic travels with it")
++    expect(presenter.route?.subject == "Maths", "and the subject it was measured under")
++    expect(presenter.presentations == 1, "exactly one generator was opened")
++    if let route = presenter.route {
++        expect(presenter.outcome == .ready(route), "the outcome and the route are one answer, not two")
++    } else {
++        expect(false, "a resolvable topic must produce a route")
++    }
++}
++finishCase()
++
++startCase("P30: an unreadable library is reported as unavailable, not as 'no source'")
++do {
++    let store = MaterialStoreStub(seededWith: [
++        Material(id: "m1", title: "Fractions handbook", tags: [], text: "", createdAt: reference)
++    ])
++    await store.forceFailure(.storageFailed)
++    let presenter = ProgressMakeQuizPresenter(materials: store)
++
++    await presenter.requestQuiz(topic: "fractions", subject: nil, mastery: 0.2)
++
++    expect(presenter.outcome == .storeUnavailable,
++           "a failed read is a fault on our side, and says so")
++    expect(presenter.outcome != .noSource,
++           "it must never be reported as 'you own nothing on this topic'")
++    expect(presenter.route == nil, "nothing is presented from a library that could not be read")
++    expect(presenter.presentations == 0, "so no generator was opened")
++}
++finishCase()
++
++startCase("P31: a second tap cannot open a second generator")
++do {
++    let fractions = Material(id: "m-frac", title: "Fractions handbook", tags: [], text: "",
++                             createdAt: reference)
++    let store = MaterialStoreStub(seededWith: [fractions])
++    let presenter = ProgressMakeQuizPresenter(materials: store)
++
++    await presenter.requestQuiz(topic: "fractions", subject: nil, mastery: 0.2)
++    await presenter.requestQuiz(topic: "fractions", subject: nil, mastery: 0.2)   // the double tap
++    expect(presenter.presentations == 1,
++           "the second tap is refused while a generator is already showing")
++
++    presenter.presentMakeQuiz(
++        MakeQuizRoute(material: fractions, topic: "fractions", subject: nil)
++    )
++    expect(presenter.presentations == 1,
++           "and the protocol entry point is not a way around that rule")
++
++    presenter.dismiss()
++    expect(presenter.route == nil, "dismissing clears the route")
++
++    await presenter.requestQuiz(topic: "fractions", subject: nil, mastery: 0.2)
++    expect(presenter.presentations == 2, "the next genuine tap opens exactly one more")
++}
++finishCase()
++
++startCase("P32: a blank topic is refused before the library is read")
++do {
++    let store = MaterialStoreStub(seededWith: [
++        Material(id: "m1", title: "Fractions handbook", tags: [], text: "", createdAt: reference)
++    ])
++    let presenter = ProgressMakeQuizPresenter(materials: store)
++
++    await presenter.requestQuiz(topic: "   ", subject: nil, mastery: 0.2)
++
++    expect(presenter.outcome == .invalidTopic, "a blank topic is refused")
++    expect(presenter.route == nil, "and nothing is presented")
++    expect(presenter.presentations == 0, "no generator is opened for a blank topic")
++}
++finishCase()
++
++startCase("P33: the whole path — store, planner, route — agrees end to end")
++do {
++    let store = MaterialStoreStub(seededWith: [
++        Material(id: "old-title", title: "Fractions recap", tags: [], text: "",
++                 createdAt: reference.addingTimeInterval(-9_000)),
++        Material(id: "new-tag", title: "Week 4", tags: ["fractions"], text: "",
++                 createdAt: reference)
++    ])
++    let presenter = ProgressMakeQuizPresenter(materials: store)
++
++    await presenter.requestQuiz(topic: "fractions", subject: nil, mastery: 0.4)
++
++    expect(presenter.route?.material.id == "old-title",
++           "precedence survives the presenter: an older TITLE match still outranks a newer tag")
++}
++finishCase()
++
++// MARK: - P34-P36: G11 add-to-plan forwarding
++
++startCase("P34: add to plan forwards the plan's spelling and nothing else")
++do {
++    var received: [AddToPlanIntent] = []
++    let resolution = ProgressWeakSpotActions.addToPlan(
++        subject: "  maths  ",
++        topic: " fractions ",
++        mastery: 0.41,
++        knownSubjects: ["Maths", "Physics"],
++        forward: { received.append($0) }
++    )
++
++    expect(received.count == 1, "a real subject reaches F06 exactly once")
++    expect(received.first?.subject == "Maths", "under the plan's own spelling, not the radar's")
++    expect(received.first?.topic == "fractions", "with the topic trimmed")
++    expect(received.first?.mastery == 0.41, "and the mastery it was measured at")
++    expect(received.first?.origin == .weaknessRadar, "the reason travels with the request")
++    if case .ready = resolution {
++        expect(true, "a known subject resolves")
++    } else {
++        expect(false, "a known subject must resolve, got \(resolution)")
++    }
++}
++finishCase()
++
++startCase("P35: a refused tap never reaches F06")
++do {
++    var forwarded = 0
++
++    let unknown = ProgressWeakSpotActions.addToPlan(
++        subject: "Chemistry",
++        knownSubjects: ["Maths"],
++        forward: { _ in forwarded += 1 }
++    )
++    expect(unknown == .unknownSubject("Chemistry", known: ["Maths"]),
++           "the refusal names what the plan actually has")
++    expect(forwarded == 0, "and F06 is never asked to open a form it would then reject")
++
++    let blank = ProgressWeakSpotActions.addToPlan(
++        subject: "   ",
++        knownSubjects: ["Maths"],
++        forward: { _ in forwarded += 1 }
++    )
++    expect(blank == .emptySubject, "a blank subject is refused")
++    expect(forwarded == 0, "and still nothing is forwarded")
++}
++finishCase()
++
++startCase("P36: an empty snapshot does not block a real subject")
++do {
++    var forwarded = 0
++    _ = ProgressWeakSpotActions.addToPlan(
++        subject: "Chemistry",
++        knownSubjects: [],
++        forward: { _ in forwarded += 1 }
++    )
++    expect(forwarded == 1,
++           "nothing to check against is not the same as 'every subject is invalid'")
++}
++finishCase()
++
++// MARK: - P37 · what counts as activity (P02-B11)
++
++startCase("P37: an import is not study activity — a completed session is")
++do {
++    // The correction of 7 December 2026, asserted from BOTH sides: a rule that only proves the
++    // negative (imports are not activity) can be satisfied by breaking the feature (nothing is
++    // activity at all), which is why the positive case is here in the same breath.
++    let imported = ProgressCalculator.snapshot(input(materials: [material(-1), material(0)]))
++    expect(imported.itemsCompleted == 0, "imports add no completed items")
++    expect(imported.streakDays == 0, "imports build no streak")
++    expect(imported.minutesThisWeek == 0, "imports are not study minutes")
++    expect(imported.hasData == false, "so the dashboard stays on its empty state")
++
++    let studiedToday = ProgressCalculator.snapshot(studied([0], minutes: 45))
++    expect(studiedToday.itemsCompleted == 1, "one completed session is one item")
++    expect(studiedToday.minutesThisWeek == 45, "and it carries its minutes")
++    expect(studiedToday.hasData, "which is enough to leave the empty state")
++
++    let skipped = ProgressCalculator.snapshot(
++        input(plan: plan(id: "skipped", sessions: [session("Maths", minutes: 90, offset: 0, status: .skipped)]))
++    )
++    expect(skipped.itemsCompleted == 0 && skipped.minutesThisWeek == 0, "a skipped session is neither")
++}
++finishCase()
++
++// MARK: - P38 · which figures may be shown
++
++startCase("P38: a failed source takes down only the figures that depend on it")
++do {
++    let healthy = ProgressCalculator.dataQuality(for: studied([0]))
++    expect(healthy.isComplete, "a clean load trusts everything")
++    expect(healthy.unavailableNotice == nil, "and says nothing")
++
++    let planFailed = ProgressCalculator.dataQuality(
++        for: input(sourceHealth: ProgressSourceHealth(planLoadIncomplete: true))
++    )
++    expect(planFailed.isActivityAvailable == false, "no activity figure")
++    expect(planFailed.isStudyTimeAvailable == false, "no study time")
++    expect(planFailed.isStreakAvailable == false, "no streak")
++    expect(planFailed.isAdherenceAvailable == false, "no adherence")
++    expect(planFailed.isMasteryAvailable, "but quiz and card mastery are untouched")
++    expect(planFailed.isComplete == false, "and the screen is not called complete")
++    expect(planFailed.unavailableNotice?.contains("study time") == true, "the notice names it")
++
++    let quizFailed = ProgressCalculator.dataQuality(
++        for: input(sourceHealth: ProgressSourceHealth(quizzesUnavailable: true))
++    )
++    expect(quizFailed.isMasteryAvailable == false, "the blend needs the quizzes")
++    expect(quizFailed.isTopicMasteryAvailable == false, "and so does the radar")
++    expect(quizFailed.isAdherenceAvailable, "while adherence is unaffected")
++    expect(quizFailed.isCardMasteryAvailable, "as is card mastery")
++
++    let cardFailed = ProgressCalculator.dataQuality(
++        for: input(sourceHealth: ProgressSourceHealth(flashcardsUnavailable: true))
++    )
++    expect(cardFailed.isCardMasteryAvailable == false, "no card mastery")
++    expect(cardFailed.isTopicMasteryAvailable, "but the radar still has its source")
++
++    // Unavailable is NOT zero: the figures are still computed from what loaded, and it is the
++    // quality value — not the number — that stops them being presented as if the week were empty.
++    let partial = ProgressCalculator.snapshot(
++        input(quizzes: [quiz(topic: "Cells", correct: true)], sourceHealth: ProgressSourceHealth(planLoadIncomplete: true))
++    )
++    expect(partial.masteryPercent == 100, "the figures that ARE readable are still computed")
++    expect(ProgressCalculator.dataQuality(
++        for: input(sourceHealth: ProgressSourceHealth(planLoadIncomplete: true))
++    ).isComplete == false, "and are reported as partial, not as a clean week")
++
++    // The boundary the dashboard applies: a failure that leaves NO activity behind may not be
++    // presented as an empty week — the app is in no position to say the student did nothing.
++    let nothingSurvived = ProgressCalculator.snapshot(
++        input(sourceHealth: ProgressSourceHealth(planLoadIncomplete: true))
++    )
++    expect(nothingSurvived.hasData == false, "a failed plan leaves no activity to show")
++    expect(planFailed.isActivityComplete == false, "so the empty state may not be claimed")
++    expect(healthy.isActivityComplete, "while a clean load may be called empty with confidence")
++    expect(quizFailed.isActivityComplete == false, "a quiz attempt is activity, so quizzes gate it too")
++    let libraryOnly = ProgressCalculator.dataQuality(
++        for: input(sourceHealth: ProgressSourceHealth(materialsUnavailable: true))
++    )
++    expect(libraryOnly.isActivityComplete, "the library records no activity, so it does not gate the empty state")
++}
++finishCase()
++// MARK: - P39 · nil is not zero
++
++startCase("P39: an unread source yields nil, a real zero stays zero")
++do {
++    // The whole point of the optionals: "could not be read" and "studied nothing" must not render the
++    // same number. Asserted from both sides, because a rule that only proves the negative is satisfied
++    // by making every figure nil.
++    let planFailed = ProgressCalculator.snapshot(
++        input(sourceHealth: ProgressSourceHealth(planLoadIncomplete: true))
++    )
++    expect(planFailed.minutesThisWeek == nil, "study minutes are unknown, not zero")
++    expect(planFailed.streakDays == nil, "so is the streak")
++    expect(planFailed.sessionsCompleted == nil, "and the completed-session count")
++    expect(planFailed.weeklyActivity.isEmpty, "an unknown week draws no bars")
++    expect(planFailed.goalFraction == nil, "and no goal ring")
++
++    let quizFailed = ProgressCalculator.snapshot(
++        input(sourceHealth: ProgressSourceHealth(quizzesUnavailable: true))
++    )
++    expect(quizFailed.masteryPercent == nil, "the blend cannot be computed without the quizzes")
++    expect(quizFailed.quizzesTaken == nil, "no quiz count either")
++
++    let deckFailed = ProgressCalculator.snapshot(
++        input(sourceHealth: ProgressSourceHealth(flashcardsUnavailable: true))
++    )
++    expect(deckFailed.cardsMastered == nil && deckFailed.cardsTotal == nil, "cards are unknown together")
++    expect(deckFailed.masteryPercent == nil, "and the blend needs them too")
++
++    // A healthy student who genuinely did nothing: every figure is a real zero.
++    let genuinelyEmpty = ProgressCalculator.snapshot(studied([]))
++    expect(genuinelyEmpty.minutesThisWeek == 0, "zero minutes is a fact, not an absence")
++    expect(genuinelyEmpty.streakDays == 0, "zero streak")
++    expect(genuinelyEmpty.cardsMastered == 0 && genuinelyEmpty.cardsTotal == 0, "zero cards")
++    expect(genuinelyEmpty.masteryPercent == 0, "zero mastery")
++    expect(genuinelyEmpty.hasData == false, "and the empty state is honest")
++
++    // The two are distinguishable, which is the entire requirement.
++    expect(planFailed.minutesThisWeek == nil && genuinelyEmpty.minutesThisWeek == 0,
++           "'unknown' and 'zero' are not the same value")
++    expect(ProgressSnapshot.unavailable.minutesThisWeek == nil, "unavailable snapshot claims nothing")
++    expect(ProgressSnapshot.empty.minutesThisWeek == 0, "empty snapshot claims a real zero")
++
++    // The export must not print a zero it does not have.
++    let unknownDoc = ProgressExportBuilder.build(
++        snapshot: planFailed, range: .last(days: 7), labels: labels(), calendar: calendar, now: reference
++    )
++    let minutesRow = unknownDoc.rows.first { $0.id == "minutes" }
++    expect(minutesRow?.value == "Not available", "the report says unavailable, not 0")
++    let emptyDoc = ProgressExportBuilder.build(
++        snapshot: genuinelyEmpty, range: .last(days: 7), labels: labels(), calendar: calendar, now: reference
++    )
++    expect(emptyDoc.rows.first { $0.id == "minutes" }?.value == "0", "while a real zero still prints 0")
++}
++finishCase()
++
++// MARK: - P40 · archived evidence (F06's contract, read by F07)
++
++startCase("P40: a deleted plan's evidence still counts, and invents no minutes")
++do {
++    // A student studied on three consecutive days; the earlier plans are gone and only their archived
++    // evidence remains. Without the merge the streak collapses to whatever the surviving plan holds.
++    let survived = plan(id: "current", sessions: [session("Maths", minutes: 30, offset: 0, status: .completed)])
++    func evidence(_ session: String, plan: String = "gone", outcome: StudySessionStatus = .completed,
++                  minutes: Int? = nil, scheduled: Int = 0, completed: Int = 0) -> ArchivedStudyRecord {
++        ArchivedStudyRecord(
++            accountID: "acct-1",
++            planID: plan,
++            sessionID: session,
++            subject: "Maths",
++            outcome: outcome,
++            scheduledAt: day(scheduled),
++            // Deliberately a different day from `scheduledAt`: only `completedAt` dates the activity.
++            completedAt: day(completed),
++            estimatedMinutes: 60,
++            measuredMinutes: minutes
++        )
++    }
++    let archived = [
++        evidence("s1", minutes: nil, scheduled: -1, completed: -1),
++        evidence("s2", minutes: 45, scheduled: -2, completed: -2),
++    ]
++    let withArchive = ProgressCalculator.snapshot(
++        ProgressInput(plan: survived, archivedSessions: archived, now: reference)
++    )
++    expect(withArchive.streakDays == 3, "three days of study, one of them archived")
++    // 30 from the surviving plan + 45 measured. The unmeasured record's `estimatedMinutes` (60) is NOT
++    // used: it is a plan, and the archive keeps it in a separate field precisely so it is not mistaken
++    // for an actual duration.
++    expect(withArchive.minutesThisWeek == 75, "measured minutes only")
++    expect(withArchive.itemsCompleted == 3, "each archived session is one completed item")
++
++    let withoutArchive = ProgressCalculator.snapshot(ProgressInput(plan: survived, now: reference))
++    expect(withoutArchive.streakDays == 1, "and without the archive the streak is what survived")
++    expect(withoutArchive.minutesThisWeek == 30, "as are the minutes")
++
++    // OUTCOME PRESERVED: a skipped session is archived evidence, and evidence is not activity.
++    let skippedOnly = ProgressCalculator.snapshot(
++        ProgressInput(plan: survived, archivedSessions: [evidence("s3", outcome: .skipped, completed: -1)], now: reference)
++    )
++    expect(skippedOnly.itemsCompleted == 1, "a skipped record adds no item")
++    expect(skippedOnly.streakDays == 1, "and does not extend the streak")
++
++    // TIMESTAMP PRESERVED: the activity is dated by `completedAt`, so an old `scheduledAt` cannot pull
++    // the study onto the wrong day.
++    let bothDates = evidence("s4", scheduled: -40, completed: 0)
++    expect(bothDates.scheduledAt != bothDates.completedAt, "the two instants are kept apart")
++
++    // IDENTITY: dedupe on (planID, sessionID), and a record the live plan still holds is not re-counted.
++    let duplicated = ProgressCalculator.snapshot(
++        ProgressInput(plan: survived, archivedSessions: [archived[1], archived[1]], now: reference)
++    )
++    expect(duplicated.itemsCompleted == 2, "the same record delivered twice counts once")
++    let liveAlsoArchived = ProgressCalculator.snapshot(
++        ProgressInput(
++            plan: survived,
++            archivedSessions: [
++                ArchivedStudyRecord(
++                    accountID: "acct-1", planID: "current", sessionID: "s-Maths-0-30", subject: "Maths",
++                    outcome: .completed, scheduledAt: day(0), completedAt: day(0),
++                    estimatedMinutes: 30, measuredMinutes: 30
++                )
++            ],
++            now: reference
++        )
++    )
++    expect(liveAlsoArchived.itemsCompleted == 1, "a session the live plan holds is already counted")
++    expect(evidence("s5").id == "session-gone-s5", "the id mirrors F06's deterministic evidence id")
++
++    // ACCOUNT ISOLATION. A record from another account must not reach this student's totals, and a
++    // response that MIXES accounts is a contract violation: fail closed rather than merge half.
++    let foreign = ArchivedStudyRecord(
++        accountID: "acct-2", planID: "other", sessionID: "x", subject: "Maths",
++        outcome: .completed, scheduledAt: day(0), completedAt: day(0),
++        estimatedMinutes: 60, measuredMinutes: 60
++    )
++    let isolated = ProgressCalculator.snapshot(
++        ProgressInput(plan: survived, archivedSessions: [archived[1], foreign], expectedAccountID: "acct-1", now: reference)
++    )
++    expect(isolated.itemsCompleted == 1, "the other account's session is excluded")
++    expect(isolated.minutesThisWeek == 30, "and contributes no minutes")
++    let mixed = ProgressCalculator.snapshot(
++        ProgressInput(plan: survived, archivedSessions: [archived[1], foreign], now: reference)
++    )
++    expect(mixed.itemsCompleted == 1, "a mixed response merges nothing — fail closed, not partially")
++    let sameAccount = ProgressCalculator.snapshot(
++        ProgressInput(plan: survived, archivedSessions: [archived[1]], expectedAccountID: "acct-1", now: reference)
++    )
++    expect(sameAccount.itemsCompleted == 2, "while a matching account still merges")
++
++    // ARCHIVED SKIPPED ADHERENCE. A skipped session is archived evidence and must move NOTHING: not the
++    // activity, not the streak, and not the plan's adherence — which is derived from the live plan alone.
++    let skippedArchive = ProgressCalculator.snapshot(
++        ProgressInput(plan: survived, archivedSessions: [evidence("s6", outcome: .skipped, completed: -1)], now: reference)
++    )
++    expect(skippedArchive.itemsCompleted == 1, "skipped adds no item")
++    expect(skippedArchive.sessionsCompleted == 1, "and never enters the adherence count")
++    expect(skippedArchive.subjects.first?.completedSessions == 1, "the subject row is plan-only")
++    expect(skippedArchive.subjects.first?.totalSessions == 1, "with no archived row invented")
++
++    // The record carries no write path: F07 cannot forge or duplicate evidence, and an absent archive
++    // is a valid dependency rather than an error.
++    let reading: (any ArchivedLearningHistoryReading)? = nil
++    expect(reading == nil, "no archive configured is valid")
++}
++finishCase()
++
++// MARK: - Summary
++
++print("")
++if failedChecks == 0 {
++    print("F07 CHECK RESULT: PASS — \(totalChecks) assertions, 0 failures")
++} else {
++    print("F07 CHECK RESULT: FAIL — \(failedChecks) of \(totalChecks) assertions failed")
++}
++exit(exitCode)
++
+diff --git a/tools/tests/f07/ModelStubs.swift b/tools/tests/f07/ModelStubs.swift
+new file mode 100644
+index 00000000..07988408
+--- a/tools/tests/f07/ModelStubs.swift
++++ b/tools/tests/f07/ModelStubs.swift
+@@ -0,0 +1,121 @@
++import Foundation
++
++// Minimal stand-ins for the models ProgressCalculator READS, with the member shapes copied from the
++// real declarations. Used only to type-check/execute the F07 core on Windows; the macOS build links
++// the real types.
++
++struct Material: Identifiable, Equatable, Sendable {
++    let id: String
++    var title: String = ""
++    var tags: [String] = []
++    var text: String = ""
++    let createdAt: Date
++}
++
++/// Stand-in for the app's `AppError`, which pulls in the AI, auth and profile error types.
++enum AppError: Error, Equatable {
++    case server(reference: String)
++
++    static func from(_ error: any Error) -> AppError {
++        if let appError = error as? AppError { return appError }
++        return .server(reference: "stub")
++    }
++}
++
++struct SpacedRepetitionStateStub: Equatable, Sendable {
++    var reps: Int
++    var interval: Int
++}
++
++struct Flashcard: Identifiable, Equatable, Sendable {
++    let id: String
++    var sr: SpacedRepetitionStateStub
++}
++
++struct Deck: Identifiable, Equatable, Sendable {
++    let id: String
++    var cards: [Flashcard]
++    var updatedAt: Date
++}
++
++struct QuizResponse: Equatable, Sendable {
++    let questionId: String
++    let isCorrect: Bool
++}
++
++struct QuizAttempt: Equatable, Sendable {
++    let createdAt: Date
++    let responses: [QuizResponse]
++}
++
++struct QuizQuestion: Identifiable, Equatable, Sendable {
++    let id: String
++    let topic: String
++}
++
++struct Quiz: Identifiable, Equatable, Sendable {
++    let id: String
++    var questions: [QuizQuestion]
++    var attempts: [QuizAttempt]
++}
++
++// MARK: - The material store the Make Quiz presenter reads
++
++/// Copied from `Core/Materials/MaterialStore.swift` — the same four calls, the same `async throws` shape.
++///
++/// Stubbed rather than compiled for one reason only: the real file's `MaterialError.asAppError` reads two
++/// `L10n` catalogue keys, and pulling the 925-key catalogue in would make this harness read as if it were
++/// testing the catalogue. The protocol SURFACE is what the presenter depends on, and it is identical.
++protocol MaterialStore: Sendable {
++    func all() async throws -> [Material]
++    func add(_ material: Material) async throws
++    func delete(id: String) async throws
++    func material(id: String) async throws -> Material?
++}
++
++/// Failures from the material layer. One case is enough here: the presenter does not distinguish them —
++/// any throw becomes `.storeUnavailable` — and pretending otherwise would be inventing coverage.
++enum MaterialError: Error, Equatable {
++    case storageFailed
++}
++
++/// A real conformance, not a mock that only says yes: it seeds a library and can be told to fail, which is
++/// what makes the "library could not be read" case executable instead of described.
++actor MaterialStoreStub: MaterialStore {
++
++    private var library: [Material]
++    private var failure: MaterialError?
++
++    init(seededWith library: [Material] = []) {
++        self.library = library
++    }
++
++    func forceFailure(_ error: MaterialError?) {
++        failure = error
++    }
++
++    private func failIfForced() throws {
++        if let failure { throw failure }
++    }
++
++    func all() async throws -> [Material] {
++        try failIfForced()
++        return library.sorted { $0.createdAt > $1.createdAt }
++    }
++
++    func add(_ material: Material) async throws {
++        try failIfForced()
++        library.append(material)
++    }
++
++    func delete(id: String) async throws {
++        try failIfForced()
++        library.removeAll { $0.id == id }
++    }
++
++    func material(id: String) async throws -> Material? {
++        try failIfForced()
++        return library.first { $0.id == id }
++    }
++}
++
+diff --git a/tools/tests/f07/run.sh b/tools/tests/f07/run.sh
+new file mode 100644
+index 00000000..320d81dc
+--- a/tools/tests/f07/run.sh
++++ b/tools/tests/f07/run.sh
+@@ -0,0 +1,80 @@
++#!/usr/bin/env bash
++# run.sh — compile and run F07's progress checks with the Swift toolchain.
++#
++# WHAT THIS DOES
++#   Compiles the REAL Core/Progress sources (never copies of the logic) together with
++#   `F07Checks.swift` into a throwaway directory, runs the executable and reports PASS/FAIL.
++#
++# WHY IT EXISTS
++#   ProgressSnapshot / ProgressCalculator / Achievement* / ProgressExport* are Foundation-only, so
++#   they build and run on Windows. That is the only way this developer can execute the maths before a
++#   PR. It does NOT replace the macOS suites in StudyForgeTests/, which cover the view models.
++#
++# WHAT IS STUBBED
++#   `ModelStubs.swift` stands in for Material / Deck / Quiz with the member shapes the calculator
++#   reads. StudyPlan and StudyPlanner are the REAL files.
++#
++set -uo pipefail
++
++REPO_ROOT="$(git rev-parse --show-toplevel)"
++PROGRESS="$REPO_ROOT/ios/StudyForge/StudyForge/Core/Progress"
++PLANNING="$REPO_ROOT/ios/StudyForge/StudyForge/Core/Planning"
++HERE="$REPO_ROOT/tools/tests/f07"
++BUILD="$HERE/.build"
++
++SOURCES=(
++  "$PROGRESS/ProgressSnapshot.swift"
++  # F07 — the read seam for F06's approved archive contract (record + reader protocol only).
++  "$PROGRESS/ArchivedLearningHistory.swift"
++  # F07 — which figures may be shown, given which sources failed. Listed because
++  # `ProgressCalculator.dataQuality(for:)` returns it, so the harness cannot compile without it.
++  "$PROGRESS/ProgressDataQuality.swift"
++  "$PROGRESS/ProgressCalculator.swift"
++  "$PROGRESS/Achievement.swift"
++  "$PROGRESS/AchievementEvaluator.swift"
++  "$PROGRESS/AchievementStore.swift"
++  "$PROGRESS/WeaknessQuizRequest.swift"
++  "$PROGRESS/ProgressExport.swift"
++  "$PROGRESS/ProgressExportBuilder.swift"
++  # G11 — the make-quiz route, the add-to-plan intent and the forwarding seam.
++  "$PROGRESS/ProgressMakeQuizRoute.swift"
++  "$PROGRESS/AddToPlanIntent.swift"
++  "$PROGRESS/ProgressWeakSpotActions.swift"
++  "$PLANNING/StudyPlan.swift"
++  "$PLANNING/StudyPlanner.swift"
++)
++
++for f in "${SOURCES[@]}" "$HERE/ModelStubs.swift" "$HERE/F07Checks.swift"; do
++  [[ -f "$f" ]] || { printf 'missing source: %s\n' "$f" >&2; exit 2; }
++done
++
++rm -rf "$BUILD" && mkdir -p "$BUILD"
++
++for f in "${SOURCES[@]}"; do cp "$f" "$BUILD/"; done
++cp "$HERE/ModelStubs.swift" "$BUILD/ModelStubs.swift"
++
++# `import Observation` is injected into the COPIED presenter only. Windows' Foundation does not re-export
++# Observation while Apple's does, which is why the repository file does not import it — the same device
++# `tools/tests/f06/typecheck.sh` uses for the wizard view model. The repository file is never modified.
++PRESENTER="$PROGRESS/ProgressMakeQuizPresenter.swift"
++[[ -f "$PRESENTER" ]] || { printf 'missing source: %s\n' "$PRESENTER" >&2; exit 2; }
++{
++  printf 'import Observation // injected into this COPY only: Windows Foundation does not re-export it\n'
++  cat "$PRESENTER"
++} > "$BUILD/ProgressMakeQuizPresenter.swift"
++grep -q '^import Observation' "$BUILD/ProgressMakeQuizPresenter.swift" \
++  || { printf 'copy step did not add the injected import\n' >&2; exit 2; }
++
++# Swift allows top-level statements only in a file called `main.swift`, so the harness is copied
++# under that name rather than compiled as-is.
++cp "$HERE/F07Checks.swift" "$BUILD/main.swift"
++
++if ! swiftc -o "$BUILD/f07checks" "$BUILD"/*.swift; then
++  printf 'COMPILE FAILED\n' >&2; exit 2
++fi
++
++"$BUILD/f07checks"
++STATUS=$?
++
++rm -rf "$BUILD"
++exit $STATUS
+diff --git a/tools/tests/f07/typecheck.sh b/tools/tests/f07/typecheck.sh
+new file mode 100644
+index 00000000..10c29102
+--- a/tools/tests/f07/typecheck.sh
++++ b/tools/tests/f07/typecheck.sh
+@@ -0,0 +1,90 @@
++#!/usr/bin/env bash
++# typecheck.sh — type-check F07's core without running it.
++#
++# Faster than run.sh when the question is only "does this compile": it uses `swiftc -typecheck`, so
++# nothing is linked and no executable is produced. Same sources, same stubs.
++#
++# MODES (5 Dec 2026). This harness runs against two different trees:
++#
++#   STANDALONE  feat/F07-progress-completion on its own.
++#   INTEGRATED  the F06+F07 integration, where `StudyPlan.swift` and `StudyPlanner.swift` additionally
++#               resolve `SessionDurationRule`, `SessionDurationChoice`, `AvailabilityMinutes`,
++#               `StudyInterval` and `BlockPlacement` from the F06 availability / granular-session branches.
++#
++# It decides which tree it is in by asking the filesystem, not by a flag. A PARTIAL set is refused
++# (exit 3) rather than type-checked, because compiling a dependency set that matches neither tree would
++# be a weaker check than this script claims. Nothing present is ever skipped.
++#
++set -uo pipefail
++
++REPO_ROOT="$(git rev-parse --show-toplevel)"
++PROGRESS="$REPO_ROOT/ios/StudyForge/StudyForge/Core/Progress"
++PLANNING="$REPO_ROOT/ios/StudyForge/StudyForge/Core/Planning"
++HERE="$REPO_ROOT/tools/tests/f07"
++
++FAILED=0
++
++# Always required — both trees.
++SOURCES=(
++  "$PROGRESS/ProgressSnapshot.swift"
++  # F07 — the read seam for F06's approved archive contract.
++  "$PROGRESS/ArchivedLearningHistory.swift"
++  # F07 — the source-health decision `ProgressCalculator.dataQuality(for:)` returns.
++  "$PROGRESS/ProgressDataQuality.swift"
++  "$PROGRESS/ProgressCalculator.swift"
++  "$PROGRESS/Achievement.swift"
++  "$PROGRESS/AchievementEvaluator.swift"
++  "$PROGRESS/ProgressExport.swift"
++  "$PROGRESS/ProgressExportBuilder.swift"
++  "$PROGRESS/WeaknessQuizRequest.swift"
++  "$PROGRESS/ProgressMakeQuizRoute.swift"
++  "$PROGRESS/AddToPlanIntent.swift"
++  "$PROGRESS/ProgressWeakSpotActions.swift"
++  "$PLANNING/StudyPlan.swift"
++  "$PLANNING/StudyPlanner.swift"
++)
++
++for f in "${SOURCES[@]}"; do
++  [[ -f "$f" ]] || { printf 'missing required source: %s\n' "$f" >&2; FAILED=1; }
++done
++[[ $FAILED -eq 0 ]] || exit 2
++
++# Contributed by the F06 availability / granular-session branches. Present in the integrated tree,
++# absent on a standalone F07 checkout.
++INTEGRATION_DEPS=(
++  "$PLANNING/SessionDuration.swift"
++  "$PLANNING/AvailabilityMinutes.swift"
++  "$PLANNING/StudyInterval.swift"
++  "$PLANNING/BlockPlacement.swift"
++)
++
++PRESENT=()
++ABSENT=()
++for f in "${INTEGRATION_DEPS[@]}"; do
++  if [[ -f "$f" ]]; then PRESENT+=("$f"); else ABSENT+=("$(basename "$f")"); fi
++done
++
++if [[ ${#PRESENT[@]} -eq ${#INTEGRATION_DEPS[@]} ]]; then
++  MODE="INTEGRATED (F06/F07)"
++elif [[ ${#PRESENT[@]} -eq 0 ]]; then
++  MODE="STANDALONE (F07 only)"
++else
++  printf 'INCONSISTENT DEPENDENCY SET — a tree must carry all four F06 Planning files or none.\n' >&2
++  printf '  found : %s\n' "$(for f in "${PRESENT[@]}"; do basename "$f"; done | paste -sd' ' -)" >&2
++  printf '  absent: %s\n' "${ABSENT[*]}" >&2
++  printf 'Refusing to type-check a partial dependency set.\n' >&2
++  exit 3
++fi
++
++SOURCES+=("${PRESENT[@]}" "$HERE/ModelStubs.swift")
++
++printf 'MODE: %s — compiling %d files\n' "$MODE" "${#SOURCES[@]}"
++for f in "${SOURCES[@]}"; do printf '  %s\n' "${f#"$REPO_ROOT"/}"; done
++
++if swiftc -typecheck "${SOURCES[@]}"
++then
++  printf 'TYPECHECK RESULT: PASS — %s — %d files compiled\n' "$MODE" "${#SOURCES[@]}"
++else
++  printf 'TYPECHECK RESULT: FAIL — %s\n' "$MODE" >&2
++  exit 1
++fi

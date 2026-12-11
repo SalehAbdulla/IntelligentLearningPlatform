@@ -70,7 +70,16 @@ enum ProgressExportBuilder {
                 )
             )
         }
-        rows.append(ProgressExportRow(id: "mastery", label: labels.mastery, value: snapshot.masteryPercent.map { "\($0)%" } ?? labels.unavailable))
+        // MASTERY IS THE ONE ROW THAT IS NOT SIMPLY A NUMBER OR A DASH (10 December 2026). "Not
+        // assessed" is a third outcome: the report has to say the student has not been assessed yet,
+        // rather than implying a score of nothing or a failed read.
+        rows.append(
+            ProgressExportRow(
+                id: "mastery",
+                label: labels.mastery,
+                value: masteryText(snapshot, labels: labels)
+            )
+        )
         rows.append(ProgressExportRow(id: "streak", label: labels.streak, value: snapshot.streakDays.map { "\($0)" } ?? labels.unavailable))
         if options.includeQuizzes {
             rows.append(ProgressExportRow(id: "quizzes", label: labels.quizzes, value: snapshot.quizzesTaken.map { "\($0)" } ?? labels.unavailable))
@@ -98,6 +107,21 @@ enum ProgressExportBuilder {
             generatedAt: generatedAt ?? now,
             rows: rows
         )
+    }
+
+    /// What the mastery row reads: a percentage, the caller's "not assessed" wording, or "unavailable".
+    ///
+    /// Three outcomes, not two. `masteryPercent` alone cannot tell "answered nothing" from "could not
+    /// be read", and a report that printed `0 %` for the first would be accusing the student of a score
+    /// nobody measured. `labels.notAssessed` is empty unless the caller supplies approved wording, in
+    /// which case it is used; otherwise the report falls back to the existing unavailable label rather
+    /// than inventing a sentence of its own.
+    static func masteryText(_ snapshot: ProgressSnapshot, labels: ProgressExportLabels) -> String {
+        switch snapshot.masteryEvidence {
+        case .assessed(let percent): return "\(percent)%"
+        case .notAssessed: return labels.notAssessed.isEmpty ? labels.unavailable : labels.notAssessed
+        case .unavailable: return labels.unavailable
+        }
     }
 
     /// The plain-text rendering. One line per row, no trailing newline, `label: value`.

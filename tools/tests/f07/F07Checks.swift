@@ -940,6 +940,156 @@ do {
 }
 finishCase()
 
+// MARK: - The archive adapter (Core/Progress/ArchivedLearningHistory.swift)
+
+// WHAT THESE COVER. The adapter is the only code that turns F06's archived events into the records F07
+// merges, so every one of its promises is asserted here: field fidelity, outcome preservation, the
+// optional measurement, date independence, deterministic identity, the empty case, fail-closed owner
+// scoping, and error propagation. `StubArchiveSource` stands in for Firestore; nothing here touches a
+// network, and nothing here is claimed to prove the Firestore query itself.
+
+/// A source whose answer is fixed, so the adapter can be exercised without a backend.
+final class StubArchiveSource: ArchivedStudyEventSource, @unchecked Sendable {
+    var eventsToReturn: [ArchivedStudyEvent]
+    var errorToThrow: Error?
+    private(set) var requestedUids: [String] = []
+
+    init(events: [ArchivedStudyEvent] = [], error: Error? = nil) {
+        self.eventsToReturn = events
+        self.errorToThrow = error
+    }
+
+    func events(ownerUid: String) async throws -> [ArchivedStudyEvent] {
+        requestedUids.append(ownerUid)
+        if let errorToThrow { throw errorToThrow }
+        return eventsToReturn
+    }
+}
+
+struct StubArchiveError: Error, Equatable {}
+
+let adapterScheduled = Date(timeIntervalSince1970: 1_773_000_000)
+let adapterCompleted = adapterScheduled.addingTimeInterval(3_600)
+
+func archivedEvent(
+    owner: String = "uid-a",
+    plan: String = "plan-1",
+    session: String = "sess-1",
+    subject: String = "Maths",
+    outcome: StudySessionStatus = .completed,
+    estimated: Int = 60,
+    measured: Int? = nil
+) -> ArchivedStudyEvent {
+    ArchivedStudyEvent(
+        ownerUid: owner,
+        planId: plan,
+        sessionId: session,
+        subject: subject,
+        outcome: outcome,
+        scheduledAt: adapterScheduled,
+        completedAt: adapterCompleted,
+        estimatedMinutes: estimated,
+        measuredMinutes: measured
+    )
+}
+
+startCase("Archive adapter — F06 event source to F07 record")
+
+// 1. A completed event maps EVERY field across, unaltered.
+let completedSource = StubArchiveSource(events: [archivedEvent()])
+let completedRecords = try await ArchivedStudyRecordReader(
+    ownerUid: { "uid-a" },
+    source: completedSource
+).orphanedStudyRecords()
+expect(completedRecords.count == 1, "one event yields exactly one record")
+if let record = completedRecords.first {
+    expect(record.accountID == "uid-a", "accountID carried from ownerUid")
+    expect(record.planID == "plan-1", "planID carried")
+    expect(record.sessionID == "sess-1", "sessionID carried")
+    expect(record.subject == "Maths", "subject carried")
+    expect(record.outcome == .completed, "outcome carried")
+    expect(record.scheduledAt == adapterScheduled, "scheduledAt carried")
+    expect(record.completedAt == adapterCompleted, "completedAt carried")
+    expect(record.estimatedMinutes == 60, "estimatedMinutes carried")
+    expect(record.measuredMinutes == nil, "measuredMinutes left nil, not synthesised")
+    expect(record.scheduledAt != record.completedAt, "planned and completed dates stay distinct")
+    expect(record.id == "session-plan-1-sess-1", "id is the deterministic session-{planId}-{sessionId}")
+    expect(record.isStudyActivity, "a completed record is study activity")
+}
+expect(completedSource.requestedUids == ["uid-a"], "the reader asks for the signed-in account only")
+
+
+// 2. A pending outcome survives — it is not promoted to completed on the way through.
+let pendingRecords = try await ArchivedStudyRecordReader(
+    ownerUid: { "uid-a" },
+    source: StubArchiveSource(events: [archivedEvent(outcome: .pending)])
+).orphanedStudyRecords()
+expect(pendingRecords.first?.outcome == .pending, "pending stays pending")
+expect(pendingRecords.first?.isStudyActivity == false, "and is never counted as study")
+
+// 3. A skipped outcome survives, and is evidence rather than activity.
+let skippedRecords = try await ArchivedStudyRecordReader(
+    ownerUid: { "uid-a" },
+    source: StubArchiveSource(events: [archivedEvent(outcome: .skipped)])
+).orphanedStudyRecords()
+expect(skippedRecords.first?.outcome == .skipped, "skipped stays skipped")
+expect(skippedRecords.first?.isStudyActivity == false, "a skipped session credits no study")
+
+// 4. A measured duration that DOES exist is carried; one that does not stays nil. Never folded.
+let measuredRecords = try await ArchivedStudyRecordReader(
+    ownerUid: { "uid-a" },
+    source: StubArchiveSource(events: [archivedEvent(estimated: 90, measured: 42)])
+).orphanedStudyRecords()
+expect(measuredRecords.first?.measuredMinutes == 42, "a real measurement is carried")
+expect(measuredRecords.first?.estimatedMinutes == 90, "the estimate is not overwritten by it")
+
+// 7. An empty archive is an empty answer, not an error.
+let emptyRecords = try await ArchivedStudyRecordReader(
+    ownerUid: { "uid-a" },
+    source: StubArchiveSource(events: [])
+).orphanedStudyRecords()
+expect(emptyRecords.isEmpty, "no events yields no records")
+
+// 8. FAIL CLOSED on a missing or blank owner, and do not even ask the source.
+for (label, provider) in [
+    ("nil owner", { nil as String? }),
+    ("empty owner", { "" as String? }),
+    ("whitespace owner", { "   \n " as String? })
+] {
+    let untouched = StubArchiveSource(events: [archivedEvent()])
+    let records = try await ArchivedStudyRecordReader(ownerUid: provider, source: untouched)
+        .orphanedStudyRecords()
+    expect(records.isEmpty, "\(label) yields no records")
+    expect(untouched.requestedUids.isEmpty, "\(label) never reaches the source")
+}
+
+// 8b. A source that returns another account's evidence is refused, not filtered into a plausible result.
+do {
+    _ = try await ArchivedStudyRecordReader(
+        ownerUid: { "uid-a" },
+        source: StubArchiveSource(events: [archivedEvent(owner: "uid-elsewhere")])
+    ).orphanedStudyRecords()
+    expect(false, "foreign-account evidence must not be returned")
+} catch let error as ArchivedStudyRecordError {
+    expect(
+        error == .foreignAccount(expected: "uid-a", received: "uid-elsewhere"),
+        "a foreign record raises the contract violation"
+    )
+}
+
+// 9. A source failure propagates: it must never be turned into an empty, successful read.
+do {
+    _ = try await ArchivedStudyRecordReader(
+        ownerUid: { "uid-a" },
+        source: StubArchiveSource(error: StubArchiveError())
+    ).orphanedStudyRecords()
+    expect(false, "a throwing source must not read as success")
+} catch {
+    expect(error is StubArchiveError, "the source's own error reaches the caller unchanged")
+}
+finishCase()
+
+
 // MARK: - Summary
 
 print("")

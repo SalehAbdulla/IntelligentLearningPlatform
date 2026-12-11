@@ -15,6 +15,12 @@
 //  include the case that would pass under a blended average and must fail here: a 100 % header average with
 //  no single subject at that level.
 //
+//  CORRECTED 10 DECEMBER 2026 — the mastery cases used to pass `SubjectProgress` built from
+//  completed/planned SESSIONS, which is ADHERENCE. The badge therefore unlocked for a student who had
+//  attended sessions and never answered a question, and this suite was pinning that defect as if it were
+//  the rule. The figure now comes from `ProgressSnapshot.subjectMastery` (quiz answers joined to plan
+//  subjects), and `adherenceNeverEarnsMastery` is the regression test for the old behaviour.
+//
 //  HOW TO RUN
 //  ---------
 //      xcodebuild test -scheme StudyForge \
@@ -48,6 +54,7 @@ struct ProgressAchievementRuleTests {
         streak: Int = 0,
         cards: Int = 0,
         subjects: [SubjectProgress] = [],
+        subjectMastery: [String: Int] = [:],
         blendedMastery: Int = 0
     ) -> ProgressSnapshot {
         ProgressSnapshot(
@@ -64,7 +71,11 @@ struct ProgressAchievementRuleTests {
             averageQuizScore: 0,
             cardsMastered: cards,
             cardsTotal: 400,
-            sessionsCompleted: 0
+            sessionsCompleted: 0,
+            // `subjectMastery` is the DEMONSTRATED per-subject figure the mastery badges read. Passing
+            // it separately from `subjects` is the point of the corrected rule: a subject's ADHERENCE
+            // (`subjects`) can no longer stand in for its mastery.
+            subjectMastery: subjectMastery
         )
     }
 
@@ -96,25 +107,36 @@ struct ProgressAchievementRuleTests {
 
     @Test("subject mastery: 74 earns nothing, 75 the first, 90 both")
     func masteryBoundaries() {
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 37, 50)])).isEmpty)
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 3, 4)])) == ["mastery-subject-75"])
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 89, 100)])) == ["mastery-subject-75"])
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 9, 10)]))
+        #expect(earnedIDs(snapshot(subjectMastery: ["Maths": 74])).isEmpty)
+        #expect(earnedIDs(snapshot(subjectMastery: ["Maths": 75])) == ["mastery-subject-75"])
+        #expect(earnedIDs(snapshot(subjectMastery: ["Maths": 89])) == ["mastery-subject-75"])
+        #expect(earnedIDs(snapshot(subjectMastery: ["Maths": 90]))
             == ["mastery-subject-75", "mastery-subject-90"])
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 4, 4)]))
+        #expect(earnedIDs(snapshot(subjectMastery: ["Maths": 100]))
             == ["mastery-subject-75", "mastery-subject-90"])
     }
 
     @Test("subject mastery reads the BEST subject, and never an average")
     func masteryIsPerSubject() {
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 3, 4), subject("Physics", 1, 4)]))
+        #expect(earnedIDs(snapshot(subjectMastery: ["Maths": 75, "Physics": 25]))
             == ["mastery-subject-75"], "75 % beside 25 % still earns 75 %")
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 1, 4), subject("Physics", 1, 4)])).isEmpty,
+        #expect(earnedIDs(snapshot(subjectMastery: ["Maths": 25, "Physics": 25])).isEmpty,
                 "two 25 % subjects earn nothing")
         #expect(earnedIDs(snapshot(subjects: [], blendedMastery: 100)).isEmpty,
                 "a 100 % BLENDED average with no subject at that level earns nothing")
-        #expect(AchievementEvaluator.current(for: .subjectMasteryPercent, in: snapshot(subjects: [])) == 0,
-                "missing subject data reads 0, not a guess")
+        #expect(AchievementEvaluator.current(for: .subjectMasteryPercent, in: snapshot(subjects: [])) == nil,
+                "an unmeasured subject is not assessed, not 0")
+    }
+
+    @Test("ADHERENCE NEVER EARNS A MASTERY BADGE — the 10 December 2026 correction")
+    func adherenceNeverEarnsMastery() {
+        // A subject at 100 % of its planned sessions, with no quiz ever taken. Before this correction the
+        // evaluator read `SubjectProgress.percent`, so this student was awarded "75 % mastery".
+        let attendedOnly = snapshot(subjects: [subject("Maths", 10, 10)])
+        #expect(earnedIDs(attendedOnly).isEmpty, "sessions attended are not knowledge demonstrated")
+        #expect(AchievementEvaluator.current(for: .subjectMasteryPercent, in: attendedOnly) == nil)
+        #expect(AchievementEvaluator.current(for: .sessionsCompleted, in: attendedOnly) == 0,
+                "and the adherence figure itself is still reported by its own metric")
     }
 
     @Test("flashcards mastered: 49 earns nothing, 50 the first, 250 both")
@@ -139,7 +161,7 @@ struct ProgressAchievementRuleTests {
 
     @Test("all six at once, and none at all")
     func allOrNothing() {
-        #expect(earnedIDs(snapshot(streak: 40, cards: 300, subjects: [subject("Maths", 10, 10)])).count == 6)
+        #expect(earnedIDs(snapshot(streak: 40, cards: 300, subjectMastery: ["Maths": 90])).count == 6)
         #expect(earnedIDs(snapshot()).isEmpty)
     }
 

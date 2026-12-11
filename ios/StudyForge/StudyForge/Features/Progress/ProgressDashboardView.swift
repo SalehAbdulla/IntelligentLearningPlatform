@@ -76,14 +76,29 @@ struct ProgressDashboardView: View {
         makeQuizTitle: String = "",
         onAddToPlan: ((AddToPlanIntent) -> Void)? = nil,
         achievementsTitle: String = "",
-        achievementsEmptyTitle: String = ""
+        achievementsEmptyTitle: String = "",
+        // F06's archive, READ ONLY. `nil` ⇒ no archived evidence is merged, which is what every call
+        // site does today because the composition has no archive to pass yet (blocker §20.6 #1–4).
+        // The seam exists so that wiring it later is one argument at each call site, not a rewrite.
+        archive: (any ArchivedLearningHistoryReading)? = nil,
+        // The wording for "nothing has been assessed yet". Defaulted for the same reason: it is
+        // supplied by the composition once `progress.notAssessed` exists in the catalogue.
+        notAssessedValue: String = "—",
+        // The award path's two dependencies: a durable store and the verified uid. Both `nil` ⇒
+        // badges are drawn from the snapshot and nothing is written, which is the shipped behaviour.
+        achievementStore: (any AchievementStore)? = nil,
+        userID: String? = nil
     ) {
         _viewModel = State(initialValue: ProgressDashboardViewModel(
             materials: materials,
             decks: decks,
             quizzes: quizzes,
             studyPlans: studyPlans,
-            profile: profile
+            profile: profile,
+            archive: archive,
+            notAssessedValue: notAssessedValue,
+            achievementStore: achievementStore,
+            userID: userID
         ))
         _makeQuiz = State(initialValue: ProgressMakeQuizPresenter(materials: materials))
         self.materials = materials
@@ -98,7 +113,17 @@ struct ProgressDashboardView: View {
 
     var body: some View {
         Group {
-            if viewModel.isLoading {
+            // NOTHING LOADED YET IS NOT A WARNING (10 December 2026, approved correction D1).
+            //
+            // `LoadState.isLoading` is true only for `.loading` (Core/State/LoadState.swift:38), so the
+            // first frames of a freshly presented screen — `.idle`, before `.task` starts the read — fell
+            // through every branch below and flashed the unclaimable state: "Not available" beside a
+            // warning glyph, for a read that had not been attempted yet. An idle screen is a screen whose
+            // read has not begun, so it shows exactly what `.loading` shows. Nothing else moves: a failed
+            // load still has `error != nil`, and a finished load still has a snapshot, so both bypass this
+            // condition unchanged.
+            if viewModel.isLoading
+                || (viewModel.snapshot == nil && viewModel.error == nil) {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = viewModel.error {
@@ -106,8 +131,18 @@ struct ProgressDashboardView: View {
                     .padding(Layout.screenMargin)
             } else if let snapshot = viewModel.snapshot, snapshot.hasData {
                 dashboard(snapshot)
-            } else {
+            } else if viewModel.showsEmpty {
+                // THE MODEL DECIDES WHETHER "NOTHING YET" MAY BE SAID (10 December 2026). `showsEmpty`
+                // is true only when every source that can record activity was read cleanly and none of
+                // them holds anything — `ProgressDataQuality.isActivityComplete`, asserted in the
+                // suite. The view used to reach this state on `!hasData` alone, which is the weaker
+                // question and could state "nothing yet" about a week it could not see.
                 emptyState
+            } else {
+                // Nothing readable, and nothing truthful to claim about it. No new copy is invented:
+                // the catalogue's existing unavailable label says exactly this, and it is what every
+                // figure on the partial dashboard says too.
+                unclaimableState
             }
         }
         .background(ColorTokens.surface)
@@ -124,6 +159,11 @@ struct ProgressDashboardView: View {
                     Label(viewModel.exportTitle, systemImage: "square.and.arrow.up")
                 }
                 .accessibilityLabel(viewModel.exportTitle)
+                // A DEAD CONTROL UNTIL THERE IS A REPORT TO EXPORT (10 December 2026). The sheet is
+                // already presented only with a loaded snapshot, so the button used to look available
+                // and do nothing when tapped. Disabled is the honest state, and VoiceOver reads it as
+                // unavailable rather than as broken.
+                .disabled(viewModel.snapshot == nil)
             }
         }
         .sheet(isPresented: $isExporting) {
@@ -236,7 +276,7 @@ struct ProgressDashboardView: View {
     private func statRow(_ snapshot: ProgressSnapshot) -> some View {
         HStack(spacing: Spacing.s3) {
             stat(
-                value: viewModel.masteryValue(snapshot.masteryPercent),
+                value: viewModel.masteryValue(snapshot.masteryEvidence),
                 label: viewModel.masteryLabel,
                 caption: viewModel.cardsValue(snapshot.cardsMastered, snapshot.cardsTotal),
                 systemImage: "chart.line.uptrend.xyaxis"
@@ -368,7 +408,7 @@ struct ProgressDashboardView: View {
                                 .font(.sfCallout)
                                 .foregroundStyle(ColorTokens.textPrimary)
                             Spacer(minLength: Spacing.s2)
-                            Text(viewModel.masteryValue(topic.percent))
+                            Text(viewModel.percentValue(topic.percent))
                                 .font(.sfBodyEmph)
                                 .foregroundStyle(topic.isWeak ? ColorTokens.warningText : ColorTokens.successText)
                         }
@@ -422,7 +462,7 @@ struct ProgressDashboardView: View {
 
                 Spacer(minLength: Spacing.s2)
 
-                Text(viewModel.masteryValue(topic.percent))
+                Text(viewModel.percentValue(topic.percent))
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.warningText)
             }
@@ -502,7 +542,10 @@ struct ProgressDashboardView: View {
                                     .font(.sfCallout)
                                     .foregroundStyle(ColorTokens.textPrimary)
                                 Spacer(minLength: Spacing.s2)
-                                Text(viewModel.masteryValue(subject.percent))
+                                // ADHERENCE, not mastery: this is completed/planned sessions for the
+                                // subject. It goes through `percentValue` so it can never pick up the
+                                // mastery formatter's "not assessed" wording (10 December 2026).
+                                Text(viewModel.percentValue(subject.percent))
                                     .font(.sfFootnote)
                                     .foregroundStyle(ColorTokens.textSecondary)
                             }
@@ -538,7 +581,19 @@ struct ProgressDashboardView: View {
             if !achievementsTitle.isEmpty {
                 heading(achievementsTitle, systemImage: "rosette")
             }
-            ProgressAchievementsView(states: viewModel.achievements, emptyTitle: achievementsEmptyTitle)
+            ProgressAchievementsView(
+                states: viewModel.achievements,
+                emptyTitle: achievementsEmptyTitle,
+                notAssessedValue: viewModel.notAssessedValue,
+                // THE PERSISTED SET, PASSED RATHER THAN IGNORED (10 December 2026). `storedAchievements`
+                // is what the store was actually told; without this the award path existed and nothing
+                // could show its result. Empty until the composition supplies a store and a uid, and the
+                // grid then draws exactly what it drew before.
+                earnedAt: Dictionary(
+                    viewModel.storedAchievements.map { ($0.id, $0.earnedAt) },
+                    uniquingKeysWith: { earliest, _ in earliest }
+                )
+            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -554,6 +609,28 @@ struct ProgressDashboardView: View {
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Layout.screenMargin)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The state where nothing can be claimed: a figure could not be read, so "nothing yet" is not
+    /// available as an answer.
+    ///
+    /// Deliberately wordless beyond the catalogue's existing unavailable label. Writing a sentence here
+    /// would put uncatalogued English on screen — the one thing `L10n` exists to prevent — and inventing
+    /// a key is the owner's lane (§20.6). One line, one existing key, no false reassurance.
+    private var unclaimableState: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .accessibilityHidden(true)
+
+            Text(viewModel.unavailableValue)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Layout.screenMargin)

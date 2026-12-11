@@ -250,7 +250,19 @@ enum AchievementAwarder {
                     id: state.achievement.id,
                     userID: userID,
                     earnedAt: now,
-                    value: state.current
+                    // The measured value at the moment of the award. A badge is only awarded when the
+                    // figure is a MEASUREMENT (`isEarned` refuses an unassessed metric), so the fallback
+                    // to the threshold is unreachable in practice and exists only to keep the stored
+                    // record an `Int`.
+                    //
+                    // THE CAST IS NOT DECORATION (10 December 2026). `AchievementState.current` became
+                    // `Int?` in the same batch, and this line is committed BEFORE that change so no
+                    // intermediate commit is knowingly broken: `x as Int?` is a valid upcast whether `x`
+                    // is `Int` or already `Int?`, so this file compiles on both sides of the migration
+                    // and then needs no second edit. Written as `current ?? threshold` it would only
+                    // compile after the type change, which is exactly the broken-commit window this
+                    // avoids.
+                    value: (state.current as Int?) ?? state.achievement.threshold
                 )
             }
     }
@@ -268,6 +280,42 @@ enum AchievementAwarder {
         return AchievementEvaluator.evaluate(rules, snapshot: snapshot).map { state in
             AchievementRow(state: state, earned: byID[state.achievement.id])
         }
+    }
+
+    // MARK: Production award path (added 10 December 2026)
+
+    /// Read what the student holds, award what is newly earned, and return the held set.
+    ///
+    /// WHY THIS EXISTS: `newAwards` computed the awards but nothing wrote them, so the pipeline
+    /// `evaluate → award → persist` stopped at the first arrow and no badge was ever durable in
+    /// production. This is the one call a composition root or a view model needs, and it keeps all four
+    /// hard rules in a single place rather than at each call site:
+    ///
+    /// - **Idempotent.** `store.award` refuses an id the student already holds, so a refresh that
+    ///   changes nothing writes nothing and never moves an earned instant.
+    /// - **Account-scoped.** Every read and every record carries `userID`; switching accounts therefore
+    ///   changes the answer without any state to reset, and one account's badge can never appear for
+    ///   the other (`FileAchievementStore` and `InMemoryAchievementStore` both filter by it).
+    /// - **Durable.** It writes through whatever `AchievementStore` it is given — the file store in
+    ///   production, the in-memory one in a preview — and throws if the write fails, so a caller can
+    ///   report "could not save" instead of claiming a badge it did not store.
+    /// - **Never subtractive.** A badge already held is returned even if its rule has since been
+    ///   withdrawn, because `newAwards` only ever adds.
+    ///
+    /// - Returns: everything `userID` holds AFTER the write, most recent first — the authoritative set
+    ///   to draw, not a delta the caller has to merge itself.
+    static func refresh(
+        store: any AchievementStore,
+        rules: [Achievement],
+        snapshot: ProgressSnapshot,
+        userID: String,
+        now: Date
+    ) async throws -> [EarnedAchievement] {
+        let held = try await store.earned(for: userID)
+        for award in newAwards(rules: rules, snapshot: snapshot, userID: userID, existing: held, now: now) {
+            _ = try await store.award(award)
+        }
+        return try await store.earned(for: userID)
     }
 }
 
@@ -295,6 +343,9 @@ struct AchievementRow: Identifiable, Equatable, Sendable {
     /// Progress toward the threshold, 0…1 — shown on locked rows so the student sees the distance.
     var progress: Double { state.progress }
 
-    /// Units still missing, `0` once unlocked.
-    var remaining: Int { isUnlocked ? 0 : state.remaining }
+    /// Units still missing, `0` once unlocked, or `nil` while the metric has not been assessed.
+    ///
+    /// `nil` rather than `0` because "0 away from it" would read as "you are there" — the one claim a
+    /// locked row must not make about a figure nobody measured.
+    var remaining: Int? { isUnlocked ? 0 : state.remaining }
 }
