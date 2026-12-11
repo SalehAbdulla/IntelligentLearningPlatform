@@ -66,7 +66,12 @@ final class MockAuthService: AuthService {
     }
 
     @discardableResult
-    func signUp(email: String, password: String, name: PersonName) async throws -> UserSession {
+    func signUp(
+        email: String,
+        password: String,
+        name: PersonName,
+        requestedRole: AppRole
+    ) async throws -> UserSession {
         try AuthInput.validate(email: email, password: password)
 
         // Same rule as the real service, so a test that passes on the mock cannot fail on
