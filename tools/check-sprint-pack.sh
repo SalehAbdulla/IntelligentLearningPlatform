@@ -103,8 +103,21 @@ if [[ -f "$COMMITS" ]]; then
   if [[ -z "$EVIDENCE_HEAD" ]]; then
     fail "cannot read the head sha from commits.txt line 2" "regenerate with build-sprint-evidence.py"
   elif [[ "$EVIDENCE_HEAD" != "$HEAD_SHORT" ]]; then
-    fail "evidence describes $EVIDENCE_HEAD but HEAD is $HEAD_SHORT" \
-         "python3 tools/build-sprint-evidence.py --sprint $SPRINT   (the numbers in the report go stale too)"
+    # The chicken-and-egg at the end of a sprint: regenerating the evidence and COMMITTING it adds
+    # one commit, so an exact match can never hold after the refresh commit. That single case is
+    # allowed - and only when HEAD itself touches nothing but evidence files, so a real code commit
+    # after the refresh is still caught.
+    ONLY_EVIDENCE=0
+    if git diff-tree --no-commit-id --name-only -r HEAD | grep -qv '^research/submissions/.*/evidence/'; then
+      ONLY_EVIDENCE=1
+    fi
+    PREV="$(git rev-parse --short HEAD~1 2>/dev/null || true)"
+    if [[ "$ONLY_EVIDENCE" -eq 0 && "$EVIDENCE_HEAD" == "$PREV" ]]; then
+      ok "evidence trails HEAD by its own refresh commit ($EVIDENCE_HEAD)"
+    else
+      fail "evidence describes $EVIDENCE_HEAD but HEAD is $HEAD_SHORT" \
+           "python3 tools/build-sprint-evidence.py --sprint $SPRINT   (the numbers in the report go stale too)"
+    fi
   else
     ok "evidence was generated from HEAD ($HEAD_SHORT)"
   fi
