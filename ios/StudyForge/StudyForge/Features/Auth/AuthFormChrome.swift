@@ -24,7 +24,15 @@ struct SFAuthScaffold<Content: View>: View {
 
     private let content: () -> Content
 
-    init(@ViewBuilder content: @escaping () -> Content) {
+    /// Gap between the navigation bar and the first line of the form.
+    ///
+    /// Parameterised rather than fixed: on the log-in root there is no bar and the default margin
+    /// is right, while a *pushed* screen already has a back button and its bar for spacing, so the
+    /// same margin there leaves a dead band under it that reads as a layout bug.
+    private let topPadding: CGFloat
+
+    init(topPadding: CGFloat = Layout.screenMargin, @ViewBuilder content: @escaping () -> Content) {
+        self.topPadding = topPadding
         self.content = content
     }
 
@@ -33,7 +41,9 @@ struct SFAuthScaffold<Content: View>: View {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 content()
             }
-            .padding(Layout.screenMargin)
+            .padding(.horizontal, Layout.screenMargin)
+            .padding(.bottom, Layout.screenMargin)
+            .padding(.top, topPadding)
             .frame(maxWidth: Layout.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
@@ -71,6 +81,7 @@ struct SFAuthFooter: View {
 
     let prompt: String
     let actionTitle: String
+    var alignment: HorizontalAlignment = .leading
     let action: () -> Void
 
     var body: some View {
@@ -85,7 +96,7 @@ struct SFAuthFooter: View {
                 .frame(minHeight: Layout.minTouchTarget)
                 .accessibilityAddTraits(.isButton)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading)
         .padding(.bottom, Spacing.s6)
     }
 }
