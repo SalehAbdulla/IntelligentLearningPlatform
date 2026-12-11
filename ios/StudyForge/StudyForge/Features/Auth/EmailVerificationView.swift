@@ -32,11 +32,11 @@ struct EmailVerificationView: View {
 
     var body: some View {
         SFAuthScaffold {
-            Image(systemName: "envelope.badge.fill")
-                .font(.system(size: 48, weight: .semibold))
-                .foregroundStyle(ColorTokens.primary)
-                .padding(.top, Spacing.s10)
-                .accessibilityHidden(true)
+            // The same disc as the onboarding slides, at 72 pt: this screen is denser, and a
+            // 88 pt disc would push the address — the thing the student needs to READ — below
+            // the fold on a small device.
+            SFIconDisc(symbolName: "envelope.badge.fill", size: 72, glyphSize: 34)
+                .padding(.top, Spacing.s6)
 
             heading
 
