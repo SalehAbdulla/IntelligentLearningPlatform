@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
-# 8 created, 29 modified, against base 7a6a7051
+# 8 created, 34 modified, against base 7a6a7051
 
 CREATED
   .github/workflows/repo-checks.yml
@@ -34,8 +34,16 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/MockAuthService.swift
   ios/StudyForge/StudyForge/Core/Bookmarks/FirestoreBookmarkStore.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Bookmarks/FirestoreBookmarkStore.swift
+  ios/StudyForge/StudyForge/Core/Config/MediaCloudConfiguration.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Config/MediaCloudConfiguration.swift
   ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
+  ios/StudyForge/StudyForge/Core/Materials/CloudinaryMediaStorageService.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/CloudinaryMediaStorageService.swift
+  ios/StudyForge/StudyForge/Core/Materials/InMemoryMediaStorageService.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/InMemoryMediaStorageService.swift
+  ios/StudyForge/StudyForge/Core/Materials/MediaStorageService.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/MediaStorageService.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
   ios/StudyForge/StudyForge/Features/Auth/EmailVerificationView.swift
@@ -70,6 +78,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/EmailVerificationTests.swift
   ios/StudyForge/StudyForgeTests/MaterialLibraryTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/MaterialLibraryTests.swift
+  ios/StudyForge/StudyForgeTests/MediaStorageServiceTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/MediaStorageServiceTests.swift
   ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
   ios/StudyForge/StudyForgeTests/ProfileSetupFlowModelTests.swift
