@@ -45,6 +45,12 @@ struct SFTextField: View {
 
     var onSubmit: () -> Void = {}
 
+    /// Draw the label above the field.
+    ///
+    /// False on screens that name the field with its placeholder instead — the label is still
+    /// bound to the control's accessibility label either way, so nothing is lost to VoiceOver.
+    var showsLabel: Bool = true
+
     @FocusState private var isFocused: Bool
 
     private var hasError: Bool { error != nil }
@@ -61,9 +67,11 @@ struct SFTextField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
 
-            Text(label)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            if showsLabel {
+                Text(label)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
 
             TextField(placeholder, text: $text)
                 .font(.sfBody)
