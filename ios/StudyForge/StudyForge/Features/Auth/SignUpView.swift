@@ -87,7 +87,10 @@ struct SignUpView: View {
 
             Text(L10n.signUpNameHint.string)
                 .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textTertiary)
+                // `textSecondary`, not `textTertiary`: the tertiary token measures 3.93:1 on
+                // this surface in dark (2.56:1 in light) — it is documented as decorative only,
+                // and this is a hint a student is meant to read. Secondary measures 12.61:1.
+                .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
