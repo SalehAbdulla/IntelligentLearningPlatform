@@ -1,5 +1,10 @@
 # Sprint S2, Per-Member Plan
 
+> ⚠️ **This file describes S2 on the *assumed five-sprint cadence* (19 Oct – 1 Nov 2026).**
+> The sprint actually submitted on **12 Dec 2026** is documented in
+> [`goal-2026-12-12.md`](./goal-2026-12-12.md). Both are kept: one is planning history, the other
+> is the delivered sprint. See the note at the top of that file for why the numbering differs.
+
 | Field | Value |
 |---|---|
 | **Sprint** | S2 |
