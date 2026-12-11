@@ -59,8 +59,19 @@ final class SignUpViewModel {
 
     private let auth: any AuthService
 
-    init(auth: any AuthService) {
+    /// How long to wait after the last keystroke before judging the email.
+    ///
+    /// Non-zero so the message appears when typing *stops*, not while it is happening: validating
+    /// on every character marks `s`, `sa`, `sar` as invalid and trains the student to ignore the
+    /// field. Injectable so tests do not have to sleep through it.
+    private let liveValidationDelay: Duration
+
+    /// The pending live check, so a new keystroke can cancel the previous one.
+    private var liveValidation: Task<Void, Never>?
+
+    init(auth: any AuthService, liveValidationDelay: Duration = .milliseconds(450)) {
         self.auth = auth
+        self.liveValidationDelay = liveValidationDelay
     }
 
     // MARK: Live feedback
@@ -108,6 +119,58 @@ final class SignUpViewModel {
     func didEdit(_ field: Field) {
         guard fieldErrors[field] != nil else { return }
         fieldErrors[field] = nil
+    }
+
+    // MARK: Live validation
+
+    /// Called on every keystroke in the email field.
+    ///
+    /// The error is cleared at once — a stale message that follows the cursor is worse than none —
+    /// and a check is scheduled for when the typing pauses. A keystroke inside that window cancels
+    /// the pending check, so the field is only ever judged on what was actually left in it.
+    func emailChanged() {
+        liveValidation?.cancel()
+        fieldErrors[.email] = nil
+
+        let value = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Nothing typed yet is not an error: "required" belongs to submit, not to an empty field
+        // the student has not reached.
+        guard !value.isEmpty else { return }
+
+        liveValidation = Task { [liveValidationDelay] in
+            try? await Task.sleep(for: liveValidationDelay)
+            guard !Task.isCancelled else { return }
+            applyLiveEmailProblem(for: value)
+        }
+    }
+
+    /// Called on every keystroke in a name field. The only rule worth interrupting for is the
+    /// length cap, because it is the one the student cannot see being broken.
+    func nameChanged(_ field: Field, in value: String) {
+        fieldErrors[field] = nil
+
+        let normalised = PersonName.normalise(value)
+        guard normalised.count > PersonName.maximumFieldLength else { return }
+        fieldErrors[field] = "Keep it under \(PersonName.maximumFieldLength) characters."
+    }
+
+    /// Judges the address once, and only if it is still what the student typed.
+    ///
+    /// `kkk@kk.com` is the case worth naming: well-formed, and belonging to nobody. It is rejected
+    /// here for the same reason submit rejects it, using the same wording, because a live message
+    /// that disagrees with the one on submit is a bug report waiting to happen.
+    private func applyLiveEmailProblem(for value: String) {
+        guard value == email.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        fieldErrors[.email] = Self.emailProblemMessage(for: value)
+    }
+
+    /// The student-facing sentence for a malformed or implausible address.
+    static func emailProblemMessage(for email: String) -> String? {
+        switch AuthInput.emailProblem(email) {
+        case .malformed?: AuthError.invalidEmail.asAppError.message
+        case .domainLooksInvented?: AuthError.implausibleEmailDomain.asAppError.message
+        case nil: nil
+        }
     }
 
     func submit() async {
