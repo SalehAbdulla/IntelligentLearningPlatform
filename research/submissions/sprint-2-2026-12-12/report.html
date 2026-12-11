@@ -83,7 +83,7 @@
       <tr>
         <td><b>6.</b> Keep the suite green while changing authentication</td>
         <td><b>done</b></td>
-        <td><b>1087 tests in 154 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
+        <td><b>1090 tests in 154 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
       </tr>
       <tr>
         <td><b>7.</b> Build the submission's evidence from git, not from memory</td>
@@ -212,6 +212,14 @@
       <img src="assets/login-welcome.png" alt="Log in screen with the reset link under the password field">
       <figcaption><b data-figure-number></b> A07 after the pass: the reset link sits under the field it
       resets. The key button is the <b>DEBUG-only</b> account switcher — a no-op in Release.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="assets/signup-role.png" alt="Sign-up screen with a Student/Tutor picker, a privacy row and placeholder-only fields">
+      <figcaption><b data-figure-number></b> A05 after the rewrite. The role is asked <b>first</b>,
+      because it decides what onboarding asks next; the privacy promise is a row with a lock rather
+      than a subtitle nobody reads; the fields carry their names as placeholders and stand at one
+      height (measured 52 pt, see §3.2) instead of the 68 pt the password row used to be.</figcaption>
     </figure>
   </div>
 
@@ -416,17 +424,17 @@
     </thead>
     <tbody>
       <tr>
-        <td>68 commits of work, each with its URL</td>
+        <td>128 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
       <tr>
-        <td>9 files created, 39 modified, each with a blob URL</td>
+        <td>15 files created, 52 modified, each with a blob URL</td>
         <td><code>evidence/files-changed.txt</code></td>
         <td>same command</td>
       </tr>
       <tr>
-        <td>1087 tests in 154 suites</td>
+        <td>1090 tests in 154 suites</td>
         <td><code>evidence/tests.txt</code></td>
         <td><code>xcodebuild test -scheme StudyForge</code></td>
       </tr>
