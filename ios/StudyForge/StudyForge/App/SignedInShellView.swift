@@ -70,9 +70,14 @@ struct SignedInShellView: View {
     }
 
     var body: some View {
+        // Every page carries `Layout.floatingBarClearance` as its own bottom padding. The inset below
+        // positions the BAR; this protects the CONTENT — the inset alone does not reach inside a page
+        // that hosts a NavigationStack, which is how the sign-out button on Home ended up behind the
+        // glass with no way to scroll it clear (reported 10 Dec 2026).
         TabView(selection: $selection) {
             SignedInHomeView(container: container)
                 .toolbar(.hidden, for: .tabBar)
+                .safeAreaPadding(.bottom, Layout.floatingBarClearance)
                 .tag(SFTab.home)
 
             NavigationStack {
@@ -86,12 +91,14 @@ struct SignedInShellView: View {
                 )
             }
             .toolbar(.hidden, for: .tabBar)
+            .safeAreaPadding(.bottom, Layout.floatingBarClearance)
             .tag(SFTab.library)
 
             NavigationStack {
                 CoachHomeView(container: container)
             }
             .toolbar(.hidden, for: .tabBar)
+            .safeAreaPadding(.bottom, Layout.floatingBarClearance)
             .tag(SFTab.study)
 
             NavigationStack {
@@ -104,12 +111,14 @@ struct SignedInShellView: View {
                 )
             }
             .toolbar(.hidden, for: .tabBar)
+            .safeAreaPadding(.bottom, Layout.floatingBarClearance)
             .tag(SFTab.progress)
 
             NavigationStack {
                 ProfileView(container: container)
             }
             .toolbar(.hidden, for: .tabBar)
+            .safeAreaPadding(.bottom, Layout.floatingBarClearance)
             .tag(SFTab.profile)
         }
         // The bar floats over the content instead of shortening it: scrolling content passes
