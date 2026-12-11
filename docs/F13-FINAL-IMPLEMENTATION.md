@@ -34,3 +34,113 @@ This proposal adds no backend execution or deployment. The existing callable can
 - Firestore and Storage passed 71 local emulator tests, including denial of direct quota-policy writes.
 - The changed Swift sources passed Windows parsing. Xcode build, Swift unit tests, and Mac and device scenarios remain pending.
 - No provider transaction, deployment, or payment was initiated.
+
+## Cloud authorisation capability (11 December 2026)
+
+A governor with no ledger — the preview and unit-test configuration — was treated exactly
+like a development file ledger, because the router's gate tested the concrete ledger type
+(`ledger is FirestoreAIUsageLedger`). That made a real `GeminiCloudProvider` unreachable
+whenever the governor carried no ledger, which is how a good Simulator scenario with the real
+engine started reporting `.quotaUnavailable` instead of choosing tier 1.
+
+`AICostGovernor.authorisesCloudGeneration` now states the rule once — `ledger == nil ||
+usesServerQuota` — and both routing checks (`AIRouter.decide`, `AIRouter.execute`) use it.
+
+The matrix below is about the **AI usage ledger** only. It does not describe where a
+subscription is persisted: `.staging` uses `FirestoreSubscriptionStore`, while `.dev` and
+`.prod` use `FileSubscriptionStore`, so a Release build's entitlement is the StoreKit-verified
+transaction plus a local mirror rather than a Firestore record.
+
+| Configuration | Ledger | Cloud allowed | Why |
+|---|---|---|---|
+| Staging, production | `FirestoreAIUsageLedger` | yes | a server transaction is atomic across devices |
+| Development (every Debug build) | `FileAIUsageLedger` | **no** | a device file cannot answer another device, so the allowance is unreadable rather than invented |
+| Previews, unit tests | none | yes | the session counter is the whole truth, and `reserve` still refuses an overdraft |
+| Release | `AppContainer.live` always supplies a ledger | n/a | the `-seedDemo`, `-seedProfileSetup` and `-seedUnverifiedSession` construction branches are `#if DEBUG` only, so they are absent from a Release build; `AppContainer.previewing()` is compiled in Release but fabricates a mock session and is reachable only from `#Preview` |
+
+`usesServerQuota` is unchanged and still governs the DEBUG `-F13DemoAI` mock swap and the
+"hold the reservation unresolved" behaviour on a server-ledger failure, so error
+reconciliation is untouched. Commits: `53ac1580` (the capability) and `4b4da30f` (the two
+gate call sites), both one file each.
+
+New coverage in `StudyForgeTests/AIRouterTests.swift`, suite **AI router — cloud authorisation
+(F13)**: no ledger chooses the cloud tier; a file ledger refuses it with `.quotaUnavailable`;
+and a stand-in provider is not gated, so the demo build keeps working under a strict ledger.
+The server-authoritative half cannot be constructed in a unit test because `FirestoreAIUsageLedger`
+builds a Firestore handle at init; it remains covered by the emulator suite and the backend tests.
+
+## What the server actually owns (re-verified 11 December 2026)
+
+`createCharge` takes a plan id, a term and a method — never an amount — resolves the price from
+its own table, refuses a non-sandbox key, and enforces the idempotency key itself (a live charge
+blocks a second one; a declined one stays retryable). `tapWebhook` verifies `X-Tap-Signature`
+as HMAC-SHA256 with a timing-safe compare, accepts only `captured`, re-checks the amount and
+currency against the same table, and writes the payment, the subscription, the audit entry and
+the `plan` custom claim in one transaction. `refundCharge` is admin-only by custom claim and
+moves the money and the access together. The client never grants access: `TapPaymentsGateway`
+polls the store for the entitlement and receipt the webhook wrote, and a timeout returns
+`.pending` rather than success.
+
+**Not implemented, and not claimed:** email receipts and resend (no mail path exists), automatic
+renewal, provider-side cancellation UX, and the material/group-space limits — `includedMaterials`
+and `includedGroupSpaces` have **no consumer**, so those paid benefits are still display-only.
+
+## Verification performed for this increment
+
+- Cloud Functions: `npm test` → **59 passed, 0 failed** (local Node 24.18.0; the package declares 22),
+  including the app/server parity suite for prices, VAT, currency and the refunded status.
+- Rules and the C-10 emulator suite: 71 and 1 passed on 10 December, unchanged since.
+- Repository checks: localisation references 939 keys over 338 files, string catalogue 939 keys,
+  21 colour tokens — all pass.
+- Swift: changed sources and the new test file parse on Windows. **Build and test execution still
+  need Xcode**, and Fatema remains the named tester for F13, so the Mac pass and its log are hers.
+
+## Outstanding owner handoffs
+
+| Item | Owner | Why it is theirs |
+|---|---|---|
+| Wire `AIAdminViewModel.save()` to the audited `setAIQuotaLimit` callable | Shahad (F12) | the admin surface is F12's; today the override is local-only |
+| Apply the locked-feature completion context in `SummaryQuotaView` | Mohammed (F03) | the F03 view and its `leaveQuota()` API are his; handoff parked in `stash@{0}` |
+| Enforce `includedMaterials` / `includedGroupSpaces` | Saleh (F02) and Shahad (F08/F09) | the limits are F13's definitions, but the stores that would enforce them are theirs |
+| Receipt email and resend | Saleh (M1) / product | needs a mail path, a template and a retention decision |
+
+## Lecturer demonstration (Development build, no credentials)
+
+Paywall from Home → Subscription, or Settings → Subscription; compare plans; choose Plus; checkout
+shows subtotal, VAT and total; choose Card, BenefitPay or Apple Pay and exercise a confirmed,
+failed, cancelled and pending outcome. Only a confirmed outcome grants the entitlement and writes
+one receipt; Done returns to where checkout started; repeating Done adds no second receipt.
+KNET appears only on a historical receipt row. No merchant credentials, provider call or real
+money is involved — every method is labelled as a simulation.
+
+## Accessibility in the payment sheets (11 December 2026)
+
+The customer-facing payment screen was already doing the structural work: `PaymentView` combines
+each method row into one element and adds the `isSelected` trait, hides the decorative glyphs,
+combines the processing block, and documents the contrast ratio it rejected. Typography uses
+semantic text styles (`Font.system(.body)` and friends), so Dynamic Type scales.
+
+Two gaps were real and are now closed, both inside the three simulated-method sheets:
+
+- The three sheet titles are headings (`.accessibilityAddTraits(.isHeader)`), so the rotor can
+  jump to them instead of reading a title that sounds like body text.
+- The Apple Pay sheet is a two-step flow: tapping "Confirm with Face ID" replaces the entry step,
+  which strands VoiceOver focus on a control that no longer exists. Focus now moves to the confirm
+  action through `@AccessibilityFocusState`.
+- Each simulated sheet's primary action carries a hint drawn from the existing
+  `subscription.demoNotice` copy ("Simulated payment. No money will be charged."), so the row is not
+  a bare "Pay" that sounds like a real charge. No new key was added, and the hint never repeats the
+  button's own label.
+- The payment phases are announced: `PaymentViewModel.phaseAnnouncement` derives the spoken line from
+  the catalogue for pending, cancelled, receipt and decline, and `PaymentView` posts it with
+  `AccessibilityNotification.Announcement` on change. Choosing and processing stay silent — narrating
+  a spinner interrupts the tap that caused it.
+- The payment-methods and billing-history section titles on L10 are headings too.
+
+**Still open, and deliberately not guessed at:** `BHD 1.900` is read as a currency code plus digits
+rather than a spoken price. That needs a product decision on the spoken form and a VoiceOver pass to
+judge it; neither can be measured on Windows. A spoken-price helper in `MoneyText` is the obvious
+next step once someone can hear the current output. Nothing in this section has been heard on a
+device yet — the announcement timing, the hint wording and the focus move all still need a real
+VoiceOver session.
+
