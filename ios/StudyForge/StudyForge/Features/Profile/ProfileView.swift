@@ -28,6 +28,8 @@ struct ProfileView: View {
     let container: AppContainer
 
     @State private var viewModel: ProfileViewModel
+    @State private var isSigningOut = false
+    @State private var isConfirmingSignOut = false
 
     init(container: AppContainer) {
         self.container = container
@@ -57,6 +59,8 @@ struct ProfileView: View {
                 progressNote
 
                 shortcutList
+
+                signOutRow
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth)
@@ -65,6 +69,54 @@ struct ProfileView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(
+            L10n.sessionSignOutConfirmTitle.string,
+            isPresented: $isConfirmingSignOut,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.sessionSignOutConfirmAction.string, role: .destructive) {
+                signOut()
+            }
+            Button(L10n.commonCancel.string, role: .cancel) {}
+        } message: {
+            Text(L10n.sessionSignOutConfirmBody.string)
+        }
+        .sensoryFeedback(.warning, trigger: isConfirmingSignOut)
+    }
+
+    // MARK: Sign out
+
+    /// The app's only sign-out, and it lives on the account screen.
+    ///
+    /// It used to sit at the bottom of Home — the screen opened most often, scrolled with
+    /// momentum — and behind Settings, which made two destructive doors to the same room. One
+    /// door, on the screen a student visits to look at their own account, behind a confirmation.
+    private var signOutRow: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(L10n.sessionSignOutSectionHeading.string)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(ColorTokens.textSecondary)
+                .textCase(.uppercase)
+                .accessibilityAddTraits(.isHeader)
+
+            SFDestructiveRow(
+                title: L10n.sessionSignOut.string,
+                isLoading: isSigningOut
+            ) {
+                isConfirmingSignOut = true
+            }
+        }
+        .padding(.top, Spacing.s2)
+    }
+
+    private func signOut() {
+        isSigningOut = true
+        Task {
+            defer { isSigningOut = false }
+            // A failure is not surfaced: there is nothing the user can do with it, and the
+            // screen is replaced by the signed-out branch regardless.
+            try? await container.auth.signOut()
+        }
     }
 
     // MARK: Sections
