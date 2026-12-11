@@ -45,8 +45,9 @@
   <h2>1. Goals I set for this week, and where each one stands</h2>
 
   <p>
-    Seven goals, written on the Monday. The statuses are the honest ones: two are blocked on something
-    outside the codebase, and they are marked blocked rather than quietly dropped.
+    Seven goals, written on the Monday. The statuses are the honest ones: the goal that was blocked on
+    something outside the codebase cleared during the sprint, and the one that could only be half-done
+    says so, and says why.
   </p>
 
   <table>
@@ -71,8 +72,8 @@
       </tr>
       <tr>
         <td><b>4.</b> Open a material from the cloud when there is no local copy</td>
-        <td><b>blocked</b></td>
-        <td>Blocked by defect 6: Cloudinary answers <code>401</code> for every stored PDF. The read path is designed but deliberately not shipped, because a button that always fails is worse than no button.</td>
+        <td><b>done, but not yet on screen</b></td>
+        <td>Defect 6 was fixed mid-sprint: the account now delivers PDFs — <code>200</code>, 147,922 bytes, and <code>file</code> confirms a real one-page PDF. <code>MediaStorageService.fetch(_:kind:)</code> is implemented on both services with 5 tests, including the <code>401</code> it must report. Not done: the row action that calls it (Sprint 3).</td>
       </tr>
       <tr>
         <td><b>5.</b> Prove the synced collections on a second device</td>
@@ -82,7 +83,7 @@
       <tr>
         <td><b>6.</b> Keep the suite green while changing authentication</td>
         <td><b>done</b></td>
-        <td><b>1076 tests in 153 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
+        <td><b>1081 tests in 153 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
       </tr>
       <tr>
         <td><b>7.</b> Build the submission's evidence from git, not from memory</td>
@@ -243,7 +244,7 @@
       <tr>
         <td><b>6. The cloud copy cannot be reopened</b></td>
         <td>Every stored PDF returns <code>401 deny or ACL failure</code> from its own delivery URL — Cloudinary blocks PDF/ZIP delivery by default, and the Admin API exposes no switch for it.</td>
-        <td><b>Not fixed.</b> Needs one dashboard toggle: Settings → Security → allow PDF and ZIP delivery. Recorded in <code>evidence/cloudinary-delivery.txt</code>.</td>
+        <td><b>Fixed mid-sprint.</b> One dashboard switch, then the same two URLs re-fetched: <code>401</code> → <code>200</code>, 147,922 bytes, <code>file</code> says “PDF document, version 1.4, 1 pages”. Before/after in <code>evidence/cloudinary-delivery.txt</code>.</td>
       </tr>
       <tr>
         <td><b>7. <code>main</code> has drifted from <code>develop</code></td>
@@ -319,7 +320,7 @@
       <tr>
         <td>Open a material from the cloud (goal 4)</td>
         <td>~1 h</td>
-        <td>Blocked by defect 6, not by time. Cost: the badge tells the student a copy exists and the app cannot yet fetch it.</td>
+        <td>Defect 6 cleared during the sprint and the read path is now built and tested, so only the row action remains. Cost: the badge tells the student a copy exists and opening it still needs one tap to be wired.</td>
       </tr>
       <tr>
         <td>Two-device screenshot for the sync proof</td>
@@ -374,17 +375,17 @@
     </thead>
     <tbody>
       <tr>
-        <td>56 commits of work, each with its URL</td>
+        <td>61 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
       <tr>
-        <td>8 files created, 29 modified, each with a blob URL</td>
+        <td>8 files created, 34 modified, each with a blob URL</td>
         <td><code>evidence/files-changed.txt</code></td>
         <td>same command</td>
       </tr>
       <tr>
-        <td>1076 tests in 153 suites</td>
+        <td>1081 tests in 153 suites</td>
         <td><code>evidence/tests.txt</code></td>
         <td><code>xcodebuild test -scheme StudyForge</code></td>
       </tr>
