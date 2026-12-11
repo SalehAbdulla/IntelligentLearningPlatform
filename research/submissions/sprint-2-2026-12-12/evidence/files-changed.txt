@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
-# 8 created, 36 modified, against base 7a6a7051
+# 9 created, 37 modified, against base 7a6a7051
 
 CREATED
   .github/workflows/repo-checks.yml
@@ -10,6 +10,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFIconDisc.swift
   ios/StudyForge/StudyForgeTests/PersonNameTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/PersonNameTests.swift
+  ios/StudyForge/StudyForgeTests/SplashTimingsTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/SplashTimingsTests.swift
   research/demo/f10-collections.png
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/demo/f10-collections.png
   research/demo/sprint-1-f10-collections-handover.md
@@ -54,6 +56,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/SignUpView.swift
   ios/StudyForge/StudyForge/Features/Auth/SignUpViewModel.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/SignUpViewModel.swift
+  ios/StudyForge/StudyForge/Features/Auth/SplashView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/SplashView.swift
   ios/StudyForge/StudyForge/Features/Library/MaterialLibraryView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Library/MaterialLibraryView.swift
   ios/StudyForge/StudyForge/Features/Library/MaterialLibraryViewModel.swift
