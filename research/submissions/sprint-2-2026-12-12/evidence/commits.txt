@@ -1,9 +1,11 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 94a95501
-# 44 commits. Each is followed by its GitHub URL.
-# 22 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 19b804ad
+# 45 commits. Each is followed by its GitHub URL.
+# 27 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+c3801efe  2026-12-11  fix(tools): count any number of evidence refresh commits
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c3801efe
 53af1ee5  2026-12-11  feat(tools): keep the file counts stable across refreshes
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/53af1ee5
 abcf7a48  2026-12-11  feat(tools): allow only the evidence refresh commit to trail HEAD
@@ -94,6 +96,11 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+19b804ad  2026-12-11  docs(sprint-2): rebuild the PDF
+1d4851fe  2026-12-11  docs(sprint-2): sync the README count
+612d3b79  2026-12-11  docs(sprint-2): quote 45 contribution commits
+0e315e5e  2026-12-11  docs(sprint-2): final evidence refresh
+844d22c6  2026-12-11  docs(sprint-2): final evidence refresh
 94a95501  2026-12-11  docs(sprint-2): rebuild after the count update
 ff78a9aa  2026-12-11  docs(sprint-2): keep the README in step with the evidence
 1c0596df  2026-12-11  docs(sprint-2): quote the contribution counts the evidence now reports
