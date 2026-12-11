@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
-# 9 created, 37 modified, against base 7a6a7051
+# 9 created, 39 modified, against base 7a6a7051
 
 CREATED
   .github/workflows/repo-checks.yml
@@ -28,6 +28,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/AppContainer.swift
   ios/StudyForge/StudyForge/App/RootView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/RootView.swift
+  ios/StudyForge/StudyForge/App/SignedInShellView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/SignedInShellView.swift
   ios/StudyForge/StudyForge/Core/Auth/AuthService.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/AuthService.swift
   ios/StudyForge/StudyForge/Core/Auth/FirebaseAuthService.swift
@@ -48,6 +50,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/MediaStorageService.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFOfflineBanner.swift
+  ios/StudyForge/StudyForge/DesignSystem/Spacing.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Spacing.swift
   ios/StudyForge/StudyForge/Features/Auth/EmailVerificationView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/EmailVerificationView.swift
   ios/StudyForge/StudyForge/Features/Auth/LoginView.swift
