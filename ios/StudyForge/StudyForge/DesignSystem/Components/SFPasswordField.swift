@@ -35,6 +35,16 @@ struct SFPasswordField: View {
     var submitLabel: SubmitLabel = .go
     var onSubmit: () -> Void = {}
 
+    /// Draw the label above the field. See `SFTextField.showsLabel`.
+    var showsLabel: Bool = true
+
+    /// Turns the hint into a satisfied state: green tick plus the same words.
+    ///
+    /// The words do not change — only the tick and the colour do, so the rule stays readable
+    /// for anyone who cannot distinguish the green, and the hint does not vanish the moment it
+    /// is met. `SFFieldFeedback` renders it; this only reports the state.
+    var isHintSatisfied: Bool = false
+
     @State private var isRevealed = false
     @FocusState private var isFocused: Bool
 
@@ -50,9 +60,11 @@ struct SFPasswordField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
 
-            Text(label)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            if showsLabel {
+                Text(label)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
 
             HStack(spacing: Spacing.s2) {
                 Group {
@@ -98,7 +110,7 @@ struct SFPasswordField: View {
 
             // Feedback comes from the shared field chrome, so a password field and a text
             // field cannot render the same error two different ways.
-            SFFieldFeedback(error: error, hint: hint)
+            SFFieldFeedback(error: error, hint: hint, isHintSatisfied: isHintSatisfied)
         }
     }
 }
