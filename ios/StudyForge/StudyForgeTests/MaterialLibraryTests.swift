@@ -187,6 +187,71 @@ struct MaterialLibraryTests {
         #expect(blank.isInCloud == false)
     }
 
+    @Test("Downloading fetches back the object the upload wrote")
+    func downloadFetchesTheStoredObject() async throws {
+        let media = InMemoryMediaStorageService()
+        let stored = try await media.upload(
+            Data("pdf bytes".utf8),
+            fileName: "unix.pdf",
+            kind: .document
+        )
+        let material = Material(
+            title: "A Brief History of Unix",
+            source: .pdf,
+            text: "body",
+            storagePath: stored.path
+        )
+        let viewModel = MaterialLibraryViewModel(
+            store: InMemoryMaterialStore(seededWith: [material]),
+            media: media
+        )
+
+        #expect(viewModel.canDownload(material))
+        await viewModel.download(material)
+
+        // A full round trip: the path came from a real upload, so a wrong object or a wrong kind
+        // would 404 and leave `downloadError` set.
+        #expect(viewModel.isDownloaded(material))
+        #expect(viewModel.downloadError == nil)
+        #expect(viewModel.canDownload(material) == false)
+    }
+
+    @Test("A missing cloud object fails loudly, and does not claim to be downloaded")
+    func downloadFailureIsReported() async {
+        let media = InMemoryMediaStorageService()
+        let ghost = Material(
+            title: "Deleted upstream",
+            source: .pdf,
+            text: "body",
+            storagePath: "studyforge/studyforge/gone.pdf"
+        )
+        let viewModel = MaterialLibraryViewModel(
+            store: InMemoryMaterialStore(seededWith: [ghost]),
+            media: media
+        )
+
+        await viewModel.download(ghost)
+
+        #expect(viewModel.isDownloaded(ghost) == false)
+        #expect(viewModel.downloadError != nil)
+        // Still offered, so the student can retry once the object is back.
+        #expect(viewModel.canDownload(ghost))
+    }
+
+    @Test("Pasted text has no file, so it offers no download")
+    func textMaterialHasNothingToDownload() {
+        let pasted = Material(title: "Notes", source: .text, text: "typed in")
+        let viewModel = MaterialLibraryViewModel(
+            store: InMemoryMaterialStore(),
+            media: InMemoryMediaStorageService()
+        )
+
+        #expect(pasted.isInCloud == false)
+        #expect(viewModel.canDownload(pasted) == false)
+        // And the kind mapping refuses to guess one, which is what stops a 404 from the host.
+        #expect(MaterialLibraryViewModel.mediaKind(for: pasted) == nil)
+    }
+
     @Test("The cloud count follows the VISIBLE materials, not the whole library")
     func cloudCountFollowsTheFilter() async {
         let store = InMemoryMaterialStore(seededWith: [
