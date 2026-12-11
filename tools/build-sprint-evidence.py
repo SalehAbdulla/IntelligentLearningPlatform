@@ -74,17 +74,46 @@ def main():
         )
     diff = run("git", "diff", "--name-status", f"{base}..HEAD").splitlines()
 
+    # ── Contribution commits vs bookkeeping ──────────────────────────────────
+    # Regenerating this evidence and rebuilding the report are commits too, and they are not work
+    # on the app. Counting them has a nastier consequence than inflation: the count changes every
+    # time the evidence is refreshed, so any number quoted in the report is stale one commit later.
+    # So a commit whose every changed path lives inside this sprint's submission directory is
+    # listed separately and NOT counted. The rule is by path, not by message, so a real code commit
+    # cannot escape the count by being described as documentation.
+    submission_prefix = f"research/submissions/sprint-{args.sprint}-"
+
+    def touched_paths(sha):
+        return run("git", "show", "--pretty=format:", "--name-only", sha).splitlines()
+
+    contribution, bookkeeping = [], []
+    for row in commits:
+        sha = row.split("|", 1)[0]
+        paths = [p for p in touched_paths(sha) if p.strip()]
+        if paths and all(p.startswith(submission_prefix) for p in paths):
+            bookkeeping.append(row)
+        else:
+            contribution.append(row)
+
     label = f"Sprint {args.sprint}"
     lines = [
         f"# {label} commits - Saleh Abdulla (202300540)",
         f"# branch {BRANCH}, base {base[:8]} ({anchor}) .. {head[:8]}",
-        f"# {len(commits)} commits. Each is followed by its GitHub URL.",
+        f"# {len(contribution)} commits. Each is followed by its GitHub URL.",
+        f"# {len(bookkeeping)} further commits only touched this submission directory and are listed",
+        f"#   at the end, uncounted: refreshing the evidence must not change the number it reports.",
         "",
     ]
-    for row in commits:
+    for row in contribution:
         sha, date, subject = row.split("|", 2)
         lines.append(f"{sha}  {date}  {subject}")
         lines.append(f"    {REPO}/commit/{sha}")
+    if bookkeeping:
+        lines.append("")
+        lines.append("BOOKKEEPING (not counted as contribution)")
+        for row in bookkeeping:
+            sha, date, subject = row.split("|", 2)
+            lines.append(f"{sha}  {date}  {subject}")
     (out / "commits.txt").write_text("\n".join(lines) + "\n")
 
     added = [d.split("\t", 1)[1] for d in diff if d.startswith("A")]
@@ -106,7 +135,7 @@ def main():
         lines.append(f"    {REPO}/blob/{BRANCH}/{path}")
     (out / "files-changed.txt").write_text("\n".join(lines) + "\n")
 
-    print(f"{label}: commits={len(commits)} created={len(added)} modified={len(modified)}")
+    print(f"{label}: commits={len(contribution)} (+{len(bookkeeping)} bookkeeping) created={len(added)} modified={len(modified)}")
     print(f"  written to {out}")
 
 
