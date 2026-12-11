@@ -136,6 +136,7 @@
 "session.signOut.confirmTitle"  = "Log out of StudyForge?";
 "session.signOut.confirmBody"   = "Your materials stay safely in your account. You'll need to sign in again on this device to see them.";
 "session.signOut.confirmAction" = "Log out";
+"session.signOut.sectionHeading" = "Session";
 
 /* The student tab bar, short labels, because five of them share one bar. */
 "session.tab.home"           = "Home";
