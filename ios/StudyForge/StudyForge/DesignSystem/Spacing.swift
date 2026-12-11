@@ -53,6 +53,13 @@ enum Layout {
     /// Minimum tappable area. Apple's guidance, and a WCAG target-size requirement.
     static let minTouchTarget: CGFloat = 44
 
+    /// Height of a form field's box, and the reference every field is measured against.
+    ///
+    /// `minHeight`, not `height`: the box must still grow at accessibility type sizes, so this
+    /// is a floor rather than a fixed value. 52 sits comfortably above the 44 pt touch minimum
+    /// while leaving the label outside the box.
+    static let fieldHeight: CGFloat = 52
+
     /// Fallback bottom clearance above the floating tab bar, used only until the bar reports its
     /// measured height.
     ///
