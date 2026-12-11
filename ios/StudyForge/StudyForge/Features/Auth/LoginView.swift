@@ -95,7 +95,7 @@ struct LoginView: View {
                 contentType: .username,
                 submitLabel: .next
             )
-            .onChange(of: viewModel.email) { _, _ in viewModel.didEdit(.email) }
+            .onChange(of: viewModel.email) { _, _ in viewModel.emailChanged() }
 
             // The reset link sits UNDER the password field and is trailing-aligned, because it is
             // about that field: as a separate row further down it floated between the form and the
