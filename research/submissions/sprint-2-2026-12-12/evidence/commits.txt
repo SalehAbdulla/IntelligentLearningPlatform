@@ -1,7 +1,7 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. c38d330c
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 67d327f4
 # 128 commits. Each is followed by its GitHub URL.
-# 72 further commits only touched this submission directory and are listed
+# 78 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
 c38d330c  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
@@ -262,6 +262,12 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+67d327f4  2026-12-11  docs(sprint-2): add the sign-up figure and correct the counts
+a141c17e  2026-12-11  docs(sprint-2): add the sign-up figure and correct the counts
+29e6f299  2026-12-11  docs(sprint-2): add the sign-up figure and correct the counts
+ddff6850  2026-12-11  docs(sprint-2): add the sign-up figure and correct the counts
+5b79d588  2026-12-11  docs(sprint-2): add the sign-up figure and correct the counts
+d81bad08  2026-12-11  docs(sprint-2): add the sign-up figure and correct the counts
 131a3d83  2026-12-11  docs(sprint-2): evidence refresh
 6c995870  2026-12-11  docs(sprint-2): evidence refresh
 660fd03b  2026-12-11  docs(sprint-2): record the unreachable sign-out defect
