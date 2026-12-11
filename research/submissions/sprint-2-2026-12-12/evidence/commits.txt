@@ -1,9 +1,129 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 660fd03b
-# 68 commits. Each is followed by its GitHub URL.
-# 70 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. c38d330c
+# 128 commits. Each is followed by its GitHub URL.
+# 72 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+c38d330c  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c38d330c
+7a265b75  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7a265b75
+830038ed  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/830038ed
+e7741c26  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e7741c26
+2ba48ba9  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2ba48ba9
+cef87846  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/cef87846
+d4b93277  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d4b93277
+3f1a2cef  2026-12-11  chore(auth): hide Apple sign-in for the submission
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3f1a2cef
+6e5b0c16  2026-12-11  fix(auth): put Apple below log in, and its divider above it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6e5b0c16
+d787085f  2026-12-11  fix(auth): put Apple below log in, and its divider above it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d787085f
+9bd3b8fc  2026-12-11  feat(auth): choose student or tutor at the start of sign-up
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9bd3b8fc
+e7957fe3  2026-12-11  feat(auth): choose student or tutor at the start of sign-up
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e7957fe3
+074bb375  2026-12-11  feat(auth): choose student or tutor at the start of sign-up
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/074bb375
+d3bb5e06  2026-12-11  feat(auth): choose student or tutor at the start of sign-up
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d3bb5e06
+69e93b2f  2026-12-11  feat(auth): choose student or tutor at the start of sign-up
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/69e93b2f
+bf712134  2026-12-11  feat(auth): choose student or tutor at the start of sign-up
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/bf712134
+45d4af04  2026-12-11  feat(auth): choose student or tutor at the start of sign-up
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/45d4af04
+cb66ec44  2026-12-11  feat(auth): show Apple sign-in on log in and sign up
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/cb66ec44
+f2575691  2026-12-11  feat(auth): share Apple sign-in across log in and sign up, add sign-up previews
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f2575691
+5d9a8ef0  2026-12-11  feat(auth): share Apple sign-in across log in and sign up, add sign-up previews
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5d9a8ef0
+db1cb7c0  2026-12-11  feat(auth): share Apple sign-in across log in and sign up, add sign-up previews
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/db1cb7c0
+985fdd30  2026-12-11  feat(auth): share Apple sign-in across log in and sign up, add sign-up previews
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/985fdd30
+dbf4237b  2026-12-11  feat(auth): share Apple sign-in across log in and sign up, add sign-up previews
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/dbf4237b
+8065a17c  2026-12-11  fix(auth): reserve footer height, compact inline error, gate Apple behind a flag
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8065a17c
+3777b697  2026-12-11  fix(auth): reserve footer height, compact inline error, gate Apple behind a flag
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3777b697
+38796c65  2026-12-11  fix(auth): reserve footer height, compact inline error, gate Apple behind a flag
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/38796c65
+1a989fd1  2026-12-11  fix(auth): reserve footer height, compact inline error, gate Apple behind a flag
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1a989fd1
+b68c15a4  2026-12-11  fix(auth): reserve footer height, compact inline error, gate Apple behind a flag
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/b68c15a4
+d6ad4f76  2026-12-11  fix(auth): reserve footer height, compact inline error, gate Apple behind a flag
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d6ad4f76
+d2f32900  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d2f32900
+58d2fb5d  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/58d2fb5d
+209d6c76  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/209d6c76
+3a11e101  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3a11e101
+5b92be25  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5b92be25
+06ec1a3d  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/06ec1a3d
+c771088e  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c771088e
+9d045bbd  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9d045bbd
+d94c3664  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d94c3664
+ec192ffc  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ec192ffc
+88993290  2026-12-11  feat(auth): finish the sign-up redesign - privacy pill, Apple, placeholders, centred legal
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/88993290
+ef9b48f6  2026-12-11  fix(a11y): raise the name hint from 3.9:1 to 12.6:1
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ef9b48f6
+76135987  2026-12-11  fix(auth): one field height, focus ring instead of a resting border
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/76135987
+111563e1  2026-12-11  fix(auth): one field height, focus ring instead of a resting border
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/111563e1
+84ef19de  2026-12-11  fix(auth): one field height, focus ring instead of a resting border
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/84ef19de
+9264f99c  2026-12-11  fix(auth): one field height, focus ring instead of a resting border
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9264f99c
+d7280e06  2026-12-11  refactor(auth): one sign-out, on Profile, behind a confirmation
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d7280e06
+1afa96f5  2026-12-11  refactor(auth): one sign-out, on Profile, behind a confirmation
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1afa96f5
+3511188a  2026-12-11  refactor(auth): one sign-out, on Profile, behind a confirmation
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3511188a
+e183b394  2026-12-11  refactor(auth): one sign-out, on Profile, behind a confirmation
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e183b394
+0cfac661  2026-12-11  refactor(auth): one sign-out, on Profile, behind a confirmation
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0cfac661
+6cac9c0c  2026-12-11  refactor(auth): one sign-out, on Profile, behind a confirmation
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6cac9c0c
+ab9155fd  2026-12-11  fix(ui): reserve the tab bar's measured 60pt, not a guessed 24
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ab9155fd
+5e8be729  2026-12-11  fix(ui): reserve the tab bar's measured 60pt, not a guessed 24
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5e8be729
+751084e5  2026-12-11  fix(ui): reserve the tab bar's measured 60pt, not a guessed 24
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/751084e5
+24db1463  2026-12-11  fix(ui): neutral tab bar, one title mode, confirmed sign-out, refreshable library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/24db1463
+458c7794  2026-12-11  fix(ui): neutral tab bar, one title mode, confirmed sign-out, refreshable library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/458c7794
+8bb6ad13  2026-12-11  fix(ui): neutral tab bar, one title mode, confirmed sign-out, refreshable library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8bb6ad13
+0efbf22c  2026-12-11  fix(ui): neutral tab bar, one title mode, confirmed sign-out, refreshable library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0efbf22c
+34ebb56a  2026-12-11  fix(ui): neutral tab bar, one title mode, confirmed sign-out, refreshable library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/34ebb56a
+9a5c9dde  2026-12-11  fix(ui): neutral tab bar, one title mode, confirmed sign-out, refreshable library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9a5c9dde
 a6f5ca2f  2026-12-11  fix(ui): stop the tab bar covering the last row of every tab
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a6f5ca2f
 b13fe135  2026-12-11  feat(ui): reserve clearance above the floating tab bar
@@ -142,6 +262,8 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+131a3d83  2026-12-11  docs(sprint-2): evidence refresh
+6c995870  2026-12-11  docs(sprint-2): evidence refresh
 660fd03b  2026-12-11  docs(sprint-2): record the unreachable sign-out defect
 c5844374  2026-12-11  docs(sprint-2): record the unreachable sign-out defect
 4139814c  2026-12-11  docs(sprint-2): record the unreachable sign-out defect
