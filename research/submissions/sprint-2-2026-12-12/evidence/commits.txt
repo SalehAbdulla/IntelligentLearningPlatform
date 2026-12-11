@@ -1,9 +1,15 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. f01761b9
-# 61 commits. Each is followed by its GitHub URL.
-# 55 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. c24a85c8
+# 64 commits. Each is followed by its GitHub URL.
+# 60 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+a15ac7e1  2026-12-11  test(ui): pin the counter, the Skip rule and the adjustable step
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a15ac7e1
+f077b666  2026-12-11  feat(ui): hide Skip on the last slide and make the pager adjustable
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f077b666
+af7f0fa8  2026-12-11  feat(ui): give onboarding a position sentence and a Skip rule
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/af7f0fa8
 a32e8c15  2026-12-11  test(F02): cover the read path, including the 401 that blocked us
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a32e8c15
 104c4979  2026-12-11  feat(F02): let the in-memory double serve reads too
@@ -128,6 +134,11 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+c24a85c8  2026-12-11  docs(sprint-2): record the onboarding accessibility pass
+03ca8d92  2026-12-11  docs(sprint-2): record the onboarding accessibility pass
+151d2a40  2026-12-11  docs(sprint-2): record the onboarding accessibility pass
+0441bc30  2026-12-11  docs(sprint-2): evidence refresh
+16588ac4  2026-12-11  docs(sprint-2): evidence refresh
 f01761b9  2026-12-11  docs(sprint-2): record A5 as fixed and the read path as built
 c0bae012  2026-12-11  docs(sprint-2): record A5 as fixed and the read path as built
 9bd3e708  2026-12-11  docs(sprint-2): record A5 as fixed and the read path as built
