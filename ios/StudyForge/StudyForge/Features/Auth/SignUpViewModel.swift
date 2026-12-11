@@ -70,9 +70,32 @@ final class SignUpViewModel {
     /// grows as you type is harder to read than one that ticks off.
     var passwordRules: [PasswordRule] { PasswordEvaluator.rules(for: password) }
 
-    var isSubmitEnabled: Bool { !isSubmitting }
+    var isSubmitEnabled: Bool { !isSubmitting && isFormValid }
+
+    /// Whether every rule that can be checked without the network is satisfied.
+    ///
+    /// This drives the disabled state of the button. It is deliberately the *same* checks
+    /// `submit()` runs before it touches the network, so a button that is enabled can never
+    /// fail on a rule the form could have told you about beforehand.
+    var isFormValid: Bool {
+        PersonName.problem(in: firstName, field: .firstName) == nil
+            && PersonName.problem(in: lastName, field: .lastName) == nil
+            && AuthInput.emailProblem(email) == nil
+            && password.count >= AuthInput.minimumPasswordLength
+    }
 
     // MARK: Actions
+
+    /// Reports that Apple sign-in is not wired up yet.
+    ///
+    /// TODO(F01/backend): replace with the real Apple credential exchange. Until the Firebase
+    /// Apple provider and a nonce-issuing endpoint exist, tapping Apple must not silently do
+    /// nothing — a button that appears to work and does not is indistinguishable from a bug.
+    func reportAppleSignInUnavailable() {
+        // `.authFailed` rather than a new case: the banner already has a Retry affordance and an
+        // `authFailed` reason is exactly "this path did not sign you in, here is why".
+        error = .authFailed(reason: L10n.appleSignInUnavailable.string)
+    }
 
     func didEdit(_ field: Field) {
         guard fieldErrors[field] != nil else { return }
