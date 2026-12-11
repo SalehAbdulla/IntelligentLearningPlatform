@@ -20,17 +20,24 @@ struct SFPrivacyNote: View {
     var systemImage: String = "lock.shield.fill"
 
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.s3) {
+        HStack(alignment: .center, spacing: Spacing.s3) {
             Image(systemName: systemImage)
-                .font(.subheadline.weight(.semibold))
+                .font(.system(size: 20, weight: .semibold))
+                .imageScale(.medium)
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(ColorTokens.primary)
+                // A fixed 20 pt optical box with the row centred on it: `alignment: .top` put the
+                // glyph level with the first line's cap height and left it looking detached on a
+                // two-line message.
+                .frame(width: 20, alignment: .center)
                 .accessibilityHidden(true)
 
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
         }
         .padding(Spacing.s3)
         .frame(maxWidth: .infinity, alignment: .leading)
