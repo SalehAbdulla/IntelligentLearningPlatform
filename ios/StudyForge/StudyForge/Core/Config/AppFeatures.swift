@@ -19,11 +19,15 @@ import Foundation
 
 enum AppFeatures {
 
-    /// Draw "Sign up with Apple" and its divider on the sign-up screen.
+    /// Draw "Sign up with Apple" and its divider on the sign-up and log-in screens.
     ///
-    /// ⚠️ TODO(F01/backend): set to `true` once (1) `com.apple.developer.applesignin` is in an
+    /// Turned **on** at the owner's request so the option is visible in the app and in the
+    /// submission build. It is not functional yet: with no capability and no verification
+    /// endpoint, tapping it reports "not available yet" rather than signing anyone in.
+    ///
+    /// ⚠️ TODO(F01/backend): it becomes real once (1) `com.apple.developer.applesignin` is in an
     /// entitlements file, (2) an endpoint verifies the identity token against the raw nonce, and
-    /// (3) the Apple provider is enabled in the Firebase console. See `SignUpViewModel
-    /// .reportAppleSignInUnavailable()` for the stub that runs until then.
-    static let signInWithAppleEnabled = false
+    /// (3) the Apple provider is enabled in the Firebase console. Set this to `false` again if the
+    /// submission should not show a control that cannot complete.
+    static let signInWithAppleEnabled = true
 }
