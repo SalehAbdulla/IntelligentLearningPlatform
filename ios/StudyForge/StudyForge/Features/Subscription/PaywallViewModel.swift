@@ -44,9 +44,18 @@ final class PaywallViewModel {
     private let uid: String
     private let gateway: any PaymentGateway
 
-    init(uid: String, store: any SubscriptionStore, gateway: any PaymentGateway) {
+    /// Where a completed restore announces itself (F13). Defaults to no-op until the hub is wired.
+    private let changes: any EntitlementChangePublishing
+
+    init(
+        uid: String,
+        store: any SubscriptionStore,
+        gateway: any PaymentGateway,
+        changes: (any EntitlementChangePublishing)? = nil
+    ) {
         self.uid = uid
         self.gateway = gateway
+        self.changes = changes ?? NoEntitlementChanges()
         // `store` is accepted for symmetry with the other screens and so a caller can pass
         // the same pair everywhere; the paywall itself only reads through the gateway, so
         // that there is exactly one way to learn what an account owns.
@@ -151,7 +160,14 @@ final class PaywallViewModel {
             let restored = try await gateway.restoreEntitlements(uid: uid)
             await load()
             restoreState = restored?.isPremium == true ? .success : .none
+            // Published for BOTH outcomes. "Nothing to restore" can also mean a refund has landed,
+            // so the ceiling has to be re-read either way. This is a request, not a grant: the
+            // reader re-reads the store and the existing rules decide what the account holds.
+            await changes.publish(
+                EntitlementChange(accountId: uid, reason: .restore, token: restored?.tapChargeId)
+            )
         } catch {
+            // A failed restore publishes NOTHING: an unreadable answer must not move the ceiling.
             restoreState = .error(AppError.from(error))
         }
     }

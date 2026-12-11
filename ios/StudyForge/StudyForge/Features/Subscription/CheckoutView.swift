@@ -26,6 +26,9 @@ struct CheckoutView: View {
     /// Called when the payment flow finishes, so the checkout itself pops too.
     let onFinish: () -> Void
 
+    /// Passed straight to `PaymentView`, which publishes the confirmed purchase (F13).
+    let entitlementChanges: any EntitlementChangePublishing
+
     @State private var viewModel: CheckoutViewModel
     @State private var showingPayment = false
 
@@ -33,10 +36,12 @@ struct CheckoutView: View {
         container: AppContainer,
         plan: SubscriptionPlan,
         term: BillingTerm,
-        onFinish: @escaping () -> Void = {}
+        onFinish: @escaping () -> Void = {},
+        entitlementChanges: (any EntitlementChangePublishing)? = nil
     ) {
         self.container = container
         self.onFinish = onFinish
+        self.entitlementChanges = entitlementChanges ?? NoEntitlementChanges()
         _viewModel = State(initialValue: CheckoutViewModel(
             uid: container.session?.id ?? "",
             plan: plan,
@@ -65,7 +70,12 @@ struct CheckoutView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showingPayment) {
             if let order = viewModel.order {
-                PaymentView(container: container, order: order, onFinish: onFinish)
+                PaymentView(
+                    container: container,
+                    order: order,
+                    onFinish: onFinish,
+                    entitlementChanges: entitlementChanges
+                )
             }
         }
     }

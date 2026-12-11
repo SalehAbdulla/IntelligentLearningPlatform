@@ -252,6 +252,12 @@ final class AppContainer {
     /// that ENFORCES it; this is the composition root's record of what it last applied.
     private(set) var aiEntitlement: AIEntitlement = .signedOut
 
+    /// The Payments-owned seam a confirmed purchase or a completed restore publishes to (F13).
+    ///
+    /// Typed as the protocol, so nothing here needs to know about AI: the payment screens announce
+    /// that the account's entitlement may have moved, and this container decides what that means.
+    let entitlementChanges: any EntitlementChangePublishing
+
     /// True once auth has answered for the first time. Distinguishes "not signed in"
     /// from "we don't know yet", the difference between a correct launch and a
     /// sign-in screen that flashes and disappears.
@@ -293,6 +299,21 @@ final class AppContainer {
     /// a listener left running against a signed-out account would keep applying somebody else's
     /// refunds.
     private nonisolated let entitlementObservation = Mutex<Task<Void, Never>?>(nil)
+
+    /// The subscription to the Payments-owned hub, held exactly like the two above so `deinit`
+    /// can cancel it (F13).
+    private nonisolated let entitlementChangeObservation = Mutex<Task<Void, Never>?>(nil)
+
+    /// The tail of the refresh chain: each entitlement refresh waits for the previous one (F13).
+    ///
+    /// This is **FIFO serialization**: every queued refresh runs, in request order, and only then
+    /// does the next one start — so two entitlement reads are never in flight and an older answer
+    /// cannot land after a newer one. It is deliberately not "last-request-wins": a burst of
+    /// triggers costs one read each, and the ordering is what protects the ceiling.
+    ///
+    /// A completed task releases its captures immediately (verified with a deallocation probe), so
+    /// this reference retains no history beyond the newest task object itself.
+    private var refreshChain: Task<Void, Never>?
 
     init(
         environment: AppEnvironment,
@@ -336,7 +357,10 @@ final class AppContainer {
         retrieval: any RetrievalService = LocalRetrievalService(),
         coachPlanner: any CoachPlanningService = LocalCoachPlanner(),
         coachService: CoachService? = nil,
-        onboarding: any OnboardingStore = UserDefaultsOnboardingStore()
+        onboarding: any OnboardingStore = UserDefaultsOnboardingStore(),
+        /// The Payments-owned publisher (F13). Defaulted rather than required so previews and tests
+        /// get a real, empty hub instead of an optional they would have to unwrap.
+        entitlementChanges: (any EntitlementChangePublishing)? = nil
     ) {
         self.environment = environment
         self.firebaseSource = firebaseSource
@@ -347,6 +371,7 @@ final class AppContainer {
         self.media = media
         self.summaries = summaries
         self.ai = ai
+        self.entitlementChanges = entitlementChanges ?? EntitlementChangeHub()
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
@@ -401,6 +426,20 @@ final class AppContainer {
     /// spend one governor and cannot disagree. Called on every auth event and after a confirmed
     /// payment — never from a screen's own state, because a UI selection must not grant a ceiling.
     func refreshAIEntitlement() async {
+        // FIFO chain, not a fan-out, and not last-request-wins: every queued refresh runs, each one
+        // waiting for its predecessor, so two reads are never in flight and an older answer cannot
+        // land after a newer one. Ordering is the whole mechanism; nothing is superseded or skipped.
+        let previous = refreshChain
+        let current = Task { [weak self] in
+            await previous?.value
+            guard let self else { return }
+            await self.resolveAndApplyEntitlement()
+        }
+        refreshChain = current
+        await current.value
+    }
+
+    private func resolveAndApplyEntitlement() async {
         guard let session else {
             aiEntitlement = .signedOut
             await ai.governor.apply(.signedOut)
@@ -435,6 +474,11 @@ final class AppContainer {
             resolved = aiEntitlement.forFailedRead(accountId: requestedUid)
         }
 
+        // The only mutation fence: a read that started for one account must never be written after
+        // the student has signed out or switched. Ordering is already guaranteed by `refreshChain`;
+        // this is the account guarantee, and it sits immediately before the two mutations with no
+        // suspension between the check and the assignment.
+        guard self.session?.id == requestedUid else { return }
         aiEntitlement = resolved
         await ai.governor.apply(resolved)
     }
@@ -469,8 +513,10 @@ final class AppContainer {
             guard let stream = self?.auth.stateChanges() else { return }
             for await state in stream {
                 guard let self else { return }
+                let previousUid = self.session?.id
                 self.session = state.session
                 if state.isResolved { self.hasResolvedAuth = true }
+                await self.settleEntitlementChangeState(from: previousUid, to: state.session?.id)
                 // F13 → AI: re-resolved on EVERY auth event, not just the first. A sign-out has to
                 // drop the ceiling to Free, and a different student signing in must neither inherit
                 // the previous account's allowance nor its spent count.
@@ -484,6 +530,47 @@ final class AppContainer {
             }
         }
         authObservation.withLock { $0 = task }
+
+        startEntitlementChangeObservation()
+    }
+
+    /// Subscribes ONCE to the Payments-owned hub (F13).
+    ///
+    /// The `accountId` comparison is the safety property: an event published while student A was
+    /// signed in must never refresh student B's ceiling after a switch. `refreshAIEntitlement`
+    /// keeps its own session fence as a second line of defence.
+    ///
+    /// Stores keep their own observation (`observeEntitlementChanges`) for refunds, renewals and
+    /// cancellations written by the server; this path adds the two things a store cannot know
+    /// about on a device that cannot observe: a confirmed purchase and a completed restore.
+    private func startEntitlementChangeObservation() {
+        guard entitlementChangeObservation.withLock({ $0 == nil }),
+              let hub = entitlementChanges as? EntitlementChangeHub
+        else { return }
+
+        let task = Task { [weak self] in
+            for await change in await hub.changes() {
+                guard let self else { return }
+                guard change.accountId == self.session?.id else { continue }
+                await self.refreshAIEntitlement()
+            }
+        }
+        entitlementChangeObservation.withLock { $0 = task }
+    }
+
+    /// Keeps the hub's queued work aligned with who is signed in (F13).
+    ///
+    /// A sign-out throws away the previous account's queue *and* its dedupe token, so signing back
+    /// in is not suppressed as a duplicate. An account switch keeps only the new account's queue,
+    /// because delivering anyone else's event would ask this ceiling to move on their evidence.
+    private func settleEntitlementChangeState(from previous: String?, to current: String?) async {
+        guard let hub = entitlementChanges as? EntitlementChangeHub else { return }
+        if let previous, previous != current {
+            await hub.accountSignedOut(previous)
+        }
+        if let current {
+            await hub.discardPending(except: current)
+        }
     }
 
     /// Keeps the entitlement live rather than only as fresh as the last authentication event.
@@ -558,6 +645,7 @@ final class AppContainer {
         // previews and tests do, would leave a task awaiting a stream forever.
         authObservation.withLock { $0?.cancel() }
         entitlementObservation.withLock { $0?.cancel() }
+        entitlementChangeObservation.withLock { $0?.cancel() }
     }
 }
 

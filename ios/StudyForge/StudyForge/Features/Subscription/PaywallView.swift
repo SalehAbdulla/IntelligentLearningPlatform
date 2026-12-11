@@ -33,7 +33,8 @@ struct PaywallView: View {
         _viewModel = State(initialValue: PaywallViewModel(
             uid: container.session?.id ?? "",
             store: container.subscriptions,
-            gateway: container.payments
+            gateway: container.payments,
+            changes: container.entitlementChanges
         ))
     }
 
@@ -81,6 +82,7 @@ struct PaywallView: View {
                 container: container,
                 plan: viewModel.selectedPlan,
                 term: viewModel.term,
+                entitlementChanges: container.entitlementChanges,
                 onFinish: {
                     completePurchase()
                 }

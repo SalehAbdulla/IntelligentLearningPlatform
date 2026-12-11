@@ -22,15 +22,29 @@ struct PaymentView: View {
     /// than leaving the order summary behind a completed purchase.
     let onFinish: () -> Void
 
+    /// Where a confirmed purchase announces itself (F13).
+    ///
+    /// Defaults to the do-nothing publisher, so a preview or a test can build this screen before
+    /// the hub is injected. It is deliberately NOT `container.refreshAIEntitlement()`: the screen
+    /// publishes that the entitlement may have changed and the composition root decides what that
+    /// means, which is what keeps Payments free of AI implementation detail.
+    let entitlementChanges: any EntitlementChangePublishing
+
     @State private var demoMethod: PaymentMethod?
     @State private var showingApplePay = false
     @State private var didFinish = false
     @State private var checkoutTask: Task<Void, Never>?
     @State private var viewModel: PaymentViewModel
 
-    init(container: AppContainer, order: Order, onFinish: @escaping () -> Void = {}) {
+    init(
+        container: AppContainer,
+        order: Order,
+        onFinish: @escaping () -> Void = {},
+        entitlementChanges: (any EntitlementChangePublishing)? = nil
+    ) {
         self.container = container
         self.onFinish = onFinish
+        self.entitlementChanges = entitlementChanges ?? NoEntitlementChanges()
         _viewModel = State(initialValue: PaymentViewModel(order: order, gateway: container.payments))
     }
 
@@ -101,8 +115,17 @@ struct PaymentView: View {
         // receipt's id so a retry that produces a second receipt re-runs it, and guarded so the
         // initial, receipt-less appearance does nothing.
         .task(id: viewModel.receipt?.id) {
-            guard viewModel.receipt != nil else { return }
+            guard let receipt = viewModel.receipt else { return }
+            // Runs once per receipt, which is why this — and only this — is where a purchase
+            // announces itself. `PaywallView.completePurchase` must NOT publish too: that would be
+            // a second event for the same purchase, deduplicated only by luck of ordering.
+            //
+            // The direct refresh stays until the hub path is verified for purchase AND restore;
+            // removing it while the hub is still unwired would silently stop refreshing the ceiling.
             await container.refreshAIEntitlement()
+            await entitlementChanges.publish(
+                EntitlementChange(accountId: receipt.uid, reason: .purchase, token: receipt.id)
+            )
         }
     }
 
