@@ -33,6 +33,8 @@ final class StudyPlanWizardViewModel {
     // Step 2 — availability
     var weeklyHours: Int? = 8
 
+    var weeklyGoalTitle: String { L10n.progressGoalHeading.string }
+
     /// Weekdays the student cannot study — `Calendar` numbering, 1 = Sunday … 7 = Saturday.
     /// Sorted and unique (`toggleBlockedDay` keeps it that way), matching `StudyPlanInput`'s
     /// canonical form, so what the planner reads, what a test asserts and what disk holds is
@@ -250,10 +252,7 @@ final class StudyPlanWizardViewModel {
     /// The days the planner will spread the plan over: today → deadline, or a week with none.
     /// Mirrors `StudyPlanner.schedule`'s own span so the readout and the plan cannot disagree.
     var capacityWindowDays: Int {
-        let clock = now()
-        let end = hasDeadline ? deadline : clock.addingTimeInterval(7 * 86_400)
-        let span = Calendar.current.dateComponents([.day], from: clock, to: end).day ?? 7
-        return max(1, span)
+        StudyPlanner.blockWindowDays(now: now(), deadline: hasDeadline ? deadline : nil)
     }
 
     /// Requested / effective / genuinely schedulable minutes for the current selection.
@@ -511,13 +510,19 @@ final class StudyPlanWizardViewModel {
 
     // MARK: Partial plan (F06-C)
 
-    /// Accepts the plan the student was shown and persists it, flagged as partial.
+    /// Accepts and saves the exact partial plan shown to the student.
     ///
     /// GATED TWICE, deliberately: the UI disables the button unless the policy permits, and this
     /// guard refuses the call anyway, so no future caller can bypass a pending business decision by
     /// invoking the method directly.
     func acceptPartialPlan() async {
         guard partialPlanPolicy.permitsPersistence, let shortfall, !isSaving else { return }
+        let clock = now()
+        guard shortfall.plan.sessions.allSatisfy({ $0.scheduledAt >= clock }) else {
+            self.shortfall = nil
+            error = .server(reference: "plan-shortfall-expired")
+            return
+        }
         isSaving = true
         defer { isSaving = false }
 

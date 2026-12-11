@@ -128,6 +128,13 @@ struct ReplanRequest: Equatable, Sendable {
 }
 
 
+extension StudySession {
+    func isMissedForReplanning(at instant: Date) -> Bool {
+        status == .pending && startedAt == nil
+            && scheduledAt.addingTimeInterval(TimeInterval(estimatedMinutes * 60)) < instant
+    }
+}
+
 // MARK: - What the scope names, split by what may move
 
 extension ReplanRequest {
@@ -141,9 +148,12 @@ extension ReplanRequest {
     ///
     /// History inside the scope is still TARGETED — the preview reports it — but it is never moved.
     /// This is the same three-group rule the whole-plan re-plan keeps.
-    func movableSessions(in plan: StudyPlan, calendar: Calendar = .current) -> [StudySession] {
+    func movableSessions(in plan: StudyPlan, calendar: Calendar = .current, now: Date? = nil) -> [StudySession] {
         targetedSessions(in: plan, calendar: calendar)
-            .filter { $0.status == .pending && $0.startedAt == nil }
+            .filter { session in
+                session.status == .pending && session.startedAt == nil
+                    && (now.map { !session.isMissedForReplanning(at: $0) } ?? true)
+            }
     }
 
     /// The sessions that must survive untouched: everything outside the scope, plus history inside it.
@@ -151,8 +161,8 @@ extension ReplanRequest {
     /// RETURNED IN THE PLAN'S OWN ORDER, and it is the list the placement loop validates against, so a
     /// fresh placement can never land on a session the request did not name. That is the collision
     /// rule stated once, at the only place that can enforce it.
-    func keptSessions(in plan: StudyPlan, calendar: Calendar = .current) -> [StudySession] {
-        let movable = Set(movableSessions(in: plan, calendar: calendar).map(\.id))
+    func keptSessions(in plan: StudyPlan, calendar: Calendar = .current, now: Date? = nil) -> [StudySession] {
+        let movable = Set(movableSessions(in: plan, calendar: calendar, now: now).map(\.id))
         return plan.sessions.filter { !movable.contains($0.id) }
     }
 

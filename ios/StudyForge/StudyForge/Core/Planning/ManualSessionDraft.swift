@@ -100,9 +100,12 @@ enum ManualSessionValidator {
         if dayStart < calendar.startOfDay(for: now) { issues.append(.inThePast) }
         if plan.input.blockedDays.contains(weekday) { issues.append(.blockedDay) }
 
-        if let deadline = plan.input.deadline,
-           dayStart > calendar.startOfDay(for: deadline) {
-            issues.append(.afterDeadline)
+        if let deadline = plan.input.deadline {
+            let endDate = calendar.date(byAdding: .minute, value: end, to: dayStart)
+            let exceedsDeadline = plan.input.timeBlocks.isEmpty
+                ? dayStart > calendar.startOfDay(for: deadline)
+                : endDate.map { $0 > deadline } ?? true
+            if exceedsDeadline { issues.append(.afterDeadline) }
         }
 
         if let exam = plan.input.examDates.first(where: { $0.subject == draft.subject }),
@@ -138,7 +141,8 @@ enum ManualSessionValidator {
                     // is recoverable; accepting an overlap is not.
                     return existingStart < end
                 }
-                return span.overlaps(candidate)
+                let minimumBreak = plan.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
+                return span.overlaps(candidate, minimumBreak: minimumBreak)
             }
             if clash { issues.append(.overlapsExisting) }
         }

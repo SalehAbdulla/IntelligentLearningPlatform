@@ -146,7 +146,10 @@ struct AddStudyTimeProposal: Equatable, Sendable {
         guard current.fingerprint == baselineFingerprint else { return nil }
 
         for addition in addedSessions {
-            let clashesWithLive = current.sessions.contains { overlaps($0, addition) }
+            let breakMinutes = current.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
+            let clashesWithLive = current.sessions.contains {
+                BlockPlacement.conflicts($0, addition, breakMinutes: breakMinutes)
+            }
             guard !clashesWithLive else { return nil }
         }
 
@@ -166,11 +169,6 @@ struct AddStudyTimeProposal: Equatable, Sendable {
     }
 
     /// Half-open interval overlap: adjacency is not a collision.
-    private func overlaps(_ a: StudySession, _ b: StudySession) -> Bool {
-        let aEnd = a.scheduledAt.addingTimeInterval(TimeInterval(a.estimatedMinutes) * 60)
-        let bEnd = b.scheduledAt.addingTimeInterval(TimeInterval(b.estimatedMinutes) * 60)
-        return a.scheduledAt < bEnd && b.scheduledAt < aEnd
-    }
 }
 
 /// What a request to add time produced.
@@ -370,13 +368,22 @@ enum AddStudyTimePlanner {
                 )
 
                 guard let start = starts.first(where: { minute in
-                    guard let instant = instant(minuteOfDay: minute, on: day, calendar: calendar)
-                    else { return false }
+                    guard let instant = instant(minuteOfDay: minute, on: day, calendar: calendar),
+                          instant >= now else { return false }
+                    let end = instant.addingTimeInterval(TimeInterval(length) * 60)
+                    guard calendar.isDate(end.addingTimeInterval(-1), inSameDayAs: day),
+                          plan.input.deadline.map({ end <= $0 }) ?? true,
+                          !plan.input.examDates.contains(where: {
+                              $0.subject == subject && end > calendar.startOfDay(for: $0.date)
+                          }) else { return false }
                     let probe = StudySession(
                         id: "probe", subject: subject,
                         estimatedMinutes: length, scheduledAt: instant
                     )
-                    return !occupied.contains { overlaps($0, probe) }
+                    let breakMinutes = plan.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
+                    return !occupied.contains {
+                        BlockPlacement.conflicts($0, probe, breakMinutes: breakMinutes)
+                    }
                 }) else {
                     // This length does not fit on this day. Try the NEXT length rather than writing a
                     // shorter session than the student asked for.
@@ -420,9 +427,11 @@ enum AddStudyTimePlanner {
         guard sessionMinutes > 0 else { return [] }
 
         if !timeBlocks.isEmpty {
-            return BlockPlacement.candidateStarts(
-                on: weekday, in: timeBlocks, sessionMinutes: sessionMinutes
-            )
+            return BlockPlacement.runs(on: weekday, in: timeBlocks).flatMap { run -> [Int] in
+                let lastStart = run.endMinute - sessionMinutes
+                guard lastStart >= run.startMinute else { return [] }
+                return Array(run.startMinute...lastStart)
+            }
         }
 
         var starts: [Int] = []

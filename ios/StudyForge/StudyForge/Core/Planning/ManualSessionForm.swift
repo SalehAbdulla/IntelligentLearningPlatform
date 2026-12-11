@@ -83,17 +83,20 @@ struct ManualSessionForm: Equatable, Sendable {
 
     // MARK: Options
 
-    /// When a session may start: every hour the availability grid can hold, 06:00 … 23:00.
+    /// When a session may start: every quarter hour the availability grid can hold, 06:00 … 23:45.
     ///
-    /// Derived from `WeeklyAvailabilityGrid` rather than restated, so the sheet cannot offer a start
-    /// the grid would refuse. The last option is `dayEndMinute − slotMinutes` (23:00), because 23:00 is
-    /// the final whole hour a one-hour cell can begin at; a longer session starting there is refused by
-    /// the validator's midnight rule and shown as such.
+    /// WHY 15 AND NOT 60 (approved 10 Dec 2026). This list used to step by `slotMinutes` — a whole
+    /// hour — so a student could not ask for 06:15 or 06:30 even though the availability grid, the
+    /// planner and the drag gesture all work in quarter hours. It now steps by
+    /// `SessionDurationRule.incrementMinutes`, the SAME increment the duration control and the drag
+    /// snap use, and it is still derived from the grid rather than restated, so the sheet cannot offer
+    /// a start the grid would refuse. Nothing is rounded: an unrepresentable start is not offered at
+    /// all, and the validator still names a start that runs past midnight.
     static var startMinuteOptions: [Int] {
         stride(
             from: WeeklyAvailabilityGrid.dayStartMinute,
-            to: WeeklyAvailabilityGrid.dayEndMinute - WeeklyAvailabilityGrid.slotMinutes + 1,
-            by: WeeklyAvailabilityGrid.slotMinutes
+            to: WeeklyAvailabilityGrid.dayEndMinute - SessionDurationRule.incrementMinutes + 1,
+            by: SessionDurationRule.incrementMinutes
         ).map { $0 }
     }
 

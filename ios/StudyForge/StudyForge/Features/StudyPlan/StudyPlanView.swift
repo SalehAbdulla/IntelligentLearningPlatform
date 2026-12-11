@@ -34,9 +34,11 @@ struct StudyPlanView: View {
     @State private var mode: PlanMode = .week
 
     private let store: any StudyPlanStore
+    private let weeklyGoalHours: Int?
 
-    init(store: any StudyPlanStore) {
+    init(store: any StudyPlanStore, weeklyGoalHours: Int? = nil) {
         self.store = store
+        self.weeklyGoalHours = weeklyGoalHours
         _viewModel = State(initialValue: StudyPlanViewModel(store: store))
     }
 
@@ -158,7 +160,7 @@ struct StudyPlanView: View {
             }
         }
         .sheet(isPresented: $isCreating) {
-            StudyPlanWizardView(store: store) {
+            StudyPlanWizardView(store: store, weeklyGoalHours: weeklyGoalHours) {
                 Task { await viewModel.load() }
             }
         }

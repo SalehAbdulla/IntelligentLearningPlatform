@@ -16,8 +16,16 @@ struct StudyPlanWizardView: View {
     /// Called once a plan has been generated, so the week view behind it can reload.
     let onGenerated: () -> Void
 
-    init(store: any StudyPlanStore, onGenerated: @escaping () -> Void) {
-        _viewModel = State(initialValue: StudyPlanWizardViewModel(store: store))
+    init(store: any StudyPlanStore, weeklyGoalHours: Int? = nil, onGenerated: @escaping () -> Void) {
+        let model = StudyPlanWizardViewModel(
+            store: store,
+            availabilityRequirement: .atLeastOneEffectiveSlot,
+            partialPlanPolicy: .permitted
+        )
+        if let weeklyGoalHours, (1...40).contains(weeklyGoalHours) {
+            model.weeklyHours = weeklyGoalHours
+        }
+        _viewModel = State(initialValue: model)
         self.onGenerated = onGenerated
     }
 
@@ -167,9 +175,9 @@ struct StudyPlanWizardView: View {
                 .foregroundStyle(ColorTokens.textPrimary)
 
             SFSegmentedField(
-                label: viewModel.availabilityHeading,
+                label: viewModel.weeklyGoalTitle,
                 selection: $viewModel.weeklyHours,
-                options: [4, 8, 12, 16, 20],
+                options: Array(Set([4, 8, 12, 16, 20] + [viewModel.weeklyHours ?? 8])).sorted(),
                 title: { "\($0)" }
             )
 

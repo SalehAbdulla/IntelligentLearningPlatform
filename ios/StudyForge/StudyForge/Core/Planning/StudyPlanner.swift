@@ -84,12 +84,16 @@ enum StudyPlanner {
         // seven minutes long. The named decision collapses `.intensity` and `.refused` to the intensity
         // in ONE place, and it is also where a future approved policy for `.refused` would land.
         let sessionMinutes = input.effectiveSessionMinutes
-        let sessionCount = max(1, input.weeklyHours * 60 / sessionMinutes)
+        let wholeSessions = input.weeklyHours * 60 / sessionMinutes
+        let sessionCount = input.timeBlocks.isEmpty ? max(1, wholeSessions) : wholeSessions
 
         // The plan runs until the deadline, or a week when there is none.
         let end = input.deadline ?? now.addingTimeInterval(7 * 86_400)
         let daySpan = calendar.dateComponents([.day], from: now, to: end).day ?? 7
-        let days = max(1, daySpan)
+        let days = input.timeBlocks.isEmpty
+            ? max(1, daySpan)
+            : blockWindowDays(now: now, deadline: input.deadline, calendar: calendar)
+        guard days > 0 else { return [] }
 
         let baseDay = calendar.startOfDay(for: now)
         let blocked = Set(input.blockedDays)
@@ -108,7 +112,11 @@ enum StudyPlanner {
             baseDay: baseDay,
             blocked: blocked,
             horizons: horizons(for: input, days: days, baseDay: baseDay, calendar: calendar),
-            calendar: calendar
+            calendar: calendar,
+            earliestStart: now,
+            deadline: input.deadline,
+            examCutoffs: Dictionary(input.examDates.map { ($0.subject, calendar.startOfDay(for: $0.date)) },
+                                    uniquingKeysWith: min)
         )
 
         // The ONLY branch on blocks. An input without blocks cannot reach the new code at all,
@@ -116,6 +124,15 @@ enum StudyPlanner {
         return input.timeBlocks.isEmpty
             ? scheduleOnWeekdayGrid(plan)
             : scheduleInsideBlocks(plan, blocks: input.timeBlocks)
+    }
+
+    static func blockWindowDays(now: Date, deadline: Date?, calendar: Calendar = .current) -> Int {
+        guard let deadline else { return 7 }
+        guard deadline > now else { return 0 }
+        let firstDay = calendar.startOfDay(for: now)
+        let lastDay = calendar.startOfDay(for: deadline)
+        let dayOffset = calendar.dateComponents([.day], from: firstDay, to: lastDay).day ?? 0
+        return dayOffset + (deadline > lastDay ? 1 : 0)
     }
 
     /// The fixed inputs both paths share. A value, so neither path can mutate the other's view.
@@ -128,6 +145,9 @@ enum StudyPlanner {
         let blocked: Set<Int>
         let horizons: [String: Horizon]
         let calendar: Calendar
+        let earliestStart: Date
+        let deadline: Date?
+        let examCutoffs: [String: Date]
     }
 
     // MARK: Legacy weekday grid (no blocks)
@@ -266,6 +286,14 @@ enum StudyPlanner {
                     let instant = StudyDay.instant(
                         minuteOfDay: start, on: day, calendar: plan.calendar
                     )
+
+                    let end = instant.addingTimeInterval(TimeInterval(plan.sessionMinutes * 60))
+                    guard instant >= plan.earliestStart,
+                          plan.calendar.startOfDay(for: instant) == day,
+                          plan.calendar.startOfDay(for: end.addingTimeInterval(-1)) == day,
+                          plan.deadline.map({ end <= $0 }) ?? true,
+                          plan.examCutoffs[subject].map({ end <= $0 }) ?? true
+                    else { continue }
 
                     sessions.append(
                         StudySession(
