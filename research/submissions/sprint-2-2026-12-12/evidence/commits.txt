@@ -1,7 +1,43 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. ff9ae512
-# 36 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 96839f7e
+# 54 commits. Each is followed by its GitHub URL.
 
+96839f7e  2026-12-10  docs(sprint-2): rebuild the PDF after the freshness check
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/96839f7e
+59dd666b  2026-12-10  fix(ci): judge release drift where it can be acted on
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/59dd666b
+8cb84cfd  2026-12-10  feat(tools): gate a sprint pack before it is uploaded
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8cb84cfd
+de45e931  2026-12-10  docs(sprint-2): add the contribution report and its PDF
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/de45e931
+2e2bce7b  2026-12-10  docs(sprint-2): add the contribution report and its PDF
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2e2bce7b
+4573b52a  2026-12-10  docs(sprint-2): add the contribution report and its PDF
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4573b52a
+81506e90  2026-12-10  docs(sprint-2): add the contribution report and its PDF
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/81506e90
+f64fda74  2026-12-10  docs(sprint-2): state exactly what the library figure reads
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f64fda74
+da712d19  2026-12-10  docs(sprint-2): add the cloud badge figure
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/da712d19
+eb510e2e  2026-12-10  feat(debug): open the library on launch for headless capture
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/eb510e2e
+2ada0a99  2026-12-10  docs(sprint-2): add tests.txt to the evidence pack
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2ada0a99
+2be68abc  2026-12-10  docs(sprint-2): add firestore-read.txt to the evidence pack
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2be68abc
+5d71a789  2026-12-10  docs(sprint-2): add files-changed.txt to the evidence pack
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5d71a789
+6960ee93  2026-12-10  docs(sprint-2): add deployed-rules.txt to the evidence pack
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6960ee93
+74b062c9  2026-12-10  docs(sprint-2): add commits.txt to the evidence pack
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/74b062c9
+50c55050  2026-12-10  docs(sprint-2): add cloudinary-delivery.txt to the evidence pack
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/50c55050
+71d54af1  2026-12-10  docs(sprint-2): record what the evidence pack now proves
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/71d54af1
+ec997005  2026-12-10  feat(tools): let the evidence builder target a sprint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ec997005
 ff9ae512  2026-12-10  test(F02): pin the cloud badge and its spoken label
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ff9ae512
 64dfc087  2026-12-10  feat(F02): add the cloud badge strings
