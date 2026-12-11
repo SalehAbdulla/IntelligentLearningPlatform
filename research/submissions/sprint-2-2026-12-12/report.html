@@ -83,7 +83,7 @@
       <tr>
         <td><b>6.</b> Keep the suite green while changing authentication</td>
         <td><b>done</b></td>
-        <td><b>1081 tests in 153 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
+        <td><b>1084 tests in 153 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
       </tr>
       <tr>
         <td><b>7.</b> Build the submission's evidence from git, not from memory</td>
@@ -172,7 +172,7 @@
     and the primary button, reading as a third option rather than a repair for the field above it.
   </p>
   <p>
-    Four changes, each small and each chosen for a reason:
+    Seven changes, each small and each chosen for a reason:
   </p>
   <ul>
     <li><b>The illustration gained a tinted disc.</b> A bare glyph beside a 34 pt headline read as a
@@ -186,6 +186,20 @@
       that field; beside the button it looked like a way past the screen.</li>
     <li><b>The whole 44 pt band of the link is tappable</b>, not only the glyphs — the old row was
       left-aligned, so the target sat under the text and the rest of the row did nothing.</li>
+    <li><b>The dots now carry a position sentence, “Page 2 of 3”.</b> Dots say how many slides exist;
+      they do not say how far you have come without being counted. The words were already in the
+      catalogue, unused, so this gave them a job rather than inventing a second phrasing. VoiceOver
+      reads it as the dots' <i>value</i>, because it describes that control rather than adding an
+      element to the screen.</li>
+    <li><b>Skip is hidden on the last slide.</b> On A04 “Skip” and “Get started” do the same thing,
+      so the screen offered two buttons for one outcome. On slides 1–2 Skip stays, because there it is
+      the only way out. The header keeps its 44 pt height when Skip is gone, so the slide does not
+      jump upward on the final page.</li>
+    <li><b>The pager is usable with VoiceOver.</b> A three-page swipe is not something a screen-reader
+      user can perform, so the container is now <code>accessibilityAdjustableAction</code>: one-finger
+      swipe up/down changes page. It moves like a <i>swipe</i>, not like the button — so it can never
+      finish onboarding by accident — and each change is announced as “Page 2 of 3, How it works”,
+      because a slide that is replaced in place is otherwise silent.</li>
   </ul>
 
   <div class="figures">
@@ -375,17 +389,17 @@
     </thead>
     <tbody>
       <tr>
-        <td>61 commits of work, each with its URL</td>
+        <td>64 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
       <tr>
-        <td>8 files created, 34 modified, each with a blob URL</td>
+        <td>8 files created, 36 modified, each with a blob URL</td>
         <td><code>evidence/files-changed.txt</code></td>
         <td>same command</td>
       </tr>
       <tr>
-        <td>1081 tests in 153 suites</td>
+        <td>1084 tests in 153 suites</td>
         <td><code>evidence/tests.txt</code></td>
         <td><code>xcodebuild test -scheme StudyForge</code></td>
       </tr>
