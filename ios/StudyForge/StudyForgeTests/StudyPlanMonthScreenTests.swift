@@ -136,6 +136,57 @@ struct StudyPlanMonthScreenTests {
         #expect(!arabicTitle.contains("October"))
     }
 
+    // MARK: - Regression: the FIXED locale a bare calendar carries (4 Dec 2026)
+
+    /// REPRODUCES "2026 M12", the string the segmented control used to show.
+    ///
+    /// `Calendar(identifier:)` — what `StudyPlanCalendar.make()` builds — carries the fixed (POSIX)
+    /// locale, and a fixed locale has no month names of its own: CLDR root answers `M01`…`M12` in the
+    /// order `y MMMM`. `style(for:)` used to pass that locale straight to the formatter, so the app
+    /// named December "M12" while every test here passed, because `makeCalendar()` always pins a real
+    /// locale on the calendar. This test is the app's own calendar: none set.
+    @Test("a calendar with no real locale still names the month in the user's locale, not root's M12")
+    func titleIgnoresTheCalendarsFixedLocale() {
+        var bare = Calendar(identifier: .gregorian)
+        bare.timeZone = TimeZone(identifier: "Asia/Bahrain") ?? TimeZone(secondsFromGMT: 0)!
+        bare.firstWeekday = StudyPlanCalendar.mondayFirstWeekday
+        let instant = date(2026, 12, 15, in: bare)
+
+        let title = StudyPlanMonthScreenBuilder.title(for: instant, calendar: bare)
+
+        // Both references are computed on THIS machine, so the assertion holds in any region (§7): what
+        // is being asserted is that the calendar's fixed locale is not what spells the month.
+        let asTheUserSeesIt = instant.formatted(
+            Date.FormatStyle(
+                locale: Locale.autoupdatingCurrent,
+                calendar: bare,
+                timeZone: bare.timeZone
+            ).month(.wide).year()
+        )
+
+        #expect(title == asTheUserSeesIt)
+        #expect(!title.contains("M12"), "root's \"M12\" is the defect itself")
+        #expect(!StudyPlanMonthScreenBuilder.displayLocale(for: bare).identifier.isEmpty)
+
+        // The week strip's own "Dec 7" label and both of its chevrons go through the same resolved locale.
+        #expect(
+            StudyPlanMonthScreenBuilder.shortDay(for: instant, calendar: bare)
+                == instant.formatted(
+                    Date.FormatStyle(
+                        locale: Locale.autoupdatingCurrent,
+                        calendar: bare,
+                        timeZone: bare.timeZone
+                    ).month(.abbreviated).day()
+                )
+        )
+    }
+
+    @Test("a real locale on the calendar still wins, so pinning one keeps its meaning")
+    func displayLocaleKeepsARealLocale() {
+        let arabic = makeCalendar(locale: "ar_BH")
+        #expect(StudyPlanMonthScreenBuilder.displayLocale(for: arabic) == Locale(identifier: "ar_BH"))
+    }
+
     @Test("the strip is seven days and starts on Monday (E7)")
     func stripStartsOnMonday() {
         let calendar = makeCalendar()

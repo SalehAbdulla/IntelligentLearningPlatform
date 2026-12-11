@@ -1,0 +1,994 @@
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/AddStudyTime.swift b/ios/StudyForge/StudyForge/Core/Planning/AddStudyTime.swift
+index 80ff41e6..88ee56fd 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/AddStudyTime.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/AddStudyTime.swift
+@@ -146,7 +146,12 @@ struct AddStudyTimeProposal: Equatable, Sendable {
+         guard current.fingerprint == baselineFingerprint else { return nil }
+ 
+         for addition in addedSessions {
+-            let clashesWithLive = current.sessions.contains { overlaps($0, addition) }
++            // The approved availability-grid rule: sessions placed inside declared blocks keep one
++            // minimum break, so the live plan and the preview cannot disagree about what "free" means.
++            let breakMinutes = current.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
++            let clashesWithLive = current.sessions.contains {
++                BlockPlacement.conflicts($0, addition, breakMinutes: breakMinutes)
++            }
+             guard !clashesWithLive else { return nil }
+         }
+ 
+@@ -376,7 +381,8 @@ enum AddStudyTimePlanner {
+                         id: "probe", subject: subject,
+                         estimatedMinutes: length, scheduledAt: instant
+                     )
+-                    return !occupied.contains { overlaps($0, probe) }
++                    let breakMinutes = plan.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
++                    return !occupied.contains { BlockPlacement.conflicts($0, probe, breakMinutes: breakMinutes) }
+                 }) else {
+                     // This length does not fit on this day. Try the NEXT length rather than writing a
+                     // shorter session than the student asked for.
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/BlockPlacement.swift b/ios/StudyForge/StudyForge/Core/Planning/BlockPlacement.swift
+index aa90611d..b0b1180c 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/BlockPlacement.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/BlockPlacement.swift
+@@ -25,6 +25,22 @@ import Foundation
+ /// Deterministic placement candidates inside a set of selected blocks.
+ enum BlockPlacement {
+ 
++    /// The gap the approved availability-grid work keeps between two sessions placed inside the
++    /// student's declared blocks (`feat/F06-availability-grid`, 77053fd3).
++    ///
++    /// RESTORED 10 Dec 2026. The integration into `local/sprint2` dropped this constant, its
++    /// `conflicts(_:_:breakMinutes:)` helper, the step in `candidateStarts` and the break-aware
++    /// `capacity`, so the planner packed sessions back to back again — visible as 06:00/06:45 where
++    /// the approved branch produces 06:00/07:00. Nothing here is new: it is the approved rule, put back.
++    static let minimumBreakMinutes = 15
++
++    /// Whether two sessions are too close to co-exist, measured with an optional break on the end.
++    static func conflicts(_ first: StudySession, _ second: StudySession, breakMinutes: Int = 0) -> Bool {
++        let firstEnd = first.scheduledAt.addingTimeInterval(TimeInterval(first.estimatedMinutes + breakMinutes) * 60)
++        let secondEnd = second.scheduledAt.addingTimeInterval(TimeInterval(second.estimatedMinutes + breakMinutes) * 60)
++        return first.scheduledAt < secondEnd && second.scheduledAt < firstEnd
++    }
++
+     /// The selected cells of one weekday as intervals, ascending.
+     static func intervals(on weekday: Int, in slots: [TimeSlot]) -> [StudyInterval] {
+         AvailabilityMinutes.slotsByWeekday(slots)[weekday]?
+@@ -44,7 +60,7 @@ enum BlockPlacement {
+     ///
+     /// A start is offered only when the WHOLE session fits inside one run, so a candidate can never
+     /// imply an appointment running into an hour the student did not select. Consecutive candidates are
+-    /// `sessionMinutes` apart, which is what makes a packed block produce a stable, repeatable list
++    /// one session and one minimum break apart, producing a stable, repeatable list
+     /// rather than an arbitrary selection of minutes.
+     ///
+     /// - Returns: `[]` for a non-positive duration, an unknown weekday, or no run long enough — never a
+@@ -60,7 +76,7 @@ enum BlockPlacement {
+             var minute = run.startMinute
+             while minute + sessionMinutes <= run.endMinute {
+                 starts.append(minute)
+-                minute += sessionMinutes
++                minute += sessionMinutes + minimumBreakMinutes
+             }
+         }
+         return starts
+@@ -69,9 +85,7 @@ enum BlockPlacement {
+     /// How many sessions of `sessionMinutes` fit on `weekday` — the count behind the candidate list.
+     static func capacity(on weekday: Int, in slots: [TimeSlot], sessionMinutes: Int) -> Int {
+         guard sessionMinutes > 0 else { return 0 }
+-        return runs(on: weekday, in: slots).reduce(0) { total, run in
+-            total + run.durationMinutes / sessionMinutes
+-        }
++        return candidateStarts(on: weekday, in: slots, sessionMinutes: sessionMinutes).count
+     }
+ 
+     /// The same two answers for the whole week, keyed by weekday — for a capacity table or a test that
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/ManualSessionDraft.swift b/ios/StudyForge/StudyForge/Core/Planning/ManualSessionDraft.swift
+index 9d9c6c41..7ec572ab 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/ManualSessionDraft.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/ManualSessionDraft.swift
+@@ -121,9 +121,17 @@ enum ManualSessionValidator {
+             }
+         }
+ 
+-        // No overlap with an existing session on the same day.
++        // No overlap with an existing session on the same day — with the approved ONE MINIMUM BREAK
++        // between sessions placed inside declared blocks (`BlockPlacement.minimumBreakMinutes`), which is
++        // the same rule the planner and `AddStudyTime` use. Without it a drag could land a session 15
++        // minutes after another one ends and the strip would call that free time.
++        let breakMinutes = plan.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
+         if start >= 0, end > start,
+-           let candidate = StudyInterval(weekday: weekday, startMinute: start, endMinute: min(end, 24 * 60)) {
++           let candidate = StudyInterval(
++               weekday: weekday,
++               startMinute: start,
++               endMinute: min(end + breakMinutes, 24 * 60)
++           ) {
+             let sameDay = plan.sessions.filter { calendar.startOfDay(for: $0.scheduledAt) == dayStart }
+             let clash = sameDay.contains { session in
+                 let existingStart = calendar.component(.hour, from: session.scheduledAt) * 60
+@@ -131,7 +139,7 @@ enum ManualSessionValidator {
+                 guard let span = StudyInterval(
+                     weekday: weekday,
+                     startMinute: existingStart,
+-                    endMinute: existingStart + session.estimatedMinutes
++                    endMinute: existingStart + session.estimatedMinutes + breakMinutes
+                 ) else {
+                     // A neighbour that cannot be expressed inside one day occupies the rest of its
+                     // start day. Conservative on purpose: refusing because of an unreadable neighbour
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/ManualSessionForm.swift b/ios/StudyForge/StudyForge/Core/Planning/ManualSessionForm.swift
+index d5ecd77e..7035784a 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/ManualSessionForm.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/ManualSessionForm.swift
+@@ -83,17 +83,20 @@ struct ManualSessionForm: Equatable, Sendable {
+ 
+     // MARK: Options
+ 
+-    /// When a session may start: every hour the availability grid can hold, 06:00 … 23:00.
++    /// When a session may start: every quarter hour the availability grid can hold, 06:00 … 23:45.
+     ///
+-    /// Derived from `WeeklyAvailabilityGrid` rather than restated, so the sheet cannot offer a start
+-    /// the grid would refuse. The last option is `dayEndMinute − slotMinutes` (23:00), because 23:00 is
+-    /// the final whole hour a one-hour cell can begin at; a longer session starting there is refused by
+-    /// the validator's midnight rule and shown as such.
++    /// WHY 15 AND NOT 60 (approved 10 Dec 2026). This list used to step by `slotMinutes` — a whole
++    /// hour — so a student could not ask for 06:15 or 06:30 even though the availability grid, the
++    /// planner and the drag gesture all work in quarter hours. It now steps by
++    /// `SessionDurationRule.incrementMinutes`, the SAME increment the duration control and the drag
++    /// snap use, and it is still derived from the grid rather than restated, so the sheet cannot offer
++    /// a start the grid would refuse. Nothing is rounded: an unrepresentable start is not offered at
++    /// all, and the validator still names a start that runs past midnight.
+     static var startMinuteOptions: [Int] {
+         stride(
+             from: WeeklyAvailabilityGrid.dayStartMinute,
+-            to: WeeklyAvailabilityGrid.dayEndMinute - WeeklyAvailabilityGrid.slotMinutes + 1,
+-            by: WeeklyAvailabilityGrid.slotMinutes
++            to: WeeklyAvailabilityGrid.dayEndMinute - SessionDurationRule.incrementMinutes + 1,
++            by: SessionDurationRule.incrementMinutes
+         ).map { $0 }
+     }
+ 
+diff --git a/ios/StudyForge/StudyForge/Core/Planning/StudyWeekProjection.swift b/ios/StudyForge/StudyForge/Core/Planning/StudyWeekProjection.swift
+index cfddacc9..99c3fa5b 100644
+--- a/ios/StudyForge/StudyForge/Core/Planning/StudyWeekProjection.swift
++++ b/ios/StudyForge/StudyForge/Core/Planning/StudyWeekProjection.swift
+@@ -322,3 +322,93 @@ enum StudyWeekProjector {
+     }
+ }
+ 
++/// Where one block is drawn inside its day column, in points.
++///
++/// WHY THIS IS FOUNDATION CODE AND NOT A `body`. A block's drawn height is a RULE — "never taller than
++/// the gap to the next block, never shorter than a legible minimum" — and this project can only assert
++/// rules that are not inside SwiftUI (the author builds on Windows, the simulator belongs to the
++/// runner). Same reason `StudyWeekProjector` exists at all: the projection decides, the view draws.
++///
++/// It takes and returns `Double` POINTS, so it stays free of `CGFloat` and CoreGraphics and can be
++/// compiled and run on a machine with no SwiftUI at all. The view converts once, at the call site.
++enum StudyWeekBlockLayout {
++
++    /// Where to draw one block, and how tall.
++    ///
++    /// - Parameters:
++    ///   - startFraction: the block's start from the top of the axis, `0...1`.
++    ///   - heightFraction: its duration as a share of the axis, `0...1`.
++    ///   - columnHeight: the axis height in points.
++    ///   - minimumHeight: the shortest a block may be drawn, so a 15-minute session stays visible.
++    ///   - gap: the space kept between this block and the next one.
++    ///   - nextStartFraction: the next block's start in the same column, or `nil` for the last one.
++    /// - Returns: `top`, the offset from the top of the column, and `height`.
++    static func layout(
++        startFraction: Double,
++        heightFraction: Double,
++        columnHeight: Double,
++        minimumHeight: Double,
++        gap: Double,
++        nextStartFraction: Double? = nil
++    ) -> (top: Double, height: Double) {
++        let axis = max(0, columnHeight)
++        let top = axis * unit(startFraction)
++        let natural = axis * unit(heightFraction)
++        // The room this block has: up to the next block's top, or to the floor of the column for the
++        // last one. `gap` is subtracted from it so two blocks never share an edge — the minimum used
++        // to be applied WITHOUT this cap, which is exactly how three 17:00–19:15 sessions ended up
++        // stacked on each other.
++        let space = (nextStartFraction.map { axis * unit($0) } ?? axis) - top
++        // `max(0, …)` last: a block with no room left below it is drawn zero-height rather than
++        // spilling past the next block or past the floor of the column.
++        let height = max(0, min(max(minimumHeight, natural), space - gap))
++        return (top, height)
++    }
++
++    /// The HIT TARGET for one block: the drawn rect, grown to `minimumTarget` where the neighbouring
++    /// blocks leave room, and never past the MIDPOINT of a gap.
++    ///
++    /// WHY A SEPARATE RECT. At 44 pt an hour a 15-minute session is 11 pt of axis and, next to another
++    /// short session, is DRAWN at 7 pt — honest, but not a tappable target. Growing the drawn rect would
++    /// be a lie (the block would appear to last longer than it does); growing only the hit rect keeps the
++    /// picture truthful. The midpoint rule is what stops two grown targets from overlapping: each
++    /// neighbour claims at most half of the space between them, so they can meet but never overlap.
++    ///
++    /// - Parameter previousEndFraction: where the block before this one ends, `0...1`; `nil` at the top
++    ///   of the column.
++    /// - Returns: `top` and `height` of the rect to hit-test.
++    static func interaction(
++        startFraction: Double,
++        heightFraction: Double,
++        previousEndFraction: Double?,
++        nextStartFraction: Double?,
++        columnHeight: Double,
++        minimumTarget: Double
++    ) -> (top: Double, height: Double) {
++        let axis = max(0, columnHeight)
++        let top = axis * unit(startFraction)
++        let bottom = top + axis * unit(heightFraction)
++        let roomAbove = max(0, top - (previousEndFraction.map { axis * unit($0) } ?? 0))
++        let roomBelow = max(0, (nextStartFraction.map { axis * unit($0) } ?? axis) - bottom)
++        let deficit = max(0, minimumTarget - (bottom - top))
++        // Split evenly, then spend any deficit one side could not take on the side that still has room —
++        // still capped at HALF the gap to that neighbour, which is what keeps two targets apart.
++        var above = min(deficit / 2, roomAbove / 2)
++        var below = min(deficit - above, roomBelow / 2)
++        let leftover = deficit - above - below
++        if leftover > 0 {
++            let extraAbove = min(leftover, roomAbove / 2 - above)
++            above += extraAbove
++            below += min(leftover - extraAbove, roomBelow / 2 - below)
++        }
++        return (top - above, (bottom - top) + above + below)
++    }
++
++    /// Clamps a fraction into `0...1`, so a projection mid-write cannot draw a block above the column
++    /// or below its floor.
++    private static func unit(_ fraction: Double) -> Double {
++        guard fraction.isFinite else { return 0 }
++        return min(max(fraction, 0), 1)
++    }
++}
++
+diff --git a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanMonthScreenFormatting.swift b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanMonthScreenFormatting.swift
+index 83ce872e..3b8627a9 100644
+--- a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanMonthScreenFormatting.swift
++++ b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanMonthScreenFormatting.swift
+@@ -18,16 +18,28 @@ import Foundation
+ extension StudyPlanMonthScreenBuilder {
+     // MARK: Formatting
+ 
++    /// The locale NAMES are formatted in.
++    ///
++    /// NOT `calendar.locale`, WHICH IS WHAT THIS USED TO DO. `Calendar(identifier: .gregorian)` — and
++    /// so `StudyPlanCalendar.make()` — carries the FIXED (POSIX) locale, and a fixed locale has no month
++    /// names of its own: CLDR's root data answers `M01`…`M12` in the order `y MMMM`, which is why the
++    /// segmented control read **"2026 M12"** instead of "December 2026". A real locale on the calendar
++    /// still wins, so a caller that pins one (every test does) keeps its meaning.
++    static func displayLocale(for calendar: Calendar) -> Locale {
++        // The fixed locale is the one with no identifier of its own; a real locale always has one.
++        guard let locale = calendar.locale, !locale.identifier.isEmpty else { return .autoupdatingCurrent }
++        return locale
++    }
++
+     /// The `Date.FormatStyle` every date on this screen is formatted with.
+     ///
+-    /// Pinned to the screen's **own** calendar (Gregorian, Monday-first, device zone and locale —
+-    /// Phase A's `StudyPlanCalendar.normalized`) so the month name, the numerals and the day number
+-    /// always describe the day the grid computed (E10). Reading `.current` here would reintroduce
+-    /// exactly the drift Phase A removed: in an Arabic region the device calendar can be Islamic, and
+-    /// "October 2026" would then label a month that is not the one drawn.
++    /// Pinned to the screen's **own** calendar (Gregorian, Monday-first, device zone — Phase A's
++    /// `StudyPlanCalendar.normalized`) so the month name, the numerals and the day number always
++    /// describe the day the grid computed (E10). The calendar decides WHICH month is drawn; the locale
++    /// decides how it is SPELLED, and it must be a real one — see `displayLocale(for:)`.
+     static func style(for calendar: Calendar) -> Date.FormatStyle {
+         Date.FormatStyle(
+-            locale: calendar.locale ?? .current,
++            locale: displayLocale(for: calendar),
+             calendar: calendar,
+             timeZone: calendar.timeZone
+         )
+@@ -38,6 +50,16 @@ extension StudyPlanMonthScreenBuilder {
+         month.formatted(style(for: calendar).month(.wide).year())
+     }
+ 
++    /// A day in running text — "Dec 7", and the label a week chevron announces.
++    ///
++    /// ONE function for the week strip's own header AND both of its chevrons, because the defect this
++    /// replaces was two chevrons announcing the week already on screen while the header used a third
++    /// formatter: `Date.FormatStyle` defaults read the DEVICE calendar, so on a device set to a
++    /// non-Gregorian calendar the strip and the month grid could name different days for one instant.
++    static func shortDay(for date: Date, calendar: Calendar) -> String {
++        date.formatted(style(for: calendar).month(.abbreviated).day())
++    }
++
+     /// Seven weekday headings, **Monday first**, in the calendar's locale.
+     ///
+     /// WHY ROTATION AND NOT SEVEN KEYS: `Calendar.shortWeekdaySymbols` is already localised and
+diff --git a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
+index 2daf0b37..6f22ebb2 100644
+--- a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
++++ b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
+@@ -44,10 +44,15 @@ struct StudyPlanView: View {
+     ///
+     /// It is the same formatter and the same calendar the month screen uses, so the control and the
+     /// screen it switches to cannot name different months.
++    /// The plan's own calendar — the same default the view model and the month screen use, stated once
++    /// here so the week strip, the segmented control and the month grid cannot be formatted in three
++    /// different calendars (`Date.FormatStyle`'s defaults are the DEVICE calendar).
++    private var planCalendar: Calendar { StudyPlanCalendar.make() }
++
+     private var monthTitle: String {
+         StudyPlanMonthScreenBuilder.title(
+             for: viewModel.displayedMonth,
+-            calendar: StudyPlanCalendar.make()
++            calendar: planCalendar
+         )
+     }
+ 
+@@ -210,6 +215,7 @@ struct StudyPlanView: View {
+                 // week is on screen.
+                 StudyPlanWeekView(
+                     week: viewModel.week,
++                    calendar: planCalendar,
+                     emptyDayTitle: viewModel.noSessionsTitle,
+                     onSelectDay: { viewModel.selectDate($0) },
+                     onOpenSession: { selectedSession = $0 },
+@@ -268,6 +274,13 @@ struct StudyPlanView: View {
+             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+             .frame(maxWidth: .infinity)
+         }
++        // docs/06 §Layout: "bottom safe-area + 16 pt for tab bars". The shell's floating `SFTabBar` is a
++        // `safeAreaInset` (`SignedInShellView`), which clears the BAR but leaves the last row of this
++        // list flush against it; this is the documented 16 pt of air on top of that inset. Same
++        // construction the tutor dashboard already uses (`TutorDashboardView`), so it is not a new
++        // pattern — and it is on the SCROLL CONTENT, so it scrolls with the list instead of padding the
++        // frame twice.
++        .contentMargins(.bottom, Layout.screenMargin, for: .scrollContent)
+     }
+ 
+     private var weekHeader: some View {
+diff --git a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWeekView.swift b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWeekView.swift
+index 349c8666..a0d625fe 100644
+--- a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWeekView.swift
++++ b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWeekView.swift
+@@ -21,6 +21,13 @@ struct StudyPlanWeekView: View {
+ 
+     let week: StudyWeek
+ 
++    /// The plan's OWN calendar (Gregorian, Monday-first, device zone) — the one every date below is
++    /// formatted in.
++    ///
++    /// Required rather than defaulted: `Date.FormatStyle`'s defaults read the DEVICE calendar, so a
++    /// device set to a non-Gregorian calendar drew the strip on different days from the month grid.
++    let calendar: Calendar
++
+     /// Localised fragments supplied by the caller (`L10n.planNoSessions`, `L10n.planNewPlan`).
+     let emptyDayTitle: String
+ 
+@@ -36,25 +43,38 @@ struct StudyPlanWeekView: View {
+     /// drop against the plan on disk; nothing on screen moves until that write succeeds.
+     let onMoveSession: (StudyWeekBlock, Int) -> Void
+ 
+-    /// Grows with the text size rather than clipping the blocks.
+-    @ScaledMetric(relativeTo: .body) private var columnHeight: CGFloat = 420
++    /// Points per HOUR on the day axis.
++    ///
++    /// WAS a flat 420 for the whole window. Eighteen hours in 420 pt is 23.3 pt an hour, so a 45-minute
++    /// session was 17.5 pt tall — shorter than the 40 pt floor it was then given, which is why three
++    /// evening sessions drew on top of one another. Scaling the axis with the clock makes a block's
++    /// height MEAN its duration, and the scaled metric keeps that true at every text size.
++    @ScaledMetric(relativeTo: .body) private var hourHeight: CGFloat = 44
+ 
+-    private var minimumBoardWidth: CGFloat {
+-        CGFloat(week.days.count) * Layout.minTouchTarget
+-            + CGFloat(max(0, week.days.count - 1)) * Spacing.s1
++    /// The height of the day axis: the projection's own window, at `hourHeight` per hour.
++    ///
++    /// Read from `StudyWeek.windowStartMinute`/`.windowEndMinute` rather than assumed 06:00–24:00, so a
++    /// week that reaches outside the availability grid is drawn on the axis the projection measured.
++    private var columnHeight: CGFloat {
++        CGFloat(max(0, week.windowEndMinute - week.windowStartMinute)) / 60 * hourHeight
+     }
+ 
+     var body: some View {
+         VStack(alignment: .leading, spacing: Spacing.s3) {
+             weekNavigation
+ 
+-            ScrollView(.horizontal, showsIndicators: false) {
+-                HStack(alignment: .top, spacing: Spacing.s1) {
+-                    ForEach(week.days) { day in
+-                        dayColumn(day)
+-                    }
++            // SEVEN EQUAL COLUMNS, NOT A SCROLLING BOARD.
++            //
++            // In a horizontal `ScrollView` the content is proposed a nil width, so every label reported
++            // its FULL intrinsic width — the empty-day sentence alone is wide — and the board grew to
++            // several hundred points: Mon 7 and Tue 8 scrolled off the start and Sun 13 clipped at the
++            // end. The old `minimumBoardWidth` never bound, because 7 × 44 + 6 × 4 = 332 pt is already
++            // narrower than the 361 pt an iPhone leaves inside the screen margin. Sharing the width is
++            // what makes "the whole week at once" true on every device and text size.
++            HStack(alignment: .top, spacing: Spacing.s1) {
++                ForEach(week.days) { day in
++                    dayColumn(day)
+                 }
+-                .frame(minWidth: minimumBoardWidth, alignment: .leading)
+             }
+         }
+     }
+@@ -69,12 +89,13 @@ struct StudyPlanWeekView: View {
+             }
+             .buttonStyle(.plain)
+             .foregroundStyle(ColorTokens.primary)
+-            .accessibilityLabel(Text(week.weekStart, format: .dateTime.month(.wide).day()))
++            .accessibilityLabel(Text(weekLabel(stepping: -1)))
+ 
+             Spacer(minLength: Spacing.s2)
+ 
+-            // FORMATTED, not assembled from words: "Oct 5" in any locale.
+-            Text(week.weekStart, format: .dateTime.month(.abbreviated).day())
++            // FORMATTED, not assembled from words: "Oct 5" in any locale — and in the PLAN's calendar,
++            // which `Date.FormatStyle`'s own defaults do not use.
++            Text(StudyPlanMonthScreenBuilder.shortDay(for: week.weekStart, calendar: calendar))
+                 .font(.sfSubhead)
+                 .foregroundStyle(ColorTokens.textSecondary)
+                 .accessibilityHidden(true)
+@@ -87,9 +108,25 @@ struct StudyPlanWeekView: View {
+             }
+             .buttonStyle(.plain)
+             .foregroundStyle(ColorTokens.primary)
+-            .accessibilityLabel(Text(week.weekStart, format: .dateTime.month(.wide).day()))
++            .accessibilityLabel(Text(weekLabel(stepping: 1)))
+         }
+     }
++
++    /// The week a chevron goes to, formatted — the DESTINATION, not the week already on screen.
++    ///
++    /// Both chevrons used to announce `week.weekStart`, so "next week" read back the date you were
++    /// already on. The month screen names its destinations (`StudyPlanMonthView.monthStepButton`); this
++    /// is the same rule, stepped in the WEEK's own calendar so a region whose week starts on Saturday is
++    /// not shifted by a `Calendar.current` step.
++    private func weekLabel(stepping weeks: Int) -> String {
++        let destination = StudyWeekProjector.weekStart(byAdding: weeks, to: week.weekStart, calendar: calendar)
++        return StudyPlanMonthScreenBuilder.shortDay(for: destination, calendar: calendar)
++    }
++
++    /// The one formatter this view draws dates with: the plan's calendar and a real locale.
++    private var dateStyle: Date.FormatStyle {
++        StudyPlanMonthScreenBuilder.style(for: calendar)
++    }
+ }
+ 
+ 
+@@ -104,33 +141,44 @@ extension StudyPlanWeekView {
+                     .fill(ColorTokens.surfaceVariant.opacity(0.35))
+ 
+                 if day.blocks.isEmpty {
++                    // A ~48 pt column cannot hold a sentence. Two centred lines that shrink, instead of
++                    // one line whose intrinsic width used to widen the whole board.
+                     Text(emptyDayTitle)
+                         .font(.sfCaption)
+                         .foregroundStyle(ColorTokens.textTertiary)
++                        .lineLimit(2)
++                        .minimumScaleFactor(0.6)
++                        .multilineTextAlignment(.center)
+                         .padding(Spacing.s1)
+-                        .frame(maxWidth: .infinity, alignment: .leading)
++                        .frame(maxWidth: .infinity, alignment: .center)
+                         .accessibilityHidden(true)
+                 } else {
+                     ForEach(day.blocks) { block in
+-                        blockView(block)
++                        blockView(block, in: day)
+                     }
+                 }
+             }
+             .frame(maxWidth: .infinity, minHeight: columnHeight, alignment: .topLeading)
+             .contentShape(.rect)
+             .onTapGesture { onSelectDay(day.date) }
++            // A TAP GESTURE IS INVISIBLE TO VOICEOVER. This default action reaches the same route — the
++            // day's detail sheet (G08), which lists every session with its own controls — and that is how
++            // a session drawn at 7 pt stays reachable without aiming at a 7 pt target.
++            .accessibilityAction { onSelectDay(day.date) }
+         }
+-        .frame(minWidth: Layout.minTouchTarget)
++        // The seven columns SHARE the width (the board is no longer a scroll view), so a column is
++        // never narrower than its share and never wider than its longest label.
++        .frame(maxWidth: .infinity)
+     }
+ 
+     /// The date chip. The day number is FORMATTED, so it uses the locale's numerals.
+     private func dayChip(_ day: StudyWeekDay) -> some View {
+         VStack(spacing: 2) {
+-            Text(day.date, format: .dateTime.weekday(.narrow))
++            Text(day.date.formatted(dateStyle.weekday(.narrow)))
+                 .font(.sfCaption)
+                 .foregroundStyle(day.isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textSecondary)
+ 
+-            Text(day.date, format: .dateTime.day())
++            Text(day.date.formatted(dateStyle.day()))
+                 .font(.sfBodyEmph)
+                 .foregroundStyle(day.isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textPrimary)
+         }
+@@ -145,14 +193,55 @@ extension StudyPlanWeekView {
+                 .strokeBorder(day.isToday ? ColorTokens.primary : Color.clear, lineWidth: 2)
+         }
+         .accessibilityElement(children: .ignore)
+-        .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide).day().month(.wide)))
++        .accessibilityLabel(Text(day.date.formatted(dateStyle.weekday(.wide).day().month(.wide))))
+         .accessibilityAddTraits(day.isSelected ? .isSelected : [])
+     }
+ 
++    /// The blocks before and after `block` in its column, as axis fractions.
++    ///
++    /// `StudyWeekProjector.project` emits `blocks` ascending by start minute, so this is one scan and not
++    /// a sort. Both neighbours are needed: the NEXT one caps the drawn height, and the PAIR bounds the hit
++    /// target (`StudyWeekBlockLayout.interaction`), which is what lets a 7 pt block be tapped without
++    /// stealing taps from the blocks beside it.
++    private func neighbours(of block: StudyWeekBlock, in day: StudyWeekDay) -> (previousEnd: Double?, nextStart: Double?) {
++        var previousEnd: Double?
++        var nextStart: Double?
++        for other in day.blocks where other.sessionID != block.sessionID {
++            if other.startMinute + other.estimatedMinutes <= block.startMinute {
++                previousEnd = other.startFraction + other.heightFraction
++            } else if other.startMinute > block.startMinute, nextStart == nil {
++                nextStart = other.startFraction
++            }
++        }
++        return (previousEnd, nextStart)
++    }
++
+     /// One session block, placed by its START FRACTION inside the column.
+-    private func blockView(_ block: StudyWeekBlock) -> some View {
+-        let top = columnHeight * block.startFraction
+-        let height = max(Spacing.s10, columnHeight * block.heightFraction)
++    ///
++    /// The geometry is `StudyWeekBlockLayout.layout`'s, not this file's: the rule that keeps a block
++    /// from covering the next one is arithmetic, and arithmetic in a `body` is the one thing this
++    /// project cannot assert on the machine it is written on.
++    private func blockView(_ block: StudyWeekBlock, in day: StudyWeekDay) -> some View {
++        let neighbours = neighbours(of: block, in: day)
++        let visual = StudyWeekBlockLayout.layout(
++            startFraction: block.startFraction,
++            heightFraction: block.heightFraction,
++            columnHeight: Double(columnHeight),
++            minimumHeight: Double(Spacing.s10),
++            gap: Double(Spacing.s1),
++            nextStartFraction: neighbours.nextStart
++        )
++        // The tap target: the drawn rect grown to the 44 pt minimum where the neighbours leave room, and
++        // never past the midpoint of a gap, so a 7 pt block is tappable without stealing its neighbours'.
++        let target = StudyWeekBlockLayout.interaction(
++            startFraction: block.startFraction,
++            heightFraction: block.heightFraction,
++            previousEndFraction: neighbours.previousEnd,
++            nextStartFraction: neighbours.nextStart,
++            columnHeight: Double(columnHeight),
++            minimumTarget: Double(Layout.minTouchTarget)
++        )
++        let timeText = block.scheduledAt.formatted(dateStyle.hour().minute())
+ 
+         return Button {
+             onOpenSession(StudySession(
+@@ -169,7 +258,7 @@ extension StudyPlanWeekView {
+                     .foregroundStyle(ColorTokens.textPrimary)
+                     .lineLimit(1)
+ 
+-                Text(block.scheduledAt, format: .dateTime.hour().minute())
++                Text(timeText)
+                     .font(.sfCaption)
+                     .foregroundStyle(ColorTokens.textSecondary)
+                     .lineLimit(1)
+@@ -204,12 +293,16 @@ extension StudyPlanWeekView {
+             .contentShape(.rect)
+         }
+         .buttonStyle(.plain)
+-        .frame(height: height)
+-        .offset(y: top)
++        .frame(height: CGFloat(visual.height))
++        .frame(height: CGFloat(target.height), alignment: .top)
++        // AFTER the frames, so the whole grown rect is tappable and not only the drawn 7 pt.
++        .contentShape(.rect)
++        .offset(y: CGFloat(target.top))
+         .accessibilityLabel(block.subject)
+-        .accessibilityValue(Text(block.scheduledAt, format: .dateTime.hour().minute()))
+-        .accessibilityHint(Text(statusTitle(block.status)))
+-        // Missed is a DASHED BORDER + a trait, not a sentence we have no key for.
++        // The STATE is part of the value, not only a border: "Missed" is an existing key
++        // (`plan.status.missed`), so the dashed edge finally has a word behind it.
++        .accessibilityValue(Text("\(timeText) · \(stateTitle(block))"))
++        .accessibilityHint(Text(stateTitle(block)))
+         .accessibilityAddTraits(block.isMissed ? .isStaticText : [])
+         // G06 — DRAG TO RESCHEDULE (`65_StudyPlan_Calendar_Week_{M3}`: "drag handle on blocks").
+         //
+@@ -267,4 +360,13 @@ extension StudyPlanWeekView {
+         case .skipped: L10n.planStatusSkipped.string
+         }
+     }
++
++    /// The state a block is IN, for a screen reader — "Missed" is a state of its own, not "Pending".
++    ///
++    /// Only keys that already exist (`plan.status.missed`), which is why the dashed border no longer has
++    /// to carry the whole story by itself. The G06 banner sentence (`plan.missed.banner`) still needs a
++    /// `.stringsdict` plural and decision D-09 answered, so it stays deferred — see the handover note.
++    private func stateTitle(_ block: StudyWeekBlock) -> String {
++        block.isMissed ? L10n.planStatusMissed.string : statusTitle(block.status)
++    }
+ }
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanMonthScreenTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanMonthScreenTests.swift
+index 01c4be1f..9299f15e 100644
+--- a/ios/StudyForge/StudyForgeTests/StudyPlanMonthScreenTests.swift
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanMonthScreenTests.swift
+@@ -136,6 +136,57 @@ struct StudyPlanMonthScreenTests {
+         #expect(!arabicTitle.contains("October"))
+     }
+ 
++    // MARK: - Regression: the FIXED locale a bare calendar carries (4 Dec 2026)
++
++    /// REPRODUCES "2026 M12", the string the segmented control used to show.
++    ///
++    /// `Calendar(identifier:)` — what `StudyPlanCalendar.make()` builds — carries the fixed (POSIX)
++    /// locale, and a fixed locale has no month names of its own: CLDR root answers `M01`…`M12` in the
++    /// order `y MMMM`. `style(for:)` used to pass that locale straight to the formatter, so the app
++    /// named December "M12" while every test here passed, because `makeCalendar()` always pins a real
++    /// locale on the calendar. This test is the app's own calendar: none set.
++    @Test("a calendar with no real locale still names the month in the user's locale, not root's M12")
++    func titleIgnoresTheCalendarsFixedLocale() {
++        var bare = Calendar(identifier: .gregorian)
++        bare.timeZone = TimeZone(identifier: "Asia/Bahrain") ?? TimeZone(secondsFromGMT: 0)!
++        bare.firstWeekday = StudyPlanCalendar.mondayFirstWeekday
++        let instant = date(2026, 12, 15, in: bare)
++
++        let title = StudyPlanMonthScreenBuilder.title(for: instant, calendar: bare)
++
++        // Both references are computed on THIS machine, so the assertion holds in any region (§7): what
++        // is being asserted is that the calendar's fixed locale is not what spells the month.
++        let asTheUserSeesIt = instant.formatted(
++            Date.FormatStyle(
++                locale: Locale.autoupdatingCurrent,
++                calendar: bare,
++                timeZone: bare.timeZone
++            ).month(.wide).year()
++        )
++
++        #expect(title == asTheUserSeesIt)
++        #expect(!title.contains("M12"), "root's \"M12\" is the defect itself")
++        #expect(!StudyPlanMonthScreenBuilder.displayLocale(for: bare).identifier.isEmpty)
++
++        // The week strip's own "Dec 7" label and both of its chevrons go through the same resolved locale.
++        #expect(
++            StudyPlanMonthScreenBuilder.shortDay(for: instant, calendar: bare)
++                == instant.formatted(
++                    Date.FormatStyle(
++                        locale: Locale.autoupdatingCurrent,
++                        calendar: bare,
++                        timeZone: bare.timeZone
++                    ).month(.abbreviated).day()
++                )
++        )
++    }
++
++    @Test("a real locale on the calendar still wins, so pinning one keeps its meaning")
++    func displayLocaleKeepsARealLocale() {
++        let arabic = makeCalendar(locale: "ar_BH")
++        #expect(StudyPlanMonthScreenBuilder.displayLocale(for: arabic) == Locale(identifier: "ar_BH"))
++    }
++
+     @Test("the strip is seven days and starts on Monday (E7)")
+     func stripStartsOnMonday() {
+         let calendar = makeCalendar()
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanWeekBlockLayoutTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanWeekBlockLayoutTests.swift
+new file mode 100644
+index 00000000..e05790a7
+--- /dev/null
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanWeekBlockLayoutTests.swift
+@@ -0,0 +1,180 @@
++//
++//  StudyPlanWeekBlockLayoutTests.swift
++//  StudyForgeTests
++//
++//  F06 G06 (`85:2175`) — the RULE that decides how tall a block is drawn in its day column.
++//
++//  WHY THIS IS A SUITE AND NOT A SCREENSHOT
++//  ---------------------------------------
++//  The defect was visual, the cause was arithmetic: a block was given `max(40 pt, its duration)` and
++//  never capped by the room to the block below, so three 45-minute sessions an hour apart were each
++//  40 pt tall in a 44 pt slot and drew on top of one another. `StudyWeekBlockLayout` is that arithmetic
++//  lifted out of `body`, so it can be asserted here — the author builds on Windows and the simulator
++//  belongs to the runner, so a fact that lives only inside a `body` is a fact nobody proves.
++//
++//  WHAT IS STILL NOT PROVEN: nothing here renders. The pixel result, Dynamic Type insets and the drag
++//  feedback stay Not Run until the Mac run; these tests hold the INVARIANTS the rendering relies on.
++//
++
++import Foundation
++import Testing
++@testable import StudyForge
++
++@Suite("Study plan week block layout (F06 G06)")
++struct StudyPlanWeekBlockLayoutTests {
++
++    /// 06:00–24:00 at 44 pt an hour — the axis a normal week gets.
++    private var axis: Double { 18 * 44 }   // 792
++
++    private var span: Int {
++        StudyWeekProjector.visibleEndMinute - StudyWeekProjector.visibleStartMinute
++    }
++
++    private func fraction(of minute: Int) -> Double {
++        Double(minute - StudyWeekProjector.visibleStartMinute) / Double(span)
++    }
++
++    /// One block's geometry, using the same tokens the view passes (`Spacing.s10`, `Spacing.s1`).
++    private func layout(start: Int, minutes: Int, next: Int? = nil, axis height: Double? = nil) -> (top: Double, height: Double) {
++        StudyWeekBlockLayout.layout(
++            startFraction: fraction(of: start),
++            heightFraction: Double(minutes) / Double(span),
++            columnHeight: height ?? axis,
++            minimumHeight: 40,
++            gap: 4,
++            nextStartFraction: next.map(fraction(of:))
++        )
++    }
++
++    @Test("three evening sessions an hour apart do not overlap — the reported defect")
++    func eveningSessionsDoNotOverlap() {
++        let first = layout(start: 17 * 60, minutes: 45, next: 18 * 60)
++        let second = layout(start: 18 * 60, minutes: 45, next: 19 * 60)
++        let third = layout(start: 19 * 60, minutes: 45)
++
++        #expect(first.top + first.height <= second.top)
++        #expect(second.top + second.height <= third.top)
++        // With a tolerance: `space - gap` lands on 39.99999999999994 at 44 pt an hour, and a hundredth
++        // of a point is not a fact worth failing a build over.
++        #expect(abs(first.height - 40) < 0.01, "a 45-minute session is a legible 40 pt block at 44 pt an hour")
++    }
++
++    @Test("a short session keeps a tappable minimum when there is room")
++    func shortSessionKeepsTheMinimum() {
++        // 15 minutes is 11 pt of axis; the minimum is what makes it visible and tappable.
++        #expect(abs(layout(start: 20 * 60, minutes: 15).height - 40) < 0.01)
++    }
++
++    @Test("a short session yields to the next one rather than covering it")
++    func shortSessionYieldsToTheNext() {
++        let block = layout(start: 20 * 60, minutes: 15, next: 20 * 60 + 15)
++        let next = layout(start: 20 * 60 + 15, minutes: 45)
++
++        #expect(block.height < 40, "the minimum is capped by the gap, not applied over it")
++        #expect(block.top + block.height <= next.top)
++    }
++
++    @Test("adjacent sessions lose the floor rather than overlap")
++    func adjacentSessionsDoNotOverlap() {
++        // The documented trade: two 45-minute sessions back to back are 29 pt each, not 40, because a
++        // 40 pt floor in a 33 pt gap IS the overlap this fixes.
++        let first = layout(start: 17 * 60, minutes: 45, next: 17 * 60 + 45)
++        let second = layout(start: 17 * 60 + 45, minutes: 45)
++
++        #expect(first.height > 0)
++        #expect(first.top + first.height < second.top)
++    }
++
++    @Test("the last block stops at the floor of the column")
++    func lastBlockStopsAtTheFloor() {
++        let block = layout(start: 23 * 60, minutes: 60)
++        #expect(block.top + block.height <= axis)
++    }
++
++    @Test("scaling the axis cannot reintroduce overlap, so Dynamic Type is safe")
++    func scalingCannotReintroduceOverlap() {
++        let plain = layout(start: 17 * 60, minutes: 45, next: 18 * 60)
++
++        for scale in [0.5, 1.0, 2.0, 3.0] {
++            let first = layout(start: 17 * 60, minutes: 45, next: 18 * 60, axis: axis * scale)
++            let second = layout(start: 18 * 60, minutes: 45, axis: axis * scale)
++            #expect(first.top + first.height <= second.top, "overlap at ×\(scale)")
++        }
++
++        // The top is proportional to the axis, which is why a scaled board still shows 17:00 at 17:00.
++        #expect(layout(start: 17 * 60, minutes: 45, axis: axis * 2).top == plain.top * 2)
++    }
++
++    @Test("a drawn top maps back to its start minute — the premise the drag gesture relies on")
++    func topMapsBackToTheStartMinute() {
++        // `dragGesture` converts pixels to minutes with `windowMinutes / columnHeight`, which is only
++        // correct while `top / columnHeight == startFraction`.
++        for minute in [6 * 60, 16 * 60, 17 * 60, 23 * 60] {
++            let block = layout(start: minute, minutes: 45)
++            #expect(abs(block.top / axis - fraction(of: minute)) < 0.0001, "\(minute)")
++        }
++    }
++
++    @Test("a fraction outside 0...1 is clamped, so nothing draws outside the column")
++    func clampsFractions() {
++        let above = StudyWeekBlockLayout.layout(
++            startFraction: -0.5, heightFraction: 0.2,
++            columnHeight: axis, minimumHeight: 40, gap: 4
++        )
++        let beyond = StudyWeekBlockLayout.layout(
++            startFraction: 1.5, heightFraction: 0.2,
++            columnHeight: axis, minimumHeight: 40, gap: 4
++        )
++
++        #expect(above.top == 0)
++        #expect(beyond.top == axis)
++        #expect(beyond.top + beyond.height <= axis)
++        #expect(StudyWeekBlockLayout.layout(
++            startFraction: .nan, heightFraction: .nan,
++            columnHeight: axis, minimumHeight: 40, gap: 4
++        ).top == 0)
++    }
++
++    // MARK: - Hit targets (a block drawn at 7 pt must still be tappable)
++
++    private func target(start: Int, minutes: Int, previousEnd: Int? = nil, next: Int? = nil) -> (top: Double, height: Double) {
++        StudyWeekBlockLayout.interaction(
++            startFraction: fraction(of: start),
++            heightFraction: Double(minutes) / Double(span),
++            previousEndFraction: previousEnd.map(fraction(of:)),
++            nextStartFraction: next.map(fraction(of:)),
++            columnHeight: axis,
++            minimumTarget: 44
++        )
++    }
++
++    @Test("a block drawn at 7 pt still gets a 44 pt target")
++    func drawnSevenPointsIsStillTappable() {
++        // 15 minutes, followed 15 minutes later: DRAWN at 7 pt (the cap), HIT at 44 pt.
++        let drawn = layout(start: 20 * 60, minutes: 15, next: 20 * 60 + 15)
++        let hit = target(start: 20 * 60, minutes: 15, next: 20 * 60 + 15)
++
++        #expect(abs(drawn.height - 7) < 0.01, "\(drawn.height)")
++        #expect(hit.height >= 44 - 0.01, "\(hit.height)")
++        #expect(hit.top < drawn.top, "the target grows into the empty space above")
++    }
++
++    @Test("adjacent targets meet but never overlap")
++    func adjacentTargetsDoNotOverlap() {
++        let first = target(start: 17 * 60, minutes: 15, next: 17 * 60 + 15)
++        let second = target(start: 17 * 60 + 15, minutes: 15, previousEnd: 17 * 60 + 15)
++
++        #expect(first.top + first.height <= second.top + 0.001)
++        #expect(first.height >= 44 - 0.01)
++        #expect(second.height >= 44 - 0.01)
++    }
++
++    @Test("a target never crosses the midpoint of the gap to its neighbour")
++    func targetStopsAtTheMidpoint() {
++        // A 1-minute gap — the case where growth must be refused rather than overlap a neighbour.
++        let nextTop = layout(start: 17 * 60 + 46, minutes: 45).top
++        let hit = target(start: 17 * 60, minutes: 45, next: 17 * 60 + 46)
++
++        #expect(hit.top + hit.height <= nextTop + 0.001, "\(hit) vs next top \(nextTop)")
++    }
++}
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanStartOptionsTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanStartOptionsTests.swift
+new file mode 100644
+index 00000000..0bf1df9b
+--- /dev/null
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanStartOptionsTests.swift
+@@ -0,0 +1,48 @@
++//
++//  StudyPlanStartOptionsTests.swift
++//  StudyForgeTests
++//
++//  F06 S05 — the start-time control offers QUARTER HOURS, not whole hours (approved 10 Dec 2026).
++//
++//  WHY THIS EXISTS: the sheet's option list stepped by `WeeklyAvailabilityGrid.slotMinutes` (60), so a
++//  student who wanted 06:15 could not ask for it, even though the grid, the planner and the drag snap
++//  all work in 15-minute increments. The rule is arithmetic, so it is asserted here rather than trusted
++//  from a rendered picker.
++//
++
++import Foundation
++import Testing
++@testable import StudyForge
++
++@Suite("Study plan start options (F06 S05)")
++struct StudyPlanStartOptionsTests {
++
++    @Test("every offered start is a quarter hour inside the grid")
++    func startsAreQuarterHours() {
++        let options = ManualSessionForm.startMinuteOptions
++
++        #expect(!options.isEmpty)
++        #expect(options.first == WeeklyAvailabilityGrid.dayStartMinute)
++        #expect(options.allSatisfy {
++            ($0 - WeeklyAvailabilityGrid.dayStartMinute) % SessionDurationRule.incrementMinutes == 0
++        })
++    }
++
++    @Test("the list reaches the last quarter hour that can hold the shortest session")
++    func reachesTheLastQuarterHour() {
++        let options = ManualSessionForm.startMinuteOptions
++        let shortest = SessionDurationRule.minimumMinutes
++
++        #expect(options.last! + shortest <= WeeklyAvailabilityGrid.dayEndMinute)
++        #expect(options.contains(6 * 60 + 15), "06:15 is offerable")
++        #expect(!options.contains(6 * 60 + 7), "06:07 is not a quarter hour and is never offered")
++    }
++
++    @Test("the increment is the same one the duration control and the drag snap use")
++    func sharesOneIncrement() {
++        #expect(SessionDurationRule.incrementMinutes == 15)
++        #expect(ManualSessionForm.durationOptions.allSatisfy {
++            SessionDurationRule.isAllowed($0)
++        })
++    }
++}
+diff --git a/research/testing/F06-week-layout-probe-2026-12-10.txt b/research/testing/F06-week-layout-probe-2026-12-10.txt
+new file mode 100644
+index 00000000..3a8f0a80
+--- /dev/null
++++ b/research/testing/F06-week-layout-probe-2026-12-10.txt
+@@ -0,0 +1,21 @@
++ok   drawn:3-evening-no-overlap 39.99999999999994pt each
++ok   drawn:15min-floor 
++ok   drawn:15min-then-next=7pt 7.0
++ok   drawn:adjacent-45s 28.999999999999943
++ok   drawn:last-block-floor 
++ok   drawn:scale-x0.5 
++ok   drawn:scale-x1.0 
++ok   drawn:scale-x2.0 
++ok   drawn:scale-x3.0 
++ok   drawn:top-maps-360​ 
++ok   drawn:top-maps-960​ 
++ok   drawn:top-maps-1020​ 
++ok   drawn:top-maps-1380​ 
++ok   hit:7pt-drawn-44pt-target target h=44.0
++ok   hit:adjacent-meet-not-overlap 44.0/44.0
++ok   hit:midpoint-respected bottom 517.3666666666667 vs 517.7333333333333
++ok   locale:fixed-calendar-not-root title=December 2026
++ok   locale:shortDay-matches-user-locale 15 Dec
++ok   locale:real-locale-wins ديسمبر ٢٠٢٦
++ok   locale:device-locale=en_001 
++ALL PASS
+diff --git a/research/testing/F06-planner-0643-probe-2026-12-10.txt b/research/testing/F06-planner-0643-probe-2026-12-10.txt
+new file mode 100644
+index 00000000..e7d69a1f
+--- /dev/null
++++ b/research/testing/F06-planner-0643-probe-2026-12-10.txt
+@@ -0,0 +1,13 @@
++A legacy 17:00 grid: effective=45 choice=intensity sessions=8 lengths=[45] offGridStarts=0
++   starts: 17:00 17:45 17:00 17:45 17:00 17:45 17:00 17:45
++B availability 06:00-08:00: effective=45 choice=intensity sessions=8 lengths=[45] offGridStarts=0
++   starts: 06:00 06:45 06:00 06:45 06:00 06:45 06:00 06:45
++C explicit 43 min: effective=45 choice=refused(43) sessions=8 lengths=[45] offGridStarts=0
++   starts: 17:00 17:00 17:00 17:00 17:00 17:00 17:00 17:45
++D intensive 5h 06:00-09:00: effective=60 choice=intensity sessions=5 lengths=[60] offGridStarts=0
++   starts: 06:00 07:00 08:00 06:00 07:00
++D intensive 7h 06:00-09:00: effective=60 choice=intensity sessions=7 lengths=[60] offGridStarts=0
++   starts: 06:00 07:00 08:00 06:00 07:00 08:00 06:00
++D intensive 9h 06:00-09:00: effective=60 choice=intensity sessions=9 lengths=[60] offGridStarts=0
++   starts: 06:00 07:00 08:00 06:00 07:00 08:00 06:00 07:00
++gridSlotMinutes=60 dayStart=360 dayEnd=1440
+diff --git a/research/testing/F06-breaks-restoration-2026-12-10.txt b/research/testing/F06-breaks-restoration-2026-12-10.txt
+new file mode 100644
+index 00000000..dbfdff1f
+--- /dev/null
++++ b/research/testing/F06-breaks-restoration-2026-12-10.txt
+@@ -0,0 +1,8 @@
++F06 break-rule restoration — Windows Foundation run, 2026-12-10
++compiled: Core/Planning minus Firestore*, ReminderSyncing*, ManualSessionForm, StudyReminderScheduler, StudyPlanStore — 0 errors
++planner 06:00-08:00 balanced: 06:00 07:00 06:00 07:00 06:00 07:00
++capacity 06:00-08:00 @45: 2 (expect 2: 45+15+45 fits 120)
++capacity 06:00-09:00 @45: 3 (expect 3)
++conflicts 06:00 vs 06:45 no break: false (false = plain overlap)
++conflicts 06:00 vs 06:45 with 15 break: true (true = break enforced)
++conflicts 06:00 vs 07:00 with 15 break: false (false = 15 break satisfied)
+diff --git a/research/testing/F06-s05-start-options-2026-12-10.txt b/research/testing/F06-s05-start-options-2026-12-10.txt
+new file mode 100644
+index 00000000..38f1c62a
+--- /dev/null
++++ b/research/testing/F06-s05-start-options-2026-12-10.txt
+@@ -0,0 +1,13 @@
++F06 S05 start options — Windows status, 2026-12-10
++
++NOT FOUNDATION-TESTED ON WINDOWS.
++ManualSessionForm.swift cannot be compiled here: it depends on Core/State/AppError.swift, which
++aggregates every feature error type (AIError, AdminError, AuthError, BookmarkError, DeckError,
++FolderError, ...), so importing it drags in the whole app error surface — 34 unresolved types.
++
++Change made: startMinuteOptions now strides by SessionDurationRule.incrementMinutes (15) instead of
++WeeklyAvailabilityGrid.slotMinutes (60), from dayStartMinute 360 to dayEndMinute 1440, giving
++06:00 ... 23:45 (72 options, every one a quarter hour).
++
++Coverage: ios/StudyForge/StudyForgeTests/StudyPlanStartOptionsTests.swift (3 tests, Mac-run).
++Status: IMPLEMENTED, NOT COMPILED on Windows; runtime unverified until the Mac run.

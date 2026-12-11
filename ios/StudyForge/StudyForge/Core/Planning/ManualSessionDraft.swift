@@ -121,9 +121,17 @@ enum ManualSessionValidator {
             }
         }
 
-        // No overlap with an existing session on the same day.
+        // No overlap with an existing session on the same day — with the approved ONE MINIMUM BREAK
+        // between sessions placed inside declared blocks (`BlockPlacement.minimumBreakMinutes`), which is
+        // the same rule the planner and `AddStudyTime` use. Without it a drag could land a session 15
+        // minutes after another one ends and the strip would call that free time.
+        let breakMinutes = plan.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
         if start >= 0, end > start,
-           let candidate = StudyInterval(weekday: weekday, startMinute: start, endMinute: min(end, 24 * 60)) {
+           let candidate = StudyInterval(
+               weekday: weekday,
+               startMinute: start,
+               endMinute: min(end + breakMinutes, 24 * 60)
+           ) {
             let sameDay = plan.sessions.filter { calendar.startOfDay(for: $0.scheduledAt) == dayStart }
             let clash = sameDay.contains { session in
                 let existingStart = calendar.component(.hour, from: session.scheduledAt) * 60
@@ -131,7 +139,7 @@ enum ManualSessionValidator {
                 guard let span = StudyInterval(
                     weekday: weekday,
                     startMinute: existingStart,
-                    endMinute: existingStart + session.estimatedMinutes
+                    endMinute: existingStart + session.estimatedMinutes + breakMinutes
                 ) else {
                     // A neighbour that cannot be expressed inside one day occupies the rest of its
                     // start day. Conservative on purpose: refusing because of an unreadable neighbour

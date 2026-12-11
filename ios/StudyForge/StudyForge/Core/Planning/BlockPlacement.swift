@@ -25,6 +25,22 @@ import Foundation
 /// Deterministic placement candidates inside a set of selected blocks.
 enum BlockPlacement {
 
+    /// The gap the approved availability-grid work keeps between two sessions placed inside the
+    /// student's declared blocks (`feat/F06-availability-grid`, 77053fd3).
+    ///
+    /// RESTORED 10 Dec 2026. The integration into `local/sprint2` dropped this constant, its
+    /// `conflicts(_:_:breakMinutes:)` helper, the step in `candidateStarts` and the break-aware
+    /// `capacity`, so the planner packed sessions back to back again — visible as 06:00/06:45 where
+    /// the approved branch produces 06:00/07:00. Nothing here is new: it is the approved rule, put back.
+    static let minimumBreakMinutes = 15
+
+    /// Whether two sessions are too close to co-exist, measured with an optional break on the end.
+    static func conflicts(_ first: StudySession, _ second: StudySession, breakMinutes: Int = 0) -> Bool {
+        let firstEnd = first.scheduledAt.addingTimeInterval(TimeInterval(first.estimatedMinutes + breakMinutes) * 60)
+        let secondEnd = second.scheduledAt.addingTimeInterval(TimeInterval(second.estimatedMinutes + breakMinutes) * 60)
+        return first.scheduledAt < secondEnd && second.scheduledAt < firstEnd
+    }
+
     /// The selected cells of one weekday as intervals, ascending.
     static func intervals(on weekday: Int, in slots: [TimeSlot]) -> [StudyInterval] {
         AvailabilityMinutes.slotsByWeekday(slots)[weekday]?
@@ -44,7 +60,7 @@ enum BlockPlacement {
     ///
     /// A start is offered only when the WHOLE session fits inside one run, so a candidate can never
     /// imply an appointment running into an hour the student did not select. Consecutive candidates are
-    /// `sessionMinutes` apart, which is what makes a packed block produce a stable, repeatable list
+    /// one session and one minimum break apart, producing a stable, repeatable list
     /// rather than an arbitrary selection of minutes.
     ///
     /// - Returns: `[]` for a non-positive duration, an unknown weekday, or no run long enough — never a
@@ -60,7 +76,7 @@ enum BlockPlacement {
             var minute = run.startMinute
             while minute + sessionMinutes <= run.endMinute {
                 starts.append(minute)
-                minute += sessionMinutes
+                minute += sessionMinutes + minimumBreakMinutes
             }
         }
         return starts
@@ -69,9 +85,7 @@ enum BlockPlacement {
     /// How many sessions of `sessionMinutes` fit on `weekday` — the count behind the candidate list.
     static func capacity(on weekday: Int, in slots: [TimeSlot], sessionMinutes: Int) -> Int {
         guard sessionMinutes > 0 else { return 0 }
-        return runs(on: weekday, in: slots).reduce(0) { total, run in
-            total + run.durationMinutes / sessionMinutes
-        }
+        return candidateStarts(on: weekday, in: slots, sessionMinutes: sessionMinutes).count
     }
 
     /// The same two answers for the whole week, keyed by weekday — for a capacity table or a test that

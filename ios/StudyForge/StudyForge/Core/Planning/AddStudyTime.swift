@@ -146,7 +146,12 @@ struct AddStudyTimeProposal: Equatable, Sendable {
         guard current.fingerprint == baselineFingerprint else { return nil }
 
         for addition in addedSessions {
-            let clashesWithLive = current.sessions.contains { overlaps($0, addition) }
+            // The approved availability-grid rule: sessions placed inside declared blocks keep one
+            // minimum break, so the live plan and the preview cannot disagree about what "free" means.
+            let breakMinutes = current.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
+            let clashesWithLive = current.sessions.contains {
+                BlockPlacement.conflicts($0, addition, breakMinutes: breakMinutes)
+            }
             guard !clashesWithLive else { return nil }
         }
 
@@ -376,7 +381,8 @@ enum AddStudyTimePlanner {
                         id: "probe", subject: subject,
                         estimatedMinutes: length, scheduledAt: instant
                     )
-                    return !occupied.contains { overlaps($0, probe) }
+                    let breakMinutes = plan.input.timeBlocks.isEmpty ? 0 : BlockPlacement.minimumBreakMinutes
+                    return !occupied.contains { BlockPlacement.conflicts($0, probe, breakMinutes: breakMinutes) }
                 }) else {
                     // This length does not fit on this day. Try the NEXT length rather than writing a
                     // shorter session than the student asked for.

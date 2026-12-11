@@ -1,0 +1,13 @@
+A legacy 17:00 grid: effective=45 choice=intensity sessions=8 lengths=[45] offGridStarts=0
+   starts: 17:00 17:45 17:00 17:45 17:00 17:45 17:00 17:45
+B availability 06:00-08:00: effective=45 choice=intensity sessions=8 lengths=[45] offGridStarts=0
+   starts: 06:00 06:45 06:00 06:45 06:00 06:45 06:00 06:45
+C explicit 43 min: effective=45 choice=refused(43) sessions=8 lengths=[45] offGridStarts=0
+   starts: 17:00 17:00 17:00 17:00 17:00 17:00 17:00 17:45
+D intensive 5h 06:00-09:00: effective=60 choice=intensity sessions=5 lengths=[60] offGridStarts=0
+   starts: 06:00 07:00 08:00 06:00 07:00
+D intensive 7h 06:00-09:00: effective=60 choice=intensity sessions=7 lengths=[60] offGridStarts=0
+   starts: 06:00 07:00 08:00 06:00 07:00 08:00 06:00
+D intensive 9h 06:00-09:00: effective=60 choice=intensity sessions=9 lengths=[60] offGridStarts=0
+   starts: 06:00 07:00 08:00 06:00 07:00 08:00 06:00 07:00
+gridSlotMinutes=60 dayStart=360 dayEnd=1440

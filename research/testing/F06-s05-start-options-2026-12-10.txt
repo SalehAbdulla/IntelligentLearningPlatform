@@ -1,0 +1,13 @@
+F06 S05 start options — Windows status, 2026-12-10
+
+NOT FOUNDATION-TESTED ON WINDOWS.
+ManualSessionForm.swift cannot be compiled here: it depends on Core/State/AppError.swift, which
+aggregates every feature error type (AIError, AdminError, AuthError, BookmarkError, DeckError,
+FolderError, ...), so importing it drags in the whole app error surface — 34 unresolved types.
+
+Change made: startMinuteOptions now strides by SessionDurationRule.incrementMinutes (15) instead of
+WeeklyAvailabilityGrid.slotMinutes (60), from dayStartMinute 360 to dayEndMinute 1440, giving
+06:00 ... 23:45 (72 options, every one a quarter hour).
+
+Coverage: ios/StudyForge/StudyForgeTests/StudyPlanStartOptionsTests.swift (3 tests, Mac-run).
+Status: IMPLEMENTED, NOT COMPILED on Windows; runtime unverified until the Mac run.
