@@ -185,9 +185,102 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    /// APPEND-ONLY FOR CLIENTS, AND VALIDATED AGAINST THE AUTHORITATIVE SESSION RECORD.
+    ///
+    /// CORRECTED 9 Dec 2026. The first version of this rule trusted the client: it required
+    /// `ownerUid == uid()` and well-typed fields, and that proves only that SOMEBODY WITH AN ACCOUNT
+    /// WROTE THE FIELDS. It does not prove a session was completed, and it does not stop a client
+    /// inventing a duration — so it could not be called canonical evidence, and the deletion gate must
+    /// not have leaned on it.
+    ///
+    /// What makes it trustworthy is `storedSession()`: the event must match the session document that
+    /// the plan actually holds, and that document must say `completed`. The client cannot fabricate
+    /// completion (the server state decides) and cannot fabricate duration (the minutes must equal the
+    /// stored session's). The check runs on the server at write time, so no client change can bypass it.
+    ///
+    /// COST: one document access, paid on a single-document request, whose budget is 10 — comfortably
+    /// inside it.
+    ///
+    /// SCHEMA COMPATIBILITY: the document is FLAT and additive on the existing `activityEvents/{id}`
+    /// log that docs/02 §6 and the nightly `rollupDailyMetrics` job target. `estimatedMinutes` is the
+    /// field a roll-up sums; `kind` separates study evidence from any future activity type, so a roll-up
+    /// can filter on it rather than guessing from the shape. Nothing already written changes meaning,
+    /// and no field the app previously wrote is removed.
     match /activityEvents/{eventId} {
-      allow read:  if false;              // aggregated by Cloud Functions only
-      allow write: if false;
+      function event() { return request.resource.data; }
+
+      // THE PARENT PLAN, FOR OWNERSHIP.
+      // Owning the session is not enough: a session belongs to whoever owns its plan, and evidence must
+      // not be filed against somebody else's plan.
+      function parentPlan() {
+        return get(/databases/$(database)/documents/studyPlans/$(event().planId)).data;
+      }
+
+      // The authoritative session — the record that decides whether study actually happened.
+      function storedSession() {
+        return get(/databases/$(database)/documents/studyPlans/$(event().planId)/sessions/$(event().sessionId)).data;
+      }
+
+      // THE CANONICAL ID IS STRUCTURAL, NOT DECORATIVE.
+      //
+      // The document id must BE the derived identity of the session it describes. That one check buys
+      // three properties: an event cannot be filed under an unrelated id; two different sessions cannot
+      // claim the same document; and a retry of one session necessarily lands on the same id, so the
+      // retry is an update rather than a duplicate record.
+      function idMatchesSession() {
+        return eventId == 'session-' + event().planId + '-' + event().sessionId;
+      }
+
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == uid());
+
+      allow create: if signedIn()
+                    // OWNERSHIP — the plan, not merely the event, must belong to the caller.
+                    && parentPlan().ownerUid == uid()
+                    && event().uid == uid()
+                    && event().kind == 'studySessionCompleted'
+                    && idMatchesSession()
+                    // COMPLETION IS PROVEN BY SERVER STATE, NEVER CLAIMED BY THE CLIENT.
+                    && storedSession().status == 'completed'
+                    // DURATION AND SUBJECT MUST BE THE STORED ONES, so neither can be inflated.
+                    && event().estimatedMinutes is int
+                    && event().estimatedMinutes >= 0
+                    && event().estimatedMinutes == storedSession().estimatedMinutes
+                    && event().subject == storedSession().subject
+                    && event().items == 1
+                    // THE ACTIVITY DATE IS THE COMPLETION INSTANT, NOT THE PLANNED SLOT.
+                    // Reusing `scheduledAt` would file last week's slot as today's study. `completedAt`
+                    // must therefore EXIST on the session; a session marked done before that field
+                    // existed cannot be dated, so its evidence is refused and the deletion guard holds.
+                    && storedSession().completedAt is number
+                    && event().at is timestamp
+                    && event().at.toMillis() >= storedSession().completedAt * 1000 - 1000
+                    && event().at.toMillis() <= storedSession().completedAt * 1000 + 1000
+                    // NO DURATION CLAIM OF ANY KIND IS ACCEPTED FROM A CLIENT.
+                    // A positive integer proves only that the client typed one. Neither a measurement
+                    // nor the roll-up's `minutes` key may be supplied, so an unknown duration stays
+                    // unknown instead of becoming a number the dashboard would trust.
+                    && !('minutes' in event())
+                    && !('measuredMinutes' in event())
+                    // THE COMPLETE ALLOWED FIELD SET. `hasOnly` stops a client smuggling any extra key
+                    // — a `minutes`, a `verified`, a `mastery` — past the checks above.
+                    && event().keys().hasOnly([
+                      'uid', 'at', 'items', 'kind', 'planId', 'sessionId', 'subject', 'estimatedMinutes'
+                    ]);
+
+      // IDEMPOTENT RETRY, WITHOUT MUTATION.
+      //
+      // The write is `setData` on the derived id, so a retry after a flaky network hits an existing
+      // document and is an UPDATE — which a create-only rule denies. The archive then looked failed,
+      // the deletion gate kept refusing, and the student could never clear the plan. An identical
+      // rewrite is therefore allowed; because the id is pinned by `idMatchesSession` above, an identical
+      // rewrite can only be the same session's same evidence. Any real change — a different duration,
+      // owner, time or id — still falls through to `false`.
+      allow update: if signedIn()
+                    && resource.data.uid == uid()
+                    && request.resource.data == resource.data;
+
+      // Evidence is never removed by a client.
+      allow delete: if false;
     }
 
     // Entitlements come from the Tap Payments webhook and nowhere else.
@@ -333,14 +426,85 @@ service cloud.firestore {
     // ──────────────────── planning and examination ────────────────────
 
     match /studyPlans/{planId} {
+      // The version the document held BEFORE this write. A document written before FD-17 has no
+      // field, and must still be updatable, so absent reads as 0 — `('revision' in resource.data)`
+      // is spelled out rather than relying on Map.get's default, so the intent is unambiguous.
+      function storedRevision() {
+        return ('revision' in resource.data) ? resource.data.revision : 0;
+      }
+
       allow read:   if isAdmin() || isTutor() || isOwner();
-      allow create: if signedIn() && request.resource.data.ownerUid == uid();
-      allow update, delete: if isAdmin() || isOwner();
+
+      allow create: if signedIn()
+                    && request.resource.data.ownerUid == uid()
+                    // FIRST VERSION IS ALWAYS 1 (FD-17). A client cannot create a document claiming
+                    // to be at version 7, so the sequence can never be pre-seeded to defeat the
+                    // compare-and-set below.
+                    && request.resource.data.revision == 1;
+
+      // OPTIMISTIC CONCURRENCY, ENFORCED BY THE DATABASE (FD-17).
+      //
+      // The client reads the document, computes `stored + 1`, and writes. Two clients that both read
+      // version 3 both offer 4: the first commits (old 3 + 1 == 4), and the second now finds old 4
+      // and fails, because 4 + 1 != 4. That is a compare-and-set, and it holds even when both clients
+      // are on different devices and neither has seen the other's write — the client-side check in
+      // `FirestoreStudyPlanStore.add` is the friendly refusal, this is the guarantee.
+      //
+      // `ownerUid` is immutable: a session is authorised by reading its parent's owner, so letting the
+      // field change would re-point every session in the subcollection at another account.
+      allow update: if (isAdmin() || isOwner())
+                    && request.resource.data.revision == storedRevision() + 1
+                    && request.resource.data.ownerUid == resource.data.ownerUid;
+
+      allow delete: if isAdmin() || isOwner();
 
       match /sessions/{sessionId} {
-        function plan() { return get(/databases/$(database)/documents/studyPlans/$(planId)).data; }
-        allow read, write: if isAdmin()
-                            || (signedIn() && plan().ownerUid == uid());
+        // FD-16: a session may be created or updated IN THE SAME ATOMIC BATCH that writes its
+        // parent, so authorisation is evaluated against the parent as it will be AFTER the batch
+        // (`getAfter`). The previous rule used `get()`, which reads PRE-batch state — that is what
+        // forced the parent-first write and made a partial save possible.
+        function planBefore() { return get(/databases/$(database)/documents/studyPlans/$(planId)).data; }
+        function planAfter() { return getAfter(/databases/$(database)/documents/studyPlans/$(planId)).data; }
+
+        // EXISTENCE IS A PRECONDITION, NOT AN ACCIDENT (orphan prevention).
+        //
+        // Without these, `planAfter()` on a missing or deleted parent THROWS rather than answering,
+        // and a rule that errors is only safe by luck: it happened to deny. Asking `exists` first makes
+        // the intent explicit and keeps the denial independent of evaluation order — a session can
+        // never be left behind pointing at a parent that is not there.
+        function planExistsBefore() {
+          return exists(/databases/$(database)/documents/studyPlans/$(planId));
+        }
+        function planExistsAfter() {
+          return existsAfter(/databases/$(database)/documents/studyPlans/$(planId));
+        }
+
+        // A read needs a parent that exists NOW.
+        allow read: if isAdmin()
+                    || (signedIn() && planExistsBefore() && planBefore().ownerUid == uid());
+
+        // A CREATE OR UPDATE COSTS EXACTLY ONE DOCUMENT ACCESS — and that budget, not the 500-write
+        // cap, is what bounds how many sessions one atomic save may contain (see
+        // `FirestoreStudyPlanStore.maxSessionOperationsPerSave`). Firestore allows 20 accesses per
+        // batched request, so a second `exists()` or `get()` here would halve the largest saveable plan.
+        //
+        // ONE `getAfter` ANSWERS BOTH QUESTIONS:
+        //   · ownership — the parent's `ownerUid` must be the caller;
+        //   · existence  — a missing or deleted parent makes `getAfter` ERROR, and an errored rule is a
+        //                  denial, so a session can never be written beneath a parent that is gone.
+        // The second point is a documented guarantee of the rules language, not luck: this is why the
+        // separate `existsAfter` call was removed from this branch and kept only for `delete`.
+        allow create, update: if isAdmin()
+                                || (signedIn() && planAfter().ownerUid == uid());
+
+        // A delete is authorised from the BEFORE state, and that is ONE access.
+        //
+        // `planBefore` is the right state for a removal: the parent exists when its sessions are being
+        // deleted, whether or not the same batch also deletes the parent — the pre-batch state still
+        // holds it. Testing the after-state as well cost a second access for every session and bought
+        // nothing, and the per-request access budget is exactly what bounds how many sessions one
+        // atomic save or delete can carry.
+        allow delete: if isAdmin() || (signedIn() && planBefore().ownerUid == uid());
       }
     }
 

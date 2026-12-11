@@ -73,7 +73,11 @@ struct StudyPlanFirestoreMapperTests {
     @Test("A plan round-trips with its input, exam dates and blocked days")
     func planRoundTrip() throws {
         let original = plan(sessions: [session()])
-        let document = StudyPlanFirestoreMapper.planDocument(for: original, ownerUid: ownerUid)
+        let document = StudyPlanFirestoreMapper.planDocument(
+            for: original,
+            ownerUid: ownerUid,
+            revision: 1
+        )
 
         let restored = try #require(
             StudyPlanFirestoreMapper.plan(
@@ -92,7 +96,7 @@ struct StudyPlanFirestoreMapperTests {
 
     @Test("The plan document carries the ownerUid the rules check on create")
     func ownerUidIsWritten() {
-        let document = StudyPlanFirestoreMapper.planDocument(for: plan(), ownerUid: ownerUid)
+        let document = StudyPlanFirestoreMapper.planDocument(for: plan(), ownerUid: ownerUid, revision: 1)
         #expect(document["ownerUid"] as? String == ownerUid)
     }
 
@@ -103,7 +107,7 @@ struct StudyPlanFirestoreMapperTests {
             input: input(deadline: nil, examDates: []),
             sessions: []
         )
-        let document = StudyPlanFirestoreMapper.planDocument(for: noDeadline, ownerUid: ownerUid)
+        let document = StudyPlanFirestoreMapper.planDocument(for: noDeadline, ownerUid: ownerUid, revision: 1)
         let inputDocument = try #require(document[StudyPlanDocumentLayout.input] as? [String: Any])
 
         #expect(inputDocument[StudyPlanDocumentLayout.deadline] == nil)
@@ -117,14 +121,14 @@ struct StudyPlanFirestoreMapperTests {
 
     @Test("A document with no input is not a plan: a week cannot be explained without its recipe")
     func missingInputIsRejected() {
-        var document = StudyPlanFirestoreMapper.planDocument(for: plan(), ownerUid: ownerUid)
+        var document = StudyPlanFirestoreMapper.planDocument(for: plan(), ownerUid: ownerUid, revision: 1)
         document.removeValue(forKey: StudyPlanDocumentLayout.input)
         #expect(StudyPlanFirestoreMapper.plan(id: "p1", document: document, sessions: []) == nil)
     }
 
     @Test("A plan with no updatedAt falls back to createdAt instead of 1970")
     func missingUpdatedAtFallsBack() throws {
-        var document = StudyPlanFirestoreMapper.planDocument(for: plan(), ownerUid: ownerUid)
+        var document = StudyPlanFirestoreMapper.planDocument(for: plan(), ownerUid: ownerUid, revision: 1)
         document.removeValue(forKey: StudyPlanDocumentLayout.updatedAt)
 
         let restored = try #require(

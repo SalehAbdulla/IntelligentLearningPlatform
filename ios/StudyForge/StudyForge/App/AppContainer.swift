@@ -152,6 +152,11 @@ final class AppContainer {
     /// `InMemoryStudyPlanStore`.
     let studyPlans: any StudyPlanStore
 
+    /// Durable queue of study-plan mutations awaiting server acknowledgement (F06).
+    /// Created once per launch and activated with the signed-in account; Firebase remains the
+    /// authoritative store, this holds pending intent until the server confirms each write.
+    let outbox: StudyPlanOutbox
+
     /// The student's shared study folders (F08). LOCAL-FIRST, like the other derived artefacts, so a
     /// folder is usable before a Firebase project is configured. Protocol-backed so screens can be
     /// previewed and tested with `InMemoryFolderStore`.
@@ -301,6 +306,10 @@ final class AppContainer {
         decks: any DeckStore = InMemoryDeckStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
         studyPlans: any StudyPlanStore = InMemoryStudyPlanStore(),
+        /// Durable queue of study-plan mutations awaiting server acknowledgement (F06).
+        /// Defaults to a queue in the app's Application Support directory; the queue is inactive
+        /// until `activate(account:)` is called with a verified session.
+        outbox: StudyPlanOutbox = StudyPlanOutbox(directory: Self.defaultOutboxDirectory),
         folders: any FolderStore = InMemoryFolderStore(),
         bookmarks: any BookmarkStore = InMemoryBookmarkStore(),
         groups: any GroupStore = InMemoryGroupStore(),
@@ -336,6 +345,7 @@ final class AppContainer {
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
+        self.outbox = outbox
         self.folders = folders
         self.bookmarks = bookmarks
         self.groups = groups

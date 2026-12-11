@@ -63,7 +63,8 @@ struct StudySessionReminderSyncTests {
     private struct FailingPlanStore: StudyPlanStore {
         func all() async throws -> [StudyPlan] { [] }
         func plan(id: String) async throws -> StudyPlan? { nil }
-        func add(_ plan: StudyPlan) async throws { throw StudyPlanError.storageFailed }
+        @discardableResult
+        func add(_ plan: StudyPlan) async throws -> StudyPlan { throw StudyPlanError.storageFailed }
         func delete(id: String) async throws { throw StudyPlanError.storageFailed }
     }
 
@@ -139,7 +140,8 @@ struct StudySessionReminderSyncTests {
         }
 
         func plan(id: String) async throws -> StudyPlan? { try await inner.plan(id: id) }
-        func add(_ plan: StudyPlan) async throws { try await inner.add(plan) }
+        @discardableResult
+        func add(_ plan: StudyPlan) async throws -> StudyPlan { try await inner.add(plan) }
         func delete(id: String) async throws { try await inner.delete(id: id) }
     }
 
@@ -686,5 +688,69 @@ struct StudySessionReminderSyncTests {
         // system is never handed an overdue request to deliver immediately.
         #expect(SystemStudyReminderScheduler.fireInterval(fireAt: fixedNow, now: fixedNow) == nil)
         #expect(SystemStudyReminderScheduler.fireInterval(fireAt: fixedNow - 30, now: fixedNow) == nil)
+    }
+
+    // MARK: 29–31 — partial-load diagnostics survive the decorator (FIX-06)
+
+    /// Reports one unreadable plan and one unreadable session.
+    ///
+    /// WHY THIS DOUBLE EXISTS: the protocol extension answers `[]` for `loadIssues()`, so a decorator
+    /// that forgets to forward produces a CLEAN-looking load over a broken one. Only a wrapped store
+    /// that actually reports issues can catch that, which is why the fixture below returns two.
+    private struct IssuesPlanStore: StudyPlanStore {
+        private let planIssue = StudyPlanLoadIssue(
+            id: "plan-broken", reason: "input is not a map", kind: .plan
+        )
+        private let sessionIssue = StudyPlanLoadIssue(
+            id: "session-broken", reason: "scheduledAt is not a number", kind: .session
+        )
+
+        func all() async throws -> [StudyPlan] { [] }
+        func plan(id: String) async throws -> StudyPlan? { nil }
+        @discardableResult
+        func add(_ plan: StudyPlan) async throws -> StudyPlan { plan }
+        func delete(id: String) async throws {}
+
+        func loadIssues() async -> [StudyPlanLoadIssue] { [planIssue, sessionIssue] }
+
+        func loadAll() async throws -> StudyPlanLoadResult {
+            StudyPlanLoadResult(plans: [], issues: [planIssue, sessionIssue])
+        }
+    }
+
+    private func issuesFixture() -> ReminderSyncingStudyPlanStore {
+        let clock = TestClock(fixedNow)
+        return ReminderSyncingStudyPlanStore(
+            inner: IssuesPlanStore(),
+            notifications: InMemoryNotificationStore(),
+            authorizer: CountingAuthorizer(status: .granted),
+            reminderScheduler: InMemoryStudyReminderScheduler(now: { clock.now }),
+            now: { clock.now }
+        )
+    }
+
+    @Test("29. The decorator forwards the wrapped store's partial-load diagnostics")
+    func decoratorForwardsLoadIssues() async {
+        // Without the explicit forward this is `[]` and the week is presented as complete.
+        let issues = await issuesFixture().loadIssues()
+        #expect(issues.map(\.id) == ["plan-broken", "session-broken"])
+    }
+
+    @Test("30. The decorator's coherent load returns the inner plans AND the inner issues")
+    func decoratorForwardsLoadAll() async throws {
+        let result = try await issuesFixture().loadAll()
+        #expect(result.plans.isEmpty)
+        #expect(result.issues.map(\.id) == ["plan-broken", "session-broken"])
+    }
+
+    @Test("31. A store with nothing partial still loads cleanly through the decorator")
+    func cleanStoreReportsNoIssues() async throws {
+        // The other half of the rule: forwarding must not INVENT problems on a healthy store.
+        let f = makeFixture(seeded: [plan([session(id: "s1", minutesFromNow: 120)])])
+        #expect(await f.store.loadIssues().isEmpty)
+
+        let result = try await f.store.loadAll()
+        #expect(result.issues.isEmpty)
+        #expect(result.plans.map(\.id) == ["plan-1"])
     }
 }

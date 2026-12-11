@@ -1,0 +1,7 @@
+F06 Firebase Compat — Firestore rules emulator run (Windows), 2026-12-10
+Command: npx firebase emulators:exec --only firestore --project demo-studyforge --config <temp: port 8181> "node --test rules-tests/firestore.rules.test.mjs"
+Note: default port 8080 was occupied, so a temporary config OUTSIDE the repo was used; no tracked config changed.
+
+RESULT: tests 53 | pass 53 | fail 0 | skipped 0 | cancelled 0 | duration 22.2s
+Highlights: reviewQueue DENY student read/write; auditLog append-only DENY update even for admin;
+deny-by-default for unmatched collections and unauthenticated clients.

@@ -546,8 +546,9 @@ final class StudyPlanWizardViewModel {
     /// The one write path, so "saved only after the store accepted it" is structural.
     private func save(_ plan: StudyPlan) async {
         do {
-            try await store.add(plan)
-            savedPlan = plan
+            // Keep the STORE'S copy, not the one passed in (FD-17): it carries the authoritative
+            // revision, and `savedPlan` is what the wizard reports and later writes from.
+            savedPlan = try await store.add(plan)
             error = nil
         } catch {
             self.error = AppError.from(error)

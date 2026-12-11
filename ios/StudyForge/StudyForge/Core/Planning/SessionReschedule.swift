@@ -54,6 +54,10 @@ enum SessionMoveRefusal: Equatable, Sendable {
     /// not a programmer error — the same stance `StudyPlanMonthScreen` takes.
     case unrepresentableTime
 
+    /// The session's stored status came from a build that knows more than this one, so moving it
+    /// would overwrite evidence this app cannot read (FIX-03).
+    case sessionLocked
+
     /// The move was legal and the STORE refused the write. Distinct from `rejected`, because no study rule
     /// objected — the failure is the storage layer's, and the plan on disk is unchanged.
     case writeFailed
@@ -149,8 +153,13 @@ enum SessionRescheduler {
         // `startedAt` is cleared: that property's own doc says a reschedule clears it, because a session
         // moved to another day has not been started on the new one.
         var moved = session
-        moved.scheduledAt = scheduledAt
-        moved.startedAt = nil
+        do {
+            try moved.reschedule(to: scheduledAt)
+        } catch {
+            // A locked session cannot be dragged: its stored status is evidence from a newer build,
+            // and moving it would rewrite the record. Refused, not silently skipped (FIX-03).
+            return .refused(.sessionLocked)
+        }
 
         stripped.sessions.append(moved)
         // Sorted, so two plans that differ only in insertion order cannot compare unequal and a diff

@@ -20,6 +20,16 @@ final class ProgressDashboardViewModel {
 
     private(set) var state: LoadState<ProgressSnapshot> = .idle
 
+    /// What the plan half of this dashboard could not read (F06 ↔ F07 contract, FIX-06).
+    ///
+    /// The figures on this screen are derived from `plan.sessions`, so an unreadable plan does not
+    /// merely hide a row — it makes every total here a claim about a week the app could not see.
+    /// Exposed rather than folded into `state` because the readable portions are still worth showing.
+    private(set) var planLoadNotice = StudyPlanLoadNotice()
+
+    /// Whether the figures must NOT be presented as complete.
+    var isProgressIncomplete: Bool { planLoadNotice.isBlocking }
+
     private let materials: any MaterialStore
     private let decks: any DeckStore
     private let quizzes: any QuizStore
@@ -92,7 +102,10 @@ final class ProgressDashboardViewModel {
             async let materials = materials.all()
             async let decks = decks.all()
             async let quizzes = quizzes.all()
-            async let plans = studyPlans.all()
+            // `loadAll()`, NOT `all()` — the F06 ↔ F07 contract. The coherent read returns the plans
+            // AND the records that could not be read, so this dashboard can qualify its figures
+            // instead of computing them from a week it could not see and presenting them as totals.
+            async let plans = studyPlans.loadAll()
 
             // The goal comes from the profile, which may not be readable — a dashboard should still
             // render without it, so the goal bar is simply omitted rather than the screen failing.
@@ -103,13 +116,17 @@ final class ProgressDashboardViewModel {
                     materials: try await materials,
                     decks: try await decks,
                     quizzes: try await quizzes,
-                    plan: try await plans.first,
+                    plan: try await plans.plans.first,
                     weeklyGoalHours: stored?.weeklyStudyGoalHours,
                     now: .now
                 )
             )
+            // Recorded so `isProgressIncomplete` can answer, rather than the numbers above silently
+            // becoming a statement about a plan this app could not read.
+            planLoadNotice = StudyPlanLoadNotice(issues: try await plans.issues)
             state = .loaded(snapshot)
         } catch {
+            planLoadNotice = StudyPlanLoadNotice()
             state = .failed(AppError.from(error))
         }
     }

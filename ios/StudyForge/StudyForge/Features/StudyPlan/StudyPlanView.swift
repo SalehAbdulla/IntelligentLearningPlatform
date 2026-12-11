@@ -138,6 +138,8 @@ struct StudyPlanView: View {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 weekHeader
 
+                loadNoticeBanner
+
                 // The seven-day strip over time-positioned blocks (`85:2175`). It reads the view model's
                 // ONE week value, so the strip, the blocks and the list below cannot disagree about which
                 // week is on screen.
@@ -329,10 +331,51 @@ struct StudyPlanView: View {
         }
     }
 
+    // MARK: Partial load (FIX-06)
+
+    /// What a partial load must say, and why it is a warning rather than silence.
+    ///
+    /// The week drawn behind this banner is NOT the student's whole schedule: a plan or a block could
+    /// not be read. Showing the readable remainder with no warning would make an incomplete week look
+    /// like a light one — and F07 turns these sessions into studied minutes, so a silent gap becomes a
+    /// wrong number rather than a missing one.
+    ///
+    /// It is rendered on the EMPTY state too, deliberately. When the only stored plan is the
+    /// unreadable one, `state` is `.empty` and the screen would otherwise say "No plan yet" and offer
+    /// to build a new one over a document nobody could read — the destructive round trip these
+    /// diagnostics exist to prevent.
+    @ViewBuilder
+    private var loadNoticeBanner: some View {
+        if !viewModel.loadNotice.isEmpty {
+            HStack(alignment: .top, spacing: Spacing.s2) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.error)
+                    .accessibilityHidden(true)
+
+                // The sentence is authored on `StudyPlanLoadNotice`, not improvised here: one place
+                // states the defect, and the view only decides where it goes.
+                Text(viewModel.loadNoticeMessage)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.error)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s2)
+            .background(ColorTokens.error.opacity(0.08), in: .rect(cornerRadius: Radius.s))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(viewModel.loadNoticeMessage)
+        }
+    }
+
     // MARK: Empty
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
+            loadNoticeBanner
+
             Text(viewModel.emptyTitle)
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)

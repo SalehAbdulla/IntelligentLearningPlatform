@@ -14,6 +14,17 @@ final class StudyPlanViewModel {
 
     private(set) var state: LoadState<StudyPlan> = .idle
 
+    /// What the most recent load could NOT read (FIX-06).
+    ///
+    /// Held BESIDE `state` rather than folded into it, because a partial load is still a usable
+    /// week: the readable plans are shown, and the difference is that the screen must not present
+    /// figures as complete. `StudyPlanLoadNotice.isBlocking` is the single place that rule is
+    /// answered, so the view asks rather than deciding for itself.
+    ///
+    /// Reset on every load: a notice from an earlier read must never outlive the read that replaced
+    /// it, or a screen would warn about a plan the student has since re-created.
+    private(set) var loadNotice = StudyPlanLoadNotice()
+
     private let store: any StudyPlanStore
 
     /// The re-plan clock. Injected so tests can pin time instead of reading the machine clock —
@@ -131,6 +142,20 @@ final class StudyPlanViewModel {
     var isLoading: Bool { state.isLoading }
     var error: AppError? { if case .failed(let error) = state { return error }; return nil }
 
+    /// Whether the loaded week must NOT be presented as complete (FIX-06).
+    ///
+    /// True when a PLAN could not be read: the sessions it holds are unknown, so any total the
+    /// screen shows (minutes, "3 of 4 done", adherence) would be a claim about a plan the app could
+    /// not see. An unreadable SESSION is narrower — the week is known apart from that block — so it
+    /// is warned about without suppressing the rest.
+    var isLoadIncomplete: Bool { loadNotice.isBlocking }
+
+    /// The sentence the week view shows when `loadNotice` is not empty.
+    ///
+    /// Empty when there is nothing to say, so the view can test the string rather than reach into the
+    /// notice's fields — one decision, made once.
+    var loadNoticeMessage: String { loadNotice.studentMessage }
+
     /// Sessions grouped by day, ascending, each group ordered by start time.
     var sessionsByDay: [(day: Date, sessions: [StudySession])] {
         guard let plan else { return [] }
@@ -204,13 +229,21 @@ final class StudyPlanViewModel {
 
     // MARK: Actions
 
-    /// Loads the most recently updated plan.
+    /// Loads the most recently updated plan, and reports what could not be read.
     func load() async {
         state = .loading
         do {
-            let plans = try await store.all()
-            state = plans.first.map { .loaded($0) } ?? .empty
+            // ONE call, so the plans and the unreadable records cannot come from different reads.
+            // `all()` then `loadIssues()` would be two reads, and a concurrent write, an account
+            // switch or a stale callback landing between them would pair THIS week with ANOTHER
+            // read's problems — a warning about the wrong plan is worse than no warning at all.
+            let result = try await store.loadAll()
+            loadNotice = StudyPlanLoadNotice(issues: result.issues)
+            state = result.plans.first.map { .loaded($0) } ?? .empty
         } catch {
+            // A failed load makes no claim about partial reads, so a previous notice is CLEARED
+            // rather than left standing beside an error it does not describe.
+            loadNotice = StudyPlanLoadNotice()
             state = .failed(AppError.from(error))
         }
     }
@@ -231,7 +264,10 @@ final class StudyPlanViewModel {
     func start(_ session: StudySession) async {
         guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
         guard plan.sessions[index].startedAt == nil else { return }
-        plan.sessions[index].startedAt = .now
+        // THROUGH THE GUARDED TRANSITION, NOT THE PROPERTY (FIX-03). A session whose stored status
+        // came from a newer build is read-only; assigning `startedAt` directly would look like a
+        // success and then persist a plan that still says "missed".
+        guard applyTransition(to: &plan, at: index, { try $0.start(at: .now) }) else { return }
         plan.updatedAt = .now
         await persist(plan)
     }
@@ -244,10 +280,12 @@ final class StudyPlanViewModel {
     /// to another day has not been started on the new one.
     func reschedule(_ session: StudySession) async {
         guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
-        plan.sessions[index].scheduledAt = Calendar.current
+        let nextDay = Calendar.current
             .date(byAdding: .day, value: 1, to: session.scheduledAt) ?? session.scheduledAt
-        plan.sessions[index].status = .pending
-        plan.sessions[index].startedAt = nil
+        // `reschedule(to:)` moves the session, clears the start, and refuses a session that is no
+        // longer pending — so a completed or skipped session cannot have its learning evidence
+        // erased by a drag (FD-11). The refusal is published rather than swallowed.
+        guard applyTransition(to: &plan, at: index, { try $0.reschedule(to: nextDay) }) else { return }
         plan.updatedAt = .now
         await persist(plan)
     }
@@ -875,9 +913,59 @@ final class StudyPlanViewModel {
         // timestamp of a fact the student already recorded.
         guard live.sessions[index].status != status else { return }
 
-        live.sessions[index].status = status
+        // THROUGH THE GUARDED TRANSITIONS (FIX-03), so a session whose stored status came from a
+        // newer build cannot be marked done OR skipped, and the refusal is published as an error
+        // instead of silently doing nothing.
+        let applied: Bool
+        switch status {
+        case .completed: applied = applyTransition(to: &live, at: index) { try $0.markDone() }
+        case .skipped: applied = applyTransition(to: &live, at: index) { try $0.skip() }
+        case .pending: applied = applyTransition(to: &live, at: index) { try $0.resetToPending() }
+        }
+        guard applied else { return }
+
         live.updatedAt = .now
         await persist(live)
+    }
+
+    /// Applies one guarded transition to the session at `index`, publishing a refusal.
+    ///
+    /// THE REFUSAL MUST BE OBSERVABLE (FIX-03). `isActionable` and the throwing mutators only matter
+    /// if the screen that offers the action is told the answer: this sets `state = .failed(...)`, so
+    /// a locked session produces a visible error rather than a no-op the student mistakes for a
+    /// saved change. Nothing here swallows an error silently.
+    ///
+    /// - Returns: `true` only when the transition was applied.
+    @discardableResult
+    private func applyTransition(
+        to plan: inout StudyPlan,
+        at index: Int,
+        _ transition: (inout StudySession) throws -> Void
+    ) -> Bool {
+        let sessionID = plan.sessions[index].id
+        do {
+            try transition(&plan.sessions[index])
+            return true
+        } catch let refusal as StudySession.TransitionError {
+            switch refusal {
+            case let .unsupportedStoredStatus(raw):
+                state = .failed(
+                    StudyPlanError.sessionTransitionRefused(
+                        reason: "session \(sessionID) is locked by an unsupported stored status '\(raw)'"
+                    ).asAppError
+                )
+            case let .invalidTransition(from, to):
+                state = .failed(
+                    StudyPlanError.sessionTransitionRefused(
+                        reason: "session \(sessionID) cannot go from \(from.rawValue) to \(to.rawValue)"
+                    ).asAppError
+                )
+            }
+            return false
+        } catch {
+            state = .failed(AppError.from(error))
+            return false
+        }
     }
 
     /// Writes the plan and mirrors the result into `state`.
@@ -888,8 +976,12 @@ final class StudyPlanViewModel {
     @discardableResult
     private func persist(_ plan: StudyPlan) async -> Bool {
         do {
-            try await store.add(plan)
-            state = .loaded(plan)
+            // ADOPT WHAT THE STORE RETURNED (FD-17). The store owns the version number, so the plan it
+            // hands back is the only copy the screen may keep. Storing the plan passed IN would leave
+            // `state` holding a stale revision and the very next write would be refused as stale —
+            // every second save would fail for a reason the student could never act on.
+            let stored = try await store.add(plan)
+            state = .loaded(stored)
             return true
         } catch {
             state = .failed(AppError.from(error))
@@ -965,9 +1057,13 @@ final class StudyPlanViewModel {
     /// value in place.
     private func quietLoad() async {
         do {
-            let plans = try await store.all()
-            state = plans.first.map { .loaded($0) } ?? .empty
+            // Same coherent read as `load()`: a refresh is a load, and it must be able to CLEAR a
+            // notice as well as raise one — a plan fixed on another device stops warning here.
+            let result = try await store.loadAll()
+            loadNotice = StudyPlanLoadNotice(issues: result.issues)
+            state = result.plans.first.map { .loaded($0) } ?? .empty
         } catch {
+            loadNotice = StudyPlanLoadNotice()
             state = .failed(AppError.from(error))
         }
     }

@@ -22,10 +22,16 @@ actor FileStudyPlanStore: StudyPlanStore {
 
     /// - Parameter directory: where to keep the file. Injected so a test can point at a temporary
     ///   directory rather than the real Application Support folder.
-    init(directory: URL? = nil) {
+    /// - Parameter history: where durable evidence goes before scheduling records are removed (FD-11).
+    ///   `nil` by default, which keeps the deletion refusal in force until a recorder is supplied.
+    init(directory: URL? = nil, history: (any LearningHistoryRecording)? = nil) {
         let base = directory ?? Self.defaultDirectory
         self.fileURL = base.appendingPathComponent("study-plans.json")
+        self.history = history
     }
+
+    /// See the `history` parameter above.
+    private let history: (any LearningHistoryRecording)?
 
     // MARK: StudyPlanStore
 
@@ -37,19 +43,60 @@ actor FileStudyPlanStore: StudyPlanStore {
         try load().first { $0.id == id }
     }
 
-    func add(_ plan: StudyPlan) async throws {
+    @discardableResult
+    func add(_ plan: StudyPlan) async throws -> StudyPlan {
         var plans = try load()
-        if let index = plans.firstIndex(where: { $0.id == plan.id }) {
-            plans[index] = plan
-        } else {
-            plans.append(plan)
+
+        guard let index = plans.firstIndex(where: { $0.id == plan.id }) else {
+            guard plan.revision == 0 else {
+                throw StudyPlanError.staleWrite(expected: plan.revision, stored: 0)
+            }
+            var created = plan
+            created.revision = StudyPlanWriteGuard.nextRevision(after: 0)
+            plans.append(created)
+            try persist(plans)
+            StudyPlanStoreChange.post(from: self)
+            return created
         }
+
+        let stored = plans[index]
+        guard StudyPlanWriteGuard.isWriteCurrent(incoming: plan.revision, stored: stored.revision) else {
+            throw StudyPlanError.staleWrite(expected: plan.revision, stored: stored.revision)
+        }
+        // FD-11: the file store is the durable home, so the same rule applies here as in the cloud.
+        let atRisk = StudyPlanWriteGuard.evidenceAtRisk(
+            stored: stored.sessions,
+            incoming: plan.sessions
+        )
+        guard atRisk.isEmpty else {
+            throw StudyPlanError.wouldEraseLearningHistory(planID: plan.id, sessionIDs: atRisk)
+        }
+
+        var next = plan
+        next.revision = StudyPlanWriteGuard.nextRevision(after: stored.revision)
+        plans[index] = next
         try persist(plans)
         StudyPlanStoreChange.post(from: self)
+        return next
     }
 
     func delete(id: String) async throws {
         var plans = try load()
+        // FD-11: the plan document is the only place these sessions exist locally, so deleting it
+        // would erase the record of study that the progress layer counts.
+        if let stored = plans.first(where: { $0.id == id }) {
+            let blocking = await LearningHistoryGate.evidenceBlockingDeletion(
+                planId: id,
+                sessions: stored.sessions,
+                // No account at this layer: the file store predates sign-in. A real uid is supplied by
+                // the Firestore store, which is the one that talks to `activityEvents`.
+                ownerUid: "",
+                recorder: history
+            )
+            guard blocking.isEmpty else {
+                throw StudyPlanError.wouldEraseLearningHistory(planID: id, sessionIDs: blocking)
+            }
+        }
         plans.removeAll { $0.id == id }
         try persist(plans)
         StudyPlanStoreChange.post(from: self)

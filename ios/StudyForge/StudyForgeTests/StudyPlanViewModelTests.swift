@@ -160,4 +160,86 @@ struct StudyPlanViewModelTests {
         #expect(viewModel.statusTitle(.completed) == L10n.planStatusCompleted.string)
         #expect(viewModel.durationTitle(45) == L10n.planMinutes.string(45))
     }
+
+    // MARK: - Partial load (FIX-06)
+
+    /// A store whose load result the test can change between calls.
+    ///
+    /// NEEDED FOR THE CLEARING RULE: a notice is only proven to be per-load if the SAME view model
+    /// stops warning after a good read. One store with two results is the smallest honest way to show
+    /// that, and it keeps the assertion deterministic (no second view model, no re-construction).
+    private final class SwitchableLoadStore: StudyPlanStore, @unchecked Sendable {
+        private let lock = NSLock()
+        private var result: StudyPlanLoadResult
+
+        init(_ result: StudyPlanLoadResult) { self.result = result }
+
+        func set(_ result: StudyPlanLoadResult) { lock.withLock { self.result = result } }
+
+        func all() async throws -> [StudyPlan] { lock.withLock { result }.plans }
+        func plan(id: String) async throws -> StudyPlan? {
+            lock.withLock { result }.plans.first { $0.id == id }
+        }
+        @discardableResult
+        func add(_ plan: StudyPlan) async throws -> StudyPlan { plan }
+        func delete(id: String) async throws {}
+        func loadAll() async throws -> StudyPlanLoadResult { lock.withLock { result } }
+    }
+
+    @Test("A load that could not read a plan says so, and does not present the week as complete")
+    func partialLoadIsReported() async {
+        let store = SwitchableLoadStore(StudyPlanLoadResult(
+            plans: [plan(sessions: [session(id: "s1", day: day)])],
+            issues: [
+                StudyPlanLoadIssue(id: "plan-broken", reason: "input is not a map", kind: .plan),
+                StudyPlanLoadIssue(id: "session-broken", reason: "scheduledAt is not a number", kind: .session),
+            ]
+        ))
+        let viewModel = StudyPlanViewModel(store: store)
+
+        await viewModel.load()
+
+        // The readable plan is still shown — a corrupt sibling must not hide it (FIX-06) ...
+        #expect(viewModel.plan?.id == "p1")
+        // ... but the screen is TOLD, and told which kind of gap it has.
+        #expect(viewModel.loadNotice.unreadablePlanIDs == ["plan-broken"])
+        #expect(viewModel.loadNotice.unreadableSessionIDs == ["session-broken"])
+        #expect(viewModel.isLoadIncomplete)
+        #expect(!viewModel.loadNoticeMessage.isEmpty)
+    }
+
+    @Test("A clean load leaves no notice behind")
+    func cleanLoadHasNoNotice() async {
+        let store = InMemoryStudyPlanStore(seededWith: [plan(sessions: [session(id: "s1", day: day)])])
+        let viewModel = StudyPlanViewModel(store: store)
+
+        await viewModel.load()
+
+        #expect(viewModel.plan?.id == "p1")
+        #expect(viewModel.loadNotice.isEmpty)
+        #expect(!viewModel.isLoadIncomplete)
+        #expect(viewModel.loadNoticeMessage.isEmpty)
+    }
+
+    @Test("A partial-load notice does not outlive the load that replaced it")
+    func noticeIsClearedByNextLoad() async {
+        let repaired = plan(sessions: [session(id: "s1", day: day)])
+        let store = SwitchableLoadStore(StudyPlanLoadResult(
+            plans: [repaired],
+            issues: [StudyPlanLoadIssue(id: "plan-broken", reason: "unreadable", kind: .plan)]
+        ))
+        let viewModel = StudyPlanViewModel(store: store)
+
+        await viewModel.load()
+        #expect(viewModel.isLoadIncomplete)
+
+        // The plan is readable again (another device, a repaired document). The next read must stop
+        // warning: a notice that outlives its load warns about a plan the student no longer has.
+        store.set(StudyPlanLoadResult(plans: [repaired], issues: []))
+        await viewModel.load()
+
+        #expect(viewModel.loadNotice.isEmpty)
+        #expect(!viewModel.isLoadIncomplete)
+        #expect(viewModel.loadNoticeMessage.isEmpty)
+    }
 }

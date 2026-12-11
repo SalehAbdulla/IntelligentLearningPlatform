@@ -268,13 +268,44 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
     /// on the new one.
     var startedAt: Date?
 
+    /// A status value this build does not understand, kept SO IT CAN BE WRITTEN BACK UNCHANGED.
+    ///
+    /// `status` is the value the app acts on, and an unrecognised stored value falls back to
+    /// `.pending` — a session nobody may lose. But that fallback must not travel back to the
+    /// database: `add(_:)` rewrites the plan, and re-encoding `.pending` over `"missed"` (a status a
+    /// later build may add) would silently destroy evidence on a plain save. So the mapper records
+    /// the original string here and writes it back verbatim; `nil` means "the stored value is one
+    /// this build knows", and the field is omitted, so no schema noise appears for normal sessions.
+    var storedStatus: String?
+
+    /// When the student marked the session done, or `nil`.
+    ///
+    /// WHY THIS IS NOT `scheduledAt` (corrected 9 Dec 2026)
+    /// ---------------------------------------------------
+    /// The two are different facts and conflating them invents data. `scheduledAt` is when the session
+    /// was PLANNED for; this is when the student actually said they finished it. The learning-history
+    /// record needs an activity date, and using the planned slot for it would date a Tuesday-night
+    /// session to whenever the planner put it — and, worse, would let a session completed today be
+    /// filed as activity from last week, inflating a streak without the client even lying.
+    ///
+    /// It is also what separates SELF-REPORTED COMPLETION from MEASURED DURATION. A completion time
+    /// brackets nothing on its own: without a recorded start AND end there is still no measured
+    /// duration, so this field dates the event and never measures it.
+    ///
+    /// `nil` on every session completed before this field existed. Those cannot be dated honestly, so
+    /// the history gate refuses to archive them — the deletion refusal is preserved rather than
+    /// satisfied with a guess.
+    var completedAt: Date?
+
     init(
         id: String = UUID().uuidString,
         subject: String,
         estimatedMinutes: Int,
         scheduledAt: Date,
         status: StudySessionStatus = .pending,
-        startedAt: Date? = nil
+        startedAt: Date? = nil,
+        storedStatus: String? = nil,
+        completedAt: Date? = nil
     ) {
         self.id = id
         self.subject = subject
@@ -282,10 +313,164 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
         self.scheduledAt = scheduledAt
         self.status = status
         self.startedAt = startedAt
+        self.storedStatus = storedStatus
+        self.completedAt = completedAt
     }
 
     /// Started but not yet finished — what the week view marks and the detail sheet headlines.
     var isInProgress: Bool { status == .pending && startedAt != nil }
+
+    /// True when the stored status is one this build does not understand.
+    ///
+    /// The session is still readable and still shown — destroying evidence from a newer build is
+    /// worse than showing it — but it is NOT an ordinary `pending` session: nobody knows yet whether
+    /// it is done, skipped or something else entirely.
+    ///
+    /// The `.pending` condition is the same rule `persistedStatusValue` uses, deliberately: once the
+    /// student has moved the session (done or skipped), the preserved value is inert — it is not
+    /// written, and it must not keep the session blocked either.
+    var hasUnsupportedStatus: Bool { status == .pending && storedStatus != nil }
+
+    /// Whether the student may act on this session: start it, mark it done, skip it, reschedule it.
+    ///
+    /// An unsupported stored status makes the session read-only until a build understands it
+    /// (FIX-03). Without this rule the app would happily let a student "complete" a session whose
+    /// real state is `"missed"`, overwrite the evidence, and let F07 count it as study when it was
+    /// not.
+    var isActionable: Bool { !hasUnsupportedStatus }
+
+    /// Why a transition was refused.
+    enum TransitionError: Error, Equatable {
+        /// The stored status came from a build that knows more than this one. The raw value is
+        /// carried so the UI can say *which* state it is protecting rather than a generic refusal.
+        case unsupportedStoredStatus(String)
+        /// The session is already in a state the requested transition does not apply to.
+        case invalidTransition(from: StudySessionStatus, to: StudySessionStatus)
+
+        /// What the student is told.
+        ///
+        /// A refusal that reads as a system fault teaches nothing, and one that reads as success is
+        /// a lie. These are deliberately plain sentences that name the protected fact and the next
+        /// step; they are the copy the L10n keys will mirror once the wording is agreed, so the
+        /// message is authored here rather than scattered across view models.
+        var studentMessage: String {
+            switch self {
+            case let .unsupportedStoredStatus(raw):
+                return "This session was saved by a newer version of StudyForge and is read-only here (stored state: \(raw)). Update the app to change it."
+            case let .invalidTransition(from, to):
+                switch (from, to) {
+                case (.completed, _):
+                    return "This session is already marked done, and that record is kept. To study again, add a new session."
+                case (.skipped, _):
+                    return "This session was skipped, so it cannot be changed. Add a new session instead."
+                default:
+                    return "A \(from.rawValue) session cannot become \(to.rawValue)."
+                }
+            }
+        }
+    }
+
+    // MARK: - Guarded transitions
+    //
+    // THE GUARD LIVES HERE, NOT IN THE VIEW MODEL (FIX-03 follow-up). `isActionable` is only a
+    // question; these are the answers. Every path that changes a session — start, done, skip,
+    // reschedule — goes through one of them, so a screen that forgets to check cannot write over
+    // evidence it does not understand. A future path that mutates `status` directly would still
+    // bypass this, which is why the property is documented as "set only through these".
+
+    /// Records that the student began the session.
+    mutating func start(at instant: Date) throws {
+        guard isActionable else {
+            throw TransitionError.unsupportedStoredStatus(storedStatus ?? "")
+        }
+        startedAt = instant
+    }
+
+    /// Marks the session finished, dating the completion.
+    ///
+    /// The instant is recorded rather than derived later: a session that is merely `completed` has no
+    /// activity date, and the learning-history record must not borrow `scheduledAt` to invent one.
+    /// `at` is injectable so a test can pin it (CONTRIBUTING §7).
+    mutating func markDone(at instant: Date = .now) throws {
+        guard isActionable else {
+            throw TransitionError.unsupportedStoredStatus(storedStatus ?? "")
+        }
+        guard status == .pending else {
+            throw TransitionError.invalidTransition(from: status, to: .completed)
+        }
+        status = .completed
+        completedAt = instant
+    }
+
+    /// Records that the student deliberately skipped the session — not study, and not a lapse.
+    mutating func skip() throws {
+        guard isActionable else {
+            throw TransitionError.unsupportedStoredStatus(storedStatus ?? "")
+        }
+        guard status == .pending else {
+            throw TransitionError.invalidTransition(from: status, to: .skipped)
+        }
+        status = .skipped
+    }
+
+    /// Returns a session to `pending`, which is what Reschedule does to a session the student had
+    /// already skipped.
+    ///
+    /// Guarded like every other transition: an unsupported stored status is evidence from a newer
+    /// build and must not be overwritten by a local reset.
+    ///
+    /// A COMPLETED SESSION IS TERMINAL HERE (FD-11). The first version guarded only `isActionable`,
+    /// so a caller could reset a finished session and thereby erase the only record that study
+    /// happened at all — the minutes F07 counts, the streak day, the adherence figure. The refusal
+    /// reuses the sentence `TransitionError.studentMessage` already authors for this exact case
+    /// ("This session is already marked done, and that record is kept"), which is what that copy
+    /// existed for: the guard was simply never applied. A skipped session may still be reset, because
+    /// skipping records "not studied" and undoing it erases no evidence.
+    mutating func resetToPending() throws {
+        guard isActionable else {
+            throw TransitionError.unsupportedStoredStatus(storedStatus ?? "")
+        }
+        guard status != .completed else {
+            throw TransitionError.invalidTransition(from: .completed, to: .pending)
+        }
+        status = .pending
+    }
+
+    /// Moves the session to another instant and clears the start, because a session moved to another
+    /// day has not been started on the new one.
+    ///
+    /// ONLY A PENDING SESSION MAY MOVE (FD-11). Previously this cleared the completion mark
+    /// implicitly through the caller, which silently destroyed legitimate completed-learning
+    /// evidence: F07 derives studied minutes from `.completed` sessions, so dragging a finished
+    /// session back to pending erased the only record that it was studied. A completed or skipped
+    /// session is terminal here; the refusal is surfaced through `TransitionError`.
+    mutating func reschedule(to instant: Date) throws {
+        guard isActionable else {
+            throw TransitionError.unsupportedStoredStatus(storedStatus ?? "")
+        }
+        guard status == .pending else {
+            throw TransitionError.invalidTransition(from: status, to: .pending)
+        }
+        scheduledAt = instant
+        startedAt = nil
+    }
+
+    /// The value to persist: the raw stored string when this build does not understand it, otherwise
+    /// the status it does understand.
+    ///
+    /// THE PRESERVED VALUE WINS ONLY WHILE THE SESSION IS STILL IN THE FALLBACK STATE, and that
+    /// condition is the whole point (FIX-03). An unknown stored status can only ever have produced
+    /// `.pending`, so `.pending` is the one state in which "the student has not touched this" and
+    /// "the app could not read this" are indistinguishable — there the raw value must survive, or a
+    /// save rewrites `"missed"` as `"pending"`. The moment the app moves the session (done, skipped,
+    /// started), the new status IS the truth: letting a stale raw value win would make a session
+    /// loaded from `"missed"` impossible to complete.
+    var persistedStatusValue: String {
+        if status == .pending, let storedStatus, !storedStatus.isEmpty {
+            return storedStatus
+        }
+        return status.rawValue
+    }
 }
 
 /// A generated plan.
@@ -325,18 +510,84 @@ struct StudyPlan: Identifiable, Equatable, Sendable, Codable {
     let createdAt: Date
     var updatedAt: Date
 
+    /// The stored version of this plan (FD-17).
+    ///
+    /// WHAT IT IS FOR: two writers can hold the same plan at once — the week screen and the wizard, or
+    /// one account on two devices. Without a version, both branch from the same document and the later
+    /// write silently reverts the earlier one, which is exactly how a completed session disappears.
+    /// The store compares this value with what it has stored and REFUSES the write when they differ,
+    /// so a stale copy can never overwrite a newer document.
+    ///
+    /// `0` means "never written": a plan the wizard has just built, and every plan stored before this
+    /// field existed. After a successful write the store returns the plan with the authoritative
+    /// value, and the caller keeps that copy for its next write.
+    var revision: Int
+
+    /// The account this plan belongs to, when it is known.
+    ///
+    /// WHY IT IS OPTIONAL, AND WHY THAT MATTERS FOR MIGRATION
+    /// ----------------------------------------------------
+    /// Plans written locally before sign-in have no owner. That is not a licence to hand them to
+    /// whoever signs in next: `StudyPlanMigrator` refuses to upload a plan whose owner is unknown,
+    /// because uploading it would ASSIGN ownership that nobody verified — and if account A's local data
+    /// were uploaded under account B, B would inherit A's study history and A would lose it. Ownerless
+    /// plans are reported as unresolved and left on the device, which is recoverable; a wrong upload is
+    /// not.
+    var ownerUid: String?
+
     init(
         id: String = UUID().uuidString,
         input: StudyPlanInput,
         sessions: [StudySession],
         createdAt: Date = .now,
-        updatedAt: Date = .now
+        updatedAt: Date = .now,
+        revision: Int = 0,
+        ownerUid: String? = nil
     ) {
         self.id = id
         self.input = input
         self.sessions = sessions
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.revision = revision
+        self.ownerUid = ownerUid
+    }
+
+    /// Decoded by hand so a plan stored before `revision` existed still loads.
+    ///
+    /// A synthesised decoder treats a non-optional `Int` as a REQUIRED key, so every `study-plans.json`
+    /// written before FD-17 would fail to decode, `FileStudyPlanStore` would report
+    /// `storageFailed`, and the student would lose the plan they already had in order to gain a
+    /// version number. `decodeIfPresent ?? 0` makes "absent" mean "never written", which is true.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.input = try container.decode(StudyPlanInput.self, forKey: .input)
+        self.sessions = try container.decode([StudySession].self, forKey: .sessions)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+        self.updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        self.revision = try container.decodeIfPresent(Int.self, forKey: .revision) ?? 0
+        // Absent means "written before ownership was recorded" — see `ownerUid`. It stays `nil` rather
+        // than defaulting to anybody, because a default would grant an account data it may not own.
+        self.ownerUid = try container.decodeIfPresent(String.self, forKey: .ownerUid)
+    }
+
+    /// Identity of the PLAN'S CONTENT, deliberately excluding `revision`.
+    ///
+    /// A version is metadata about how many times a document has been written, not part of what the
+    /// student's week IS. Excluding it keeps every existing "the store gave me back the plan I wrote"
+    /// assertion meaningful — and the concurrency rule never uses equality: it compares `revision`
+    /// explicitly, so nothing about stale-write detection depends on this.
+    static func == (lhs: StudyPlan, rhs: StudyPlan) -> Bool {
+        lhs.id == rhs.id
+            && lhs.input == rhs.input
+            && lhs.sessions == rhs.sessions
+            && lhs.createdAt == rhs.createdAt
+            && lhs.updatedAt == rhs.updatedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, input, sessions, createdAt, updatedAt, revision, ownerUid
     }
 
     /// Sessions still awaiting attention.

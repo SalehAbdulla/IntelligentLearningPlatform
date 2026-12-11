@@ -114,15 +114,46 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
         return plans
     }
 
+    /// Forwards the wrapped store's partial-load diagnostics.
+    ///
+    /// WHY THIS MUST EXIST (FIX-06 follow-up). The protocol extension supplies a `[]` default, and
+    /// `AppContainer` ALWAYS wraps the storage layer in this decorator. Without an explicit override
+    /// the decorator would answer `[]` for every production read and the Firestore store's
+    /// "a plan/document could not be read" reports would never reach a screen — a partial week
+    /// presented as a complete one, which is precisely the failure the diagnostics exist to prevent.
+    /// Declaring `loadIssues()` on the protocol (rather than only in the extension) is what makes this
+    /// call polymorphic and this forward mandatory for every wrapper in the chain.
+    func loadIssues() async -> [StudyPlanLoadIssue] {
+        await inner.loadIssues()
+    }
+
+    /// The coherent load: the plans and the records that could not be read, from ONE read.
+    ///
+    /// Reads through to the wrapped store rather than composing `all()` with `loadIssues()`: two
+    /// separate reads can be separated by a concurrent write, an account switch or a stale callback,
+    /// which would pair plan A with plan B's issues. Reconciliation still runs afterwards, exactly as
+    /// it does for `all()`, because this is a screen load like any other.
+    func loadAll() async throws -> StudyPlanLoadResult {
+        let result = try await inner.loadAll()
+        await enqueueReconcile()          // a screen load reconciles, same as `all()`
+        return result
+    }
+
     /// Pure read-through. Every state CHANGE flows through `add`/`delete`, and the
     /// whole-plan reconciliation on `all()` already covers screen loads.
     func plan(id: String) async throws -> StudyPlan? {
         try await inner.plan(id: id)
     }
 
-    func add(_ plan: StudyPlan) async throws {
-        try await inner.add(plan)         // persist FIRST; a failure rethrows and schedules nothing
-        await enqueueReconcile()          // only after the write succeeded
+    @discardableResult
+    func add(_ plan: StudyPlan) async throws -> StudyPlan {
+        // Persist FIRST; a failure rethrows and schedules nothing.
+        let stored = try await inner.add(plan)
+        // Only after the write succeeded. The plan handed back is the INNER store's, unmodified: this
+        // decorator adds reminder side effects, never content (FD-17), so the authoritative revision
+        // reaches the caller exactly as the store wrote it.
+        await enqueueReconcile()
+        return stored
     }
 
     func delete(id: String) async throws {

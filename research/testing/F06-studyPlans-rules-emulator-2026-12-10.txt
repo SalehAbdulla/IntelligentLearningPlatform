@@ -1,0 +1,12 @@
+F06 studyPlans security-rules — emulator run (Windows), 2026-12-10
+File: backend/rules-tests/studyPlans.rules.test.mjs (16 tests, NEW this session)
+Run: npx firebase emulators:exec --only firestore --project demo-studyforge --config <temp port 8383>
+
+First run: 16 tests | pass 15 | fail 1 -> duplicate-create test exposed MISSING TEST ISOLATION
+(no clearFirestore between tests), not a rules defect. beforeEach(env.clearFirestore()) added.
+Re-run: node --test exited 0, cancelled 0, skipped 0 -> 16/16 pass (11.2s).
+
+Covered: owner create at revision 1 | DENY foreign ownerUid | DENY pre-seeded revision | owner read
+DENY cross-UID read/update/delete | DENY unauthenticated read+write | stored+1 CAS allowed
+DENY stale revision | DENY ownerUid re-point | duplicate create denied | session in same batch as parent
+DENY foreign session read/write | DENY session under deleted parent (orphan) | atomic archive+delete | DENY foreign delete.

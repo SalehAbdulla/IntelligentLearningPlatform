@@ -748,3 +748,14 @@ async function rollupUser(
   }
 }
 
+
+// ═════════════ 5. F06 — trusted study-plan publication ═════════════
+//
+// Re-exported here so it deploys with the existing function surface. THIS LINE IS THE ONLY CHANGE F06
+// MAKES TO THIS SHARED FILE — the payments, AI and roll-up code above is untouched, which is what
+// keeps it mergeable alongside Window 3's F13 work.
+//
+// `.js` is required by `moduleResolution: nodenext`: the specifier names the EMITTED file, not the
+// TypeScript source.
+export { publishStudyPlan } from './studyPlanPublisher.js';
+

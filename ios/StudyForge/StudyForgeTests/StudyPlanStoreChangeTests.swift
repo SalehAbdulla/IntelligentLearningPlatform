@@ -57,7 +57,8 @@ struct StudyPlanStoreChangeTests {
         init(inner: any StudyPlanStore) { self.inner = inner }
         func all() async throws -> [StudyPlan] { try await inner.all() }
         func plan(id: String) async throws -> StudyPlan? { try await inner.plan(id: id) }
-        func add(_ plan: StudyPlan) async throws { try await inner.add(plan) }
+        @discardableResult
+        func add(_ plan: StudyPlan) async throws -> StudyPlan { try await inner.add(plan) }
         func delete(id: String) async throws { try await inner.delete(id: id) }
         var changeSource: AnyObject { inner as AnyObject }
     }
