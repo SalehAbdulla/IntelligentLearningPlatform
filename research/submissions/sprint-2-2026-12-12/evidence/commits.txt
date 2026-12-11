@@ -1,9 +1,11 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. a17176ee
-# 55 commits. Each is followed by its GitHub URL.
-# 44 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 3e9f5083
+# 56 commits. Each is followed by its GitHub URL.
+# 50 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+0c072516  2026-12-11  fix(tools): forgive any bookkeeping commit, not only evidence
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0c072516
 6bb340d1  2026-12-11  test(ui): pin the wizard progress fraction
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6bb340d1
 34952388  2026-12-11  feat(ui): show wizard progress in the chrome
@@ -116,6 +118,12 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+3e9f5083  2026-12-11  docs(sprint-2): final count sync
+010b089d  2026-12-11  docs(sprint-2): final count sync
+78969e2f  2026-12-11  docs(sprint-2): final count sync
+b4fb4c24  2026-12-11  docs(sprint-2): mark the pack complete and add the upload checklist
+2848e8de  2026-12-11  docs(sprint-2): evidence refresh
+908fe6c5  2026-12-11  docs(sprint-2): evidence refresh
 a17176ee  2026-12-11  docs(sprint-2): state the counts after the wizard pass
 010a3bb9  2026-12-11  docs(sprint-2): state the counts after the wizard pass
 ea0c004d  2026-12-11  docs(sprint-2): state the counts after the wizard pass
