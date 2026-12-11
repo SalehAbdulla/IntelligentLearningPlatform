@@ -12,8 +12,8 @@ individual sprint mark is designed to catch.
 | File | State |
 |---|---|
 | `assets/` | ⬜ screenshots of the work: the cloud badge in the library, and — once A5 is unblocked — opening a remote material |
-| `evidence/commits.txt` | ✅ **45 commits of work**, anchored at the Sprint 1 boundary (`7a6a7051`), each with a GitHub URL |
-| `evidence/files-changed.txt` | ✅ **7 created, 22 modified**, each with a blob URL |
+| `evidence/commits.txt` | ✅ **48 commits of work**, anchored at the Sprint 1 boundary (`7a6a7051`), each with a GitHub URL |
+| `evidence/files-changed.txt` | ✅ **7 created, 25 modified**, each with a blob URL |
 | `evidence/tests.txt` | ✅ **1075 tests in 153 suites**, the summary line plus the suites this sprint touched |
 | `evidence/firestore-read.txt` | ✅ real `materials`/`users` documents as the server sees them |
 | `evidence/deployed-rules.txt` | ✅ deployed rules match the repo |
