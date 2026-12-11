@@ -329,6 +329,8 @@
 "library.summarise"          = "Summarise";
 "library.makeCards"          = "Make flashcards";
 "library.inCloud"            = "In the cloud";
+"library.onDevice"           = "On this device";
+"library.download"           = "Download";
 "library.inCloud.a11y"       = "a copy is stored in the cloud";
 
 /* ── F04 Decks (docs/03 §E, E01/E04) ─────────────────────────────────── */
