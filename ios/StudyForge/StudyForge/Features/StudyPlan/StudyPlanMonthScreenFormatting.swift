@@ -18,16 +18,28 @@ import Foundation
 extension StudyPlanMonthScreenBuilder {
     // MARK: Formatting
 
+    /// The locale NAMES are formatted in.
+    ///
+    /// NOT `calendar.locale`, WHICH IS WHAT THIS USED TO DO. `Calendar(identifier: .gregorian)` — and
+    /// so `StudyPlanCalendar.make()` — carries the FIXED (POSIX) locale, and a fixed locale has no month
+    /// names of its own: CLDR's root data answers `M01`…`M12` in the order `y MMMM`, which is why the
+    /// segmented control read **"2026 M12"** instead of "December 2026". A real locale on the calendar
+    /// still wins, so a caller that pins one (every test does) keeps its meaning.
+    static func displayLocale(for calendar: Calendar) -> Locale {
+        // The fixed locale is the one with no identifier of its own; a real locale always has one.
+        guard let locale = calendar.locale, !locale.identifier.isEmpty else { return .autoupdatingCurrent }
+        return locale
+    }
+
     /// The `Date.FormatStyle` every date on this screen is formatted with.
     ///
-    /// Pinned to the screen's **own** calendar (Gregorian, Monday-first, device zone and locale —
-    /// Phase A's `StudyPlanCalendar.normalized`) so the month name, the numerals and the day number
-    /// always describe the day the grid computed (E10). Reading `.current` here would reintroduce
-    /// exactly the drift Phase A removed: in an Arabic region the device calendar can be Islamic, and
-    /// "October 2026" would then label a month that is not the one drawn.
+    /// Pinned to the screen's **own** calendar (Gregorian, Monday-first, device zone — Phase A's
+    /// `StudyPlanCalendar.normalized`) so the month name, the numerals and the day number always
+    /// describe the day the grid computed (E10). The calendar decides WHICH month is drawn; the locale
+    /// decides how it is SPELLED, and it must be a real one — see `displayLocale(for:)`.
     static func style(for calendar: Calendar) -> Date.FormatStyle {
         Date.FormatStyle(
-            locale: calendar.locale ?? .current,
+            locale: displayLocale(for: calendar),
             calendar: calendar,
             timeZone: calendar.timeZone
         )
@@ -36,6 +48,16 @@ extension StudyPlanMonthScreenBuilder {
     /// The month heading — `841:10`. `month(.wide).year()` in the locale's own order.
     static func title(for month: Date, calendar: Calendar) -> String {
         month.formatted(style(for: calendar).month(.wide).year())
+    }
+
+    /// A day in running text — "Dec 7", and the label a week chevron announces.
+    ///
+    /// ONE function for the week strip's own header AND both of its chevrons, because the defect this
+    /// replaces was two chevrons announcing the week already on screen while the header used a third
+    /// formatter: `Date.FormatStyle` defaults read the DEVICE calendar, so on a device set to a
+    /// non-Gregorian calendar the strip and the month grid could name different days for one instant.
+    static func shortDay(for date: Date, calendar: Calendar) -> String {
+        date.formatted(style(for: calendar).month(.abbreviated).day())
     }
 
     /// Seven weekday headings, **Monday first**, in the calendar's locale.
