@@ -95,6 +95,42 @@ final class CloudinaryMediaStorageService: MediaStorageService {
         return try Self.storedMedia(from: body)
     }
 
+    // MARK: - Reading
+
+    func fetch(_ storedPath: String, kind: MediaKind) async throws -> Data {
+        guard configuration.isConfigured,
+              let url = configuration.deliveryURL(for: storedPath, kind: kind)
+        else {
+            throw MediaStorageError.notConfigured
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        // The object is immutable once uploaded — its path carries a UUID — so a cached copy is
+        // always correct and re-downloading a lecture PDF on every open would be a data cost with no
+        // benefit.
+        request.cachePolicy = .returnCacheDataElseLoad
+
+        let (body, response) = try await session.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+
+        guard (200...299).contains(status) else {
+            throw MediaStorageError.rejected(
+                status: status,
+                providerMessage: Self.errorMessage(from: body)
+            )
+        }
+
+        // A 200 with no bytes is not a success: it would decode as an empty document and look like a
+        // corrupt file to the student. The provider returns this shape when a delivery rule blocks
+        // the content type, so it is worth naming rather than passing on.
+        guard !body.isEmpty else {
+            throw MediaStorageError.rejected(status: status, providerMessage: "the object was empty")
+        }
+
+        return body
+    }
+
     // MARK: - Request
 
     /// `{base-name}-{short uuid}`, so the provider console is readable AND collisions are
