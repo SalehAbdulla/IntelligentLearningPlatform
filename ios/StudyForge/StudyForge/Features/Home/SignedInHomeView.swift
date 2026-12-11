@@ -38,7 +38,6 @@ struct SignedInHomeView: View {
     @State private var homeViewModel: StudentHomeViewModel
 
     /// Sign-out is asynchronous; the button shows progress rather than appearing inert.
-    @State private var isSigningOut = false
 
     init(container: AppContainer) {
         self.container = container
@@ -120,8 +119,6 @@ struct SignedInHomeView: View {
                     #if DEBUG
                     developmentCard
                     #endif
-
-                    signOutButton
                 }
                 .padding(Layout.screenMargin)
                 .frame(maxWidth: Layout.maxContentWidth)
@@ -702,24 +699,6 @@ struct SignedInHomeView: View {
     }
     #endif
 
-    // MARK: Sign out
-
-    private var signOutButton: some View {
-        SFPrimaryButton(
-            title: L10n.sessionSignOut.string,
-            isLoading: isSigningOut,
-            action: {
-                isSigningOut = true
-                Task {
-                    defer { isSigningOut = false }
-                    // A failure is not surfaced: there is nothing the user can do, and the
-                    // screen is about to be replaced by the signed-out branch regardless.
-                    try? await container.auth.signOut()
-                }
-            }
-        )
-        .padding(.top, Spacing.s2)
-    }
 }
 
 // MARK: - Previews
