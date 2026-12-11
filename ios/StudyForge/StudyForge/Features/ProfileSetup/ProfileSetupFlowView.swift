@@ -94,20 +94,33 @@ struct ProfileSetupFlowView: View {
         // Observed missing on a real device: from step 2 the only exits were finishing the
         // wizard or force-quitting the app.
         .safeAreaInset(edge: .top, spacing: 0) {
-            if model.canGoBack {
-                HStack {
-                    Button {
-                        model.goBack()
-                    } label: {
-                        Label(L10n.commonBack.string, systemImage: "chevron.left")
-                            .font(.sfCallout)
-                            .foregroundStyle(ColorTokens.primary)
-                            .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+            if !model.isComplete {
+                VStack(spacing: 0) {
+                    if model.canGoBack {
+                        HStack {
+                            Button {
+                                model.goBack()
+                            } label: {
+                                Label(L10n.commonBack.string, systemImage: "chevron.left")
+                                    .font(.sfCallout)
+                                    .foregroundStyle(ColorTokens.primary)
+                                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                            }
+                            .accessibilityHint(L10n.profileBackHint.string)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, Layout.screenMargin)
                     }
-                    .accessibilityHint(L10n.profileBackHint.string)
-                    Spacer(minLength: 0)
+
+                    // Progress for the WHOLE wizard, in one place, so it looks the same on every
+                    // step. Each step also prints "Step 2 of 3" in its own heading — that sentence
+                    // is for a screen reader and for someone reading carefully; the bar is for the
+                    // glance that tells you whether this is a two-minute form or a ten-minute one.
+                    SFProgressBar(value: model.progressFraction, label: model.step.label)
+                        .padding(.horizontal, Layout.screenMargin)
+                        .padding(.top, model.canGoBack ? Spacing.s1 : Spacing.s4)
+                        .padding(.bottom, Spacing.s3)
                 }
-                .padding(.horizontal, Layout.screenMargin)
                 .background(ColorTokens.surface)
             }
         }
