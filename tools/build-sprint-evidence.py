@@ -83,6 +83,11 @@ def main():
     # cannot escape the count by being described as documentation.
     submission_prefix = f"research/submissions/sprint-{args.sprint}-"
 
+    # The submission directory is also excluded from the file lists, for the same reason its commits
+    # are excluded from the count: writing the report is not work on the app, and counting its files
+    # would make the "created / modified" figures move every time the evidence is refreshed.
+    diff = [d for d in diff if not d.split("\t", 1)[-1].startswith(submission_prefix)]
+
     def touched_paths(sha):
         return run("git", "show", "--pretty=format:", "--name-only", sha).splitlines()
 
