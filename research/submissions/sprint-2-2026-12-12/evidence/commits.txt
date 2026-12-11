@@ -1,9 +1,17 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 4881f107
-# 48 commits. Each is followed by its GitHub URL.
-# 34 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 4c4e12f2
+# 52 commits. Each is followed by its GitHub URL.
+# 39 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+1db93bee  2026-12-11  feat(ui): use the shared disc on the verification screen
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1db93bee
+502215f2  2026-12-11  refactor(ui): use the shared disc on the onboarding slides
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/502215f2
+ced6d0c6  2026-12-11  feat(ui): stack the name fields when there is no room
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ced6d0c6
+2a956bec  2026-12-11  feat(ui): add a shared icon disc for illustration glyphs
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2a956bec
 99782f20  2026-12-11  feat(ui): tie the reset link to the password field
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/99782f20
 e5759391  2026-12-11  feat(ui): give the slides a disc and centre their content
@@ -102,6 +110,11 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+4c4e12f2  2026-12-11  docs(sprint-2): state the counts after the sign-up pass
+dd68254e  2026-12-11  docs(sprint-2): state the counts after the sign-up pass
+55aa8e47  2026-12-11  docs(sprint-2): state the counts after the sign-up pass
+bdb1120f  2026-12-11  docs(sprint-2): refresh the evidence after the UI pass
+d3f82e32  2026-12-11  docs(sprint-2): refresh the evidence after the UI pass
 4881f107  2026-12-11  docs(sprint-2): add the onboarding and sign-in pass
 1c7a106e  2026-12-11  docs(sprint-2): add the onboarding and sign-in pass
 921d8c53  2026-12-11  docs(sprint-2): add the onboarding and sign-in pass
