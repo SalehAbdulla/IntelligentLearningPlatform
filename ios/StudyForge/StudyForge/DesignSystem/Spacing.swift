@@ -53,15 +53,15 @@ enum Layout {
     /// Minimum tappable area. Apple's guidance, and a WCAG target-size requirement.
     static let minTouchTarget: CGFloat = 44
 
-    /// Breathing room between the floating tab bar and the last row of a scrolling screen.
+    /// Fallback bottom clearance above the floating tab bar, used only until the bar reports its
+    /// measured height.
     ///
-    /// The bar is drawn in a `safeAreaInset`, which is supposed to inset the content underneath it.
-    /// It does not reach inside a page that hosts its own `NavigationStack`: the inset is consumed at
-    /// the `TabView` level, so the last thing in a scroll view — on Home, the **sign-out button** —
-    /// could end up underneath the glass with no way to scroll it clear. Reported on 10 Dec 2026.
-    ///
-    /// So each tab's content gets this as explicit safe-area padding of its own. A few points of
-    /// extra space where the inset already worked is invisible; a control you cannot reach is not.
+    /// The bar floats *over* page content rather than shortening it — `SignedInShellView` says so
+    /// explicitly — so there is no layout inset to inherit and every page must reserve space
+    /// itself. A fixed number cannot do that job: this was set to 24 pt while the bar measures
+    /// **60 pt**, which is why the sign-out button stayed unreachable through the first fix
+    /// (reported twice, 10 Dec 2026). `SignedInShellView.contentClearance` now uses the measured
+    /// height plus a gutter; this value covers the single frame before measurement completes.
     static let floatingBarClearance: CGFloat = Spacing.s6
 }
 
