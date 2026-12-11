@@ -52,6 +52,17 @@ enum Layout {
     static let maxContentWidth: CGFloat = 640
     /// Minimum tappable area. Apple's guidance, and a WCAG target-size requirement.
     static let minTouchTarget: CGFloat = 44
+
+    /// Breathing room between the floating tab bar and the last row of a scrolling screen.
+    ///
+    /// The bar is drawn in a `safeAreaInset`, which is supposed to inset the content underneath it.
+    /// It does not reach inside a page that hosts its own `NavigationStack`: the inset is consumed at
+    /// the `TabView` level, so the last thing in a scroll view — on Home, the **sign-out button** —
+    /// could end up underneath the glass with no way to scroll it clear. Reported on 10 Dec 2026.
+    ///
+    /// So each tab's content gets this as explicit safe-area padding of its own. A few points of
+    /// extra space where the inset already worked is invisible; a control you cannot reach is not.
+    static let floatingBarClearance: CGFloat = Spacing.s6
 }
 
 /// Motion ladder. Every animation respects Reduce Motion — see `Motion.respecting(_:)`.
