@@ -570,6 +570,37 @@ extension AppContainer {
                 profile: MockProfileService(latency: .zero)
             )
         }
+        // `-previewSignedOut` opens the app on the signed-out branch: log in, or whichever screen
+        // `-authRoute signup|forgot` names.
+        //
+        // WHY A HATCH FOR THIS AT ALL
+        // Reaching A05/A07/A08 by hand means signing OUT of a working account first, which throws
+        // away the session the next demo needs. This makes the signed-out branch a launch argument
+        // instead of a destructive sequence, and like every other hatch it is DEBUG-only and cannot
+        // authenticate anybody: it swaps in the MOCK service, so no Firebase session is created or
+        // destroyed.
+        if ProcessInfo.processInfo.arguments.contains("-previewSignedOut") {
+            return AppContainer(
+                environment: environment,
+                firebaseSource: source,
+                auth: MockAuthService(initialState: .signedOut, latency: .zero),
+                profile: MockProfileService(latency: .zero),
+                onboarding: InMemoryOnboardingStore(hasCompletedOnboarding: true)
+            )
+        }
+
+        // `-previewOnboarding` opens the pager, together with `-onboardingPage N` for the slide.
+        // Separate from the flag above because "signed out" and "onboarding not yet seen" are two
+        // different states, and only the second shows A02-A04.
+        if ProcessInfo.processInfo.arguments.contains("-previewOnboarding") {
+            return AppContainer(
+                environment: environment,
+                firebaseSource: source,
+                auth: MockAuthService(initialState: .signedOut, latency: .zero),
+                profile: MockProfileService(latency: .zero),
+                onboarding: InMemoryOnboardingStore(hasCompletedOnboarding: false)
+            )
+        }
         #endif
 
         // F06 session reminders: the production plan store is wrapped so every persisted
