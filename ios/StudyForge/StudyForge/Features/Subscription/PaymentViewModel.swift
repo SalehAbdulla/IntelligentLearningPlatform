@@ -131,13 +131,46 @@ final class PaymentViewModel {
         return label
     }
 
-    /// The receipt's detail lines: amount, method, reference and date.
+    /// The receipt's money, in fils, taken from the persisted record.
+    ///
+    /// `amountFils` is VAT-INCLUSIVE and `vatFils` is the portion inside it, so the subtotal is a
+    /// subtraction. Adding VAT on top of the total would charge the tax twice — the exact defect
+    /// the inclusive/exclusive confusion produces, and the reason this is a named function rather
+    /// than arithmetic inline in a view: a test can assert the arithmetic itself, not a string.
+    ///
+    /// Both inputs are clamped, because a record written before paid-period validation (or a
+    /// corrupted one) must not render a negative subtotal or a VAT larger than the amount charged.
+    func receiptBreakdown(_ receipt: PaymentRecord)
+        -> (subtotalFils: Int, vatFils: Int, totalFils: Int) {
+        let total = max(0, receipt.amountFils)
+        let vat = min(max(0, receipt.vatFils), total)
+        return (subtotalFils: total - vat, vatFils: vat, totalFils: total)
+    }
+
+    /// The receipt's detail lines: subtotal, VAT, total, method, reference and date.
     func receiptRows(_ receipt: PaymentRecord) -> [DetailRow] {
-        [
+        // The record stores a VAT-INCLUSIVE total plus the tax portion inside it, so the receipt
+        // shows the same three lines the order summary promised: subtotal, VAT, total. It used to
+        // show only the inclusive amount, which is the one thing a receipt cannot do — it could
+        // not be checked against the price the student agreed to, even though `vatFils` was
+        // already on the record for exactly this.
+        let money = receiptBreakdown(receipt)
+
+        return [
             DetailRow(
-                id: "amount",
-                label: L10n.subscriptionReceiptAmount.string,
-                value: MoneyText.price(receipt.amountFils)
+                id: "subtotal",
+                label: L10n.subscriptionSubtotal.string,
+                value: MoneyText.price(money.subtotalFils)
+            ),
+            DetailRow(
+                id: "vat",
+                label: L10n.subscriptionVat.string(PaymentCatalogue.vatPercent),
+                value: MoneyText.price(money.vatFils)
+            ),
+            DetailRow(
+                id: "total",
+                label: L10n.subscriptionTotal.string,
+                value: MoneyText.price(money.totalFils)
             ),
             DetailRow(
                 id: "method",
