@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
-# 19 created, 23 modified, against base 7a6a7051
+# 7 created, 22 modified, against base 7a6a7051
 
 CREATED
   .github/workflows/repo-checks.yml
@@ -12,30 +12,6 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/demo/f10-collections.png
   research/demo/sprint-1-f10-collections-handover.md
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/demo/sprint-1-f10-collections-handover.md
-  research/submissions/sprint-2-2026-12-12/assets/library-cloud-badge.png
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/assets/library-cloud-badge.png
-  research/submissions/sprint-2-2026-12-12/evidence/cloudinary-delivery.txt
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/evidence/cloudinary-delivery.txt
-  research/submissions/sprint-2-2026-12-12/evidence/commits.txt
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/evidence/commits.txt
-  research/submissions/sprint-2-2026-12-12/evidence/deployed-rules.txt
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/evidence/deployed-rules.txt
-  research/submissions/sprint-2-2026-12-12/evidence/files-changed.txt
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/evidence/files-changed.txt
-  research/submissions/sprint-2-2026-12-12/evidence/firestore-read.txt
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/evidence/firestore-read.txt
-  research/submissions/sprint-2-2026-12-12/evidence/materials-seeded.txt
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/evidence/materials-seeded.txt
-  research/submissions/sprint-2-2026-12-12/evidence/tests.txt
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/evidence/tests.txt
-  research/submissions/sprint-2-2026-12-12/report.css
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/report.css
-  research/submissions/sprint-2-2026-12-12/report.html
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/report.html
-  research/submissions/sprint-2-2026-12-12/report.js
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/report.js
-  research/submissions/sprint-2-2026-12-12/sprint-2-contribution-saleh-abdulla-202300540.pdf
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/sprint-2-contribution-saleh-abdulla-202300540.pdf
   tools/check-actions-cost.sh
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/check-actions-cost.sh
   tools/check-sprint-pack.sh
@@ -84,7 +60,5 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/OfflineMonitorTests.swift
   research/demo/sprint-1-viva.md
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/demo/sprint-1-viva.md
-  research/submissions/sprint-2-2026-12-12/README.md
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-2-2026-12-12/README.md
   tools/build-sprint-evidence.py
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/build-sprint-evidence.py
