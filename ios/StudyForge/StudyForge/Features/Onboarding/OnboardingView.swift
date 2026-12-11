@@ -58,10 +58,29 @@ struct OnboardingView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            // A three-page pager is unreachable to a VoiceOver user who cannot perform the swipe, so
+            // the container becomes ADJUSTABLE: swipe up/down with one finger moves a page. It moves
+            // like a swipe, not like the button, so it can never finish onboarding by accident.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(viewModel.counterLabel)
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: viewModel.step(by: 1)
+                case .decrement: viewModel.step(by: -1)
+                @unknown default: break
+                }
+            }
 
             footer
         }
         .background(ColorTokens.surface)
+        // Announced rather than left to the layout: the new slide replaces the old one in place, so
+        // without this a screen reader user gets silence after moving.
+        .onChange(of: viewModel.index) { _, _ in
+            AccessibilityNotification.Announcement(
+                "\(viewModel.counterLabel). \(viewModel.page.title)"
+            ).post()
+        }
         .onChange(of: viewModel.isFinished) { _, finished in
             if finished { onFinish() }
         }
@@ -73,17 +92,25 @@ struct OnboardingView: View {
         HStack {
             Spacer(minLength: 0)
 
-            Button(viewModel.skipTitle) {
-                viewModel.skip()
+            // Skip is offered only while there is still something to skip PAST. On the last slide
+            // it would sit beside "Get started" doing the same job, which invites the question of
+            // how the two differ.
+            if viewModel.showsSkip {
+                Button(viewModel.skipTitle) {
+                    viewModel.skip()
+                }
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .frame(minHeight: Layout.minTouchTarget)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint(L10n.onboardingSkipHint.string)
             }
-            .font(.sfCallout)
-            .foregroundStyle(ColorTokens.textSecondary)
-            .frame(minHeight: Layout.minTouchTarget)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint(L10n.onboardingSkipHint.string)
         }
         .padding(.horizontal, Layout.screenMargin)
         .padding(.top, Spacing.s2)
+        // Reserve the row's height even when Skip is gone, so the slide does not jump up by 44 pt
+        // on the final page.
+        .frame(minHeight: Layout.minTouchTarget)
     }
 
     // MARK: Page
@@ -171,6 +198,9 @@ struct OnboardingView: View {
                 currentIndex: viewModel.index,
                 onSelect: { viewModel.select(OnboardingPage.allCases[$0]) }
             )
+            // VoiceOver reads the position as a VALUE of the dots rather than as a separate element:
+            // "Page 2 of 3" is the state of that control, not a second thing on screen.
+            .accessibilityValue(viewModel.counterLabel)
 
             SFPrimaryButton(
                 title: viewModel.isOnLastPage
