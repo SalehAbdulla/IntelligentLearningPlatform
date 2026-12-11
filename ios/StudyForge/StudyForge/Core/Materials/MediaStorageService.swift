@@ -99,6 +99,21 @@ protocol MediaStorageService: Sendable {
     /// - Throws: `MediaStorageError`, or a `URLError` for a transport failure, which
     ///   `AppError.from` already maps to the app's offline and timeout copy.
     func upload(_ data: Data, fileName: String, kind: MediaKind) async throws -> StoredMedia
+
+    /// Reads a stored object back.
+    ///
+    /// This is the half of the contract that makes the cloud copy worth having: without it a
+    /// `storagePath` proves only that bytes were SENT somewhere, and a student who reinstalled has
+    /// an archive nobody can open. The app reads the extracted text locally by default, so this is
+    /// only needed when the original file itself is wanted.
+    ///
+    /// - Parameter storedPath: the provider's identifier, exactly as `StoredMedia.path` returned it.
+    ///   Opaque: a caller must never parse it, and must never build a URL from it.
+    /// - Throws: `MediaStorageError.notConfigured` when the build has no cloud name;
+    ///   `MediaStorageError.rejected` when the provider refuses (a `401` here means the account
+    ///   forbids delivery of this file type, which is a configuration fault, not a missing file);
+    ///   `URLError` for a transport failure, which `AppError.from` already maps to the offline copy.
+    func fetch(_ storedPath: String, kind: MediaKind) async throws -> Data
 }
 
 /// How large a source file may be before it is refused.
