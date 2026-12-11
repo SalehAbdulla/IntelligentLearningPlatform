@@ -75,6 +75,13 @@ struct PaymentView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .onChange(of: viewModel.phase) { _, _ in
+            // Posted here rather than inside the view model: the announcement is a UI concern, and
+            // the model stays a plain state machine that a test can drive without SwiftUI.
+            if let announcement = viewModel.phaseAnnouncement {
+                AccessibilityNotification.Announcement(announcement).post()
+            }
+        }
         .sheet(isPresented: $showingApplePay) {
             SimulatedApplePayView(
                 amount: MoneyText.price(viewModel.order.totalFils),
