@@ -109,7 +109,7 @@ final class AIRouter {
                 reasons[tier] = reason
                 continue
             }
-            if provider is GeminiCloudProvider, !governor.usesServerQuota {
+            if provider is GeminiCloudProvider, !governor.authorisesCloudGeneration {
                 reasons[tier] = .quotaUnavailable
                 continue
             }
@@ -229,7 +229,7 @@ extension AIRouter {
             // generate, then record — left a window in which two requests could both pass a check
             // against a remaining allowance of ONE and both proceed.
             var reservation: AIQuotaReservation?
-            if provider is GeminiCloudProvider, !governor.usesServerQuota {
+            if provider is GeminiCloudProvider, !governor.authorisesCloudGeneration {
                 reasons[tier] = .quotaUnavailable
                 continue
             }
