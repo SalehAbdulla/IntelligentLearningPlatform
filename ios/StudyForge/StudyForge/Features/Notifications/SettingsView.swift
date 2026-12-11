@@ -29,6 +29,7 @@ struct SettingsView: View {
     let container: AppContainer
 
     @State private var isSigningOut = false
+    @State private var isConfirmingSignOut = false
 
     var body: some View {
         List {
@@ -64,7 +65,7 @@ struct SettingsView: View {
 
             Section {
                 Button(role: .destructive) {
-                    signOut()
+                    isConfirmingSignOut = true
                 } label: {
                     HStack {
                         Label(L10n.sessionSignOut.string, systemImage: "rectangle.portrait.and.arrow.right")
@@ -82,6 +83,24 @@ struct SettingsView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(L10n.notificationSettingsTitle.string)
         .navigationBarTitleDisplayMode(.inline)
+        // A destructive row one tap from the end of a list is a hazard: the scroll view is
+        // momentum-driven, and the same flick that reaches "Log out" can land on it. The system
+        // sheet is the platform's own answer, and it states what survives the sign-out.
+        .confirmationDialog(
+            L10n.sessionSignOutConfirmTitle.string,
+            isPresented: $isConfirmingSignOut,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.sessionSignOutConfirmAction.string, role: .destructive) {
+                signOut()
+            }
+            Button(L10n.commonCancel.string, role: .cancel) {}
+        } message: {
+            Text(L10n.sessionSignOutConfirmBody.string)
+        }
+        // Confirming a destructive action is the one moment in this screen that earns a
+        // warning tap — felt, not heard, and it keeps VoiceOver quiet.
+        .sensoryFeedback(.warning, trigger: isConfirmingSignOut)
     }
 
     private func signOut() {
