@@ -62,32 +62,66 @@ struct SignUpView: View {
 
     // MARK: Sections
 
+    /// The first and last name fields, side by side where there is room and stacked where there is
+    /// not.
+    ///
+    /// `ViewThatFits` rather than a plain `HStack`: two labelled fields of a third of the screen
+    /// each is right at the default type size and wrong at accessibility sizes and on a narrow
+    /// device, where "Last name" plus its input get squeezed until the label truncates. The stack is
+    /// the fallback, so the pair degrades instead of clipping — and the hint sits under BOTH fields
+    /// rather than under the first one, which used to leave the row lopsided before anything was
+    /// typed.
+    private var nameFields: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: Spacing.s4) {
+                    firstNameField
+                    lastNameField
+                }
+
+                VStack(alignment: .leading, spacing: Spacing.s4) {
+                    firstNameField
+                    lastNameField
+                }
+            }
+
+            Text(L10n.signUpNameHint.string)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var firstNameField: some View {
+        SFTextField(
+            label: L10n.signUpFirstName.string,
+            text: $viewModel.firstName,
+            error: viewModel.firstNameError,
+            contentType: .givenName,
+            // Names are capitalised; this is the one place where that is true. Autocorrect is off
+            // too: it turns surnames into dictionary words.
+            autocapitalization: .words,
+            autocorrectionDisabled: true
+        )
+        .onChange(of: viewModel.firstName) { _, _ in viewModel.didEdit(.firstName) }
+    }
+
+    private var lastNameField: some View {
+        SFTextField(
+            label: L10n.signUpLastName.string,
+            text: $viewModel.lastName,
+            error: viewModel.lastNameError,
+            contentType: .familyName,
+            autocapitalization: .words,
+            autocorrectionDisabled: true
+        )
+        .onChange(of: viewModel.lastName) { _, _ in viewModel.didEdit(.lastName) }
+    }
+
     private var form: some View {
         VStack(alignment: .leading, spacing: Spacing.s5) {
 
-            HStack(alignment: .top, spacing: Spacing.s4) {
-                SFTextField(
-                    label: L10n.signUpFirstName.string,
-                    text: $viewModel.firstName,
-                    hint: L10n.signUpNameHint.string,
-                    error: viewModel.firstNameError,
-                    contentType: .givenName,
-                    // Names are capitalised; this is the one place where that is true.
-                    autocapitalization: .words,
-                    autocorrectionDisabled: true
-                )
-                .onChange(of: viewModel.firstName) { _, _ in viewModel.didEdit(.firstName) }
-
-                SFTextField(
-                    label: L10n.signUpLastName.string,
-                    text: $viewModel.lastName,
-                    error: viewModel.lastNameError,
-                    contentType: .familyName,
-                    autocapitalization: .words,
-                    autocorrectionDisabled: true
-                )
-                .onChange(of: viewModel.lastName) { _, _ in viewModel.didEdit(.lastName) }
-            }
+            nameFields
 
             SFTextField(
                 label: L10n.signUpEmail.string,
