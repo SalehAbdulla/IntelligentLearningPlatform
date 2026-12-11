@@ -76,7 +76,7 @@ struct MaterialLibraryView: View {
         self.router = router
         self.learningStyle = learningStyle
         self.bookmarkStore = bookmarkStore
-        _viewModel = State(initialValue: MaterialLibraryViewModel(store: store))
+        _viewModel = State(initialValue: MaterialLibraryViewModel(store: store, media: media))
     }
 
     var body: some View {
@@ -219,11 +219,24 @@ struct MaterialLibraryView: View {
                     // A3: the copy that survives a reinstall. Shown only when the upload really
                     // recorded a path, so the badge cannot claim a copy that does not exist.
                     if material.isInCloud {
-                        SFBadge(
-                            title: L10n.libraryInCloud.string,
-                            systemImage: "icloud",
-                            emphasis: .soft
-                        )
+                        if viewModel.isDownloading(material) {
+                            ProgressView()
+                                .controlSize(.mini)
+                        } else if viewModel.isDownloaded(material) {
+                            // The path exists *and* the bytes are here now, so the badge stops
+                            // reading "in the cloud" — which is the whole point of downloading it.
+                            SFBadge(
+                                title: L10n.libraryOnDevice.string,
+                                systemImage: "arrow.down.circle.fill",
+                                emphasis: .soft
+                            )
+                        } else {
+                            SFBadge(
+                                title: L10n.libraryInCloud.string,
+                                systemImage: "icloud",
+                                emphasis: .soft
+                            )
+                        }
                     }
 
                     if !material.tags.isEmpty {
@@ -280,6 +293,17 @@ struct MaterialLibraryView: View {
                     saveMaterial = material
                 } label: {
                     Label(L10n.bookmarkSave.string, systemImage: "bookmark")
+                }
+                .tint(ColorTokens.primary)
+            }
+
+            // The read half of the storage path, reachable at last: pull the source file back
+            // down from the media host. Shown only when there is really a file up there.
+            if viewModel.canDownload(material) {
+                Button {
+                    Task { await viewModel.download(material) }
+                } label: {
+                    Label(L10n.libraryDownload.string, systemImage: "arrow.down.circle")
                 }
                 .tint(ColorTokens.primary)
             }
