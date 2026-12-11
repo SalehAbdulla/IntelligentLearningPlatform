@@ -242,4 +242,62 @@ struct PaymentFlowViewModelTests {
         #expect(try await store.payments(for: order.uid).count == 1)
     }
 
+    // MARK: VoiceOver announcements (F13)
+
+    @Test("Nothing is announced while the student is still choosing a method")
+    func announcementIsSilentBeforeACharge() throws {
+        let viewModel = PaymentViewModel(
+            order: try makeOrder(),
+            gateway: SimulatedTapGateway(store: InMemorySubscriptionStore(), latency: .zero)
+        )
+
+        #expect(viewModel.phaseAnnouncement == nil,
+                "announcing before a charge would interrupt the tap that has not happened yet")
+    }
+
+    @Test("A pending charge and a cancellation are both announced")
+    func pendingAndCancelledAreAnnounced() async throws {
+        let pending = PaymentViewModel(
+            order: try makeOrder(),
+            gateway: SimulatedTapGateway(store: InMemorySubscriptionStore(), latency: .zero)
+        )
+        await pending.pay(simulating: .pending)
+        #expect(pending.phaseAnnouncement == L10n.subscriptionDemoPendingStatus.string)
+        #expect(pending.receipt == nil, "pending must never read as a receipt")
+
+        let cancelled = PaymentViewModel(
+            order: try makeOrder(),
+            gateway: SimulatedTapGateway(store: InMemorySubscriptionStore(), latency: .zero)
+        )
+        await cancelled.pay(simulating: .cancelled)
+        #expect(cancelled.phaseAnnouncement == L10n.subscriptionDemoCancelled.string)
+    }
+
+    @Test("A receipt is announced with the plan the student now holds")
+    func receiptIsAnnouncedWithThePlan() async throws {
+        let viewModel = PaymentViewModel(
+            order: try makeOrder(),
+            gateway: SimulatedTapGateway(store: InMemorySubscriptionStore(), latency: .zero)
+        )
+
+        await viewModel.pay()
+
+        let announcement = try #require(viewModel.phaseAnnouncement)
+        #expect(announcement.hasPrefix(L10n.subscriptionSuccessTitle.string))
+        #expect(announcement.contains(SubscriptionPlan.plus.displayName),
+                "the announcement names what was unlocked, so a VoiceOver user knows the outcome")
+    }
+
+    @Test("A decline is announced as a failure, never as a receipt")
+    func declineIsAnnouncedAsFailure() async throws {
+        let gateway = SimulatedTapGateway(store: InMemorySubscriptionStore(), latency: .zero)
+        await gateway.forceFailure(.cardDeclined)
+        let viewModel = PaymentViewModel(order: try makeOrder(), gateway: gateway)
+
+        await viewModel.pay()
+
+        #expect(viewModel.phaseAnnouncement == L10n.subscriptionFailedTitle.string)
+        #expect(viewModel.receipt == nil)
+    }
+
 }
