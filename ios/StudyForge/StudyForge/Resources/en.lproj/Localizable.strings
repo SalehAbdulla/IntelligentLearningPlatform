@@ -154,6 +154,9 @@
 "home.role.label"            = "Role";
 "home.plan.label"            = "Plan";
 "session.role.student"       = "Student";
+"auth.signUp.role.prompt"    = "I'm joining as";
+// Fake reassurance is worse than a short wait: say who grants tutor access and what happens now.
+"auth.signUp.role.tutorNote" = "Tutor accounts are approved by your institution. Your request is recorded, and you'll start with student access until it's approved.";
 "session.role.tutor"         = "Tutor";
 "session.role.admin"         = "Admin";
 "session.plan.free"          = "Free";
