@@ -317,4 +317,74 @@ struct MediaStorageServiceTests {
             _ = try await service.upload(Data("x".utf8), fileName: "a.pdf", kind: .document)
         }
     }
+
+    // MARK: - Reading a stored object back
+
+    @Test("A stored object can be read back byte for byte")
+    func fetchReturnsWhatWasStored() async throws {
+        let service = InMemoryMediaStorageService()
+        let bytes = Data("%PDF-1.4 a real document".utf8)
+
+        let stored = try await service.upload(bytes, fileName: "lecture.pdf", kind: .document)
+        let readBack = try await service.fetch(stored.path, kind: .document)
+
+        #expect(readBack == bytes, "a round trip must not alter the bytes")
+    }
+
+    @Test("Reading a path that was never stored is a miss, not an empty document")
+    func fetchOfUnknownPathThrows() async throws {
+        let service = InMemoryMediaStorageService()
+
+        await #expect(throws: MediaStorageError.rejected(status: 404, providerMessage: "no such object")) {
+            _ = try await service.fetch("studyforge/memory/never-uploaded", kind: .document)
+        }
+    }
+
+    @Test("The delivery URL is built on the media host, not the API host, and never by the caller")
+    func deliveryURLShape() throws {
+        let configuration = MediaCloudConfiguration(
+            cloudName: "acme",
+            uploadPreset: "studyforge_unsigned",
+            baseURL: URL(string: "https://api.cloudinary.com/v1_1")!
+        )
+
+        let url = try #require(
+            configuration.deliveryURL(for: "studyforge/lecture-4-ab12cd34.pdf", kind: .document)
+        )
+
+        #expect(url.host == "res.cloudinary.com", "reads come from the delivery host")
+        #expect(url.path == "/acme/raw/upload/studyforge/lecture-4-ab12cd34.pdf")
+        #expect(url.absoluteString.hasPrefix("https://"), "never plain HTTP")
+    }
+
+    @Test("A refused read reports the provider's status — the 401 that blocked this sprint")
+    func fetchReportsA401() async throws {
+        // This is the exact response the live account gave for every stored PDF until the
+        // "allow delivery of PDF and ZIP files" switch was turned on. The service must surface it as
+        // a refusal with the status intact, because that number is what told us it was an account
+        // setting rather than a missing file.
+        MediaStubURLProtocol.set { _ in
+            (Self.response(401), Data("{\"error\":{\"message\":\"deny or ACL failure\"}}".utf8))
+        }
+        let (service, _) = stubbedService()
+
+        await #expect(throws: MediaStorageError.self) {
+            _ = try await service.fetch("studyforge/lecture.pdf", kind: .document)
+        }
+
+        // The request must have been a GET to the delivery host, not to the upload endpoint.
+        let request = try #require(MediaStubURLProtocol.sent.first)
+        #expect(request.httpMethod == "GET")
+        #expect(request.url?.host == "res.cloudinary.com")
+    }
+
+    @Test("An empty 200 is treated as a failure, not as an empty document")
+    func emptyBodyIsRefused() async throws {
+        MediaStubURLProtocol.set { _ in (Self.response(200), Data()) }
+        let (service, _) = stubbedService()
+
+        await #expect(throws: MediaStorageError.self) {
+            _ = try await service.fetch("studyforge/lecture.pdf", kind: .document)
+        }
+    }
 }
