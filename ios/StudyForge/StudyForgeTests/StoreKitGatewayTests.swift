@@ -165,4 +165,35 @@ struct StoreKitGatewayTests {
         #expect(try await store.subscription(for: "u1") == restored)
         #expect(try await store.payments(for: "u1").isEmpty)
     }
+
+    @Test("A revoked transaction is refused and leaves the store untouched")
+    func revokedPurchaseIsRefused() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = StoreKitGateway(
+            store: FakeStoreKit(purchaseResult: verifiedPurchase(revoked: true)),
+            entitlements: store
+        )
+
+        let outcome = try await gateway.startCheckout(order: order(), method: .card)
+
+        #expect(outcome == .failed(.cardDeclined),
+                "a revoked transaction must never be reported as a purchase")
+        #expect(try await store.subscription(for: "u1") == nil)
+        #expect(try await store.payments(for: "u1").isEmpty)
+    }
+
+    @Test("An expired transaction is refused rather than resubscribed")
+    func expiredPurchaseIsRefused() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = StoreKitGateway(
+            store: FakeStoreKit(purchaseResult: verifiedPurchase(expires: .now.addingTimeInterval(-60))),
+            entitlements: store
+        )
+
+        let outcome = try await gateway.startCheckout(order: order(), method: .card)
+
+        #expect(outcome == .failed(.cardDeclined),
+                "an already-expired period buys nothing, so the paywall must not show a receipt")
+        #expect(try await store.subscription(for: "u1") == nil)
+    }
 }
