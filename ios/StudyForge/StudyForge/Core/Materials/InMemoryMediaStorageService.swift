@@ -37,6 +37,10 @@ final class InMemoryMediaStorageService: MediaStorageService {
     private struct State {
         var uploads: [Upload] = []
         var failure: MediaStorageError?
+        /// The bytes of each upload, keyed by the path that was returned for it, so `fetch` can give
+        /// back exactly what a caller stored. Without this the double could only ever be WRITTEN to,
+        /// and every read path would need its own fake.
+        var contents: [String: Data] = [:]
     }
 
     private let state = Mutex(State())
@@ -71,7 +75,23 @@ final class InMemoryMediaStorageService: MediaStorageService {
             $0.uploads.append(
                 Upload(fileName: fileName, kind: kind, byteCount: data.count, stored: stored)
             )
+            $0.contents[stored.path] = data
         }
         return stored
+    }
+
+    /// Reads back exactly what was uploaded to this path.
+    ///
+    /// Throws `rejected(status: 404)` for an unknown path, which is the same shape the provider
+    /// gives — so a caller written against this double handles the real miss correctly instead of
+    /// discovering it only in production.
+    func fetch(_ storedPath: String, kind: MediaKind) async throws -> Data {
+        if let failure = state.withLock({ $0.failure }) { throw failure }
+        guard isConfigured else { throw MediaStorageError.notConfigured }
+
+        guard let data = state.withLock({ $0.contents[storedPath] }) else {
+            throw MediaStorageError.rejected(status: 404, providerMessage: "no such object")
+        }
+        return data
     }
 }
