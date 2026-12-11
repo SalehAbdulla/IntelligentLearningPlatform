@@ -42,6 +42,8 @@ struct SignedInShellView: View {
     /// Which root is showing. `TabView` and `SFTabBar` share this one value, so there is
     /// exactly one answer to "where am I?".
     @State private var selection: SFTab
+    /// Height reported by `SFTabBar`. Zero until the bar has laid out once.
+    @State private var tabBarHeight: CGFloat = 0
 
     init(container: AppContainer) {
         self.container = container
@@ -69,6 +71,15 @@ struct SignedInShellView: View {
         return nil
     }
 
+    /// Space each page keeps at its bottom so nothing lands under the floating bar.
+    ///
+    /// The bar overlays content instead of shortening it, so this must be the bar's *own* height
+    /// plus a gutter — not a number chosen by eye. An earlier fix reserved a flat 24 pt, which was
+    /// smaller than the bar and left the sign-out button just as unreachable as before.
+    private var contentClearance: CGFloat {
+        tabBarHeight > 0 ? tabBarHeight + Spacing.s3 : Layout.floatingBarClearance
+    }
+
     var body: some View {
         // Every page carries `Layout.floatingBarClearance` as its own bottom padding. The inset below
         // positions the BAR; this protects the CONTENT — the inset alone does not reach inside a page
@@ -77,7 +88,7 @@ struct SignedInShellView: View {
         TabView(selection: $selection) {
             SignedInHomeView(container: container)
                 .toolbar(.hidden, for: .tabBar)
-                .safeAreaPadding(.bottom, Layout.floatingBarClearance)
+                .contentMargins(.bottom, contentClearance, for: .scrollContent)
                 .tag(SFTab.home)
 
             NavigationStack {
@@ -91,14 +102,14 @@ struct SignedInShellView: View {
                 )
             }
             .toolbar(.hidden, for: .tabBar)
-            .safeAreaPadding(.bottom, Layout.floatingBarClearance)
+            .contentMargins(.bottom, contentClearance, for: .scrollContent)
             .tag(SFTab.library)
 
             NavigationStack {
                 CoachHomeView(container: container)
             }
             .toolbar(.hidden, for: .tabBar)
-            .safeAreaPadding(.bottom, Layout.floatingBarClearance)
+            .contentMargins(.bottom, contentClearance, for: .scrollContent)
             .tag(SFTab.study)
 
             NavigationStack {
@@ -111,14 +122,14 @@ struct SignedInShellView: View {
                 )
             }
             .toolbar(.hidden, for: .tabBar)
-            .safeAreaPadding(.bottom, Layout.floatingBarClearance)
+            .contentMargins(.bottom, contentClearance, for: .scrollContent)
             .tag(SFTab.progress)
 
             NavigationStack {
                 ProfileView(container: container)
             }
             .toolbar(.hidden, for: .tabBar)
-            .safeAreaPadding(.bottom, Layout.floatingBarClearance)
+            .contentMargins(.bottom, contentClearance, for: .scrollContent)
             .tag(SFTab.profile)
         }
         // The bar floats over the content instead of shortening it: scrolling content passes
@@ -127,6 +138,10 @@ struct SignedInShellView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SFTabBar(selection: $selection)
         }
+        // The bar measures itself; the pages reserve that height. Until the first layout the
+        // height is unknown, so `contentClearance` falls back to the token — never to zero, which
+        // was the original bug: a bottom row with nothing reserved beneath it.
+        .onPreferenceChange(TabBarHeightPreferenceKey.self) { tabBarHeight = $0 }
         .tint(ColorTokens.primary)
     }
 }
