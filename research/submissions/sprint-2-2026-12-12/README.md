@@ -11,15 +11,15 @@ individual sprint mark is designed to catch.
 
 | File | State |
 |---|---|
-| `assets/` | ⬜ screenshots of the work: the cloud badge in the library, and — once A5 is unblocked — opening a remote material |
+| `assets/` | ✅ **4 figures**: the library cloud badge, A02, A02's second slide, A07 |
 | `evidence/commits.txt` | ✅ **55 commits of work**, anchored at the Sprint 1 boundary (`7a6a7051`), each with a GitHub URL |
 | `evidence/files-changed.txt` | ✅ **8 created, 29 modified**, each with a blob URL |
 | `evidence/tests.txt` | ✅ **1075 tests in 153 suites**, the summary line plus the suites this sprint touched |
 | `evidence/firestore-read.txt` | ✅ real `materials`/`users` documents as the server sees them |
 | `evidence/deployed-rules.txt` | ✅ deployed rules match the repo |
 | `evidence/cloudinary-delivery.txt` | ✅ **A5 recorded as broken**: two stored PDFs return `401 deny or ACL failure` |
-| `report.html` / `.css` / `.js` | ⬜ copy Sprint 1's three files and replace the content; the CSS and JS need no changes |
-| `sprint-2-contribution-saleh-abdulla-202300540.pdf` | ⬜ built with `bash tools/build-sprint-pdf.sh sprint-2` |
+| `report.html` / `.css` / `.js` | ✅ written; 8 sections, 10 pages, 3 figures |
+| `sprint-2-contribution-saleh-abdulla-202300540.pdf` | ✅ **built, 10 pages** — `bash tools/build-sprint-pdf.sh sprint-2`, verified with `bash tools/check-sprint-pack.sh 2` |
 
 Regenerate the first five:
 
@@ -62,3 +62,14 @@ bash tools/build-sprint-pdf.sh sprint-2
 
 The build refuses to write a PDF under three pages, so a half-empty scaffold cannot be submitted by
 accident.
+
+## Before uploading
+
+- [ ] `bash tools/check-sprint-pack.sh 2` prints **"uploadable"**. It checks the PDF is newer than
+      its sources, that no placeholder survived into it, that every figure reached it, and that the
+      numbers in the report still match the evidence.
+- [ ] Open the PDF and read the cover: the date must be today, not the word "building".
+- [ ] Upload to Moodle before **Sat 12 Dec 2026, 23:59**, and keep the confirmation.
+- [ ] Before the in-person session: `bash tools/run-ios.sh`. Never straight after
+      `xcodebuild test` — a test run leaves the simulator with an UNSIGNED app and sign-in fails
+      with `SecItemCopyMatching -34018`.
