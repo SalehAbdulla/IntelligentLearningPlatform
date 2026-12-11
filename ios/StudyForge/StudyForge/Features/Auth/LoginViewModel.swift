@@ -69,6 +69,14 @@ final class LoginViewModel {
 
     // MARK: Actions
 
+    /// Reports that Apple sign-in is not wired up yet. Mirrors `SignUpViewModel` so both screens
+    /// say the same thing when the flag is eventually switched on.
+    ///
+    /// TODO(F01/backend): replace with the real Apple credential exchange.
+    func reportAppleSignInUnavailable() {
+        error = .authFailed(reason: L10n.appleSignInUnavailable.string)
+    }
+
     /// Clears a field's error the moment the user edits it.
     ///
     /// Leaving a stale error under a field the user is actively fixing reads as though
