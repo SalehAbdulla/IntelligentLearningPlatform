@@ -54,6 +54,26 @@ final class ProgressDashboardViewModel {
     /// rather than a failure.
     private let archive: (any ArchivedLearningHistoryReading)?
 
+    /// Where EARNED badges are kept (G12), or `nil` when the composition root supplies none.
+    ///
+    /// The store is what makes a badge durable: `AchievementEvaluator` only answers "does this
+    /// snapshot satisfy the rule right now", so without a store a badge vanishes the moment a streak
+    /// lapses. `nil` is a valid dependency — a preview or a test needs no disk — and the grid then
+    /// falls back to live evaluation, exactly as it did before this dependency existed.
+    private let achievementStore: (any AchievementStore)?
+
+    /// Who the awards belong to. `nil` suppresses writing entirely rather than writing against an
+    /// empty id, because every stored record is keyed by this value.
+    private let userID: String?
+
+    /// Achievements this student already holds, read from the store. A held badge renders as earned
+    /// even when the rule no longer passes, which is the point of persisting it.
+    private(set) var heldAchievementIDs: Set<String> = []
+
+    /// True when the last attempt to persist a badge THREW. Exposed so a screen can say "could not
+    /// save" instead of showing a badge as earned that the store never accepted.
+    private(set) var achievementSaveFailed = false
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
@@ -62,7 +82,9 @@ final class ProgressDashboardViewModel {
         profile: any ProfileService,
         reviewEventSource: (any ReviewEventSource)? = nil,
         archive: (any ArchivedLearningHistoryReading)? = nil,
-        engagementSource: (any EngagementActivitySource)? = nil
+        engagementSource: (any EngagementActivitySource)? = nil,
+        achievementStore: (any AchievementStore)? = nil,
+        userID: String? = nil
     ) {
         self.materials = materials
         self.decks = decks
@@ -72,6 +94,8 @@ final class ProgressDashboardViewModel {
         self.reviewEventSource = reviewEventSource
         self.archive = archive
         self.engagementSource = engagementSource
+        self.achievementStore = achievementStore
+        self.userID = userID
     }
 
     // MARK: Derived
@@ -137,6 +161,18 @@ final class ProgressDashboardViewModel {
     /// `progress.export.title` in the owner's patch.
     var exportTitle: String { L10n.progressTitle.string }
 
+    /// The badge grid's heading and its empty sentence — owner keys, previously blank.
+    var achievementsHeading: String { L10n.progressAchievementsTitle.string }
+    var achievementsEmpty: String { L10n.progressAchievementsEmpty.string }
+
+    /// The two weak-spot control titles. `ProgressSubjectDetailView` and the radar row hide their
+    /// control when the title is empty, so these keys are what make "Add to plan" / "Make quiz" draw.
+    var addToPlanTitle: String { L10n.progressSubjectAddToPlan.string }
+    var makeQuizTitle: String { L10n.progressSubjectMakeQuiz.string }
+
+    /// The caption above the twelve-week heatmap.
+    var heatmapCaption: String { L10n.progressHeatmapCaption.string }
+
     /// The nine labels the export document and its PDF are built from.
     ///
     /// WHY THESE ARE BUILT HERE AND NOT IN THE VIEW: `ProgressExportLabels` is a value the builder
@@ -147,11 +183,13 @@ final class ProgressDashboardViewModel {
     /// can open.
     var exportLabels: ProgressExportLabels {
         ProgressExportLabels(
-            title: L10n.progressTitle.string,
-            period: L10n.progressWeeklyHeading.string,
+            // The four PRECISE keys, not the borrowed dashboard words the report used to print:
+            // it headed a 30-day range "This week" and its active-day count "Streak".
+            title: L10n.progressExportTitle.string,
+            period: L10n.progressExportPeriod.string,
             minutes: L10n.progressHoursThisWeek.string,
-            activeDays: L10n.progressStreak.string,
-            sessionsCompleted: L10n.planStatusCompleted.string,
+            activeDays: L10n.progressExportActiveDays.string,
+            sessionsCompleted: L10n.progressExportSessions.string,
             mastery: L10n.progressMastery.string,
             streak: L10n.progressStreak.string,
             quizzes: L10n.progressQuizzesTaken.string,
@@ -382,6 +420,32 @@ final class ProgressDashboardViewModel {
 
         state = .loaded(snapshot)
         dataQuality = quality
+        await refreshAchievements(snapshot)
+    }
+
+    /// Persist any NEWLY earned badges, then take the store's authoritative held set.
+    ///
+    /// NO AWARDING LOGIC LIVES HERE. `AchievementAwarder.refresh` owns it: one write path, exercised by
+    /// the Windows harness (`tools/tests/f07`), idempotent and account-scoped.
+    ///
+    /// AND IT THROWS, DELIBERATELY. A `try?` would present a badge as earned that was never stored, so
+    /// a failed save leaves `heldAchievementIDs` untouched and raises `achievementSaveFailed`. The grid
+    /// still draws the live evaluation — which is true — it simply is not yet durable.
+    private func refreshAchievements(_ snapshot: ProgressSnapshot) async {
+        guard let achievementStore, let userID else { return }
+        do {
+            let held = try await AchievementAwarder.refresh(
+                store: achievementStore,
+                rules: achievementRules,
+                snapshot: snapshot,
+                userID: userID,
+                now: .now
+            )
+            heldAchievementIDs = Set(held.map(\.id))
+            achievementSaveFailed = false
+        } catch {
+            achievementSaveFailed = true
+        }
     }
 
     // MARK: F07 additions (G12 badges, G13 export)
@@ -399,9 +463,24 @@ final class ProgressDashboardViewModel {
     }
 
     /// Evaluated badges for the current snapshot, in the order the rules were given.
+    ///
+    /// A badge the STORE says this student holds is presented as earned even when the rule no longer
+    /// passes — "they earned it, and a configuration or streak change must not take it away" (see
+    /// `AchievementAwarder.newAwards`). With no store this is exactly the live evaluation it was.
     var achievements: [AchievementState] {
         guard let snapshot else { return [] }
         return AchievementEvaluator.evaluate(achievementRules, snapshot: snapshot)
+            .map { state in
+                guard heldAchievementIDs.contains(state.achievement.id) else { return state }
+                // A held badge is presented as earned. `current` may be `nil` when the metric is
+                // currently unassessed (a lapsed streak, a plan with no subjects), so the threshold is
+                // the floor: the badge was earned once, and the grid must not re-lock it.
+                return AchievementState(
+                    achievement: state.achievement,
+                    current: state.current.map { max($0, state.achievement.threshold) }
+                        ?? state.achievement.threshold
+                )
+            }
     }
 
     var earnedAchievements: [AchievementState] {
