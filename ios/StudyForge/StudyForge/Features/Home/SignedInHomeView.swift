@@ -446,7 +446,15 @@ struct SignedInHomeView: View {
                 decks: container.decks,
                 quizzes: container.quizzes,
                 studyPlans: container.studyPlans,
-                profile: container.profile
+                profile: container.profile,
+                // G11/G12 — the same wiring as the shell route, so the two ways into Progress
+                // behave identically.
+                addToPlanTitle: L10n.progressSubjectAddToPlan.string,
+                makeQuizTitle: L10n.progressSubjectMakeQuiz.string,
+                achievementsTitle: L10n.progressAchievementsTitle.string,
+                achievementsEmptyTitle: L10n.progressAchievementsEmpty.string,
+                achievementStore: container.achievements,
+                userID: container.session?.id
             )
         } label: {
             linkRow(L10n.progressTitle.string, systemImage: "chart.bar")
