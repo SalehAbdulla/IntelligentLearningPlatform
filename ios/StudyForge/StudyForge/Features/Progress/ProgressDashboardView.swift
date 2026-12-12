@@ -542,14 +542,23 @@ struct ProgressDashboardView: View {
     /// `viewModel.achievements` is already six rows: `ProgressDashboardViewModel.achievementRules` defaults to
     /// `AchievementCatalogue.approved`, which is the activation recorded on 4 December 2026. The view is drawn
     /// even when it renders no badge — its own empty state is an honest "nothing earned yet" rather than a
-    /// blank rectangle — but the HEADING is gated on an owner-supplied label, because there is still no
-    /// catalogue key for it and this screen does not invent copy.
+    /// blank rectangle — and the heading is gated on the caller's label, which the composition now supplies
+    /// from `progress.achievements.title`.
     private func achievements() -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             if !achievementsTitle.isEmpty {
                 heading(achievementsTitle, systemImage: "rosette")
             }
             ProgressAchievementsView(states: viewModel.achievements, emptyTitle: achievementsEmptyTitle)
+
+            // A badge that could not be WRITTEN is not presented as durable. The grid above draws the
+            // live evaluation, which is true; this line says the save failed, in the catalogue's words.
+            if let notice = viewModel.achievementSaveNotice {
+                Text(notice)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
