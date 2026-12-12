@@ -462,6 +462,7 @@ enum L10n: String, CaseIterable, Sendable {
     case planReplan          = "plan.replan"
     case planMarkDone        = "plan.markDone"
     case planSkip            = "plan.skip"
+    case planSkipped         = "plan.skipped"
     case planWeekHeading     = "plan.weekHeading"
     case planNoSessions      = "plan.noSessions"
     case planMinutes         = "plan.minutes"
