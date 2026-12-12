@@ -41,9 +41,12 @@ struct PlanCompareView: View {
 
                     Divider()
 
+                    // R25 (docs/09 §1): the materials and group-space rows are deliberately gone.
+                    // Neither limit was enforced anywhere in the app, so advertising them here made
+                    // the paywall sell a promise the product did not keep. What is left is the one
+                    // allowance that IS metered — daily cloud generations (`AICostGovernor`) — plus
+                    // on-device AI, which is unlimited on every tier.
                     featureRow(L10n.subscriptionFeatureAI.string, aiText)
-                    featureRow(L10n.subscriptionFeatureMaterials.string) { limitText($0.includedMaterials) }
-                    featureRow(L10n.subscriptionFeatureGroups.string) { limitText($0.includedGroupSpaces) }
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.s3) {
@@ -88,12 +91,6 @@ struct PlanCompareView: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    /// `nil` means unlimited in the catalogue, which reads as "Unlimited" rather than "—".
-    private func limitText(_ value: Int?) -> String {
-        guard let value else { return L10n.subscriptionUnlimited.string }
-        return "\(value)"
     }
 
     /// `dailyAIGenerationLimit` uses `Int.max` as its "unlimited" sentinel, so it is

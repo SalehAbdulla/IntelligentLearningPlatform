@@ -24,9 +24,9 @@ struct ChargeTicket: Sendable, Equatable {
     let redirectURL: URL?
 }
 
-/// Starts a charge on the server. Only the plan is sent; the amount is resolved server-side.
+/// Starts a sandbox charge. The amount is resolved server-side.
 protocol ChargeCaller: Sendable {
-    func createCharge(planId: String, term: String) async throws -> ChargeTicket
+    func createCharge(planId: String, term: String, method: PaymentMethod) async throws -> ChargeTicket
 }
 
 /// Failures specific to starting a charge.
@@ -37,11 +37,11 @@ enum ChargeCallerError: Error, Equatable {
 
 /// The real caller: invokes the `createCharge` callable function.
 struct FirebaseChargeCaller: ChargeCaller {
-    func createCharge(planId: String, term: String) async throws -> ChargeTicket {
+    func createCharge(planId: String, term: String, method: PaymentMethod) async throws -> ChargeTicket {
         do {
             let result = try await Functions.functions()
                 .httpsCallable("createCharge")
-                .call(["planId": planId, "term": term])
+                .call(["planId": planId, "term": term, "method": method.rawValue])
 
             guard let data = result.data as? [String: Any] else {
                 throw ChargeCallerError.unavailable

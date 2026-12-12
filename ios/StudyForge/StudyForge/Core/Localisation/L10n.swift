@@ -884,6 +884,32 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionTermAnnual       = "subscription.termAnnual"
     case subscriptionSavePercent      = "subscription.savePercent"
     case subscriptionRecommended      = "subscription.recommended"
+    /// "Why choose this plan?" — one approved sentence per plan (12 December 2026).
+    ///
+    /// The Free and Plus sentences carry `%d`, formatted from `SubscriptionPlan.dailyAIGenerationLimit`
+    /// (`Core/Auth/UserSession.swift:52-58`), so the allowance is stated ONCE in the code and the copy
+    /// follows the entitlement. Pro's sentence says "unlimited" because that plan's limit IS `Int.max`,
+    /// so there is no number to format. The AI allowance is the ONLY limit advertised here: materials
+    /// and group spaces stay off the paywall while they are unenforced (R25, docs/09 §1).
+    case subscriptionWhyFree          = "subscription.why.free"
+    case subscriptionWhyPlus          = "subscription.why.plus"
+    case subscriptionWhyPro           = "subscription.why.pro"
+    case subscriptionDemoNotice = "subscription.demoNotice"
+    case subscriptionDemoCardEntry = "subscription.demoCardEntry"
+    case subscriptionDemoCardNote = "subscription.demoCardNote"
+    case subscriptionDemoPay = "subscription.demoPay"
+    case subscriptionDemoRedirect = "subscription.demoRedirect"
+    case subscriptionDemoConfirm = "subscription.demoConfirm"
+    case subscriptionDemoPending = "subscription.demoPending"
+    case subscriptionDemoTimeout = "subscription.demoTimeout"
+    case subscriptionDemoFaceID = "subscription.demoFaceID"
+    case subscriptionDemoFail = "subscription.demoFail"
+    case subscriptionDemoPendingStatus = "subscription.demoPendingStatus"
+    case subscriptionDemoCancelled = "subscription.demoCancelled"
+    case subscriptionDemoVerifying = "subscription.demoVerifying"
+    case subscriptionRestoreLoading = "subscription.restoreLoading"
+    case subscriptionRestoreSuccess = "subscription.restoreSuccess"
+    case subscriptionRestoreNone = "subscription.restoreNone"
     case subscriptionRestore          = "subscription.restore"
     case subscriptionPerMonth         = "subscription.perMonth"
     case subscriptionCurrent          = "subscription.current"

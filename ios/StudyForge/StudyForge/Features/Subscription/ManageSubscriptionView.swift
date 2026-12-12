@@ -21,12 +21,14 @@ struct ManageSubscriptionView: View {
 
     @State private var viewModel: ManageSubscriptionViewModel
     @State private var showingCancelConfirm = false
+    @State private var showingUpgrade = false
 
     init(container: AppContainer) {
         self.container = container
         _viewModel = State(initialValue: ManageSubscriptionViewModel(
             uid: container.session?.id ?? "",
-            store: container.subscriptions
+            store: container.subscriptions,
+            gateway: container.payments
         ))
     }
 
@@ -42,7 +44,9 @@ struct ManageSubscriptionView: View {
                 if viewModel.isPremium {
                     methodsPanel
                     historyPanel
-                    cancelSection
+                    if container.payments is SimulatedTapGateway {
+                        cancelSection
+                    }
                 }
             }
             .padding(Layout.screenMargin)
@@ -53,6 +57,12 @@ struct ManageSubscriptionView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        .navigationDestination(isPresented: $showingUpgrade) {
+            PaywallView(container: container, completionContext: .management {
+                await viewModel.load()
+                showingUpgrade = false
+            })
+        }
         .confirmationDialog(
             viewModel.cancelConfirmTitle,
             isPresented: $showingCancelConfirm,
@@ -97,8 +107,8 @@ struct ManageSubscriptionView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                NavigationLink {
-                    PaywallView(container: container)
+                Button {
+                    showingUpgrade = true
                 } label: {
                     Text(viewModel.upgradeTitle)
                         .font(.sfBodyEmph)
@@ -119,6 +129,7 @@ struct ManageSubscriptionView: View {
             Text(viewModel.paymentMethodsTitle)
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
 
             ForEach(viewModel.methods, id: \.self) { method in
                 HStack(spacing: Spacing.s3) {
@@ -161,13 +172,16 @@ struct ManageSubscriptionView: View {
             Text(viewModel.historyTitle)
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
 
             if viewModel.hasHistory {
                 ForEach(viewModel.receipts) { receipt in
                     SFDetailRow(row: DetailRow(
                         id: receipt.id,
                         label: receipt.paidAt.formatted(date: .abbreviated, time: .omitted),
-                        value: MoneyText.price(receipt.amountFils)
+                        value: receipt.tapChargeId.hasPrefix("tap_test_")
+                            ? "\(MoneyText.price(receipt.amountFils)) ? Simulated"
+                            : MoneyText.price(receipt.amountFils)
                     ))
                 }
             } else {

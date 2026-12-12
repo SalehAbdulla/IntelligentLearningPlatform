@@ -29,7 +29,17 @@ final class PaywallViewModel {
     /// The entitlement as last read. `loaded(nil)` means "no subscription yet".
     private(set) var state: LoadState<Subscription?> = .idle
 
-    private(set) var isRestoring = false
+    enum RestoreState {
+        case idle, loading, success, none
+        case error(AppError)
+    }
+
+    private(set) var restoreState: RestoreState = .idle
+
+    var isRestoring: Bool {
+        if case .loading = restoreState { return true }
+        return false
+    }
 
     private let uid: String
     private let gateway: any PaymentGateway
@@ -46,7 +56,7 @@ final class PaywallViewModel {
 
     var plans: [SubscriptionPlan] { PaymentCatalogue.purchasablePlans }
     var subscription: Subscription? { state.value ?? nil }
-    var currentPlan: SubscriptionPlan { subscription?.plan ?? .free }
+    var currentPlan: SubscriptionPlan { isPremium ? subscription?.plan ?? .free : .free }
     var isPremium: Bool { subscription?.isPremium ?? false }
     var isLoading: Bool { state.isLoading }
     var error: AppError? { state.error }
@@ -68,6 +78,22 @@ final class PaywallViewModel {
     /// The plan's display name. Reuses `SubscriptionPlan.displayName`, the same value the
     /// home screen and the admin directory already show.
     func planName(_ plan: SubscriptionPlan) -> String { plan.displayName }
+
+    /// The approved "Why choose this plan?" sentence, with the allowance read from the plan itself.
+    ///
+    /// `SubscriptionPlan.dailyAIGenerationLimit` (`Core/Auth/UserSession.swift:52-58`) is the single
+    /// source: 15 / 100 / `Int.max`. The first two sentences FORMAT it, so changing the entitlement
+    /// changes the copy and the sentence can never drift from the limit it describes. Pro's sentence
+    /// says "unlimited" because `Int.max` is what that plan actually means.
+    ///
+    /// No materials or group-space limit appears — R25 keeps unenforced limits off the paywall.
+    func whyChoose(_ plan: SubscriptionPlan) -> String {
+        switch plan {
+        case .free: return L10n.subscriptionWhyFree.string(plan.dailyAIGenerationLimit)
+        case .plus: return L10n.subscriptionWhyPlus.string(plan.dailyAIGenerationLimit)
+        case .pro: return L10n.subscriptionWhyPro.string
+        }
+    }
 
     func isRecommended(_ plan: SubscriptionPlan) -> Bool {
         plan == PaymentCatalogue.recommendedPlan
@@ -103,11 +129,29 @@ final class PaywallViewModel {
 
     // MARK: Actions
 
+    enum CompletionContext {
+        case direct
+        case management(@MainActor () async -> Void)
+        case lockedFeature(@MainActor () async -> Void)
+
+        @MainActor
+        func complete(refresh: @MainActor () async -> Void) async -> Bool {
+            await refresh()
+            switch self {
+            case .direct:
+                return true
+            case .management(let onComplete), .lockedFeature(let onComplete):
+                await onComplete()
+                return false
+            }
+        }
+    }
+
     /// Reads the entitlement the account actually holds.
     func load() async {
         state = .loading
         do {
-            let subscription = try await gateway.restoreEntitlements(uid: uid)
+            let subscription = try await gateway.currentEntitlement(uid: uid)
             state = .loaded(subscription)
         } catch {
             state = .failed(AppError.from(error))
@@ -117,8 +161,19 @@ final class PaywallViewModel {
     /// L01's "restore purchases" — a re-read with a visible in-progress state, because a
     /// user who taps it expects something to happen even when the answer is unchanged.
     func restore() async {
-        isRestoring = true
-        defer { isRestoring = false }
-        await load()
+        guard !isRestoring else { return }
+        restoreState = .loading
+        do {
+            let restored = try await gateway.restoreEntitlements(uid: uid)
+            await load()
+            restoreState = restored?.isPremium == true ? .success : .none
+        } catch {
+            restoreState = .error(AppError.from(error))
+        }
+    }
+
+    func dismissRestore() {
+        guard !isRestoring else { return }
+        restoreState = .idle
     }
 }

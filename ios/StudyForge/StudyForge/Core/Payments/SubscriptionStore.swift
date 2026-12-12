@@ -45,6 +45,18 @@ protocol SubscriptionStore: Sendable {
     /// This is how a retried checkout resolves to the charge that already happened instead
     /// of taking the money again (docs/04 §6 point 4).
     func succeededPayment(idempotencyKey: String) async throws -> PaymentRecord?
+
+    /// Commits a simulated purchase as one store operation, or resolves its existing receipt.
+    func commitSimulatedPurchase(_ subscription: Subscription, receipt: PaymentRecord) async throws -> PaymentOutcome
+
+    /// Live changes to an account's entitlement, when the implementation can observe them.
+    ///
+    /// A protocol REQUIREMENT rather than an extension-only method, so the call is dispatched
+    /// dynamically: an extension method is statically dispatched, which would have quietly used the
+    /// empty default even for `FirestoreSubscriptionStore` and left the live listener dead code.
+    ///
+    /// `async` so an actor-backed store can satisfy it without weakening its own isolation.
+    func subscriptionChanges(for uid: String) async -> AsyncStream<Subscription?>
 }
 
 /// Failures from the subscription layer, in the app's own vocabulary.
@@ -59,5 +71,28 @@ enum SubscriptionError: Error, Equatable {
         case .storageFailed:
             .server(reference: "subscription-store-failed")
         }
+    }
+}
+
+extension SubscriptionStore {
+    func commitSimulatedPurchase(
+        _ subscription: Subscription, receipt: PaymentRecord
+    ) async throws -> PaymentOutcome {
+        throw SubscriptionError.storageFailed
+    }
+
+
+    /// Live changes to an account's entitlement, when the implementation can observe them.
+    ///
+    /// Defaulted to a stream that ends immediately, so every local store keeps working unchanged: a
+    /// JSON file has nothing to listen to, and pretending otherwise would be a lie. The Firestore
+    /// store overrides it, which is what lets a refund, cancellation or renewal written by the Tap
+    /// webhook reach the AI governor in seconds rather than at the next launch.
+    ///
+    /// Defaulting rather than making it a requirement is deliberate: forcing each store to invent
+    /// an empty stream would be ceremony, and a store that genuinely cannot observe changes should
+    /// say so by doing nothing.
+    func subscriptionChanges(for uid: String) async -> AsyncStream<Subscription?> {
+        AsyncStream { $0.finish() }
     }
 }

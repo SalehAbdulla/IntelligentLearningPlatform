@@ -45,39 +45,27 @@ struct AICostGovernorResetTests {
     }
 
     @Test("The daily reset reads the clock, not the date of the last request")
-    func budgetResetIgnoresLastRequestDate() {
-        // 23:00 the same evening: the last generation of the day has just
-        // happened, so "time since the last request" is as small as it can be
-        // while the calendar day is about to change. An elapsed-time-based
-        // reset would refuse to refill here.
-        let dayStart = Calendar.current.startOfDay(for: Date())
-        let lateEvening = dayStart.addingTimeInterval(82_800)          // 23:00 today
-        let clock = TestClock(lateEvening)
+    func budgetResetIgnoresLastRequestDate() throws {
+        var bahrain = Calendar(identifier: .gregorian)
+        bahrain.timeZone = try #require(TimeZone(secondsFromGMT: 3 * 60 * 60))
+        let midnight = try #require(bahrain.date(from: DateComponents(year: 2026, month: 8, day: 2)))
+        let clock = TestClock(midnight.addingTimeInterval(-1))
         let governor = AICostGovernor(plan: .free, clock: { clock.now })
 
         governor.seed(usedToday: governor.limit)
-        #expect(governor.hasBudget == false, "the evening starts with the budget spent")
+        #expect(!governor.hasBudget)
 
-        // One second past the NEXT day's start. Elapsed since the last
-        // request: one second — a threshold-based reset would not have fired,
-        // but the calendar day has changed, so the allowance must return.
-        let nextDayStart = Calendar.current.date(byAdding: .day, value: 1, to: dayStart)
-            ?? dayStart.addingTimeInterval(86_400)                     // DST-proof fallback
-        clock.now = nextDayStart.addingTimeInterval(1)                 // 00:00:01 tomorrow
-
-        #expect(governor.hasBudget,
-                "a new calendar day restores the allowance, however recent the last request")
+        // Only two seconds elapsed, but the Bahrain calendar day changed.
+        clock.now = midnight.addingTimeInterval(1)
+        #expect(governor.hasBudget)
         #expect(governor.usedToday == 0)
         #expect(governor.remaining == governor.limit)
 
-        // The same proof from the other side, inside one test so the pair
-        // cannot drift apart: half an hour later on the SAME evening, with a
-        // request just recorded, elapsed time alone must not refill anything.
-        clock.now = lateEvening
-        governor.seed(usedToday: governor.limit)
-        clock.now = lateEvening.addingTimeInterval(1_800)              // 23:30, same day
-
-        #expect(governor.hasBudget == false,
-                "elapsed time within one local day must never restore the allowance")
+        // Use a fresh governor so the same-day case does not rewind the first clock.
+        let eveningClock = TestClock(midnight.addingTimeInterval(-3_600))
+        let eveningGovernor = AICostGovernor(plan: .free, clock: { eveningClock.now })
+        eveningGovernor.seed(usedToday: eveningGovernor.limit)
+        eveningClock.now = midnight.addingTimeInterval(-1_800)
+        #expect(!eveningGovernor.hasBudget)
     }
 }

@@ -326,5 +326,131 @@ struct AIRouterBudgetTests {
         #expect(governor.usedToday == 1,
                 "a failed attempt must not be billed against the user's allowance")
     }
+
+    @Test("Two cloud generations cannot spend an allowance of one")
+    func allowanceOfOneIsNotOverspent() async throws {
+        let governor = AICostGovernor(plan: .free)
+        governor.limitOverride = 1
+
+        let router = makeRouter(
+            onDevice: StubProvider(tier: .onDevice,
+                                   availability: .unavailable(.simulatorUnsupported)),
+            cloud: StubProvider(tier: .firebaseAI),
+            governor: governor
+        )
+
+        _ = try await router.summarize(summaryRequest())
+        #expect(governor.usedToday == 1)
+
+        await #expect(throws: AIError.self) {
+            try await router.summarize(summaryRequest())
+        }
+        #expect(governor.usedToday == 1,
+                "the second request must be refused, not allowed to overdraw the day")
+    }
+
+    @Test("A failed cloud call gives its unit back, so the day is not silently spent")
+    func failedCloudCallRefunds() async {
+        let ledger = InMemoryAIUsageLedger()
+        let governor = AICostGovernor(ledger: ledger)
+        await governor.apply(AIEntitlement(plan: .free, source: .confirmed, accountId: "student"))
+        governor.limitOverride = 1
+
+        let router = makeRouter(
+            onDevice: StubProvider(tier: .onDevice,
+                                   availability: .unavailable(.simulatorUnsupported)),
+            cloud: StubProvider(tier: .firebaseAI, failsMidCall: true),
+            governor: governor
+        )
+
+        await #expect(throws: AIError.self) {
+            try await router.summarize(summaryRequest())
+        }
+
+        #expect(governor.usedToday == 0,
+                "the reservation must be released — the student produced nothing")
+        #expect(governor.hasBudget)
+    }
+}
+
+
+// MARK: - Cloud authorisation (F13)
+
+/// A `FirestoreAIUsageLedger` cannot be constructed here — it builds a Firestore handle at init — so
+/// the server-authoritative half of the capability is proven by the emulator suite in `backend/`
+/// and by `usesServerQuota`'s type check. What these three tests pin is the half that regressed:
+/// a governor with NO ledger must keep the real cloud engine reachable, and a development FILE
+/// ledger must keep it shut. Both are asserted through the router, so reverting either gate fails
+/// here rather than in a demo.
+@MainActor
+private func geminiProvider() -> GeminiCloudProvider {
+    GeminiCloudProvider(
+        configuration: AICloudConfiguration(
+            apiKey: "test-key",
+            model: "test-model",
+            baseURL: URL(string: "https://stub.invalid/v1beta")!
+        ),
+        session: URLSession(configuration: .ephemeral)
+    )
+}
+
+private func temporaryDirectory() -> URL {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("f13-router-" + UUID().uuidString, isDirectory: true)
+    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    return directory
+}
+
+@MainActor
+@Suite("AI router — cloud authorisation (F13)")
+struct AIRouterCloudAuthorisationTests {
+
+    @Test("Without a usage ledger the real cloud tier stays reachable")
+    func nilLedgerAllowsTheCloudTier() {
+        let governor = AICostGovernor(plan: .free)
+
+        #expect(governor.usesServerQuota == false)
+        #expect(governor.authorisesCloudGeneration,
+                "no ledger is the preview and unit-test configuration: the session counter is authoritative, so the cloud tier must not be a dead tier")
+
+        let router = makeRouter(cloud: geminiProvider(), governor: governor)
+        #expect(router.decide(for: .summarize).chosenTier == .firebaseAI)
+    }
+
+    @Test("A development file ledger refuses the cloud tier instead of inventing a ceiling")
+    func fileLedgerRefusesTheCloudTier() {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let governor = AICostGovernor(plan: .free, ledger: FileAIUsageLedger(directory: directory))
+
+        #expect(governor.usesServerQuota == false)
+        #expect(governor.authorisesCloudGeneration == false,
+                "a device file ledger cannot prove the account's total on another device")
+
+        let router = makeRouter(cloud: geminiProvider(), governor: governor)
+        let decision = router.decide(for: .summarize)
+        #expect(decision.chosenTier == nil)
+
+        guard case .noneAvailable(let reasons) = decision else {
+            Issue.record("Expected .noneAvailable, got " + String(describing: decision))
+            return
+        }
+        #expect(reasons[.firebaseAI] == .quotaUnavailable,
+                "an unreadable-as-authoritative allowance is 'cannot tell', never 'used it all up'")
+    }
+
+    @Test("The gate is a ledger capability, not a provider ban: stand-ins keep working")
+    func standInCloudProviderIsNotGated() {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        // A file ledger blocks the REAL engine, but a stand-in (the demo path, `AIRouter.standard`)
+        // is not what the check is about — so the demo build keeps running with a strict ledger.
+        let governor = AICostGovernor(plan: .free, ledger: FileAIUsageLedger(directory: directory))
+        let router = makeRouter(cloud: StubProvider(tier: .firebaseAI), governor: governor)
+
+        #expect(router.decide(for: .summarize).chosenTier == .firebaseAI)
+    }
 }
 

@@ -20,6 +20,7 @@
 //
 
 import Foundation
+import CryptoKit
 
 actor StoreKitGateway: PaymentGateway {
 
@@ -31,23 +32,40 @@ actor StoreKitGateway: PaymentGateway {
         self.entitlements = entitlements
     }
 
+    /// Stable across devices without exposing the application account ID to StoreKit.
+    static func accountToken(for uid: String) -> UUID {
+        var bytes = Array(SHA256.hash(data: Data("com.studyforge.app.storekit.account.v1:".appending(uid).utf8)))
+        bytes[6] = (bytes[6] & 0x0F) | 0x80
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        return UUID(uuid: (
+            bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
+        ))
+    }
+
     func startCheckout(order: Order, method: PaymentMethod) async throws -> PaymentOutcome {
-        guard let productId = StoreKitCatalogue.productId(order.plan, order.term) else {
+        guard !order.uid.isEmpty, order.promoCode == nil, method == .card,
+              let productId = StoreKitCatalogue.productId(order.plan, order.term) else {
             return .failed(.gatewayUnavailable)
         }
 
+        let token = Self.accountToken(for: order.uid)
         let purchase: VerifiedPurchase
         do {
-            purchase = try await store.purchase(productId: productId)
+            purchase = try await store.purchase(productId: productId, appAccountToken: token)
         } catch StorePurchaseError.userCancelled {
             // The student backed out. Not an error; the picker simply stays open.
             return .cancelled
+        } catch StorePurchaseError.pending {
+            return .pending
         } catch {
             return .failed(.gatewayUnavailable)
         }
 
-        // A revoked transaction never grants an entitlement.
-        guard !purchase.isRevoked else {
+        let now = Date.now
+        guard purchase.appAccountToken == token, !purchase.isRevoked, purchase.productId == productId,
+              let end = purchase.expirationDate,
+              purchase.purchaseDate <= now, end > now, purchase.purchaseDate < end else {
             return .failed(.cardDeclined)
         }
 
@@ -77,23 +95,49 @@ actor StoreKitGateway: PaymentGateway {
             paidAt: purchase.purchaseDate
         )
 
-        // Mirror the verified transaction into the app's store, so the rest of the app reads
-        // an App Store entitlement exactly as it reads a Tap one.
-        try? await entitlements.upsert(subscription)
-        try? await entitlements.record(receipt)
+        // Mirror the verified transaction into the app's store, so the rest of the app reads an
+        // App Store entitlement exactly as it reads a Tap one.
+        //
+        // NOT `try?`. It used to be, and that was a false-success defect: if the write failed the
+        // app returned `.succeeded`, the receipt screen appeared, and the AI ceiling never rose —
+        // because `refreshAIEntitlement` re-reads this store and would have found nothing. A
+        // purchase that cannot be persisted must be reported as a failure the student can act on
+        // ("restore purchases") rather than a success that silently is not one.
+        do {
+            try await entitlements.upsert(subscription)
+            try await entitlements.record(receipt)
+        } catch {
+            throw PaymentError.entitlementNotPersisted
+        }
 
         return .succeeded(subscription: subscription, receipt: receipt)
     }
 
+    func currentEntitlement(uid: String) async throws -> Subscription? {
+        await verifiedEntitlement(uid: uid)
+    }
+
     func restoreEntitlements(uid: String) async throws -> Subscription? {
+        guard !uid.isEmpty else { throw PaymentError.notSignedIn }
+        guard let subscription = await verifiedEntitlement(uid: uid) else { return nil }
+        try await entitlements.upsert(subscription)
+        return subscription
+    }
+
+    private func verifiedEntitlement(uid: String) async -> Subscription? {
+        guard !uid.isEmpty else { return nil }
+        let now = Date.now
         let purchases = await store.currentEntitlements()
-        let active = purchases.first { purchase in
-            guard !purchase.isRevoked else { return false }
-            return (purchase.expirationDate ?? .distantFuture) > .now
-        }
+        let token = Self.accountToken(for: uid)
+        let active = purchases.filter { purchase in
+            guard purchase.appAccountToken == token, !purchase.isRevoked else { return false }
+            guard StoreKitCatalogue.plan(forProductId: purchase.productId) != nil,
+                  let expiration = purchase.expirationDate else { return false }
+            return expiration > now && purchase.purchaseDate < expiration && purchase.purchaseDate <= now
+        }.max { $0.purchaseDate < $1.purchaseDate }
 
         guard let active, let (plan, _) = StoreKitCatalogue.plan(forProductId: active.productId) else {
-            return try await entitlements.subscription(for: uid)
+            return nil
         }
 
         return Subscription(
