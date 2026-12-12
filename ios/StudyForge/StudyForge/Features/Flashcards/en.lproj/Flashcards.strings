@@ -11,6 +11,7 @@
 "deck.delete.hint"          = "Swipe left on a deck to delete it.";
 "deck.card.due"             = "Due now";
 "deck.card.notDue"          = "Not due yet";
+"deck.missing"              = "This deck is no longer available. It may have been deleted on another device.";
 "flashcard.generateCount"   = "Generate %lld cards";
 "flashcard.session.time"    = "Time";
 "flashcard.session.hard.one"   = "1 card rated Hard will come back sooner.";

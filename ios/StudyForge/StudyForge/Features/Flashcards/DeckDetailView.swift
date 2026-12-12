@@ -22,14 +22,25 @@ struct DeckDetailView: View {
     }
 
     var body: some View {
-        Group {
-            if viewModel.isLoading {
+        // Every state draws a view. A `Group` with no child applies none of its modifiers, so
+        // before this switch covered `.idle` the screen rendered nothing, its `.task` never ran,
+        // and the push landed on a black page that never loaded.
+        ZStack {
+            switch viewModel.state {
+            case .idle, .loading:
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error = viewModel.error {
+            case .failed(let error):
                 SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                     .padding(Layout.screenMargin)
-            } else if let deck = viewModel.deck {
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            case .empty:
+                Text(FlashcardCopy.deckMissing)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .padding(Layout.screenMargin)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            case .loaded(let deck):
                 content(deck)
             }
         }

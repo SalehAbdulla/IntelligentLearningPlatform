@@ -33,6 +33,7 @@ enum FlashcardCopy {
     static var deleteHint: String { text("deck.delete.hint") }
     static var cardDue: String { text("deck.card.due") }
     static var cardNotDue: String { text("deck.card.notDue") }
+    static var deckMissing: String { text("deck.missing") }
 
     static func generateCount(_ count: Int) -> String { format("flashcard.generateCount", count) }
 
