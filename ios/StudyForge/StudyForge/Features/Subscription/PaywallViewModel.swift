@@ -79,6 +79,22 @@ final class PaywallViewModel {
     /// home screen and the admin directory already show.
     func planName(_ plan: SubscriptionPlan) -> String { plan.displayName }
 
+    /// The approved "Why choose this plan?" sentence, with the allowance read from the plan itself.
+    ///
+    /// `SubscriptionPlan.dailyAIGenerationLimit` (`Core/Auth/UserSession.swift:52-58`) is the single
+    /// source: 15 / 100 / `Int.max`. The first two sentences FORMAT it, so changing the entitlement
+    /// changes the copy and the sentence can never drift from the limit it describes. Pro's sentence
+    /// says "unlimited" because `Int.max` is what that plan actually means.
+    ///
+    /// No materials or group-space limit appears — R25 keeps unenforced limits off the paywall.
+    func whyChoose(_ plan: SubscriptionPlan) -> String {
+        switch plan {
+        case .free: return L10n.subscriptionWhyFree.string(plan.dailyAIGenerationLimit)
+        case .plus: return L10n.subscriptionWhyPlus.string(plan.dailyAIGenerationLimit)
+        case .pro: return L10n.subscriptionWhyPro.string
+        }
+    }
+
     func isRecommended(_ plan: SubscriptionPlan) -> Bool {
         plan == PaymentCatalogue.recommendedPlan
     }
