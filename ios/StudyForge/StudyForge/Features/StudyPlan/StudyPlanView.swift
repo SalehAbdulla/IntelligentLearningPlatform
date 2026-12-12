@@ -406,7 +406,9 @@ struct StudyPlanView: View {
             }
             .accessibilityLabel(session.subject)
         } else {
-            Text(session.status == .completed ? viewModel.markDoneTitle : viewModel.skipTitle)
+            // A COMPLETED session is a STATE, not the action that produced it: "Done", never
+            // "Mark done". `commonDone` is the existing key, so no new string was needed.
+            Text(session.status == .completed ? L10n.commonDone.string : viewModel.skipTitle)
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textTertiary)
                 .frame(minHeight: Layout.minTouchTarget)
