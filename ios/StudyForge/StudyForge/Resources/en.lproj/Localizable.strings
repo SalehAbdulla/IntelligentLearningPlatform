@@ -806,7 +806,7 @@
 /* ── F13 Subscription & Payments (L01–L10, B13) ─────────────────────────── */
 "subscription.title"              = "Subscription";
 "subscription.paywallTitle"       = "Choose your plan";
-"subscription.paywallSubtitle"    = "Unlock more AI generations, saved materials and group spaces.";
+"subscription.paywallSubtitle"    = "Unlock more AI generations every day.";
 "subscription.termMonthly"        = "Monthly";
 "subscription.termAnnual"         = "Annual";
 "subscription.savePercent"        = "Save %d%%";
