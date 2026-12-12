@@ -227,6 +227,25 @@ final class ProgressDashboardViewModel {
         return L10n.progressMasteryValue.string(percent)
     }
 
+    /// The mastery tile's value, with the THIRD state the other figures do not have.
+    ///
+    /// `nil` already means "a source could not be read" and prints `unavailableValue`; a percentage
+    /// means the blend measured something. Between them sits the loaded-but-empty store:
+    /// `ProgressCalculator` must return a real `0` for it (that is what `genuinelyEmpty.masteryPercent
+    /// == 0` pins in the F07 harness), yet "0 %" with "0 of 0" beneath it states a measurement the
+    /// student never produced. The evidence decides it, and the evidence is already here: with no
+    /// cards and no quiz responses the blend is zero by construction.
+    ///
+    /// Separate from `masteryValue(_:)` rather than replacing it: that one is asserted directly
+    /// (`masteryValue(80)`), and a snapshot is what this state actually needs to read.
+    func masteryValue(for snapshot: ProgressSnapshot) -> String {
+        guard let percent = snapshot.masteryPercent else { return unavailableValue }
+        guard percent == 0, snapshot.cardsTotal == 0, snapshot.quizzesTaken == 0 else {
+            return L10n.progressMasteryValue.string(percent)
+        }
+        return L10n.progressNoDataYet.string
+    }
+
     func streakValue(_ days: Int?) -> String {
         guard let days else { return unavailableValue }
         return L10n.progressStreakValue.string(days)
@@ -244,7 +263,9 @@ final class ProgressDashboardViewModel {
     }
 
     func cardsValue(_ mastered: Int?, _ total: Int?) -> String? {
-        guard let mastered, let total else { return nil }
+        // "0 of 0" is the same non-statement the tile refuses: with no cards there is nothing to
+        // report, so the caption is withheld rather than printed as two zeroes.
+        guard let mastered, let total, total > 0 else { return nil }
         return L10n.progressCardsValue.string(mastered, total)
     }
 
