@@ -398,4 +398,97 @@ struct ProgressDashboardViewModelTests {
         #expect(viewModel.weakTopicsHeading == L10n.progressWeakTopicsHeading.string)
         #expect(viewModel.masteryValue(80) == L10n.progressMasteryValue.string(80))
     }
+
+    // MARK: Achievement persistence failures (G12)
+
+    /// A store that can be told to start failing — the partial failure a `try?` used to hide.
+    private actor FlakyAchievementStore: AchievementStore {
+        private var records: [EarnedAchievement]
+        private var failing: Bool
+
+        init(records: [EarnedAchievement] = [], failing: Bool = false) {
+            self.records = records
+            self.failing = failing
+        }
+
+        func setFailing(_ value: Bool) { failing = value }
+
+        private func refusal() -> AppError { .server(reference: "achievement-store-failed") }
+
+        func earned(for userID: String) async throws -> [EarnedAchievement] {
+            if failing { throw refusal() }
+            return records.filter { $0.userID == userID }
+        }
+
+        func award(_ achievement: EarnedAchievement) async throws -> Bool {
+            if failing { throw refusal() }
+            guard !records.contains(where: {
+                $0.id == achievement.id && $0.userID == achievement.userID
+            }) else { return false }
+            records.append(achievement)
+            return true
+        }
+
+        func delete(id: String, userID: String) async throws {
+            if failing { throw refusal() }
+            records.removeAll { $0.id == id && $0.userID == userID }
+        }
+    }
+
+    private func sessionRule() -> Achievement {
+        Achievement(id: "one-session", titleKey: "t", detailKey: "d", metric: .sessionsCompleted, threshold: 1)
+    }
+
+    @Test("A failed badge save is surfaced and nothing is claimed as stored")
+    func failedAchievementSaveIsSurfaced() async {
+        let store = FlakyAchievementStore(failing: true)
+        let viewModel = ProgressDashboardViewModel(
+            materials: InMemoryMaterialStore(),
+            decks: InMemoryDeckStore(),
+            quizzes: InMemoryQuizStore(),
+            studyPlans: InMemoryStudyPlanStore(seededWith: [completedSessionPlan()]),
+            profile: MockProfileService(latency: .zero),
+            achievementStore: store,
+            userID: "student"
+        )
+        viewModel.setAchievementRules([sessionRule()])
+        await viewModel.load()
+
+        #expect(viewModel.snapshot != nil, "the dashboard still loads")
+        #expect(viewModel.achievementSaveFailed, "and reports that the save failed")
+        #expect(viewModel.achievementSaveNotice == L10n.progressAchievementsSaveFailed.string,
+                "in the catalogue's own words, never as success")
+        #expect(viewModel.heldAchievementIDs.isEmpty, "and claims nothing as stored")
+    }
+
+    @Test("A failed save keeps what was already earned, and a later success clears the warning")
+    func failedSaveKeepsHeldBadgesAndRecovers() async {
+        let stored = EarnedAchievement(id: "one-session", userID: "student", earnedAt: .now, value: 1)
+        let store = FlakyAchievementStore(records: [stored])
+        let viewModel = ProgressDashboardViewModel(
+            materials: InMemoryMaterialStore(),
+            decks: InMemoryDeckStore(),
+            quizzes: InMemoryQuizStore(),
+            studyPlans: InMemoryStudyPlanStore(seededWith: [completedSessionPlan()]),
+            profile: MockProfileService(latency: .zero),
+            achievementStore: store,
+            userID: "student"
+        )
+        viewModel.setAchievementRules([sessionRule()])
+
+        await viewModel.load()
+        #expect(viewModel.heldAchievementIDs == ["one-session"], "the stored badge is read back")
+        #expect(viewModel.achievementSaveNotice == nil, "with nothing to warn about")
+
+        await store.setFailing(true)
+        await viewModel.load()
+        #expect(viewModel.achievementSaveFailed, "a failing store is reported")
+        #expect(viewModel.heldAchievementIDs == ["one-session"],
+                "and what was already earned is not discarded")
+
+        await store.setFailing(false)
+        await viewModel.load()
+        #expect(!viewModel.achievementSaveFailed, "the warning clears on the next successful save")
+        #expect(viewModel.achievementSaveNotice == nil)
+    }
 }
