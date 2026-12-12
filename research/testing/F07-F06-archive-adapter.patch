@@ -1,0 +1,105 @@
+# F07 ⇄ F06 archive — the adapter, and the one method F06 must add
+
+**Status: prepared, NOT applied.** F06's types are not on `feat/F07-progress-completion`, so this
+cannot be compiled here. It is recorded so the integration is a copy, not a design session.
+
+## 1. What F06 already owns (verified on `feat/F06-plan-firestore-compat`, `9fd9300f`)
+
+`ios/StudyForge/StudyForge/Core/Planning/StudyPlanStore.swift`:
+
+| Symbol | Line | Shape |
+|---|---|---|
+| `LearningHistoryEvent` | 569 | `id, ownerUid, planId, sessionId, subject, estimatedMinutes, measuredMinutes: Int?, scheduledAt, completedAt` |
+| `LearningHistoryRecording` | 618 | `func record(_ event: LearningHistoryEvent) async throws` — **write only** |
+| `LearningHistoryGate` | 628 | `evidenceBlockingDeletion(planId:sessions:ownerUid:recorder:)` |
+| `FirestoreLearningHistoryStore` | 544 | writes `activityEvents` |
+
+**The contract is write-only, which is the whole coordination point.** F07 cannot read it, and adding a
+second store to read from would be the duplicate store this feature must not have. So F07 declares the
+read side it needs (`Core/Progress/ArchivedLearningHistory.swift`) and F06 gains one read method.
+
+## 2. The one method F06 must add (owner/F06 decision, one screen of code)
+
+```swift
+// Core/Planning/StudyPlanStore.swift — beside LearningHistoryRecording
+protocol LearningHistoryReading: Sendable {
+    /// Every event recorded for the caller's account.
+    func recordedEvents() async throws -> [LearningHistoryEvent]
+}
+// and the conformance on FirestoreLearningHistoryStore, a query over its own collection.
+```
+
+F07 deliberately does **not** declare this itself: the collection, the owner scoping and the idempotency
+are F06's, and a second declaration would be a second contract for one collection.
+
+## 3. The adapter (the only code that exists in the integrated tree)
+
+```swift
+// Core/Planning/FirestoreArchivedLearningHistoryReader.swift — new, F06's lane
+import Foundation
+
+/// F07's read seam, satisfied from F06's existing `activityEvents`. There is ONE archive and ONE
+/// writer; this is a query, not a store.
+actor FirestoreArchivedLearningHistoryReader: ArchivedLearningHistoryReading {
+
+    private let history: any LearningHistoryReading
+
+    init(history: any LearningHistoryReading) {
+        self.history = history
+    }
+
+    func orphanedStudyRecords() async throws -> [ArchivedStudyRecord] {
+        // NO FILTERING HERE, AND THAT IS DELIBERATE. F07's merge dedupes on (planID, sessionID) and
+        // excludes anything the live plan still holds, so a reader that also filtered would be a second
+        // copy of a rule F07 already enforces — and the copy is what would drift.
+        try await history.recordedEvents().map {
+            // EVERY FIELD IS CARRIED ACROSS, INCLUDING THE ONES F07 DOES NOT USE YET. The outcome is
+            // copied rather than coerced to `completed`, `scheduledAt` stays beside `completedAt`, and
+            // `estimatedMinutes` is never folded into `measuredMinutes`: the record must remain a
+            // faithful copy of the evidence, not a summary of it.
+            ArchivedStudyRecord(
+                accountID: $0.ownerUid,
+                planID: $0.planId,
+                sessionID: $0.sessionId,
+                subject: $0.subject,
+                outcome: $0.outcome,
+                scheduledAt: $0.scheduledAt,
+                completedAt: $0.completedAt,
+                estimatedMinutes: $0.estimatedMinutes,
+                measuredMinutes: $0.measuredMinutes
+            )
+        }
+    }
+}
+```
+
+Wiring at the composition root (M1's `AppContainer`, one line):
+
+```swift
+ProgressDashboardViewModel(
+    materials:…, decks:…, quizzes:…, studyPlans:…, profile:…,
+    archive: FirestoreArchivedLearningHistoryReader(history: learningHistory)
+)
+```
+
+### 3a. One field `LearningHistoryEvent` must gain
+
+`LearningHistoryEvent` carries `ownerUid, planId, sessionId, subject, estimatedMinutes, measuredMinutes,
+scheduledAt, completedAt` — the identity, the timestamps and both durations. It does **not** carry the
+session's `status`/outcome, because the gate only ever archives sessions it treats as evidence. F07
+preserves an outcome, so the event needs one field:
+
+```swift
+/// The status the session had when its evidence was filed. `completed` today; carried rather than
+/// assumed so a future `missed`/`partial` outcome does not have to change this contract again.
+let outcome: StudySessionStatus
+```
+
+
+## 4. What is verified here, and what is not
+
+- **Verified on Windows, executed:** the merge itself and the no-invented-minutes rule — `P40` in
+  `tools/tests/f07/run.sh` (154 assertions, 0 failures), mirrored by
+  `ProgressUnavailableFigureTests.archivedEvidenceCounts` for the macOS runner.
+- **Not verified:** that `recordedEvents()` returns what the writer wrote. That needs the F06 branch
+  merged, a Firestore emulator and a Mac — it is the same class of gap as G11's add-to-plan seam (§15.4).

@@ -63,7 +63,8 @@ struct ProgressAchievementRuleTests {
             quizzesTaken: 0,
             averageQuizScore: 0,
             cardsMastered: cards,
-            cardsTotal: 400
+            cardsTotal: 400,
+            sessionsCompleted: 0
         )
     }
 

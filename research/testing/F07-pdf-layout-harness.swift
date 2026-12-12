@@ -29,14 +29,20 @@ let snapshot = ProgressSnapshot(
     masteryPercent: 55, streakDays: 4, minutesThisWeek: 120, weeklyGoalHours: 5,
     weeklyActivity: [], history: [], subjects: subjects, topics: [],
     itemsCompleted: 9, quizzesTaken: 2, averageQuizScore: 70,
-    cardsMastered: 12, cardsTotal: 40
+    cardsMastered: 12, cardsTotal: 40,
+    // Required by the combined model: `sessionsCompleted` is a stored figure (so "unread" and
+    // "empty" stay distinguishable), and the three optional v3 surfaces default to `nil`, which is
+    // right for a fixture that is not asserting them.
+    sessionsCompleted: 4
 )
 
 let labels = ProgressExportLabels(
     title: "Export report", period: "Period", minutes: "Minutes studied",
     activeDays: "Active days", sessionsCompleted: "Sessions completed",
     mastery: "Mastery", streak: "Day streak", quizzes: "Quizzes taken",
-    cards: "Cards mastered"
+    cards: "Cards mastered",
+    // The report prints this where a figure could not be read instead of a zero it does not have.
+    unavailable: "Not available"
 )
 
 let document = ProgressExportBuilder.build(

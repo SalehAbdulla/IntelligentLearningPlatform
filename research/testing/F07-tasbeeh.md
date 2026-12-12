@@ -477,3 +477,319 @@ claim about how the rows look on a device.
 
 
 
+---
+
+## 17. Completion of the pending implementation — 10 December 2026
+
+The work carried in the working tree (§12's `ProgressDataQuality`, the `sourceHealth` input, and the
+activity-source correction) had never compiled and had no consumer. This section records what was
+unfinished, what was changed, and what was actually executed.
+
+### 17.1 What was actually pending, and why it could not ship
+
+| # | Gap in the pending work | Evidence |
+|---|---|---|
+| 1 | `ProgressDataQuality` had **no consumer** — implemented and unit-tested, but nothing in the app constructed it. Dead code in the delivery. | only test call sites referenced it |
+| 2 | `load()` was **all-or-nothing**, so `planLoadIncomplete` was **unreachable in production**: one thrown read failed the whole screen, which meant no partial load could ever exist. | `async let` group + one `do/catch` |
+| 3 | A **committed test contradicted the new rule** — `ProgressDashboardViewModelTests.oneMaterialIsData` asserted that importing a material left the empty state with `itemsCompleted == 1`. | published in the 17-commit push |
+| 4 | A **second committed suite was silently broken** — `ProgressAchievementTests.snapshot(streak:)` synthesised its streak from one imported material per day, so every badge assertion would have measured a streak of **zero**. | ibid. |
+| 5 | The **harness could not compile the change**: `ProgressDataQuality.swift` was absent from `run.sh` and `typecheck.sh`, and `ProgressCalculator` returns it. | reproduced: `error: cannot find type 'ProgressSourceHealth' in scope` |
+| 6 | Nine harness cases still encoded **imports-as-activity** and would have failed. | P3–P5, P11, P14–P18 |
+| 7 | Two docblocks stated the **opposite of the code**: `hasData` claimed an import "has done something", and `planLoadIncomplete` cited an F06 `loadIssues` that does not exist in this tree (zero occurrences). | static inspection |
+
+### 17.2 Changes
+
+**`Core/Progress/ProgressDataQuality.swift`** — `isActivityComplete` added (the three sources that can
+record an activity item); `isActivityAvailable` is now the single rule and `isAdherenceAvailable` /
+`isStudyTimeAvailable` / `isStreakAvailable` delegate to it instead of repeating `!planLoadIncomplete`
+four times; `materialsUnavailable` documented as **recorded, not consumed** (no figure derives from the
+library since the correction); `planLoadIncomplete` documented from what actually sets it.
+
+**`Core/Progress/ProgressCalculator.swift`**, **`Core/Progress/ProgressSnapshot.swift`** — the two
+stale docblocks corrected. No behaviour change.
+
+**`Features/Progress/ProgressDashboardViewModel.swift`** — the consumer integration, and the reason the
+model now means something:
+
+| Symbol | What it does |
+|---|---|
+| `load()` per-source capture | four reads, each in its own `do/catch`; the sources that loaded still produce their figures |
+| `sourceHealth` → `ProgressInput` | the failures travel with the data instead of throwing the screen away |
+| `dataQuality` | `ProgressCalculator.dataQuality(for:)` made available to the screen — the single decision, taken in one place |
+| **a failed read is never an empty week** | if a source failed **and** nothing survived, the state is `.failed` (the existing error banner and retry), not the empty state. A partial load that still has figures is drawn |
+| `showsEmpty` | gated on `isActivityComplete`, so "no activity yet" needs every activity source readable |
+| `unavailableNotice` | exposed, **not drawn** — no catalogue key exists, and drawing model-composed English would break the one rule `L10n` enforces (blocked on the same owner patch as G12/G13) |
+
+**Tests** — `ProgressDashboardViewModelTests`: `oneMaterialIsData` → `oneMaterialIsNotData` (the rule
+inverted, with the old assertion named in a comment), plus `completedSessionIsData`,
+`partialFailureDegradesOnlyItsFigures`, `planFailureHidesOnlyThePlanFigures`,
+`failedReadIsNotAnEmptyWeek`, `totalFailureIsAnError`, `completeLoadIsTrusted`.
+`ProgressDataQualityTests`: `emptyStateHonesty` added. `ProgressAchievementTests`: the streak fixture
+re-based onto completed sessions. `ProgressSnapshotTests`: the original `hasData` assertion
+**restored** (it still holds — a reviewed deck is activity in its own right; the pending change had
+replaced it with a weaker one).
+
+**Harness (uncommitted, out of lane)** — `run.sh` + `typecheck.sh` list the new source;
+`studied(_:)` replaces materials-as-activity in the nine affected cases; **P37** pins "an import is not
+study activity — a completed session is" from both sides; **P38** pins the per-figure availability
+matrix and the empty-state honesty rule.
+
+### 17.3 Verification actually executed
+
+```
+F07 CHECK RESULT: PASS — 129 assertions, 0 failures      (was 71; the pending change had never compiled)
+F07 cases: 38 PASS / 0 FAIL                              (was 28)
+TYPECHECK RESULT: PASS — STANDALONE (F07 only) — 14 files compiled
+swiftc -parse: exit 0 on ProgressDataQuality, ProgressDashboardViewModel,
+               ProgressSnapshot, ProgressAchievementTests, ProgressDashboardViewModelTests,
+               ProgressDataQualityTests, ProgressActivitySourceTests, ProgressSnapshotTests
+```
+
+Not executed, and not claimed: there is no macOS runner here, so the four Swift-Testing suites this
+touches (`ProgressDashboardViewModelTests`, `ProgressDataQualityTests`, `ProgressActivitySourceTests`,
+`ProgressAchievementTests`) are parsed and reviewed, not run. Every assertion executed above has a
+committed counterpart in `StudyForgeTests/`, so the Mac run is a formality rather than a first test.
+
+### 17.4 Blockers — unchanged, and one new finding
+
+1. **Mac verification** still pending: no Xcode build, no simulator, no screenshot.
+2. **Mounting** the availability notice needs catalogue keys, as G12/G13 do. Per-figure "unavailable"
+   rendering additionally needs a decision about nullable figures (`minutesThisWeek: Int?`), because a
+   `0` cannot express "could not be read": the model says so, the type cannot yet.
+3. **"Archive consumer integration" — there is no such integration to complete.** Searched this branch,
+   `develop` and `feat/F06-availability-grid`: no `Archive` / `ArchiveStore` / `StudyPlanArchive` type
+   exists anywhere in `Core` or `Features`. The only archive concept in the repository is F11's course
+   archive (`Core/Tutor/Course.swift`), which is M2's lane. **Nothing was invented** — this needs the
+   owner to name the intended seam before it can be built, and it is the one part of the instruction
+   that was not actionable.
+4. F06's dependencies for G11 (add-to-plan) remain unpublished (#173), as recorded in §12.
+
+### 17.5 Commit preparation — ready, not staged
+
+Nine paths, one concern each, build-safe in this order (Core → consumer → tests):
+
+| # | File | Commit subject |
+|---|---|---|
+| 1 | `Core/Progress/ProgressDataQuality.swift` (new) | model which figures may be shown, given which sources failed |
+| 2 | `Core/Progress/ProgressCalculator.swift` | carry source health through the progress input |
+| 3 | `Core/Progress/ProgressSnapshot.swift` | state what the empty state actually means |
+| 4 | `Features/Progress/ProgressDashboardViewModel.swift` | keep a partial load instead of failing the screen |
+| 5 | `StudyForgeTests/ProgressDataQualityTests.swift` (new) | pin the availability rules |
+| 6 | `StudyForgeTests/ProgressActivitySourceTests.swift` (new) | pin what counts as study activity |
+| 7 | `StudyForgeTests/ProgressAchievementTests.swift` | build the streak fixture from completed sessions |
+| 8 | `StudyForgeTests/ProgressDashboardViewModelTests.swift` | pin the partial-load boundary |
+| 9 | `StudyForgeTests/ProgressSnapshotTests.swift` | keep the empty-state assertion the correction satisfies |
+
+**Not staged, not committed, not pushed.** `tools/tests/f07/*` stays uncommitted, as the lane policy
+requires. Commits 7 and 8 amend files already published on this branch, so they need explicit approval
+before they are made. Awaiting approval for staging, commit, push and PR update.
+
+---
+
+## 18. Nil is not zero, and the archive is F06's — 10 December 2026
+
+### 18.1 Nullable figures, so a surviving `0` means a real zero
+
+The dashboard could not previously distinguish "you studied nothing" from "I could not read your plan":
+both printed `0`. Every figure whose source can fail is now `Int?`, and the decision is taken in **one
+place** — `ProgressCalculator.snapshot(_:)`, from `ProgressInput.sourceHealth`:
+
+| Figure | `nil` when |
+|---|---|
+| `masteryPercent` | quizzes **or** decks unreadable (the blend needs both) |
+| `streakDays`, `minutesThisWeek`, `weeklyActivity`, `history` | the plan, or the archive, is unreadable |
+| `quizzesTaken`, `averageQuizScore` | quizzes unreadable |
+| `cardsMastered`, `cardsTotal` | decks unreadable (together — `0/0` would read as "no cards") |
+| `sessionsCompleted` | plan unreadable (stored, not derived: an empty plan and an unread plan both have no rows) |
+| `itemsCompleted` | any of the three activity sources unreadable |
+
+`ProgressSnapshot.empty` keeps **real zeros** (a designed empty state) and a new
+`ProgressSnapshot.unavailable` claims nothing — two fixtures that make the distinction impossible to
+blur. `nil` flows to the export too: `ProgressExportLabels` gained `unavailable`, so a PDF says
+"Not available" rather than `0`. Badges read `?? 0` deliberately — a badge must never unlock on missing
+data.
+
+### 18.2 Localisation — no new copy, and no owner-lane edit
+
+The placeholder is `L10n.homeUnavailable.string` = **"Not available"**, an existing approved key resolved
+through the catalogue exactly like every other string. The view contains no English literal and **no
+`Core/Localisation/` file was touched** — that directory is not in M3's lane (§18.4). Swapping to a
+dedicated `progress.unavailable` later is one line in `ProgressDashboardViewModel.unavailableValue`.
+
+### 18.3 The archive — coordinated, not duplicated
+
+F06's approved contract on `feat/F06-plan-firestore-compat` (`9fd9300f`) is `LearningHistoryEvent`,
+`LearningHistoryRecording` and `LearningHistoryGate`. It is **write-only**, so F07 cannot consume it as it
+stands, and a second store would be the duplicate this feature must not have. F07 therefore declares only
+the **read seam** it needs (`Core/Progress/ArchivedLearningHistory.swift`: `ArchivedStudyRecord` +
+`ArchivedLearningHistoryReading`; no write path, no ids, no owner) and merges those records into
+`activityDays`. The adapter that satisfies it, and the **one method F06 must add**
+(`recordedEvents()`), are specified in `research/testing/F07-F06-archive-adapter.patch`.
+
+Two invariants are enforced in code and named in the contract:
+- **no double counting** — the seam asks for *orphaned* records, so a session whose plan still exists is
+  never merged twice;
+- **no invented minutes** — an unmeasured archive record counts as activity but adds `0` minutes, because
+  F06 keeps `estimatedMinutes` separate on purpose.
+
+An unread **archive** is its own health flag (`archiveUnavailable`), not a share of
+`planLoadIncomplete`: it hides the activity totals while leaving the subject rows and adherence intact.
+
+
+### 18.4 Harness lane compliance — resolved against PR #173, measured not assumed
+
+`#173` is **merged** and its guard is deployed on `origin/develop` = **`aca22b59`** (the merge commit
+itself). The lane was first checked against the **local** `develop` ref (`e781fdf6`), which is a
+different revision with a different guard blob — that run said `STOP`. Re-run against the correct
+revision, the verdict is the opposite:
+
+```
+check-lane.sh - Tasbeeh Saeed (M3, 202305409)
+your features: F06 F07 F13 F15
+PROJECT-WIDE access: every feature, test and doc. Implementation ownership is unchanged.
+OK  branch is 'feat/F07-progress-completion' (not main/develop)
+  yours  ios/StudyForge/StudyForge/Core/Progress/**          (incl. ArchivedLearningHistory, ProgressDataQuality)
+  yours  ios/StudyForge/StudyForge/Features/Progress/**
+  yours  ios/StudyForge/StudyForgeTests/**
+  yours  tools/tests/f07/F07Checks.swift · ModelStubs.swift · run.sh · typecheck.sh
+  yours  research/testing/**
+  SHARED ios/StudyForge/StudyForge/Resources/en.lproj/Localizable.strings   (rebase develop first, 1-2 lines)
+VERDICT: lane OK, but you touched a SHARED file.
+```
+
+So **`tools/` is in M3's lane**, the harness may be committed as tooling, and nothing in this batch is
+`FORBIDDEN`. The `SHARED` file is `en.lproj/Localizable.strings`, which this work did **not** touch — it
+is a pre-existing modification on the branch, and keeping `home.unavailable` (§18.2) is part of why this
+batch adds no `.strings` line at all. `Core/Localisation/L10n.swift` is likewise untouched.
+
+The lesson is recorded rather than hidden: a lane verdict is only meaningful against the revision the
+policy actually lives on, and `git rev-parse develop` and `origin/develop` were two different commits
+here.
+
+
+### 18.5 Verification executed (reused harness, no new tooling)
+
+```
+F07 CHECK RESULT: PASS — 154 assertions, 0 failures      (was 129; +P39 nil-vs-zero, +P40 archive)
+F07 cases:        40 PASS / 0 FAIL
+TYPECHECK RESULT: PASS — STANDALONE (F07 only) — 15 files compiled
+swiftc -parse:    exit 0 on every touched production and test file
+```
+
+Not executed and not claimed: no macOS runner here, so the Swift-Testing suites are parsed and reviewed,
+not run. The archive adapter is verified for its **merge semantics only**; the Firestore read path needs
+the F06 branch, an emulator and a Mac (§4 of the patch).
+
+### 18.6 Batch commit plan — verified boundaries (15 commits, awaiting approval)
+
+Boundary verification against the working tree (`git diff --stat` + `git status`) found **two corrections**
+to the earlier table: `ProgressDataQualityTests.swift` was new and unassigned, and the four harness files
+were wrongly excluded on the strength of the stale-revision lane run. Both are now their own commits, so
+the set is **15**, not 13.
+
+| # | Files (exact) | Subject | Δ |
+|---|---|---|---|
+| 1 | `Core/Progress/ProgressDataQuality.swift` (new) | model which figures may be shown, given which sources failed | 160 new |
+| 2 | `Core/Progress/ArchivedLearningHistory.swift` (new) | declare the read seam for F06's archive, on the approved identity | 101 new |
+| 3 | `Core/Progress/ProgressCalculator.swift` | carry source health and archived evidence; decide nil, isolation and dedupe here | +114 / −26 |
+| 4 | `Core/Progress/ProgressSnapshot.swift` + `StudyForgeTests/ProgressSnapshotTests.swift` | make every figure nullable; separate empty from unavailable | +70 / −28 |
+| 5 | `Core/Progress/AchievementEvaluator.swift` + `StudyForgeTests/ProgressAchievementRuleTests.swift` | never unlock a badge on a figure that could not be read | +7 / −6 |
+| 6 | `Core/Progress/ProgressExport.swift` + `StudyForgeTests/ProgressExportTests.swift` + `ProgressExportLayoutTests.swift` | give the report a label for an unavailable figure | +13 / −3 |
+| 7 | `Core/Progress/ProgressExportBuilder.swift` | report unavailable figures as unavailable, not as zero | +18 / −7 |
+| 8 | `Features/Progress/ProgressDashboardViewModel.swift` | read the archive; keep a partial load; render nil from the catalogue | +151 / −42 |
+| 9 | `StudyForgeTests/ProgressUnavailableFigureTests.swift` (new) | pin nil-vs-zero, archive identity, account isolation, archived skipped adherence | 209 new |
+| 10 | `StudyForgeTests/ProgressActivitySourceTests.swift` (new) | pin what counts as study activity | 138 new |
+| 11 | `StudyForgeTests/ProgressDataQualityTests.swift` (new) | pin the availability and empty-state rules | 109 new |
+| 12 | `StudyForgeTests/ProgressAchievementTests.swift` | build the streak fixture from completed sessions | +23 / −2 |
+| 13 | `StudyForgeTests/ProgressDashboardViewModelTests.swift` | pin the partial-load and archive boundaries | +183 / −6 |
+| 14 | `tools/tests/f07/F07Checks.swift` + `ModelStubs.swift` + `run.sh` + `typecheck.sh` | add the F07 Windows harness that executes the real `Core/Progress` sources | 1243 new |
+| 15 | `research/testing/F07-tasbeeh.md` + `F07-F06-archive-adapter.patch` + `F07-mac-acceptance-checklist.md` | record the contract, the executed results and the Mac checklist | +315 / −0, 167 new |
+
+**Folded deliberately** (a mechanical type follow-through belongs with the change that caused it, and
+splitting it would leave an intermediate commit that does not compile): `ProgressSnapshotTests` → 4,
+`ProgressAchievementRuleTests` → 5, `ProgressExportTests` + `ProgressExportLayoutTests` → 6.
+
+**Excluded, verified, and why:** `research/testing/f06-f07-design-evidence-2026-12-04/b5radar.png`
+(pre-existing design asset, out of this batch) and `research/testing/F07-batch-2026-12-10.patch` (the
+3,513-line approval artifact — it reproduces every other file, so committing it would duplicate the batch).
+Accounted for: **24 paths** — 13 tracked modifications, 11 new files — across 15 commits.
+
+
+### 18.7 Requirements re-check — nothing from the instruction is missing
+
+| Requirement | State |
+|---|---|
+| Nullable figures, zero means actual zero | done, `ProgressCalculator.snapshot` is the only decision point |
+| Localisation, no invented copy | done — `home.unavailable` kept, per the instruction |
+| Archive on accountID + planID + sessionID | done — `ArchivedStudyRecord` carries the triple, `id` mirrors F06's |
+| Outcome, timestamps and actual duration preserved | done — `outcome`, `scheduledAt`/`completedAt`, `estimatedMinutes`/`measuredMinutes` |
+| No duplicate store | done — a read protocol and a value; the adapter is one `map` over F06's collection |
+| Harness lane compliance via #173 | done — measured, resolved, evidence published (§18.4, §19.1) |
+| Mac acceptance checklist | `research/testing/F07-mac-acceptance-checklist.md` |
+| No new Desktop files, staging, commits, push, PR | held — HEAD `9da70695`, `git diff --cached` empty |
+
+
+
+### 19.1 Harness publication — `tools/` IS in the lane at the correct revision
+
+The earlier reading of `tools/` was wrong because it read the **local** `develop` ref. The guard that
+governs the merge is `origin/develop` = `aca22b59` (the #173 merge); there, M3 holds **project-wide
+access** and all four harness files report `yours` (§18.4). The wrong-revision numbers, kept so the
+correction is auditable:
+
+| Revision | Blob of `tools/check-lane.sh` | M3 verdict on `tools/tests/f07/*` |
+|---|---|---|
+| local `develop` `e781fdf6` | `e4a8e681…` | `FORBIDDEN` → `VERDICT: STOP` |
+| **`origin/develop` `aca22b59` (#173)** | `164914a0…` | **`yours` → `VERDICT: lane OK`** |
+
+**Therefore the harness ships in commit 14**, and the assertions are published twice over: as executable
+tooling, and as committed suites in `StudyForgeTests/`. The fingerprints below are provenance for the
+exact sources behind §18.5's results, not a substitute for publishing them:
+
+
+| File | Lines | SHA-256 (first 16) |
+|---|---|---|
+| `tools/tests/f07/F07Checks.swift` | 952 | `d5d8129395d4c96c` |
+| `tools/tests/f07/ModelStubs.swift` | 121 | `b45d334d744182ff` |
+| `tools/tests/f07/run.sh` | 80 | `50f4ab0c9d46f6ea` |
+| `tools/tests/f07/typecheck.sh` | 90 | `af1ffac9e47e364a` |
+
+The hashes are the preservation guarantee: the four files stay byte-identifiable in the handover
+worktree, and the numbers above let an assessor confirm that the sources behind §18.5's results are the
+ones described here. The **assertions** are not at risk, because each one is mirrored by a committed
+suite in `StudyForgeTests/` (table below); only the Windows runner itself is unpublishable.
+
+| Harness case | Committed counterpart |
+|---|---|
+| P37 import ≠ activity | `ProgressActivitySourceTests` (7 cases) |
+| P38 per-source availability | `ProgressDataQualityTests` (7) |
+| P39 nil ≠ zero, incl. export text | `ProgressUnavailableFigureTests` (7) |
+| P40 archive identity / outcome / duration / dedupe | `ProgressUnavailableFigureTests.archivedEvidenceCounts` + `ProgressDashboardViewModelTests.archiveIsReadNeverWritten` |
+| P1–P36 (calculator, planner, export, badges) | the pre-existing suites, unchanged |
+
+If the owner later grants `tools/tests/f07/` to M3 (or takes the files into the owner lane), the files can
+be added verbatim; nothing about them would change.
+
+
+### 19.2 Remaining F06 integration blockers — exact, and each with an owner
+
+Nothing below is a code defect in this branch; each is a seam that cannot be built on this side.
+
+| # | Blocker | Exact need | Owner |
+|---|---|---|---|
+| 1 | `LearningHistoryEvent` has no outcome | add `let outcome: StudySessionStatus`, copied from the session when evidence is filed | F06 (M3, same lane) |
+| 2 | The contract is write-only | add `protocol LearningHistoryReading { func recordedEvents() async throws -> [LearningHistoryEvent] }` + one query on `FirestoreLearningHistoryStore` | F06 |
+| 3 | Adapter absent | `FirestoreArchivedLearningHistoryReader` (verbatim in `F07-F06-archive-adapter.patch` §3) — compiles only once 1 and 2 land | F06 |
+| 4 | Composition root | one line in `AppContainer`, passing `archive:` | M1 |
+| 5 | No account identity in F07's dependencies | `ProfileService`/`StoredProfile` carry no uid, so `expectedAccountID` is `nil` in production; the mixed-account fail-closed guard is the interim protection | M1/F06 decision on where the uid comes from |
+| 6 | **No `.missed` status exists** | `StudySessionStatus` is `pending | completed | skipped` (D-09 unanswered, §13 #5). The merge is deliberately case-agnostic — `outcome == .completed` is the only activity test — so a future `.missed` needs **no change here**, and an archived `skipped`/`missed` record already moves nothing (§18.5, P40) | team decision, not F07 |
+| 7 | Runtime proof | Firestore emulator + Mac to confirm `recordedEvents()` returns what the writer wrote | Mac acceptance checklist §4 |
+
+### 19.3 Batch approval artifact
+
+`research/testing/F07-batch-2026-12-10.patch` — 3,543 lines, 24 file sections, tracked delta
++894 / −120, generated read-only with
+`git diff` plus full content for the new files (`git diff --no-index /dev/null <path>`). Nothing was
+staged to produce it: no `git add`, no index change, no commit, no push, no PR. It is the approval
+artifact only, and is deliberately **not** part of the 15 commits (it reproduces them).
+

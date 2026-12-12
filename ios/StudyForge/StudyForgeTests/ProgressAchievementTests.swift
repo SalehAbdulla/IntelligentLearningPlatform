@@ -25,10 +25,31 @@ struct ProgressAchievementTests {
         Achievement(id: id, titleKey: "t", detailKey: "d", metric: metric, threshold: threshold)
     }
 
+    /// A snapshot carrying a real `streak`-day streak.
+    ///
+    /// The streak used to be synthesised from IMPORTED materials — one material per day. Importing
+    /// stopped being study activity on 7 December 2026 (P02-B11), so that fixture silently produced
+    /// a streak of ZERO and every assertion below would have measured the wrong thing. It is now
+    /// built from `streak` consecutive COMPLETED sessions, which is the source that actually counts.
     private func snapshot(streak: Int) -> ProgressSnapshot {
-        let materials = (0..<streak).reversed().map { Material(id: "m\($0)", createdAt: day(-$0)) }
+        let sessions = (0..<streak).reversed().map { offset in
+            StudySession(
+                id: "s\(offset)",
+                subject: "CS201",
+                estimatedMinutes: 30,
+                scheduledAt: day(-offset),
+                status: .completed
+            )
+        }
         return ProgressCalculator.snapshot(
-            ProgressInput(materials: materials, now: now)
+            ProgressInput(
+                plan: StudyPlan(
+                    id: "p",
+                    input: StudyPlanInput(subjects: ["CS201"], weeklyHours: 10, intensity: .balanced),
+                    sessions: sessions
+                ),
+                now: now
+            )
         )
     }
 

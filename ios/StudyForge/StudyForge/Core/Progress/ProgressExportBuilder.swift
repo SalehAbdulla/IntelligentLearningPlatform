@@ -43,6 +43,11 @@ enum ProgressExportBuilder {
         let minutes = inRange.reduce(0) { $0 + $1.minutes }
         let activeDays = inRange.filter { $0.items > 0 }.count
 
+        // The period rows come from the same plan the dashboard needs, so an unread plan makes them
+        // unknown as well: `history` is empty in that case, and reporting the resulting 0 would credit
+        // the student with a zero-minute week the app never saw.
+        let activityKnown = snapshot.minutesThisWeek != nil
+
         // `scope: .period` — these three are the only rows computed over the chosen window. Everything
         // appended below is a CURRENT figure and says so in the report (§3A of the delivery review).
         var rows: [ProgressExportRow] = [
@@ -52,8 +57,8 @@ enum ProgressExportBuilder {
                 value: "\(day(start, calendar: calendar)) – \(day(end, calendar: calendar))",
                 scope: .period
             ),
-            ProgressExportRow(id: "minutes", label: labels.minutes, value: "\(minutes)", scope: .period),
-            ProgressExportRow(id: "activeDays", label: labels.activeDays, value: "\(activeDays)", scope: .period)
+            ProgressExportRow(id: "minutes", label: labels.minutes, value: activityKnown ? "\(minutes)" : labels.unavailable, scope: .period),
+            ProgressExportRow(id: "activeDays", label: labels.activeDays, value: activityKnown ? "\(activeDays)" : labels.unavailable, scope: .period)
         ]
 
         if options.includeStudyPlan {
@@ -61,21 +66,27 @@ enum ProgressExportBuilder {
                 ProgressExportRow(
                     id: "sessions",
                     label: labels.sessionsCompleted,
-                    value: "\(snapshot.sessionsCompleted)"
+                    value: snapshot.sessionsCompleted.map { "\($0)" } ?? labels.unavailable
                 )
             )
         }
-        rows.append(ProgressExportRow(id: "mastery", label: labels.mastery, value: "\(snapshot.masteryPercent)%"))
-        rows.append(ProgressExportRow(id: "streak", label: labels.streak, value: "\(snapshot.streakDays)"))
+        rows.append(ProgressExportRow(id: "mastery", label: labels.mastery, value: snapshot.masteryPercent.map { "\($0)%" } ?? labels.unavailable))
+        rows.append(ProgressExportRow(id: "streak", label: labels.streak, value: snapshot.streakDays.map { "\($0)" } ?? labels.unavailable))
         if options.includeQuizzes {
-            rows.append(ProgressExportRow(id: "quizzes", label: labels.quizzes, value: "\(snapshot.quizzesTaken)"))
+            rows.append(ProgressExportRow(id: "quizzes", label: labels.quizzes, value: snapshot.quizzesTaken.map { "\($0)" } ?? labels.unavailable))
         }
         if options.includeCards {
             rows.append(
                 ProgressExportRow(
                     id: "cards",
                     label: labels.cards,
-                    value: "\(snapshot.cardsMastered)/\(snapshot.cardsTotal)"
+                    // The pair is unknown together, so it is reported together — "0/0" would read as a
+                    // student with no cards rather than a deck store that could not be read.
+                    value: {
+                        guard let mastered = snapshot.cardsMastered, let total = snapshot.cardsTotal
+                        else { return labels.unavailable }
+                        return "\(mastered)/\(total)"
+                    }()
                 )
             )
         }
