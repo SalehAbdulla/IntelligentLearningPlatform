@@ -1031,6 +1031,116 @@ do {
 }
 finishCase()
 
+// MARK: - P42 · badge persistence: one write path, idempotent, account-scoped, and it throws
+
+/// A store that answers reads and REFUSES every write — the failure a `try?` would have swallowed.
+struct RefusingAchievementStore: AchievementStore {
+    struct Refusal: Error {}
+    func earned(for userID: String) async throws -> [EarnedAchievement] { [] }
+    func award(_ achievement: EarnedAchievement) async throws -> Bool { throw Refusal() }
+    func delete(id: String, userID: String) async throws { throw Refusal() }
+}
+
+startCase("P42: a badge is written once, per account, and a failed save is not swallowed")
+do {
+    let rule = Achievement(id: "s1", titleKey: "t", detailKey: "d", metric: .sessionsCompleted, threshold: 1)
+    let earnedSnapshot = ProgressSnapshot(
+        masteryPercent: 0, streakDays: 0, minutesThisWeek: 0, weeklyGoalHours: nil,
+        weeklyActivity: [], history: [], subjects: [], topics: [],
+        itemsCompleted: 1, quizzesTaken: 0, averageQuizScore: 0,
+        cardsMastered: 0, cardsTotal: 0, sessionsCompleted: 1
+    )
+    let store = InMemoryAchievementStore()
+
+    let first = try await AchievementAwarder.refresh(
+        store: store, rules: [rule], snapshot: earnedSnapshot, userID: "u1", now: reference
+    )
+    expect(first.map(\.id) == ["s1"], "one badge written for the account that earned it")
+    expect(first.first?.userID == "u1", "and filed against that account")
+
+    let again = try await AchievementAwarder.refresh(
+        store: store, rules: [rule], snapshot: earnedSnapshot, userID: "u1", now: day(1)
+    )
+    expect(again.count == 1, "a second refresh writes nothing new")
+    expect(again.first?.earnedAt == reference, "and never moves the earned instant")
+
+    let other = try await AchievementAwarder.refresh(
+        store: store, rules: [rule], snapshot: earnedSnapshot, userID: "u2", now: reference
+    )
+    expect(other.map(\.id) == ["s1"], "another account earns its own copy")
+    expect((try await store.earned(for: "u1")).count == 1, "while u1 still holds exactly one")
+
+    let unearned = try await AchievementAwarder.refresh(
+        store: store,
+        rules: [rule],
+        snapshot: ProgressSnapshot.empty,
+        userID: "u3",
+        now: reference
+    )
+    expect(unearned.isEmpty, "an unearned rule writes nothing at all")
+
+    // THE THROW IS THE POINT: `refresh` propagates a storage failure instead of reporting success.
+    var writeFailed = false
+    do {
+        _ = try await AchievementAwarder.refresh(
+            store: RefusingAchievementStore(),
+            rules: [rule],
+            snapshot: earnedSnapshot,
+            userID: "u1",
+            now: reference
+        )
+    } catch {
+        writeFailed = true
+    }
+    expect(writeFailed, "a failed write propagates, so no caller can present it as earned")
+}
+finishCase()
+
+// MARK: - P43 · an unassessed metric is nil, never zero
+
+startCase("P43: unavailable badge evidence is nil, and a measured zero is not the same thing")
+do {
+    let masteryRule = Achievement(id: "m", titleKey: "t", detailKey: "d", metric: .masteryPercent, threshold: 75)
+
+    let unassessed = AchievementState(achievement: masteryRule, current: nil)
+    expect(!unassessed.isEarned, "an unread figure never unlocks a badge")
+    expect(!unassessed.isAssessed, "and the row says it was not assessed")
+    expect(unassessed.remaining == nil, "with no 'units to go' claim")
+    expect(unassessed.progress == 0, "and an empty ring")
+
+    let measuredZero = AchievementState(achievement: masteryRule, current: 0)
+    expect(measuredZero.isAssessed, "a real zero IS an assessment")
+    expect(measuredZero.remaining == 75, "and reports the whole distance")
+    expect(!measuredZero.isEarned, "but still earns nothing")
+
+    let zeroThreshold = Achievement(id: "z", titleKey: "t", detailKey: "d", metric: .streakDays, threshold: 0)
+    expect(AchievementState(achievement: zeroThreshold, current: nil).isEarned,
+           "a threshold of zero asks nothing, so it is earned")
+
+    // ── ADHERENCE IS NOT MASTERY ─────────────────────────────────────────────────────────────────
+    // 100 % of sessions attended is still no evidence of what the student knows, so the subject-mastery
+    // metric stays unavailable and neither mastery badge can be awarded on attendance.
+    let attended = ProgressCalculator.snapshot(
+        input(plan: plan(id: "attended", sessions: [
+            session("Maths", minutes: 30, offset: -2, status: .completed),
+            session("Maths", minutes: 30, offset: -1, status: .completed)
+        ]))
+    )
+    expect(attended.subjects.first?.percent == 100, "adherence is 100 %")
+    expect(AchievementEvaluator.current(for: .subjectMasteryPercent, in: attended) == nil,
+           "and that is still no mastery figure")
+    let masteryRule75 = Achievement(
+        id: "m75", titleKey: "t", detailKey: "d", metric: .subjectMasteryPercent, threshold: 75
+    )
+    let masteryState = AchievementState(
+        achievement: masteryRule75,
+        current: AchievementEvaluator.current(for: .subjectMasteryPercent, in: attended)
+    )
+    expect(!masteryState.isEarned, "so no mastery badge is awarded on attendance")
+    expect(masteryState.remaining == nil, "and it does not claim a distance either")
+}
+finishCase()
+
 // MARK: - Summary
 
 print("")
