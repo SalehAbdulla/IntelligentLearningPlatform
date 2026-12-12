@@ -202,6 +202,9 @@ struct ProgressDashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 statRow(snapshot)
+                // Placed with the headline figures, not at the bottom: these three ARE headline
+                // figures, and F06's week view is one tap away, so they must agree at a glance.
+                sessionAdherence(snapshot)
                 weeklyActivity(snapshot)
 
                 // Twelve weeks, not seven days: the bars describe this week, the heatmap describes the
@@ -277,6 +280,34 @@ struct ProgressDashboardView: View {
                 systemImage: "clock.fill"
             )
         }
+    }
+
+    /// F06's sessions, counted by outcome — the same numbers the week view draws, because both sides
+    /// call `StudySession.derivedStatus(at:)`. `nil` adherence (an unreadable plan) prints the
+    /// catalogue's unavailable label on all three rows rather than three confident zeroes.
+    private func sessionAdherence(_ snapshot: ProgressSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            heading(viewModel.sessionsHeading, systemImage: "calendar.badge.checkmark")
+
+            adherenceRow(viewModel.completedTitle, viewModel.completedValue(snapshot.adherence))
+            adherenceRow(viewModel.missedTitle, viewModel.missedValue(snapshot.adherence))
+            adherenceRow(viewModel.skippedTitle, viewModel.skippedValue(snapshot.adherence))
+        }
+    }
+
+    private func adherenceRow(_ label: String, _ value: String) -> some View {
+        HStack(spacing: Spacing.s2) {
+            Text(label)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            Spacer(minLength: Spacing.s2)
+
+            Text(value)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func stat(value: String, label: String, caption: String?, systemImage: String) -> some View {
