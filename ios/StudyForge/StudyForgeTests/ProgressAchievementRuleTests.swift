@@ -94,27 +94,34 @@ struct ProgressAchievementRuleTests {
         #expect(earnedIDs(snapshot(streak: 31)) == ["streak-7", "streak-30"])
     }
 
-    @Test("subject mastery: 74 earns nothing, 75 the first, 90 both")
-    func masteryBoundaries() {
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 37, 50)])).isEmpty)
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 3, 4)])) == ["mastery-subject-75"])
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 89, 100)])) == ["mastery-subject-75"])
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 9, 10)]))
-            == ["mastery-subject-75", "mastery-subject-90"])
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 4, 4)]))
-            == ["mastery-subject-75", "mastery-subject-90"])
+    @Test("subject mastery boundaries are UNREACHABLE until a demonstrated-mastery source exists")
+    func masteryBoundariesAreUnreachable() {
+        // These are the attendance ratios that USED to unlock the two mastery badges (74, 75, 89, 90 and
+        // 100 %). `SubjectProgress.percent` is adherence, so none of them is evidence of knowledge and
+        // none may earn. The 75/90 boundaries stay untested ON PURPOSE: no honest input can reach them
+        // today, and a test that faked one would be testing the proxy this change removes.
+        for (completed, total) in [(37, 50), (3, 4), (89, 100), (9, 10), (4, 4)] {
+            #expect(earnedIDs(snapshot(subjects: [subject("Maths", completed, total)])).isEmpty,
+                    "\(completed)/\(total) attendance earns neither mastery badge")
+        }
     }
 
-    @Test("subject mastery reads the BEST subject, and never an average")
-    func masteryIsPerSubject() {
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 3, 4), subject("Physics", 1, 4)]))
-            == ["mastery-subject-75"], "75 % beside 25 % still earns 75 %")
-        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 1, 4), subject("Physics", 1, 4)])).isEmpty,
-                "two 25 % subjects earn nothing")
+    @Test("adherence never earns a mastery badge — the snapshot has no demonstrated-mastery source")
+    func masteryNeedsDemonstratedEvidence() {
+        // `SubjectProgress.percent` is `completedSessions / totalSessions`: ADHERENCE. A student who
+        // attends 3 of 4 sessions has demonstrated nothing about what they know, so the "75 % mastery"
+        // badge must not unlock on it. The snapshot carries no per-subject demonstrated-mastery figure
+        // (`TopicMastery` is keyed by topic and `Quiz` has no subject, so there is no join), which makes
+        // the metric unavailable — and an unavailable metric earns nothing.
+        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 3, 4), subject("Physics", 1, 4)])).isEmpty,
+                "complete attendance is not mastery")
+        #expect(earnedIDs(snapshot(subjects: [subject("Maths", 4, 4)])).isEmpty,
+                "not even a fully attended subject")
         #expect(earnedIDs(snapshot(subjects: [], blendedMastery: 100)).isEmpty,
-                "a 100 % BLENDED average with no subject at that level earns nothing")
-        #expect(AchievementEvaluator.current(for: .subjectMasteryPercent, in: snapshot(subjects: [])) == 0,
-                "missing subject data reads 0, not a guess")
+                "and a 100 % BLENDED average is not a per-subject mastery either")
+        #expect(AchievementEvaluator.current(for: .subjectMasteryPercent,
+                                            in: snapshot(subjects: [subject("Maths", 4, 4)])) == nil,
+                "the metric is unavailable, not zero and not adherence")
     }
 
     @Test("flashcards mastered: 49 earns nothing, 50 the first, 250 both")
