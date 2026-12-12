@@ -246,6 +246,35 @@ final class ProgressDashboardViewModel {
         return L10n.progressNoDataYet.string
     }
 
+    // MARK: Plan adherence (F06's sessions, counted by F06's own rule)
+
+    /// The section heading — a new key, because the section states three OUTCOMES and no existing
+    /// string ("Sessions completed", "Status") says that.
+    var sessionsHeading: String { L10n.progressSessionsHeading.string }
+
+    /// The three labels are F06's status keys verbatim, so a session the week view marks "Missed" is
+    /// counted under the same word here instead of a second vocabulary invented for this screen.
+    var completedTitle: String { L10n.planStatusCompleted.string }
+    var missedTitle: String { L10n.planStatusMissed.string }
+    var skippedTitle: String { L10n.planStatusSkipped.string }
+
+    func completedValue(_ adherence: PlanAdherence?) -> String { sessionCount(adherence?.completed) }
+
+    func missedValue(_ adherence: PlanAdherence?) -> String { sessionCount(adherence?.missed) }
+
+    func skippedValue(_ adherence: PlanAdherence?) -> String { sessionCount(adherence?.skipped) }
+
+    /// A bare count, or the catalogue's unavailable label when the plan could not be read.
+    ///
+    /// `nil` adherence means the plan store failed (P41), so this is `nil` — never `0` — for an
+    /// unreadable plan, exactly as the headline figures behave. The integer is interpolated rather
+    /// than formatted through a key, the same way `PlanCompareView.aiText` renders an allowance:
+    /// a bare number carries no English, so there is nothing to translate.
+    private func sessionCount(_ value: Int?) -> String {
+        guard let value else { return unavailableValue }
+        return "\(value)"
+    }
+
     func streakValue(_ days: Int?) -> String {
         guard let days else { return unavailableValue }
         return L10n.progressStreakValue.string(days)
