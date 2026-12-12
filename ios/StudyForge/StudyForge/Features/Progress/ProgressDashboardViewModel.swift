@@ -173,6 +173,16 @@ final class ProgressDashboardViewModel {
     /// The caption above the twelve-week heatmap.
     var heatmapCaption: String { L10n.progressHeatmapCaption.string }
 
+    /// The sentence shown under the badge grid when persisting a badge threw, or `nil` when it did not.
+    ///
+    /// A failed save is never presented as success: the badge the student sees is the LIVE evaluation,
+    /// which is true, and this line says it is not yet durable. It is cleared on the next successful
+    /// save (`refreshAchievements` sets the flag back to false), so a transient failure does not leave a
+    /// permanent warning on the screen.
+    var achievementSaveNotice: String? {
+        achievementSaveFailed ? L10n.progressAchievementsSaveFailed.string : nil
+    }
+
     /// The nine labels the export document and its PDF are built from.
     ///
     /// WHY THESE ARE BUILT HERE AND NOT IN THE VIEW: `ProgressExportLabels` is a value the builder
