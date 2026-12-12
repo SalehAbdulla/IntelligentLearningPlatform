@@ -259,7 +259,7 @@ struct ProgressDashboardView: View {
     private func statRow(_ snapshot: ProgressSnapshot) -> some View {
         HStack(spacing: Spacing.s3) {
             stat(
-                value: viewModel.masteryValue(snapshot.masteryPercent),
+                value: viewModel.masteryValue(for: snapshot),
                 label: viewModel.masteryLabel,
                 caption: viewModel.cardsValue(snapshot.cardsMastered, snapshot.cardsTotal),
                 systemImage: "chart.line.uptrend.xyaxis"
