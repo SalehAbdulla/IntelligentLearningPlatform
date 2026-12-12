@@ -511,6 +511,7 @@
 "progress.quizzesTaken"   = "Quizzes taken";
 "progress.cardsMastered"  = "Cards mastered";
 "progress.cardsValue"     = "%d of %d";
+"progress.sessionsHeading" = "Study sessions";
 
 /* ── F07 Achievements (docs/03 §H, G12) ───────────────────────────────── */
 "progress.achievements.streak7.title"    = "Seven-day streak";
