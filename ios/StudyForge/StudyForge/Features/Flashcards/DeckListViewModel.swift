@@ -42,7 +42,9 @@ final class DeckListViewModel {
     // MARK: Actions
 
     func load() async {
-        state = .loading
+        if state.value == nil {
+            state = .loading
+        }
         do {
             let decks = try await store.all()
             state = decks.isEmpty ? .empty : .loaded(decks)

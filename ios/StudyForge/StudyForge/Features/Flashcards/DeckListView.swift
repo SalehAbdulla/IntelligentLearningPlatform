@@ -13,6 +13,7 @@ struct DeckListView: View {
     @State private var viewModel: DeckListViewModel
     @State private var isCreating = false
     @State private var pendingDeletion: Deck?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let materialStore: any MaterialStore
     private let deckStore: any DeckStore
@@ -47,15 +48,12 @@ struct DeckListView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { isCreating = true } label: {
-                    Label(L10n.deckNewDeck.string, systemImage: "plus")
-                        .labelStyle(.titleAndIcon)
+                    Image(systemName: "plus")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(ColorTokens.primary)
                 .accessibilityLabel(L10n.deckNewDeck.string)
             }
         }
@@ -144,15 +142,12 @@ struct DeckListView: View {
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Spacing.s2) {
-                        dueBadge(due)
-                        lastReviewed(deck)
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
-                        dueBadge(due)
-                        lastReviewed(deck)
-                    }
+                let meta = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s1))
+                    : AnyLayout(HStackLayout(spacing: Spacing.s2))
+                meta {
+                    dueBadge(due)
+                    lastReviewed(deck)
                 }
             }
 

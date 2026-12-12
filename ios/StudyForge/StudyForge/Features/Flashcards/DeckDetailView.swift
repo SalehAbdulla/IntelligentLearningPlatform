@@ -36,7 +36,7 @@ struct DeckDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.deck?.title ?? "")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isStudying, onDismiss: {
             Task { await viewModel.load() }
         }) {
