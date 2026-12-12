@@ -44,10 +44,15 @@ struct StudyPlanView: View {
     ///
     /// It is the same formatter and the same calendar the month screen uses, so the control and the
     /// screen it switches to cannot name different months.
+    /// The plan's own calendar — the same default the view model and the month screen use, stated once
+    /// here so the week strip, the segmented control and the month grid cannot be formatted in three
+    /// different calendars (`Date.FormatStyle`'s defaults are the DEVICE calendar).
+    private var planCalendar: Calendar { StudyPlanCalendar.make() }
+
     private var monthTitle: String {
         StudyPlanMonthScreenBuilder.title(
             for: viewModel.displayedMonth,
-            calendar: StudyPlanCalendar.make()
+            calendar: planCalendar
         )
     }
 
@@ -210,6 +215,7 @@ struct StudyPlanView: View {
                 // week is on screen.
                 StudyPlanWeekView(
                     week: viewModel.week,
+                    calendar: planCalendar,
                     emptyDayTitle: viewModel.noSessionsTitle,
                     onSelectDay: { viewModel.selectDate($0) },
                     onOpenSession: { selectedSession = $0 },
@@ -268,6 +274,13 @@ struct StudyPlanView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        // docs/06 §Layout: "bottom safe-area + 16 pt for tab bars". The shell's floating `SFTabBar` is a
+        // `safeAreaInset` (`SignedInShellView`), which clears the BAR but leaves the last row of this
+        // list flush against it; this is the documented 16 pt of air on top of that inset. Same
+        // construction the tutor dashboard already uses (`TutorDashboardView`), so it is not a new
+        // pattern — and it is on the SCROLL CONTENT, so it scrolls with the list instead of padding the
+        // frame twice.
+        .contentMargins(.bottom, Layout.screenMargin, for: .scrollContent)
     }
 
     private var weekHeader: some View {

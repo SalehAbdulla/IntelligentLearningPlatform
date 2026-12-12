@@ -1,0 +1,21 @@
+ok   drawn:3-evening-no-overlap 39.99999999999994pt each
+ok   drawn:15min-floor 
+ok   drawn:15min-then-next=7pt 7.0
+ok   drawn:adjacent-45s 28.999999999999943
+ok   drawn:last-block-floor 
+ok   drawn:scale-x0.5 
+ok   drawn:scale-x1.0 
+ok   drawn:scale-x2.0 
+ok   drawn:scale-x3.0 
+ok   drawn:top-maps-360​ 
+ok   drawn:top-maps-960​ 
+ok   drawn:top-maps-1020​ 
+ok   drawn:top-maps-1380​ 
+ok   hit:7pt-drawn-44pt-target target h=44.0
+ok   hit:adjacent-meet-not-overlap 44.0/44.0
+ok   hit:midpoint-respected bottom 517.3666666666667 vs 517.7333333333333
+ok   locale:fixed-calendar-not-root title=December 2026
+ok   locale:shortDay-matches-user-locale 15 Dec
+ok   locale:real-locale-wins ديسمبر ٢٠٢٦
+ok   locale:device-locale=en_001 
+ALL PASS

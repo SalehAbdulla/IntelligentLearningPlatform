@@ -448,6 +448,7 @@
 "plan.status.pending"   = "Not started";
 "plan.status.completed" = "Done";
 "plan.status.skipped"   = "Skipped";
+"plan.status.missed"    = "Missed";
 "plan.started"         = "Started";
 "plan.inProgress"      = "In progress";
 "plan.startNow"        = "Start now";
@@ -462,6 +463,8 @@
 "plan.requestedDuration"   = "Requested: %@";
 "plan.schedulableDuration" = "Schedulable: %@";
 "plan.editAvailability"    = "Edit availability";
+"plan.addStudyTime"        = "Add study time";
+"plan.noAvailabilityNote"  = "No weekly availability is set, so sessions are stacked from 17:00 on the days your plan allows.";
 "plan.acceptPartialPlan"   = "Accept partial plan";
 "plan.subjectNoSessions"   = "%@ has no scheduled sessions";
 "plan.noSessionsSchedulable" = "No sessions could be scheduled in the time you selected";

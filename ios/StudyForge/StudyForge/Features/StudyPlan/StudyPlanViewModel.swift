@@ -90,6 +90,10 @@ final class StudyPlanViewModel {
             plan: plan,
             selected: selectedDate,
             now: now(),
+            // D-09 (approved 12 Dec 2026): a pending session that was never started, whose end time
+            // has passed, is MISSED. `afterSessionEnds` is exactly `StudySession.derivedStatus`'s
+            // rule, so the week and the adherence maths cannot disagree about the same session.
+            missedRule: .afterSessionEnds,
             calendar: calendar
         )
     }
@@ -1399,11 +1403,14 @@ extension StudyPlanViewModel {
 
     // MARK: Add-study-time sheet (F06 G09 · F07 → F06)
 
-    /// The sheet's title — "Requested duration", the catalogue's own word for the number the student is
-    /// choosing. The design has no "Add time" frame, so no key exists; the intended key is
-    /// `plan.addTime.title` in the owner's patch, and until it lands this borrows a label that is TRUE
-    /// of the screen rather than one that mislabels it.
-    var addTimeTitle: String { L10n.planRequestedDuration.string }
+    /// The sheet's title — "Add study time".
+    ///
+    /// It used to return `plan.requestedDuration` ("Requested: %@"), because the design has no
+    /// "Add time" frame and the sheet borrowed the closest existing key. A navigation title has no
+    /// argument, so the bar rendered the raw format specifier. The catalogue now carries its own
+    /// `plan.addStudyTime` key — declared in `L10n`, paired in `Localizable.strings` — which names
+    /// the action without a placeholder.
+    var addTimeTitle: String { L10n.planAddStudyTime.string }
 
     /// The subject field's caption — the catalogue's own plural heading, because the control offers the
     /// plan's whole subject list.
@@ -1427,7 +1434,7 @@ extension StudyPlanViewModel {
     ///
     /// It is a statement of fact about the plan, not advice: the planner falls back to its 17:00 grid,
     /// and a student wondering why 18:00 is not offered deserves to know which rule is running.
-    var addTimeNoBlocksNote: String { L10n.planAvailabilityHeading.string }
+    var addTimeNoBlocksNote: String { L10n.planNoAvailabilityNote.string }
 
     /// Before → after, for the comparison card's single accessibility label.
     ///
