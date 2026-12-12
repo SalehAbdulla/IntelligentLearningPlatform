@@ -100,7 +100,17 @@ struct SignedInShellView: View {
                     decks: container.decks,
                     quizzes: container.quizzes,
                     studyPlans: container.studyPlans,
-                    profile: container.profile
+                    profile: container.profile,
+                    // G11/G12. Every one of these was blank before, which is why the weak-spot
+                    // controls were hidden, the badge grid had no heading or empty sentence, and no
+                    // award was ever written. `userID` is suppressed with no session rather than
+                    // writing a badge against an empty id.
+                    addToPlanTitle: L10n.progressSubjectAddToPlan.string,
+                    makeQuizTitle: L10n.progressSubjectMakeQuiz.string,
+                    achievementsTitle: L10n.progressAchievementsTitle.string,
+                    achievementsEmptyTitle: L10n.progressAchievementsEmpty.string,
+                    achievementStore: container.achievements,
+                    userID: container.session?.id
                 )
             }
             .toolbar(.hidden, for: .tabBar)
