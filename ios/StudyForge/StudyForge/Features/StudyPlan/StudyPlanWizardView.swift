@@ -162,10 +162,10 @@ struct StudyPlanWizardView: View {
 
     private var availabilityStep: some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
-            Text(viewModel.availabilityHeading)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-
+            // The question is asked ONCE. `SFSegmentedField` draws its own caption, so a heading in
+            // the same string printed "How many hours a week?" twice on one screen. The caption
+            // stays because it is bound to the control it names; the heading above it is gone.
+            // No new key: the surviving string is the existing `plan.availabilityHeading`.
             SFSegmentedField(
                 label: viewModel.availabilityHeading,
                 selection: $viewModel.weeklyHours,
@@ -349,10 +349,8 @@ struct StudyPlanWizardView: View {
 
     private var intensityStep: some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
-            Text(viewModel.intensityHeading)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-
+            // Same 3-line pattern as the availability step: `SFSegmentedField` draws its own
+            // caption, so the heading above it printed "How intense should the plan be?" twice.
             SFSegmentedField(
                 label: viewModel.intensityHeading,
                 selection: $viewModel.intensity,
