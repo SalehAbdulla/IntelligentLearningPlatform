@@ -448,6 +448,7 @@
 "plan.status.pending"   = "Not started";
 "plan.status.completed" = "Done";
 "plan.status.skipped"   = "Skipped";
+"plan.status.missed"    = "Missed";
 "plan.started"         = "Started";
 "plan.inProgress"      = "In progress";
 "plan.startNow"        = "Start now";

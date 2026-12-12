@@ -260,7 +260,18 @@ extension StudyPlanWeekView {
                     .foregroundStyle(ColorTokens.textPrimary)
                     .lineLimit(1)
 
-                Text(timeText)
+                // When a block IS missed, the state is a WORD on screen, not only a dashed red edge
+                // behind it. Colour and border style cannot be read by a student with a colour-vision
+                // deficiency, low vision or a grayscale screenshot, so the state must not depend on
+                // them. The state is appended to the time line without changing the block's two-line
+                // layout or its height: the line is already `lineLimit(1)`, so a narrow column
+                // truncates rather than reflows, and nothing below these lines moves.
+                //
+                // WHAT THIS DOES NOT CLAIM: `isMissed` is still always `false` in the app today, because
+                // no caller passes anything but the default `MissedSessionRule.notInferred` — decision
+                // D-09 is unanswered. This is what the state will render as once it is answered; it does
+                // not mean sessions are being classified as missed yet.
+                Text(block.isMissed ? "\(timeText) · \(stateTitle(block))" : timeText)
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .lineLimit(1)

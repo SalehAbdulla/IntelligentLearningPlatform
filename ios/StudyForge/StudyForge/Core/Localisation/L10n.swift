@@ -474,6 +474,11 @@ enum L10n: String, CaseIterable, Sendable {
     case planStatusPending   = "plan.status.pending"
     case planStatusCompleted = "plan.status.completed"
     case planStatusSkipped   = "plan.status.skipped"
+    // F06 C1 — the word a missed session is drawn with. `StudyPlanWeekView` referenced this member
+    // before it was declared, so the committed tree did not build: `tools/check-l10n-refs.py`
+    // reported `L10n.planStatusMissed` as undeclared on `feat/F06-calendar-week-view` @ 8804c2b4.
+    // The key exists so the missed state stops being carried by the dashed red border alone.
+    case planStatusMissed    = "plan.status.missed"
     case planStarted         = "plan.started"
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"
