@@ -510,6 +510,7 @@
 "progress.weakTopicsHeading" = "Focus on these";
 "progress.noWeakTopics"   = "No weak topics yet. Take a quiz to find them.";
 "progress.masteryValue"   = "%d%%";
+"progress.noDataYet"      = "No data yet";
 "progress.streakValue"    = "%d";
 "progress.quizzesTaken"   = "Quizzes taken";
 "progress.cardsMastered"  = "Cards mastered";

@@ -259,7 +259,7 @@ struct ProgressDashboardView: View {
     private func statRow(_ snapshot: ProgressSnapshot) -> some View {
         HStack(spacing: Spacing.s3) {
             stat(
-                value: viewModel.masteryValue(snapshot.masteryPercent),
+                value: viewModel.masteryValue(for: snapshot),
                 label: viewModel.masteryLabel,
                 caption: viewModel.cardsValue(snapshot.cardsMastered, snapshot.cardsTotal),
                 systemImage: "chart.line.uptrend.xyaxis"
@@ -587,7 +587,12 @@ struct ProgressDashboardView: View {
                 .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // FILL THE SCREEN, THEN PAINT IT. `body` sets `.background(ColorTokens.surface)` — the app's
+        // Navy — on the whole `Group`, but a background only covers the bounds of what it is attached
+        // to: this stack was content-height, so everything below the two lines fell through to the
+        // window's default, which is black in dark mode. The loading branch above already fills; this
+        // is the branch that did not. `alignment: .topLeading` keeps the copy where it was.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(Layout.screenMargin)
         .accessibilityElement(children: .combine)
     }
