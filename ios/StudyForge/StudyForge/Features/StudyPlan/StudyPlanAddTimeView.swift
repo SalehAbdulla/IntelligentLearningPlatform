@@ -127,13 +127,9 @@ struct StudyPlanAddTimeView: View {
                 // the student accept a number they have already changed.
                 viewModel.cancelAddStudyTime()
             }
-
-            if plan.input.timeBlocks.isEmpty {
-                Text(viewModel.addTimeNoBlocksNote)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            // The no-blocks note is NOT repeated here. It already appears once in `previewPrompt`
+            // (the idle outcome directly below), and two copies of the same sentence on one sheet
+            // read as two different problems.
         }
     }
 }
