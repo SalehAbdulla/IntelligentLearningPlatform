@@ -152,6 +152,22 @@ final class AppContainer {
     /// `InMemoryStudyPlanStore`.
     let studyPlans: any StudyPlanStore
 
+    /// The student's EARNED achievements (F07 G12). LOCAL-FIRST, and the only durable record the
+    /// badge grid has.
+    ///
+    /// WHY THIS PROPERTY HAD TO EXIST. `FileAchievementStore` was written, reviewed and never
+    /// constructed: `grep -rn 'FileAchievementStore' ios/` returned its own declaration and nothing
+    /// else, and every `ProgressDashboardView` was built with `achievementStore: nil`. The dashboard
+    /// therefore drew badges from the live snapshot and wrote nothing, so a badge a student had
+    /// genuinely earned disappeared on the next launch — the exact failure the store exists to
+    /// prevent. A durable store that no composition root hands to a screen is not persistence; it is
+    /// a type. This is the seam that makes it persistence.
+    ///
+    /// Account scoping is NOT done here: every record carries its `userID` and both conformances
+    /// filter by it, so switching accounts changes the answer with no state to reset. That is why the
+    /// container does not hold "the current user's achievements".
+    let achievements: any AchievementStore
+
     /// The student's shared study folders (F08). LOCAL-FIRST, like the other derived artefacts, so a
     /// folder is usable before a Firebase project is configured. Protocol-backed so screens can be
     /// previewed and tested with `InMemoryFolderStore`.
@@ -290,6 +306,10 @@ final class AppContainer {
         materials: any MaterialStore = InMemoryMaterialStore(),
         media: any MediaStorageService = InMemoryMediaStorageService(),
         summaries: any SummaryStore = InMemorySummaryStore(),
+        // Defaulted like every other store above, so a preview or a unit test needs no disk. The
+        // production conformance is supplied by `live(environment:)`, which is the ONLY place that
+        // should ever name the file store (F07 G12 — see the `achievements` property).
+        achievements: any AchievementStore = InMemoryAchievementStore(),
         // Tier 1 is the real Gemini engine, not the mock: the demo runs in the Simulator, where
         // tier 0 cannot run, so a mock here would make every summary, card and quiz stand-in
         // content. `GeminiCloudProvider` reports unavailable until a key is configured, and the
@@ -336,6 +356,7 @@ final class AppContainer {
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
+        self.achievements = achievements
         self.folders = folders
         self.bookmarks = bookmarks
         self.groups = groups
@@ -583,6 +604,9 @@ extension AppContainer {
             folders: FileFolderStore(),
             bookmarks: FirestoreBookmarkStore(auth: auth),
             groups: FileGroupStore(),
+            // F07 G12 — the one place the durable achievement store is named. Every other store on
+            // this line is a `File…Store` for the same reason: the record has to survive a relaunch.
+            achievements: FileAchievementStore(),
             notifications: sharedNotificationStore,
             notificationAuthorizer: sharedNotificationAuthorizer,
             notificationScheduler: SystemNotificationScheduler(),

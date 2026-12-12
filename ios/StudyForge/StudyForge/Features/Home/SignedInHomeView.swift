@@ -446,7 +446,15 @@ struct SignedInHomeView: View {
                 decks: container.decks,
                 quizzes: container.quizzes,
                 studyPlans: container.studyPlans,
-                profile: container.profile
+                profile: container.profile,
+                // F07 G12 — the award path's two dependencies. Passing them is what turns
+                // `AchievementAwarder.refresh` from "computed but never written" into a durable award:
+                // the store is the container's file store in a real build, and `userID` is the verified
+                // session, so a badge is recorded against the student who actually earned it. Both are
+                // suppressed together when there is no session, which is the honest state (nothing to
+                // scope a record to) rather than writing one against an empty id.
+                achievementStore: container.achievements,
+                userID: container.session?.id
             )
         } label: {
             linkRow(L10n.progressTitle.string, systemImage: "chart.bar")
