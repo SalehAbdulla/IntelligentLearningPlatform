@@ -542,6 +542,7 @@ enum L10n: String, CaseIterable, Sendable {
     case progressWeakTopicsHeading = "progress.weakTopicsHeading"
     case progressNoWeakTopics   = "progress.noWeakTopics"
     case progressMasteryValue   = "progress.masteryValue"
+    case progressNoDataYet      = "progress.noDataYet"
     case progressStreakValue    = "progress.streakValue"
     case progressQuizzesTaken   = "progress.quizzesTaken"
     case progressCardsMastered  = "progress.cardsMastered"
