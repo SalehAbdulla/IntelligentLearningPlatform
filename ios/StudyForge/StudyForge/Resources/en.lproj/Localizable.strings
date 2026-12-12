@@ -811,6 +811,11 @@
 "subscription.termAnnual"         = "Annual";
 "subscription.savePercent"        = "Save %d%%";
 "subscription.recommended"        = "Recommended";
+/* "Why choose this plan?" — the approved sentences, verbatim. The daily AI allowance is the ONLY
+   limit advertised: materials and group spaces are unenforced, so R25 keeps them off the paywall. */
+"subscription.why.free"           = "Try StudyForge with %d AI generations a day.";
+"subscription.why.plus"           = "For regular study: %d AI generations a day.";
+"subscription.why.pro"            = "For exam season: unlimited AI generations, with a fair-use safeguard.";
 "subscription.restore"            = "Restore purchases";
 "subscription.perMonth"           = "per month";
 "subscription.current"            = "Current plan";
