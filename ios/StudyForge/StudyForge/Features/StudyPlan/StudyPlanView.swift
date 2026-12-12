@@ -422,9 +422,11 @@ struct StudyPlanView: View {
             }
             .accessibilityLabel(isMissed ? L10n.planStatusMissed.string : session.subject)
         } else {
-            // A COMPLETED session is a STATE, not the action that produced it: "Done", never
-            // "Mark done". `commonDone` is the existing key, so no new string was needed.
-            Text(session.status == .completed ? L10n.commonDone.string : viewModel.skipTitle)
+            // BOTH LABELS ARE STATES, NOT ACTIONS: a finished session reads "Done" and a skipped
+            // one reads "Skipped". `viewModel.skipTitle` ("Skip") is the ACTION in the menu above,
+            // so reusing it here described a skipped session as if it were still waiting to be
+            // skipped — the same tense error "Mark done" had, in the other branch of the ternary.
+            Text(session.status == .completed ? L10n.commonDone.string : L10n.planSkipped.string)
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textTertiary)
                 .frame(minHeight: Layout.minTouchTarget)

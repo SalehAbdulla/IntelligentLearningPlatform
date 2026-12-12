@@ -31,6 +31,14 @@ struct StudyPlanMonthView: View {
 
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Space reserved below the scroll content for the shell's floating tab bar: 68 pt
+    /// (`Spacing.s12 + Spacing.s5`), the same clearance budget `StudyPlanView`, `PaywallView` and the
+    /// progress dashboard use. This projection had NONE, so the grid's last week sat under the glass.
+    ///
+    /// A FILE-LOCAL constant, not a shared `DesignSystem` one: `DesignSystem` is outside this lane,
+    /// and four call sites agreeing by name is the smaller problem than an edit there.
+    private static let tabBarClearance = Spacing.s12 + Spacing.s5
+
     /// The month screen is CONTENT, not a destination (decision D6): the week/month switch is one
     /// segmented control in `StudyPlanView`, so neither projection can lose the other's state.
 
@@ -160,6 +168,9 @@ struct StudyPlanMonthView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        // CLEARANCE FOR THE SHELL'S FLOATING TAB BAR, on the SCROLL CONTENT so it scrolls with the
+        // grid instead of padding the frame twice — the same construction `StudyPlanView` uses.
+        .contentMargins(.bottom, Self.tabBarClearance, for: .scrollContent)
     }
 
     // WEEK ⇄ MONTH IS NOT DRAWN HERE (decision D6, applied 2 Dec 2026).
