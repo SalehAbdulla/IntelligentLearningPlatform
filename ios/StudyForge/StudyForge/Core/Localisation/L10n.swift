@@ -474,6 +474,10 @@ enum L10n: String, CaseIterable, Sendable {
     case planStatusPending   = "plan.status.pending"
     case planStatusCompleted = "plan.status.completed"
     case planStatusSkipped   = "plan.status.skipped"
+    // F06 D-09 (approved 12 Dec 2026): a pending session that was never started and whose end time
+    // has passed is MISSED. Declared here so `StudyPlanWeekView` compiles on this branch alone —
+    // it referenced this member before it was declared, which is why the tree did not build.
+    case planStatusMissed    = "plan.status.missed"
     case planStarted         = "plan.started"
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"
@@ -488,6 +492,15 @@ enum L10n: String, CaseIterable, Sendable {
     case planRequestedDuration   = "plan.requestedDuration"
     case planSchedulableDuration = "plan.schedulableDuration"
     case planEditAvailability    = "plan.editAvailability"
+    // The Add Study Time sheet's own title. It used to return `plan.requestedDuration`
+    // ("Requested: %@"), so the navigation bar showed a raw format specifier.
+    case planAddStudyTime        = "plan.addStudyTime"
+    // What the sheet says when the plan has no weekly availability to add time inside.
+    // It used to reuse `plan.availabilityHeading` ("How many hours a week?"), which asked a question
+    // instead of explaining the problem. The sentence states the planner's REAL fallback: a plan with
+    // no blocks is laid out on the legacy weekday grid, whose start is `StudyPlanner.startMinute`
+    // (`StudyPlanner.swift:303`, `17 * 60`), described at `StudyPlanner.swift:135`.
+    case planNoAvailabilityNote  = "plan.noAvailabilityNote"
     case planAcceptPartialPlan   = "plan.acceptPartialPlan"
     case planSubjectNoSessions   = "plan.subjectNoSessions"
     case planNoSessionsSchedulable = "plan.noSessionsSchedulable"
