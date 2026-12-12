@@ -489,6 +489,10 @@ enum L10n: String, CaseIterable, Sendable {
     // runtime crash, not a compile error (check-strings.py enforces the type match).
     case planAvailabilityInsufficientTitle = "plan.availabilityInsufficient.title"
     case planAvailabilityInsufficientBody  = "plan.availabilityInsufficient.body"
+    /// The add-study-time sheet's shortfall line: how much of the request the window can hold.
+    /// Carries two numbers — what fits, then what was asked for — so the sentence cannot disagree
+    /// with the proposal the sheet is showing.
+    case planAddTimeShortfall              = "plan.addTime.shortfall"
     case planRequestedDuration   = "plan.requestedDuration"
     case planSchedulableDuration = "plan.schedulableDuration"
     case planEditAvailability    = "plan.editAvailability"

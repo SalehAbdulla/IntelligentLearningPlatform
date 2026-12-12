@@ -71,6 +71,11 @@ struct StudyPlanView: View {
         case month
     }
 
+    /// The floating tab bar's clearance, matching `PaywallView.tabBarClearance`: 68 pt
+    /// (`Spacing.s12 + Spacing.s5`). A CLEARANCE BUDGET rather than a measurement — `SFTabBar`'s height
+    /// is intrinsic and `DesignSystem` carries no constant for it, so the value is documented at its use.
+    private static let tabBarClearance = Spacing.s12 + Spacing.s5
+
     @ViewBuilder
     private func planContent(_ plan: StudyPlan) -> some View {
         VStack(spacing: 0) {
@@ -277,12 +282,11 @@ struct StudyPlanView: View {
             .frame(maxWidth: .infinity)
         }
         // docs/06 §Layout: "bottom safe-area + 16 pt for tab bars". The shell's floating `SFTabBar` is a
-        // `safeAreaInset` (`SignedInShellView`), which clears the BAR but leaves the last row of this
-        // list flush against it; this is the documented 16 pt of air on top of that inset. Same
-        // construction the tutor dashboard already uses (`TutorDashboardView`), so it is not a new
-        // pattern — and it is on the SCROLL CONTENT, so it scrolls with the list instead of padding the
-        // frame twice.
-        .contentMargins(.bottom, Layout.screenMargin, for: .scrollContent)
+        // `safeAreaInset` (`SignedInShellView`), and 16 pt was not enough: the last card still sat under
+        // the glass, the same symptom `PaywallView` fixed. The margin is now a FULL BAR CLEARANCE —
+        // 68 pt, `Spacing.s12 + Spacing.s5`, the same budget PaywallView uses — applied to the scroll
+        // content so it scrolls with the list instead of padding the frame twice.
+        .contentMargins(.bottom, Self.tabBarClearance, for: .scrollContent)
     }
 
     private var weekHeader: some View {

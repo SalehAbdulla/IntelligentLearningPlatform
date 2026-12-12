@@ -1457,11 +1457,12 @@ extension StudyPlanViewModel {
         return "\(day) · \(time) · \(L10n.planMinutes.string(session.estimatedMinutes))"
     }
 
-    /// The shortfall, in the two numbers that define it. No prose key needed.
+    /// The shortfall, as a sentence rather than a bare ratio: "Only 30 of 90 min fit before your plan
+    /// ends." `addedMinutes` is what the window can hold, `extraMinutes` is what the student asked for —
+    /// both come from the proposal the planner produced, so the words cannot disagree with the numbers
+    /// the sheet is acting on.
     func addTimeCapacityNote(_ proposal: AddStudyTimeProposal) -> String {
-        let requested = L10n.planMinutes.string(proposal.request.extraMinutes)
-        let placed = L10n.planMinutes.string(proposal.addedMinutes)
-        return "\(placed) / \(requested)"
+        L10n.planAddTimeShortfall.string(proposal.addedMinutes, proposal.request.extraMinutes)
     }
 
     /// Why the request was refused. Each case is a different fact, so each is a different string — and

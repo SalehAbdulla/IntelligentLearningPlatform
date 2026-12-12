@@ -460,6 +460,8 @@
  * (`%@`), so the caller decides the units; `%@` must stay `%@` in every entry. */
 "plan.availabilityInsufficient.title" = "Not enough study time";
 "plan.availabilityInsufficient.body"  = "Your availability doesn't fit every session. Edit it, or continue with a partial plan.";
+/* The add-study-time shortfall: what the window can hold, then what was asked for. */
+"plan.addTime.shortfall"              = "Only %d of %d min fit before your plan ends.";
 "plan.requestedDuration"   = "Requested: %@";
 "plan.schedulableDuration" = "Schedulable: %@";
 "plan.editAvailability"    = "Edit availability";
