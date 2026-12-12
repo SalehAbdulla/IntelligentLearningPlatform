@@ -61,20 +61,16 @@ struct PlanCompareView: View {
         let isCurrent = viewModel.isCurrent(plan)
 
         return VStack(alignment: .leading, spacing: Spacing.s3) {
+            // NAME AND PRICE SHARE ONE LINE, AND THE PRICE MAY NOT WRAP. The badge used to sit
+            // between them, so on the plan you currently hold ("Pro" + "Current plan" + "BHD 4.900
+            // per month") the price was squeezed until "BHD 4.900" broke across two lines — a price
+            // split in half reads as a layout bug, not as a price. The badge moves to its own line
+            // and the price is pinned to one line so no future amount can break it again.
             HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
                 Text(viewModel.planName(plan))
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
-
-                // The same badge, copy and tint as L01's plan card, so "current" means one thing
-                // across the two screens rather than two things a student has to reconcile.
-                if isCurrent {
-                    SFBadge(
-                        title: viewModel.currentTitle,
-                        systemImage: "checkmark.circle.fill",
-                        tint: ColorTokens.secondaryText
-                    )
-                }
+                    .lineLimit(1)
 
                 Spacer(minLength: Spacing.s2)
 
@@ -82,11 +78,24 @@ struct PlanCompareView: View {
                     Text(monthlyPrice(plan))
                         .font(.sfTitleM)
                         .foregroundStyle(ColorTokens.textPrimary)
+                        .lineLimit(1)
 
                     Text(L10n.subscriptionPerMonth.string)
                         .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.textSecondary)
+                        .lineLimit(1)
                 }
+                .fixedSize(horizontal: true, vertical: false)
+            }
+
+            // The same badge, copy and tint as L01's plan card, so "current" means one thing
+            // across the two screens rather than two things a student has to reconcile.
+            if isCurrent {
+                SFBadge(
+                    title: viewModel.currentTitle,
+                    systemImage: "checkmark.circle.fill",
+                    tint: ColorTokens.secondaryText
+                )
             }
 
             // R25 (docs/09 §1): AI generations per day is the ONLY compared allowance. The
