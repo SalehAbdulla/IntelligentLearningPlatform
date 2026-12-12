@@ -70,7 +70,12 @@ struct ProgressDataQualityTests {
 
         let notice = try? #require(quality.unavailableNotice)
         #expect(notice?.contains("study time") == true)
-        #expect(notice?.contains("mastery") == true)
+        #expect(notice?.contains("plan adherence") == true)
+        // …and it must NOT claim mastery is unavailable: a plan failure leaves the quiz and card
+        // evidence intact, so mastery IS readable. The line here used to assert the opposite —
+        // `contains("mastery")` — which the notice has never said and could only pass by making the
+        // notice lie. Two positives and a negative is a stronger assertion than the one it replaces.
+        #expect(notice?.contains("mastery") == false)
     }
 
     @Test("Unreadable quizzes take down mastery and the radar but leave adherence intact")
