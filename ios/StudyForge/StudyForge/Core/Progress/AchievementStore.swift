@@ -250,9 +250,44 @@ enum AchievementAwarder {
                     id: state.achievement.id,
                     userID: userID,
                     earnedAt: now,
-                    value: state.current
+                    // The measured value at the moment of the award. A badge is only awarded when the
+                    // figure is a MEASUREMENT (`isEarned` refuses an unassessed metric), so the fallback
+                    // to the threshold is unreachable in practice and exists only to keep the stored
+                    // record an `Int`.
+                    value: (state.current as Int?) ?? state.achievement.threshold
                 )
             }
+    }
+
+    /// Read what the student holds, award what is newly earned, and return the held set.
+    ///
+    /// THE ONE WRITE PATH. `newAwards` computes the awards but writes nothing, so a caller that stops
+    /// there leaves `evaluate → award → persist` at the first arrow and no badge is ever durable. This
+    /// is the single call a view model needs, and it keeps every hard rule in one place:
+    ///
+    /// - **Idempotent.** `store.award` refuses an id the student already holds, so a refresh that
+    ///   changes nothing writes nothing and never moves an earned instant.
+    /// - **Account-scoped.** Every read and every record carries `userID`, so switching accounts changes
+    ///   the answer with no state to reset, and one account's badge can never appear for the other.
+    /// - **Durable, and it THROWS.** A failed write is not swallowed: the caller learns that the badge
+    ///   was not stored and must not present it as earned.
+    /// - **Never subtractive.** A badge already held is returned even if its rule has since been
+    ///   withdrawn, because `newAwards` only ever adds.
+    ///
+    /// - Returns: everything `userID` holds AFTER the write — the authoritative set to draw, not a
+    ///   delta the caller has to merge itself.
+    static func refresh(
+        store: any AchievementStore,
+        rules: [Achievement],
+        snapshot: ProgressSnapshot,
+        userID: String,
+        now: Date
+    ) async throws -> [EarnedAchievement] {
+        let held = try await store.earned(for: userID)
+        for award in newAwards(rules: rules, snapshot: snapshot, userID: userID, existing: held, now: now) {
+            _ = try await store.award(award)
+        }
+        return try await store.earned(for: userID)
     }
 
     /// The screen's model: every rule with its progress, PLUS whether it is held and when.
@@ -295,6 +330,9 @@ struct AchievementRow: Identifiable, Equatable, Sendable {
     /// Progress toward the threshold, 0…1 — shown on locked rows so the student sees the distance.
     var progress: Double { state.progress }
 
-    /// Units still missing, `0` once unlocked.
-    var remaining: Int { isUnlocked ? 0 : state.remaining }
+    /// Units still missing, `0` once unlocked, or `nil` while the metric has not been assessed.
+    ///
+    /// `nil` rather than `0` because "0 away from it" would read as "you are there" — the one claim a
+    /// locked row must not make about a figure nobody measured.
+    var remaining: Int? { isUnlocked ? 0 : state.remaining }
 }
