@@ -479,6 +479,23 @@
 "progress.goalHeading"    = "Weekly goal";
 "progress.goalCaption"    = "%d of %d hours";
 "progress.subjectsHeading" = "Subjects in progress";
+/* G11 — weak-spot controls on the weakness radar / subject detail */
+"progress.subject.addToPlan" = "Add to plan";
+"progress.subject.makeQuiz"  = "Make quiz";
+
+/* G12 — the badge grid's chrome. The twelve badge title/detail strings already exist further down
+   this file; only their `L10n` cases were missing, which is why the grid announced the raw key. */
+"progress.achievements.title" = "Achievements";
+"progress.achievements.empty" = "Finish a session, a subject or a streak to earn your first badge.";
+
+/* G13 — export report, replacing four borrowed keys */
+"progress.export.title"      = "Progress report";
+"progress.export.period"     = "Period";
+"progress.export.activeDays" = "Active days";
+"progress.export.sessions"   = "Sessions completed";
+
+/* The heatmap's caption: the window it draws, said in words. */
+"progress.heatmapCaption"    = "Activity over the last twelve weeks";
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
 "progress.radarTitle"     = "Topic strength";
 "progress.radarEmpty"     = "Take a quiz to build your topic map.";

@@ -505,6 +505,34 @@ enum L10n: String, CaseIterable, Sendable {
     case progressGoalHeading    = "progress.goalHeading"
     case progressGoalCaption    = "progress.goalCaption"
     case progressSubjectsHeading = "progress.subjectsHeading"
+    // MARK: G11 — weak-spot controls
+    case progressSubjectAddToPlan   = "progress.subject.addToPlan"
+    case progressSubjectMakeQuiz    = "progress.subject.makeQuiz"
+
+    // MARK: G12 — achievements
+    case progressAchievementsTitle  = "progress.achievements.title"
+    case progressAchievementsEmpty  = "progress.achievements.empty"
+    case progressAchievementsStreak7Title    = "progress.achievements.streak7.title"
+    case progressAchievementsStreak7Detail   = "progress.achievements.streak7.detail"
+    case progressAchievementsStreak30Title   = "progress.achievements.streak30.title"
+    case progressAchievementsStreak30Detail  = "progress.achievements.streak30.detail"
+    case progressAchievementsMastery75Title  = "progress.achievements.mastery75.title"
+    case progressAchievementsMastery75Detail = "progress.achievements.mastery75.detail"
+    case progressAchievementsMastery90Title  = "progress.achievements.mastery90.title"
+    case progressAchievementsMastery90Detail = "progress.achievements.mastery90.detail"
+    case progressAchievementsCards50Title    = "progress.achievements.cards50.title"
+    case progressAchievementsCards50Detail   = "progress.achievements.cards50.detail"
+    case progressAchievementsCards250Title   = "progress.achievements.cards250.title"
+    case progressAchievementsCards250Detail  = "progress.achievements.cards250.detail"
+
+    // MARK: G13 — export report labels (replacing four BORROWED keys)
+    case progressExportTitle        = "progress.export.title"
+    case progressExportPeriod       = "progress.export.period"
+    case progressExportActiveDays   = "progress.export.activeDays"
+    case progressExportSessions     = "progress.export.sessions"
+
+    /// The one line above the twelve-week heatmap. The screen used to draw values with no sentence.
+    case progressHeatmapCaption     = "progress.heatmapCaption"
     case progressNoSubjects     = "progress.noSubjects"
     case progressRadarTitle     = "progress.radarTitle"
     case progressRadarEmpty     = "progress.radarEmpty"
