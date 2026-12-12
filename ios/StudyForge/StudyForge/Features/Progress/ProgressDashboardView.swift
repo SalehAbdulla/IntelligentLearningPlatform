@@ -189,6 +189,15 @@ struct ProgressDashboardView: View {
 
     // MARK: Dashboard
 
+    /// Space reserved below the scroll content for the shell's floating tab bar: 68 pt
+    /// (`Spacing.s12 + Spacing.s5`), the same clearance budget `PaywallView` and `StudyPlanView` use.
+    ///
+    /// Without it the LAST Achievements row sat under the glass, because `SignedInShellView` draws
+    /// `SFTabBar` as a bottom safe-area inset and the bar floats OVER content rather than shrinking it.
+    /// A CLEARANCE BUDGET, not a measurement — `DesignSystem` carries no tab-bar height constant, so
+    /// the value is documented at each use and needs visual confirmation on device.
+    private static let tabBarClearance = Spacing.s12 + Spacing.s5
+
     private func dashboard(_ snapshot: ProgressSnapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
@@ -223,6 +232,9 @@ struct ProgressDashboardView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        // CLEARANCE FOR THE SHELL'S FLOATING TAB BAR, applied to the SCROLL CONTENT so it scrolls with
+        // the list instead of padding the frame twice — the same construction `StudyPlanView` uses.
+        .contentMargins(.bottom, Self.tabBarClearance, for: .scrollContent)
     }
 
     /// A card or section heading with its icon. The glyph is decorative: the heading text is
