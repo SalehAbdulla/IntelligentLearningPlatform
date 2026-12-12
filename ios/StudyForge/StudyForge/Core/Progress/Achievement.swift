@@ -59,19 +59,46 @@ struct Achievement: Identifiable, Equatable, Sendable {
 /// A rule evaluated against one snapshot.
 struct AchievementState: Identifiable, Equatable, Sendable {
     let achievement: Achievement
-    /// The snapshot's value for this rule's metric, at the moment of evaluation.
-    let current: Int
+
+    /// The snapshot's value for this rule's metric, or `nil` when the snapshot cannot state one.
+    ///
+    /// OPTIONAL BY THE 12 DECEMBER 2026 COMBINE. It used to be an `Int` with a missing figure reported
+    /// as `0`, which claimed the student had scored nothing when nobody had actually asked. `nil` keeps
+    /// "not assessed" distinct from a measured zero, exactly as the rest of Option C does.
+    let current: Int?
 
     var id: String { achievement.id }
 
-    var isEarned: Bool { current >= achievement.threshold }
+    /// Whether the snapshot measured this metric at all.
+    var isAssessed: Bool { current != nil }
 
-    /// How many units are still missing. Zero once earned — never negative.
-    var remaining: Int { max(0, achievement.threshold - current) }
+    /// Whether the badge is earned.
+    ///
+    /// A threshold of zero is earned by definition — it asks nothing of a metric that may be unreadable
+    /// — so it is decided before the figure is consulted. Every other threshold needs a real value at
+    /// or above it, and an unassessed metric never earns a positive badge. That is what keeps "never
+    /// unlock on missing data" true now that the value is optional.
+    var isEarned: Bool {
+        guard achievement.threshold > 0 else { return true }
+        guard let current else { return false }
+        return current >= achievement.threshold
+    }
+
+    /// How many units are still missing. Zero once earned — never negative. Unknown when unassessed.
+    ///
+    /// `nil` rather than `0`, because "0 away" would read as "you are there" — the one claim a locked
+    /// row must not make about a figure nobody measured.
+    var remaining: Int? {
+        guard let current else { return achievement.threshold > 0 ? nil : 0 }
+        return max(0, achievement.threshold - current)
+    }
 
     /// Progress toward the badge, 0…1. A threshold of zero is earned by definition, so it is 1.
+    ///
+    /// An unassessed metric reports 0 here, meaning "nothing yet", which is what the ring draws.
     var progress: Double {
         guard achievement.threshold > 0 else { return 1 }
+        guard let current else { return 0 }
         return min(1, Double(current) / Double(achievement.threshold))
     }
 }
