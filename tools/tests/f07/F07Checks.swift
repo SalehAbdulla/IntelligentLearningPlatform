@@ -1023,11 +1023,17 @@ do {
         input(plan: plan(id: "mixed", sessions: [
             session("Maths", minutes: 30, offset: -2, status: .completed),
             session("Maths", minutes: 30, offset: -1, status: .skipped),
+            // A pending session that ENDED and was never started: F06's `afterSessionEnds` rule.
+            // 45 minutes, not 30, because `session(...)` derives its id from subject+offset+minutes
+            // (F07Checks.swift:85) and would otherwise collide with the skipped one above.
+            session("Maths", minutes: 45, offset: -1, status: .pending),
             session("Maths", minutes: 30, offset: 2, status: .pending)
         ]))
     )
     expect(mixed.adherence?.completed == 1 && mixed.adherence?.skipped == 1
            && mixed.adherence?.upcoming == 1, "each outcome counted where it belongs")
+    expect(mixed.adherence?.missed == 1,
+           "a pending session past its end is Missed, the same rule F06 draws a session with")
 }
 finishCase()
 

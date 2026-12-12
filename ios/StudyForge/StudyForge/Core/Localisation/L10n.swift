@@ -564,6 +564,7 @@ enum L10n: String, CaseIterable, Sendable {
     case progressQuizzesTaken   = "progress.quizzesTaken"
     case progressCardsMastered  = "progress.cardsMastered"
     case progressCardsValue     = "progress.cardsValue"
+    case progressSessionsHeading = "progress.sessionsHeading"
 
     // MARK: F08 Shared folders
     case folderTitle              = "folder.title"
