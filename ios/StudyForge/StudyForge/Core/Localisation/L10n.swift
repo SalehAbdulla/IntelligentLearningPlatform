@@ -533,6 +533,9 @@ enum L10n: String, CaseIterable, Sendable {
 
     /// The one line above the twelve-week heatmap. The screen used to draw values with no sentence.
     case progressHeatmapCaption     = "progress.heatmapCaption"
+
+    /// Shown under the badge grid when writing an earned badge to the store threw.
+    case progressAchievementsSaveFailed = "progress.achievements.saveFailed"
     case progressNoSubjects     = "progress.noSubjects"
     case progressRadarTitle     = "progress.radarTitle"
     case progressRadarEmpty     = "progress.radarEmpty"

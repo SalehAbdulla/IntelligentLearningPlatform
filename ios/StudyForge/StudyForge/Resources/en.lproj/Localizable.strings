@@ -496,6 +496,10 @@
 
 /* The heatmap's caption: the window it draws, said in words. */
 "progress.heatmapCaption"    = "Activity over the last twelve weeks";
+
+/* Shown when a newly earned badge could not be written to the store. It says what is true: the badge
+   is not durable yet. It never claims the save succeeded. */
+"progress.achievements.saveFailed" = "Your new badge could not be saved. It is shown for now, but may not be here next time.";
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
 "progress.radarTitle"     = "Topic strength";
 "progress.radarEmpty"     = "Take a quiz to build your topic map.";
