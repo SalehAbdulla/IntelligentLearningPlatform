@@ -76,14 +76,21 @@ struct ProgressDashboardView: View {
         makeQuizTitle: String = "",
         onAddToPlan: ((AddToPlanIntent) -> Void)? = nil,
         achievementsTitle: String = "",
-        achievementsEmptyTitle: String = ""
+        achievementsEmptyTitle: String = "",
+        // G12 durability: the store a badge is written to, and who it belongs to. Both defaulted so
+        // every existing call site and preview compiles unchanged; passing them is the composition's
+        // job and is what turns "evaluated" into "earned".
+        achievementStore: (any AchievementStore)? = nil,
+        userID: String? = nil
     ) {
         _viewModel = State(initialValue: ProgressDashboardViewModel(
             materials: materials,
             decks: decks,
             quizzes: quizzes,
             studyPlans: studyPlans,
-            profile: profile
+            profile: profile,
+            achievementStore: achievementStore,
+            userID: userID
         ))
         _makeQuiz = State(initialValue: ProgressMakeQuizPresenter(materials: materials))
         self.materials = materials
@@ -189,8 +196,12 @@ struct ProgressDashboardView: View {
                 weeklyActivity(snapshot)
 
                 // Twelve weeks, not seven days: the bars describe this week, the heatmap describes the
-                // habit. Values only — no sentence, so no catalogue entry.
+                // habit. The caption says which window the cells cover, so a student does not have to
+                // count squares to find out.
                 if !snapshot.history.isEmpty {
+                    Text(viewModel.heatmapCaption)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
                     ProgressStreakHeatmap(history: snapshot.history)
                         .accessibilityElement(children: .contain)
                 }
