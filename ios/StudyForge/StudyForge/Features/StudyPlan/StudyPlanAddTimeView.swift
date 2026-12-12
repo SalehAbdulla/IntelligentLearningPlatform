@@ -321,9 +321,11 @@ extension StudyPlanAddTimeView {
                     }
                 )
             } else {
-                // insufficientCapacity: no write is possible, so only a way out is offered.
+                // insufficientCapacity: no write is possible, so the only honest action is a way OUT.
+                // Labelled "Done" rather than "Cancel", because there is nothing left to cancel — the
+                // shortfall has already been reported above and the sheet is only being closed.
                 SFPrimaryButton(
-                    title: viewModel.addTimeCancelTitle,
+                    title: viewModel.addTimeAcceptTitle,
                     isEnabled: true,
                     action: {
                         viewModel.cancelAddStudyTime()
