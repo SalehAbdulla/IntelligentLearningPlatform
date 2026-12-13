@@ -272,6 +272,7 @@ enum L10n: String, CaseIterable, Sendable {
     case librarySearchPlaceholder = "library.searchPlaceholder"
     case libraryEmptyTitle        = "library.emptyTitle"
     case libraryEmptyBody         = "library.emptyBody"
+    case libraryEmptyAction       = "library.emptyAction"
     case libraryNoMatchesTitle    = "library.noMatchesTitle"
     case libraryNoMatchesBody     = "library.noMatchesBody"
 
