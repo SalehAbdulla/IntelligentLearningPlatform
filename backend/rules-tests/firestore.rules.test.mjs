@@ -118,6 +118,52 @@ test('users: DENY upgrading your own plan after the fact', async () => {
   await assertFails(updateDoc(doc(db, 'users/student_1'), { plan: 'pro' }));
 });
 
+// ── text bounds ──────────────────────────────────────────────────────────────
+// The 50-character name limit lived only in the Swift client, so a REST caller — which has no
+// client — could write anything. These four tests are the server's half of that rule.
+
+test('users: DENY a 500-character display name at creation', async () => {
+  const db = as.student().firestore();
+  await assertFails(
+    setDoc(doc(db, 'users/student_1'), {
+      displayName: 'a'.repeat(500),
+      role: 'student',
+      plan: 'free',
+    }),
+  );
+});
+
+test('users: ALLOW a 101-character display name, which is 50 + space + 50', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'users/student_1'), {
+      displayName: 'a'.repeat(101),
+      role: 'student',
+      plan: 'free',
+    }),
+  );
+});
+
+test('users: DENY a first name over 50 characters', async () => {
+  const db = as.student().firestore();
+  await assertFails(
+    setDoc(doc(db, 'users/student_1'), {
+      displayName: 'Sara',
+      firstName: 'a'.repeat(51),
+      role: 'student',
+      plan: 'free',
+    }),
+  );
+});
+
+test('users: DENY growing the display name past the bound after the fact', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'users/student_1'), { displayName: 'Sara', role: 'student', plan: 'free' });
+  });
+  const db = as.student().firestore();
+  await assertFails(updateDoc(doc(db, 'users/student_1'), { displayName: 'a'.repeat(500) }));
+});
+
 test('users: a user may update their own display name', async () => {
   await seed(async (db) => {
     await setDoc(doc(db, 'users/student_1'), { displayName: 'Sara', role: 'student', plan: 'free' });
