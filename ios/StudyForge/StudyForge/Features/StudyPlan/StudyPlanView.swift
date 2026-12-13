@@ -44,10 +44,15 @@ struct StudyPlanView: View {
     ///
     /// It is the same formatter and the same calendar the month screen uses, so the control and the
     /// screen it switches to cannot name different months.
+    /// The plan's own calendar — the same default the view model and the month screen use, stated once
+    /// here so the week strip, the segmented control and the month grid cannot be formatted in three
+    /// different calendars (`Date.FormatStyle`'s defaults are the DEVICE calendar).
+    private var planCalendar: Calendar { StudyPlanCalendar.make() }
+
     private var monthTitle: String {
         StudyPlanMonthScreenBuilder.title(
             for: viewModel.displayedMonth,
-            calendar: StudyPlanCalendar.make()
+            calendar: planCalendar
         )
     }
 
@@ -63,6 +68,11 @@ struct StudyPlanView: View {
         case week
         case month
     }
+
+    /// The floating tab bar's clearance, matching `PaywallView.tabBarClearance`: 68 pt
+    /// (`Spacing.s12 + Spacing.s5`). A CLEARANCE BUDGET rather than a measurement — `SFTabBar`'s height
+    /// is intrinsic and `DesignSystem` carries no constant for it, so the value is documented at its use.
+    private static let tabBarClearance = Spacing.s12 + Spacing.s5
 
     @ViewBuilder
     private func planContent(_ plan: StudyPlan) -> some View {
@@ -210,6 +220,7 @@ struct StudyPlanView: View {
                 // week is on screen.
                 StudyPlanWeekView(
                     week: viewModel.week,
+                    calendar: planCalendar,
                     emptyDayTitle: viewModel.noSessionsTitle,
                     onSelectDay: { viewModel.selectDate($0) },
                     onOpenSession: { selectedSession = $0 },
@@ -268,6 +279,12 @@ struct StudyPlanView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        // docs/06 §Layout: "bottom safe-area + 16 pt for tab bars". The shell's floating `SFTabBar` is a
+        // `safeAreaInset` (`SignedInShellView`), and 16 pt was not enough: the last card still sat under
+        // the glass, the same symptom `PaywallView` fixed. The margin is now a FULL BAR CLEARANCE —
+        // 68 pt, `Spacing.s12 + Spacing.s5`, the same budget PaywallView uses — applied to the scroll
+        // content so it scrolls with the list instead of padding the frame twice.
+        .contentMargins(.bottom, Self.tabBarClearance, for: .scrollContent)
     }
 
     private var weekHeader: some View {
@@ -389,7 +406,11 @@ struct StudyPlanView: View {
             }
             .accessibilityLabel(session.subject)
         } else {
-            Text(session.status == .completed ? viewModel.markDoneTitle : viewModel.skipTitle)
+            // BOTH LABELS ARE STATES, NOT ACTIONS: a finished session reads "Done" and a skipped
+            // one reads "Skipped". `viewModel.skipTitle` ("Skip") is the ACTION in the menu above,
+            // so reusing it here described a skipped session as if it were still waiting to be
+            // skipped — the same tense error "Mark done" had, in the other branch of the ternary.
+            Text(session.status == .completed ? L10n.commonDone.string : L10n.planSkipped.string)
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textTertiary)
                 .frame(minHeight: Layout.minTouchTarget)

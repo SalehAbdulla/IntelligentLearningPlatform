@@ -438,6 +438,7 @@
 "plan.replan"          = "Re-plan";
 "plan.markDone"        = "Mark done";
 "plan.skip"            = "Skip";
+"plan.skipped"         = "Skipped";
 "plan.weekHeading"     = "This week";
 "plan.noSessions"      = "No sessions scheduled";
 "plan.minutes"         = "%d min";
@@ -448,6 +449,7 @@
 "plan.status.pending"   = "Not started";
 "plan.status.completed" = "Done";
 "plan.status.skipped"   = "Skipped";
+"plan.status.missed"    = "Missed";
 "plan.started"         = "Started";
 "plan.inProgress"      = "In progress";
 "plan.startNow"        = "Start now";
@@ -459,9 +461,13 @@
  * (`%@`), so the caller decides the units; `%@` must stay `%@` in every entry. */
 "plan.availabilityInsufficient.title" = "Not enough study time";
 "plan.availabilityInsufficient.body"  = "Your availability doesn't fit every session. Edit it, or continue with a partial plan.";
+/* The add-study-time shortfall: what the window can hold, then what was asked for. */
+"plan.addTime.shortfall"              = "Only %d of %d min fit before your plan ends.";
 "plan.requestedDuration"   = "Requested: %@";
 "plan.schedulableDuration" = "Schedulable: %@";
 "plan.editAvailability"    = "Edit availability";
+"plan.addStudyTime"        = "Add study time";
+"plan.noAvailabilityNote"  = "No weekly availability is set, so sessions are stacked from 17:00 on the days your plan allows.";
 "plan.acceptPartialPlan"   = "Accept partial plan";
 "plan.subjectNoSessions"   = "%@ has no scheduled sessions";
 "plan.noSessionsSchedulable" = "No sessions could be scheduled in the time you selected";
