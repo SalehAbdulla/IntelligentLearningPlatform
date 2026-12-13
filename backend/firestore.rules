@@ -102,6 +102,20 @@ service cloud.firestore {
     // True when the caller is the owner of a document whose owner field is `ownerUid`.
     function isOwner() { return signedIn() && resource.data.ownerUid == uid(); }
 
+    // Bounds on the text a user may write into their own record.
+    //
+    // Firestore does not cap string length, and until now neither did these rules: the 50-character
+    // limit on a name existed only in the Swift client, so any REST caller could store a megabyte in
+    // `displayName`. A client-side rule that the server does not repeat is a suggestion.
+    //
+    // `get(field, '')` rather than `field in data` because a document may legitimately omit any of
+    // these, and an absent field must not read as "too long".
+    function profileTextWithinBounds(d) {
+      return d.get('displayName', '').size() <= 101      // 50 + space + 50
+          && d.get('firstName', '').size() <= 50
+          && d.get('lastName', '').size() <= 50;
+    }
+
     // ─────────────────────────── users & profile ──────────────────────
 
     // A user may read their own record; tutors and admins may read (cohort views).
@@ -111,7 +125,8 @@ service cloud.firestore {
 
       allow create: if isSelf(userId)
                     && request.resource.data.role == 'student'
-                    && request.resource.data.plan == 'free';
+                    && request.resource.data.plan == 'free'
+                    && profileTextWithinBounds(request.resource.data);
 
       // A user may edit their own PROFILE, and nothing else.
       //
@@ -127,7 +142,8 @@ service cloud.firestore {
                     || (isSelf(userId)
                         && keeps('role')
                         && keeps('plan')
-                        && onlyChanges(editableProfileFields()));
+                        && onlyChanges(editableProfileFields())
+                        && profileTextWithinBounds(request.resource.data));
 
       allow delete: if isAdmin();
 
