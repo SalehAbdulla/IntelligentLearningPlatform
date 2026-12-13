@@ -296,10 +296,17 @@ extension StudyPlanWeekView {
         }
         .buttonStyle(.plain)
         .frame(height: CGFloat(visual.height))
-        .frame(height: CGFloat(target.height), alignment: .top)
+        // The frame keeps the LARGER of the drawn height and the hit target, so the block still has
+        // its >= 44 pt tappable area even when it is drawn shorter than that.
+        .frame(height: max(CGFloat(visual.height), CGFloat(target.height)), alignment: .top)
         // AFTER the frames, so the whole grown rect is tappable and not only the drawn 7 pt.
         .contentShape(.rect)
-        .offset(y: CGFloat(target.top))
+        // DRAW AT THE TRUE TIME. The block is positioned by its VISUAL (clock) top, never by the
+        // hit target's top: `StudyWeekBlockLayout.interaction` grows the target upward by up to half
+        // the gap to reach 44 pt, and offsetting the picture by `target.top` drew the block above its
+        // real start — over the block above it. The target still enlarges the touch area; it no
+        // longer moves what the student sees.
+        .offset(y: CGFloat(visual.top))
         .accessibilityLabel(block.subject)
         // The STATE is part of the value, not only a border: "Missed" is an existing key
         // (`plan.status.missed`), so the dashed edge finally has a word behind it.
