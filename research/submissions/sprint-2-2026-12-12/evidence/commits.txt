@@ -1,9 +1,13 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. fce2b998
-# 136 commits. Each is followed by its GitHub URL.
-# 86 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 6f453fe0
+# 138 commits. Each is followed by its GitHub URL.
+# 90 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+6f453fe0  2026-12-13  fix(rules): bound the profile text the server accepts, with emulator tests
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6f453fe0
+98d7bc14  2026-12-13  fix(rules): bound the profile text the server accepts, with emulator tests
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/98d7bc14
 c2238a2a  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c2238a2a
 7d35b44e  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
@@ -278,6 +282,10 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+d6dcc852  2026-12-13  docs(sprint-2): refresh evidence and counts after the password fixes
+96524c20  2026-12-13  docs(sprint-2): refresh evidence and counts after the password fixes
+9a497f15  2026-12-13  docs(sprint-2): refresh evidence and counts after the password fixes
+7c3bc3ff  2026-12-13  docs(sprint-2): refresh evidence and counts after the password fixes
 fce2b998  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
 71c02398  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
 f695a1f3  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
