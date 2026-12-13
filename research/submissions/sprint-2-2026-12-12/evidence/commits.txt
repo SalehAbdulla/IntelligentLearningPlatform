@@ -1,9 +1,13 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. f0b79088
-# 154 commits. Each is followed by its GitHub URL.
-# 109 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 0e130706
+# 156 commits. Each is followed by its GitHub URL.
+# 113 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+0e130706  2026-12-13  fix(rules): only student or tutor may be a requested role
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0e130706
+73d1c99c  2026-12-13  fix(rules): only student or tutor may be a requested role
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/73d1c99c
 f0b79088  2026-12-13  feat(library): give the no-matches state a way back
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f0b79088
 8a482011  2026-12-13  feat(library): give the no-matches state a way back
@@ -314,6 +318,10 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+e3340ac2  2026-12-13  docs(sprint-2): final count refresh
+c1f104c5  2026-12-13  docs(sprint-2): final count refresh
+12598a66  2026-12-13  docs(sprint-2): final count refresh
+869600ce  2026-12-13  docs(sprint-2): final count refresh
 502825b6  2026-12-13  docs(sprint-2): record the tutor pending state
 9ed3db28  2026-12-13  docs(sprint-2): record the tutor pending state
 950cc45e  2026-12-13  docs(sprint-2): record the tutor pending state
