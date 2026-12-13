@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
-# 15 created, 54 modified, against base 7a6a7051
+# 15 created, 55 modified, against base 7a6a7051
 
 CREATED
   .github/workflows/repo-checks.yml
@@ -40,6 +40,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/backend/firestore.rules
   backend/rules-tests/firestore.rules.test.mjs
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/backend/rules-tests/firestore.rules.test.mjs
+  backend/scripts/seed-demo-accounts.mjs
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/backend/scripts/seed-demo-accounts.mjs
   docs/06-DESIGN-SYSTEM.md
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/docs/06-DESIGN-SYSTEM.md
   ios/StudyForge/StudyForge/App/AppContainer.swift
