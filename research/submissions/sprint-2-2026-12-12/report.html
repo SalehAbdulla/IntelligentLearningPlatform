@@ -315,6 +315,21 @@
     privacy claim this whole feature rests on.
   </p>
 
+  <h3>2.4d A tutor request is visible, and disappears when approved</h3>
+  <p>
+    Choosing <i>Tutor</i> at sign-up records <code>users/{uid}.requestedRole</code> — it cannot grant
+    the role, because the role lives in a custom claim only a trusted server may set. Until now the
+    applicant's only evidence of that request was a note they saw once, on a screen they had left.
+  </p>
+  <p>
+    Profile now decodes <code>requestedRole</code> and shows <b>“Tutor access pending”</b> while the
+    granted role is still <code>student</code>. The condition is keyed on the granted role, not on the
+    request alone, so the row removes itself the moment an administrator sets the claim — a permanent
+    “pending” badge on an approved account would be a worse bug than showing nothing. An unrecognised
+    stored value decodes to <i>no request</i> rather than a guess, which is asserted in
+    <code>StoredProfileTests</code>.
+  </p>
+
   <h3>2.5 A01: the app comes alive while it checks your session</h3>
   <p>
     The splash is not decoration — it is what <code>AuthState.unknown</code> looks like. Firebase
@@ -516,12 +531,12 @@
     </thead>
     <tbody>
       <tr>
-        <td>144 commits of work, each with its URL</td>
+        <td>151 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
       <tr>
-        <td>15 files created, 55 modified, each with a blob URL</td>
+        <td>15 files created, 59 modified, each with a blob URL</td>
         <td><code>evidence/files-changed.txt</code></td>
         <td>same command</td>
       </tr>
