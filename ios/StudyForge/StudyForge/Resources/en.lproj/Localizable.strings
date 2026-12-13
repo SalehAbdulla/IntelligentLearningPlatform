@@ -261,6 +261,7 @@
 "library.searchPlaceholder" = "Search your materials";
 "library.emptyTitle"        = "Nothing here yet";
 "library.emptyBody"         = "Import a PDF, a photo, a scan or a link and it will live here, on your device, and available offline.";
+"library.emptyAction"       = "Import your first material";
 "library.noMatchesTitle"    = "No matches";
 "library.noMatchesBody"     = "Try a different word or tag.";
 
