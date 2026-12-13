@@ -266,6 +266,7 @@
 "library.emptyAction"       = "Import your first material";
 "library.noMatchesTitle"    = "No matches";
 "library.noMatchesBody"     = "Try a different word or tag.";
+"library.clearSearch"       = "Clear search";
 
 /* Where a material came from, one name per source. */
 "material.source.pdf"    = "PDF";
