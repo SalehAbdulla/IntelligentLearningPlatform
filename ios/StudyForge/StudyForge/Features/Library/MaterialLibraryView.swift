@@ -154,7 +154,15 @@ struct MaterialLibraryView: View {
     private var library: some View {
         Group {
             if viewModel.hasNoMatches {
-                notice(title: viewModel.noMatchesTitle, body: viewModel.noMatchesBody, systemImage: "magnifyingglass")
+                // A search that finds nothing is a dead end unless it offers the way out. The
+                // query is the only thing standing between the student and their library.
+                VStack(spacing: Spacing.s4) {
+                    notice(title: viewModel.noMatchesTitle, body: viewModel.noMatchesBody, systemImage: "magnifyingglass")
+
+                    SFPrimaryButton(title: L10n.libraryClearSearch.string) {
+                        viewModel.query = ""
+                    }
+                }
             } else {
                 List {
                     ForEach(viewModel.visibleMaterials) { material in
