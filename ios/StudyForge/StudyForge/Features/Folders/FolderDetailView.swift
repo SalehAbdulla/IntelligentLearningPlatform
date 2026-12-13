@@ -46,6 +46,16 @@ struct FolderDetailView: View {
                     .padding(Layout.screenMargin)
             } else if let folder = viewModel.folder {
                 content(folder)
+            } else if viewModel.isMissing {
+                // `.empty` — the id did not resolve to a stored folder. A missing folder is a real,
+                // retryable failure, so show the app's error banner rather than an empty screen.
+                SFErrorBanner(error: viewModel.missingFolderError, onRecover: { Task { await viewModel.load() } })
+                    .padding(Layout.screenMargin)
+            } else {
+                // `.idle` — nothing requested yet. Show progress so the screen is never blank before
+                // the first load lands.
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(ColorTokens.surface)

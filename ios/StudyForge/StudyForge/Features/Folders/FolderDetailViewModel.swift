@@ -93,6 +93,21 @@ final class FolderDetailViewModel {
 
     // MARK: Loading
 
+    /// True when the requested folder id did not resolve to a stored folder.
+    ///
+    /// A missing folder must never render as a blank screen — the view turns this into the app's
+    /// error banner with a retry.
+    var isMissing: Bool {
+        if case .empty = state { return true }
+        return false
+    }
+
+    /// The error the missing-folder state renders.
+    ///
+    /// It reuses the folder store's own failure, which already carries a title, a message and a
+    /// "Try again", so the screen adds no copy of its own.
+    var missingFolderError: AppError { AppError.from(FolderError.storageFailed) }
+
     func load() async {
         state = .loading
         error = nil
