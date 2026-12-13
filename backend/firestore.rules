@@ -126,7 +126,14 @@ service cloud.firestore {
       allow create: if isSelf(userId)
                     && request.resource.data.role == 'student'
                     && request.resource.data.plan == 'free'
-                    && profileTextWithinBounds(request.resource.data);
+                    && profileTextWithinBounds(request.resource.data)
+                    // The applicant may ask to be a tutor, and nothing else.
+                    //
+                    // The app only ever writes 'tutor' here, but the app is not the only possible
+                    // client. `requestedRole: 'admin'` is not a privilege — nothing reads it as
+                    // authority — but a field that accepts arbitrary role names is an invitation to
+                    // a bug later, when something *does* read it. Bounded now, while it is cheap.
+                    && request.resource.data.get('requestedRole', 'student') in ['student', 'tutor'];
 
       // A user may edit their own PROFILE, and nothing else.
       //
