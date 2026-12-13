@@ -3,7 +3,7 @@
 //  StudyForge
 //
 //  I16, `96_Bookmark_Collection_Detail_{M4}` (docs/03 §I, P0). The bookmarks in one collection,
-//  each with a source-type icon and saved date, under swipe actions (remove / move) and a
+//  each with a source-type icon and saved date, under actions (remove / move) and a
 //  select-and-share toolbar mode.
 //
 
@@ -23,6 +23,7 @@ struct CollectionDetailView: View {
 
     /// The bookmark being moved, which drives the move sheet.
     @State private var movingBookmark: Bookmark?
+    @State private var isLoadingMoveTargets = false
 
     init(collectionId: String, store: any BookmarkStore) {
         _viewModel = State(initialValue: CollectionDetailViewModel(collectionId: collectionId, store: store))
@@ -42,6 +43,9 @@ struct CollectionDetailView: View {
                     .padding(Layout.screenMargin)
             } else if let collection = viewModel.collection {
                 content(collection)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(ColorTokens.surface)
@@ -114,23 +118,39 @@ struct CollectionDetailView: View {
             // checkmark that shows it on screen is decorative and hidden.
             .accessibilityAddTraits(selection.contains(bookmark.id) ? .isSelected : [])
         } else {
-            rowContent(bookmark)
-                .swipeActions(edge: .trailing) {
-                    Button(role: .destructive) {
-                        Task { await viewModel.remove(bookmark) }
-                    } label: {
-                        Label(viewModel.removeTitle, systemImage: "trash")
+            HStack(spacing: Spacing.s2) {
+                rowContent(bookmark)
+
+                Button {
+                    isLoadingMoveTargets = true
+                    movingBookmark = bookmark
+                    Task {
+                        await viewModel.loadMoveTargets()
+                        isLoadingMoveTargets = false
                     }
+                } label: {
+                    Image(systemName: "folder")
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
                 }
-                .swipeActions(edge: .leading) {
-                    Button {
-                        movingBookmark = bookmark
-                        Task { await viewModel.loadMoveTargets() }
-                    } label: {
-                        Label(viewModel.moveTitle, systemImage: "folder")
-                    }
-                    .tint(ColorTokens.primary)
+                .buttonStyle(.plain)
+                .accessibilityLabel(viewModel.moveTitle)
+
+                Button(role: .destructive) {
+                    Task { await viewModel.remove(bookmark) }
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(viewModel.removeTitle)
+            }
+            .padding(.trailing, Spacing.s2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
         }
     }
 
@@ -161,7 +181,11 @@ struct CollectionDetailView: View {
         }
         .padding(Spacing.s3)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .background(
+            isSelecting ? ColorTokens.surfaceVariant : Color.clear,
+            in: .rect(cornerRadius: Radius.m)
+        )
+        .accessibilityElement(children: .combine)
     }
 
     private func toggleSelection(_ bookmark: Bookmark) {
@@ -178,7 +202,11 @@ struct CollectionDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s3) {
-                    if viewModel.moveTargets.isEmpty {
+                    if isLoadingMoveTargets {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .padding(.top, Spacing.s6)
+                    } else if viewModel.moveTargets.isEmpty {
                         Text(viewModel.noMoveTargetsTitle)
                             .font(.sfCallout)
                             .foregroundStyle(ColorTokens.textSecondary)
@@ -192,6 +220,7 @@ struct CollectionDetailView: View {
                                     Image(systemName: "folder")
                                         .font(.sfBody)
                                         .foregroundStyle(ColorTokens.primary)
+                                        .accessibilityHidden(true)
                                     Text(target.name)
                                         .font(.sfBodyEmph)
                                         .foregroundStyle(ColorTokens.textPrimary)
