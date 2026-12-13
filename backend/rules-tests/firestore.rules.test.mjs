@@ -164,6 +164,42 @@ test('users: DENY growing the display name past the bound after the fact', async
   await assertFails(updateDoc(doc(db, 'users/student_1'), { displayName: 'a'.repeat(500) }));
 });
 
+// ── the role an applicant may ask for ────────────────────────────────────────
+// `requestedRole` is read by the app (the pending-approval row), so the server bounds what may be
+// written into it. It is not authority — `role` is — but an unbounded role name is a trap for the
+// next reader.
+
+test('users: ALLOW asking to be a tutor at creation', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'users/student_1'), {
+      displayName: 'Sara',
+      role: 'student',
+      plan: 'free',
+      requestedRole: 'tutor',
+    }),
+  );
+});
+
+test('users: DENY asking to be an admin — only tutor or student are requests', async () => {
+  const db = as.student().firestore();
+  await assertFails(
+    setDoc(doc(db, 'users/student_1'), {
+      displayName: 'Sara',
+      role: 'student',
+      plan: 'free',
+      requestedRole: 'admin',
+    }),
+  );
+});
+
+test('users: ALLOW creating a document with no requestedRole at all', async () => {
+  const db = as.student().firestore();
+  await assertSucceeds(
+    setDoc(doc(db, 'users/student_1'), { displayName: 'Sara', role: 'student', plan: 'free' }),
+  );
+});
+
 test('users: a user may update their own display name', async () => {
   await seed(async (db) => {
     await setDoc(doc(db, 'users/student_1'), { displayName: 'Sara', role: 'student', plan: 'free' });
