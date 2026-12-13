@@ -251,6 +251,8 @@
 
 /* ── B06 Profile view (docs/03 §B) ─────────────────────────────────────── */
 "profile.view.title"           = "Your profile";
+"profile.tutorPending.title"   = "Tutor access pending";
+"profile.tutorPending.body"    = "Your institution reviews tutor requests. Until it's approved you have full student access, and nothing else changes.";
 "profile.view.studiesHeading"  = "Your studies";
 "profile.view.planHeading"     = "Your study plan";
 "profile.view.progressTitle"   = "Progress and badges";
