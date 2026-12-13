@@ -462,6 +462,7 @@ enum L10n: String, CaseIterable, Sendable {
     case planReplan          = "plan.replan"
     case planMarkDone        = "plan.markDone"
     case planSkip            = "plan.skip"
+    case planSkipped         = "plan.skipped"
     case planWeekHeading     = "plan.weekHeading"
     case planNoSessions      = "plan.noSessions"
     case planMinutes         = "plan.minutes"
@@ -474,6 +475,10 @@ enum L10n: String, CaseIterable, Sendable {
     case planStatusPending   = "plan.status.pending"
     case planStatusCompleted = "plan.status.completed"
     case planStatusSkipped   = "plan.status.skipped"
+    // F06 D-09 (approved 12 Dec 2026): a pending session that was never started and whose end time
+    // has passed is MISSED. Declared here so `StudyPlanWeekView` compiles on this branch alone —
+    // it referenced this member before it was declared, which is why the tree did not build.
+    case planStatusMissed    = "plan.status.missed"
     case planStarted         = "plan.started"
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"
@@ -485,9 +490,22 @@ enum L10n: String, CaseIterable, Sendable {
     // runtime crash, not a compile error (check-strings.py enforces the type match).
     case planAvailabilityInsufficientTitle = "plan.availabilityInsufficient.title"
     case planAvailabilityInsufficientBody  = "plan.availabilityInsufficient.body"
+    /// The add-study-time sheet's shortfall line: how much of the request the window can hold.
+    /// Carries two numbers — what fits, then what was asked for — so the sentence cannot disagree
+    /// with the proposal the sheet is showing.
+    case planAddTimeShortfall              = "plan.addTime.shortfall"
     case planRequestedDuration   = "plan.requestedDuration"
     case planSchedulableDuration = "plan.schedulableDuration"
     case planEditAvailability    = "plan.editAvailability"
+    // The Add Study Time sheet's own title. It used to return `plan.requestedDuration`
+    // ("Requested: %@"), so the navigation bar showed a raw format specifier.
+    case planAddStudyTime        = "plan.addStudyTime"
+    // What the sheet says when the plan has no weekly availability to add time inside.
+    // It used to reuse `plan.availabilityHeading` ("How many hours a week?"), which asked a question
+    // instead of explaining the problem. The sentence states the planner's REAL fallback: a plan with
+    // no blocks is laid out on the legacy weekday grid, whose start is `StudyPlanner.startMinute`
+    // (`StudyPlanner.swift:303`, `17 * 60`), described at `StudyPlanner.swift:135`.
+    case planNoAvailabilityNote  = "plan.noAvailabilityNote"
     case planAcceptPartialPlan   = "plan.acceptPartialPlan"
     case planSubjectNoSessions   = "plan.subjectNoSessions"
     case planNoSessionsSchedulable = "plan.noSessionsSchedulable"
