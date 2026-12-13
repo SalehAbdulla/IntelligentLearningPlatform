@@ -30,6 +30,7 @@ struct VerifiedPurchase: Sendable, Equatable {
     let purchaseDate: Date
     let expirationDate: Date?
     let isRevoked: Bool
+    let appAccountToken: UUID?
 }
 
 /// Why a StoreKit purchase did not complete.
@@ -45,7 +46,7 @@ enum StorePurchaseError: Error, Equatable {
 /// The StoreKit operations the gateway performs.
 protocol StoreKitPurchasing: Sendable {
     func products(for ids: [String]) async throws -> [StoreProduct]
-    func purchase(productId: String) async throws -> VerifiedPurchase
+    func purchase(productId: String, appAccountToken: UUID) async throws -> VerifiedPurchase
     func currentEntitlements() async -> [VerifiedPurchase]
 }
 
@@ -58,14 +59,15 @@ struct LiveStoreKitStore: StoreKitPurchasing {
         }
     }
 
-    func purchase(productId: String) async throws -> VerifiedPurchase {
+    func purchase(productId: String, appAccountToken: UUID) async throws -> VerifiedPurchase {
         guard let product = try await Product.products(for: [productId]).first else {
             throw StorePurchaseError.unavailable
         }
 
-        switch try await product.purchase() {
+        switch try await product.purchase(options: [.appAccountToken(appAccountToken)]) {
         case .success(let verification):
-            guard case .verified(let transaction) = verification else {
+            guard case .verified(let transaction) = verification,
+                  transaction.appAccountToken == appAccountToken else {
                 throw StorePurchaseError.unavailable
             }
             // Finishing the transaction is the app's job, and only for a verified one.
@@ -96,7 +98,8 @@ struct LiveStoreKitStore: StoreKitPurchasing {
             transactionId: String(transaction.id),
             purchaseDate: transaction.purchaseDate,
             expirationDate: transaction.expirationDate,
-            isRevoked: transaction.revocationDate != nil
+            isRevoked: transaction.revocationDate != nil,
+            appAccountToken: transaction.appAccountToken
         )
     }
 }

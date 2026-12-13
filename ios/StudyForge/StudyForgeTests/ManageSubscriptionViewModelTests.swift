@@ -108,17 +108,24 @@ struct ManageSubscriptionViewModelTests {
         #expect(viewModel.defaultMethod == .card, "seeded from the most recent successful charge")
     }
 
+    @Test("Legacy KNET receipts still decode without restoring the checkout option")
+    func historicalKNETMethod() throws {
+        let method = try JSONDecoder().decode(PaymentMethod.self, from: Data(#""knet""#.utf8))
+        #expect(method == .knet)
+        #expect(!PaymentMethod.allCases.contains(method))
+    }
+
     @Test("Making a method default updates the session choice")
     func makeDefault() async {
         let store = InMemorySubscriptionStore(receipts: [
             receipt(id: "a", method: .card, daysAgo: 1),
-            receipt(id: "b", method: .knet, daysAgo: 2),
+            receipt(id: "b", method: .benefitPay, daysAgo: 2),
         ])
         let viewModel = ManageSubscriptionViewModel(uid: "u1", store: store)
         await viewModel.load()
 
-        viewModel.makeDefault(.knet)
-        #expect(viewModel.defaultMethod == .knet)
+        viewModel.makeDefault(.benefitPay)
+        #expect(viewModel.defaultMethod == .benefitPay)
     }
 
     @Test("A storage failure surfaces as an AppError")

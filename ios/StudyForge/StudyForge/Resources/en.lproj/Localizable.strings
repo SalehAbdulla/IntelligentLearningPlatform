@@ -806,11 +806,16 @@
 /* ── F13 Subscription & Payments (L01–L10, B13) ─────────────────────────── */
 "subscription.title"              = "Subscription";
 "subscription.paywallTitle"       = "Choose your plan";
-"subscription.paywallSubtitle"    = "Unlock more AI generations, saved materials and group spaces.";
+"subscription.paywallSubtitle"    = "Unlock more AI generations every day.";
 "subscription.termMonthly"        = "Monthly";
 "subscription.termAnnual"         = "Annual";
 "subscription.savePercent"        = "Save %d%%";
 "subscription.recommended"        = "Recommended";
+/* "Why choose this plan?" — the approved sentences, verbatim. The daily AI allowance is the ONLY
+   limit advertised: materials and group spaces are unenforced, so R25 keeps them off the paywall. */
+"subscription.why.free"           = "Try StudyForge with %d AI generations a day.";
+"subscription.why.plus"           = "For regular study: %d AI generations a day.";
+"subscription.why.pro"            = "For exam season: unlimited AI generations, with a fair-use safeguard.";
 "subscription.restore"            = "Restore purchases";
 "subscription.perMonth"           = "per month";
 "subscription.current"            = "Current plan";
@@ -1038,3 +1043,20 @@
 "coach.cloudPrivacyNote"          = "The cloud generates the wording, but the passages are found on your device. Your files are never uploaded.";
 "coach.continueOffline"           = "Continue offline";
 
+
+"subscription.demoNotice" = "Simulated payment. No money will be charged.";
+"subscription.demoCardEntry" = "Simulated card entry";
+"subscription.demoCardNote" = "This checkout uses a fixture card. No card details are collected.";
+"subscription.demoPay" = "Simulate payment (%@)";
+"subscription.demoRedirect" = "Simulated %@ handoff";
+"subscription.demoConfirm" = "Demo: confirm payment";
+"subscription.demoPending" = "Demo: leave pending";
+"subscription.demoTimeout" = "Demo: verification timed out";
+"subscription.demoFaceID" = "Simulated Face ID";
+"subscription.demoFail" = "Demo: payment failed";
+"subscription.demoPendingStatus" = "Payment pending";
+"subscription.demoCancelled" = "Payment cancelled";
+"subscription.demoVerifying" = "Verifying simulated Apple Pay";
+"subscription.restoreLoading" = "Checking purchases...";
+"subscription.restoreSuccess" = "Active subscription restored.";
+"subscription.restoreNone" = "No active purchases found.";

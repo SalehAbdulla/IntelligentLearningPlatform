@@ -45,16 +45,20 @@ actor TapPaymentsGateway: PaymentGateway {
     }
 
     func startCheckout(order: Order, method: PaymentMethod) async throws -> PaymentOutcome {
+        guard order.promoCode == nil, method == .card || method == .benefitPay else { return .failed(.gatewayUnavailable) }
         // 1. Start the charge on the server. A failure here never charged anyone.
         let ticket: ChargeTicket
         do {
             ticket = try await caller.createCharge(
                 planId: order.plan.rawValue,
-                term: order.term.rawValue
+                term: order.term.rawValue,
+                method: method
             )
         } catch {
             return .failed(.gatewayUnavailable)
         }
+
+        guard !ticket.tapChargeId.isEmpty else { return .failed(.gatewayUnavailable) }
 
         // 2. Send the student to Tap's hosted page.
         if let url = ticket.redirectURL {
@@ -64,17 +68,19 @@ actor TapPaymentsGateway: PaymentGateway {
         // 3. Poll for the entitlement and its receipt, both written by the webhook.
         let deadline = ContinuousClock.now.advanced(by: timeout)
         while ContinuousClock.now < deadline {
+            try Task.checkCancellation()
             if let subscription = try? await store.subscription(for: order.uid),
                subscription.isEntitled,
                subscription.plan == order.plan,
-               let receipt = try? await store.succeededPayment(idempotencyKey: order.idempotencyKey) {
+               let receipts = try? await store.payments(for: order.uid),
+               let receipt = receipts.first(where: { $0.tapChargeId == ticket.tapChargeId && $0.status == .succeeded }) {
                 return .succeeded(subscription: subscription, receipt: receipt)
             }
-            try? await Task.sleep(for: pollInterval)
+            try await Task.sleep(for: pollInterval)
         }
 
-        // 4. Nothing arrived inside the window: the 3-D Secure step was abandoned or timed out.
-        return .failed(.threeDSecureTimeout)
+        // The hosted payment may still settle after this polling window.
+        return .pending
     }
 
     func restoreEntitlements(uid: String) async throws -> Subscription? {

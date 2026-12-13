@@ -89,12 +89,17 @@ struct Subscription: Identifiable, Equatable, Sendable, Codable {
         switch status {
         case .active:
             // Active with no end date is the free entitlement: entitled, but to `free`.
-            return periodEnd.map { $0 > .now } ?? true
+            return periodEnd.map { $0 > .now && hasValidPaidPeriod && (periodStart.map { $0 <= .now } ?? true) } ?? !plan.isPaid
         case .cancelled:
-            return periodEnd.map { $0 > .now } ?? false
+            return periodEnd.map { $0 > .now && hasValidPaidPeriod && (periodStart.map { $0 <= .now } ?? true) } ?? false
         case .expired, .none:
             return false
         }
+    }
+
+    var hasValidPaidPeriod: Bool {
+        guard let periodEnd, periodEnd.timeIntervalSince1970.isFinite else { return false }
+        return periodStart.map { $0.timeIntervalSince1970.isFinite && $0 < periodEnd } ?? true
     }
 
     /// Whether the student currently holds a PAID entitlement. The paywall and the
