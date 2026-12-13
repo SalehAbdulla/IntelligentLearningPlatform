@@ -575,7 +575,7 @@ extension AppContainer {
             decks: FileDeckStore(),
             quizzes: FileQuizStore(),
             studyPlans: ReminderSyncingStudyPlanStore(
-                inner: FileStudyPlanStore(),
+                inner: MirroringStudyPlanStore(primary: FileStudyPlanStore(), mirror: FirestoreStudyPlanStore(auth: auth)),
                 notifications: sharedNotificationStore,
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
