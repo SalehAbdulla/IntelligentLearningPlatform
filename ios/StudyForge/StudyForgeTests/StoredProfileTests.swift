@@ -119,4 +119,14 @@ struct StoredProfileTests {
         let halfGoals = StoredProfile(weeklyStudyGoalHours: 12)
         #expect(halfGoals.studyGoals == nil)
     }
+
+    @Test("A tutor request decodes, and an unknown value reads as no request")
+    func tutorRequestDecodes() {
+        #expect(StoredProfile(document: ["requestedRole": "tutor"]).requestedRole == .tutor)
+
+        // A value the app does not recognise must read as "no request": guessing would put a
+        // pending-approval badge on an account that never asked for anything.
+        #expect(StoredProfile(document: ["requestedRole": "headmaster"]).requestedRole == nil)
+        #expect(StoredProfile(document: [:]).requestedRole == nil)
+    }
 }
