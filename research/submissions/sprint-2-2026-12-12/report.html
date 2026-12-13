@@ -268,6 +268,26 @@
     </tbody>
   </table>
 
+  <h3>2.4b The server repeats the bounds the form enforces</h3>
+  <p>
+    A rule that lives only in Swift is a suggestion: Firestore caps nothing, so a REST caller has no
+    client to obey. The 50-character name bound is therefore repeated in
+    <code>firestore.rules</code> — <code>displayName ≤ 101</code> (50 + space + 50),
+    <code>firstName ≤ 50</code>, <code>lastName ≤ 50</code> — on <b>both</b> create and update, and
+    covered by four emulator tests:
+  </p>
+  <ul>
+    <li>a 500-character <code>displayName</code> is refused at creation;</li>
+    <li>101 characters is <i>allowed</i> — the bound is inclusive, which is the off-by-one worth pinning;</li>
+    <li>a 51-character first name is refused;</li>
+    <li>growing the display name afterwards is refused, so the bound is not a create-only formality.</li>
+  </ul>
+  <p>
+    <b>Negative control, run and recorded:</b> raising the two bounds to 999999 makes exactly those
+    three deny-tests fail and nothing else — so the tests measure the rule rather than the harness.
+    <code>npm run test:firestore</code> → <b>90 passed, 0 failed</b>.
+  </p>
+
   <h3>2.5 A01: the app comes alive while it checks your session</h3>
   <p>
     The splash is not decoration — it is what <code>AuthState.unknown</code> looks like. Firebase
@@ -469,12 +489,12 @@
     </thead>
     <tbody>
       <tr>
-        <td>136 commits of work, each with its URL</td>
+        <td>138 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
       <tr>
-        <td>15 files created, 52 modified, each with a blob URL</td>
+        <td>15 files created, 54 modified, each with a blob URL</td>
         <td><code>evidence/files-changed.txt</code></td>
         <td>same command</td>
       </tr>
