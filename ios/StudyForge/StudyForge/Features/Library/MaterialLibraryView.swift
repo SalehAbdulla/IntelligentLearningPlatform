@@ -169,9 +169,19 @@ struct MaterialLibraryView: View {
         }
     }
 
-    /// The empty library, a state worth designing, because it is what every student sees first.
+    /// The empty library, a state worth designing, because it is what every account sees first.
+    ///
+    /// It carries an action now. An empty library with no next step is a dead end — and for a tutor
+    /// it was the whole screen, because a tutor has no materials of another user's and the seed used
+    /// to create none of their own.
     private var emptyState: some View {
-        notice(title: viewModel.emptyTitle, body: viewModel.emptyBody, systemImage: "books.vertical")
+        VStack(spacing: Spacing.s4) {
+            notice(title: viewModel.emptyTitle, body: viewModel.emptyBody, systemImage: "books.vertical")
+
+            SFPrimaryButton(title: L10n.libraryEmptyAction.string) {
+                isImporting = true
+            }
+        }
     }
 
     private func notice(title: String, body: String, systemImage: String) -> some View {
