@@ -75,9 +75,11 @@
 "auth.strength.weak"         = "Weak";
 "auth.strength.fair"         = "Fair";
 "auth.strength.strong"       = "Strong";
-"auth.strength.rule.length"  = "At least %d characters";
-"auth.strength.rule.number"  = "Contains a number";
-"auth.strength.rule.symbol"  = "Contains a symbol";
+"auth.strength.rule.length"  = "At least %d characters (required)";
+// The length rule is the only one the app ENFORCES; the other two are advice. Wording them as
+// requirements would promise a gate that does not exist — a password of eight letters is created.
+"auth.strength.rule.number"  = "A number makes it stronger";
+"auth.strength.rule.symbol"  = "A symbol makes it stronger";
 
 /* ── A08 Forgot password ────────────────────────────────────────────────── */
 "auth.forgot.title"          = "Reset your password";
