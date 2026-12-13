@@ -21,6 +21,7 @@ struct GroupDetailView: View {
 
     @State private var viewModel: GroupDetailViewModel
     @State private var isPinning = false
+    @State private var isLoadingMaterials = false
     @State private var availableMaterials: [Material] = []
     @State private var isStartingQuiz = false
 
@@ -55,6 +56,9 @@ struct GroupDetailView: View {
                     .padding(Layout.screenMargin)
             } else if let group = viewModel.group {
                 content(group)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(ColorTokens.surface)
@@ -97,7 +101,9 @@ struct GroupDetailView: View {
                             .font(.sfBodyEmph)
                             .foregroundStyle(ColorTokens.primary)
                             .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
                     }
+                    .buttonStyle(.plain)
 
                     Button {
                         isStartingQuiz = true
@@ -144,7 +150,11 @@ struct GroupDetailView: View {
                 Spacer(minLength: Spacing.s2)
                 Button {
                     isPinning = true
-                    Task { availableMaterials = await viewModel.availableMaterials() }
+                    isLoadingMaterials = true
+                    Task {
+                        availableMaterials = await viewModel.availableMaterials()
+                        isLoadingMaterials = false
+                    }
                 } label: {
                     Image(systemName: "plus")
                         .font(.sfBody)
@@ -185,17 +195,21 @@ struct GroupDetailView: View {
             }
 
             Spacer(minLength: Spacing.s2)
+
+            Button(role: .destructive) {
+                Task { await viewModel.unpin(resource) }
+            } label: {
+                Image(systemName: "pin.slash")
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.commonDelete.string)
         }
         .padding(Spacing.s3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                Task { await viewModel.unpin(resource) }
-            } label: {
-                Label(L10n.commonDelete.string, systemImage: "pin.slash")
-            }
-        }
     }
 
     // MARK: Members
@@ -245,7 +259,11 @@ struct GroupDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s3) {
-                    if availableMaterials.isEmpty {
+                    if isLoadingMaterials {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .padding(.top, Spacing.s6)
+                    } else if availableMaterials.isEmpty {
                         Text(viewModel.noResourcesTitle)
                             .font(.sfCallout)
                             .foregroundStyle(ColorTokens.textSecondary)
@@ -261,6 +279,7 @@ struct GroupDetailView: View {
                                     Image(systemName: material.source.symbolName)
                                         .font(.sfBody)
                                         .foregroundStyle(ColorTokens.primary)
+                                        .accessibilityHidden(true)
                                     Text(material.title)
                                         .font(.sfBodyEmph)
                                         .foregroundStyle(ColorTokens.textPrimary)
