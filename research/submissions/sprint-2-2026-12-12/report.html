@@ -285,7 +285,14 @@
   <p>
     <b>Negative control, run and recorded:</b> raising the two bounds to 999999 makes exactly those
     three deny-tests fail and nothing else — so the tests measure the rule rather than the harness.
-    <code>npm run test:firestore</code> → <b>90 passed, 0 failed</b>.
+    <code>npm run test:firestore</code> → <b>93 passed, 0 failed</b>.
+  </p>
+  <p>
+    The same treatment applies to the field the pending-approval row reads:
+    <code>requestedRole</code> may be <code>student</code> or <code>tutor</code> and nothing else.
+    It is not authority — <code>role</code> is, and only a server sets that — but a field that accepts
+    arbitrary role names is a trap for whoever reads it next. <code>requestedRole: "admin"</code> is
+    refused at creation, and removing that one clause fails exactly that test.
   </p>
 
   <h3>2.4c Why a seeded tutor's library was empty</h3>
@@ -531,7 +538,7 @@
     </thead>
     <tbody>
       <tr>
-        <td>154 commits of work, each with its URL</td>
+        <td>156 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
