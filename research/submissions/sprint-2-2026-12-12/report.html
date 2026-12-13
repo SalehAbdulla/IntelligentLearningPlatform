@@ -83,7 +83,7 @@
       <tr>
         <td><b>6.</b> Keep the suite green while changing authentication</td>
         <td><b>done</b></td>
-        <td><b>1095 tests in 154 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
+        <td><b>1097 tests in 154 suites</b>, up 18 from the 1057 Sprint 1 closed on. <code>evidence/tests.txt</code>.</td>
       </tr>
       <tr>
         <td><b>7.</b> Build the submission's evidence from git, not from memory</td>
@@ -231,6 +231,42 @@
       and teaches the student to ignore the field.</figcaption>
     </figure>
   </div>
+
+  <h3>2.4a What the password field actually enforces</h3>
+  <p>
+    Worth stating plainly, because the screen shows a three-line checklist and a marker is entitled
+    to assume all three are gates. Only one is.
+  </p>
+  <table>
+    <thead>
+      <tr><th style="width:34%">Rule</th><th style="width:22%">Enforced?</th><th>Why</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>At least 8 characters</td>
+        <td><b>Yes</b></td>
+        <td>Stricter than Firebase's 6, checked locally before the request and again in the service
+        seam, so no caller can skip it.</td>
+      </tr>
+      <tr>
+        <td>A number</td>
+        <td>No — advice</td>
+        <td rowspan="2">Flagged by the strength meter, not required. The copy now says
+        <i>“A number makes it stronger”</i> rather than <i>“Contains a number”</i>, because wording
+        advice as a requirement promises a gate that does not exist — eight letters is created.</td>
+      </tr>
+      <tr>
+        <td>A symbol</td>
+        <td>No — advice</td>
+      </tr>
+      <tr>
+        <td>Under 1024 characters</td>
+        <td><b>Yes</b></td>
+        <td>A ceiling, not a style rule: a pasted megabyte used to reach the network and come back
+        as a generic server error. Now it is one local sentence.</td>
+      </tr>
+    </tbody>
+  </table>
 
   <h3>2.5 A01: the app comes alive while it checks your session</h3>
   <p>
@@ -433,7 +469,7 @@
     </thead>
     <tbody>
       <tr>
-        <td>128 commits of work, each with its URL</td>
+        <td>133 commits of work, each with its URL</td>
         <td><code>evidence/commits.txt</code></td>
         <td><code>python3 tools/build-sprint-evidence.py --sprint 2</code></td>
       </tr>
@@ -443,7 +479,7 @@
         <td>same command</td>
       </tr>
       <tr>
-        <td>1095 tests in 154 suites</td>
+        <td>1097 tests in 154 suites</td>
         <td><code>evidence/tests.txt</code></td>
         <td><code>xcodebuild test -scheme StudyForge</code></td>
       </tr>
