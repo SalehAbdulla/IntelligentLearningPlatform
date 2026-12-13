@@ -1,9 +1,19 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 3b99c0bd
-# 139 commits. Each is followed by its GitHub URL.
-# 95 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. e295bf3a
+# 144 commits. Each is followed by its GitHub URL.
+# 99 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+e295bf3a  2026-12-13  fix(library): seed sample materials and give the empty state an action
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e295bf3a
+1224f463  2026-12-13  fix(library): seed sample materials and give the empty state an action
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1224f463
+4d82f1e8  2026-12-13  fix(library): seed sample materials and give the empty state an action
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4d82f1e8
+aa99c079  2026-12-13  fix(library): seed sample materials and give the empty state an action
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/aa99c079
+d1d13698  2026-12-13  fix(library): seed sample materials and give the empty state an action
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d1d13698
 3b99c0bd  2026-12-13  docs(sprint-2): record the server-side bounds and refresh counts
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3b99c0bd
 6f453fe0  2026-12-13  fix(rules): bound the profile text the server accepts, with emulator tests
@@ -284,6 +294,10 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+2fa9dadf  2026-12-13  docs(sprint-2): final evidence refresh
+b0e8e2a8  2026-12-13  docs(sprint-2): final evidence refresh
+b01ed3a2  2026-12-13  docs(sprint-2): final evidence refresh
+8f414a40  2026-12-13  docs(sprint-2): final evidence refresh
 079341ce  2026-12-13  docs(sprint-2): record the server-side bounds and refresh counts
 4b267028  2026-12-13  docs(sprint-2): record the server-side bounds and refresh counts
 474c3094  2026-12-13  docs(sprint-2): record the server-side bounds and refresh counts
