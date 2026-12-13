@@ -262,6 +262,8 @@ enum L10n: String, CaseIterable, Sendable {
 
     // MARK: B06 Profile view
     case profileViewTitle           = "profile.view.title"
+    case profileTutorPendingTitle   = "profile.tutorPending.title"
+    case profileTutorPendingBody    = "profile.tutorPending.body"
     case profileViewStudiesHeading  = "profile.view.studiesHeading"
     case profileViewPlanHeading     = "profile.view.planHeading"
     case profileViewProgressTitle   = "profile.view.progressTitle"
