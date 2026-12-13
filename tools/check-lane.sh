@@ -276,6 +276,7 @@ case "$MEMBER" in
       # It exists on feat/ios-native-polish but was missing here, so on this base she could edit
       # only her six modules. ACCESS only: implementation ownership stays F06/F07/F13/F15 and
       # FEATURES above is what the banner prints. The pattern is widened for the same reason.
+      # Project-wide access from PR #173. Feature ownership stays in FEATURES.
       PROJECT_WIDE=1
       BRANCH_RE='^(feat/F(0[1-9]|1[0-7])-|fix/|docs/|chore/|release/)'
       # M3's own modules (docs/02 §2): the planner and the wizard, progress, payments and
@@ -494,6 +495,7 @@ SHARED=(
 # project file stays forbidden for the owner. `backend/` was forbidden to EVERYONE until
 # 18 Oct 2026, which contradicted docs/10 §4 - where M1 owns the Firebase project and the rules
 # in S0 and the security audit plus rules re-test in S5. It stays forbidden for M2–M5.
+# PR #173 also grants backend access to M3.
 if [[ "$OWNER_MODE" -eq 1 || "$PROJECT_WIDE" -eq 1 ]]; then
   FORBIDDEN_RE='^(ios/StudyForge/StudyForge\.xcodeproj/|ios/StudyForge/StudyForge\.xcworkspace/)'
 else

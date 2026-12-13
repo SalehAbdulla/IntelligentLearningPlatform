@@ -1,0 +1,93 @@
+diff --git a/ios/StudyForge/StudyForge/App/ReminderLifecycle.swift b/ios/StudyForge/StudyForge/App/ReminderLifecycle.swift
+new file mode 100644
+index 0000000..ffe82df
+--- /dev/null
++++ b/ios/StudyForge/StudyForge/App/ReminderLifecycle.swift
+@@ -0,0 +1,65 @@
++//
++//  ReminderLifecycle.swift
++//  StudyForge
++//
++//  F06-N4 — the app-scope caller the reconciliation coordinator never had.
++//
++//  ACCOUNT ISOLATION
++//  -----------------
++//  The container is replaced when the authenticated user changes. `reset()` drops the coordinator, and the
++//  bridge keys its task on the container's identity, so a new container can never inherit a previous user's
++//  coordinator. Scene activation alone keeps reusing the one coordinator for the current container.
++//
++//  WHAT THIS DOES NOT DO
++//  ---------------------
++//  No scheduling, no preference reading, no cancellation: every rule stays in `performReconcile`.
++//
++
++import SwiftUI
++
++@MainActor
++final class ReminderLifecycle {
++
++    private var coordinator: ReminderReconciliationCoordinator?
++
++    /// Drops the coordinator. Called when the container identity changes, so a previous account's store can
++    /// never be reconciled for the next user.
++    func reset() {
++        coordinator = nil
++    }
++
++    func handleActivation(_ container: AppContainer) async {
++        if coordinator == nil {
++            guard let reconciler = container.studyPlans as? any ReminderReconciling else { return }
++            coordinator = ReminderReconciliationCoordinator(reconciler: reconciler)
++        }
++        await coordinator?.handle(.sceneBecameActive)
++    }
++
++    @ViewBuilder
++    func bridge(container: AppContainer) -> some View {
++        ReminderLifecycleBridge(lifecycle: self, container: container)
++    }
++}
++
++private struct ReminderLifecycleBridge: View {
++
++    let lifecycle: ReminderLifecycle
++    let container: AppContainer
++
++    @Environment(\.scenePhase) private var scenePhase
++
++    var body: some View {
++        Color.clear
++            .frame(width: 0, height: 0)
++            // Keyed on the container: a replacement resets before it reconciles.
++            .task(id: ObjectIdentifier(container)) {
++                lifecycle.reset()
++                await lifecycle.handleActivation(container)
++            }
++            .onChange(of: scenePhase) { _, phase in
++                guard phase == .active else { return }
++                Task { await lifecycle.handleActivation(container) }
++            }
++    }
++}
+diff --git a/ios/StudyForge/StudyForge/App/RootView.swift b/ios/StudyForge/StudyForge/App/RootView.swift
+index 46cf870..70630fa 100644
+--- a/ios/StudyForge/StudyForge/App/RootView.swift
++++ b/ios/StudyForge/StudyForge/App/RootView.swift
+@@ -35,6 +35,9 @@ struct RootView: View {
+     /// lifetime, because this view lives for as long as the app does.
+     @State private var offline = OfflineMonitor()
+ 
++    /// One app-scope reminder dispatcher, mounted here because this view outlives every screen.
++    @State private var reminders = ReminderLifecycle()
++
+     /// Mirrors the persisted onboarding flag into view state, so finishing the pager
+     /// re-renders immediately. The store is not observable (it is a plain protocol), and
+     /// it does not need to be: onboarding happens once, and `onFinish` is the single
+@@ -81,6 +84,7 @@ struct RootView: View {
+ 
+     var body: some View {
+         VStack(spacing: 0) {
++            reminders.bridge(container: container)
+             // M06, the offline banner sits above every branch, because the state it describes
+             // applies to all of them: local-first means everything already downloaded still works.
+             if offline.isOffline {

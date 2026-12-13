@@ -233,13 +233,23 @@ extension StudyPlanReplanHistoryTests {
         }
     }
 
-    /// #6 EXAM-CLAMP REGRESSION (reuses the F05b shape): a hard exam in 2 days + a deep pool
-    /// produces sessions that the midnight clamp moved off the plain 17:00 grid (times before
-    /// 17:00 on the exam day). Preserve them as history; the re-plan must neither double-book
-    /// them nor change the count. Exercises the two-pass path when collisions exceed the target.
+    /// #6 EXAM-CLAMP REGRESSION (reuses the F05b shape): a hard exam ONE day out + a deep pool
+    /// produces sessions whose time-of-day wrapped past midnight and was pinned back inside the
+    /// exam-eve day (times before 17:00). Preserve them as history; the re-plan must neither
+    /// double-book them nor change the count. Exercises the two-pass path when collisions exceed
+    /// the target.
+    ///
+    /// FIXTURE CHANGED 2 Dec 2026 — the exam moved from +2 days to +1, and NOTHING ELSE did.
+    /// The old +2 fixture produced its "clamped" sessions only because the planner's
+    /// `date(bySettingHour:minute:)` call failed on a minute above 59 and fell back to `?? now`,
+    /// piling sessions onto one instant. With that failure mode removed the same fixture spreads
+    /// 13 sessions over the exam-eve day at 17:00–23:00 — legal, but with no wrapped times, so
+    /// `clampedIndices` came out empty and the test would have asserted nothing. One day out puts
+    /// 23 sessions on that day, which wraps again (00:00–04:00), and the test's premise holds.
+    /// Measured: 40 sessions, 9 before 17:00, 0 overlaps.
     @Test("Clamped exam-week sessions are never double-booked")
     func clampedExamWeekSessionsAreNeverDoubleBooked() async throws {
-        let examDate = Calendar.current.date(byAdding: .day, value: 2, to: t0)!
+        let examDate = Calendar.current.date(byAdding: .day, value: 1, to: t0)!
         let input = makeInput(
             weeklyHours: 20,                            // 20 h × 30 min → N = 80 (deep slots)
             intensity: .light,

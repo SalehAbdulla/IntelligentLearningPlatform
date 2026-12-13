@@ -152,6 +152,11 @@ final class AppContainer {
     /// `InMemoryStudyPlanStore`.
     let studyPlans: any StudyPlanStore
 
+    /// The student's EARNED achievements (F07 G12). LOCAL-FIRST, and the only durable record the
+    /// badge grid has: `FileAchievementStore` was written and reviewed but never constructed, so a
+    /// badge a student had genuinely earned disappeared on the next launch.
+    let achievements: any AchievementStore
+
     /// The student's shared study folders (F08). LOCAL-FIRST, like the other derived artefacts, so a
     /// folder is usable before a Firebase project is configured. Protocol-backed so screens can be
     /// previewed and tested with `InMemoryFolderStore`.
@@ -301,6 +306,9 @@ final class AppContainer {
         decks: any DeckStore = InMemoryDeckStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
         studyPlans: any StudyPlanStore = InMemoryStudyPlanStore(),
+        // Defaulted like every other store above, so a preview or a unit test needs no disk. The
+        // production conformance is named once, in `live(environment:)` below.
+        achievements: any AchievementStore = InMemoryAchievementStore(),
         folders: any FolderStore = InMemoryFolderStore(),
         bookmarks: any BookmarkStore = InMemoryBookmarkStore(),
         groups: any GroupStore = InMemoryGroupStore(),
@@ -336,6 +344,7 @@ final class AppContainer {
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
+        self.achievements = achievements
         self.folders = folders
         self.bookmarks = bookmarks
         self.groups = groups
@@ -580,6 +589,9 @@ extension AppContainer {
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
             ),
+            // F07 G12 — the one place the durable achievement store is named, for the same reason
+            // every other store on this line is a `File…Store`: the record must survive a relaunch.
+            achievements: FileAchievementStore(),
             folders: FileFolderStore(),
             bookmarks: FirestoreBookmarkStore(auth: auth),
             groups: FileGroupStore(),

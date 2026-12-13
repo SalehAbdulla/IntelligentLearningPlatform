@@ -448,6 +448,7 @@
 "plan.status.pending"   = "Not started";
 "plan.status.completed" = "Done";
 "plan.status.skipped"   = "Skipped";
+"plan.status.missed"    = "Missed";
 "plan.started"         = "Started";
 "plan.inProgress"      = "In progress";
 "plan.startNow"        = "Start now";
@@ -478,16 +479,53 @@
 "progress.goalHeading"    = "Weekly goal";
 "progress.goalCaption"    = "%d of %d hours";
 "progress.subjectsHeading" = "Subjects in progress";
+/* G11 — weak-spot controls on the weakness radar / subject detail */
+"progress.subject.addToPlan" = "Add to plan";
+"progress.subject.makeQuiz"  = "Make quiz";
+
+/* G12 — the badge grid's chrome. The twelve badge title/detail strings already exist further down
+   this file; only their `L10n` cases were missing, which is why the grid announced the raw key. */
+"progress.achievements.title" = "Achievements";
+"progress.achievements.empty" = "Finish a session, a subject or a streak to earn your first badge.";
+
+/* G13 — export report, replacing four borrowed keys */
+"progress.export.title"      = "Progress report";
+"progress.export.period"     = "Period";
+"progress.export.activeDays" = "Active days";
+"progress.export.sessions"   = "Sessions completed";
+
+/* The heatmap's caption: the window it draws, said in words. */
+"progress.heatmapCaption"    = "Activity over the last twelve weeks";
+
+/* Shown when a newly earned badge could not be written to the store. It says what is true: the badge
+   is not durable yet. It never claims the save succeeded. */
+"progress.achievements.saveFailed" = "Your new badge could not be saved. It is shown for now, but may not be here next time.";
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
 "progress.radarTitle"     = "Topic strength";
 "progress.radarEmpty"     = "Take a quiz to build your topic map.";
 "progress.weakTopicsHeading" = "Focus on these";
 "progress.noWeakTopics"   = "No weak topics yet. Take a quiz to find them.";
 "progress.masteryValue"   = "%d%%";
+"progress.noDataYet"      = "No data yet";
 "progress.streakValue"    = "%d";
 "progress.quizzesTaken"   = "Quizzes taken";
 "progress.cardsMastered"  = "Cards mastered";
 "progress.cardsValue"     = "%d of %d";
+"progress.sessionsHeading" = "Study sessions";
+
+/* ── F07 Achievements (docs/03 §H, G12) ───────────────────────────────── */
+"progress.achievements.streak7.title"    = "Seven-day streak";
+"progress.achievements.streak7.detail"   = "Study on seven consecutive days.";
+"progress.achievements.streak30.title"   = "Thirty-day streak";
+"progress.achievements.streak30.detail"  = "Study on thirty consecutive days.";
+"progress.achievements.mastery75.title"  = "Three-quarters mastered";
+"progress.achievements.mastery75.detail" = "Reach 75% mastery in one subject.";
+"progress.achievements.mastery90.title"  = "Almost complete";
+"progress.achievements.mastery90.detail" = "Reach 90% mastery in one subject.";
+"progress.achievements.cards50.title"    = "Fifty cards";
+"progress.achievements.cards50.detail"   = "Master fifty flashcards.";
+"progress.achievements.cards250.title"   = "Two hundred and fifty cards";
+"progress.achievements.cards250.detail"  = "Master two hundred and fifty flashcards.";
 
 /* ── F08 Shared folders (docs/03 §I, I01–I06) ─────────────────────────── */
 "folder.title"            = "Shared folders";

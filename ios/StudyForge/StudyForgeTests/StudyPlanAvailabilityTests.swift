@@ -82,7 +82,7 @@ struct StudyPlanAvailabilityTests {
 
     // MARK: The untouched path stays untouched
 
-    @Test("With no blocked days the schedule is exactly the round-robin it always was")
+    @Test("With no blocked days the schedule keeps the legacy day rhythm and never overlaps")
     func noBlockedDaysKeepsLegacySchedule() {
         // The planner derives its own span from the same raw 7·86400 window; mirroring that
         // arithmetic here keeps the expectation calendar-correct even across a DST change.
@@ -90,20 +90,43 @@ struct StudyPlanAvailabilityTests {
             1,
             calendar.dateComponents([.day], from: now, to: now.addingTimeInterval(7 * 86_400)).day ?? 7
         )
+        let subjectCount = 2
         let sessions = StudyPlanner.schedule(input(), now: now)
 
         #expect(sessions.count == 16, "8 h ÷ 30 min, both subjects, nothing skipped")
         for (index, session) in sessions.enumerated() {
-            let occurrence = index / 2                       // two subjects, cycled
-            let expectedDay = day(occurrence % span)         // round-robin over the horizon
+            let occurrence = index / subjectCount          // two subjects, cycled
+            let expectedDay = day(occurrence % span)       // round-robin over the horizon — UNCHANGED
+
+            // THE CORRECTION (2 Dec 2026). This expectation used to be
+            //     minute: (occurrence / span) * 30
+            // which is a slot counted PER SUBJECT — so index 0 and index 1 (Maths and Physics,
+            // same occurrence) were both expected at 17:00 on the same day. The test therefore
+            // asserted a double-booking as the correct answer, and passed for a year.
+            //
+            // The slot is now counted PER DAY across every subject: each lap over the days adds
+            // `subjectCount` slots to the day it lands on, and the subject's position within that
+            // lap picks the offset. Measured output for this fixture:
+            //     day 0 → Maths 17:00, Physics 17:30, Maths 18:00, Physics 18:30
+            //     day 1 → Maths 17:00, Physics 17:30   … and so on
+            // The DAY each occurrence falls on is byte-identical to before; only the minute moved.
+            let lap = occurrence / span
+            let slot = lap * subjectCount + index % subjectCount
             let expected = calendar.date(
-                bySettingHour: 17,
-                minute: (occurrence / span) * 30,            // 17:00, second lap at 17:30
-                second: 0,
-                of: expectedDay
+                byAdding: .minute,
+                value: 17 * 60 + slot * 30,
+                to: expectedDay
             )
-            #expect(session.scheduledAt == expected, "session \(index) must match the old maths")
+            #expect(session.scheduledAt == expected, "session \(index) must keep the legacy day and slot")
         }
+
+        // The invariant the old expectation could not state: no two sessions share a minute.
+        let report = SessionCollisions.report(sessions, calendar: calendar)
+        #expect(report.isComplete, "every session is expressible, so the answer is final")
+        #expect(
+            report.overlappingPairs.isEmpty,
+            "two subjects must never be scheduled into the same interval: \(report.overlappingPairs)"
+        )
     }
 
     // MARK: The restriction itself

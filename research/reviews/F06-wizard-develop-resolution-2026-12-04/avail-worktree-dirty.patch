@@ -1,0 +1,97 @@
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanAvailabilityTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanAvailabilityTests.swift
+index 64dffe5c..6041d031 100644
+--- a/ios/StudyForge/StudyForgeTests/StudyPlanAvailabilityTests.swift
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanAvailabilityTests.swift
+@@ -82,7 +82,7 @@ struct StudyPlanAvailabilityTests {
+ 
+     // MARK: The untouched path stays untouched
+ 
+-    @Test("With no blocked days the schedule is exactly the round-robin it always was")
++    @Test("With no blocked days the schedule keeps the legacy day rhythm and never overlaps")
+     func noBlockedDaysKeepsLegacySchedule() {
+         // The planner derives its own span from the same raw 7·86400 window; mirroring that
+         // arithmetic here keeps the expectation calendar-correct even across a DST change.
+@@ -90,20 +90,43 @@ struct StudyPlanAvailabilityTests {
+             1,
+             calendar.dateComponents([.day], from: now, to: now.addingTimeInterval(7 * 86_400)).day ?? 7
+         )
++        let subjectCount = 2
+         let sessions = StudyPlanner.schedule(input(), now: now)
+ 
+         #expect(sessions.count == 16, "8 h ÷ 30 min, both subjects, nothing skipped")
+         for (index, session) in sessions.enumerated() {
+-            let occurrence = index / 2                       // two subjects, cycled
+-            let expectedDay = day(occurrence % span)         // round-robin over the horizon
++            let occurrence = index / subjectCount          // two subjects, cycled
++            let expectedDay = day(occurrence % span)       // round-robin over the horizon — UNCHANGED
++
++            // THE CORRECTION (2 Dec 2026). This expectation used to be
++            //     minute: (occurrence / span) * 30
++            // which is a slot counted PER SUBJECT — so index 0 and index 1 (Maths and Physics,
++            // same occurrence) were both expected at 17:00 on the same day. The test therefore
++            // asserted a double-booking as the correct answer, and passed for a year.
++            //
++            // The slot is now counted PER DAY across every subject: each lap over the days adds
++            // `subjectCount` slots to the day it lands on, and the subject's position within that
++            // lap picks the offset. Measured output for this fixture:
++            //     day 0 → Maths 17:00, Physics 17:30, Maths 18:00, Physics 18:30
++            //     day 1 → Maths 17:00, Physics 17:30   … and so on
++            // The DAY each occurrence falls on is byte-identical to before; only the minute moved.
++            let lap = occurrence / span
++            let slot = lap * subjectCount + index % subjectCount
+             let expected = calendar.date(
+-                bySettingHour: 17,
+-                minute: (occurrence / span) * 30,            // 17:00, second lap at 17:30
+-                second: 0,
+-                of: expectedDay
++                byAdding: .minute,
++                value: 17 * 60 + slot * 30,
++                to: expectedDay
+             )
+-            #expect(session.scheduledAt == expected, "session \(index) must match the old maths")
++            #expect(session.scheduledAt == expected, "session \(index) must keep the legacy day and slot")
+         }
++
++        // The invariant the old expectation could not state: no two sessions share a minute.
++        let report = SessionCollisions.report(sessions, calendar: calendar)
++        #expect(report.isComplete, "every session is expressible, so the answer is final")
++        #expect(
++            report.overlappingPairs.isEmpty,
++            "two subjects must never be scheduled into the same interval: \(report.overlappingPairs)"
++        )
+     }
+ 
+     // MARK: The restriction itself
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanReplanHistoryTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanReplanHistoryTests.swift
+index 7d86fdcf..35f4cd1b 100644
+--- a/ios/StudyForge/StudyForgeTests/StudyPlanReplanHistoryTests.swift
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanReplanHistoryTests.swift
+@@ -233,13 +233,23 @@ extension StudyPlanReplanHistoryTests {
+         }
+     }
+ 
+-    /// #6 EXAM-CLAMP REGRESSION (reuses the F05b shape): a hard exam in 2 days + a deep pool
+-    /// produces sessions that the midnight clamp moved off the plain 17:00 grid (times before
+-    /// 17:00 on the exam day). Preserve them as history; the re-plan must neither double-book
+-    /// them nor change the count. Exercises the two-pass path when collisions exceed the target.
++    /// #6 EXAM-CLAMP REGRESSION (reuses the F05b shape): a hard exam ONE day out + a deep pool
++    /// produces sessions whose time-of-day wrapped past midnight and was pinned back inside the
++    /// exam-eve day (times before 17:00). Preserve them as history; the re-plan must neither
++    /// double-book them nor change the count. Exercises the two-pass path when collisions exceed
++    /// the target.
++    ///
++    /// FIXTURE CHANGED 2 Dec 2026 — the exam moved from +2 days to +1, and NOTHING ELSE did.
++    /// The old +2 fixture produced its "clamped" sessions only because the planner's
++    /// `date(bySettingHour:minute:)` call failed on a minute above 59 and fell back to `?? now`,
++    /// piling sessions onto one instant. With that failure mode removed the same fixture spreads
++    /// 13 sessions over the exam-eve day at 17:00–23:00 — legal, but with no wrapped times, so
++    /// `clampedIndices` came out empty and the test would have asserted nothing. One day out puts
++    /// 23 sessions on that day, which wraps again (00:00–04:00), and the test's premise holds.
++    /// Measured: 40 sessions, 9 before 17:00, 0 overlaps.
+     @Test("Clamped exam-week sessions are never double-booked")
+     func clampedExamWeekSessionsAreNeverDoubleBooked() async throws {
+-        let examDate = Calendar.current.date(byAdding: .day, value: 2, to: t0)!
++        let examDate = Calendar.current.date(byAdding: .day, value: 1, to: t0)!
+         let input = makeInput(
+             weeklyHours: 20,                            // 20 h × 30 min → N = 80 (deep slots)
+             intensity: .light,

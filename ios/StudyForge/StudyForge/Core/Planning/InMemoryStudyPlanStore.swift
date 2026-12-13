@@ -40,11 +40,13 @@ actor InMemoryStudyPlanStore: StudyPlanStore {
         } else {
             plans.append(plan)
         }
+        StudyPlanStoreChange.post(from: self)
     }
 
     func delete(id: String) async throws {
         try failIfForced()
         plans.removeAll { $0.id == id }
+        StudyPlanStoreChange.post(from: self)
     }
 
     // MARK: Test and preview controls

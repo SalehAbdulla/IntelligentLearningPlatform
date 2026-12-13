@@ -44,11 +44,18 @@ struct ProgressSnapshotTests {
             card(interval: 6),
         ])
         let snapshot = ProgressCalculator.snapshot(
-            ProgressInput(materials: [Material(title: "m", source: .text, text: "x")], decks: [deck], now: now)
+            // No materials in the input: since 7 Dec 2026 an import is not study activity, so a
+            // material would say nothing about whether there is data to show (F07, P02-B11).
+            ProgressInput(decks: [deck], now: now)
         )
         #expect(snapshot.cardsTotal == 3)
         #expect(snapshot.cardsMastered == 2)
+        // Both still hold without a material in the input: the deck has SM-2 history on every card,
+        // so it is activity in its own right and `hasData` stays true — the assertion this test
+        // started with, kept because the rule it encodes did not change, only the source of it did.
         #expect(snapshot.hasData)
+        // Card evidence alone still produces a mastery figure: two of three cards are mastered.
+        #expect(snapshot.masteryPercent == 67)
     }
 
     @Test("Topic mastery groups answered questions and sorts weakest first")
