@@ -48,6 +48,10 @@ struct ProfileView: View {
 
                 header
 
+                if viewModel.pendingTutorRequest {
+                    tutorPendingNote
+                }
+
                 if viewModel.hasStudyRows {
                     section(viewModel.studiesHeading, rows: viewModel.studyRows, systemImage: "graduationcap")
                 }
@@ -82,6 +86,38 @@ struct ProfileView: View {
             Text(L10n.sessionSignOutConfirmBody.string)
         }
         .sensoryFeedback(.warning, trigger: isConfirmingSignOut)
+    }
+
+    // MARK: Tutor request
+
+    /// Shown only while a tutor request is waiting.
+    ///
+    /// The sign-up picker promises a decision; without this row the applicant's only evidence is a
+    /// note they saw once, on a screen they have left. It says who decides and what the account can
+    /// do in the meantime, and it disappears by itself once the claim lands.
+    private var tutorPendingNote: some View {
+        HStack(alignment: .top, spacing: Spacing.s3) {
+            Image(systemName: "hourglass")
+                .font(.subheadline.weight(.semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(L10n.profileTutorPendingTitle.string)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(ColorTokens.textPrimary)
+
+                Text(L10n.profileTutorPendingBody.string)
+                    .font(.footnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ColorTokens.fieldFill, in: .rect(cornerRadius: Radius.m))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Sign out
