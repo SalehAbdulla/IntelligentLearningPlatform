@@ -1,9 +1,23 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. e295bf3a
-# 144 commits. Each is followed by its GitHub URL.
-# 99 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 4bb22c4a
+# 151 commits. Each is followed by its GitHub URL.
+# 104 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+4bb22c4a  2026-12-13  feat(profile): show a tutor request while it waits for approval
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4bb22c4a
+5ff7f59f  2026-12-13  feat(profile): show a tutor request while it waits for approval
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5ff7f59f
+8ef9ec04  2026-12-13  feat(profile): show a tutor request while it waits for approval
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8ef9ec04
+6143895c  2026-12-13  feat(profile): show a tutor request while it waits for approval
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6143895c
+da81b874  2026-12-13  feat(profile): show a tutor request while it waits for approval
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/da81b874
+468836c6  2026-12-13  feat(profile): show a tutor request while it waits for approval
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/468836c6
+0f578645  2026-12-13  feat(profile): show a tutor request while it waits for approval
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0f578645
 e295bf3a  2026-12-13  fix(library): seed sample materials and give the empty state an action
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e295bf3a
 1224f463  2026-12-13  fix(library): seed sample materials and give the empty state an action
@@ -294,6 +308,11 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+e348e06a  2026-12-13  docs(sprint-2): record the empty-library cause and refresh counts
+9e489a85  2026-12-13  docs(sprint-2): record the empty-library cause and refresh counts
+2d94ba69  2026-12-13  docs(sprint-2): record the empty-library cause and refresh counts
+fb906a8e  2026-12-13  docs(sprint-2): record the empty-library cause and refresh counts
+9862158b  2026-12-13  docs(sprint-2): record the empty-library cause and refresh counts
 2fa9dadf  2026-12-13  docs(sprint-2): final evidence refresh
 b0e8e2a8  2026-12-13  docs(sprint-2): final evidence refresh
 b01ed3a2  2026-12-13  docs(sprint-2): final evidence refresh
