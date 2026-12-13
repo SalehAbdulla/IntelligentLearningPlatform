@@ -43,6 +43,13 @@ final class ProfileViewModel {
     var hasStudyRows: Bool { !studyRows.isEmpty }
     var hasPlanRows: Bool { !planRows.isEmpty }
 
+    /// True when the account asked to be a tutor and is still waiting for the claim.
+    ///
+    /// Deliberately keyed on the *granted* role rather than on the request alone: once an
+    /// administrator sets the claim, `session.role` becomes `tutor` and this row must disappear —
+    /// a permanent "pending" badge on an approved account would be a worse bug than none.
+    let pendingTutorRequest: Bool
+
     init(
         session: UserSession?,
         stored: StoredProfile?,
@@ -51,6 +58,7 @@ final class ProfileViewModel {
         self.name = (session?.displayName ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         self.email = session?.email ?? ""
+        self.pendingTutorRequest = session?.role == .student && stored?.requestedRole == .tutor
 
         // Absent when the wizard has not been finished. Reached only via a failed gate read, so
         // the sections are omitted rather than shown empty — the same judgement B04 makes about
