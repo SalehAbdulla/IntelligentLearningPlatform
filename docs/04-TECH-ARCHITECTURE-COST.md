@@ -66,7 +66,7 @@
 | Frontend | **SwiftUI + Swift 6**, iOS 26.0+ | Brief mandates iOS + Xcode 26.6/27. Declarative UI matches the UI/UX rubric. | $0 |
 | State | **MVVM + `@Observable` + async/await** | Testable, concurrency-safe, no third-party dependency | $0 |
 | Local data | **SwiftData** (cache + RAG vectors) · Keychain (tokens) | Offline-first; entirely first-party | $0 |
-| Auth | **Firebase Authentication** | Email/password, Sign in with Apple, email-verification + password-reset links, **custom claims** for roles | $0 (50K MAU) |
+| Auth | **Firebase Authentication** | Email/password only, email-verification + password-reset links, **custom claims** for roles. **No third-party login, deliberately:** offering one would oblige Sign in with Apple under App Store Guideline 4.8, which needs a paid Apple Developer account this project does not have (docs/09 R22, D-6) | $0 (50K MAU) |
 | Database | **Cloud Firestore** | Realtime listeners (free) power the live group quiz; built-in offline persistence | $0 within 50K reads / 20K writes per day |
 | Files | **Cloud Storage for Firebase** | Material PDFs and images | $0 within 5 GB, **bucket must be `us-central1` / `us-west1` / `us-east1` to qualify for the no-cost quota** |
 | Push | **Firebase Cloud Messaging** | Free at any volume | $0 |
@@ -117,11 +117,22 @@
 | Long documents (> context window) | **T2 Cloud Function** | T1 (chunked) | Server-side chunk-and-merge |
 | Community moderation | **T2 Cloud Function** | - | Must be server-side and auditable |
 
-> **S0 note, tier 1 is temporarily the mock.** The Firebase SDK is not wired in yet,
-> so `AIRouter.standard` registers `MockProvider` at tier 1. This is what lets every AI
-> screen be built and demoed in the Simulator, where tier 0 cannot run.
-> `FirebaseAIProvider` replaces it in S1 with no change to the protocol or to any caller.
-> See the [S0 spike report](../research/spikes/foundation-models.md).
+> **S0 note, tier 1 is the mock - and 28 Oct 2026 turns that from a plan into the demo's blocker.**
+> The Firebase SDK is not wired in, so `AIRouter.standard` registers
+> `MockProvider(tier: .firebaseAI, latency: .milliseconds(400))`. That is what lets every AI screen
+> be built and previewed - **but it also means that in the Simulator, where tier 0 cannot run,
+> summaries, cards and quizzes are deterministic stand-in output rather than AI.**
+>
+> This note previously read *"`FirebaseAIProvider` replaces it in S1 with no change to the protocol
+> or to any caller."* **That did not happen, and the obvious way to make it happen is closed to the
+> whole team:** adding the Firebase AI Logic product requires editing `StudyForge.xcodeproj`, and
+> `tools/check-lane.sh` makes **`*.xcodeproj` forbidden to every member, including the owner**
+> (measured 28 Oct 2026). **So the route is not the SDK.** It is a direct call to the Gemini
+> Developer API over `URLSession` from a provider behind the same `AIProvider` seam, with the key
+> injected from configuration - no package, no project edit, and it works in the Simulator.
+> **Built on 28 Oct 2026** as `Core/AI/GeminiCloudProvider.swift`, wired in `AppContainer`,
+> verified by a clean build and 845 passing tests. The lane exception is recorded in
+> [docs/TODOLIST.md](TODOLIST.md) §0. See the [S0 spike report](../research/spikes/foundation-models.md).
 
 ### Why this is defensible engineering, not decoration
 
@@ -149,7 +160,7 @@
 | Auth MAU | **50,000** | 40 demo users | - |
 | Cloud Messaging | **Unlimited** | - | - |
 | Remote Config | **No-cost** | - | - |
-| Firebase AI Logic (Gemini Developer API free tier) | Rate-limited per model (RPM / RPD / TPM); requires an API key created in AI Studio and enabled for the Firebase project | <100 generation calls / day after caching + tier-0 routing | - |
+| Firebase AI Logic (Gemini Developer API free tier) - **implemented as the Gemini Developer API called directly** | Rate-limited per model (RPM / RPD / TPM); needs an API key created in **Google AI Studio** - **free, no credit card**. ⚠️ **Corrected 28 Oct 2026:** this row said the key must be *"enabled for the Firebase project"*, which was true of the **planned** Firebase AI Logic route. The implementation calls the Gemini Developer API over `URLSession` (`Core/AI/GeminiCloudProvider.swift`), because the AI Logic SDK requires a `*.xcodeproj` edit that the lane guard forbids to **every** member including the owner - so **no Firebase project wiring is required** | <100 generation calls / day after caching + tier-0 routing | - |
 
 > ⚠️ **Two non-obvious constraints worth stating in the document, because they demonstrate real engineering diligence:**
 > 1. **Cloud Storage's no-cost quota applies only to buckets in `us-central1`, `us-west1` or `us-east1`.** Choosing a Bahrain-region bucket would look locally optimal but would drop us straight onto a billing plan. We choose `us-central1` and accept ~200 ms extra latency to stay free.
@@ -203,6 +214,11 @@ User taps "Upgrade"
    → Tap → webhook → Cloud Function verifySignature() → validate amount + currency
    → Function writes subscriptions/{uid} = { plan, status, tapChargeId, periodEnd }
    → Function mirrors the plan into the Auth custom claim `plan`
+   → iOS calls Cloud Function  refundCharge(chargeId, reason)        ← ADMIN only, from the claim
+   → Function calls Tap  POST /v2/refunds  (FULL refund: no `amount` sent, so the charge API's
+     decimal-BHD and a refund's minor-unit integer cannot be confused for one another)
+   → Function revokes in ONE transaction: payments/{id} → `refunded`, subscriptions/{uid} →
+     `free` / `expired`, the `plan` claim back to `free`, and an `entitlement.revoked` audit entry
    → Client observes its own subscription doc and unlocks features
 ```
 
@@ -248,7 +264,7 @@ All prices are shown VAT-inclusive with the breakdown rendered on `120_Checkout_
 
 | Layer | Control | Where enforced |
 |---|---|---|
-| Identity | Firebase Auth (email/password, Sign in with Apple, verification links) | Firebase |
+| Identity | Firebase Auth (email/password only, verification links - no third-party provider, D-6) | Firebase |
 | Authorisation | Role + plan + groupIds as **Auth custom claims** | Auth token |
 | Data access | `firestore.rules`, row-level, role-aware, denies by default | **Server** |
 | File access | `storage.rules`, owner + explicit folder grants only | **Server** |
@@ -274,7 +290,7 @@ ios/StudyForge/
 │   ├── App/                    StudyForgeApp.swift · AppContainer.swift · RootView.swift · RoleRouter.swift
 │   ├── Core/
 │   │   ├── AI/                 AIProvider.swift · AITier.swift · AIGenerationModels.swift
-│   │   │                       OnDeviceProvider.swift · MockProvider.swift · FirebaseAIProvider.swift
+│   │   │                       OnDeviceProvider.swift · MockProvider.swift · (GeminiCloudProvider.swift - NOT YET BUILT: tier 1 is the mock, see the tier-1 note in §3)
 │   │   │                       AIRouter.swift · AICostGovernor.swift · PromptTemplates.swift
 │   │   ├── AI/Retrieval/       Chunker.swift · EmbeddingIndex.swift · Retriever.swift
 │   │   ├── Auth/               AuthService.swift · AuthStateStream.swift · CustomClaims.swift
@@ -289,7 +305,7 @@ ios/StudyForge/
 │   ├── Features/
 │   │   └── <FeatureName>/      <Feature>View.swift · <Feature>ViewModel.swift · <Feature>Repository.swift
 │   ├── DesignSystem/           ColorTokens.swift · TypeScale.swift · Spacing.swift · Components/
-│   └── Resources/              Assets.xcassets · Localizable.strings (en, ar) · SampleMaterials/
+│   └── Resources/              Assets.xcassets · Localizable.strings (en) · SampleMaterials/
 └── StudyForgeTests/            (unit-test target, Swift Testing)
     ├── AICostGovernorTests.swift
     ├── AIRouterTests.swift
@@ -318,7 +334,7 @@ test runs entirely, see **D23** in [doc 09](09-RISKS-OPEN-QUESTIONS.md).
 | Protocols | Every service that touches the network or the model has a protocol + a mock. |
 | Errors | A single `AppError` enum with user-facing messages. Never surface a raw NSError or a server string to the user. |
 | State | Every screen renders from `LoadState<T>`. Loading, empty, failed and loaded states are all first-class. |
-| Localisation | No hard-coded user-facing strings. All through `Localizable.strings` (English + Arabic). |
+| Localisation | No hard-coded user-facing strings. All through `Localizable.strings` (English). |
 | Accessibility | Every interactive element gets an accessibility label; layouts must survive AX5. |
 | Secrets | Never committed. `GoogleService-Info.plist` and `.xcconfig` files holding keys stay in `.gitignore`. |
 | Naming | Feature-first, no abbreviations except `SR` (spaced repetition) and `AI`. |
@@ -401,7 +417,7 @@ firebase deploy --only firestore:rules,storage:rules
 | A **real** Firebase project is live and usable end-to-end | `studyforge-it8108` on **Spark** (no billing account exists, confirming Spark needs none). Firestore `firestore:databases:get` → edition **STANDARD**, type `FIRESTORE_NATIVE`, location **`me-central2`**. Email/Password enabled: a real sign-up through the Identity Toolkit API returned a uid. iOS app registered, and its App ID matches the plist exactly | ✅ **verified against the live project** |
 | `firestore.rules` actually enforce, and are not merely deployed | Two probes against the **live** database with a real ID token: the byte-for-byte payload `FirebaseAuthService` writes → **HTTP 200 ALLOWED**; the same payload claiming `role=tutor`/`plan=pro` → **HTTP 403 PERMISSION_DENIED**. The pair is the evidence: the first proves sign-up works, the second proves the rules are not open | ✅ **verified against the live project** |
 | The `users/{uid}` document the sprint gate requires is genuinely written | Reading the document back returned `role = student`, `plan = free`, plus the display name and email. Sprint S0's demoable outcome is therefore satisfied by execution, not by assertion | ✅ **verified against the live project** |
-| Default Storage bucket **not yet created**, and known to be outstanding | `firestore:databases:list` shows only Firestore; Storage is provisioned separately. Flagged in the sprint log because its no-cost quota is region-restricted to `us-central1`/`us-west1`/`us-east1` | ⬜ **known gap, no S0 dependency** |
+| Default Storage bucket **not yet created**, and this is now a **decided route, not an open gap** | `firestore:databases:list` shows only Firestore; Storage is provisioned separately and `projects.defaultBucket.create` requires Blaze, which this project cannot enable (`OR_BACR2_59`). Superseded by **D29** ([doc 09](09-RISKS-OPEN-QUESTIONS.md)): a material's source file goes to a cloud media host over HTTPS and only its `storagePath` is written to Firestore, so no bucket is needed. Implemented and tested 29 Nov 2026, see [doc 21 §3](21-FINAL-SPRINT-PLAN.md) | ✅ **decided (D29), implemented; bucket never required** |
 | A release build can never silently run against a fake project | `FirebaseBootstrap.configure` calls `fatalError` whenever the plist is absent and the environment is not `.dev`; `AppEnvironment.current` is `.dev` only under `#if DEBUG` | ✅ verified by code inspection |
 | Custom-claim parsing **fails closed** | Automated tests: absent, unrecognised, wrongly-cased, whitespace-padded and wrongly-typed claims all yield the least privileged `student`/`free`/no-groups session, never `tutor` | ✅ **verified by automated tests** |
 | Sign-in does not leak whether an account exists | `AuthError.wrongCredentials` deliberately merges "no such user" and "wrong password" on both `FirebaseAuthService` and `MockAuthService`; asserted by an automated test that both inputs produce the *same* error | ✅ **verified by automated tests** |

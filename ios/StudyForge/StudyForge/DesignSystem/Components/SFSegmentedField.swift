@@ -2,16 +2,16 @@
 //  SFSegmentedField.swift
 //  StudyForge
 //
-//  A labelled segmented control — "Segmented control" in docs/06 §5's action inventory,
+//  A labelled segmented control, "Segmented control" in docs/06 §5's action inventory,
 //  used first by B01's year-of-study choice and again by B11's EN/AR language switch.
 //
 //  WHY A NATIVE `Picker` AND NOT A ROW OF CHIPS
 //  -------------------------------------------
 //  A segmented control and a row of chips look similar and mean different things: a
-//  segment picks exactly one, permanently — there is no empty state to return to. The
-//  native control brings the correct traits, the keyboard/menu behaviour and the RTL
-//  mirroring with it, so this type exists to add the label, the chrome and the error line
-//  rather than to reimplement the control.
+//  segment picks exactly one, permanently, there is no empty state to return to. The
+//  native control brings the correct traits, the keyboard/menu behaviour and the mirrored
+//  layout behaviour with it, so this type exists to add the label, the chrome and the error
+//  line rather than to reimplement the control.
 //
 //  WHY THE SELECTION IS OPTIONAL
 //  ----------------------------

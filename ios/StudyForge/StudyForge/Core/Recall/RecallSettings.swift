@@ -2,13 +2,13 @@
 //  RecallSettings.swift
 //  StudyForge
 //
-//  F17 — the Anki-style deck options behind the Active Recall Space (docs/03 §O, O01 and O04).
+//  F17, the Anki-style deck options behind the Active Recall Space (docs/03 §O, O01 and O04).
 //
 //  WHY THE LEARNING STEPS ARE MINUTES AND NOT DAYS
 //  -----------------------------------------------
 //  The SM-2 engine in `Core/Scheduling/SpacedRepetition.swift` only knows whole days: its first
 //  success schedules the card one day out. The Anki behaviour learners actually feel is the
-//  SHORT step — you see a new card again inside the same sitting, twice, before it is allowed
+//  SHORT step, you see a new card again inside the same sitting, twice, before it is allowed
 //  to vanish for a day. That is a property of the sitting, not of the long-term schedule, so it
 //  is modelled here and the SM-2 engine is never changed. One scheduler, one source of truth
 //  for intervals; this file only decides WHEN the scheduler is asked.
@@ -23,10 +23,10 @@
 //  WHY THERE IS NO UI COPY IN THIS FILE
 //  ------------------------------------
 //  Every string the screens show is added with those screens, in M5's own commit, because the
-//  localisation keys live in a SHARED file (`Localizable.strings`, both languages, 910 keys
-//  checked for parity by `tools/check-strings.py`). Shipping a model that quietly introduced
-//  untranslated copy would break that check and the Arabic build with it, so the model exposes
-//  stable identifiers and the copy arrives with the views.
+//  localisation keys live in a SHARED file (`Localizable.strings`, one English catalogue
+//  checked by `tools/check-strings.py`). Shipping a model that quietly introduced untranslated
+//  copy would break that check, so the model exposes stable identifiers and the copy arrives
+//  with the views.
 //
 
 import Foundation
@@ -49,9 +49,8 @@ enum RecallCardState: String, Sendable, Equatable, CaseIterable, Codable, Identi
     var id: String { rawValue }
 
     // TODO(M5 · F17): Add the localised titles for O01's state counters, together with the
-    // other Recall Space copy, in the same commit that touches `Localizable.strings` for both
-    // languages. Done when: `python3 tools/check-strings.py` still reports key parity and the
-    // counters render in English and Arabic.
+    // other Recall Space copy, in the same commit that touches `Localizable.strings`. Done when:
+    // `python3 tools/check-strings.py` still passes and the counters render in English.
 }
 
 /// F17's deck options: the learning steps and the daily ceilings.
@@ -127,7 +126,7 @@ struct RecallSettings: Equatable, Sendable, Codable {
 /// ---------------------------------------
 /// SM-2 answers "when should this card come back, in days?". The learning steps answer "should
 /// this card come back in this sitting at all?". They are different questions in different
-/// units, and merging them would make both harder to reason about — and would mean editing the
+/// units, and merging them would make both harder to reason about, and would mean editing the
 /// hand-written engine that F04 and its tests already depend on.
 enum RecallLearning {
 

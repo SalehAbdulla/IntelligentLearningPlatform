@@ -72,12 +72,18 @@ final class ImportMaterialViewModel {
     private let store: any MaterialStore
     private let extractor: any TextExtractor
 
+    /// The media host the SOURCE FILE is sent to (D29). Injected rather than reached for, so a
+    /// test drives the upload path with `InMemoryMediaStorageService` and no network at all.
+    private let media: any MediaStorageService
+
     init(
         store: any MaterialStore,
+        media: any MediaStorageService,
         extractor: any TextExtractor = PdfKitTextExtractor(),
         source: Source = .text
     ) {
         self.store = store
+        self.media = media
         self.extractor = extractor
         self.source = source
     }
@@ -153,7 +159,8 @@ final class ImportMaterialViewModel {
                     source: .pdf,
                     text: extracted.text,
                     pageCount: extracted.pageCount,
-                    tags: parsedTags()
+                    tags: parsedTags(),
+                    storagePath: await cloudPath(forFileAt: url)
                 )
             )
         } catch {
@@ -162,6 +169,44 @@ final class ImportMaterialViewModel {
     }
 
     // MARK: Helpers
+
+    /// Sends the chosen file to the media host and returns its path, or `nil`.
+    ///
+    /// WHY THIS CANNOT FAIL THE IMPORT
+    /// -------------------------------
+    /// The library's job is to get the text in. The cloud copy is what makes that text findable
+    /// from a second device and shareable with a group (docs/21 §3), which is valuable but never
+    /// a reason to refuse an import: a student on a train, a build with no preset configured, or
+    /// a provider having a bad afternoon must all still end with the material in their library.
+    /// So every failure here is swallowed and recorded as `nil`, and the material is stored with
+    /// `storagePath == nil`, which reads honestly as "on this device only".
+    ///
+    /// WHY THE SIZE IS CHECKED BEFORE THE BYTES ARE READ
+    /// ------------------------------------------------
+    /// A 40 MB scan would otherwise be loaded into memory only for the service to refuse it, on
+    /// the main actor's behalf, on a phone. `MediaUploadLimits` is the single place that ceiling
+    /// lives, so this check cannot drift from the one the service applies.
+    private func cloudPath(forFileAt url: URL) async -> String? {
+        guard media.isConfigured else { return nil }
+
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size > 0, size <= MediaUploadLimits.maxBytes else { return nil }
+
+        do {
+            // Off the main actor: reading a file is IO, and the bytes are not needed here.
+            let data = try await Task.detached(priority: .utility) {
+                try Data(contentsOf: url)
+            }.value
+            let stored = try await media.upload(
+                data,
+                fileName: url.lastPathComponent,
+                kind: .document
+            )
+            return stored.path
+        } catch {
+            return nil
+        }
+    }
 
     /// Writes the material, unless its text is already in the library, in which case it is held and
     /// the student is asked instead. See the note at the top of the file.

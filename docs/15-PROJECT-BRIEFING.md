@@ -90,7 +90,7 @@ Three extra things set it apart:
    when students pay for mobile data by the gigabyte.
 2. **Every AI answer shows its source.** The app says which part of the file the answer came from,
    and how confident it is.
-3. **It is built for this region.** Full Arabic right-to-left layout, plus easy-to-read fonts for
+3. **It is built for this region.** Easy-to-read fonts for
    dyslexia.
 
 ### 1.6 What we hand in, and what it is worth
@@ -222,7 +222,7 @@ in our design.
 | 5 | "Phase 1 asks for low-fidelity mockups, but the brief says we may use Figma. Our document shows finished, high-fidelity Figma screens. Could showing finished screens cost us mockup marks, or is it fine as long as we cover every screen and label everything?" | Mockups: *"Submit low-fidelity mockups for assigned features."* | M4 |
 
 | 6 | "Brief 2 does not mention payment at all. We added a paid subscription (F13) using Tap, and we wrote down that the App Store would require Apple's own payment system instead. Is that a good extra idea, or is it outside the brief and better left as a note for future work?" | Innovation: *"meaningful enhancement of the selected brief"* and *"relevance."* | M2 |
-| 7 | "Innovation is marked on whether the idea is relevant, realistic and adds value. Our main ideas are: the AI runs on the phone first and only uses the cloud when needed, every AI answer shows its source, the app finds weak topics and rebuilds the study plan, and full Arabic right to left with easy-to-read fonts for dyslexia. For full marks, does each idea need a screen or a piece of code to prove it, or is a written explanation enough?" | Innovation: *"Demonstrate original, user-focused improvements"* and *"feasibility."* | M1 |
+| 7 | "Innovation is marked on whether the idea is relevant, realistic and adds value. Our main ideas are: the AI runs on the phone first and only uses the cloud when needed, every AI answer shows its source, the app finds weak topics and rebuilds the study plan, and easy-to-read fonts for dyslexia. For full marks, does each idea need a screen or a piece of code to prove it, or is a written explanation enough?" | Innovation: *"Demonstrate original, user-focused improvements"* and *"feasibility."* | M1 |
 | 8 | "The brief lists Study Group Member as a role. In our design it is not a separate account: a student joins a group and then gets the group features. Does that still count as 4 roles for the rubric?" | Features List: *"Use at least three user roles."* | M2 |
 | 9 | "The transcript and the summary are graded parts of the document. Do you want the transcript word for word and complete? Should it go inside the main document or in an appendix? May we quote your answers directly?" | Background Research: *"Include questions asked and summary of responses."* Document Organization: structure and consistency. | M4 |
 | 10 | "We plan to test the app with 5 classmates and give them a standard usability questionnaire, the SUS. What permission and privacy rules do you need from us, and should we avoid asking them to upload their real study files?" | Background Research: supporting research. Mockups: usability of layout. | M1 |

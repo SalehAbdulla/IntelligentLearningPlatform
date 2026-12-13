@@ -2,7 +2,7 @@
 //  QuizTakeView.swift
 //  StudyForge
 //
-//  F04–F09 — take a quiz: answer with immediate feedback, then a scorecard with per-topic bars and
+//  F04–F09, take a quiz: answer with immediate feedback, then a scorecard with per-topic bars and
 //  an answer review.
 //
 
@@ -154,17 +154,13 @@ struct QuizTakeView: View {
                     }
                 }
 
-                HStack(spacing: Spacing.s2) {
-                    Image(systemName: "quote.opening")
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.primary)
-                    Text(viewModel.citationLabel(for: current))
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.onPrimaryContainer)
-                        .padding(.horizontal, Spacing.s2)
-                        .padding(.vertical, Spacing.s1)
-                        .background(ColorTokens.primaryContainer, in: .capsule)
-                }
+                Label(viewModel.citationLabel(for: current), systemImage: "quote.opening")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .padding(.horizontal, Spacing.s2)
+                    .padding(.vertical, Spacing.s1)
+                    .background(ColorTokens.primaryContainer, in: .capsule)
+                    .accessibilityLabel(viewModel.citationLabel(for: current))
             }
 
             Spacer(minLength: 0)

@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""check-strings.py — verify localisation files before they can ship broken.
+"""check-strings.py - verify localisation files before they can ship broken.
 
 WHY THIS EXISTS
     A `.strings` file fails SILENTLY. A missing key falls back to the key itself
     (`auth.login.title` shown to a user), and a malformed file is ignored with no
-    build error — neither appears in `xcodebuild` output. This project ships
-    English + Arabic, so the failure mode is an Arabic screen with English keys
+    build error - neither appears in `xcodebuild` output. This project ships
+    one English catalogue, so the failure mode is a key that never resolves
     on it: exactly the kind of thing discovered during a VIVA.
 
 WHAT IT CHECKS
     1. Every .strings file parses (one stray quote breaks the whole file).
-    2. Every language defines the SAME key set — no missing, no extra.
+    2. Every language defines the SAME key set - no missing, no extra.
     3. No duplicate keys within a file (later wins; the first is dead).
     4. Format placeholders match across languages. The dangerous one: `%d` in
-       English and `%@` in Arabic is a runtime crash, not a visible typo.
+       A placeholder mismatch between copies is a runtime crash, not a visible typo.
     5. No empty values (an empty string renders as blank UI).
-    6. Plural rules in every .stringsdict: key parity across languages, and that Arabic
+    6. Plural rules in every .stringsdict: key parity across languages, and that a language
        declares all six CLDR categories. A rule defining only `one`/`other` renders the
-       wrong grammar for 2, for 3-10 and for 11-99 — and nothing in the build says so.
+       wrong grammar for 2, for 3-10 and for 11-99 - and nothing in the build says so.
 
 USAGE
     python3 tools/check-strings.py            # verify
@@ -91,10 +91,10 @@ def parse(path: Path) -> tuple[dict[str, str], list[str]]:
 def parse_stringsdict(path: Path) -> tuple[dict[str, list[str]], list[str]]:
     """Read a .stringsdict and return {key: [plural categories]} plus any problems.
 
-    A .stringsdict is a plist, so `plistlib` reads it — but only the *categories* matter
-    here. A key whose Arabic side defines `one`/`other` while Arabic needs six forms is a
+    A .stringsdict is a plist, so `plistlib` reads it - but only the *categories* matter
+    here. A key whose translation defines only `one`/`other` while the language needs more forms is a
     real defect that no compiler will mention: the string simply renders with the wrong
-    grammar, which is exactly the failure this project's Arabic support exists to avoid.
+    grammar, which is exactly the failure this check exists to avoid.
     """
     problems: list[str] = []
     categories: dict[str, list[str]] = {}
@@ -223,7 +223,7 @@ def main() -> int:
             print(f"   {language:<4} {len(categories):>3} plural key(s)")
 
         # Key parity: a language with no rule for a key falls back to the flat .strings
-        # entry, which is correct English and wrong Arabic — so a missing key is a problem.
+        # entry, which can be correct in one language and wrong in another, so a missing key is a problem.
         dict_reference = "en" if "en" in plural else sorted(plural)[0]
         for language in sorted(plural):
             if language == dict_reference:
@@ -234,7 +234,7 @@ def main() -> int:
                     f"{language}: no plural rule for {missing} - falls back to the flat string"
                 )
 
-        # Category coverage: Arabic needs six forms. A rule defining only one/other is the
+        # Category coverage: a language may need more forms than one/other. A rule defining
         # mistake this file was added to prevent.
         ARABIC_MINIMUM = {"zero", "one", "two", "few", "many", "other"}
         if "ar" in plural:
@@ -243,7 +243,7 @@ def main() -> int:
                 if absent:
                     problems.append(
                         f"ar: '{key}' is missing plural categor{'y' if len(absent) == 1 else 'ies'} "
-                        f"{absent} - Arabic needs all six, so this renders the wrong grammar"
+                        f"{absent} - this language needs all of them, so this renders the wrong grammar"
                     )
         print(f"   {len(dict_files)} file(s) checked")
 

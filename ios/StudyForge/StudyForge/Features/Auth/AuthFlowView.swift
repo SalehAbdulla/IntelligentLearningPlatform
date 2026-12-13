@@ -30,7 +30,36 @@ struct AuthFlowView: View {
         case forgotPassword
     }
 
-    @State private var path: [Route] = []
+    @State private var path: [Route]
+
+    init(container: AppContainer) {
+        self.container = container
+        _path = State(initialValue: Self.debugStartingPath)
+    }
+
+    /// DEBUG-only: opens the signed-out flow on sign-up or reset.
+    ///
+    ///     xcrun simctl launch <device> com.studyforge.app -authRoute signup
+    ///     xcrun simctl launch <device> com.studyforge.app -authRoute forgot
+    ///
+    /// The same kind of hatch as `-onboardingPage` and `-tab`: these screens sit behind a
+    /// link, and a screenshot or viva should not depend on a tap landing in the right
+    /// place. It cannot skip authentication, it only chooses which signed-out screen is
+    /// shown first, and it is compiled out of Release.
+    private static var debugStartingPath: [Route] {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let flag = arguments.firstIndex(of: "-authRoute"),
+           arguments.index(after: flag) < arguments.endIndex {
+            switch arguments[arguments.index(after: flag)].lowercased() {
+            case "signup": return [.signUp]
+            case "forgot": return [.forgotPassword]
+            default:       break
+            }
+        }
+        #endif
+        return []
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -65,6 +94,6 @@ struct AuthFlowView: View {
 
 // MARK: - Previews
 
-#Preview("Auth flow — signed out") {
+#Preview("Auth flow: signed out") {
     AuthFlowView(container: .previewing(session: nil))
 }

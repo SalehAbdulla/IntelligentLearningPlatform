@@ -1,8 +1,9 @@
+
 //
 //  FlashcardReviewViewModelTests.swift
 //  StudyForgeTests
 //
-//  Tests for the review session: rating a card, counting progress, and handing back to SM-2.
+//  Tests for the review session, rating counters, persistence and retry.
 //
 
 import Foundation
@@ -18,7 +19,11 @@ struct FlashcardReviewViewModelTests {
             id: id,
             front: "Question \(id)",
             back: "Answer \(id)",
-            provenance: AIProvenance(materialId: "m", pageNumbers: [1], confidence: .high)
+            provenance: AIProvenance(
+                materialId: "m",
+                pageNumbers: [1],
+                confidence: .high
+            )
         )
     }
 
@@ -32,6 +37,7 @@ struct FlashcardReviewViewModelTests {
             deck: deck(cards: [card(id: "c1"), card(id: "c2")]),
             store: InMemoryDeckStore()
         )
+
         #expect(viewModel.phase == .reviewing)
         #expect(viewModel.cards.count == 2)
     }
@@ -43,42 +49,73 @@ struct FlashcardReviewViewModelTests {
             dueAt: .now.addingTimeInterval(86_400 * 30),
             reps: 3
         )
+
         let futureCard = Flashcard(
-            front: "mastered", back: "answer",
-            provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
+            front: "mastered",
+            back: "answer",
+            provenance: AIProvenance(
+                materialId: "m",
+                pageNumbers: [],
+                confidence: .high
+            ),
             sr: future
         )
-        let viewModel = FlashcardReviewViewModel(deck: deck(cards: [futureCard]), store: InMemoryDeckStore())
+
+        let viewModel = FlashcardReviewViewModel(
+            deck: deck(cards: [futureCard]),
+            store: InMemoryDeckStore()
+        )
+
         #expect(viewModel.phase == .empty)
     }
 
     @Test("Reveal flips the card to its answer")
     func reveal() {
-        let viewModel = FlashcardReviewViewModel(deck: deck(cards: [card(id: "c1")]), store: InMemoryDeckStore())
+        let viewModel = FlashcardReviewViewModel(
+            deck: deck(cards: [card(id: "c1")]),
+            store: InMemoryDeckStore()
+        )
+
         #expect(viewModel.isShowingAnswer == false)
+
         viewModel.reveal()
+
         #expect(viewModel.isShowingAnswer)
     }
 
     @Test("Rating a new card as good schedules it for tomorrow")
     func goodRatingSchedules() async throws {
         let store = InMemoryDeckStore()
-        try await store.add(deck(cards: [card(id: "c1"), card(id: "c2")]))
-        let viewModel = FlashcardReviewViewModel(deck: deck(cards: [card(id: "c1"), card(id: "c2")]), store: store)
+        let initialDeck = deck(cards: [card(id: "c1"), card(id: "c2")])
+        try await store.add(initialDeck)
+
+        let viewModel = FlashcardReviewViewModel(
+            deck: initialDeck,
+            store: store
+        )
 
         await viewModel.rate(.good)
 
         #expect(viewModel.reviewedCount == 1)
         #expect(viewModel.correctCount == 1)
+        #expect(viewModel.hardCount == 0)
+
         let saved = try await store.deck(id: "d1")
-        #expect(saved?.cards.first(where: { $0.id == "c1" })?.sr.interval == 1)
+        #expect(
+            saved?.cards.first(where: { $0.id == "c1" })?.sr.interval == 1
+        )
     }
 
     @Test("Rating as again is a lapse, not a correct answer")
     func againRatingLapses() async throws {
         let store = InMemoryDeckStore()
-        try await store.add(deck(cards: [card(id: "c1")]))
-        let viewModel = FlashcardReviewViewModel(deck: deck(cards: [card(id: "c1")]), store: store)
+        let initialDeck = deck(cards: [card(id: "c1")])
+        try await store.add(initialDeck)
+
+        let viewModel = FlashcardReviewViewModel(
+            deck: initialDeck,
+            store: store
+        )
 
         await viewModel.rate(.again)
 
@@ -88,14 +125,69 @@ struct FlashcardReviewViewModelTests {
 
         let saved = try await store.deck(id: "d1")
         let rated = saved?.cards.first(where: { $0.id == "c1" })
+
         #expect(rated?.sr.lapses == 1)
         #expect(rated?.sr.interval == 0)
+    }
+
+    @Test("Hard increments the hard count without increasing accuracy")
+    func hardRatingCountsSeparately() async {
+        let viewModel = FlashcardReviewViewModel(
+            deck: deck(cards: [card(id: "c1"), card(id: "c2")]),
+            store: InMemoryDeckStore()
+        )
+
+        await viewModel.rate(.hard)
+
+        #expect(viewModel.reviewedCount == 1)
+        #expect(viewModel.hardCount == 1)
+        #expect(viewModel.correctCount == 0)
+        #expect(viewModel.accuracyPercent == 0)
+    }
+
+    @Test("A failed save keeps the card available for retry")
+    func failedSaveCanBeRetried() async throws {
+        let store = InMemoryDeckStore()
+        let initialDeck = deck(cards: [card(id: "c1")])
+        await store.forceFailure(.storageFailed)
+
+        let viewModel = FlashcardReviewViewModel(
+            deck: initialDeck,
+            store: store
+        )
+
+        await viewModel.rate(.good)
+
+        #expect(viewModel.reviewedCount == 0)
+        #expect(viewModel.correctCount == 0)
+        #expect(viewModel.currentIndex == 0)
+        #expect(viewModel.currentCard?.id == "c1")
+        #expect(viewModel.error != nil)
+        #expect(viewModel.isSaving == false)
+
+        await store.forceFailure(nil)
+        await viewModel.retryPendingRating()
+
+        #expect(viewModel.reviewedCount == 1)
+        #expect(viewModel.correctCount == 1)
+        #expect(viewModel.currentIndex == 1)
+        #expect(viewModel.phase == .summary)
+        #expect(viewModel.error == nil)
+
+        let saved = try await store.deck(id: "d1")
+        #expect(
+            saved?.cards.first(where: { $0.id == "c1" })?.sr.interval == 1
+        )
     }
 
     @Test("Accuracy is correct answers over answers given")
     func accuracy() async {
         let viewModel = FlashcardReviewViewModel(
-            deck: deck(cards: [card(id: "c1"), card(id: "c2"), card(id: "c3")]),
+            deck: deck(cards: [
+                card(id: "c1"),
+                card(id: "c2"),
+                card(id: "c3")
+            ]),
             store: InMemoryDeckStore()
         )
 
@@ -112,29 +204,58 @@ struct FlashcardReviewViewModelTests {
             store: InMemoryDeckStore()
         )
 
-        await viewModel.rate(.good)   // c1 → due tomorrow
-        await viewModel.rate(.again)  // c2 → lapse, due now
+        await viewModel.rate(.good)
+        await viewModel.rate(.again)
+
         #expect(viewModel.phase == .summary)
 
         viewModel.keepGoing()
 
         #expect(viewModel.phase == .reviewing)
-        #expect(viewModel.cards.map(\.id) == ["c2"], "only the lapsed card is due again")
+        #expect(viewModel.cards.map(\.id) == ["c2"])
+        #expect(viewModel.reviewedCount == 0)
+        #expect(viewModel.correctCount == 0)
+        #expect(viewModel.hardCount == 0)
     }
 
     @Test("Interval labels map days to a human unit")
     func intervalLabels() {
-        #expect(FlashcardReviewViewModel.intervalLabel(days: 0) == L10n.flashcardIntervalAgain.string)
-        #expect(FlashcardReviewViewModel.intervalLabel(days: 1) == L10n.flashcardIntervalDays.string(1))
-        #expect(FlashcardReviewViewModel.intervalLabel(days: 13) == L10n.flashcardIntervalDays.string(13))
-        #expect(FlashcardReviewViewModel.intervalLabel(days: 30) == L10n.flashcardIntervalMonths.string(1))
-        #expect(FlashcardReviewViewModel.intervalLabel(days: 65) == L10n.flashcardIntervalMonths.string(2))
+        #expect(
+            FlashcardReviewViewModel.intervalLabel(days: 0)
+                == L10n.flashcardIntervalAgain.string
+        )
+        #expect(
+            FlashcardReviewViewModel.intervalLabel(days: 1)
+                == L10n.flashcardIntervalDays.string(1)
+        )
+        #expect(
+            FlashcardReviewViewModel.intervalLabel(days: 13)
+                == L10n.flashcardIntervalDays.string(13)
+        )
+        #expect(
+            FlashcardReviewViewModel.intervalLabel(days: 30)
+                == L10n.flashcardIntervalMonths.string(1)
+        )
+        #expect(
+            FlashcardReviewViewModel.intervalLabel(days: 65)
+                == L10n.flashcardIntervalMonths.string(2)
+        )
     }
 
     @Test("The interval label predicts what each rating would do")
     func intervalLabelPredictsRating() {
-        let viewModel = FlashcardReviewViewModel(deck: deck(cards: [card(id: "c1")]), store: InMemoryDeckStore())
-        #expect(viewModel.intervalLabel(for: .good) == L10n.flashcardIntervalDays.string(1))
-        #expect(viewModel.intervalLabel(for: .again) == L10n.flashcardIntervalAgain.string)
+        let viewModel = FlashcardReviewViewModel(
+            deck: deck(cards: [card(id: "c1")]),
+            store: InMemoryDeckStore()
+        )
+
+        #expect(
+            viewModel.intervalLabel(for: .good)
+                == L10n.flashcardIntervalDays.string(1)
+        )
+        #expect(
+            viewModel.intervalLabel(for: .again)
+                == L10n.flashcardIntervalAgain.string
+        )
     }
 }

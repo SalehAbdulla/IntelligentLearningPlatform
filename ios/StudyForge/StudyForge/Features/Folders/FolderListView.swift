@@ -2,7 +2,7 @@
 //  FolderListView.swift
 //  StudyForge
 //
-//  I01 + I03 — `81_Folder_Shared_List_{M4}` (docs/03 §I, P0). The student's shared folders, with a
+//  I01 + I03, `81_Folder_Shared_List_{M4}` (docs/03 §I, P0). The student's shared folders, with a
 //  create sheet.
 //
 
@@ -85,12 +85,12 @@ struct FolderListView: View {
 
             Spacer(minLength: Spacing.s2)
 
-            Text(viewModel.ownerRoleTitle)
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.onPrimaryContainer)
-                .padding(.horizontal, Spacing.s2)
-                .padding(.vertical, Spacing.s1)
-                .background(ColorTokens.primaryContainer, in: .capsule)
+            SFBadge(
+                title: viewModel.ownerRoleTitle,
+                systemImage: "crown.fill",
+                tint: ColorTokens.onPrimaryContainer,
+                emphasis: .container
+            )
         }
         .padding(.vertical, Spacing.s2)
         .swipeActions(edge: .trailing) {
@@ -163,7 +163,7 @@ struct FolderListView: View {
 
 // MARK: - Previews
 
-#Preview("I01 Shared folders — empty") {
+#Preview("I01 Shared folders: empty") {
     NavigationStack {
         FolderListView(
             store: InMemoryFolderStore(),

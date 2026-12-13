@@ -32,7 +32,7 @@ struct LearningStyleNameTests {
     @Test("The name is the catalogue's, not the enum's unlocalised display name")
     func namesComeFromTheCatalogue() {
         // `LearningStyle.displayName` is English and unlocalised by design; the screen copy
-        // must come from `L10n`, which is what makes the Arabic build correct.
+        // must come from `L10n`, which is what makes the localised build correct.
         let expected = [
             LearningStyle.visual: L10n.profileStyleVisualTitle.string,
             .verbal: L10n.profileStyleVerbalTitle.string,

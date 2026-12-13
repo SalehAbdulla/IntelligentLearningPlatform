@@ -1,4 +1,4 @@
-# iOS app — StudyForge
+# iOS app, StudyForge
 
 > **This is the 60% must-pass deliverable.** iOS App Implementation & Demonstration,
 > assessed through the completed app and an in-person VIVA.
@@ -9,15 +9,15 @@ Coding rules, folder conventions and the Cline working agreement: [docs/04 §8](
 
 ---
 
-## Status — features implemented, 723 tests passing ✅
+## Status, features implemented, 962 tests passing ✅
 
 The project builds clean and the full unit-test suite passes on the iPhone 17 simulator
-(iOS 27.0). Verified locally:
+(iOS 27.0). Verified 29 Nov 2026:
 
 ```
 xcodebuild -project ios/StudyForge/StudyForge.xcodeproj -scheme StudyForge \
   -destination 'platform=iOS Simulator,name=iPhone 17' test
-  -> Test run with 723 tests in 117 suites passed
+  -> Test run with 962 tests in 142 suites passed
 ```
 
 | Layer | State |
@@ -27,11 +27,12 @@ xcodebuild -project ios/StudyForge/StudyForge.xcodeproj -scheme StudyForge \
 | App entry + `RootView` routing shell | ✅ |
 | `AppContainer` dependency injection | ✅ no singletons |
 | `LoadState` + `AppError` (loading/empty/failed states) | ✅ |
-| Design tokens — colour, type, spacing, radius, motion | ✅ mirrors the Figma variables |
+| Design tokens, colour, type, spacing, radius, motion | ✅ mirrors the Figma variables |
 | Design-system gallery | ✅ proves the tokens in light and dark |
 | F01 auth, roles and onboarding | ✅ |
 | F02 to F15 features (library, summaries, flashcards, quizzes, plan, progress, folders, groups, bookmarks, tutor studio, admin, payments, notifications, coach) | ✅ implemented, with documented deviations (see docs/03) |
-| Unit tests (`StudyForgeTests`) | ✅ 723 tests in 117 suites pass |
+| Unit tests (`StudyForgeTests`) | ✅ 962 tests in 142 suites pass |
+| Cloud media (D29) | ✅ `MediaStorageService` + Cloudinary adapter + in-memory double; configured by `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_UPLOAD_PRESET` |
 | Firebase wiring | ✅ `GoogleService-Info.plist` present locally (not committed) |
 
 ## Layout
@@ -75,9 +76,9 @@ xcodebuild -project ios/StudyForge/StudyForge.xcodeproj \
 **Notes**
 
 - The project uses **synchronised file groups**, so new files under `StudyForge/` are picked
-  up automatically — no `.pbxproj` edits needed when adding a Swift file.
+  up automatically, no `.pbxproj` edits needed when adding a Swift file.
 - `GoogleService-Info.plist` is **not** committed and is required before Firebase is wired (S1).
 - The on-device AI tier does **not** run in the Simulator. Use a physical device with
-  Apple Intelligence for tier-0 AI, or rely on tier 1 — see
+  Apple Intelligence for tier-0 AI, or rely on tier 1, see
   [docs/04 §4](../docs/04-TECH-ARCHITECTURE-COST.md).
 

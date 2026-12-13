@@ -17,6 +17,8 @@ import Foundation
 final class DeckListViewModel {
 
     private(set) var state: LoadState<[Deck]> = .idle
+    private(set) var deletionError: AppError?
+    private(set) var isDeleting = false
 
     private let store: any DeckStore
 
@@ -50,11 +52,26 @@ final class DeckListViewModel {
     }
 
     func delete(_ deck: Deck) async {
+        guard !isDeleting else { return }
+        isDeleting = true
+        defer { isDeleting = false }
         do {
             try await store.delete(id: deck.id)
-            await load()
+            deletionError = nil
+            var remaining = decks
+            remaining.removeAll { $0.id == deck.id }
+            state = remaining.isEmpty ? .empty : .loaded(remaining)
         } catch {
-            state = .failed(AppError.from(error))
+            deletionError = AppError.from(error)
         }
+    }
+
+    func dismissDeletionError() {
+        deletionError = nil
+    }
+
+    static func studiedFraction(_ deck: Deck) -> Double {
+        guard !deck.cards.isEmpty else { return 0 }
+        return Double(deck.learningCount + deck.masteredCount) / Double(deck.cards.count)
     }
 }

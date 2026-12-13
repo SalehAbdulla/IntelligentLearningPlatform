@@ -6,8 +6,8 @@
 //
 //  WHY THIS IS A TEST AND NOT A CONVENTION
 //  ---------------------------------------
-//  A missing translation is invisible. The app renders the KEY — `auth.login.title`
-//  in place of "Welcome back" — and no build step complains. These tests turn that
+//  A missing translation is invisible. The app renders the KEY, `auth.login.title`
+//  in place of "Welcome back", and no build step complains. These tests turn that
 //  silence into a failure, and they do it in both directions:
 //
 //   · a key used in code but absent from the catalogue  -> renders the key on screen
@@ -15,7 +15,7 @@
 //                                                          leftover from a renamed
 //                                                          screen
 //
-//  Together with `tools/check-strings.py` (which covers English/Arabic parity and
+//  Together with `tools/check-strings.py` (which covers catalogue parity and
 //  placeholder drift) this closes the hole from both ends: the script guards the
 //  catalogue against itself, this guards the catalogue against the code.
 //
@@ -28,7 +28,7 @@ import Testing
 struct L10nTests {
 
     /// The app bundle's catalogue. Reading it also proves the `.lproj` resources are
-    /// actually copied into the app — a synchronised-folder setup can silently omit
+    /// actually copied into the app, a synchronised-folder setup can silently omit
     /// them, and nothing else in the build would notice.
     private func catalogue() throws -> [String: String] {
         let url = try #require(
@@ -87,7 +87,7 @@ struct L10nTests {
         // Deliberately NOT a fixed segment count. `common.appName` is <area>.<element>
         // because it is shared across screens, while `auth.login.title` names its
         // screen, and `auth.strength.rule.length` nests a group. Asserting "exactly 3"
-        // would fail on all three of those — a test that encodes a convention the code
+        // would fail on all three of those, a test that encodes a convention the code
         // never agreed to.
         //
         // What genuinely matters is that every key is a dotted path of identical
@@ -102,10 +102,15 @@ struct L10nTests {
         // `onboarding` did when the pager landed. Growing this is a deliberate edit rather than
         // an implicit consequence of adding a key, so one typo in an area name cannot slip into
         // the catalogue unnoticed.
+        // `media` joined with D29 (docs/21): the cloud-media layer is not one screen's concern -
+        // the import screen, the library row and a shared folder all report the same failure
+        // modes - so it gets its own area rather than being filed under whichever screen happened
+        // to need it first.
         let knownAreas: Set<String> = [
             "common", "auth", "session", "home", "onboarding", "profile", "library", "material",
             "import", "summary", "deck", "flashcard", "quiz", "plan", "progress", "folder",
             "bookmark", "group", "notification", "search", "admin", "subscription", "tutor", "coach",
+            "media",
         ]
 
         for key in L10n.allCases {

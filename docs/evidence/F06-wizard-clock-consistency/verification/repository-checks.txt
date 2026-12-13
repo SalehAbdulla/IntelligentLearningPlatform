@@ -1,0 +1,44 @@
+F06 — repository checks, 30 November 2026
+Branch: feat/F06-wizard-clock-consistency
+Base:   4a7ab1b31c2bf67f181890d9968e40afe1a89c5a
+
+$ git status --porcelain
+ M ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift
+ M ios/StudyForge/StudyForgeTests/StudyPlanWizardViewModelTests.swift
+?? docs/F06-CLOCK-CONSISTENCY-EVIDENCE-2026-11-30.md
+
+$ git apply --check <path-scoped patch>
+exit 0
+
+$ git apply <path-scoped patch>
+exit 0
+  (then: both transferred files compare byte-identical to the reviewed sources)
+
+$ python tools/check-strings.py
+VERDICT: ALL CHECKS PASSED (920 keys x 2 languages)
+exit 0
+
+$ bash tools/check-tokens.sh
+check-tokens: OK — 21 colour tokens agree between docs/06 and ColorTokens.swift
+exit 0
+
+$ git diff --check
+exit 0
+
+$ python tools/verify-docs.py
+VERDICT: ALL CHECKS PASSED
+exit 0
+
+NOT RUN
+  xcodebuild build   — no Xcode toolchain on the development machine
+  xcodebuild test    — same reason
+  simulator / device / VoiceOver / RTL / light-mode checks — not performed
+
+NOTE ON THE COUNTS
+  920 keys and 21 tokens here, versus 960 and 25 on the integration branch: this branch is based on
+  develop, which carries fewer keys and tokens. A smaller base, not a regression.
+
+NOTE ON THE DOCUMENTATION CHECK
+  On the integration branch the same command reports broken links, all of them under untracked
+  scratch material that is not part of any commit. This branch carries none of that scratch, so the
+  check passes here.
