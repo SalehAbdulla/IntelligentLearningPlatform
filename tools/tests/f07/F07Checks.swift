@@ -1147,6 +1147,76 @@ do {
 }
 finishCase()
 
+// MARK: - P44 · a plan is data: upcoming, missed and skipped sessions leave the empty state
+
+startCase("P44: a plan is data — upcoming, missed and skipped sessions leave the empty state")
+do {
+    // AN UPCOMING-ONLY PLAN. Nothing has been studied, but the student has a plan to study, so the
+    // dashboard must draw with its plan context rather than claim there is nothing to show.
+    let upcomingOnly = ProgressCalculator.snapshot(
+        input(plan: plan(id: "upcoming", sessions: [
+            session("Maths", minutes: 30, offset: 2, status: .pending)
+        ]))
+    )
+    expect(upcomingOnly.itemsCompleted == 0, "an upcoming session is not study activity")
+    expect(upcomingOnly.adherence?.upcoming == 1, "but it is a session in the plan")
+    expect(upcomingOnly.hasData, "so the dashboard draws with plan context")
+
+    // A MISSED-ONLY PLAN. A pending session that ended and was never started is Missed — F06's own
+    // `afterSessionEnds` rule, reused through `adherence` rather than re-implemented here.
+    let missedOnly = ProgressCalculator.snapshot(
+        input(plan: plan(id: "missed", sessions: [
+            session("Maths", minutes: 30, offset: -2, status: .pending)
+        ]))
+    )
+    expect(missedOnly.adherence?.missed == 1, "a pending session past its end is Missed")
+    expect(missedOnly.itemsCompleted == 0, "and it is not activity")
+    expect(missedOnly.hasData, "so the Study-sessions section still draws")
+
+    // A SKIPPED-ONLY PLAN: the same section, the same requirement.
+    let skippedOnly = ProgressCalculator.snapshot(
+        input(plan: plan(id: "skipped-only", sessions: [
+            session("Maths", minutes: 30, offset: 0, status: .skipped)
+        ]))
+    )
+    expect(skippedOnly.adherence?.skipped == 1, "a skipped session is counted")
+    expect(skippedOnly.hasData, "so its section still draws")
+
+    // COMPLETED-ONLY: the count is Done, and it is data.
+    let completedOnly = ProgressCalculator.snapshot(
+        input(plan: plan(id: "completed-only", sessions: [
+            session("Maths", minutes: 30, offset: -1, status: .completed)
+        ]))
+    )
+    expect(completedOnly.adherence?.completed == 1, "a completed session is counted Done")
+    expect(completedOnly.hasData, "and is data")
+
+    // NO PLAN AND NO ACTIVITY: still the empty state. A missing plan is a readable, all-zero board,
+    // not an unknown one, and it is not "data".
+    let nothing = ProgressCalculator.snapshot(input())
+    expect(nothing.adherence == PlanAdherence(), "no plan reads as an all-zero board")
+    expect(nothing.hasData == false, "and there is nothing to show")
+
+    // A READABLE PLAN WITH NO SESSIONS is likewise not data — an empty shell is not a plan.
+    let emptyPlan = ProgressCalculator.snapshot(input(plan: plan(id: "empty-plan", sessions: [])))
+    expect(emptyPlan.hasData == false, "a plan with no sessions is not data either")
+
+    // AN UNREADABLE PLAN KEEPS `nil`, NOT ZERO. It cannot be counted as data, and it must not be
+    // rendered as an empty board — the two are different statements.
+    let unreadable = ProgressCalculator.snapshot(
+        input(sourceHealth: ProgressSourceHealth(planLoadIncomplete: true))
+    )
+    expect(unreadable.adherence == nil, "an unreadable plan has no adherence board")
+    expect(unreadable.hasData == false, "so it is never rendered as data")
+
+    // ADHERENCE IS NOT MASTERY. A plan with sessions adds no mastery figure: the evidence is still
+    // empty, so the view's "No data yet" guard (`masteryValue(for:)`) applies instead of "0 %".
+    expect(upcomingOnly.masteryPercent == 0, "a plan contributes no mastery figure")
+    expect(upcomingOnly.cardsTotal == 0 && upcomingOnly.quizzesTaken == 0,
+           "with no cards or quizzes, so 'No data yet' rather than 0 %")
+}
+finishCase()
+
 // MARK: - Summary
 
 print("")
