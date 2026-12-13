@@ -1,9 +1,15 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 2fca235c
-# 133 commits. Each is followed by its GitHub URL.
-# 82 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. fce2b998
+# 136 commits. Each is followed by its GitHub URL.
+# 86 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+c2238a2a  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c2238a2a
+7d35b44e  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d35b44e
+a63340e6  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a63340e6
 6fe37d0a  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6fe37d0a
 8ec2ad52  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
@@ -272,6 +278,10 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+fce2b998  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
+71c02398  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
+f695a1f3  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
+284edfe6  2026-12-13  fix(auth): honest password checklist, and a ceiling on pasted secrets
 2fca235c  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
 029ec1a9  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
 a4f4f486  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
