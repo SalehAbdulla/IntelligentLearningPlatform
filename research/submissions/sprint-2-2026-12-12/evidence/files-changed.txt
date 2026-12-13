@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 2 - Saleh Abdulla (202300540)
-# 15 created, 55 modified, against base 7a6a7051
+# 15 created, 59 modified, against base 7a6a7051
 
 CREATED
   .github/workflows/repo-checks.yml
@@ -68,6 +68,10 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/InMemoryMediaStorageService.swift
   ios/StudyForge/StudyForge/Core/Materials/MediaStorageService.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/MediaStorageService.swift
+  ios/StudyForge/StudyForge/Core/Profile/ProfileField.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Profile/ProfileField.swift
+  ios/StudyForge/StudyForge/Core/Profile/StoredProfile.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Profile/StoredProfile.swift
   ios/StudyForge/StudyForge/DesignSystem/ColorTokens.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/ColorTokens.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFFieldStyle.swift
@@ -112,6 +116,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Onboarding/OnboardingViewModel.swift
   ios/StudyForge/StudyForge/Features/Profile/ProfileView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Profile/ProfileView.swift
+  ios/StudyForge/StudyForge/Features/Profile/ProfileViewModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Profile/ProfileViewModel.swift
   ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupFlowModel.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupFlowModel.swift
   ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupFlowView.swift
@@ -138,6 +144,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/OnboardingTests.swift
   ios/StudyForge/StudyForgeTests/ProfileSetupFlowModelTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/ProfileSetupFlowModelTests.swift
+  ios/StudyForge/StudyForgeTests/StoredProfileTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/StoredProfileTests.swift
   research/demo/sprint-1-viva.md
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/demo/sprint-1-viva.md
   research/sprints/sprint-2/goal.md
