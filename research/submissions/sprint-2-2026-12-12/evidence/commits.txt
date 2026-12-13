@@ -1,9 +1,19 @@
 # Sprint 2 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 67d327f4
-# 128 commits. Each is followed by its GitHub URL.
-# 78 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 7a6a7051 (first commit before 2026-12-06) .. 2fca235c
+# 133 commits. Each is followed by its GitHub URL.
+# 82 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+6fe37d0a  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6fe37d0a
+8ec2ad52  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8ec2ad52
+2c498b3b  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2c498b3b
+99f3ae51  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/99f3ae51
+46dfd878  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/46dfd878
 c38d330c  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c38d330c
 7a265b75  2026-12-11  feat(library): download cloud copies, and document the delivered sprint
@@ -262,6 +272,10 @@ a1b10bc7  2026-12-06  test(offline): pin the banner clearing without a path even
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d222736
 
 BOOKKEEPING (not counted as contribution)
+2fca235c  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
+029ec1a9  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
+a4f4f486  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
+d8d9fbf8  2026-12-12  feat(auth): validate the email while typing, debounced, on both forms
 67d327f4  2026-12-11  docs(sprint-2): add the sign-up figure and correct the counts
 a141c17e  2026-12-11  docs(sprint-2): add the sign-up figure and correct the counts
 29e6f299  2026-12-11  docs(sprint-2): add the sign-up figure and correct the counts
