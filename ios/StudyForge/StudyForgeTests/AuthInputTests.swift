@@ -182,4 +182,26 @@ struct AuthInputTests {
             Issue.record("expected an AuthError, got \(error)")
         }
     }
+
+    @Test("A two-KB paste is refused locally, before any request is made")
+    func absurdLengthIsRefusedHere() throws {
+        let pasted = String(repeating: "a", count: AuthInput.maximumPasswordLength + 1)
+
+        do {
+            try AuthInput.validate(email: "sara@studyforge.test", password: pasted)
+            Issue.record("expected the ceiling to reject this password")
+        } catch let error as AuthError {
+            // Routed to the password field, not the banner: the fix is in that field.
+            guard case .weakPassword = error else {
+                Issue.record("expected .weakPassword, got \(error)")
+                return
+            }
+        }
+    }
+
+    @Test("The ceiling itself is allowed — the bound is inclusive")
+    func ceilingIsAccepted() throws {
+        let atLimit = String(repeating: "a", count: AuthInput.maximumPasswordLength)
+        try AuthInput.validate(email: "sara@studyforge.test", password: atLimit)
+    }
 }
