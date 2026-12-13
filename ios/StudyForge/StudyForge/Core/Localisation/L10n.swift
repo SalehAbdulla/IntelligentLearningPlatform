@@ -277,6 +277,7 @@ enum L10n: String, CaseIterable, Sendable {
     case libraryEmptyAction       = "library.emptyAction"
     case libraryNoMatchesTitle    = "library.noMatchesTitle"
     case libraryNoMatchesBody     = "library.noMatchesBody"
+    case libraryClearSearch       = "library.clearSearch"
 
     /// Where a material came from, one name per `MaterialSource`.
     case materialSourcePdf        = "material.source.pdf"
