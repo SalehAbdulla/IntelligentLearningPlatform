@@ -179,7 +179,9 @@ struct StudyPlanWizardView: View {
             // facility the progress bars use), and state is carried by icon, colour and strike
             // rather than by words this key set does not have.
             SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
-                ForEach(1...7, id: \.self) { weekday in
+                // Same order as the availability grid — rotate from the locale's first weekday, so
+                // Bahrain reads Sat…Fri rather than the Calendar's fixed Sun…Sat numbering.
+                ForEach(weekdaysInCalendarOrder, id: \.self) { weekday in
                     weekdayChip(weekday)
                 }
             }
@@ -246,10 +248,23 @@ struct StudyPlanWizardView: View {
         .accessibilityAddTraits(isBlocked ? .isSelected : [])
     }
 
-    /// The weekday's letter in the system language — no project key exists for day names, and
-    /// the OS localises this for free (same facility as `ProgressDashboardView`'s bar labels).
+    /// The seven weekdays in the calendar's own display order, starting at `firstWeekday`.
+    ///
+    /// `Calendar` weekday numbers are fixed (1 = Sunday … 7 = Saturday), so a raw `1...7` row always
+    /// starts on Sunday. The availability grid rotates from `firstWeekday` (Saturday in Bahrain); the
+    /// chips must match that, or the same day appears in two columns on one screen.
+    private var weekdaysInCalendarOrder: [Int] {
+        let first = Calendar.current.firstWeekday
+        return (0..<7).map { ((first - 1 + $0) % 7) + 1 }
+    }
+
+    /// The weekday's SHORT symbol in the system language (e.g. "Sat") — the grid's own vocabulary.
+    ///
+    /// WAS `.weekday(.narrow)`, which renders a single letter ("S M T W T F S"): ambiguous in a row
+    /// of seven and inconsistent with the availability grid, which uses `shortWeekdaySymbols`. The
+    /// symbol is read from the calendar so both surfaces speak one vocabulary.
     private func weekdayLetter(_ weekday: Int) -> String {
-        weekdayDate(weekday).formatted(.dateTime.weekday(.narrow))
+        Calendar.current.shortWeekdaySymbols[weekday - 1]
     }
 
     /// VoiceOver gets the full day name, also from the OS.
