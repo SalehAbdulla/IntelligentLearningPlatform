@@ -81,6 +81,15 @@ struct PlanAdherence: Equatable, Sendable {
     var skipped = 0
     var missed = 0
     var upcoming = 0
+
+    /// Whether the plan holds at least one session, in ANY state.
+    ///
+    /// This is what lets a plan be "something to show" on its own: an upcoming-only plan (nothing
+    /// started yet) and a missed-only or skipped-only plan each have a Study-sessions section and plan
+    /// context to draw, even with zero recorded activity. A readable plan with no sessions reports
+    /// `false`, and an UNREADABLE plan never reaches here at all — its `adherence` is `nil` — so an
+    /// unknown plan is never counted as data.
+    var hasAnySessions: Bool { completed + skipped + missed + upcoming > 0 }
 }
 
 struct ReviewPerformance: Equatable, Sendable {
@@ -236,9 +245,18 @@ struct ProgressSnapshot: Equatable, Sendable {
         // as "none": `nil ?? 0` is only used to answer "is there a positive number here?", and the
         // separate question "may the app claim the student did nothing?" is answered by
         // `ProgressDataQuality.isActivityComplete`, not here.
+        //
+        // A PLAN IS DATA TOO (the dashboard's empty-state correction). A session the student has not
+        // started, missed, or skipped is not study ACTIVITY, but it is still something the dashboard
+        // must draw: an upcoming-only plan shows its plan context, and a missed-only or skipped-only
+        // plan shows the Study-sessions section. `adherence` is F06's own outcome
+        // (`StudySession.derivedStatus(at:)`, counted once in `ProgressCalculator.adherence`), so this
+        // reuses that rule rather than defining a second one. `nil` adherence — an UNREADABLE plan —
+        // contributes nothing, which keeps "unknown" from being rendered as data.
         (itemsCompleted ?? 0) > 0
             || (engagement?.total ?? 0) > 0
             || (reviewPerformance?.total ?? 0) > 0
+            || (adherence?.hasAnySessions ?? false)
     }
 
     /// Progress toward the weekly goal, 0…1. `nil` when no goal is set or the week is unknown.
