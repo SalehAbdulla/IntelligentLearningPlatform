@@ -44,6 +44,13 @@ struct StoredProfile: Sendable, Equatable {
     var weeklyStudyGoalHours: Int?
     var targetGrade: TargetGrade?
 
+    /// The role asked for at registration, when it differs from the granted one.
+    ///
+    /// `nil` for most accounts. A tutor request leaves `role` at `student` until an administrator
+    /// sets the custom claim, so this is the app's only visible evidence that a request exists —
+    /// which is why A05's picker and B09's pending row both depend on it.
+    var requestedRole: AppRole?
+
     init(
         university: String? = nil,
         major: String? = nil,
@@ -51,7 +58,8 @@ struct StoredProfile: Sendable, Equatable {
         courseIds: [String]? = nil,
         learningStyle: LearningStyle? = nil,
         weeklyStudyGoalHours: Int? = nil,
-        targetGrade: TargetGrade? = nil
+        targetGrade: TargetGrade? = nil,
+        requestedRole: AppRole? = nil
     ) {
         self.university = university
         self.major = major
@@ -60,6 +68,7 @@ struct StoredProfile: Sendable, Equatable {
         self.learningStyle = learningStyle
         self.weeklyStudyGoalHours = weeklyStudyGoalHours
         self.targetGrade = targetGrade
+        self.requestedRole = requestedRole
     }
 
     /// Decodes a Firestore document.
@@ -79,7 +88,11 @@ struct StoredProfile: Sendable, Equatable {
             // The stored letter, read back through the wire vocabulary rather than `rawValue`
             // — same reasoning as `learningStyle`.
             targetGrade: (document[ProfileField.targetGrade] as? String)
-                .flatMap(TargetGrade.init(storageValue:))
+                .flatMap(TargetGrade.init(storageValue:)),
+            // Stored as the role's wire value ("tutor"), read back through the same enum the
+            // claims use — so an unrecognised value reads as no request rather than a wrong one.
+            requestedRole: (document[ProfileField.requestedRole] as? String)
+                .flatMap(AppRole.init(rawValue:))
         )
     }
 
