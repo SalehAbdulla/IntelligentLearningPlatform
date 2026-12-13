@@ -202,6 +202,13 @@ enum AuthInput {
     /// assessed security posture and a passed-through default.
     static let minimumPasswordLength = 8
 
+    /// A ceiling, not a style rule.
+    ///
+    /// Firebase rejects passwords at roughly 4096 bytes, but the failure arrives as a generic server
+    /// error after a round trip. Capping here turns a pasted megabyte — a real paste accident, not a
+    /// hypothetical — into an immediate, local sentence instead.
+    static let maximumPasswordLength = 1024
+
     /// Validates input before any network call.
     ///
     /// Checking locally gives the user an instant answer instead of a round trip that
@@ -219,6 +226,12 @@ enum AuthInput {
         guard password.count >= minimumPasswordLength else {
             throw AuthError.weakPassword(
                 reason: "Use at least \(minimumPasswordLength) characters so your account stays secure."
+            )
+        }
+
+        guard password.count <= maximumPasswordLength else {
+            throw AuthError.weakPassword(
+                reason: "That password is very long. Keep it under \(maximumPasswordLength) characters."
             )
         }
     }
