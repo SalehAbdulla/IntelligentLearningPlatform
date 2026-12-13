@@ -49,6 +49,14 @@ enum ProfileField {
     /// B07 — profile edit.
     static let avatarUrl = "avatarUrl"
 
+    /// The role an applicant asked for at sign-up.
+    ///
+    /// Read-only as far as the app is concerned: `role` stays `student` until a trusted server sets
+    /// the custom claim, so this field is the only record that a tutor request is waiting. Written
+    /// once at registration (`FirebaseAuthService.writeUserProfile`) and never updated, which is why
+    /// it is absent from the profile allowlist.
+    static let requestedRole = "requestedRole"
+
     /// Server-stamped on every write, so the client cannot backdate it.
     static let updatedAt = "updatedAt"
 }
