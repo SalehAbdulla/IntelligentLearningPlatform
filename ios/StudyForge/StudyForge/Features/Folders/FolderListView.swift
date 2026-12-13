@@ -60,7 +60,7 @@ struct FolderListView: View {
         List {
             ForEach(viewModel.folders) { folder in
                 NavigationLink {
-                    FolderDetailView(folderId: folder.id, store: store, materials: materials)
+                    FolderDetailView(folderId: folder.id, store: store, materials: materials, me: ownerName)
                 } label: {
                     row(folder)
                 }

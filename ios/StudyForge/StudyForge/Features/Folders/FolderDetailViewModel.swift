@@ -11,6 +11,13 @@
 //  store rather than mutating a held copy. One source of truth means the header counts and the lists
 //  beneath them can never disagree.
 //
+//  WHO MAY ADD ITEMS
+//  -----------------
+//  Adding an item is gated on the SIGNED-IN student's role, resolved from their OWN membership — not
+//  on whether the folder merely has an owner, and not on whether anyone here can edit. Owner and
+//  Editor may add; Viewer, Commenter and a non-member may not. `addMaterial` re-checks the same gate,
+//  so the rule holds even for a caller that never went through the button.
+//
 
 import Foundation
 
@@ -28,10 +35,15 @@ final class FolderDetailViewModel {
     private let folders: any FolderStore
     private let materials: any MaterialStore
 
-    init(folderId: String, folders: any FolderStore, materials: any MaterialStore) {
+    /// The signed-in student, by display name. The Add-item gate resolves THIS member's membership and
+    /// never another member's — see `canAddItems`.
+    private let me: String
+
+    init(folderId: String, folders: any FolderStore, materials: any MaterialStore, me: String) {
         self.folderId = folderId
         self.folders = folders
         self.materials = materials
+        self.me = me
     }
 
     // MARK: Derived
@@ -47,11 +59,13 @@ final class FolderDetailViewModel {
     /// screen — the student keeps the folder and sees the error above it.
     private(set) var error: AppError?
 
-    /// Whether the student may add items to this folder.
+    /// Whether the SIGNED-IN student may add items to this folder.
     ///
-    /// The owner always may. For anyone else it follows their permission — which is why "Add item" is
-    /// HIDDEN rather than disabled: a control the student can never use is worse than no control.
-    var canAddItems: Bool { folder?.owner != nil || members.contains { $0.permission.canAddItems } }
+    /// Resolved from the student's OWN membership, never from "the folder has an owner" or "someone
+    /// here can edit" — either of which let a Viewer or Commenter see a working "Add item". Owner and
+    /// Editor may; Viewer, Commenter and a non-member may not. "Add item" is HIDDEN rather than
+    /// disabled, for the same reason as before: a control the student can never use is worse than none.
+    var canAddItems: Bool { folder?.role(forMemberNamed: me).canAddItems ?? false }
 
     // MARK: Copy
 
@@ -109,6 +123,9 @@ final class FolderDetailViewModel {
     // MARK: Items
 
     func addMaterial(_ material: Material) async {
+        // The same gate the button uses, enforced here too: a caller that reaches this method
+        // directly — a test, or a future deep link — must not add items the student's role forbids.
+        guard canAddItems else { return }
         await mutate { folder in
             guard !folder.contains(referenceId: material.id, kind: .material) else { return }
             folder.items.append(

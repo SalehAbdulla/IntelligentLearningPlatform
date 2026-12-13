@@ -68,10 +68,13 @@ struct FolderDetailViewModelTests {
 
     private func model(
         folder: SharedFolder,
-        materials: any MaterialStore = InMemoryMaterialStore()
+        materials: any MaterialStore = InMemoryMaterialStore(),
+        me: String = "Sara Ali"
     ) async -> (FolderDetailViewModel, InMemoryFolderStore) {
         let store = InMemoryFolderStore(seededWith: [folder])
-        let viewModel = FolderDetailViewModel(folderId: folder.id, folders: store, materials: materials)
+        let viewModel = FolderDetailViewModel(
+            folderId: folder.id, folders: store, materials: materials, me: me
+        )
         await viewModel.load()
         return (viewModel, store)
     }
@@ -80,7 +83,7 @@ struct FolderDetailViewModelTests {
     func addMaterialDeDuplicates() async throws {
         let material = Material(title: "Lecture 4", source: .text, text: "body")
         let (viewModel, store) = await model(
-            folder: folder(),
+            folder: folder(members: [FolderMember(name: "Sara Ali", permission: .edit, isOwner: true)]),
             materials: InMemoryMaterialStore(seededWith: [material])
         )
 
@@ -138,12 +141,111 @@ struct FolderDetailViewModelTests {
         #expect(viewModel.members.first?.permission == .edit)
     }
 
-    @Test("A folder with an owner may add items")
-    func ownerCanAddItems() async {
-        let (viewModel, _) = await model(
-            folder: folder(members: [FolderMember(name: "Sara", permission: .edit, isOwner: true)])
+    // MARK: Add-item permission — gated on who the SIGNED-IN student is
+
+    @Test("The owner of a folder may add items")
+    func ownerCanAddItems() async throws {
+        let material = Material(title: "Lecture 4", source: .text, text: "body")
+        let (viewModel, store) = await model(
+            folder: folder(members: [FolderMember(name: "Sara Ali", permission: .edit, isOwner: true)]),
+            materials: InMemoryMaterialStore(seededWith: [material]),
+            me: "Sara Ali"
         )
+
         #expect(viewModel.canAddItems)
+        await viewModel.addMaterial(material)
+        #expect(try await store.folder(id: "f1")?.items.count == 1)
+    }
+
+    @Test("An editor may add items")
+    func editorCanAddItems() async throws {
+        let material = Material(title: "Lecture 5", source: .text, text: "body")
+        let (viewModel, store) = await model(
+            folder: folder(members: [FolderMember(name: "Omar", permission: .edit)]),
+            materials: InMemoryMaterialStore(seededWith: [material]),
+            me: "Omar"
+        )
+
+        #expect(viewModel.canAddItems)
+        await viewModel.addMaterial(material)
+        #expect(try await store.folder(id: "f1")?.items.count == 1)
+    }
+
+    @Test("A viewer may not add items")
+    func viewerCannotAddItems() async throws {
+        let material = Material(title: "Lecture 6", source: .text, text: "body")
+        let (viewModel, store) = await model(
+            folder: folder(members: [FolderMember(name: "Layla", permission: .view)]),
+            materials: InMemoryMaterialStore(seededWith: [material]),
+            me: "Layla"
+        )
+
+        #expect(viewModel.canAddItems == false)
+        await viewModel.addMaterial(material)
+        #expect(try await store.folder(id: "f1")?.items.isEmpty == true)
+    }
+
+    @Test("A commenter may not add items")
+    func commenterCannotAddItems() async throws {
+        let material = Material(title: "Lecture 7", source: .text, text: "body")
+        let (viewModel, store) = await model(
+            folder: folder(members: [FolderMember(name: "Layla", permission: .comment)]),
+            materials: InMemoryMaterialStore(seededWith: [material]),
+            me: "Layla"
+        )
+
+        #expect(viewModel.canAddItems == false)
+        await viewModel.addMaterial(material)
+        #expect(try await store.folder(id: "f1")?.items.isEmpty == true)
+    }
+
+    @Test("A non-member may not add items")
+    func nonMemberCannotAddItems() async throws {
+        let material = Material(title: "Lecture 8", source: .text, text: "body")
+        let (viewModel, store) = await model(
+            folder: folder(members: [FolderMember(name: "Sara Ali", permission: .edit, isOwner: true)]),
+            materials: InMemoryMaterialStore(seededWith: [material]),
+            me: "Stranger"
+        )
+
+        #expect(viewModel.canAddItems == false)
+        await viewModel.addMaterial(material)
+        #expect(try await store.folder(id: "f1")?.items.isEmpty == true)
+    }
+
+    @Test("addMaterial refuses an unauthorized caller even when invoked directly")
+    func addMaterialRefusesUnauthorized() async throws {
+        // The gate is re-checked INSIDE `addMaterial`, so a caller that never went through the button
+        // — this test, or a future deep link — cannot add items on a viewer's behalf.
+        let material = Material(title: "Lecture 4", source: .text, text: "body")
+        let (viewModel, store) = await model(
+            folder: folder(members: [FolderMember(name: "Layla", permission: .view)]),
+            materials: InMemoryMaterialStore(seededWith: [material]),
+            me: "Layla"
+        )
+
+        await viewModel.addMaterial(material)
+
+        #expect(viewModel.items.isEmpty)
+        #expect(try await store.folder(id: "f1")?.items.isEmpty == true)
+    }
+
+    @Test("The role is the current user's, not another member's")
+    func roleUsesCurrentUser() async {
+        // Sara owns the folder and can edit; Layla is only a viewer. The folder therefore HAS an owner
+        // and someone who can edit — yet the signed-in student is Layla, so neither right leaks to her.
+        // That is exactly the bug the old gate had (`folder?.owner != nil || any member can edit`).
+        let shared = folder(members: [
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true),
+            FolderMember(name: "Layla", permission: .view),
+        ])
+
+        #expect(shared.role(forMemberNamed: "Layla") == .viewer)
+        #expect(shared.role(forMemberNamed: "Sara Ali") == .owner)
+        #expect(shared.role(forMemberNamed: "Stranger") == .none)
+
+        let (viewModel, _) = await model(folder: shared, me: "Layla")
+        #expect(viewModel.canAddItems == false)
     }
 
     @Test("Every string comes from the catalogue")

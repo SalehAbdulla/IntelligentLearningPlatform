@@ -30,9 +30,9 @@ struct FolderDetailView: View {
     @State private var memberName = ""
     @State private var memberPermission: FolderPermission? = .view
 
-    init(folderId: String, store: any FolderStore, materials: any MaterialStore) {
+    init(folderId: String, store: any FolderStore, materials: any MaterialStore, me: String) {
         _viewModel = State(initialValue: FolderDetailViewModel(
-            folderId: folderId, folders: store, materials: materials
+            folderId: folderId, folders: store, materials: materials, me: me
         ))
     }
 
@@ -326,7 +326,8 @@ struct FolderDetailView: View {
                     ]
                 )
             ]),
-            materials: InMemoryMaterialStore(seededWith: Material.samples)
+            materials: InMemoryMaterialStore(seededWith: Material.samples),
+            me: "Sara Ali"
         )
     }
 }
