@@ -29,8 +29,13 @@ final class FolderListViewModel {
 
     private let store: any FolderStore
 
-    init(store: any FolderStore) {
+    /// The signed-in student, by display name. Renaming and deleting a folder resolve THIS member's
+    /// role — see `canManage(_:)`.
+    private let me: String
+
+    init(store: any FolderStore, me: String) {
         self.store = store
+        self.me = me
     }
 
     // MARK: Derived
@@ -51,6 +56,17 @@ final class FolderListViewModel {
     var createTitle: String { L10n.folderCreate.string }
     var creatingTitle: String { L10n.folderCreating.string }
     var ownerRoleTitle: String { L10n.folderRoleOwner.string }
+
+    /// The selection-mode toggle, the rename alert's title, and the confirm label.
+    ///
+    /// "Select"/"Done" reuse the F10 collection-list copy, and the rename action reuses the folder
+    /// feature's own "Edit": there is no `folder.select` / `folder.rename` /
+    /// `folder.deleteFolderTitle` key, and adding one is M1's lane (`Core/Localisation/`), so the
+    /// actions borrow the closest existing strings rather than introduce off-catalogue copy. M1
+    /// should add those keys and these should point at them.
+    var selectTitle: String { L10n.bookmarkSelect.string }
+    var doneTitle: String { L10n.commonDone.string }
+    var renameTitle: String { L10n.folderPermissionEdit.string }
 
     func itemCount(_ folder: SharedFolder) -> String {
         L10n.folderItemCount.string(folder.items.count)
@@ -95,9 +111,51 @@ final class FolderListViewModel {
         }
     }
 
-    func delete(_ folder: SharedFolder) async {
+    /// Whether the signed-in student may write to `folder` — rename or delete it.
+    ///
+    /// Owner and editor may; viewer, commenter and a non-member may not. That is the same predicate
+    /// the backend rules call `canWrite`, so the row's actions and the rules agree. The actions are
+    /// shown only when this is true, and each action re-checks it.
+    func canManage(_ folder: SharedFolder) -> Bool {
+        folder.role(forMemberNamed: me).canWrite
+    }
+
+    /// Renames a folder the signed-in student may write to. The name is trimmed, and a blank one is
+    /// refused rather than stored.
+    func rename(_ folder: SharedFolder, to newName: String) async {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canManage(folder), !trimmed.isEmpty else { return }
+
+        var updated = folder
+        updated.name = trimmed
+        updated.updatedAt = .now
+
         do {
-            try await store.delete(id: folder.id)
+            try await store.add(updated)
+            await load()
+        } catch {
+            state = .failed(AppError.from(error))
+        }
+    }
+
+    /// Deletes one folder, gated on the write permission.
+    func delete(_ folder: SharedFolder) async {
+        await delete([folder])
+    }
+
+    /// Deletes several folders in one pass.
+    ///
+    /// Each folder is gated on the same write permission, and the existing `FolderStore.delete(id:)`
+    /// does the work — the protocol is unchanged. A folder this member may not write is skipped
+    /// rather than deleted, so a stray selection can never widen their access.
+    func delete(_ folders: [SharedFolder]) async {
+        let ids = folders.filter { canManage($0) }.map(\.id)
+        guard !ids.isEmpty else { return }
+
+        do {
+            for id in ids {
+                try await store.delete(id: id)
+            }
             await load()
         } catch {
             state = .failed(AppError.from(error))

@@ -96,7 +96,7 @@ struct FolderDetailView: View {
     private func content(_ folder: SharedFolder) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
-                Text("\(viewModel.memberCountTitle(folder.members.count)) · \(viewModel.itemCountTitle(folder.items.count))")
+                Text("\(viewModel.memberCountTitle(folder.members.count)) · \(viewModel.itemCountTitle(viewModel.items.count))")
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
 
@@ -384,8 +384,14 @@ struct FolderDetailView: View {
                         FolderMember(name: "Sara Ali", permission: .edit, isOwner: true),
                         FolderMember(name: "Omar", permission: .comment),
                     ],
+                    // Point at a REAL library material, so the preview shows a shared item rather
+                    // than one the dangling-material filter would hide.
                     items: [
-                        FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4 — Normalisation")
+                        FolderItem(
+                            kind: .material,
+                            referenceId: Material.samples[0].id,
+                            title: Material.samples[0].title
+                        )
                     ]
                 )
             ]),

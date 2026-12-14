@@ -15,7 +15,7 @@ struct FolderListViewModelTests {
 
     @Test("An empty store shows the empty state")
     func emptyStore() async {
-        let viewModel = FolderListViewModel(store: InMemoryFolderStore())
+        let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali")
         await viewModel.load()
         #expect(viewModel.isEmpty)
     }
@@ -23,7 +23,7 @@ struct FolderListViewModelTests {
     @Test("Creating a folder makes the creator its owner with edit rights")
     func createOwnsTheFolder() async throws {
         let store = InMemoryFolderStore()
-        let viewModel = FolderListViewModel(store: store)
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali")
         viewModel.name = "  Database revision  "
 
         await viewModel.create(ownerName: "Sara Ali")
@@ -38,7 +38,7 @@ struct FolderListViewModelTests {
     @Test("A blank name creates nothing")
     func blankNameIsRefused() async throws {
         let store = InMemoryFolderStore()
-        let viewModel = FolderListViewModel(store: store)
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali")
         viewModel.name = "   "
 
         await viewModel.create(ownerName: "Sara Ali")
@@ -46,9 +46,88 @@ struct FolderListViewModelTests {
         #expect(try await store.all().isEmpty)
     }
 
+    // MARK: Folder management — rename, delete, bulk delete
+
+    @Test("Renaming a folder persists the trimmed name")
+    func renamePersists() async throws {
+        let owner = FolderMember(name: "Sara Ali", permission: .edit, isOwner: true)
+        let store = InMemoryFolderStore(seededWith: [
+            SharedFolder(id: "f1", name: "Database revision", members: [owner]),
+        ])
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali")
+        await viewModel.load()
+
+        await viewModel.rename(viewModel.folders[0], to: "  Databases  ")
+
+        #expect(viewModel.folders.first?.name == "Databases", "the list shows what was stored")
+        #expect(try await store.folder(id: "f1")?.name == "Databases")
+    }
+
+    @Test("A blank folder name is refused")
+    func blankRenameIsRefused() async throws {
+        let owner = FolderMember(name: "Sara Ali", permission: .edit, isOwner: true)
+        let store = InMemoryFolderStore(seededWith: [
+            SharedFolder(id: "f1", name: "Database revision", members: [owner]),
+        ])
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali")
+        await viewModel.load()
+
+        await viewModel.rename(viewModel.folders[0], to: "   ")
+
+        #expect(try await store.folder(id: "f1")?.name == "Database revision", "nothing was written")
+    }
+
+    @Test("Bulk deletion removes only the selected folders")
+    func bulkDeleteKeepsTheRest() async throws {
+        let owner = FolderMember(name: "Sara Ali", permission: .edit, isOwner: true)
+        let store = InMemoryFolderStore(seededWith: ["f1", "f2", "f3"].map {
+            SharedFolder(id: $0, name: "Folder \($0)", members: [owner])
+        })
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali")
+        await viewModel.load()
+
+        let selected = viewModel.folders.filter { $0.id == "f1" || $0.id == "f3" }
+        await viewModel.delete(selected)
+
+        #expect(Set(try await store.all().map(\.id)) == ["f2"])
+    }
+
+    @Test("Deleting a folder leaves its Library materials untouched")
+    func folderDeleteKeepsMaterials() async throws {
+        let owner = FolderMember(name: "Sara Ali", permission: .edit, isOwner: true)
+        let items = [FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")]
+        let store = InMemoryFolderStore(seededWith: [
+            SharedFolder(id: "f1", name: "Database revision", members: [owner], items: items),
+        ])
+        let library = InMemoryMaterialStore(seededWith: [
+            Material(id: "m1", title: "Lecture 4", source: .text, text: "body"),
+        ])
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali")
+        await viewModel.load()
+
+        await viewModel.delete(viewModel.folders[0])
+
+        #expect(try await store.all().isEmpty, "the folder is gone")
+        #expect(try await library.material(id: "m1")?.title == "Lecture 4", "the Library material survives")
+    }
+
+    @Test("Only an owner or editor may rename or delete a folder")
+    func folderWritesNeedOwnerOrEditor() async {
+        let shared = SharedFolder(id: "f1", name: "Database revision", members: [
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true),
+            FolderMember(name: "Layla", permission: .view),
+        ])
+
+        for (me, expected) in [("Sara Ali", true), ("Layla", false), ("Stranger", false)] {
+            let viewModel = FolderListViewModel(store: InMemoryFolderStore(seededWith: [shared]), me: me)
+            await viewModel.load()
+            #expect(viewModel.canManage(shared) == expected, "as \(me)")
+        }
+    }
+
     @Test("Every string comes from the catalogue")
     func copyIsLocalised() {
-        let viewModel = FolderListViewModel(store: InMemoryFolderStore())
+        let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali")
 
         #expect(viewModel.title == L10n.folderTitle.string)
         #expect(viewModel.emptyTitle == L10n.folderEmptyTitle.string)
@@ -64,6 +143,11 @@ struct FolderDetailViewModelTests {
 
     private func folder(items: [FolderItem] = [], members: [FolderMember] = []) -> SharedFolder {
         SharedFolder(id: "f1", name: "Database revision", members: members, items: items)
+    }
+
+    /// A library material whose id a folder item can point at.
+    private func material(id: String, title: String = "Lecture 4") -> Material {
+        Material(id: id, title: title, source: .text, text: "body")
     }
 
     private func model(
@@ -255,6 +339,7 @@ struct FolderDetailViewModelTests {
         let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
         let (viewModel, store) = await model(
             folder: folder(items: [item], members: [FolderMember(name: "Layla", permission: .view)]),
+            materials: InMemoryMaterialStore(seededWith: [material(id: "m1")]),
             me: "Layla"
         )
 
@@ -269,6 +354,7 @@ struct FolderDetailViewModelTests {
         let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
         let (viewModel, store) = await model(
             folder: folder(items: [item], members: [FolderMember(name: "Layla", permission: .view)]),
+            materials: InMemoryMaterialStore(seededWith: [material(id: "m1")]),
             me: "Layla"
         )
 
@@ -283,6 +369,7 @@ struct FolderDetailViewModelTests {
         let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
         let (viewModel, store) = await model(
             folder: folder(items: [item], members: [FolderMember(name: "Omar", permission: .edit)]),
+            materials: InMemoryMaterialStore(seededWith: [material(id: "m1")]),
             me: "Omar"
         )
 
@@ -291,6 +378,26 @@ struct FolderDetailViewModelTests {
         // The title is trimmed and persisted, and the screen shows what was stored.
         #expect(viewModel.items.first?.title == "Lecture 5")
         #expect(try await store.folder(id: "f1")?.items.first?.title == "Lecture 5")
+    }
+
+    // MARK: Dangling Library references
+
+    @Test("A material deleted from the Library no longer appears")
+    func deletedMaterialDisappears() async {
+        let shared = folder(
+            items: [
+                FolderItem(kind: .material, referenceId: "m_live", title: "Kept"),
+                FolderItem(kind: .material, referenceId: "m_gone", title: "Gone"),
+            ],
+            members: [FolderMember(name: "Sara Ali", permission: .edit, isOwner: true)]
+        )
+        let (viewModel, _) = await model(
+            folder: shared,
+            materials: InMemoryMaterialStore(seededWith: [material(id: "m_live", title: "Kept")]),
+            me: "Sara Ali"
+        )
+
+        #expect(viewModel.items.map(\.title) == ["Kept"], "the deleted material's item is hidden")
     }
 
     @Test("Every string comes from the catalogue")

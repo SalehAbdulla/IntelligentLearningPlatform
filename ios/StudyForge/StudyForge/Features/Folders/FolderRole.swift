@@ -33,6 +33,13 @@ enum FolderRole: Equatable {
     /// ROLE, not of `FolderPermission` — that type's own `canAddItems` is unchanged and still means
     /// what it always did for the stored vocabulary.
     var canAddItems: Bool { self == .owner || self == .editor }
+
+    /// Whether this role may WRITE to the folder.
+    ///
+    /// The same predicate as `canAddItems`, named for what the screens ask when the subject is the
+    /// FOLDER rather than one of its items: an owner or editor may rename or delete it. Viewer,
+    /// Commenter and a non-member may not. This is the rule the backend calls `canWrite`.
+    var canWrite: Bool { canAddItems }
 }
 
 extension FolderRole {

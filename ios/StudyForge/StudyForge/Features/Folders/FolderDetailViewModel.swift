@@ -49,7 +49,32 @@ final class FolderDetailViewModel {
     // MARK: Derived
 
     var folder: SharedFolder? { state.value }
-    var items: [FolderItem] { state.value?.items.sorted { $0.addedAt > $1.addedAt } ?? [] }
+
+    /// The folder's items, newest first, with any `.material` reference that no longer resolves in
+    /// the Library filtered out.
+    ///
+    /// A folder item is a POINTER, so a material the student deleted from the Library leaves a
+    /// dangling id behind. Hiding it is what keeps the board honest — and it reads the Library, it
+    /// never writes to it.
+    var items: [FolderItem] {
+        (state.value?.items ?? [])
+            .filter { isAvailable($0) }
+            .sorted { $0.addedAt > $1.addedAt }
+    }
+
+    /// The ids of the materials that still exist in the Library.
+    ///
+    /// `nil` until the Library has been read — and left `nil` if that read FAILS, so a transient
+    /// failure never makes a folder look as though its items had gone. Only `.material` references
+    /// are resolved: a deck, summary or quiz reference belongs to a store this screen does not hold.
+    private var libraryMaterialIds: Set<String>?
+
+    /// Whether an item still has something behind it. A non-material kind is assumed present.
+    private func isAvailable(_ item: FolderItem) -> Bool {
+        guard item.kind == .material, let libraryMaterialIds else { return true }
+        return libraryMaterialIds.contains(item.referenceId)
+    }
+
     var members: [FolderMember] { state.value?.members ?? [] }
     var isLoading: Bool { state.isLoading }
 
@@ -118,6 +143,12 @@ final class FolderDetailViewModel {
     func load() async {
         state = .loading
         error = nil
+
+        // The Library is read FIRST, so the items drawn are the ones that still have something
+        // behind them. A failed read CLEARS the ids, so nothing is filtered and a transient failure
+        // cannot make a folder look as though its items had gone — see `isAvailable`.
+        libraryMaterialIds = (try? await materials.all()).map { Set($0.map(\.id)) }
+
         do {
             guard let folder = try await folders.folder(id: folderId) else {
                 state = .empty

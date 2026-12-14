@@ -16,6 +16,19 @@ struct FolderListView: View {
     @State private var viewModel: FolderListViewModel
     @State private var isCreating = false
 
+    // Selection mode — F10's collection-list pattern: off by default, so a row tap navigates rather
+    // than silently ticking a box.
+    @State private var isSelecting = false
+    @State private var selection: Set<String> = []
+
+    // Rename and delete state.
+    @State private var folderToRename: SharedFolder?
+    @State private var renameText = ""
+    @State private var isRenaming = false
+    @State private var folderToDelete: SharedFolder?
+    @State private var isConfirmingDelete = false
+    @State private var isConfirmingBulkDelete = false
+
     private let store: any FolderStore
     private let materials: any MaterialStore
     private let ownerName: String
@@ -24,7 +37,7 @@ struct FolderListView: View {
         self.store = store
         self.materials = materials
         self.ownerName = ownerName
-        _viewModel = State(initialValue: FolderListViewModel(store: store))
+        _viewModel = State(initialValue: FolderListViewModel(store: store, me: ownerName))
     }
 
     var body: some View {
@@ -45,24 +58,85 @@ struct FolderListView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { isCreating = true } label: {
-                    Image(systemName: "plus")
+            if !viewModel.folders.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(isSelecting ? viewModel.doneTitle : viewModel.selectTitle) {
+                        isSelecting.toggle()
+                        selection.removeAll()
+                    }
                 }
-                .accessibilityLabel(viewModel.newFolderTitle)
+            }
+
+            if isSelecting, !selection.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    // `role: .destructive` is the design system's red, as on a row's swipe action.
+                    Button(role: .destructive) {
+                        isConfirmingBulkDelete = true
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .accessibilityLabel(L10n.commonDelete.string)
+                }
+            }
+
+            if !isSelecting {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { isCreating = true } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(viewModel.newFolderTitle)
+                }
             }
         }
         .sheet(isPresented: $isCreating) { createSheet }
+        .alert(viewModel.renameTitle, isPresented: $isRenaming) {
+            TextField("", text: $renameText)
+            Button(L10n.commonCancel.string, role: .cancel) { folderToRename = nil }
+            Button(viewModel.doneTitle) { Task { await rename() } }
+        }
+        .confirmationDialog(
+            L10n.commonDelete.string,
+            isPresented: $isConfirmingDelete,
+            titleVisibility: .hidden,
+            presenting: folderToDelete
+        ) { folder in
+            // `role: .destructive` is the design system's red for a destructive action. The title is
+            // required by the API but hidden, so "Delete" is not stated twice.
+            Button(L10n.commonDelete.string, role: .destructive) {
+                Task { await viewModel.delete(folder) }
+            }
+            Button(L10n.commonCancel.string, role: .cancel) { folderToDelete = nil }
+        }
+        .confirmationDialog(
+            L10n.commonDelete.string,
+            isPresented: $isConfirmingBulkDelete,
+            titleVisibility: .hidden
+        ) {
+            Button(L10n.commonDelete.string, role: .destructive) {
+                Task { await deleteSelection() }
+            }
+            Button(L10n.commonCancel.string, role: .cancel) {}
+        }
         .task { await viewModel.load() }
     }
 
     private var folderList: some View {
         List {
             ForEach(viewModel.folders) { folder in
-                NavigationLink {
-                    FolderDetailView(folderId: folder.id, store: store, materials: materials, me: ownerName)
-                } label: {
-                    row(folder)
+                if isSelecting {
+                    // A toggle, not a push: in selection mode a tap chooses the folder rather than
+                    // opening it — F10's collection-list behaviour.
+                    Button { toggleSelection(folder) } label: {
+                        row(folder)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selection.contains(folder.id) ? .isSelected : [])
+                } else {
+                    NavigationLink {
+                        FolderDetailView(folderId: folder.id, store: store, materials: materials, me: ownerName)
+                    } label: {
+                        row(folder)
+                    }
                 }
             }
         }
@@ -72,6 +146,15 @@ struct FolderListView: View {
 
     private func row(_ folder: SharedFolder) -> some View {
         HStack(spacing: Spacing.s3) {
+            if isSelecting {
+                // The checkmark joins the row rather than replacing a glyph, so nothing jumps when
+                // the mode changes.
+                Image(systemName: selection.contains(folder.id) ? "checkmark.circle.fill" : "circle")
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
+            }
+
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(folder.name)
                     .font(.sfBodyEmph)
@@ -93,13 +176,59 @@ struct FolderListView: View {
             )
         }
         .padding(.vertical, Spacing.s2)
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                Task { await viewModel.delete(folder) }
-            } label: {
-                Label(L10n.commonDelete.string, systemImage: "trash")
+        .swipeActions(edge: .leading) {
+            // Renaming and deleting a folder are writes: only an owner or editor sees them, and the
+            // view model re-checks the same gate. Nothing shows while selecting.
+            if !isSelecting, viewModel.canManage(folder) {
+                Button {
+                    beginRename(folder)
+                } label: {
+                    Label(viewModel.renameTitle, systemImage: "pencil")
+                }
+                .tint(ColorTokens.primary)
             }
         }
+        .swipeActions(edge: .trailing) {
+            if !isSelecting, viewModel.canManage(folder) {
+                Button(role: .destructive) {
+                    folderToDelete = folder
+                    isConfirmingDelete = true
+                } label: {
+                    Label(L10n.commonDelete.string, systemImage: "trash")
+                }
+            }
+        }
+    }
+
+    // MARK: Selection, rename, delete
+
+    private func toggleSelection(_ folder: SharedFolder) {
+        if selection.contains(folder.id) {
+            selection.remove(folder.id)
+        } else {
+            selection.insert(folder.id)
+        }
+    }
+
+    /// Opens the rename alert pre-filled with the folder's current name.
+    private func beginRename(_ folder: SharedFolder) {
+        folderToRename = folder
+        renameText = folder.name
+        isRenaming = true
+    }
+
+    private func rename() async {
+        guard let folder = folderToRename else { return }
+        await viewModel.rename(folder, to: renameText)
+        folderToRename = nil
+    }
+
+    /// Deletes everything ticked, in one pass, then leaves selection mode.
+    private func deleteSelection() async {
+        let selected = viewModel.folders.filter { selection.contains($0.id) }
+        await viewModel.delete(selected)
+        selection.removeAll()
+        isSelecting = false
     }
 
     private var emptyState: some View {
