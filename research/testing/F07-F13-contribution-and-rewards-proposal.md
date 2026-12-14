@@ -30,6 +30,16 @@ Three cards on the progress screen. Each line below is required content, not a s
 - **Mastery** displays **"Not available"** until Quiz has a subject field. Quizzes carry a topic only, so there is no subject to master against; showing a mastery number now would be a fabricated figure.
 - **Tutor booking does not exist yet.** "Book a session" is a required affordance in this design and has no implementation behind it. Until a booking surface exists the control must not silently do nothing.
 
+### Data available today (audited from the code, 14 Dec 2026)
+
+What each card can actually read on `origin/develop` — nothing here is assumed.
+
+| Card | Backing data | Status |
+|---|---|---|
+| **Quizzes** | `Quiz.attempts: [QuizAttempt]` (`Core/Quizzes/Quiz.swift:35`); `QuizAttempt` with `responses` and `correctCount / totalCount / scorePercent` (`:111-126`); per-topic `QuizTopicScore` (`:130`) | **REAL** — count solved, average score, last score and the weakest topics are all computable today |
+| **Flashcards** | `Flashcard.sr: SpacedRepetitionState` only (`Core/Flashcards/Flashcard.swift:61`; `dueAt` at `Core/Scheduling/SpacedRepetition.swift:54`) | **SR STATE ONLY** — there is no review log (no `reviewedAt`, no per-session record), so **"cards reviewed" is Not available**; "known vs again" can only be inferred from `sr.reps` / `dueAt`, never counted |
+| **AI summaries** | `Summary` carries `id, title, length, style, language, tldr, keyPoints, glossary, provenance, tier, createdAt` (`Core/Summaries/Summary.swift:25-50`) | **"created" is real; "opened" is Not available** — there is no `openedAt`, `lastOpenedAt`, `viewedAt` or `viewCount` anywhere. "quizzed" is derivable only by joining `Summary.materialId` (`:50`) to `Quiz.materialId` (`Core/Quizzes/Quiz.swift:22`), which no screen does today |
+
 ---
 
 ## 2. Points (contribution)
@@ -141,10 +151,11 @@ Members per group is a **separate decision** from how many groups a plan may own
 
 | # | Dependency / decision | Who | Why it blocks |
 |---|---|---|---|
-| **D1** | **Who builds ratings** — the F10 owner or the F12 owner | **F10 owner** (Bookmarks) and **F12 owner** (Admin & Moderation) — both M4 Shahad under Version 3 | A rating needs a store (F10 item territory) and a moderation path (F12). Two owners means exactly one must build it, or it is built twice and neither copy is canonical. `ReportedContentKind` today is `summary · deck · quiz · comment` with **no material case**, so the reporting surface is not ready either |
+| **D1** | **Who builds ratings** — the F09 owner and the F12 owner | **F09 owner** (Group Revision Spaces — the groups/rating store) and **F12 owner** (Admin & Moderation — the report kind) — both M4 Shahad under Version 3 | Ratings **storage and UI belong to F09**, next to `StudyGroup` / `GroupStore` (`Core/Groups/`). The **report kind** is **F12** (`ReportedContentKind`, `Core/Admin/ContentReport.swift:25`). The **screens** a star control would sit on are **F03** (`Features/Summaries/SummaryResultView.swift:3`), **F04** (`Features/Flashcards/DeckDetailView.swift:11`), **F05** (`Features/Quizzes/QuizTakeView.swift:11`, scorecard at `:227`) and **F09** (`Features/Groups/GroupDetailView.swift:14`). One owner must build the store or it is built twice and neither copy is canonical. `ReportedContentKind` is `summary · deck · quiz · comment` with **no material case**, so the reporting surface is not ready either |
 | **D2** | **Blaze plan + Cloud Functions for server coupons** | **Saleh (M1)** | W1–W4 are server facts. `createCharge` takes a plan id and a term only and resolves the price from a server table; there is no code, no redemption record, no expiry job and no promo lookup. The `promoCodes` collection is declared in the rules with client read denied and **no callable serving it** |
 | **D3** | **`AICostGovernor` plan bug** | unassigned | `AICostGovernor.plan` is a `let` and the live container builds the governor with its default `.free`, so **every account is capped at the Free allowance (15 cloud generations a day)** whichever plan it holds. Any reward or entitlement computed from the plan tier would be computed against the wrong tier |
 | **D4** | **Display-only plan limits** | unassigned | Materials (20 / 200 / unlimited) and group spaces (1 / 5 / unlimited) are defined in the catalogue and used **only** for labels on the compare and receipt screens. §5 cannot be enforced, and points cannot be tied to a real quota, until they are actually checked |
+| **D5** | **A stable member id inside a group** | F09 owner (M4) | `GroupMember` holds only `id`, `name`, `isOwner` and `isOnline` (`Core/Groups/StudyGroup.swift:26-45`). That `id` is a locally generated UUID, **not a Firebase uid**; the duplicate guard matches **by name** (`contains(memberNamed:)`, `:177-180`); there is **no leave path** and **no member cap** anywhere (§5's limits are unchecked). A per-user rating and any quorum rule need a stable account identifier on the member row before they can be enforced — today two students with the same display name are one member, and one student on two devices is two |
 
 ---
 
@@ -159,7 +170,8 @@ Members per group is a **separate decision** from how many groups a plan may own
 
 ## 8. Not built — what this proposal does not claim
 
-- No progress card, no points ledger, no rating store, no star or ranking, no reward code, no redemption screen.
+- No progress card, no points ledger, no **content** rating store, no star or ranking, no reward code, no redemption screen.
+- **One star control already exists — for F15 answers only.** `AnswerFeedback` carries `rating: Int` 1…5 (`Core/Coach/AnswerFeedback.swift:52`, clamped with `max(1, min(5, rating))` at `:74`), `CoachStore.rate` **replaces** a student's previous rating of the same message (`Core/Coach/CoachStore.swift:42`), and the control is `Features/Coach/CoachChatView.swift:248-275`. There is **no** star control for materials, summaries, decks, quizzes, folders or groups — that is what this proposal adds, and it must not be confused with the F15 answer rating.
 - No surface for "Ask tutor" on a weak topic and none for "Book a session".
 - No subject field on Quiz, so **Mastery stays "Not available"**.
 - No enforcement of the group-space limit in §5.
