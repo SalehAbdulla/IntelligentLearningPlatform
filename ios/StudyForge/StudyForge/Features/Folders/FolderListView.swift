@@ -171,12 +171,16 @@ struct FolderListView: View {
 
             Spacer(minLength: Spacing.s2)
 
-            SFBadge(
-                title: viewModel.ownerRoleTitle,
-                systemImage: "crown.fill",
-                tint: ColorTokens.onPrimaryContainer,
-                emphasis: .container
-            )
+            if let roleTitle = viewModel.roleTitle(for: folder) {
+                // The badge shows the STUDENT'S role in this folder, resolved from their own
+                // membership. A folder they are not in shows only its counts, never a wrong "Owner".
+                SFBadge(
+                    title: roleTitle,
+                    systemImage: "crown.fill",
+                    tint: ColorTokens.onPrimaryContainer,
+                    emphasis: .container
+                )
+            }
         }
         .padding(.vertical, Spacing.s2)
         .swipeActions(edge: .leading) {

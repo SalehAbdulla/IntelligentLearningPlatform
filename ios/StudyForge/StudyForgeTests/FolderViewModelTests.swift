@@ -125,6 +125,34 @@ struct FolderListViewModelTests {
         }
     }
 
+    // MARK: The row's role badge
+
+    @Test("The badge shows the signed-in student's own role, and nothing for a non-member")
+    func badgeShowsTheStudentsOwnRole() async {
+        let shared = SharedFolder(id: "f1", name: "Database revision", members: [
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true),
+            FolderMember(name: "Omar", permission: .edit),
+            FolderMember(name: "Layla", permission: .view),
+            FolderMember(name: "Noor", permission: .comment),
+        ])
+
+        for (me, expected) in [
+            ("Sara Ali", L10n.folderRoleOwner.string),
+            ("Omar", L10n.folderRoleEditor.string),
+            ("Layla", L10n.folderRoleViewer.string),
+            ("Noor", L10n.folderRoleCommenter.string),
+        ] {
+            let viewModel = FolderListViewModel(store: InMemoryFolderStore(seededWith: [shared]), me: me)
+            await viewModel.load()
+            #expect(viewModel.roleTitle(for: viewModel.folders[0]) == expected, "as \(me)")
+        }
+
+        // A non-member has no role here, so the badge is absent rather than wrongly "Owner".
+        let stranger = FolderListViewModel(store: InMemoryFolderStore(seededWith: [shared]), me: "Stranger")
+        await stranger.load()
+        #expect(stranger.roleTitle(for: stranger.folders[0]) == nil)
+    }
+
     @Test("Every string comes from the catalogue")
     func copyIsLocalised() {
         let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali")
@@ -132,7 +160,6 @@ struct FolderListViewModelTests {
         #expect(viewModel.title == L10n.folderTitle.string)
         #expect(viewModel.emptyTitle == L10n.folderEmptyTitle.string)
         #expect(viewModel.createTitle == L10n.folderCreate.string)
-        #expect(viewModel.ownerRoleTitle == L10n.folderRoleOwner.string)
         #expect(viewModel.itemCount(SharedFolder(name: "x")) == L10n.folderItemCount.string(0))
     }
 }

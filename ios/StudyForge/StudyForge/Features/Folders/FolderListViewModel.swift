@@ -55,7 +55,20 @@ final class FolderListViewModel {
     var namePlaceholder: String { L10n.folderNamePlaceholder.string }
     var createTitle: String { L10n.folderCreate.string }
     var creatingTitle: String { L10n.folderCreating.string }
-    var ownerRoleTitle: String { L10n.folderRoleOwner.string }
+    /// The signed-in student's role in `folder`, for the row's badge.
+    ///
+    /// Resolved from the student's OWN membership entry through `FolderRole` — never inferred from
+    /// whether they can write, and never defaulted to Owner. A folder the student is not a member of
+    /// has no role to show, so this returns `nil` and the badge is simply absent rather than wrong.
+    func roleTitle(for folder: SharedFolder) -> String? {
+        switch folder.role(forMemberNamed: me) {
+        case .owner: L10n.folderRoleOwner.string
+        case .editor: L10n.folderRoleEditor.string
+        case .viewer: L10n.folderRoleViewer.string
+        case .commenter: L10n.folderRoleCommenter.string
+        case .none: nil
+        }
+    }
 
     /// The selection-mode toggle, the rename alert's title, and the confirm label.
     ///
