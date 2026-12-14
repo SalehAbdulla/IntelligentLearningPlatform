@@ -80,6 +80,13 @@ final class FolderDetailViewModel {
     var permissionLabel: String { L10n.folderPermissionLabel.string }
     var ownerRoleTitle: String { L10n.folderRoleOwner.string }
 
+    /// The label for editing an item's title.
+    ///
+    /// There is no `folder.renameItem` key, and adding one is M1's lane (`Core/Localisation/`), so the
+    /// action reuses the folder feature's existing "Edit" copy rather than introduce an off-catalogue
+    /// string. When M1 adds `folder.renameItem`, this should point at it.
+    var editItemTitle: String { L10n.folderPermissionEdit.string }
+
     func permissionTitle(_ permission: FolderPermission) -> String {
         switch permission {
         case .view: L10n.folderPermissionView.string
@@ -149,7 +156,25 @@ final class FolderDetailViewModel {
         }
     }
 
+    /// Renames an item, when the signed-in student may write to this folder.
+    ///
+    /// The gate is the owner/editor predicate the backend rules apply to an item write, so a Viewer
+    /// or Commenter cannot rename even if this is reached directly.
+    func renameItem(_ item: FolderItem, to title: String) async {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canAddItems, !trimmed.isEmpty else { return }
+        await mutate { folder in
+            guard let index = folder.items.firstIndex(where: { $0.id == item.id }) else { return }
+            folder.items[index].title = trimmed
+        }
+    }
+
+    /// Removes an item, when the signed-in student may write to this folder.
+    ///
+    /// Deleting is a write, so it carries the same owner/editor gate as adding and renaming — the
+    /// rule the backend enforces (`canWrite` = an `edit` member).
     func removeItem(_ item: FolderItem) async {
+        guard canAddItems else { return }
         await mutate { $0.items.removeAll { $0.id == item.id } }
     }
 

@@ -248,6 +248,51 @@ struct FolderDetailViewModelTests {
         #expect(viewModel.canAddItems == false)
     }
 
+    // MARK: Item management — gated on the same owner/editor write permission
+
+    @Test("A viewer cannot rename an item")
+    func viewerCannotRenameItem() async throws {
+        let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
+        let (viewModel, store) = await model(
+            folder: folder(items: [item], members: [FolderMember(name: "Layla", permission: .view)]),
+            me: "Layla"
+        )
+
+        await viewModel.renameItem(item, to: "Lecture 5")
+
+        #expect(viewModel.items.first?.title == "Lecture 4")
+        #expect(try await store.folder(id: "f1")?.items.first?.title == "Lecture 4")
+    }
+
+    @Test("A viewer cannot delete an item")
+    func viewerCannotDeleteItem() async throws {
+        let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
+        let (viewModel, store) = await model(
+            folder: folder(items: [item], members: [FolderMember(name: "Layla", permission: .view)]),
+            me: "Layla"
+        )
+
+        await viewModel.removeItem(item)
+
+        #expect(viewModel.items.count == 1)
+        #expect(try await store.folder(id: "f1")?.items.count == 1)
+    }
+
+    @Test("An editor can rename an item")
+    func editorCanRenameItem() async throws {
+        let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
+        let (viewModel, store) = await model(
+            folder: folder(items: [item], members: [FolderMember(name: "Omar", permission: .edit)]),
+            me: "Omar"
+        )
+
+        await viewModel.renameItem(item, to: "  Lecture 5  ")
+
+        // The title is trimmed and persisted, and the screen shows what was stored.
+        #expect(viewModel.items.first?.title == "Lecture 5")
+        #expect(try await store.folder(id: "f1")?.items.first?.title == "Lecture 5")
+    }
+
     @Test("Every string comes from the catalogue")
     func copyIsLocalised() async {
         let (viewModel, _) = await model(folder: folder())

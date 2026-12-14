@@ -25,6 +25,14 @@ struct FolderDetailView: View {
     @State private var isAddingItem = false
     @State private var isAddingMember = false
 
+    // Item management: the item awaiting a delete confirmation, and the item being renamed with the
+    // draft title bound to the alert's field.
+    @State private var itemToDelete: FolderItem?
+    @State private var isConfirmingDelete = false
+    @State private var itemToRename: FolderItem?
+    @State private var renameText = ""
+    @State private var isRenaming = false
+
     // Add-item / add-member sheet state.
     @State private var availableMaterials: [Material] = []
     @State private var memberName = ""
@@ -64,6 +72,25 @@ struct FolderDetailView: View {
         .task { await viewModel.load() }
         .sheet(isPresented: $isAddingItem) { addItemSheet }
         .sheet(isPresented: $isAddingMember) { addMemberSheet }
+        .confirmationDialog(
+            L10n.commonDelete.string,
+            isPresented: $isConfirmingDelete,
+            titleVisibility: .hidden,
+            presenting: itemToDelete
+        ) { item in
+            // `role: .destructive` is the design system's red for a destructive action — the same
+            // treatment the folder list's swipe-to-delete already uses. The title is required by the
+            // API but hidden, so "Delete" is not stated twice.
+            Button(L10n.commonDelete.string, role: .destructive) {
+                Task { await viewModel.removeItem(item) }
+            }
+            Button(L10n.commonCancel.string, role: .cancel) { itemToDelete = nil }
+        }
+        .alert(viewModel.editItemTitle, isPresented: $isRenaming) {
+            TextField("", text: $renameText)
+            Button(L10n.commonCancel.string, role: .cancel) { itemToRename = nil }
+            Button(L10n.commonDone.string) { Task { await rename() } }
+        }
     }
 
     private func content(_ folder: SharedFolder) -> some View {
@@ -133,12 +160,38 @@ struct FolderDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                Task { await viewModel.removeItem(item) }
-            } label: {
-                Label(L10n.commonDelete.string, systemImage: "trash")
+            // Renaming and deleting are writes, so they share the owner/editor gate the Add-item
+            // button uses — `canAddItems` is the predicate the backend rules call `canWrite`. A
+            // Viewer or Commenter therefore sees no item actions at all.
+            if viewModel.canAddItems {
+                Button(role: .destructive) {
+                    itemToDelete = item
+                    isConfirmingDelete = true
+                } label: {
+                    Label(L10n.commonDelete.string, systemImage: "trash")
+                }
+
+                Button {
+                    beginRename(item)
+                } label: {
+                    Label(viewModel.editItemTitle, systemImage: "pencil")
+                }
+                .tint(ColorTokens.primary)
             }
         }
+    }
+
+    /// Opens the rename alert for `item`, pre-filled with its current title.
+    private func beginRename(_ item: FolderItem) {
+        itemToRename = item
+        renameText = item.title
+        isRenaming = true
+    }
+
+    private func rename() async {
+        guard let item = itemToRename else { return }
+        await viewModel.renameItem(item, to: renameText)
+        itemToRename = nil
     }
 
     // MARK: Members (I04 + I06)
