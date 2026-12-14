@@ -45,7 +45,7 @@ Three cards on the progress screen. Each line below is required content, not a s
 
 - The cap is a **daily** cap on points earned by one account.
 - Points are earned by the **account**, not by the member's place in a group (see §5).
-- What happens to an award that would cross the cap (e.g. a +20 upload with 45 points already earned that day) is **not fixed by this proposal** and must be decided before build.
+- **Team decision — cap overflow.** An award that would cross the daily cap of **50** is credited **only up to the cap**; the remainder is **lost** (a +20 upload with 45 already earned credits +5, and the other 15 are dropped). Nothing is banked, carried to the next day, or paid later.
 
 ---
 
@@ -122,6 +122,19 @@ Because W1–W4 are all server-side facts, this section **cannot be built withou
 - **Stars and group ranking start from zero in each group.** A student joining a second group starts at zero there; nothing follows them.
 - **Reward points stay on the account.** Points are not per group and are not reset by leaving, joining or switching groups.
 
+### Group size (team decision)
+
+Members per group is a **separate decision** from how many groups a plan may own (the table above).
+
+| Plan | Members per group |
+|---|---|
+| Free | **5** |
+| Plus | **15** |
+| Pro | **30** |
+
+- **Not enforced anywhere today**, and **no member limit exists in the code**: `StudyGroup` exposes only `memberCount` — no cap, no capacity, and no check when a member joins.
+- This is a decision to build against, not a description of current behaviour.
+
 ---
 
 ## 6. Dependencies and open decisions
@@ -135,7 +148,16 @@ Because W1–W4 are all server-side facts, this section **cannot be built withou
 
 ---
 
-## 7. Not built — what this proposal does not claim
+## 7. Account sharing (team decision)
+
+**Design only — not built.**
+
+- The **plan** and the **daily counters** belong to the **account**, not to the device. Signing in on a second device keeps the same plan and the same usage; reinstalling the app does not reset the day's allowance.
+- **Unlimited AI is subject to fair use.** "Unlimited" on Pro means no per-day quota, not an exemption from fair-use limits.
+- **Full protection against sharing an account needs the server** — Blaze + Cloud Functions — and **is not implemented**. Until then, sharing cannot be detected or prevented, and this section records the intent rather than a control.
+- Today the AI counter is held in memory and is lost when the app relaunches, so the account-level rule is not yet true in the app.
+
+## 8. Not built — what this proposal does not claim
 
 - No progress card, no points ledger, no rating store, no star or ranking, no reward code, no redemption screen.
 - No surface for "Ask tutor" on a weak topic and none for "Book a session".
@@ -143,3 +165,15 @@ Because W1–W4 are all server-side facts, this section **cannot be built withou
 - No enforcement of the group-space limit in §5.
 
 When any part of this is built, the status line of this file must change from **Proposed - not built**, and the numbers above must be read from code — never re-typed — or the two will disagree.
+
+---
+
+## 9. Team decisions
+
+| # | Decision | What was decided | Spec |
+|---|---|---|---|
+| T1 | **Cap overflow** | an award that would cross the daily cap of **50** is credited **only up to the cap**; the remainder is **lost** | §2 |
+| T2 | **Group sizes** | **Free 5 · Plus 15 · Pro 30** members per group — not enforced anywhere today | §5 |
+| T3 | **Rating quorum** | a rating counts only after `N` raters, `N = min(max(3, ceil(0.30 x other members)), other members)`; `0.30` is one named constant (`ratingQuorumFraction`) | §3 |
+| T4 | **Account sharing** | the plan and the daily counters belong to the account, not the device; unlimited AI is fair-use; server enforcement not built | §7 |
+| T5 | **Server-issued coupons** | reward codes are issued, single-used and expired server-side (Blaze + Cloud Functions), never on the client | §4, §6 D2 |
