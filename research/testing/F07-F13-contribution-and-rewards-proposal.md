@@ -7,9 +7,9 @@
 > | **What this is** | a product specification for **contribution points, ratings, progress cards and upgrade rewards** across **F07 Progress** and **F13 Subscription** |
 > | **What this is NOT** | implemented. No screen, store, model, Firestore rule, Cloud Function or string key described here exists. **Every number below is a requirement, not a description of the app** |
 > | **Features** | F07 Progress Tracking (owner M3 Tasbeeh — see [doc 02](../../docs/02-FEATURE-LIST-OWNERSHIP.md) §2) · F13 Subscription & Payments (owner M3) |
-> | **Feature specs this extends** | [F07 handover](../../docs/handover/F07-PROGRESS.md) · [F13 handover](../../docs/handover/F13-PAYMENTS.md) |
+> | **Feature specs this extends** | F07 handover (`docs/handover/F07-PROGRESS.md`, exists on branch docs/team-allocation-2026-12-01, not yet on develop) · F13 handover (`docs/handover/F13-PAYMENTS.md`, exists on branch docs/team-allocation-2026-12-01, not yet on develop) |
 > | **Seams it would touch** | `Core/Progress/` · `Core/Payments/` · `Features/Progress/` · `Features/Subscription/` · group membership in `Core/Groups/` |
-> | **Registers** | decisions in [doc 20](../../docs/20-DECISION-REGISTER.md) · cross-feature contracts in [doc 21](../../docs/21-CROSS-FEATURE-CONTRACTS.md) · open risks in [doc 09](../../docs/09-RISKS-OPEN-QUESTIONS.md) |
+> | **Registers** | decisions in doc 20 (`docs/20-DECISION-REGISTER.md`, exists on branch docs/team-allocation-2026-12-01, not yet on develop) · cross-feature contracts in doc 21 (`docs/21-CROSS-FEATURE-CONTRACTS.md`, exists on branch docs/team-allocation-2026-12-01, not yet on develop) · open risks in [doc 09](../../docs/09-RISKS-OPEN-QUESTIONS.md) |
 > | **Build state** | nothing built. Four dependencies are unowned or unbuilt — see §6 |
 >
 > **Why this file exists.** The progress screen currently shows totals; the subscription screen sells three tiers. Neither connects them. This proposal is the single written source for the numbers, so that when it is built the points, the rating quorum and the discount tiers cannot drift between the client, the rules and the receipt.
