@@ -27,7 +27,11 @@ import Foundation
 final class AICostGovernor {
 
     /// The tier's daily ceiling. On-device generation is exempt (see the file header).
-    let plan: SubscriptionPlan
+    ///
+    /// MUTABLE, and moved only through `apply(plan:)`. It used to be a `let` initialised to
+    /// `.free`, and nothing ever replaced it — so every Plus and Pro account was governed as
+    /// Free, i.e. capped at 15 cloud generations a day whatever it had paid for.
+    private(set) var plan: SubscriptionPlan
 
     /// An admin override for the daily ceiling (F12, K07).
     ///
@@ -54,6 +58,19 @@ final class AICostGovernor {
     }
 
     // MARK: - Budget
+
+    /// Adopts the plan of the account that is signed in now.
+    ///
+    /// ONE entry point, so "the governor follows the session" is a single line at a single call
+    /// site rather than a rule every screen has to remember. A no-op when the plan has not
+    /// changed, which is what makes it safe to call on every auth event.
+    ///
+    /// It deliberately does NOT reset the day's counter: the usage belongs to the account, so
+    /// five calls made as Free are still five calls after an upgrade.
+    func apply(plan newPlan: SubscriptionPlan) {
+        guard newPlan != plan else { return }
+        plan = newPlan
+    }
 
     /// Daily cloud-generation ceiling for this plan, or the admin's override when one is set.
     var limit: Int { limitOverride ?? plan.dailyAIGenerationLimit }

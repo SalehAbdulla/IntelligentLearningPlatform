@@ -364,6 +364,8 @@ final class AppContainer {
         self.onboarding = onboarding
         self.hasResolvedAuth = false
         self.session = auth.currentSession()
+        // The ceiling follows the account from the first frame, not the `.free` default.
+        self.ai.governor.apply(plan: self.session?.plan ?? .free)
     }
 
     /// Pushes the stored admin AI configuration into the live router and governor.
@@ -406,6 +408,8 @@ final class AppContainer {
             for await state in stream {
                 guard let self else { return }
                 self.session = state.session
+                // A different account, or a refreshed claim, moves the ceiling with the session.
+                self.ai.governor.apply(plan: state.session?.plan ?? .free)
                 if state.isResolved { self.hasResolvedAuth = true }
                 // Re-checked on every auth event, not just the first: a sign-out has to
                 // clear the answer, and signing in as somebody else has to re-ask.
