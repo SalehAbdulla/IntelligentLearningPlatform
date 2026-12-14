@@ -334,21 +334,6 @@ struct FolderDetailViewModelTests {
 
     // MARK: Item management — gated on the same owner/editor write permission
 
-    @Test("A viewer cannot rename an item")
-    func viewerCannotRenameItem() async throws {
-        let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
-        let (viewModel, store) = await model(
-            folder: folder(items: [item], members: [FolderMember(name: "Layla", permission: .view)]),
-            materials: InMemoryMaterialStore(seededWith: [material(id: "m1")]),
-            me: "Layla"
-        )
-
-        await viewModel.renameItem(item, to: "Lecture 5")
-
-        #expect(viewModel.items.first?.title == "Lecture 4")
-        #expect(try await store.folder(id: "f1")?.items.first?.title == "Lecture 4")
-    }
-
     @Test("A viewer cannot delete an item")
     func viewerCannotDeleteItem() async throws {
         let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
@@ -364,20 +349,43 @@ struct FolderDetailViewModelTests {
         #expect(try await store.folder(id: "f1")?.items.count == 1)
     }
 
-    @Test("An editor can rename an item")
-    func editorCanRenameItem() async throws {
-        let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
+    // MARK: Bulk item deletion
+
+    @Test("Bulk deletion removes only the selected items, and never the Library materials")
+    func bulkDeleteItemsRemovesSelectedOnly() async throws {
+        let owner = FolderMember(name: "Sara Ali", permission: .edit, isOwner: true)
+        let kept = FolderItem(kind: .material, referenceId: "m1", title: "Kept")
+        let gone = FolderItem(kind: .material, referenceId: "m2", title: "Gone")
+        let library = InMemoryMaterialStore(seededWith: [
+            material(id: "m1", title: "Kept"),
+            material(id: "m2", title: "Gone"),
+        ])
         let (viewModel, store) = await model(
-            folder: folder(items: [item], members: [FolderMember(name: "Omar", permission: .edit)]),
-            materials: InMemoryMaterialStore(seededWith: [material(id: "m1")]),
-            me: "Omar"
+            folder: folder(items: [kept, gone], members: [owner]),
+            materials: library,
+            me: "Sara Ali"
         )
 
-        await viewModel.renameItem(item, to: "  Lecture 5  ")
+        await viewModel.removeItems([gone])
 
-        // The title is trimmed and persisted, and the screen shows what was stored.
-        #expect(viewModel.items.first?.title == "Lecture 5")
-        #expect(try await store.folder(id: "f1")?.items.first?.title == "Lecture 5")
+        #expect(try await store.folder(id: "f1")?.items.map(\.id) == [kept.id])
+        #expect(viewModel.items.map(\.title) == ["Kept"], "the list refreshes to what was stored")
+        #expect(try await library.material(id: "m2")?.title == "Gone", "the Library material survives")
+    }
+
+    @Test("A viewer cannot bulk-delete items")
+    func viewerCannotBulkDeleteItems() async throws {
+        let item = FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")
+        let (viewModel, store) = await model(
+            folder: folder(items: [item], members: [FolderMember(name: "Layla", permission: .view)]),
+            materials: InMemoryMaterialStore(seededWith: [material(id: "m1")]),
+            me: "Layla"
+        )
+
+        await viewModel.removeItems(viewModel.items)
+
+        #expect(viewModel.items.count == 1)
+        #expect(try await store.folder(id: "f1")?.items.count == 1)
     }
 
     // MARK: Dangling Library references

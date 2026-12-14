@@ -25,13 +25,13 @@ struct FolderDetailView: View {
     @State private var isAddingItem = false
     @State private var isAddingMember = false
 
-    // Item management: the item awaiting a delete confirmation, and the item being renamed with the
-    // draft title bound to the alert's field.
+    // Item management: the item awaiting a delete confirmation, and the item-selection mode —
+    // the same interaction the folder list uses.
     @State private var itemToDelete: FolderItem?
     @State private var isConfirmingDelete = false
-    @State private var itemToRename: FolderItem?
-    @State private var renameText = ""
-    @State private var isRenaming = false
+    @State private var isSelecting = false
+    @State private var selection: Set<String> = []
+    @State private var isConfirmingBulkDelete = false
 
     // Add-item / add-member sheet state.
     @State private var availableMaterials: [Material] = []
@@ -72,6 +72,31 @@ struct FolderDetailView: View {
         .task { await viewModel.load() }
         .sheet(isPresented: $isAddingItem) { addItemSheet }
         .sheet(isPresented: $isAddingMember) { addMemberSheet }
+        .toolbar {
+            // Selection is an ITEMS-tab concern, so the controls are scoped to it.
+            if tab == .items, !viewModel.items.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(isSelecting ? viewModel.doneTitle : viewModel.selectTitle) {
+                        isSelecting.toggle()
+                        selection.removeAll()
+                    }
+                }
+            }
+
+            if tab == .items, isSelecting, !selection.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    // A toolbar item is not coloured by `role: .destructive` alone, so the design
+                    // system's destructive red is applied explicitly — as the folder list's is.
+                    Button(role: .destructive) {
+                        isConfirmingBulkDelete = true
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .tint(ColorTokens.error)
+                    .accessibilityLabel(L10n.commonDelete.string)
+                }
+            }
+        }
         .confirmationDialog(
             L10n.commonDelete.string,
             isPresented: $isConfirmingDelete,
@@ -86,10 +111,15 @@ struct FolderDetailView: View {
             }
             Button(L10n.commonCancel.string, role: .cancel) { itemToDelete = nil }
         }
-        .alert(viewModel.editItemTitle, isPresented: $isRenaming) {
-            TextField("", text: $renameText)
-            Button(L10n.commonCancel.string, role: .cancel) { itemToRename = nil }
-            Button(L10n.commonDone.string) { Task { await rename() } }
+        .confirmationDialog(
+            L10n.commonDelete.string,
+            isPresented: $isConfirmingBulkDelete,
+            titleVisibility: .hidden
+        ) {
+            Button(L10n.commonDelete.string, role: .destructive) {
+                Task { await deleteSelection() }
+            }
+            Button(L10n.commonCancel.string, role: .cancel) {}
         }
     }
 
@@ -135,7 +165,17 @@ struct FolderDetailView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
             } else {
                 ForEach(viewModel.items) { item in
-                    itemRow(item)
+                    if isSelecting {
+                        // A toggle, not a swipe: in selection mode a tap chooses the item — the same
+                        // interaction the folder list uses.
+                        Button { toggleSelection(item) } label: {
+                            itemRow(item)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selection.contains(item.id) ? .isSelected : [])
+                    } else {
+                        itemRow(item)
+                    }
                 }
             }
         }
@@ -143,6 +183,15 @@ struct FolderDetailView: View {
 
     private func itemRow(_ item: FolderItem) -> some View {
         HStack(spacing: Spacing.s3) {
+            if isSelecting {
+                // The checkmark joins the row rather than replacing the kind glyph, so nothing jumps
+                // when the mode changes.
+                Image(systemName: selection.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
+            }
+
             Image(systemName: item.kind.symbolName)
                 .font(.sfBody)
                 .foregroundStyle(ColorTokens.primary)
@@ -160,38 +209,39 @@ struct FolderDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
         .swipeActions(edge: .trailing) {
-            // Renaming and deleting are writes, so they share the owner/editor gate the Add-item
-            // button uses — `canAddItems` is the predicate the backend rules call `canWrite`. A
-            // Viewer or Commenter therefore sees no item actions at all.
-            if viewModel.canAddItems {
+            // Deleting an item is a write, so it carries the owner/editor gate the Add-item button
+            // uses — `canAddItems` is the predicate the backend rules call `canWrite`. A Viewer or
+            // Commenter therefore sees no item action at all, and nothing shows while selecting.
+            if !isSelecting, viewModel.canAddItems {
                 Button(role: .destructive) {
                     itemToDelete = item
                     isConfirmingDelete = true
                 } label: {
                     Label(L10n.commonDelete.string, systemImage: "trash")
                 }
-
-                Button {
-                    beginRename(item)
-                } label: {
-                    Label(viewModel.editItemTitle, systemImage: "pencil")
-                }
-                .tint(ColorTokens.primary)
+                .tint(ColorTokens.error)
             }
         }
     }
 
-    /// Opens the rename alert for `item`, pre-filled with its current title.
-    private func beginRename(_ item: FolderItem) {
-        itemToRename = item
-        renameText = item.title
-        isRenaming = true
+    // MARK: Item selection
+
+    private func toggleSelection(_ item: FolderItem) {
+        if selection.contains(item.id) {
+            selection.remove(item.id)
+        } else {
+            selection.insert(item.id)
+        }
     }
 
-    private func rename() async {
-        guard let item = itemToRename else { return }
-        await viewModel.renameItem(item, to: renameText)
-        itemToRename = nil
+    /// Deletes the selected items, then clears the selection and leaves the mode.
+    ///
+    /// Only the folder's own references go — the Library materials they point at are untouched.
+    private func deleteSelection() async {
+        let selected = viewModel.items.filter { selection.contains($0.id) }
+        await viewModel.removeItems(selected)
+        selection.removeAll()
+        isSelecting = false
     }
 
     // MARK: Members (I04 + I06)

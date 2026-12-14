@@ -69,12 +69,15 @@ struct FolderListView: View {
 
             if isSelecting, !selection.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
-                    // `role: .destructive` is the design system's red, as on a row's swipe action.
+                    // `role: .destructive` on its own does not colour a TOOLBAR item, so the design
+                    // system's destructive red is applied explicitly — the same red a row's swipe
+                    // action shows.
                     Button(role: .destructive) {
                         isConfirmingBulkDelete = true
                     } label: {
                         Image(systemName: "trash")
                     }
+                    .tint(ColorTokens.error)
                     .accessibilityLabel(L10n.commonDelete.string)
                 }
             }
@@ -196,6 +199,7 @@ struct FolderListView: View {
                 } label: {
                     Label(L10n.commonDelete.string, systemImage: "trash")
                 }
+                .tint(ColorTokens.error)
             }
         }
     }

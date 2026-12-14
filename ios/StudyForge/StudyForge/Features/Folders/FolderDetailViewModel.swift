@@ -105,12 +105,12 @@ final class FolderDetailViewModel {
     var permissionLabel: String { L10n.folderPermissionLabel.string }
     var ownerRoleTitle: String { L10n.folderRoleOwner.string }
 
-    /// The label for editing an item's title.
+    /// The item-selection toggle, and the confirmation label beside it.
     ///
-    /// There is no `folder.renameItem` key, and adding one is M1's lane (`Core/Localisation/`), so the
-    /// action reuses the folder feature's existing "Edit" copy rather than introduce an off-catalogue
-    /// string. When M1 adds `folder.renameItem`, this should point at it.
-    var editItemTitle: String { L10n.folderPermissionEdit.string }
+    /// "Select"/"Done" reuse the F10 collection-list copy, as the folder list does: there is no
+    /// `folder.select` key, and adding one is M1's lane (`Core/Localisation/`).
+    var selectTitle: String { L10n.bookmarkSelect.string }
+    var doneTitle: String { L10n.commonDone.string }
 
     func permissionTitle(_ permission: FolderPermission) -> String {
         switch permission {
@@ -187,26 +187,24 @@ final class FolderDetailViewModel {
         }
     }
 
-    /// Renames an item, when the signed-in student may write to this folder.
-    ///
-    /// The gate is the owner/editor predicate the backend rules apply to an item write, so a Viewer
-    /// or Commenter cannot rename even if this is reached directly.
-    func renameItem(_ item: FolderItem, to title: String) async {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard canAddItems, !trimmed.isEmpty else { return }
-        await mutate { folder in
-            guard let index = folder.items.firstIndex(where: { $0.id == item.id }) else { return }
-            folder.items[index].title = trimmed
-        }
+    /// Removes one item, gated on the same write permission as the rest of the folder.
+    func removeItem(_ item: FolderItem) async {
+        await removeItems([item])
     }
 
-    /// Removes an item, when the signed-in student may write to this folder.
+    /// Removes several items in one pass.
     ///
-    /// Deleting is a write, so it carries the same owner/editor gate as adding and renaming — the
-    /// rule the backend enforces (`canWrite` = an `edit` member).
-    func removeItem(_ item: FolderItem) async {
+    /// Deleting is a write, so it carries the same owner/editor gate the Add-item button uses — the
+    /// rule the backend enforces (`canWrite` = an `edit` member) — and the gate is re-checked HERE,
+    /// not only in the UI, so selection mode cannot widen anyone's access.
+    ///
+    /// Only the folder's OWN references go: the Library materials the items point at live in a
+    /// different store this screen never writes to.
+    func removeItems(_ items: [FolderItem]) async {
         guard canAddItems else { return }
-        await mutate { $0.items.removeAll { $0.id == item.id } }
+        let ids = Set(items.map(\.id))
+        guard !ids.isEmpty else { return }
+        await mutate { $0.items.removeAll { ids.contains($0.id) } }
     }
 
     // MARK: Members
