@@ -784,10 +784,15 @@ extension AppContainer {
     /// - Parameter hasCompletedOnboarding: defaults to `true`, so a preview of a
     ///   post-onboarding screen does not suddenly show the pager. Pass `false` to preview
     ///   the onboarding flow itself.
+    /// - Parameter studyPlans: a seeded plan store. Defaults to empty, which is the honest
+    ///   "no plan yet" state — pass one to preview B05's hero WITH today's sessions.
+    /// - Parameter materials: a seeded library, for the same reason.
     static func previewing(
         session: UserSession? = .preview,
         hasCompletedOnboarding: Bool = true,
-        profileStatus: ProfileStatus = .complete
+        profileStatus: ProfileStatus = .complete,
+        studyPlans: (any StudyPlanStore)? = nil,
+        materials: (any MaterialStore)? = nil
     ) -> AppContainer {
         let auth = MockAuthService(
             initialState: session.map { AuthState.signedIn($0) } ?? .signedOut,
@@ -806,6 +811,8 @@ extension AppContainer {
             firebaseSource: .localEmulator,
             auth: auth,
             profile: profile,
+            materials: materials ?? InMemoryMaterialStore(),
+            studyPlans: studyPlans ?? InMemoryStudyPlanStore(),
             // In-memory, never UserDefaults: a preview must not mutate the developer's
             // real onboarding flag.
             onboarding: InMemoryOnboardingStore(hasCompletedOnboarding: hasCompletedOnboarding)

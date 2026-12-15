@@ -987,6 +987,38 @@ struct SignedInHomeView: View {
     SignedInHomeView(container: .previewing())
 }
 
+#Preview("Home: with today's plan") {
+    // The populated hero — next session, ring, Start and the rest of the day as a timeline.
+    SignedInHomeView(
+        container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]))
+    )
+}
+
+#Preview("Home: no plan yet") {
+    // The empty hero. `.previewing()` seeds no plan, so this is the state a new student sees:
+    // the card offers to build a week rather than showing a zero-row plan.
+    SignedInHomeView(container: .previewing())
+}
+
+#Preview("Home: long title at AX3") {
+    // Wrapping rather than truncating, at the size where a 28 pt title becomes 60 pt.
+    let plan = StudyPlan(
+        input: StudyPlanInput(subjects: ["Data Structures"], weeklyHours: 6, intensity: .balanced),
+        sessions: [
+            StudySession(
+                subject: "Data Structures — a deliberately long session title that must wrap instead of truncating",
+                estimatedMinutes: 90,
+                scheduledAt: .now
+            )
+        ]
+    )
+
+    SignedInHomeView(
+        container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [plan]))
+    )
+    .environment(\.dynamicTypeSize, .accessibility3)
+}
+
 #Preview("Signed in: tutor on pro") {
     SignedInHomeView(
         container: .previewing(

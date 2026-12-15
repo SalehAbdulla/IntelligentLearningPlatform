@@ -185,7 +185,16 @@ struct SFTabBar: View {
                     Text(tab.title)
                         .font(.sfCaption.weight(isSelected ? .semibold : .regular))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.7)
+                        // WHY THE LABEL IS CAPPED AND THE GLYPH IS NOT
+                        // --------------------------------------------
+                        // iOS does the same thing: a tab bar's words stop growing at some point,
+                        // because five nouns across 390 pt cannot each be 31 pt and still be five
+                        // words. At AX5 "Progress" was shrinking past its floor and truncating,
+                        // which reads as a bug rather than as large text. The glyph stays sized
+                        // for the touch target, the bar keeps its height, and VoiceOver still
+                        // announces the full label — nothing is lost that a reader needs.
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 }
             }
             .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textSecondary)
