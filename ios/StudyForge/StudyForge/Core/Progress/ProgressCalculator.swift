@@ -80,7 +80,8 @@ enum ProgressCalculator {
             quizzesTaken: input.quizzes.reduce(0) { $0 + $1.attempts.count },
             averageQuizScore: Int((quizStats.accuracy * 100).rounded()),
             cardsMastered: cardStats.mastered,
-            cardsTotal: cardStats.total
+            cardsTotal: cardStats.total,
+            planCompletion: planCompletion(input.plan, now: input.now)
         )
     }
 
@@ -289,5 +290,54 @@ enum ProgressCalculator {
             )
         }
         .sorted { $0.subject < $1.subject }
+    }
+
+    // MARK: - Plan completion
+
+    /// The plan-level ring: how many sessions are done, skipped, missed and upcoming.
+    ///
+    /// `nil`, NOT a zeroed value, when there is no plan or the plan holds no sessions. "No plan
+    /// data yet" and "0% of plan done" are different statements, and a student without a plan has
+    /// not completed 0% of anything — so the absence stays an absence and the card can show
+    /// "Not available" instead of inventing a discouraging zero.
+    ///
+    /// The split of `.pending` is made HERE rather than by adding cases to `StudySessionStatus`:
+    /// missed and upcoming are facts about the CLOCK, and a stored status would go stale the
+    /// moment the app sat closed over a session's start time.
+    ///
+    /// A session scheduled for exactly `now` counts as UPCOMING. The boundary favours the student,
+    /// who still has the whole moment to start the session they were given.
+    static func planCompletion(_ plan: StudyPlan?, now: Date) -> PlanCompletion? {
+        guard let plan, !plan.sessions.isEmpty else { return nil }
+
+        var done = 0
+        var skipped = 0
+        var missed = 0
+        var upcoming = 0
+
+        for session in plan.sessions {
+            switch session.status {
+            case .completed:
+                done += 1
+            case .skipped:
+                skipped += 1
+            case .pending:
+                if session.scheduledAt < now {
+                    missed += 1
+                } else {
+                    upcoming += 1
+                }
+            }
+        }
+
+        let total = plan.sessions.count
+        return PlanCompletion(
+            done: done,
+            skipped: skipped,
+            missed: missed,
+            upcoming: upcoming,
+            total: total,
+            percent: Int((Double(done) / Double(total) * 100).rounded())
+        )
     }
 }

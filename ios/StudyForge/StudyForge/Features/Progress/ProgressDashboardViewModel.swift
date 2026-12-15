@@ -49,6 +49,55 @@ final class ProgressDashboardViewModel {
     /// True only when the stores loaded but there is genuinely nothing to show.
     var showsEmpty: Bool { state.value?.hasData == false }
 
+    /// True when there is a plan with sessions in it, whether or not the student has any activity.
+    ///
+    /// Deliberately NOT the inverse of `showsEmpty`. A student can own a plan full of upcoming
+    /// sessions and have no activity yet, and the plan card must be able to say something true
+    /// about that case instead of borrowing the empty screen's sentence.
+    var hasPlanData: Bool { state.value?.planCompletion != nil }
+
+    // MARK: Plan card
+
+    /// The ring's centre: the percentage, or an em dash when there is no plan to be a percentage of.
+    ///
+    /// NEVER "0%". A student with no plan has not completed 0% of anything — they have nothing to
+    /// complete — and a zero would read as a verdict on their work rather than on the data we hold.
+    ///
+    /// The number itself is formatted with the catalogue's generic `%d%%` (`progress.masteryValue`),
+    /// because `progress.planDoneRing` carries the words "of plan done" and so cannot produce a bare
+    /// "32%". No eleventh key was invented for it.
+    var planPercentText: String {
+        guard let completion = snapshot?.planCompletion else { return "—" }
+        return L10n.progressMasteryValue.string(completion.percent)
+    }
+
+    /// The card's heading when there is a plan: "32% of plan done".
+    var planRingCaption: String {
+        guard let completion = snapshot?.planCompletion else { return noPlanDataTitle }
+        return L10n.progressPlanDoneRing.string(completion.percent)
+    }
+
+    var planDoneCount: Int { snapshot?.planCompletion?.done ?? 0 }
+    var planSkippedCount: Int { snapshot?.planCompletion?.skipped ?? 0 }
+    var planMissedCount: Int { snapshot?.planCompletion?.missed ?? 0 }
+    var planUpcomingCount: Int { snapshot?.planCompletion?.upcoming ?? 0 }
+
+    /// The ring as one spoken sentence, so VoiceOver does not announce five separate fragments.
+    ///
+    /// Composed from the localised parts rather than stored as an eleventh key, the same way the
+    /// weekly bars build their label — a baked sentence would fix English word order into the
+    /// catalogue. Capitalisation follows the row labels ("Done"), not the sample in the brief.
+    var planAccessibilityLabel: String {
+        guard let completion = snapshot?.planCompletion else { return notAvailableTitle }
+        return [
+            L10n.progressPlanDoneRing.string(completion.percent),
+            "\(completion.done) \(planDoneLabel)",
+            "\(completion.skipped) \(planSkippedLabel)",
+            "\(completion.missed) \(planMissedLabel)",
+            "\(completion.upcoming) \(planUpcomingLabel)",
+        ].joined(separator: ", ")
+    }
+
     // MARK: Copy
 
     var title: String { L10n.progressTitle.string }
@@ -67,6 +116,17 @@ final class ProgressDashboardViewModel {
     var noWeakTopicsTitle: String { L10n.progressNoWeakTopics.string }
     var quizzesTakenLabel: String { L10n.progressQuizzesTaken.string }
     var cardsMasteredLabel: String { L10n.progressCardsMastered.string }
+
+    // The plan card's own copy, so the view never spells a sentence inline.
+    var planDoneLabel: String { L10n.progressPlanDone.string }
+    var planSkippedLabel: String { L10n.progressPlanSkipped.string }
+    var planMissedLabel: String { L10n.progressPlanMissed.string }
+    var planUpcomingLabel: String { L10n.progressPlanUpcoming.string }
+    var adherenceNote: String { L10n.progressAdherenceNote.string }
+    var noPlanDataTitle: String { L10n.progressNoPlanData.string }
+    var noPlanBody: String { L10n.progressNoPlanBody.string }
+    var notAvailableTitle: String { L10n.progressNotAvailable.string }
+    var openStudyPlanTitle: String { L10n.progressOpenStudyPlan.string }
 
     func masteryValue(_ percent: Int) -> String { L10n.progressMasteryValue.string(percent) }
     func streakValue(_ days: Int) -> String { L10n.progressStreakValue.string(days) }

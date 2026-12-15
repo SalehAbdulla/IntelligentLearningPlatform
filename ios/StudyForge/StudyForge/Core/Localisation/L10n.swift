@@ -515,6 +515,18 @@ enum L10n: String, CaseIterable, Sendable {
     case progressCardsMastered  = "progress.cardsMastered"
     case progressCardsValue     = "progress.cardsValue"
 
+    // The plan card: the ring, its four status counts, the adherence note and the no-plan state.
+    case progressPlanDoneRing   = "progress.planDoneRing"
+    case progressPlanDone       = "progress.planDone"
+    case progressPlanSkipped    = "progress.planSkipped"
+    case progressPlanMissed     = "progress.planMissed"
+    case progressPlanUpcoming   = "progress.planUpcoming"
+    case progressAdherenceNote  = "progress.adherenceNote"
+    case progressNoPlanData     = "progress.noPlanData"
+    case progressNoPlanBody     = "progress.noPlanBody"
+    case progressNotAvailable   = "progress.notAvailable"
+    case progressOpenStudyPlan  = "progress.openStudyPlan"
+
     // MARK: F08 Shared folders
     case folderTitle              = "folder.title"
     case folderNewFolder          = "folder.newFolder"

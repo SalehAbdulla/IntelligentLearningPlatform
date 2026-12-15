@@ -488,6 +488,16 @@
 "progress.quizzesTaken"   = "Quizzes taken";
 "progress.cardsMastered"  = "Cards mastered";
 "progress.cardsValue"     = "%d of %d";
+"progress.planDoneRing"   = "%d%% of plan done";
+"progress.planDone"       = "Done";
+"progress.planSkipped"    = "Skipped";
+"progress.planMissed"     = "Missed";
+"progress.planUpcoming"   = "Upcoming";
+"progress.adherenceNote"  = "Adherence shows plan completion, not mastery.";
+"progress.noPlanData"     = "No plan data yet";
+"progress.noPlanBody"     = "Build a study plan and your progress appears here.";
+"progress.notAvailable"   = "Not available";
+"progress.openStudyPlan"  = "Open study plan";
 
 /* ── F08 Shared folders (docs/03 §I, I01–I06) ─────────────────────────── */
 "folder.title"            = "Shared folders";

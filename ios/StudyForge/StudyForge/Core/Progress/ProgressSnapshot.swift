@@ -67,6 +67,32 @@ struct TopicMastery: Equatable, Sendable, Identifiable {
     var isWeak: Bool { total > 0 && mastery < 0.6 }
 }
 
+/// How far through the current plan the student is, counted by SESSION STATUS.
+///
+/// The four counts are exhaustive and mutually exclusive, so `done + skipped + missed + upcoming`
+/// always equals `total`. That is deliberate: the ring on the progress card states a percentage of
+/// the plan, and a student who can add the four numbers up and get the total can trust it.
+struct PlanCompletion: Equatable, Sendable {
+
+    /// Sessions the student marked done.
+    let done: Int
+
+    /// Sessions the student explicitly skipped.
+    let skipped: Int
+
+    /// Pending sessions whose scheduled moment has passed.
+    let missed: Int
+
+    /// Pending sessions still ahead of the student.
+    let upcoming: Int
+
+    /// Every session in the plan, of any status.
+    let total: Int
+
+    /// `done / total`, rounded to a whole percent. 0…100.
+    let percent: Int
+}
+
 /// Everything the dashboard shows, computed in one pass.
 struct ProgressSnapshot: Equatable, Sendable {
 
@@ -96,6 +122,13 @@ struct ProgressSnapshot: Equatable, Sendable {
     let averageQuizScore: Int
     let cardsMastered: Int
     let cardsTotal: Int
+
+    /// Plan completion by session status, or `nil` when there is no plan or no sessions in it.
+    ///
+    /// Optional ON PURPOSE. "No plan yet" and "0% done" are different facts, and only one of them
+    /// is true for a student who has not built a plan — so the absence is represented as absence
+    /// rather than as a zero the UI would have to remember to special-case.
+    var planCompletion: PlanCompletion? = nil
 
     /// Whether there is anything to show at all — an empty dashboard is a designed state.
     ///
@@ -133,6 +166,7 @@ struct ProgressSnapshot: Equatable, Sendable {
         quizzesTaken: 0,
         averageQuizScore: 0,
         cardsMastered: 0,
-        cardsTotal: 0
+        cardsTotal: 0,
+        planCompletion: nil
     )
 }
