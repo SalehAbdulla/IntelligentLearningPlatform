@@ -250,7 +250,6 @@ line I claim. Then read: `docs/12-GIT-WORKFLOW.md`, `docs/13-PER-MEMBER-TASKS.md
 | **F06** | Study Plan & Adaptive Re-planning — *my lead feature* |
 | **F07** | Progress Tracking |
 | **F13** | Subscription & Payments (Tap Payments) |
-| **F15** | AI Study Companion *advanced feature, co-owned with Mohammed (M2)* |
 
 > **HARD ACCEPTANCE CRITERION.** By the end, **at least TWO** of the features above must
 > carry a real, tested, committed change authored under my git identity. Touching only
@@ -502,7 +501,7 @@ Never commit a red build. If CI or a test fails, fix it first.
 | Artefact | What goes in it |
 |---|---|
 | `research/sprints/sprint-1/tasbeeh-contribution.md` | one row per work session, with the commit hash. Fill it in for what I actually did. **Never back-fill a whole sprint in one go**, and never claim more than the commits show |
-| `research/testing/F02-*.md`, `F08-*.md`, `F10-*.md`, `F14-*.md` | test logs. **I am the primary tester for F02, F08, F10 and F14** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
+| `research/testing/F01-*.md`, `F04-*.md`, `F14-*.md` | test logs. **I am the primary tester for F01, F04 and F14** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
 | `research/reviews/*` | notes on the AI-generated code I reviewed and corrected |
 | `research/cheatsheets/tasbeeh.md` | keep the quick-reference current for my features |
 
