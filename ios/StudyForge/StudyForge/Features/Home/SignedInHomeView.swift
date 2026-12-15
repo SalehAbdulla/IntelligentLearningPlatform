@@ -213,14 +213,15 @@ struct SignedInHomeView: View {
                 // doors to the same room in one header made the header read as a debug strip
                 // rather than as navigation. The bell is the only action Home has.
             }
-            // DEBUG only: the `key` toolbar button, so a demo can switch accounts from here
-            // rather than having to sign out first. It is the same modifier the log-in screen
-            // uses, one entry point, two places it is reachable from.
+            // The `key` toolbar button, so a demo can switch to a seeded account from here
+            // rather than having to sign out first.
             //
-            // Home passes `-noSwitcherKey` in its launch arguments unless a demo needs it, so the
-            // signed-in header carries ONE action (the bell) instead of a debug strip. The key is
-            // still one tap away on the log-in screen, which is where switching accounts starts.
-            .developerAccountSwitcher(container, hidesKey: true)
+            // WHY IT IS VISIBLE AGAIN: it was hidden for one commit to keep the product header
+            // to a single action, and that broke the demo path — the switcher is how anyone
+            // reaches the seeded accounts without typing a password. Hiding a developer tool
+            // that the team's own workflow depends on is a worse trade than one extra glyph in
+            // a DEBUG build, and this whole modifier is compiled out of Release anyway.
+            .developerAccountSwitcher(container)
         }
     }
 
