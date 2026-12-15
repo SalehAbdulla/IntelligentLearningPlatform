@@ -489,6 +489,7 @@
 "progress.cardsMastered"  = "Cards mastered";
 "progress.cardsValue"     = "%d of %d";
 "progress.cardsMasteredValue" = "%d of %d mastered";
+"progress.cardsDueValue"  = "%d due";
 "progress.planDoneRing"   = "%d%% of plan done";
 "progress.planDone"       = "Done";
 "progress.planSkipped"    = "Skipped";

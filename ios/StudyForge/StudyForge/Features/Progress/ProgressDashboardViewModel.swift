@@ -140,6 +140,16 @@ final class ProgressDashboardViewModel {
         return L10n.progressCardsMasteredValue.string(snapshot.cardsMastered, snapshot.cardsTotal)
     }
 
+    /// "7 due", or `nil` when the student has no cards at all — the row then reads "Not available",
+    /// exactly as the Flashcards row beside it does.
+    ///
+    /// A genuine "0 due" IS shown when cards exist and none are due: that is a real answer about a
+    /// real deck, and it is the same number Home's due badge reports.
+    var spacedRepetitionValue: String? {
+        guard let snapshot, snapshot.cardsTotal > 0 else { return nil }
+        return L10n.progressCardsDueValue.string(snapshot.cardsDue)
+    }
+
     // MARK: Copy
 
     var title: String { L10n.progressTitle.string }

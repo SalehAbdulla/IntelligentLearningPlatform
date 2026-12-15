@@ -526,7 +526,7 @@ struct ProgressDashboardView: View {
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 toolRow(viewModel.toolFlashcardsLabel, value: viewModel.flashcardsValue)
-                toolRow(viewModel.toolSpacedRepetitionLabel, value: nil)
+                toolRow(viewModel.toolSpacedRepetitionLabel, value: viewModel.spacedRepetitionValue)
                 toolRow(viewModel.toolActiveRecallLabel, value: nil)
                 toolRow(viewModel.toolSummariesLabel, value: nil)
             }

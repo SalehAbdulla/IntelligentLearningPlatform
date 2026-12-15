@@ -14,11 +14,11 @@ struct ProgressSnapshotTests {
 
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
-    private func card(interval: Int, reps: Int = 3) -> Flashcard {
+    private func card(interval: Int, dueAt: Date? = nil, reps: Int = 3) -> Flashcard {
         Flashcard(
             front: "f", back: "b",
             provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
-            sr: SpacedRepetitionState(interval: interval, dueAt: now, reps: reps)
+            sr: SpacedRepetitionState(interval: interval, dueAt: dueAt ?? now, reps: reps)
         )
     }
 
@@ -49,6 +49,41 @@ struct ProgressSnapshotTests {
         #expect(snapshot.cardsTotal == 3)
         #expect(snapshot.cardsMastered == 2)
         #expect(snapshot.hasData)
+    }
+
+    @Test("Cards at or past their due date count as due, ones scheduled ahead do not")
+    func dueCardCount() {
+        let yesterday = now.addingTimeInterval(-60 * 60 * 24)
+        let tomorrow = now.addingTimeInterval(60 * 60 * 24)
+
+        let deck = Deck(title: "D", cards: [
+            card(interval: 6, dueAt: yesterday),   // overdue
+            card(interval: 0, dueAt: now),         // due this instant — still due
+            card(interval: 30, dueAt: tomorrow),   // scheduled ahead
+        ])
+
+        let snapshot = ProgressCalculator.snapshot(
+            ProgressInput(materials: [Material(title: "m", source: .text, text: "x")], decks: [deck], now: now)
+        )
+
+        #expect(snapshot.cardsDue == 2, "overdue and due-now, from the injected now")
+        #expect(snapshot.cardsTotal == 3, "the scheduled-ahead card is still a card")
+    }
+
+    @Test("A deck whose cards are all scheduled ahead has nothing due")
+    func nothingDueYet() {
+        let tomorrow = now.addingTimeInterval(60 * 60 * 24)
+        let deck = Deck(title: "D", cards: [
+            card(interval: 30, dueAt: tomorrow),
+            card(interval: 60, dueAt: tomorrow),
+        ])
+
+        let snapshot = ProgressCalculator.snapshot(
+            ProgressInput(materials: [Material(title: "m", source: .text, text: "x")], decks: [deck], now: now)
+        )
+
+        #expect(snapshot.cardsTotal == 2)
+        #expect(snapshot.cardsDue == 0, "a genuine zero, not a missing answer")
     }
 
     @Test("Topic mastery groups answered questions and sorts weakest first")

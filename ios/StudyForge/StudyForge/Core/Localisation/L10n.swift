@@ -515,6 +515,7 @@ enum L10n: String, CaseIterable, Sendable {
     case progressCardsMastered  = "progress.cardsMastered"
     case progressCardsValue     = "progress.cardsValue"
     case progressCardsMasteredValue = "progress.cardsMasteredValue"
+    case progressCardsDueValue  = "progress.cardsDueValue"
 
     // The plan card: the ring, its four status counts, the adherence note and the no-plan state.
     case progressPlanDoneRing   = "progress.planDoneRing"

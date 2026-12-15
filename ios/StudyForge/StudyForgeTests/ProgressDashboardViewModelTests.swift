@@ -185,6 +185,46 @@ struct ProgressDashboardViewModelTests {
         #expect(withoutDecks.flashcardsValue == nil, "no cards means Not available, not 0 of 0")
     }
 
+    @Test("The spaced repetition row counts due cards, shows a real zero, and is unavailable with no decks")
+    func studyToolsSpacedRepetitionRow() async {
+        let overdue = Flashcard(
+            front: "f", back: "b",
+            provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
+            sr: SpacedRepetitionState(interval: 6, dueAt: Date().addingTimeInterval(-60 * 60), reps: 2)
+        )
+        let alsoOverdue = Flashcard(
+            front: "f2", back: "b2",
+            provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
+            sr: SpacedRepetitionState(interval: 0, dueAt: Date().addingTimeInterval(-60), reps: 0)
+        )
+        let scheduledAhead = Flashcard(
+            front: "f3", back: "b3",
+            provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
+            sr: SpacedRepetitionState(interval: 30, dueAt: Date().addingTimeInterval(60 * 60 * 24), reps: 3)
+        )
+
+        // Two cards are at or past their due date; one is scheduled for tomorrow.
+        let withDue = model(decks: InMemoryDeckStore(seededWith: [
+            Deck(title: "D", cards: [overdue, alsoOverdue, scheduledAhead])
+        ]))
+        await withDue.load()
+        #expect(withDue.spacedRepetitionValue == L10n.progressCardsDueValue.string(2))
+        #expect(withDue.spacedRepetitionValue == "2 due")
+
+        // Cards exist and none are due: a genuine "0 due", not "Not available".
+        let noneDue = model(decks: InMemoryDeckStore(seededWith: [
+            Deck(title: "D", cards: [scheduledAhead])
+        ]))
+        await noneDue.load()
+        #expect(noneDue.spacedRepetitionValue == L10n.progressCardsDueValue.string(0))
+        #expect(noneDue.spacedRepetitionValue == "0 due")
+
+        // No decks at all: the row says Not available, like the Flashcards row beside it.
+        let withoutDecks = model()
+        await withoutDecks.load()
+        #expect(withoutDecks.spacedRepetitionValue == nil)
+    }
+
     // MARK: - Plan card (the ring)
 
     private func makePlan(_ sessions: [StudySession]) -> StudyPlan {
