@@ -86,4 +86,40 @@ struct PaywallViewModelTests {
 
         #expect(viewModel.error != nil)
     }
+
+    // MARK: - The three limit rows on the card (L01)
+
+    @Test("A free card lists 15 AI generations, 20 materials and 1 group space")
+    func freeLimitRows() {
+        let viewModel = makeViewModel()
+
+        #expect(viewModel.limitRows(.free) == [
+            "\(L10n.subscriptionFeatureAI.string) 15",
+            "\(L10n.subscriptionFeatureMaterials.string) 20",
+            "\(L10n.subscriptionFeatureGroups.string) 1",
+        ])
+    }
+
+    @Test("A plus card lists 100 AI generations, 200 materials and 5 group spaces")
+    func plusLimitRows() {
+        let viewModel = makeViewModel()
+
+        #expect(viewModel.limitRows(.plus) == [
+            "\(L10n.subscriptionFeatureAI.string) 100",
+            "\(L10n.subscriptionFeatureMaterials.string) 200",
+            "\(L10n.subscriptionFeatureGroups.string) 5",
+        ])
+    }
+
+    @Test("A pro card reads Unlimited on all three rows")
+    func proLimitRows() {
+        let viewModel = makeViewModel()
+        let unlimited = L10n.subscriptionUnlimited.string
+
+        #expect(viewModel.limitRows(.pro) == [
+            "\(L10n.subscriptionFeatureAI.string) \(unlimited)",
+            "\(L10n.subscriptionFeatureMaterials.string) \(unlimited)",
+            "\(L10n.subscriptionFeatureGroups.string) \(unlimited)",
+        ])
+    }
 }
