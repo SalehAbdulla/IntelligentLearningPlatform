@@ -93,6 +93,98 @@ struct ProgressDashboardViewModelTests {
         #expect(viewModel.masteryValue(80) == L10n.progressMasteryValue.string(80))
     }
 
+    @Test("The study tools copy comes from the catalogue too")
+    func studyToolsCopyIsLocalised() {
+        let viewModel = model()
+
+        #expect(viewModel.tabPlanTitle == L10n.progressTabPlan.string)
+        #expect(viewModel.tabStudyToolsTitle == L10n.progressTabStudyTools.string)
+        #expect(viewModel.quizzesHeading == L10n.quizTitle.string, "the quiz feature's own word")
+        #expect(viewModel.studyTakenLabel == L10n.progressStudyTaken.string)
+        #expect(viewModel.studyAccuracyLabel == L10n.progressStudyAccuracy.string)
+        #expect(viewModel.toolFlashcardsLabel == L10n.progressToolFlashcards.string)
+        #expect(viewModel.toolSpacedRepetitionLabel == L10n.progressToolSpacedRepetition.string)
+        #expect(viewModel.toolActiveRecallLabel == L10n.progressToolActiveRecall.string)
+        #expect(viewModel.toolSummariesLabel == L10n.progressToolSummaries.string)
+        #expect(L10n.progressCardsMasteredValue.string(1, 2) == "1 of 2 mastered",
+                "the flashcards row's own formatter, used instead of progress.cardsValue")
+    }
+
+    // MARK: - Study tools tiles
+
+    private func makeQuiz(attempts: [QuizAttempt]) -> Quiz {
+        Quiz(
+            title: "Q",
+            questionType: .mixed,
+            questions: [
+                QuizQuestion(
+                    id: "a", stem: "s", options: ["a", "b", "c", "d"], correctOptionIndex: 0,
+                    explanation: "e", topic: "keys",
+                    provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high)
+                )
+            ],
+            attempts: attempts
+        )
+    }
+
+    @Test("The quiz tiles count attempts and report pooled accuracy")
+    func studyToolsQuizTiles() async {
+        // One attempt, two responses, one right: pooled accuracy is 50%, and one attempt is one
+        // "taken" — the count is of attempts, not of quizzes.
+        let quiz = makeQuiz(attempts: [
+            QuizAttempt(responses: [
+                QuizResponse(questionId: "a", selectedOptionIndex: 0, isCorrect: true),
+                QuizResponse(questionId: "a", selectedOptionIndex: 1, isCorrect: false),
+            ])
+        ])
+
+        let viewModel = model(quizzes: InMemoryQuizStore(seededWith: [quiz]))
+        await viewModel.load()
+
+        #expect(viewModel.studyTakenValue == "1")
+        #expect(viewModel.studyAccuracyValue == "50%")
+        #expect(viewModel.studyAccuracyValue == L10n.progressMasteryValue.string(50))
+    }
+
+    @Test("With no quizzes at all both tiles say Not available, not zero and zero percent")
+    func studyToolsQuizTilesEmpty() async {
+        // "0 taken, 0% accuracy" reads as a poor result rather than an empty history — and accuracy
+        // is 0 for zero responses only because `quizStatistics.accuracy` divides by max(1, ...).
+        // Both tiles state the absence instead, the same way the plan ring does for a missing plan.
+        let viewModel = model()
+        await viewModel.load()
+
+        #expect(viewModel.studyTakenValue == L10n.progressNotAvailable.string)
+        #expect(viewModel.studyAccuracyValue == L10n.progressNotAvailable.string)
+        #expect(viewModel.studyTakenValue != "0")
+        #expect(viewModel.studyAccuracyValue != "0%")
+    }
+
+    @Test("The flashcards row shows mastered of total, and is unavailable with no decks")
+    func studyToolsFlashcardsRow() async {
+        let card = Flashcard(
+            front: "f", back: "b",
+            provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
+            sr: SpacedRepetitionState(interval: 60, dueAt: Date(), reps: 3)
+        )
+        let young = Flashcard(
+            front: "f2", back: "b2",
+            provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
+            sr: SpacedRepetitionState(interval: 3, dueAt: Date(), reps: 1)
+        )
+
+        let withDecks = model(decks: InMemoryDeckStore(seededWith: [
+            Deck(title: "D", cards: [card, young])
+        ]))
+        await withDecks.load()
+        #expect(withDecks.flashcardsValue == L10n.progressCardsMasteredValue.string(1, 2),
+                "1 of 2 mastered, from its own key")
+
+        let withoutDecks = model()
+        await withoutDecks.load()
+        #expect(withoutDecks.flashcardsValue == nil, "no cards means Not available, not 0 of 0")
+    }
+
     // MARK: - Plan card (the ring)
 
     private func makePlan(_ sessions: [StudySession]) -> StudyPlan {
