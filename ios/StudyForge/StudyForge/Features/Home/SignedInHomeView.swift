@@ -95,59 +95,6 @@ struct SignedInHomeView: View {
                     }
                     #endif
 
-                    // WHY THIS INDEX IS NO LONGER ON THE PRODUCT SCREEN
-                    // ------------------------------------------------
-                    // Every row here duplicates a destination the tab bar already owns — and for
-                    // a tutor or an admin, their own shell's study-tools card. `15` has no such
-                    // list: greeting, plan, two tiles, quick actions, bar. Keeping it would make
-                    // the screen answer "where am I going?" twice and the drawn hierarchy would
-                    // never land.
-                    //
-                    // It stays compiled in DEBUG because this environment has no tap automation,
-                    // so it is how a screen that sits behind three taps gets reached for a
-                    // screenshot — the same reason `-openLibrary` and `-openBookmarks` exist.
-                    #if DEBUG
-                    VStack(spacing: 0) {
-                        progressLink
-                        linkDivider
-                        foldersLink
-                        linkDivider
-                        bookmarksLink
-                        linkDivider
-                        groupsLink
-                        linkDivider
-                        notificationsLink
-                        linkDivider
-                        searchLink
-                        linkDivider
-                        coachLink
-                        linkDivider
-                        profileLink
-                        linkDivider
-                        subscriptionLink
-                        linkDivider
-                        settingsLink
-
-                        // K07 is an ADMIN surface: offering it to a student would be a control
-                        // they can never use, which is worse than no control, the same rule
-                        // the folder and bookmark screens apply to permissions.
-                        if session?.role == .admin {
-                            linkDivider
-                            adminLink
-                        }
-
-                        // F11 is a TUTOR surface, gated the same way. `isTutor` is true for a
-                        // tutor OR an admin, matching `firestore.rules`' `isTutor()`, so the
-                        // link and the rules agree about who may open the studio.
-                        if session?.isTutor == true {
-                            linkDivider
-                            tutorLink
-                        }
-                    }
-                    .padding(.horizontal, Spacing.s4)
-                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-                    #endif
-
                     #if DEBUG
                     developmentCard
                     #endif
@@ -163,17 +110,16 @@ struct SignedInHomeView: View {
                     .count
             }
             .background(ColorTokens.surface)
-            // The large title is the tab's name, not a status sentence, "You're signed in"
-            // was a placeholder from before the spine existed, and it read as a claim rather
-            // than a place. The greeting below carries the student's name.
+            // NO TITLE ON A TAB ROOT (reported 15 Dec 2026: "in each page, we are repeating the
+            // page name, where it's already exists in the bottom navbar").
             //
-            // `.inline`, matching the other four tab roots. Home used `.large` while Library,
-            // Study, Progress and Profile were inline, and switching tabs flashed the *previous*
-            // tab's title through the large-title area before settling — the ghost "Progress"
-            // seen on Home (reported 10 Dec 2026). One display mode across the tab roots settles it;
-            // the greeting in the content carries the hierarchy a large title would have.
-            .navigationTitle(L10n.tabHome.string)
-            .navigationBarTitleDisplayMode(.large)
+            // The bar at the bottom already names this place, and Home has its own header — the
+            // greeting. A large "Home" above "Good evening, Saleh" spent ~60 pt of the first
+            // screen saying the same word twice, and pushed the hero card down by a line. The
+            // empty inline title keeps the bar (so the bell and the key still have somewhere to
+            // live) while giving the height back to the content.
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // B05 puts a bell in the header. It is a real route into M01, not a badge
                 // decoration: the inbox link further down is the same destination, and the
@@ -716,224 +662,15 @@ struct SignedInHomeView: View {
             folderStore: container.folders,
             groupStore: container.groups,
             quizStore: container.quizzes,
+            recentSearches: container.recentSearches,
             ownerName: session?.displayName ?? ""
         )
     }
 
-    // MARK: Progress
-
-    /// The way into the progress dashboard (G10/G11).
-    private var progressLink: some View {
-        NavigationLink {
-            ProgressDashboardView(
-                materials: container.materials,
-                decks: container.decks,
-                quizzes: container.quizzes,
-                studyPlans: container.studyPlans,
-                profile: container.profile
-            )
-        } label: {
-            linkRow(L10n.progressTitle.string, systemImage: "chart.bar")
-        }
-    }
-
-    // MARK: Folders
-
-    /// The way into shared folders (I01).
-    private var foldersLink: some View {
-        NavigationLink {
-            FolderListView(
-                store: container.folders,
-                materials: container.materials,
-                ownerName: session?.displayName ?? ""
-            )
-        } label: {
-            linkRow(L10n.folderTitle.string, systemImage: "folder")
-        }
-    }
-
-    // MARK: Bookmarks
-
-    /// The way into bookmark collections (I15).
+    /// One labelled line in the DEBUG capability read-out.
     ///
-    /// Carries the library's stores as well, so the empty state's "Browse your library" CTA (I18)
-    /// can push the library directly rather than bouncing the student back to this screen.
-    private var bookmarksLink: some View {
-        NavigationLink {
-            CollectionListView(
-                store: container.bookmarks,
-                materials: container.materials,
-                media: container.media,
-                summaries: container.summaries,
-                decks: container.decks,
-                router: container.ai
-            )
-        } label: {
-            linkRow(L10n.bookmarkTitle.string, systemImage: "bookmark")
-        }
-    }
-
-    // MARK: Groups
-
-    /// The way into group revision spaces (I08).
-    private var groupsLink: some View {
-        NavigationLink {
-            GroupListView(
-                store: container.groups,
-                materials: container.materials,
-                quizzes: container.quizzes,
-                me: session?.displayName ?? ""
-            )
-        } label: {
-            linkRow(L10n.groupTitle.string, systemImage: "person.3")
-        }
-    }
-
-    // MARK: Notifications
-
-    /// The way into the notification inbox (M01).
-    private var notificationsLink: some View {
-        NavigationLink {
-            NotificationsInboxView(
-                store: container.notifications,
-                plans: container.studyPlans
-            )
-        } label: {
-            linkRow(L10n.notificationInboxTitle.string, systemImage: "bell")
-        }
-    }
-
-    // MARK: Subscription
-
-    /// The way into the paywall / manage screen (L01, L10). The designed route is a row inside
-    /// B08's settings; until that row exists, the home carries the direct link.
-    private var subscriptionLink: some View {
-        NavigationLink {
-            PaywallView(container: container)
-        } label: {
-            linkRow(L10n.subscriptionTitle.string, systemImage: "creditcard")
-        }
-    }
-
-    // MARK: Settings
-
-    /// The way into settings (B08).
-    private var settingsLink: some View {
-        NavigationLink {
-            SettingsView(container: container)
-        } label: {
-            linkRow(L10n.notificationSettingsTitle.string, systemImage: "gearshape")
-        }
-    }
-
-    // MARK: Search
-
-    /// The way into global search (M05).
-    private var searchLink: some View {
-        NavigationLink {
-            GlobalSearchView(
-                materials: container.materials,
-                summaries: container.summaries,
-                decks: container.decks,
-                quizzes: container.quizzes,
-                folders: container.folders,
-                bookmarks: container.bookmarks,
-                recents: container.recentSearches
-            )
-        } label: {
-            linkRow(L10n.searchTitle.string, systemImage: "magnifyingglass")
-        }
-    }
-
-    // MARK: Admin
-
-    /// The way into the admin area (K01). Admin only.
-    private var adminLink: some View {
-        NavigationLink {
-            AdminDashboardView(container: container)
-        } label: {
-            linkRow(L10n.adminDashboardTitle.string, systemImage: "person.badge.key")
-        }
-    }
-
-    // MARK: Tutor studio
-
-    /// The way into the tutor content studio (J01). Tutor and admin only, see the gate at the
-    /// call site.
-    private var tutorLink: some View {
-        NavigationLink {
-            TutorDashboardView(container: container)
-        } label: {
-            linkRow(L10n.tutorDashboardTitle.string, systemImage: "person.crop.rectangle.stack")
-        }
-    }
-
-    // MARK: Study companion
-
-    /// A second route into the coach (H01). The spine's Study tab is the designed one; this
-    /// row stays because the dashboard has always carried it and a student who has not
-    /// noticed the bar should still find the companion.
-    private var coachLink: some View {
-        NavigationLink {
-            CoachHomeView(container: container)
-        } label: {
-            linkRow(L10n.coachTitle.string, systemImage: "sparkles")
-        }
-    }
-
-    // MARK: Profile
-
-    /// The way into the profile.
-    ///
-    /// A second route into B06, beside the Profile tab. It goes to B06, whose shortcut list
-    /// opens B07, the designed home → profile → edit chain rather than a direct jump to the
-    /// editor.
-    private var profileLink: some View {
-        NavigationLink {
-            ProfileView(container: container)
-        } label: {
-            linkRow(L10n.profileViewTitle.string, systemImage: "person.crop.circle")
-        }
-    }
-
-    /// Hairline between two rows, inset past the 30 pt icon tile and its 12 pt gap so the
-    /// glyphs line up as a column and the rule starts on the text, not on the card edge.
-    private var linkDivider: some View {
-        Rectangle()
-            .fill(ColorTokens.outline)
-            .frame(height: 1)
-            .padding(.leading, 30 + Spacing.s3)
-            .accessibilityHidden(true)
-    }
-
-    /// One destination row in the home's link list: a tinted icon tile, the title, and a
-    /// chevron. The glyph carries the icon; the label stays text-coloured so it reads with
-    /// the same contrast as every other title, and the chevron is hidden from VoiceOver
-    /// because it means nothing that the row's button trait does not already say.
-    private func linkRow(_ title: String, systemImage: String) -> some View {
-        HStack(spacing: Spacing.s3) {
-            Image(systemName: systemImage)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(width: 30, height: 30)
-                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s))
-                .accessibilityHidden(true)
-
-            Text(title)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-
-            Spacer(minLength: Spacing.s2)
-
-            Image(systemName: "chevron.forward")
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textTertiary)
-                .accessibilityHidden(true)
-        }
-        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
-        .contentShape(Rectangle())
-    }
-
+    /// Lived with the index that was just deleted; it belongs to `capabilitiesCard`, which is
+    /// still here (DEBUG only), so it stays too.
     private func capabilityRow(_ label: String, _ value: String) -> some View {
         HStack {
             Text(label)

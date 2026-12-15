@@ -46,8 +46,8 @@ struct CoachHomeView: View {
             .frame(maxWidth: .infinity)
         }
         .background(ColorTokens.surface)
-        .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
         .navigationDestination(isPresented: $showingChat) {
             CoachChatView(container: container, thread: nil, initialQuestion: askedQuestion)

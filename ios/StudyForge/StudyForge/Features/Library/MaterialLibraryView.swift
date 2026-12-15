@@ -73,6 +73,14 @@ struct MaterialLibraryView: View {
     /// Who is signed in, passed to the folder and group screens that name a member.
     private let ownerName: String
 
+    /// Recent searches, for M05's global search screen.
+    ///
+    /// Optional like the other stores: the search button appears only when every store the screen
+    /// needs is wired, because a magnifier that opens an empty screen is worse than no magnifier.
+    /// Search lives HERE rather than on Home: Home's index that used to carry it is gone, and
+    /// "find something in my library" is a library question.
+    private let recentSearches: (any RecentSearchStore)?
+
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
@@ -84,6 +92,7 @@ struct MaterialLibraryView: View {
         folderStore: (any FolderStore)? = nil,
         groupStore: (any GroupStore)? = nil,
         quizStore: (any QuizStore)? = nil,
+        recentSearches: (any RecentSearchStore)? = nil,
         ownerName: String = ""
     ) {
         self.store = store
@@ -96,6 +105,7 @@ struct MaterialLibraryView: View {
         self.folderStore = folderStore
         self.groupStore = groupStore
         self.quizStore = quizStore
+        self.recentSearches = recentSearches
         self.ownerName = ownerName
         _viewModel = State(initialValue: MaterialLibraryViewModel(store: store, media: media))
     }
@@ -115,8 +125,8 @@ struct MaterialLibraryView: View {
             }
         }
         .background(ColorTokens.surface)
-        .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPrompt))
         // Pull to refresh: the library is the one screen whose content changes from somewhere
         // else — a tutor publishes, another device uploads, a summary finishes generating. The
@@ -125,6 +135,9 @@ struct MaterialLibraryView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 moreMenu
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                searchButton
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -174,6 +187,31 @@ struct MaterialLibraryView: View {
     }
 
     // MARK: Sections
+
+    /// Global search (M05), beside the import button.
+    ///
+    /// Shown only when every store it reads is wired — the same rule as the overflow menu. This
+    /// is where search lives now: Home's nine-row index that used to carry it is gone, and
+    /// "find something in my library" is a library question, not a dashboard one.
+    @ViewBuilder
+    private var searchButton: some View {
+        if let recentSearches, let folderStore, let bookmarkStore, let quizStore {
+            NavigationLink {
+                GlobalSearchView(
+                    materials: store,
+                    summaries: summaryStore,
+                    decks: deckStore,
+                    quizzes: quizStore,
+                    folders: folderStore,
+                    bookmarks: bookmarkStore,
+                    recents: recentSearches
+                )
+            } label: {
+                Image(systemName: "magnifyingglass")
+            }
+            .accessibilityLabel(L10n.searchTitle.string)
+        }
+    }
 
     /// Folders, bookmarks and groups.
     ///

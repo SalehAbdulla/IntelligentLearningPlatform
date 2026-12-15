@@ -92,8 +92,8 @@ struct ProfileView: View {
             .frame(maxWidth: .infinity)
         }
         .background(ColorTokens.surface)
-        .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
         .task { await progressViewModel.load() }
         .confirmationDialog(
             L10n.sessionSignOutConfirmTitle.string,
@@ -373,6 +373,20 @@ struct ProfileView: View {
                 title: L10n.notificationSettingsTitle.string,
                 systemImage: "gearshape"
             )
+
+            // F11, for the roles that may open it — `isTutor` is true for a tutor AND an admin,
+            // matching `firestore.rules`' `isTutor()`. It lives here because Home's index (which
+            // used to carry this row) is gone, and the studio is a role tool rather than a
+            // daily destination. An admin is the one role that will look for it: their own shell
+            // opens the admin area, and the studio is a second hat they are allowed to wear.
+            if container.session?.isTutor == true {
+                shortcutDivider
+                shortcut(
+                    TutorDashboardView(container: container),
+                    title: L10n.tutorDashboardTitle.string,
+                    systemImage: "person.crop.rectangle.stack"
+                )
+            }
         }
         .padding(.horizontal, Spacing.s4)
         .sfElevation(.card)

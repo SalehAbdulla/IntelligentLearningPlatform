@@ -146,6 +146,7 @@ struct StudyToolDestinationView: View {
                 folderStore: container.folders,
                 groupStore: container.groups,
                 quizStore: container.quizzes,
+                recentSearches: container.recentSearches,
                 ownerName: container.session?.displayName ?? ""
             )
         case .study:

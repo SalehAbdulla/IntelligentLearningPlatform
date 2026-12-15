@@ -46,8 +46,8 @@ struct ProgressDashboardView: View {
             }
         }
         .background(ColorTokens.surface)
-        .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
     }
 
