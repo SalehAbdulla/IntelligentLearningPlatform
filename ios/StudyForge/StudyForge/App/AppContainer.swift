@@ -296,7 +296,7 @@ final class AppContainer {
         // router then falls through with a NAMED reason instead of failing at the tap.
         ai: AIRouter = AIRouter(
             providers: [.onDevice: OnDeviceProvider(), .firebaseAI: GeminiCloudProvider()],
-            governor: AICostGovernor()
+            governor: AICostGovernor(usageStore: FileAIUsageStore())
         ),
         decks: any DeckStore = InMemoryDeckStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
@@ -365,7 +365,7 @@ final class AppContainer {
         self.hasResolvedAuth = false
         self.session = auth.currentSession()
         // The ceiling follows the account from the first frame, not the `.free` default.
-        self.ai.governor.apply(plan: self.session?.plan ?? .free)
+        Task { await self.ai.governor.adopt(uid: self.session?.id, plan: self.session?.plan ?? .free) }
     }
 
     /// Pushes the stored admin AI configuration into the live router and governor.
@@ -409,7 +409,8 @@ final class AppContainer {
                 guard let self else { return }
                 self.session = state.session
                 // A different account, or a refreshed claim, moves the ceiling with the session.
-                self.ai.governor.apply(plan: state.session?.plan ?? .free)
+                await self.ai.governor.adopt(uid: state.session?.id,
+                                             plan: state.session?.plan ?? .free)
                 if state.isResolved { self.hasResolvedAuth = true }
                 // Re-checked on every auth event, not just the first: a sign-out has to
                 // clear the answer, and signing in as somebody else has to re-ask.
