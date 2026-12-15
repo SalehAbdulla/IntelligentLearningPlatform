@@ -46,7 +46,7 @@ enum DemoAccounts {
     static let all: [DemoAccount] = [
         DemoAccount(
             email: "student@studyforge.test",
-            displayName: "Sara Ali",
+            displayName: "Saleh Abdulla",
             role: .student,
             // FREE — 15 cloud AI generations/day, 20 materials, 1 group space. The tier the
             // paywall upsells FROM, so the golden-path demo starts here.

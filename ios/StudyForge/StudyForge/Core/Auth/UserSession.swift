@@ -109,13 +109,61 @@ struct UserSession: Identifiable, Sendable, Equatable {
     /// True when this user participates in at least one study group.
     var isStudyGroupMember: Bool { !groupIds.isEmpty }
 
+    /// The developer's own account, and deliberately so.
+    ///
+    /// B05 (`15_Home_Dashboard_Student`) greets `Saleh` by name and B06 (`16_Profile_View`)
+    /// heads with `Saleh Abdulla` / `202300540@student.polytechnic.bh`, so every signed-in
+    /// preview and the `-seedDemo` launch use the account those frames were drawn for. A
+    /// placeholder name would make a layout review about a fictional student instead of about
+    /// whether the screen matches the drawing.
     static let preview = UserSession(
         id: "uid_preview",
-        displayName: "Sara Ali",
+        displayName: "Saleh Abdulla",
         role: .student,
         plan: .free,
         groupIds: ["g_1042"],
+        email: "202300540@student.polytechnic.bh",
         // Verified, so previews of the signed-in screens do not all show A06.
         isEmailVerified: true
     )
+
+    #if DEBUG
+    /// The session a `-seedRole` launch fabricates, one per role.
+    ///
+    /// WHY THREE SESSIONS AND NOT ONE ROLE FLAG
+    /// ---------------------------------------
+    /// A role is not a switch on one identity: it decides which SHELL mounts
+    /// (`RoleShellView`), which surfaces exist, and which claims the Firestore rules would
+    /// honour. So a tutor demo has to be a tutor session, not a student session with a
+    /// different tab bar. Same person throughout, because the point of a role demo is to see
+    /// what changes for a user, not to pretend three people exist.
+    ///
+    /// DEBUG-only: this FABRICATES a session, and a shipping build must never do that.
+    static func demo(role: AppRole) -> UserSession {
+        switch role {
+        case .student:
+            Self.preview
+        case .tutor:
+            UserSession(
+                id: "uid_demo_tutor",
+                displayName: "Saleh Abdulla",
+                role: .tutor,
+                plan: .pro,
+                groupIds: [],
+                email: "202300540@student.polytechnic.bh",
+                isEmailVerified: true
+            )
+        case .admin:
+            UserSession(
+                id: "uid_demo_admin",
+                displayName: "Saleh Abdulla",
+                role: .admin,
+                plan: .pro,
+                groupIds: [],
+                email: "202300540@student.polytechnic.bh",
+                isEmailVerified: true
+            )
+        }
+    }
+    #endif
 }

@@ -12,14 +12,13 @@
 //  (`AppContainer.storedProfile`). Opening the profile therefore costs no round trip — which
 //  matters for a screen a student taps into casually.
 //
-//  WHAT THE DESIGN DRAWS THAT THIS DOES NOT SHOW
-//  --------------------------------------------
-//  docs/03 §B lists a stat row (mastery %, streak) and a badge strip. Neither has a source:
-//  mastery and streaks are gamification values a Cloud Function owns, and this project has no
-//  Cloud Functions (D22). Rather than draw a row of invented zeros, the screen shows the one
-//  statistic that IS real — the weekly study time from B03 — and states plainly that progress
-//  and badges are still to come. Recorded here and in docs/03 §B rather than left as an
-//  omission.
+//  WHAT THE DESIGN DRAWS, AND WHERE IT COMES FROM NOW
+//  --------------------------------------------------
+//  docs/03 §B lists a stat row (mastery %, streak, hours this week) and a badge strip. Both are
+//  REAL now, and neither is this type's job: the numbers are `ProgressCalculator`'s (the same
+//  snapshot G10 prints) and the badges are derived in `ProfileBadges`. This view model stays what
+//  it always was — the identity and the academic answers, read back with no round trip — while the
+//  view composes the two. Keeping the fetch out of here is why opening the profile costs nothing.
 //
 
 import Foundation
@@ -115,8 +114,6 @@ final class ProfileViewModel {
     var title: String { L10n.profileViewTitle.string }
     var studiesHeading: String { L10n.profileViewStudiesHeading.string }
     var planHeading: String { L10n.profileViewPlanHeading.string }
-    var progressTitle: String { L10n.profileViewProgressTitle.string }
-    var progressBody: String { L10n.profileViewProgressBody.string }
 
     /// Reused from B07: the shortcut and the screen it opens are the same thing, so they share
     /// one string rather than one of them drifting.

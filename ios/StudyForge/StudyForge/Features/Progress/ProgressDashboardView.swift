@@ -47,7 +47,7 @@ struct ProgressDashboardView: View {
         }
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
     }
 
@@ -59,13 +59,18 @@ struct ProgressDashboardView: View {
                 statRow(snapshot)
                 weeklyActivity(snapshot)
 
+                // G10's order, as drawn: what you have done this week, then where you stand per
+                // subject. The goal bar, the radar (G11) and the weak-topic cards follow, because
+                // they answer "what next?" — and a dashboard that opens with next steps buries the
+                // half of the screen the frame puts first.
+                subjects(snapshot)
+
                 if snapshot.goalFraction != nil {
                     goalBar(snapshot)
                 }
 
                 topics(snapshot)
                 weakTopics(snapshot)
-                subjects(snapshot)
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)

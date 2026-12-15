@@ -57,25 +57,46 @@ struct SignedInHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     if let session {
-                        homeHeader(for: session)
+                        SFGreetingHeader(
+                            name: session.displayName,
+                            streakDays: homeViewModel.streakDays,
+                            streakValue: { homeViewModel.streakValue($0) },
+                            streakLabel: homeViewModel.streakLabel
+                        )
                     }
 
                     todayPlanCard
 
                     if homeViewModel.hasLoaded {
-                        dueCardsLink(count: homeViewModel.dueCards)
+                        statTiles
                     }
 
                     quickActions
 
+                    // The capability read-out (role, plan, tutor access, group count) is a
+                    // DIAGNOSTIC: it answers F01's question — "what did the ID token actually
+                    // grant?" — better than a missing tab does, and it is how a misconfigured
+                    // claim becomes visible instead of mysterious. It is not a control a student
+                    // can act on, so it is out of the product screen and stays in DEBUG beside
+                    // the other development surfaces.
+                    #if DEBUG
                     if let session {
                         capabilitiesCard(for: session)
                     }
+                    #endif
 
-                    // The spine is the tab bar now; these rows are the second-level places
-                    // that belong to no single tab, and the wide-screen discoverability the
-                    // dashboard has always carried. Grouped into one card so the icons read
-                    // as a column instead of nine loose labels.
+                    // WHY THIS INDEX IS NO LONGER ON THE PRODUCT SCREEN
+                    // ------------------------------------------------
+                    // Every row here duplicates a destination the tab bar already owns — and for
+                    // a tutor or an admin, their own shell's study-tools card. `15` has no such
+                    // list: greeting, plan, two tiles, quick actions, bar. Keeping it would make
+                    // the screen answer "where am I going?" twice and the drawn hierarchy would
+                    // never land.
+                    //
+                    // It stays compiled in DEBUG because this environment has no tap automation,
+                    // so it is how a screen that sits behind three taps gets reached for a
+                    // screenshot — the same reason `-openLibrary` and `-openBookmarks` exist.
+                    #if DEBUG
                     VStack(spacing: 0) {
                         progressLink
                         linkDivider
@@ -115,6 +136,7 @@ struct SignedInHomeView: View {
                     }
                     .padding(.horizontal, Spacing.s4)
                     .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+                    #endif
 
                     #if DEBUG
                     developmentCard
@@ -136,7 +158,7 @@ struct SignedInHomeView: View {
             // seen on Home (reported 10 Dec 2026). One display mode across the tab roots settles it;
             // the greeting in the content carries the hierarchy a large title would have.
             .navigationTitle(L10n.tabHome.string)
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 // B05 puts a bell in the header. It is a real route into M01, not a badge
                 // decoration: the inbox link further down is the same destination, and the
@@ -169,38 +191,86 @@ struct SignedInHomeView: View {
         }
     }
 
-    // MARK: Greeting header (B05)
+    // MARK: Stat tiles (B05)
 
-    /// The greeting header: the student's name, with the streak pill when `ProgressCalculator`
-    /// has real activity to count. The pill is omitted rather than zeroed while the snapshot
-    /// has no data, a "0 day streak" would claim a fact the stores cannot support.
-    private func homeHeader(for session: UserSession) -> some View {
-        HStack(alignment: .center, spacing: Spacing.s3) {
-            Text(session.displayName)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    /// The design's pair of tiles: what is due NOW, and what is waiting to be TAKEN.
+    ///
+    /// Both are destinations rather than read-outs — "cards due" opens the deck list (E01) and
+    /// "quizzes" opens the quiz list — because a number on a dashboard is a question, and the
+    /// tile is the answer. A store that has not answered drops its number and keeps its route,
+    /// the same rule the streak pill follows: a zero the store never reported must not be shown.
+    private var statTiles: some View {
+        LazyVGrid(
+            columns: [
+                GridItem(.flexible(), spacing: Spacing.s3),
+                GridItem(.flexible(), spacing: Spacing.s3),
+            ],
+            spacing: Spacing.s3
+        ) {
+            NavigationLink {
+                DeckListView(
+                    materialStore: container.materials,
+                    deckStore: container.decks,
+                    router: container.ai
+                )
+            } label: {
+                statTile(
+                    value: homeViewModel.dueCards.map { String($0) },
+                    label: homeViewModel.cardsDueLabel,
+                    systemImage: "rectangle.stack",
+                    accessibilityValue: homeViewModel.dueCards
+                        .map { "\($0) \(L10n.deckDueLabel.string)" } ?? ""
+                )
+            }
 
-            if let days = homeViewModel.streakDays {
-                streakPill(days: days)
+            NavigationLink {
+                QuizListView(
+                    materialStore: container.materials,
+                    quizStore: container.quizzes,
+                    router: container.ai
+                )
+            } label: {
+                statTile(
+                    value: homeViewModel.quizCount.map { String($0) },
+                    label: homeViewModel.quizzesLabel,
+                    systemImage: "checklist",
+                    accessibilityValue: homeViewModel.quizCount.map { String($0) } ?? ""
+                )
             }
         }
+        .buttonStyle(.plain)
     }
 
-    private func streakPill(days: Int) -> some View {
-        HStack(spacing: Spacing.s1) {
-            Image(systemName: "flame.fill")
+    /// One tile: glyph, the number when there is one, and the noun underneath.
+    private func statTile(
+        value: String?,
+        label: String,
+        systemImage: String,
+        accessibilityValue: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Image(systemName: systemImage)
                 .font(.sfFootnote)
-            Text(homeViewModel.streakValue(days))
-                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            if let value {
+                Text(value)
+                    .font(.sfTitleM)
+                    .foregroundStyle(ColorTokens.textPrimary)
+            }
+
+            Text(label)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, Spacing.s3)
-        .padding(.vertical, Spacing.s2)
-        .background(ColorTokens.primaryContainer, in: Capsule())
-        .foregroundStyle(ColorTokens.textPrimary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(homeViewModel.streakLabel)
-        .accessibilityValue(homeViewModel.streakValue(days))
+        .accessibilityLabel(label)
+        .accessibilityValue(accessibilityValue)
     }
 
     // MARK: Today's plan (B05)
@@ -318,57 +388,6 @@ struct SignedInHomeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-    }
-
-    // MARK: Due-cards badge (B05)
-
-    /// The due-cards badge: how many cards SM-2 has due across every deck, tapping into the deck
-    /// list (E01). Rendered once loading has finished either way: with the count the store
-    /// produced (including a genuine 0), or, when the read failed, the route alone, because a
-    /// zero the store never reported must not be shown.
-    private func dueCardsLink(count: Int?) -> some View {
-        NavigationLink {
-            DeckListView(
-                materialStore: container.materials,
-                deckStore: container.decks,
-                router: container.ai
-            )
-        } label: {
-            HStack(spacing: Spacing.s3) {
-                Image(systemName: "rectangle.stack")
-                    .font(.sfTitleM)
-                    .foregroundStyle(ColorTokens.primary)
-
-                VStack(alignment: .leading, spacing: Spacing.s1) {
-                    if let count {
-                        Text("\(count)")
-                            .font(.sfTitleM)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                        Text("\(L10n.deckTitle.string) · \(L10n.deckDueLabel.string)")
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                    } else {
-                        // The deck store did not answer: keep the route, drop the number,
-                        // a count it never produced would be invented.
-                        Text(L10n.deckTitle.string)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                    }
-                }
-
-                Spacer(minLength: Spacing.s2)
-
-                Image(systemName: "chevron.forward")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
-            }
-            .padding(Spacing.s4)
-            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.deckTitle.string)
-            .accessibilityValue(count.map { "\($0) \(L10n.deckDueLabel.string)" } ?? "")
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: Quick actions (B05)

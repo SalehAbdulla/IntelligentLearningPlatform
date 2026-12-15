@@ -60,6 +60,19 @@ struct MaterialLibraryView: View {
     /// F10's entry point, optional so the library is unchanged when bookmarks are not wired.
     private let bookmarkStore: (any BookmarkStore)?
 
+    /// Folders (I01), groups (I08) and the quiz store groups need (I07).
+    ///
+    /// Optional for the same reason `bookmarkStore` is: the library must render identically when a
+    /// feature is not wired, and a row that leads nowhere is worse than no row. `docs/03 §5` puts
+    /// folders, bookmarks and groups INSIDE the Library tab, so this is where they are reached
+    /// from now that Home's index is DEBUG-only.
+    private let folderStore: (any FolderStore)?
+    private let groupStore: (any GroupStore)?
+    private let quizStore: (any QuizStore)?
+
+    /// Who is signed in, passed to the folder and group screens that name a member.
+    private let ownerName: String
+
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
@@ -67,7 +80,11 @@ struct MaterialLibraryView: View {
         deckStore: any DeckStore,
         router: AIRouter,
         learningStyle: LearningStyle = .visual,
-        bookmarkStore: (any BookmarkStore)? = nil
+        bookmarkStore: (any BookmarkStore)? = nil,
+        folderStore: (any FolderStore)? = nil,
+        groupStore: (any GroupStore)? = nil,
+        quizStore: (any QuizStore)? = nil,
+        ownerName: String = ""
     ) {
         self.store = store
         self.media = media
@@ -76,6 +93,10 @@ struct MaterialLibraryView: View {
         self.router = router
         self.learningStyle = learningStyle
         self.bookmarkStore = bookmarkStore
+        self.folderStore = folderStore
+        self.groupStore = groupStore
+        self.quizStore = quizStore
+        self.ownerName = ownerName
         _viewModel = State(initialValue: MaterialLibraryViewModel(store: store, media: media))
     }
 
@@ -95,13 +116,16 @@ struct MaterialLibraryView: View {
         }
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPrompt))
         // Pull to refresh: the library is the one screen whose content changes from somewhere
         // else — a tutor publishes, another device uploads, a summary finishes generating. The
         // gesture is what a student reaches for before they reach for a reload button.
         .refreshable { await viewModel.load() }
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                moreMenu
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     isImporting = true
@@ -151,6 +175,60 @@ struct MaterialLibraryView: View {
 
     // MARK: Sections
 
+    /// Folders, bookmarks and groups.
+    ///
+    /// `docs/03 §5` files all three under the Library tab, and until they moved here they were rows
+    /// on Home's index — which is DEBUG-only now (`SignedInHomeView`). Rendered only when a store
+    /// is wired, so an unwired feature is absent rather than inert.
+    @ViewBuilder
+    private var moreMenu: some View {
+        if folderStore != nil || bookmarkStore != nil || groupStore != nil {
+            Menu {
+                if let folderStore {
+                    NavigationLink {
+                        FolderListView(
+                            store: folderStore,
+                            materials: store,
+                            ownerName: ownerName
+                        )
+                    } label: {
+                        Label(L10n.folderTitle.string, systemImage: "folder")
+                    }
+                }
+
+                if let bookmarkStore {
+                    NavigationLink {
+                        CollectionListView(
+                            store: bookmarkStore,
+                            materials: store,
+                            media: media,
+                            summaries: summaryStore,
+                            decks: deckStore,
+                            router: router
+                        )
+                    } label: {
+                        Label(L10n.bookmarkTitle.string, systemImage: "bookmark")
+                    }
+                }
+
+                if let groupStore, let quizStore {
+                    NavigationLink {
+                        GroupListView(
+                            store: groupStore,
+                            materials: store,
+                            quizzes: quizStore,
+                            me: ownerName
+                        )
+                    } label: {
+                        Label(L10n.groupTitle.string, systemImage: "person.3")
+                    }
+                }
+            } label: {
+                Label(viewModel.moreTitle, systemImage: "ellipsis.circle")
+            }
+        }
+    }
+
     private var library: some View {
         Group {
             if viewModel.hasNoMatches {
@@ -164,17 +242,48 @@ struct MaterialLibraryView: View {
                     }
                 }
             } else {
-                List {
-                    ForEach(viewModel.visibleMaterials) { material in
-                        row(material)
+                VStack(spacing: 0) {
+                    sortBar
+
+                    List {
+                        ForEach(viewModel.visibleMaterials) { material in
+                            row(material)
+                        }
                     }
+                    .listStyle(.plain)
+                    // The list draws on our surface, not the system one, so the screen does not
+                    // change colour halfway down inside a form.
+                    .scrollContentBackground(.hidden)
+                    // ...and the ROWS carry a background of their own on this SDK, which
+                    // `scrollContentBackground(.hidden)` does not touch: without clearing it the
+                    // rows painted a black slab through the middle of a navy screen (seen on
+                    // 15 Dec 2026). `.listRowBackground` per row is the only handle on it.
+                    .environment(\.defaultMinListRowHeight, 0)
                 }
-                .listStyle(.plain)
-                // The list draws on our surface, not the system one, so the screen does not
-                // change colour halfway down inside a form.
-                .scrollContentBackground(.hidden)
             }
         }
+    }
+
+    /// C08's "Newest" control, at the trailing edge of the row the search field sits in.
+    ///
+    /// A `Menu`-styled `Picker` rather than a segmented control: two options do not need a
+    /// full-width bar, and the printed frame's tab-like segment implies a much wider control than
+    /// the words "Newest"/"Title" occupy. It carries `sortLabel` as its accessibility label,
+    /// because a picker with no visible title otherwise announces only its current value.
+    private var sortBar: some View {
+        HStack(spacing: Spacing.s2) {
+            Spacer(minLength: 0)
+
+            Picker(viewModel.sortLabel, selection: $viewModel.sort) {
+                ForEach(MaterialLibraryViewModel.Sort.allCases) { sort in
+                    Text(sort.title).tag(sort)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityLabel(viewModel.sortLabel)
+        }
+        .padding(.horizontal, Layout.screenMargin)
+        .padding(.bottom, Spacing.s1)
     }
 
     /// The empty library, a state worth designing, because it is what every account sees first.
@@ -297,6 +406,9 @@ struct MaterialLibraryView: View {
             .accessibilityLabel(L10n.libraryMakeCards.string)
         }
         .padding(.vertical, Spacing.s2)
+        // Row background cleared so the library's own surface shows through; see the note on the
+        // list itself for why `scrollContentBackground(.hidden)` alone was not enough.
+        .listRowBackground(Color.clear)
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 Task { await viewModel.delete(material) }

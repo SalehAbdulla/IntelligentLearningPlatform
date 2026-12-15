@@ -150,6 +150,37 @@
 "session.tab.study"          = "Study";
 "session.tab.progress"       = "Progress";
 "session.tab.profile"        = "Profile";
+"session.studyTools.heading" = "Your study tools";
+
+/* B05 Home — the greeting line above the name, and the two stat tiles. */
+"home.greeting.morning"      = "Good morning,";
+"home.greeting.afternoon"    = "Good afternoon,";
+"home.greeting.evening"      = "Good evening,";
+"home.greeting.late"         = "Hello,";
+"home.cards.due"             = "cards due";
+"home.quizzes.label"         = "quizzes";
+
+/* B06 Profile — the badge strip. A badge is drawn only once its threshold is met. */
+"profile.badges.heading"     = "Badges";
+"profile.badges.earned"      = "%d of %d";
+"profile.badge.firstImport"  = "First import";
+"profile.badge.streak"       = "7-day streak";
+"profile.badge.cards"        = "100 cards mastered";
+"profile.badge.mastery"      = "80% mastery";
+"profile.badge.sessions"     = "5 sessions";
+
+/* H01 Coach — the suggestion heading and the scope line. */
+"coach.tryAsking"            = "Try asking";
+"coach.suggestion.summarise" = "Summarise the key formulas";
+"coach.scope.searching"      = "Searching: %d materials · %d pages";
+"coach.scope.searching.noPages" = "Searching: %d materials";
+
+/* C08 Library — the sort control the frame draws beside the search field, and the menu that
+   keeps folders, bookmarks and groups reachable now that Home's index is DEBUG-only. */
+"library.sort.label"         = "Sort";
+"library.sort.newest"        = "Newest";
+"library.sort.title"         = "Title";
+"library.more"               = "More";
 
 /* ── Home placeholder: capability read-out ──────────────────────────────── */
 "home.capabilities.heading"  = "Your access";

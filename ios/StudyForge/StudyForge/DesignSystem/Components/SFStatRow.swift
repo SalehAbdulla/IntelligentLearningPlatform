@@ -1,0 +1,88 @@
+//
+//  SFStatRow.swift
+//  StudyForge
+//
+//  The three-tile stat row that B06 and G10 both draw: mastery · streak · hours this week.
+//
+//  WHY ONE COMPONENT FOR TWO SCREENS
+//  --------------------------------
+//  `16_Profile_View` and `69_Progress_Dashboard` print the same three numbers in the same shape.
+//  Two hand-built rows drifted apart in exactly the way this project keeps re-learning: the same
+//  value, at two sizes, with two different labels. The tiles are tokens-only, so the only thing a
+//  caller chooses is WHICH numbers.
+//
+//  ACCESSIBILITY
+//  -------------
+//  Each tile is one element — "Mastery, 64%" — rather than three fragments, and the glyph is
+//  decorative, because a screen reader should hear the statistic, not the symbol's name.
+//
+
+import SwiftUI
+
+struct SFStatRow: View {
+
+    /// One statistic: a value, the noun underneath it, and a glyph.
+    struct Stat: Identifiable, Equatable, Sendable {
+        let id: String
+        let value: String
+        let label: String
+        let systemImage: String
+
+        init(id: String, value: String, label: String, systemImage: String) {
+            self.id = id
+            self.value = value
+            self.label = label
+            self.systemImage = systemImage
+        }
+    }
+
+    let stats: [Stat]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.s3) {
+            ForEach(stats) { stat in
+                tile(stat)
+            }
+        }
+    }
+
+    private func tile(_ stat: Stat) -> some View {
+        VStack(spacing: Spacing.s1) {
+            Image(systemName: stat.systemImage)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            Text(stat.value)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.primary)
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+
+            Text(stat.label)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.s4)
+        .padding(.horizontal, Spacing.s2)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(stat.label)
+        .accessibilityValue(stat.value)
+    }
+}
+
+// MARK: - Previews
+
+#Preview("SFStatRow") {
+    SFStatRow(stats: [
+        .init(id: "mastery", value: "64%", label: "Mastery", systemImage: "chart.line.uptrend.xyaxis"),
+        .init(id: "streak", value: "12", label: "Streak", systemImage: "flame.fill"),
+        .init(id: "week", value: "6.5h", label: "This week", systemImage: "clock.fill"),
+    ])
+    .padding(Layout.screenMargin)
+    .background(ColorTokens.surface)
+}

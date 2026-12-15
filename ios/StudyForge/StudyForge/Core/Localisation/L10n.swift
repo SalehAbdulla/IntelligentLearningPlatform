@@ -1103,6 +1103,43 @@ enum L10n: String, CaseIterable, Sendable {
     case tabStudy                = "session.tab.study"
     case tabProgress             = "session.tab.progress"
     case tabProfile              = "session.tab.profile"
+    /// Role shells (`RoleShellView`): the heading of the card that stands in for the tab bar on
+    /// a tutor's or an admin's dashboard. Filed under `session` rather than a new `shell` area,
+    /// because it is signed-in chrome exactly like `session.tab.*`.
+    case sessionStudyToolsHeading = "session.studyTools.heading"
+
+    // MARK: B05 Home + B06 Profile + H01 Coach (layout fidelity)
+
+    /// B05's greeting line — "Good evening," above the student's first name.
+    case homeGreetingMorning     = "home.greeting.morning"
+    case homeGreetingAfternoon   = "home.greeting.afternoon"
+    case homeGreetingEvening     = "home.greeting.evening"
+    case homeGreetingLate        = "home.greeting.late"
+
+    /// B05's two stat tiles — "18 cards due" / "2 quizzes".
+    case homeCardsDueLabel       = "home.cards.due"
+    case homeQuizzesLabel        = "home.quizzes.label"
+
+    /// B06's badge strip.
+    case profileBadgesHeading    = "profile.badges.heading"
+    case profileBadgesEarned     = "profile.badges.earned"
+    case profileBadgeFirstImport = "profile.badge.firstImport"
+    case profileBadgeStreak      = "profile.badge.streak"
+    case profileBadgeCards       = "profile.badge.cards"
+    case profileBadgeMastery     = "profile.badge.mastery"
+    case profileBadgeSessions    = "profile.badge.sessions"
+
+    /// H01's suggestion heading and scope line.
+    case coachTryAsking          = "coach.tryAsking"
+    case coachScopeSearching     = "coach.scope.searching"
+    case coachScopeNoPages       = "coach.scope.searching.noPages"
+    case coachSuggestionSummarise = "coach.suggestion.summarise"
+
+    /// C08's sort control, and the library's secondary-destinations menu.
+    case librarySortLabel        = "library.sort.label"
+    case librarySortNewest       = "library.sort.newest"
+    case librarySortTitle        = "library.sort.title"
+    case libraryMore             = "library.more"
 
 }
 

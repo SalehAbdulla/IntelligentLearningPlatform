@@ -67,6 +67,30 @@ assessment because it is mine and I can explain it.
       `textHash`, 71 chars inlined, `visibility: private` (`evidence/firestore-read.txt`)
 - [x] **F14 notifications** — local notifications, preferences, reminder scheduling
 
+### 1.2a Front-end fidelity — role layouts and the five student roots (15 Dec 2026)
+
+- [x] **Role-accurate shells** — `RoleShellView` routes student → five-tab spine, tutor → `DARK_99`
+      card dashboard, admin → `DARK_109` card dashboard, per docs/03 §5's measured statement that
+      neither role home has a tab bar. Profile (and sign-out) in every shell's toolbar; a
+      "Your study tools" card keeps Library · Study · Progress one tap away. `RoleShellTests`.
+- [x] **B05 Home** — "Good morning/afternoon/evening," over the **first** name with the streak pill
+      (`SFGreetingHeader`, `SFGreetingHeaderTests`), the design's **two tiles** (cards due, quizzes),
+      quick actions, and the nine-row link index moved to DEBUG — the bar owns those roots.
+- [x] **C08 Library** — real "Newest / Title" sort (`LibrarySortTests`) and the overflow menu that
+      now holds folders, bookmarks and groups (docs/03 §5 files them under this tab).
+- [x] **H01 Study** — "Try asking" heading, chevroned suggestion rows, the frame's scope line
+      ("Searching: N materials · M pages", summed from `Material.pageCount`, materials-only when no
+      page counts exist), and a composer with a circular send button.
+- [x] **G10 Progress** — the frame's order: stats → activity this week → subjects → goal → radar →
+      weak topics.
+- [x] **B06 Profile** — centred identity, real stat row (`SFStatRow`, same snapshot as G10), badge
+      strip earned from thresholds (`ProfileBadges`, `ProfileBadgesTests`), shortcut card; the
+      "why this is missing" note is deleted from the screen.
+- [x] **Persona** — `.preview` and the seeded student are **Saleh Abdulla**
+      (`202300540@student.polytechnic.bh`), matching the frames that were drawn for him; `-seedRole
+      student|tutor|admin` reaches each shell in one launch, and `-seedDemo` now seeds a plan whose
+      sessions are today, so B05's hero card renders real rows.
+
 ### 1.3 Production defects found and fixed (each was invisible to a green suite)
 
 - [x] **Deployed rules were two months stale** — the wizard could not be completed on the real

@@ -32,6 +32,35 @@ final class MaterialLibraryViewModel {
     /// What the student typed into the search field.
     var query = ""
 
+    /// How the list is ordered — C08's "Newest" control, drawn beside the search field.
+    ///
+    /// Two orders, both real: newest first (the default, because a just-imported PDF is what a
+    /// student is looking for) and title A–Z (because "I know what it's called" is the other
+    /// reason someone scans a list). Sorted in memory for the same reason the search filters in
+    /// memory: the library is already in hand, and the store boundary is where paging will go.
+    var sort: Sort = .newest
+
+    /// The two orders the control offers.
+    enum Sort: String, CaseIterable, Identifiable, Sendable {
+        case newest
+        case title
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .newest: return L10n.librarySortNewest.string
+            case .title: return L10n.librarySortTitle.string
+            }
+        }
+    }
+
+    /// The control's own accessibility name, since a `Picker` with no visible label reads as
+    /// "Newest, button" and never says what it sorts.
+    var sortLabel: String { L10n.librarySortLabel.string }
+
+    var moreTitle: String { L10n.libraryMore.string }
+
     private let store: any MaterialStore
 
     /// The media host, when one is wired. Optional because the library is usable without a cloud
@@ -55,20 +84,34 @@ final class MaterialLibraryViewModel {
 
     // MARK: Derived
 
-    /// What to draw: everything, or whatever matched the query.
+    /// What to draw: everything, or whatever matched the query — in the chosen order.
     var visibleMaterials: [Material] {
         guard let all = state.value else { return [] }
 
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !needle.isEmpty else { return all }
+        let matches: [Material]
+        if needle.isEmpty {
+            matches = all
+        } else {
+            // Title, tags AND the extracted text — the three things a student would look for by.
+            // Matching the text is what makes the library "searchable" in the sense the brief
+            // means: the words INSIDE the document, not merely its name.
+            matches = all.filter { material in
+                material.title.lowercased().contains(needle)
+                    || material.tags.contains { $0.lowercased().contains(needle) }
+                    || material.text.lowercased().contains(needle)
+            }
+        }
 
-        // Title, tags AND the extracted text — the three things a student would look for by.
-        // Matching the text is what makes the library "searchable" in the sense the brief means:
-        // the words INSIDE the document, not merely its name.
-        return all.filter { material in
-            material.title.lowercased().contains(needle)
-                || material.tags.contains { $0.lowercased().contains(needle) }
-                || material.text.lowercased().contains(needle)
+        switch sort {
+        case .newest:
+            return matches.sorted { $0.createdAt > $1.createdAt }
+        case .title:
+            // `localizedStandardCompare` so "Lecture 9" precedes "Lecture 10" and accented titles
+            // sort where a reader expects them, rather than by code point.
+            return matches.sorted {
+                $0.title.localizedStandardCompare($1.title) == .orderedAscending
+            }
         }
     }
 

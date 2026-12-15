@@ -40,18 +40,27 @@ final class CoachHomeViewModel {
         !askText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// H01's library-scope chip. Empty scope means the whole library, so the chip says so rather
-    /// than showing "0".
+    /// H01's library-scope line, in the frame's own words: "Searching: 4 materials · 82 pages".
+    ///
+    /// The page total is summed from `Material.pageCount` and shown ONLY when at least one
+    /// material recorded one — a pasted note or a link has no pages, and inventing a count from
+    /// character length would be the kind of number this project refuses to print. With no
+    /// library at all the line falls back to "All materials", because "Searching: 0 materials"
+    /// reads as a failed search rather than an empty shelf.
     var scopeLabel: String {
-        materials.isEmpty
-            ? L10n.coachScopeAll.string
-            : L10n.coachScopeAll.string + " · \(materials.count)"
+        guard !materials.isEmpty else { return L10n.coachScopeAll.string }
+
+        let pages = materials.compactMap(\.pageCount).reduce(0, +)
+        return pages > 0
+            ? L10n.coachScopeSearching.string(materials.count, pages)
+            : L10n.coachScopeNoPages.string(materials.count)
     }
 
     var suggestions: [String] {
         [
             L10n.coachSuggestionExplain.string,
             L10n.coachSuggestionQuiz.string,
+            L10n.coachSuggestionSummarise.string,
             L10n.coachSuggestionCompare.string,
         ]
     }
@@ -60,6 +69,7 @@ final class CoachHomeViewModel {
 
     var title: String { L10n.coachTitle.string }
     var subtitle: String { L10n.coachHomeSubtitle.string }
+    var tryAskingTitle: String { L10n.coachTryAsking.string }
     var askPlaceholder: String { L10n.coachAskPlaceholder.string }
     var askTitle: String { L10n.coachAsk.string }
     var emptyTitle: String { L10n.coachEmptyTitle.string }

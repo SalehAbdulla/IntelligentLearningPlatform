@@ -73,7 +73,10 @@ const ACCOUNTS = [
   {
     label: 'Student',
     email: 'student@studyforge.test',
-    displayName: 'Sara Ali',
+    // The owner's own name, matching `UserSession.preview`: B05 is drawn greeting "Saleh"
+    // and B06 heads with "Saleh Abdulla". `DemoAccounts.swift` describes this same list and
+    // must agree with it, account for account.
+    displayName: 'Saleh Abdulla',
     // FREE: 15 cloud AI generations/day, 20 materials, 1 group space — the tier the
     // paywall upsells FROM, so the golden-path demo should start here.
     claims: { role: 'student', plan: 'free', groupIds: [] },

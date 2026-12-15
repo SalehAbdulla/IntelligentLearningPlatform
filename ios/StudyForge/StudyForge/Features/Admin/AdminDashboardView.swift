@@ -16,8 +16,13 @@ struct AdminDashboardView: View {
 
     private let container: AppContainer
 
-    init(container: AppContainer) {
+    /// The app-level destinations the card shell keeps one tap away (`RoleShellView`). Empty by
+    /// default, so K01's own preview and every existing call site are unchanged.
+    private let studyTools: [StudyTool]
+
+    init(container: AppContainer, studyTools: [StudyTool] = []) {
         self.container = container
+        self.studyTools = studyTools
         _viewModel = State(initialValue: AdminDashboardViewModel(
             directory: container.adminDirectory,
             materials: container.materials,
@@ -43,6 +48,12 @@ struct AdminDashboardView: View {
                 kpiGrid
                 contentSummary
                 manageLinks
+
+                // The card shell's stand-in for the student tab bar (docs/03 §5). Empty unless
+                // `AdminShellView` supplied it, so K01's own preview stays exactly as drawn.
+                if !studyTools.isEmpty {
+                    SFStudyToolsCard(tools: studyTools)
+                }
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)

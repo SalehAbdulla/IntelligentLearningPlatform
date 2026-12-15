@@ -23,10 +23,17 @@ struct TutorDashboardView: View {
 
     let container: AppContainer
 
+    /// The app-level destinations the card shell keeps one tap away (`RoleShellView`).
+    ///
+    /// Empty by default, so every existing preview, test and call site renders exactly what it
+    /// did before this parameter existed. `TutorShellView` is the only caller that passes any.
+    private let studyTools: [StudyTool]
+
     @State private var viewModel: TutorDashboardViewModel
 
-    init(container: AppContainer) {
+    init(container: AppContainer, studyTools: [StudyTool] = []) {
         self.container = container
+        self.studyTools = studyTools
         _viewModel = State(initialValue: TutorDashboardViewModel(
             uid: container.session?.id ?? "",
             store: container.courses
@@ -107,6 +114,15 @@ struct TutorDashboardView: View {
                         )
                     }
                     .tint(ColorTokens.primary)
+                }
+            }
+
+            // The card shell's stand-in for the student tab bar (docs/03 §5). Appended as one
+            // more row of the SAME `List`, so the row rhythm and the content-width cap the rest
+            // of the dashboard relies on apply to it too.
+            if !studyTools.isEmpty {
+                dashboardRow(gapAbove: Spacing.s6) {
+                    SFStudyToolsCard(tools: studyTools)
                 }
             }
         }
@@ -253,24 +269,37 @@ struct TutorDashboardView: View {
     // MARK: Empty state (J01)
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s4) {
-            Text(viewModel.noCoursesBody)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                Text(viewModel.noCoursesBody)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            NavigationLink {
-                CourseEditorView(container: container, course: nil)
-            } label: {
-                Text(viewModel.createCourseTitle)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                NavigationLink {
+                    CourseEditorView(container: container, course: nil)
+                } label: {
+                    Text(viewModel.createCourseTitle)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                }
+
+                // The study-tools card belongs to the SHELL, not to the populated dashboard, so it
+                // is rendered here too. A brand-new tutor is exactly the account whose dashboard
+                // has no courses, and leaving the card out of this branch would hide their own
+                // library, companion and progress from the one person who has just lost the tab
+                // bar that used to reach them.
+                if !studyTools.isEmpty {
+                    SFStudyToolsCard(tools: studyTools)
+                        .padding(.top, Spacing.s2)
+                }
             }
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .padding(Layout.screenMargin)
+            .accessibilityElement(children: .contain)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Layout.screenMargin)
-        .accessibilityElement(children: .contain)
     }
 }
 

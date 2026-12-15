@@ -36,10 +36,10 @@ struct CoachHomeView: View {
                 }
 
                 header
-                askBar
                 suggestionList
                 pathLink
                 threadList
+                askBar
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -47,7 +47,7 @@ struct CoachHomeView: View {
         }
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .navigationDestination(isPresented: $showingChat) {
             CoachChatView(container: container, thread: nil, initialQuestion: askedQuestion)
@@ -57,20 +57,43 @@ struct CoachHomeView: View {
     // MARK: Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
             Text(viewModel.subtitle)
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            // The scope chip: which materials are searchable. Shown rather than implied, because
-            // "why didn't it find my PDF?" is answered by this one line.
-            Label(viewModel.scopeLabel, systemImage: "books.vertical")
+            scopeField
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// What the companion can see, drawn as the frame draws it: a field-shaped statement above
+    /// "Try asking".
+    ///
+    /// It is NOT a disabled text field. "Why didn't it find my PDF?" is answered by this line, so
+    /// it has to be readable — but the scope follows the library, and a control that looks
+    /// editable and refuses edits is worse than a sentence that states the fact.
+    private var scopeField: some View {
+        HStack(spacing: Spacing.s2) {
+            Image(systemName: "books.vertical")
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.primary)
-                .padding(.horizontal, Spacing.s3)
-                .padding(.vertical, Spacing.s2)
-                .background(ColorTokens.primaryContainer, in: Capsule())
+                .accessibilityHidden(true)
+
+            Text(viewModel.scopeLabel)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Spacing.s4)
+        .frame(minHeight: Layout.fieldHeight, alignment: .leading)
+        .background(ColorTokens.fieldFill, in: .rect(cornerRadius: Radius.m))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.m)
+                .strokeBorder(ColorTokens.outline, lineWidth: 1)
         }
         .accessibilityElement(children: .combine)
     }
@@ -78,7 +101,7 @@ struct CoachHomeView: View {
     // MARK: Ask bar
 
     private var askBar: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
+        HStack(spacing: Spacing.s2) {
             SFTextField(
                 label: viewModel.title,
                 text: $viewModel.askText,
@@ -88,11 +111,26 @@ struct CoachHomeView: View {
                 onSubmit: { ask() }
             )
 
-            SFPrimaryButton(
-                title: viewModel.askTitle,
-                isEnabled: viewModel.canAsk,
-                action: { ask() }
-            )
+            // The frame's circular send button beside the field, rather than a full-width CTA
+            // underneath it: the composer is where a student keeps typing, so the action belongs
+            // against the words, at thumb height.
+            Button {
+                ask()
+            } label: {
+                Image(systemName: "arrow.up")
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(
+                        viewModel.canAsk ? ColorTokens.textPrimary : ColorTokens.textTertiary
+                    )
+                    .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                    .background(
+                        viewModel.canAsk ? ColorTokens.primaryContainer : ColorTokens.fieldFill,
+                        in: .circle
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(!viewModel.canAsk)
+            .accessibilityLabel(viewModel.askTitle)
         }
     }
 
@@ -100,15 +138,36 @@ struct CoachHomeView: View {
 
     private var suggestionList: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
+            // H01's "Try asking" heading. Without it the four rows read as a list of buttons the
+            // app happens to own, rather than as four ways to start a conversation.
+            Text(viewModel.tryAskingTitle)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+
             ForEach(viewModel.suggestions, id: \.self) { suggestion in
                 Button {
                     ask(suggestion)
                 } label: {
-                    Label(suggestion, systemImage: "sparkles")
-                        .font(.sfCallout)
-                        .foregroundStyle(ColorTokens.primary)
-                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                    HStack(spacing: Spacing.s3) {
+                        Text(suggestion)
+                            .font(.sfBody)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                        // The frame's affordance: a row that opens something, not a bare label.
+                        Image(systemName: "chevron.forward")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textTertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, Spacing.s4)
+                    .frame(minHeight: Layout.fieldHeight, alignment: .leading)
+                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
     }

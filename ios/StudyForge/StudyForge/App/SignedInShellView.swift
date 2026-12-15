@@ -98,7 +98,11 @@ struct SignedInShellView: View {
                     summaryStore: container.summaries,
                     deckStore: container.decks,
                     router: container.ai,
-                    bookmarkStore: container.bookmarks
+                    bookmarkStore: container.bookmarks,
+                    folderStore: container.folders,
+                    groupStore: container.groups,
+                    quizStore: container.quizzes,
+                    ownerName: container.session?.displayName ?? ""
                 )
             }
             .toolbar(.hidden, for: .tabBar)

@@ -24,6 +24,7 @@ final class StudentHomeViewModel {
     private let planViewModel: StudyPlanViewModel
     private let progressViewModel: ProgressDashboardViewModel
     private let decks: any DeckStore
+    private let quizzes: any QuizStore
 
     /// Cards due now across every deck, or `nil` until the store has been read — a failed read
     /// leaves the badge hidden rather than showing a zero the store never reported.
@@ -49,6 +50,7 @@ final class StudentHomeViewModel {
             profile: profile
         )
         self.decks = decks
+        self.quizzes = quizzes
     }
 
     // MARK: Today's plan
@@ -87,12 +89,26 @@ final class StudentHomeViewModel {
     var streakLabel: String { progressViewModel.streakLabel }
     func streakValue(_ days: Int) -> String { progressViewModel.streakValue(days) }
 
+    // MARK: Quizzes (B05's second tile)
+
+    /// How many quizzes the student has, or `nil` until the store has answered.
+    ///
+    /// The design puts "2 quizzes" beside "18 cards due", and the pair is the whole reason the
+    /// two tiles exist: what is due now, and what is waiting to be taken. `nil` rather than 0
+    /// before the read lands, for the same reason `dueCards` is optional — a zero the store
+    /// never reported is a claim, not a count.
+    private(set) var quizCount: Int?
+
+    var cardsDueLabel: String { L10n.homeCardsDueLabel.string }
+    var quizzesLabel: String { L10n.homeQuizzesLabel.string }
+
     // MARK: Load
 
     func load() async {
         await planViewModel.load()
         await progressViewModel.load()
         dueCards = await Self.dueCardCount(in: decks)
+        quizCount = (try? await quizzes.all())?.count
         hasLoaded = true
     }
 

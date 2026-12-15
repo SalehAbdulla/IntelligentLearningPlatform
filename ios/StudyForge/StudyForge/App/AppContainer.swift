@@ -518,12 +518,35 @@ extension AppContainer {
         // a session and a profile, and a shipping build must never do that.
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-seedDemo") {
+            // `-seedRole student|tutor|admin` chooses WHICH role the demo fabricates.
+            //
+            // Without it, every role demo is a student demo, and the two role-specific shells
+            // (`RoleShellView`) can only be seen by signing in against the live project as a
+            // seeded account. This environment has no tap automation, so a screenshot of the
+            // tutor or admin shell would otherwise be unreachable — the same reason
+            // `-onboardingPage` and `-profileSetupStep` exist. It only chooses which session is
+            // fabricated; it cannot escalate a real account, and it is compiled out of Release.
+            let requestedRole = ProcessInfo.processInfo.arguments
+                .firstIndex(of: "-seedRole")
+                .flatMap { flag -> AppRole? in
+                    let value = flag + 1
+                    let arguments = ProcessInfo.processInfo.arguments
+                    guard value < arguments.endIndex else { return nil }
+                    return AppRole(rawValue: arguments[value].lowercased())
+                } ?? .student
+
             return AppContainer(
                 environment: environment,
                 firebaseSource: source,
-                auth: MockAuthService(initialState: .signedIn(.preview), latency: .zero),
+                auth: MockAuthService(
+                    initialState: .signedIn(.demo(role: requestedRole)),
+                    latency: .zero
+                ),
                 profile: MockProfileService(latency: .zero, seededProfile: .preview),
-                materials: InMemoryMaterialStore(seededWith: Material.samples)
+                materials: InMemoryMaterialStore(seededWith: Material.samples),
+                // B05's hero card needs a plan with sessions TODAY, or it renders its empty
+                // state and a screenshot of the home proves nothing about the card.
+                studyPlans: InMemoryStudyPlanStore(seededWith: [.demo])
             )
         }
         #endif

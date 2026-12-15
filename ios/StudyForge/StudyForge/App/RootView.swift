@@ -167,10 +167,13 @@ struct RootView: View {
                         Task { await container.resolveProfile() }
                     }
                 } else if container.profileStatus.isResolved || hasCompletedProfileSetup {
-                    // The signed-in product path: five roots behind one floating tab bar.
-                    // `SignedInShellView` owns that spine; RootView keeps deciding WHEN a
-                    // student is allowed to see it.
-                    SignedInShellView(container: container)
+                    // The signed-in product path, and the ONE place that decides which
+                    // navigation shape the account gets. A student lands on the five-tab spine;
+                    // a tutor or an admin lands on their own card-based dashboard, because
+                    // docs/03 §5 measured no tab bar on DARK_99 or DARK_109. `RootView` keeps
+                    // deciding WHEN somebody may see their home — the role decides WHAT that
+                    // home is, and that decision lives in `RoleShellView`.
+                    RoleShellView(container: container)
                 } else {
                     // Signed in and verified, but the profile read has not answered yet.
                     // The home screen would flash at a student who is about to be asked to

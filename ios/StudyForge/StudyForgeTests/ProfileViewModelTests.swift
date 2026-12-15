@@ -109,8 +109,6 @@ struct ProfileViewModelTests {
         #expect(viewModel.title == L10n.profileViewTitle.string)
         #expect(viewModel.studiesHeading == L10n.profileViewStudiesHeading.string)
         #expect(viewModel.planHeading == L10n.profileViewPlanHeading.string)
-        #expect(viewModel.progressTitle == L10n.profileViewProgressTitle.string)
-        #expect(viewModel.progressBody == L10n.profileViewProgressBody.string)
         // The shortcut reuses B07's copy rather than a second string that could drift from it.
         #expect(viewModel.editTitle == L10n.profileEditTitle.string)
     }
