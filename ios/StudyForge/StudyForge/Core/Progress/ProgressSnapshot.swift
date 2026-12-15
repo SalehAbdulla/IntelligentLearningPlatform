@@ -123,6 +123,13 @@ struct ProgressSnapshot: Equatable, Sendable {
     let cardsMastered: Int
     let cardsTotal: Int
 
+    /// Cards at or past their due date — overdue, due today, or never reviewed.
+    ///
+    /// The SAME predicate Home's due badge counts (`SpacedRepetitionState.isDue`), so the two
+    /// screens cannot disagree about the number. Defaulted rather than added to `.empty` so that
+    /// this property lands on its own without forcing every other initialiser to change.
+    var cardsDue: Int = 0
+
     /// Plan completion by session status, or `nil` when there is no plan or no sessions in it.
     ///
     /// Optional ON PURPOSE. "No plan yet" and "0% done" are different facts, and only one of them
