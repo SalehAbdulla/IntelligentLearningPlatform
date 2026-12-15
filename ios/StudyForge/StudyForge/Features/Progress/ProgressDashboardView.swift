@@ -97,52 +97,34 @@ struct ProgressDashboardView: View {
 
     // MARK: Stat row
 
+    /// G10's stat row, drawn by the SHARED component so it and B06 cannot drift.
+    ///
+    /// The three numbers and their three nouns are exactly the three B06 prints; the only thing
+    /// this screen adds is the caption under Mastery ("18 of 24"), which `Stat.caption` exists for.
+    /// Keeping a private copy here was how the same statistic would eventually end up at two sizes
+    /// with two labels — the drift `SFStatRow` was extracted to prevent.
     private func statRow(_ snapshot: ProgressSnapshot) -> some View {
-        HStack(spacing: Spacing.s3) {
-            stat(
+        SFStatRow(stats: [
+            .init(
+                id: "mastery",
                 value: viewModel.masteryValue(snapshot.masteryPercent),
                 label: viewModel.masteryLabel,
                 caption: viewModel.cardsValue(snapshot.cardsMastered, snapshot.cardsTotal),
                 systemImage: "chart.line.uptrend.xyaxis"
-            )
-            stat(
+            ),
+            .init(
+                id: "streak",
                 value: viewModel.streakValue(snapshot.streakDays),
                 label: viewModel.streakLabel,
-                caption: nil,
                 systemImage: "flame.fill"
-            )
-            stat(
+            ),
+            .init(
+                id: "week",
                 value: viewModel.hoursValue(viewModel.hours(fromMinutes: snapshot.minutesThisWeek)),
                 label: viewModel.hoursLabel,
-                caption: nil,
                 systemImage: "clock.fill"
-            )
-        }
-    }
-
-    private func stat(value: String, label: String, caption: String?, systemImage: String) -> some View {
-        VStack(spacing: Spacing.s1) {
-            Image(systemName: systemImage)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.primary)
-                .accessibilityHidden(true)
-
-            Text(value)
-                .font(.sfTitleL)
-                .foregroundStyle(ColorTokens.primary)
-            Text(label)
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textSecondary)
-            if let caption {
-                Text(caption)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textTertiary)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-        .accessibilityElement(children: .combine)
+            ),
+        ])
     }
 
     // MARK: Weekly activity

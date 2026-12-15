@@ -26,12 +26,16 @@ struct SFStatRow: View {
         let id: String
         let value: String
         let label: String
+        /// A quiet third line for the supporting fact — G10 prints "0 of 0" under Mastery.
+        /// `nil` omits the line rather than leaving a gap, so the three tiles stay aligned.
+        let caption: String?
         let systemImage: String
 
-        init(id: String, value: String, label: String, systemImage: String) {
+        init(id: String, value: String, label: String, caption: String? = nil, systemImage: String) {
             self.id = id
             self.value = value
             self.label = label
+            self.caption = caption
             self.systemImage = systemImage
         }
     }
@@ -64,6 +68,14 @@ struct SFStatRow: View {
                 .foregroundStyle(ColorTokens.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if let caption = stat.caption {
+                Text(caption)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, Spacing.s4)

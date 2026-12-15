@@ -270,8 +270,12 @@ struct ProfileView: View {
         }
     }
 
-    /// The badge strip. Each badge is earned from the snapshot (`ProfileBadges`), so the strip is
-    /// absent on a new account and grows as the work does — never five placeholders.
+    /// B06's badge strip, laid out adaptively.
+    ///
+    /// A fixed row of five fits only at the default text size: five captions such as "100 cards
+    /// mastered" share 358 pt and either truncate or overflow the moment Dynamic Type grows. An
+    /// adaptive grid keeps the frame's single-row look at the default size and wraps to a second
+    /// row rather than clipping at AX sizes — the same reasoning the app's other grids use.
     @ViewBuilder
     private var badgesSection: some View {
         let earned = ProfileBadges.earned(from: progressViewModel.snapshot)
@@ -292,7 +296,11 @@ struct ProfileView: View {
                         .foregroundStyle(ColorTokens.textSecondary)
                 }
 
-                HStack(spacing: Spacing.s3) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 72), spacing: Spacing.s3)],
+                    alignment: .leading,
+                    spacing: Spacing.s3
+                ) {
                     ForEach(earned) { badge in
                         badgeTile(badge)
                     }
