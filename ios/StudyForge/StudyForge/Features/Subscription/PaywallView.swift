@@ -200,6 +200,14 @@ struct PaywallView: View {
                         .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.successText)
                 }
+
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    ForEach(viewModel.limitRows(plan), id: \.self) { row in
+                        Text(row)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)
