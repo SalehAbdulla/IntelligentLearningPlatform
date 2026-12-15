@@ -64,14 +64,35 @@ struct SignedInHomeView: View {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     if let session {
                         VStack(alignment: .leading, spacing: Spacing.s3) {
-                            SFGreetingHeader(
-                                name: session.displayName,
-                                streakDays: homeViewModel.streakDays,
-                                streakValue: { homeViewModel.streakValue($0) },
-                                streakLabel: homeViewModel.streakLabel,
-                                combinesLines: true
-                            )
-                            planChip(for: session)
+                            // Greeting on the left, bell on the right: the navigation bar is gone
+                            // (see the note on `.toolbar(.hidden)`), so the one control Home has
+                            // lives beside the greeting instead of costing a 44 pt strip above it.
+                            HStack(alignment: .top, spacing: Spacing.s3) {
+                                SFGreetingHeader(
+                                    name: session.displayName,
+                                    // The streak moved to the chip row, beside the plan chip.
+                                    streakDays: nil,
+                                    streakValue: { homeViewModel.streakValue($0) },
+                                    streakLabel: homeViewModel.streakLabel,
+                                    combinesLines: true
+                                )
+
+                                notificationsButton
+                            }
+
+                            HStack(spacing: Spacing.s2) {
+                                if let days = homeViewModel.streakDays {
+                                    SFStreakChip(
+                                        days: days,
+                                        value: { homeViewModel.streakValue($0) },
+                                        label: homeViewModel.streakLabel
+                                    )
+                                }
+
+                                planChip(for: session)
+
+                                Spacer(minLength: 0)
+                            }
                         }
                     }
 
@@ -110,65 +131,65 @@ struct SignedInHomeView: View {
                     .count
             }
             .background(ColorTokens.surface)
-            // NO TITLE ON A TAB ROOT (reported 15 Dec 2026: "in each page, we are repeating the
-            // page name, where it's already exists in the bottom navbar").
+            // NO NAVIGATION BAR ON HOME.
             //
-            // The bar at the bottom already names this place, and Home has its own header — the
-            // greeting. A large "Home" above "Good evening, Saleh" spent ~60 pt of the first
-            // screen saying the same word twice, and pushed the hero card down by a line. The
-            // empty inline title keeps the bar (so the bell and the key still have somewhere to
-            // live) while giving the height back to the content.
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // B05 puts a bell in the header. It is a real route into M01, not a badge
-                // decoration: the inbox link further down is the same destination, and the
-                // toolbar is the one that stays reachable while the plan card is in view.
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        NotificationsInboxView(
-                            store: container.notifications,
-                            plans: container.studyPlans
-                        )
-                    } label: {
-                        Image(systemName: "bell")
-                            .overlay(alignment: .topTrailing) {
-                                // The badge is the only thing that makes a bell worth a slot in
-                                // the header: without it the icon says "there is a screen here",
-                                // with it the icon says "something is waiting".
-                                if let unread = unreadNotifications, unread > 0 {
-                                    Text(unread > 9 ? "9+" : "\(unread)")
-                                        .font(.sfCaption)
-                                        .foregroundStyle(ColorTokens.onError)
-                                        .minimumScaleFactor(0.7)
-                                        .lineLimit(1)
-                                        .padding(.horizontal, Spacing.s1)
-                                        .frame(minWidth: Spacing.s4, minHeight: Spacing.s4)
-                                        .background(ColorTokens.error, in: .capsule)
-                                        .offset(x: Spacing.s2, y: -Spacing.s2)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                    }
-                    .accessibilityLabel(L10n.notificationInboxTitle.string)
-                    .accessibilityValue(
-                        unreadNotifications.map { Text("\($0)") } ?? Text("")
-                    )
-                }
-                // The gear that used to sit here is GONE. Settings is a row on Profile, and two
-                // doors to the same room in one header made the header read as a debug strip
-                // rather than as navigation. The bell is the only action Home has.
-            }
-            // The `key` toolbar button, so a demo can switch to a seeded account from here
-            // rather than having to sign out first.
+            // Reported twice: first "we are repeating the page name, where it's already exists
+            // in the bottom navbar", then "the key and the notification are taking too much
+            // space at the top". Both are the same root cause — once the titles went, the bar
+            // survived only to hold two icons, i.e. ~44 pt of chrome above a screen whose first
+            // useful pixel is the greeting.
             //
-            // WHY IT IS VISIBLE AGAIN: it was hidden for one commit to keep the product header
-            // to a single action, and that broke the demo path — the switcher is how anyone
-            // reaches the seeded accounts without typing a password. Hiding a developer tool
-            // that the team's own workflow depends on is a worse trade than one extra glyph in
-            // a DEBUG build, and this whole modifier is compiled out of Release anyway.
-            .developerAccountSwitcher(container)
+            // So: the bar is gone, the bell moved into the greeting row, and the DEBUG account
+            // switcher moved to Profile, where switching accounts belongs anyway. Pushed screens
+            // are unaffected — each brings its own bar and its own back button.
+            .toolbar(.hidden, for: .navigationBar)
         }
+    }
+
+    // MARK: Notifications (B05)
+
+    /// The bell and its unread badge, as a control in the content rather than in a navigation bar.
+    ///
+    /// It sits in the greeting row at a full 44 pt target, so it reads as part of the header
+    /// rather than as chrome floating above it. The badge is the only reason a bell earns a place
+    /// at all: without it the icon says "there is a screen here", with it the icon says
+    /// "something is waiting".
+    private var notificationsButton: some View {
+        NavigationLink {
+            NotificationsInboxView(
+                store: container.notifications,
+                plans: container.studyPlans
+            )
+        } label: {
+            Image(systemName: "bell")
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                .background(ColorTokens.surfaceVariant, in: .circle)
+                .sfHairline(radius: Radius.full)
+                .overlay(alignment: .topTrailing) {
+                    if let unread = unreadNotifications, unread > 0 {
+                        badge(unread)
+                    }
+                }
+        }
+        .buttonStyle(.sfPress)
+        .accessibilityLabel(L10n.notificationInboxTitle.string)
+        .accessibilityValue(unreadNotifications.map { Text("\($0)") } ?? Text(""))
+    }
+
+    /// The unread count. Hidden from VoiceOver: the button's own value already carries it.
+    private func badge(_ unread: Int) -> some View {
+        Text(unread > 9 ? "9+" : "\(unread)")
+            .font(.sfCaption)
+            .foregroundStyle(ColorTokens.onError)
+            .minimumScaleFactor(0.7)
+            .lineLimit(1)
+            .padding(.horizontal, Spacing.s1)
+            .frame(minWidth: Spacing.s4, minHeight: Spacing.s4)
+            .background(ColorTokens.error, in: .capsule)
+            .offset(x: Spacing.s1, y: -Spacing.s1)
+            .accessibilityHidden(true)
     }
 
     /// The namespace every Home → detail zoom shares.

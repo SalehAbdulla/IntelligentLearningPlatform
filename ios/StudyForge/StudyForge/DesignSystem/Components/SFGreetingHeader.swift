@@ -114,19 +114,7 @@ struct SFGreetingHeader: View {
     }
 
     private func streakPill(days: Int) -> some View {
-        HStack(spacing: Spacing.s1) {
-            Image(systemName: "flame.fill")
-                .font(.sfFootnote)
-            Text(streakValue(days))
-                .font(.sfBodyEmph)
-        }
-        .padding(.horizontal, Spacing.s3)
-        .padding(.vertical, Spacing.s2)
-        .background(ColorTokens.primaryContainer, in: Capsule())
-        .foregroundStyle(ColorTokens.textPrimary)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(streakLabel)
-        .accessibilityValue(streakValue(days))
+        SFStreakChip(days: days, value: streakValue, label: streakLabel)
     }
 }
 

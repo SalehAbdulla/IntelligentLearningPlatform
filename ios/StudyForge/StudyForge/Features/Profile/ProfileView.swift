@@ -41,6 +41,15 @@ struct ProfileView: View {
     @State private var isSigningOut = false
     @State private var isConfirmingSignOut = false
 
+    #if DEBUG
+    /// The developer account switcher, moved here from Home's navigation bar.
+    ///
+    /// Switching account is account management, so Profile is where it belongs; on Home it was
+    /// costing a toolbar slot above a dashboard that has no room to spare. DEBUG-only, like the
+    /// sheet itself: a shipping build has no such sheet compiled in.
+    @State private var showsAccountSwitcher = false
+    #endif
+
     init(container: AppContainer) {
         self.container = container
         _viewModel = State(
@@ -85,6 +94,10 @@ struct ProfileView: View {
 
                 shortcutList
 
+                #if DEBUG
+                developerSwitcherRow
+                #endif
+
                 signOutRow
             }
             .padding(Layout.screenMargin)
@@ -108,6 +121,11 @@ struct ProfileView: View {
             Text(L10n.sessionSignOutConfirmBody.string)
         }
         .sensoryFeedback(.warning, trigger: isConfirmingSignOut)
+        #if DEBUG
+        .sheet(isPresented: $showsAccountSwitcher) {
+            DeveloperAccountSwitcherSheet(container: container)
+        }
+        #endif
     }
 
     // MARK: Tutor request
@@ -428,6 +446,48 @@ struct ProfileView: View {
     private var shortcutDivider: some View {
         Divider().overlay(ColorTokens.outline)
     }
+
+    #if DEBUG
+    /// "Switch account" — the developer switcher, as a row.
+    ///
+    /// It used to be a key in Home's navigation bar. Home no longer has a bar, and a demo still
+    /// has to reach the seeded accounts without typing a password, so the affordance moved to the
+    /// one screen that is ABOUT the account. Nothing ships: both this row and the sheet behind it
+    /// are compiled out of Release.
+    private var developerSwitcherRow: some View {
+        Button {
+            showsAccountSwitcher = true
+        } label: {
+            HStack(spacing: Spacing.s3) {
+                Image(systemName: "key")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .frame(width: 30, height: 30)
+                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.s))
+                    .accessibilityHidden(true)
+
+                Text("Switch account")
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+
+                Spacer(minLength: Spacing.s2)
+
+                Text("Developer")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+
+                Image(systemName: "chevron.forward")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.sfPressSilent)
+        .accessibilityLabel("Switch account, developer tool")
+    }
+    #endif
 }
 
 // MARK: - Previews
