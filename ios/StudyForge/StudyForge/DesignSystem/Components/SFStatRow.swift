@@ -80,7 +80,7 @@ struct SFStatRow: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, Spacing.s4)
         .padding(.horizontal, Spacing.s2)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .sfElevation(.card)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(stat.label)
         .accessibilityValue(stat.value)

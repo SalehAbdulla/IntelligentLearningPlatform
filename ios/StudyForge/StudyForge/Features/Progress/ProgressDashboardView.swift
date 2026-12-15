@@ -142,7 +142,7 @@ struct ProgressDashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .sfElevation(.raised)
     }
 
     private func bar(_ day: DailyActivity, peak: Int) -> some View {
@@ -186,7 +186,7 @@ struct ProgressDashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .sfElevation(.raised)
     }
 
     // MARK: Topics (the radar)
@@ -225,7 +225,7 @@ struct ProgressDashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .sfElevation(.raised)
     }
 
     // MARK: Weak topics

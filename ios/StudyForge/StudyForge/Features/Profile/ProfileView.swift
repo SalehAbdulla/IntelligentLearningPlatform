@@ -233,7 +233,7 @@ struct ProfileView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)
-            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+            .sfElevation(.raised)
         }
     }
 
@@ -375,7 +375,7 @@ struct ProfileView: View {
             )
         }
         .padding(.horizontal, Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .sfElevation(.card)
     }
 
     private func shortcut<Destination: View>(
@@ -408,7 +408,7 @@ struct ProfileView: View {
             .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.sfPressSilent)
     }
 
     private var shortcutDivider: some View {

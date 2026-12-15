@@ -164,10 +164,10 @@ struct CoachHomeView: View {
                     }
                     .padding(.horizontal, Spacing.s4)
                     .frame(minHeight: Layout.fieldHeight, alignment: .leading)
-                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                    .sfElevation(.card, radius: Radius.m)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.sfPressSilent)
             }
         }
     }
@@ -211,7 +211,7 @@ struct CoachHomeView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)
-            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+            .sfElevation(.card)
             .accessibilityElement(children: .combine)
         } else {
             VStack(alignment: .leading, spacing: Spacing.s2) {

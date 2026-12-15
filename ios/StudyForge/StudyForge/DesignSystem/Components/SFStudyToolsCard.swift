@@ -40,7 +40,7 @@ struct SFStudyToolsCard: View {
                     }
                 }
                 .padding(.horizontal, Spacing.s4)
-                .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+                .sfElevation(.card)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
