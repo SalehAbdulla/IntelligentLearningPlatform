@@ -25,9 +25,9 @@ in `ios/StudyForge`.
 
 **Missing:** the event record — proposed `ContributionEvent` with proposed fields `kind`, `points`, `date`, `groupId`,
 `memberId`; a read-only seam, proposed `ContributionEventStore.events(groupId:)`; and a stable account id on
-`GroupMember`, because today's `id` is a local UUID and duplicates match by name (proposal §6 D5), so "per student"
-currently means "per display name". The Contribution tab that would read all of this is designed in proposal §1 and is
-**not built** — nothing in `Features/Progress/` renders it.
+`GroupMember`, because today's `id` is a local UUID and the duplicate guard matches by the display name
+(`contains(memberNamed:)`), so "per student" currently means "per display name". The progress card that would read this
+is designed in proposal §1 and is **not built** — nothing in `Features/Progress/` renders it.
 
 ## Fatema (F17) — a log of active recall sessions
 
