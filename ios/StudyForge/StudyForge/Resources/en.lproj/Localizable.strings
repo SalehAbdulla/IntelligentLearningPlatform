@@ -160,6 +160,21 @@
 "home.cards.due"             = "cards due";
 "home.quizzes.label"         = "quizzes";
 
+/* B05 hero — today's next session, and the way out when there is nothing left. */
+"home.hero.today"            = "Today";
+"home.hero.progress"         = "Today's progress";
+"home.hero.start"            = "Start";
+"home.hero.start.hint"       = "Opens this session so you can start and finish it";
+"home.hero.done.body"        = "You have finished everything planned for today. Anything extra is a bonus.";
+"home.hero.buildPlan"        = "Build a study plan";
+"home.hero.openPlan"         = "Open the week";
+
+/* B05 tiles at zero — good news, with somewhere to go next. */
+"home.cards.due.empty.title" = "All caught up";
+"home.cards.due.empty.body"  = "Nothing is due right now.";
+"home.quizzes.empty.title"   = "No quizzes yet";
+"home.quizzes.empty.body"    = "Turn a material into one.";
+
 /* B06 Profile — the badge strip. A badge is drawn only once its threshold is met. */
 "profile.badges.heading"     = "Badges";
 "profile.badges.earned"      = "%d of %d";

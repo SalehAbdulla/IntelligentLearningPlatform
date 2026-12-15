@@ -62,17 +62,36 @@ struct SFGreetingHeader: View {
     /// The hour to greet with. Injectable so a preview can pin an evening without a clock.
     var hour: Int = Calendar.current.component(.hour, from: .now)
 
+    /// Renders "Good evening, Saleh" on ONE line instead of two.
+    ///
+    /// B05's frame stacks the greeting over the name, and on a screen with no navigation title
+    /// that is the right hierarchy. Home now carries a large "Home" title, so the stacked form
+    /// said the same thing three times in the top third of the screen — the height of a card —
+    /// and pushed the actual content below the fold. One line keeps the personality and gives
+    /// the hero back the space.
+    var combinesLines: Bool = false
+
     var body: some View {
         HStack(alignment: .center, spacing: Spacing.s3) {
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(Greeting.phrase(for: hour))
-                    .font(.sfTitleM)
-                    .foregroundStyle(ColorTokens.textSecondary)
+            Group {
+                if combinesLines {
+                    (Text(Greeting.phrase(for: hour)).foregroundStyle(ColorTokens.textSecondary)
+                        + Text(" ")
+                        + Text(Self.firstName(of: name)).foregroundStyle(ColorTokens.textPrimary))
+                        .font(.sfTitleM)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    VStack(alignment: .leading, spacing: Spacing.s1) {
+                        Text(Greeting.phrase(for: hour))
+                            .font(.sfTitleM)
+                            .foregroundStyle(ColorTokens.textSecondary)
 
-                Text(Self.firstName(of: name))
-                    .font(.sfTitleL)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                        Text(Self.firstName(of: name))
+                            .font(.sfTitleL)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // One statement: "Good evening, Saleh" reads as a greeting, not as two labels.

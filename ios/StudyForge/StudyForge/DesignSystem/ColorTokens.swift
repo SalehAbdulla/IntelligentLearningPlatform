@@ -67,6 +67,14 @@ enum ColorTokens {
     /// 4.9:1 on the glass stat card). Use this, never `accent`, for ember-coloured text.
     static let accentText         = Color(light: 0xC2410C, dark: 0xFDBA74)
 
+    /// The FILL behind white text on a primary action.
+    ///
+    /// Not `primary`: that token is tuned to be readable AS TEXT on a dark surface (0x0A84FF,
+    /// 5.5:1 there), and white on it measures only **3.6:1** — under AA for a 17 pt button label.
+    /// This darker blue keeps the hue, gives white **5.9:1**, and is used ONLY where white sits on
+    /// top of it (`SFPrimaryButton`). `primary` stays the colour of blue text and blue glyphs.
+    static let primaryFill        = Color(light: 0x0062CC, dark: 0x0062CC)
+
     /// Teal — collaboration surfaces. **Fill only.**
     static let secondary          = Color(light: 0x14B8A6, dark: 0x2DD4BF)
 
@@ -100,6 +108,35 @@ enum ColorTokens {
     /// navy shape with text hovering in it. This is roughly 8% lighter, which is the point at
     /// which the box becomes visible without a border having to draw it.
     static let fieldFill          = Color(light: 0xEEF2F8, dark: 0x1E2A42)
+
+    // MARK: Depth
+    //
+    // Three surfaces stacked, not one repeated. Before these existed every card in the app used
+    // `surfaceVariant`, so a plan hero and a settings row had identical weight — the screen had no
+    // hierarchy to read, only a list of equally loud boxes. The ladder is now
+    //
+    //      background  (0x070D18)  the page itself, the deepest value
+    //      surface     (0x0B1220)  a resting panel — what most rows sit on
+    //      surfaceVariant (0x131C2E)  a grouped list or a control well
+    //      surfaceElevated (0x1B2740)  something that is asking for attention: a hero, a selected row
+    //
+    // and elevation is expressed by moving UP a step, not by adding a bigger shadow. At these
+    // lightnesses a shadow on its own is invisible on an OLED phone in a dim room; the value step
+    // is what the eye reads, and the hairline is what stops the two adjacent steps from hazing
+    // into each other.
+
+    /// The page behind everything. One step below `surface`, so a full-bleed sheet can lift.
+    static let background         = Color(light: 0xF1F5F9, dark: 0x070D18)
+
+    /// A panel that is asking for attention: the Home hero, a selected row, a primary tile.
+    static let surfaceElevated    = Color(light: 0xFFFFFF, dark: 0x1B2740)
+
+    /// A 1 pt separation between two adjacent surfaces.
+    ///
+    /// Not `outline`: `outline` is a *border* (2.6:1 against `surface`, visible on purpose), while
+    /// this is the faintest line that still reads as an edge between a card and the page. In dark
+    /// mode it is lighter than the card it sits on; in light mode it is darker than its card.
+    static let hairline           = Color(light: 0xE2E8F0, dark: 0x2A3854)
 
     // MARK: Text
 

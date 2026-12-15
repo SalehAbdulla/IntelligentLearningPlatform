@@ -102,6 +102,41 @@ final class StudentHomeViewModel {
     var cardsDueLabel: String { L10n.homeCardsDueLabel.string }
     var quizzesLabel: String { L10n.homeQuizzesLabel.string }
 
+    // MARK: Today at a glance (B05's hero card)
+
+    /// The next session still waiting — what the hero offers to start.
+    ///
+    /// "Next" is pending and nothing else: a completed session is behind the student, and a
+    /// skipped one was a decision rather than a queue position, so neither belongs under a
+    /// button that says Start.
+    var nextSession: StudySession? {
+        todaySessions.first { $0.status == .pending }
+    }
+
+    /// Everything still waiting AFTER `nextSession`, so the timeline never repeats the hero's row.
+    var remainingSessions: [StudySession] {
+        guard let nextSession else { return [] }
+        return todaySessions.filter { $0.id != nextSession.id && $0.status == .pending }
+    }
+
+    /// How much of today is finished, 0...1.
+    ///
+    /// Completed and skipped both count as done: a skipped session no longer needs the student's
+    /// time today, so leaving it in the denominator would make the ring feel permanently short.
+    var todayProgress: Double {
+        let sessions = todaySessions
+        guard !sessions.isEmpty else { return 0 }
+        let finished = sessions.filter { $0.status != .pending }.count
+        return Double(finished) / Double(sessions.count)
+    }
+
+    /// The plan view model G06's sheet needs.
+    ///
+    /// Exposed read-only rather than rebuilt at the call site: the hero's Start button must open
+    /// the SAME plan instance the card is reading, or marking a session done in the sheet would
+    /// leave the card behind it unchanged.
+    var sessionDetailModel: StudyPlanViewModel { planViewModel }
+
     // MARK: Load
 
     func load() async {

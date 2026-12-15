@@ -1,0 +1,103 @@
+//
+//  SFRing.swift
+//  StudyForge
+//
+//  A circular progress ring with its percentage in the middle.
+//
+//  WHY A RING AND NOT A BAR
+//  ------------------------
+//  B05's hero card needs to say two things at once — "here is what is next" and "here is how much
+//  of today is left" — without turning into a dashboard of its own. A ring carries a fraction in
+//  a fixed square, next to a title, at any Dynamic Type size; a bar needs its own row.
+//
+//  WHY THE GRADIENT IS AN ANGULAR ONE
+//  ----------------------------------
+//  A linear gradient inside a stroke changes colour at the seam when the progress passes 12
+//  o'clock, which looks like a rendering bug. Angular follows the stroke, so the ring reads as one
+//  continuous sweep from empty to full.
+//
+//  ACCESSIBILITY
+//  -------------
+//  The ring is one element: label ("Today's progress") plus value ("40%"), because the number in
+//  the middle is otherwise read as a stray "40 percent" after the title. Reduce Motion swaps the
+//  fill animation for an instant change rather than removing the feedback.
+//
+
+import SwiftUI
+
+struct SFRing: View {
+
+    /// Progress, 0...1. Values outside that range are clamped rather than trapping, because this
+    /// is presentation and a bad number should draw an empty or full ring, not crash a screen.
+    let progress: Double
+
+    var size: CGFloat = 56
+    var lineWidth: CGFloat = 6
+
+    /// What the ring is progress of. Required: a bare percentage is not a sentence.
+    let label: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var clamped: Double { min(max(progress, 0), 1) }
+
+    private var percentText: String {
+        "\(Int((clamped * 100).rounded()))%"
+    }
+
+    var body: some View {
+        ZStack {
+            // The track. `hairline` rather than `outline`, so an empty ring is present but quiet.
+            Circle()
+                .stroke(ColorTokens.hairline, lineWidth: lineWidth)
+
+            Circle()
+                .trim(from: 0, to: clamped)
+                .stroke(
+                    AngularGradient(
+                        colors: [ColorTokens.primary, ColorTokens.secondaryText],
+                        center: .center,
+                        startAngle: .degrees(-90),
+                        endAngle: .degrees(270)
+                    ),
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+
+            Text(percentText)
+                .font(.sfTitleS)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+                .padding(lineWidth)
+        }
+        .frame(width: size, height: size)
+        .animation(Motion.respecting(Motion.bouncy, reduceMotion: reduceMotion), value: clamped)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(percentText)
+    }
+}
+
+// MARK: - Previews
+
+#Preview("SFRing: states") {
+    VStack(spacing: Spacing.s6) {
+        HStack(spacing: Spacing.s6) {
+            SFRing(progress: 0, label: "Today's progress")
+            SFRing(progress: 0.4, label: "Today's progress")
+            SFRing(progress: 1, label: "Today's progress")
+        }
+
+        // At an accessibility size the ring keeps its frame and the number scales down inside it.
+        HStack(spacing: Spacing.s6) {
+            SFRing(progress: 0.65, size: 72, lineWidth: 8, label: "Today's progress")
+            SFRing(progress: 0.65, size: 40, lineWidth: 4, label: "Today's progress")
+        }
+        .environment(\.dynamicTypeSize, .accessibility3)
+    }
+    .padding(Layout.screenMargin)
+    .frame(maxHeight: .infinity)
+    .background(ColorTokens.surface)
+    .preferredColorScheme(.dark)
+}

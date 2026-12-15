@@ -203,18 +203,30 @@ private struct DeveloperAccountSwitcherModifier: ViewModifier {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isPresented = true
-                    } label: {
-                        Image(systemName: "key")
+                    if showsKeyButton {
+                        Button {
+                            isPresented = true
+                        } label: {
+                            Image(systemName: "key")
+                        }
+                        .accessibilityLabel("Developer account switcher")
                     }
-                    .accessibilityLabel("Developer account switcher")
                 }
             }
             .sheet(isPresented: $isPresented) {
                 DeveloperAccountSwitcherSheet(container: container)
             }
     }
+
+    /// Whether the key is drawn in this header.
+    ///
+    /// The switcher is a DEBUG tool, but a DEBUG build is what a demo runs, and a key beside a bell
+    /// made the product header read as a debug strip. So the key is opt-in per screen: the log-in
+    /// form shows it (becoming a seeded account is exactly what it is for), while the signed-in
+    /// Home hides it — switching accounts starts at the sign-in screen anyway.
+    var hidesKey: Bool = false
+
+    private var showsKeyButton: Bool { !hidesKey }
 }
 
 #else
@@ -223,6 +235,7 @@ private struct DeveloperAccountSwitcherModifier: ViewModifier {
 /// still exists, so the call sites stay one line each and carry no `#if` of their own.
 private struct DeveloperAccountSwitcherModifier: ViewModifier {
     let container: AppContainer
+    var hidesKey: Bool = false
     func body(content: Content) -> some View { content }
 }
 
@@ -237,7 +250,10 @@ extension View {
     /// DEBUG only. In a release build the modifier is a no-op, and `DemoAccounts`, the sheet
     /// and the model are not compiled in at all — so a shipping app cannot offer a way to
     /// become another account, and the demo password is not in the binary.
-    func developerAccountSwitcher(_ container: AppContainer) -> some View {
-        modifier(DeveloperAccountSwitcherModifier(container: container))
+    ///
+    /// - Parameter hidesKey: pass `true` on a screen that should not carry a debug control in its
+    ///   header (the signed-in Home). The modifier still applies, so the call site has no `#if`.
+    func developerAccountSwitcher(_ container: AppContainer, hidesKey: Bool = false) -> some View {
+        modifier(DeveloperAccountSwitcherModifier(container: container, hidesKey: hidesKey))
     }
 }

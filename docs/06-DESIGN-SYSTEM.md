@@ -35,6 +35,10 @@ Contrast ratios below are computed against the WCAG 2.2 relative-luminance formu
 | `surfaceVariant` | `#F8FAFC` | Cards, grouped sections | - | - |
 | `fieldFill` | `#EEF2F8` | Form field interiors | - | - |
 | `outline` | `#E2E8F0` | Dividers, input borders | - | - |
+| `background` | `#F1F5F9` | The page behind everything; one step below `surface` | - | - |
+| `surfaceElevated` | `#FFFFFF` | A panel asking for attention: hero card, selected row | - | - |
+| `hairline` | `#E2E8F0` | 1 pt separation between two adjacent surfaces | - | - |
+| `primaryFill` | `#0062CC` | Fill behind **white** text on a primary action | white on it: 5.9:1 | ✅ AA |
 | `textPrimary` | `#0F172A` | Headings, body | **17.9:1** | ✅ AAA |
 | `textSecondary` | `#475569` | Supporting copy | 7.6:1 | ✅ AAA |
 | `textTertiary` | `#94A3B8` | Disabled / decorative only, **never body text** | 2.6:1 | ❌ not for text |
@@ -71,6 +75,10 @@ The decorative backdrop glows are restricted to one cool family (blue `#0062CC` 
 | `surfaceVariant` | `#131C2E` | - | - |
 | `fieldFill` | `#1E2A42` | - | Fill inside form fields; ~8% above `surface` so the box reads without a border |
 | `outline` | `#263149` | - | - |
+| `background` | `#070D18` | - | The page itself, the deepest value in the ladder |
+| `surfaceElevated` | `#1B2740` | - | The hero card, a selected row — a step ABOVE `surfaceVariant` |
+| `hairline` | `#2A3854` | - | 1 pt edge between two adjacent surfaces |
+| `primaryFill` | `#0062CC` | white on it: 5.9:1 | ✅ AA. `primary` (`#0A84FF`) is 5.1:1 as **text**, but white ON it is only 3.6:1, so the fill behind a white label is this darker blue |
 | `primary` | `#0A84FF` | 5.1:1 | ✅ AA |
 | `accent` | `#FB923C` | fill only | - |
 | `textPrimary` | `#F1F5F9` | 16.9:1 | ✅ AAA |

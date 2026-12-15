@@ -86,6 +86,25 @@ enum Motion {
     /// 320 ms — sheet presentation and dismissal.
     static let sheet: Animation = .spring(response: 0.32, dampingFraction: 1.0)
 
+    // MARK: The three "feel" springs
+    //
+    // The ladder above is timing-based (`response`/`dampingFraction`). These three are the
+    // vocabulary the rest of the app should reach for when a control answers a finger, because
+    // they name the INTENT rather than the numbers — and Apple tuned them for exactly that.
+    //
+    //      snappy   a press, a chip, a toggle. Fast, almost no bounce.
+    //      smooth   a screen or a card changing shape. No bounce at all.
+    //      bouncy   something arriving: a hero card, a streak increment, a badge.
+
+    /// 280 ms — press feedback, selection, a row expanding. Reads as immediate.
+    static let snappy: Animation = .snappy(duration: 0.28, extraBounce: 0.02)
+
+    /// 350 ms — layout and state changes that should feel inevitable, not springy.
+    static let smooth: Animation = .smooth(duration: 0.35)
+
+    /// 460 ms — content arriving. The one place a little overshoot is welcome.
+    static let bouncy: Animation = .bouncy(duration: 0.46, extraBounce: 0.10)
+
     /// Returns a cross-fade when Reduce Motion is on, or the given animation otherwise.
     /// No animation in the app should bypass this.
     static func respecting(_ animation: Animation, reduceMotion: Bool) -> Animation {

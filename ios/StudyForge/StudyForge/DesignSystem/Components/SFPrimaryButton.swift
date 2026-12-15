@@ -58,8 +58,10 @@ struct SFPrimaryButton: View {
             .frame(minHeight: Layout.minTouchTarget)
             .foregroundStyle(ColorTokens.onError)
             .background(
-                ColorTokens.primary,
-                in: .rect(cornerRadius: Radius.m)
+                // `primaryFill`, not `primary`: white on the text-blue is 3.6:1, which fails AA for
+                // a 17 pt label. The fill token is the same hue darkened until white clears it.
+                ColorTokens.primaryFill,
+                in: .rect(cornerRadius: Radius.m, style: .continuous)
             )
         }
         .disabled(!isInteractive)

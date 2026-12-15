@@ -1120,6 +1120,21 @@ enum L10n: String, CaseIterable, Sendable {
     case homeCardsDueLabel       = "home.cards.due"
     case homeQuizzesLabel        = "home.quizzes.label"
 
+    /// B05's hero card: today, the next session, and what to do when there is none.
+    case homeHeroToday           = "home.hero.today"
+    case homeHeroProgress        = "home.hero.progress"
+    case homeHeroStart           = "home.hero.start"
+    case homeHeroStartHint       = "home.hero.start.hint"
+    case homeHeroDoneBody        = "home.hero.done.body"
+    case homeHeroBuildPlan       = "home.hero.buildPlan"
+    case homeHeroOpenPlan        = "home.hero.openPlan"
+
+    /// B05's tiles when the number is zero — a good outcome, said out loud.
+    case homeCardsDueEmptyTitle  = "home.cards.due.empty.title"
+    case homeCardsDueEmptyBody   = "home.cards.due.empty.body"
+    case homeQuizzesEmptyTitle   = "home.quizzes.empty.title"
+    case homeQuizzesEmptyBody    = "home.quizzes.empty.body"
+
     /// B06's badge strip.
     case profileBadgesHeading    = "profile.badges.heading"
     case profileBadgesEarned     = "profile.badges.earned"

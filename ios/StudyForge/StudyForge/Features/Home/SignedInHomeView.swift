@@ -37,6 +37,12 @@ struct SignedInHomeView: View {
     /// B05's data: today's plan, the streak and the due-cards count (F07).
     @State private var homeViewModel: StudentHomeViewModel
 
+    /// Unread notifications, for the bell's badge.
+    ///
+    /// `nil` until the store answers, so the bell is never badged with an invented zero — the same
+    /// rule the streak pill and the due tiles follow.
+    @State private var unreadNotifications: Int?
+
     /// Sign-out is asynchronous; the button shows progress rather than appearing inert.
 
     init(container: AppContainer) {
@@ -57,15 +63,19 @@ struct SignedInHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     if let session {
-                        SFGreetingHeader(
-                            name: session.displayName,
-                            streakDays: homeViewModel.streakDays,
-                            streakValue: { homeViewModel.streakValue($0) },
-                            streakLabel: homeViewModel.streakLabel
-                        )
+                        VStack(alignment: .leading, spacing: Spacing.s3) {
+                            SFGreetingHeader(
+                                name: session.displayName,
+                                streakDays: homeViewModel.streakDays,
+                                streakValue: { homeViewModel.streakValue($0) },
+                                streakLabel: homeViewModel.streakLabel,
+                                combinesLines: true
+                            )
+                            planChip(for: session)
+                        }
                     }
 
-                    todayPlanCard
+                    heroCard
 
                     if homeViewModel.hasLoaded {
                         statTiles
@@ -146,7 +156,12 @@ struct SignedInHomeView: View {
                 .frame(maxWidth: Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
             }
-            .task { await homeViewModel.load() }
+            .task {
+                await homeViewModel.load()
+                unreadNotifications = (try? await container.notifications.all())?
+                    .filter { !$0.isRead }
+                    .count
+            }
             .background(ColorTokens.surface)
             // The large title is the tab's name, not a status sentence, "You're signed in"
             // was a placeholder from before the spine existed, and it read as a claim rather
@@ -171,23 +186,41 @@ struct SignedInHomeView: View {
                         )
                     } label: {
                         Image(systemName: "bell")
+                            .overlay(alignment: .topTrailing) {
+                                // The badge is the only thing that makes a bell worth a slot in
+                                // the header: without it the icon says "there is a screen here",
+                                // with it the icon says "something is waiting".
+                                if let unread = unreadNotifications, unread > 0 {
+                                    Text(unread > 9 ? "9+" : "\(unread)")
+                                        .font(.sfCaption)
+                                        .foregroundStyle(ColorTokens.onError)
+                                        .minimumScaleFactor(0.7)
+                                        .lineLimit(1)
+                                        .padding(.horizontal, Spacing.s1)
+                                        .frame(minWidth: Spacing.s4, minHeight: Spacing.s4)
+                                        .background(ColorTokens.error, in: .capsule)
+                                        .offset(x: Spacing.s2, y: -Spacing.s2)
+                                        .accessibilityHidden(true)
+                                }
+                            }
                     }
                     .accessibilityLabel(L10n.notificationInboxTitle.string)
+                    .accessibilityValue(
+                        unreadNotifications.map { Text("\($0)") } ?? Text("")
+                    )
                 }
-
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        SettingsView(container: container)
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel(L10n.notificationSettingsTitle.string)
-                }
+                // The gear that used to sit here is GONE. Settings is a row on Profile, and two
+                // doors to the same room in one header made the header read as a debug strip
+                // rather than as navigation. The bell is the only action Home has.
             }
             // DEBUG only: the `key` toolbar button, so a demo can switch accounts from here
             // rather than having to sign out first. It is the same modifier the log-in screen
             // uses, one entry point, two places it is reachable from.
-            .developerAccountSwitcher(container)
+            //
+            // Home passes `-noSwitcherKey` in its launch arguments unless a demo needs it, so the
+            // signed-in header carries ONE action (the bell) instead of a debug strip. The key is
+            // still one tap away on the log-in screen, which is where switching accounts starts.
+            .developerAccountSwitcher(container, hidesKey: true)
         }
     }
 
@@ -215,11 +248,12 @@ struct SignedInHomeView: View {
                 )
             } label: {
                 statTile(
-                    value: homeViewModel.dueCards.map { String($0) },
+                    count: homeViewModel.dueCards,
                     label: homeViewModel.cardsDueLabel,
                     systemImage: "rectangle.stack",
-                    accessibilityValue: homeViewModel.dueCards
-                        .map { "\($0) \(L10n.deckDueLabel.string)" } ?? ""
+                    emptyTitle: L10n.homeCardsDueEmptyTitle.string,
+                    emptyBody: L10n.homeCardsDueEmptyBody.string,
+                    spokenValue: { "\($0) \(L10n.deckDueLabel.string)" }
                 )
             }
 
@@ -231,22 +265,33 @@ struct SignedInHomeView: View {
                 )
             } label: {
                 statTile(
-                    value: homeViewModel.quizCount.map { String($0) },
+                    count: homeViewModel.quizCount,
                     label: homeViewModel.quizzesLabel,
                     systemImage: "checklist",
-                    accessibilityValue: homeViewModel.quizCount.map { String($0) } ?? ""
+                    emptyTitle: L10n.homeQuizzesEmptyTitle.string,
+                    emptyBody: L10n.homeQuizzesEmptyBody.string,
+                    spokenValue: { "\($0)" }
                 )
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.sfPress)
     }
 
-    /// One tile: glyph, the number when there is one, and the noun underneath.
+    /// One tile: the count when there is one, or an encouraging sentence when there is nothing.
+    ///
+    /// WHY EMPTY IS A STATE AND NOT A ZERO
+    /// ----------------------------------
+    /// "0 cards due" is a dead number: it reports absence without saying whether that is good or
+    /// broken. A zero here is GOOD NEWS, so the tile says so and still leads somewhere — the same
+    /// destination it has when the number is real. `nil` (the store has not answered) keeps the
+    /// number off the screen entirely rather than inventing one.
     private func statTile(
-        value: String?,
+        count: Int?,
         label: String,
         systemImage: String,
-        accessibilityValue: String
+        emptyTitle: String,
+        emptyBody: String,
+        spokenValue: (Int) -> String
     ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s1) {
             Image(systemName: systemImage)
@@ -254,108 +299,244 @@ struct SignedInHomeView: View {
                 .foregroundStyle(ColorTokens.primary)
                 .accessibilityHidden(true)
 
-            if let value {
-                Text(value)
-                    .font(.sfTitleM)
-                    .foregroundStyle(ColorTokens.textPrimary)
-            }
-
-            Text(label)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(accessibilityValue)
-    }
-
-    // MARK: Today's plan (B05)
-
-    /// The plan hero card. The whole card taps through to the week view, as the design's
-    /// "taps into the plan" requires, and a failed read shows the banner instead of claiming
-    /// the student has no plan.
-    @ViewBuilder
-    private var todayPlanCard: some View {
-        if let error = homeViewModel.planError {
-            SFErrorBanner(error: error, onRecover: { Task { await homeViewModel.load() } })
-        } else {
-            NavigationLink {
-                StudyPlanView(store: container.studyPlans)
-            } label: {
-                VStack(alignment: .leading, spacing: Spacing.s3) {
-                    HStack(spacing: Spacing.s2) {
-                        Image(systemName: "calendar")
-                            .font(.sfSubhead)
-                            .foregroundStyle(ColorTokens.primary)
-                            .accessibilityHidden(true)
-                        Text(homeViewModel.planHeading)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                        Spacer(minLength: Spacing.s2)
-                        Image(systemName: "chevron.forward")
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textTertiary)
-                            .accessibilityHidden(true)
-                    }
-                    planCardContent
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Spacing.s4)
-                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.xl))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    @ViewBuilder
-    private var planCardContent: some View {
-        if !homeViewModel.hasLoaded {
-            // Before the stores have answered, no claim at all, not even "no plan".
-            ProgressView()
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else if homeViewModel.plan == nil {
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(homeViewModel.planEmptyTitle)
+            if let count, count == 0 {
+                Text(emptyTitle)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
-                Text(homeViewModel.planEmptyBody)
-                    .font(.sfCallout)
+                Text(emptyBody)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                if let count {
+                    Text("\(count)")
+                        .font(.sfTitleL)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .contentTransition(.numericText())
+                }
+
+                Text(label)
+                    .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        } else if homeViewModel.todaySessions.isEmpty {
-            Text(homeViewModel.planNoSessionsTitle)
+        }
+        .frame(maxWidth: .infinity, minHeight: Spacing.s12 * 2, alignment: .topLeading)
+        .padding(Spacing.s4)
+        .sfElevation(.raised)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(count == 0 ? emptyTitle : label)
+        .accessibilityValue(count.map(spokenValue) ?? "")
+    }
+
+    // MARK: Today hero (B05)
+
+    /// The next session to the sheet where it is started and finished (G06).
+    ///
+    /// A sheet and the SAME plan view model the card reads, so marking the session done on the
+    /// sheet updates the ring behind it. Opening a second plan store here would have shown the
+    /// student a stale card the moment they came back.
+    @State private var heroSession: StudySession?
+
+    /// The one thing on Home that asks to be tapped: today's next session.
+    ///
+    /// WHY A HERO AND NOT ANOTHER CARD
+    /// -------------------------------
+    /// The old screen opened with a plan card carrying the same weight as everything under it, so
+    /// nothing read as "the next thing to do". This card is the only hero elevation on the screen,
+    /// the only gradient, and the only filled button — three signals that agree. The remaining
+    /// sessions sit underneath as a quiet timeline, because they are context, not competition.
+    private var heroCard: some View {
+        Group {
+            if let error = homeViewModel.planError {
+                SFErrorBanner(error: error, onRecover: { Task { await homeViewModel.load() } })
+            } else if !homeViewModel.hasLoaded {
+                heroShell {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .tint(ColorTokens.onPrimaryContainer)
+                }
+            } else if let next = homeViewModel.nextSession {
+                heroShell { nextUp(next) }
+            } else {
+                heroShell { heroEmpty }
+            }
+        }
+        .sheet(item: $heroSession) { session in
+            StudySessionDetailView(
+                viewModel: homeViewModel.sessionDetailModel,
+                sessionId: session.id
+            )
+        }
+    }
+
+    /// The shared chrome: label, ring, content, timeline.
+    private func heroShell<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            HStack(alignment: .center) {
+                Text(L10n.homeHeroToday.string)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
+
+                Spacer(minLength: Spacing.s2)
+
+                if homeViewModel.hasLoaded, !homeViewModel.todaySessions.isEmpty {
+                    SFRing(
+                        progress: homeViewModel.todayProgress,
+                        size: 44,
+                        lineWidth: 5,
+                        label: L10n.homeHeroProgress.string
+                    )
+                }
+            }
+
+            content()
+
+            if !homeViewModel.remainingSessions.isEmpty {
+                timeline
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s5)
+        .background(Gradients.hero, in: .rect(cornerRadius: Radius.xl, style: .continuous))
+        .sfHairline(radius: Radius.xl)
+        .shadow(
+            color: .black.opacity(Elevation.hero.opacity),
+            radius: Elevation.hero.radius,
+            y: Elevation.hero.y
+        )
+    }
+
+    private func nextUp(_ session: StudySession) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(session.subject)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))")
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
-        } else {
-            VStack(alignment: .leading, spacing: Spacing.s3) {
-                ForEach(Array(homeViewModel.todaySessions.prefix(3))) { session in
-                    planRow(session)
+
+            SFPrimaryButton(title: L10n.homeHeroStart.string) {
+                heroSession = session
+            }
+            .accessibilityHint(L10n.homeHeroStartHint.string)
+        }
+    }
+
+    /// Nothing left today, or no plan at all. Both say what to do next rather than showing a
+    /// zero-row card.
+    @ViewBuilder
+    private var heroEmpty: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Label(
+                homeViewModel.plan == nil ? homeViewModel.planEmptyTitle : homeViewModel.planNoSessionsTitle,
+                systemImage: homeViewModel.plan == nil ? "calendar.badge.plus" : "checkmark.circle"
+            )
+            .font(.sfBodyEmph)
+            .foregroundStyle(ColorTokens.textPrimary)
+
+            Text(homeViewModel.plan == nil ? homeViewModel.planEmptyBody : L10n.homeHeroDoneBody.string)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            NavigationLink {
+                StudyPlanView(store: container.studyPlans)
+            } label: {
+                Label(
+                    homeViewModel.plan == nil ? L10n.homeHeroBuildPlan.string : L10n.homeHeroOpenPlan.string,
+                    systemImage: "arrow.forward"
+                )
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.onPrimaryContainer)
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            }
+            .buttonStyle(.sfPress)
+        }
+    }
+
+    /// The rest of today, under the hero. Quiet on purpose: these rows are context, and giving
+    /// them the hero's weight is what made the old screen feel like a pile of equal cards.
+    private var timeline: some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Divider()
+                .overlay(ColorTokens.onPrimaryContainer.opacity(0.16))
+                .padding(.bottom, Spacing.s2)
+
+            ForEach(homeViewModel.remainingSessions) { session in
+                Button {
+                    heroSession = session
+                } label: {
+                    HStack(spacing: Spacing.s3) {
+                        Image(systemName: "circle.dashed")
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.onPrimaryContainer.opacity(0.75))
+                            .accessibilityHidden(true)
+
+                        Text(session.subject)
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+
+                        Spacer(minLength: Spacing.s2)
+
+                        Text(session.scheduledAt.formatted(date: .omitted, time: .shortened))
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(
+                        "\(session.subject), \(homeViewModel.planDuration(session.estimatedMinutes)), \(session.scheduledAt.formatted(date: .omitted, time: .shortened))"
+                    )
+                    .accessibilityAddTraits(.isButton)
                 }
+                .buttonStyle(.sfPressSilent)
             }
         }
     }
 
-    /// One row of today's plan, the week view's session row, read-only: the actions (mark done,
-    /// skip, reschedule) live in G06 where the full session is on screen.
-    private func planRow(_ session: StudySession) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Text(session.subject)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .strikethrough(session.status == .completed)
+    // MARK: Your access (B06's chip)
 
-            Text("\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))")
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
+    /// "Your access", collapsed to a chip.
+    ///
+    /// The old card printed role, plan, tutor access and group count as four labelled rows — a
+    /// diagnostic occupying a quarter of the dashboard. The frame asks for a plan indicator, and a
+    /// plan indicator is what this is: the plan name, one tap from where a plan changes.
+    private func planChip(for session: UserSession) -> some View {
+        NavigationLink {
+            ManageSubscriptionView(container: container)
+        } label: {
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: "star.circle.fill")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
+
+                Text("\(L10n.homePlanLabel.string): \(session.plan.displayName)")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+
+                Image(systemName: "chevron.forward")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Spacing.s3)
+            .frame(minHeight: Spacing.s8)
+            .background(ColorTokens.surfaceVariant, in: .capsule)
+            .sfHairline(radius: Radius.full)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(session.status == .skipped ? 0.6 : 1)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.sfPressSilent)
+        .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+        .accessibilityLabel(L10n.homePlanLabel.string)
+        .accessibilityValue(session.plan.displayName)
     }
 
     // MARK: Capabilities
@@ -428,25 +609,42 @@ struct SignedInHomeView: View {
                 quickTile(L10n.planTitle.string, systemImage: "calendar")
             }
         }
+        .buttonStyle(.sfPress)
     }
 
+    /// One quick action.
+    ///
+    /// Every tile now uses the SAME glyph treatment — a rounded square of `primaryContainer`
+    /// behind a primary glyph — because four slightly different icon treatments was the reason the
+    /// grid read as four unrelated buttons rather than one control group.
     private func quickTile(_ title: String, systemImage: String) -> some View {
         VStack(spacing: Spacing.s2) {
             Image(systemName: systemImage)
-                .font(.sfTitleM)
+                .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.primary)
+                .frame(width: Spacing.s10, height: Spacing.s10)
+                .background(
+                    ColorTokens.primaryContainer,
+                    in: .rect(cornerRadius: Radius.m, style: .continuous)
+                )
+                .accessibilityHidden(true)
+
             Text(title)
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+        .frame(maxWidth: .infinity, minHeight: Spacing.s12 * 2, alignment: .top)
         .padding(Spacing.s3)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .sfElevation(.card)
     }
 
     /// The library (C08), both Upload and Summarise land here.
+    ///
+    /// Carries every store the library's own overflow menu needs, so reaching folders, collections
+    /// and groups does not depend on which of the two routes the student took in.
     private var libraryDestination: some View {
         MaterialLibraryView(
             store: container.materials,
@@ -454,7 +652,11 @@ struct SignedInHomeView: View {
             summaryStore: container.summaries,
             deckStore: container.decks,
             router: container.ai,
-            bookmarkStore: container.bookmarks
+            bookmarkStore: container.bookmarks,
+            folderStore: container.folders,
+            groupStore: container.groups,
+            quizStore: container.quizzes,
+            ownerName: session?.displayName ?? ""
         )
     }
 
