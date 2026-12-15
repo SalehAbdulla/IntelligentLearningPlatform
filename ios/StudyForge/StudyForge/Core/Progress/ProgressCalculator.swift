@@ -61,7 +61,7 @@ enum ProgressCalculator {
         let calendar = Calendar.current
         let days = activityDays(input, calendar: calendar)
         let quizStats = quizStatistics(input.quizzes)
-        let cardStats = cardStatistics(input.decks)
+        let cardStats = cardStatistics(input.decks, now: input.now)
 
         return ProgressSnapshot(
             masteryPercent: masteryPercent(
@@ -81,6 +81,7 @@ enum ProgressCalculator {
             averageQuizScore: Int((quizStats.accuracy * 100).rounded()),
             cardsMastered: cardStats.mastered,
             cardsTotal: cardStats.total,
+            cardsDue: cardStats.due,
             planCompletion: planCompletion(input.plan, now: input.now)
         )
     }
@@ -232,16 +233,23 @@ enum ProgressCalculator {
     struct CardStats: Equatable {
         var mastered = 0
         var total = 0
+        /// Cards at or past their due date. Same rule as `Deck.dueCount` and Home's badge.
+        var due = 0
 
         var fraction: Double { total == 0 ? 0 : Double(mastered) / Double(total) }
     }
 
-    /// Counts cards, and how many are mastered (interval at or beyond the mastered threshold).
-    static func cardStatistics(_ decks: [Deck]) -> CardStats {
+    /// Counts cards, how many are mastered (interval at or beyond the mastered threshold), and how
+    /// many are due.
+    ///
+    /// `now` is injected rather than read from the clock so a due count can be asserted exactly:
+    /// a card due at 23:59 today is due, and one due at 00:01 tomorrow is not.
+    static func cardStatistics(_ decks: [Deck], now: Date) -> CardStats {
         let cards = decks.flatMap(\.cards)
         return CardStats(
             mastered: cards.filter { $0.sr.interval >= masteredIntervalDays }.count,
-            total: cards.count
+            total: cards.count,
+            due: cards.filter { $0.sr.isDue(now: now) }.count
         )
     }
 
