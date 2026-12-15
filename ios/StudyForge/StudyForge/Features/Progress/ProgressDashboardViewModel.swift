@@ -98,6 +98,48 @@ final class ProgressDashboardViewModel {
         ].joined(separator: ", ")
     }
 
+    // MARK: Study tools
+
+    var tabPlanTitle: String { L10n.progressTabPlan.string }
+    var tabStudyToolsTitle: String { L10n.progressTabStudyTools.string }
+
+    /// The quizzes card's heading — the quiz feature's own word, reused so the two screens agree.
+    var quizzesHeading: String { L10n.quizTitle.string }
+    var studyTakenLabel: String { L10n.progressStudyTaken.string }
+    var studyAccuracyLabel: String { L10n.progressStudyAccuracy.string }
+
+    /// Whether the student has taken a quiz at all. Gates both tiles below.
+    private var hasQuizAttempts: Bool { (snapshot?.quizzesTaken ?? 0) > 0 }
+
+    /// Attempts taken, or "Not available" until there is at least one.
+    ///
+    /// A zero would be a measurement of nothing: "0" beside "0%" reads as a poor result rather than
+    /// an empty history, so both tiles state the absence plainly instead. That is the same rule the
+    /// plan ring follows for a missing plan.
+    var studyTakenValue: String {
+        guard hasQuizAttempts, let taken = snapshot?.quizzesTaken else { return notAvailableTitle }
+        return taken.formatted()
+    }
+
+    /// Pooled accuracy across every answered question, not the mean of per-attempt marks — see
+    /// `ProgressCalculator.quizStatistics`. Stated here so the tile's label cannot over-claim.
+    var studyAccuracyValue: String {
+        guard hasQuizAttempts else { return notAvailableTitle }
+        return L10n.progressMasteryValue.string(snapshot?.averageQuizScore ?? 0)
+    }
+
+    var toolFlashcardsLabel: String { L10n.progressToolFlashcards.string }
+    var toolSpacedRepetitionLabel: String { L10n.progressToolSpacedRepetition.string }
+    var toolActiveRecallLabel: String { L10n.progressToolActiveRecall.string }
+    var toolSummariesLabel: String { L10n.progressToolSummaries.string }
+
+    /// "7 of 12 mastered", or `nil` when the student has no cards — the row then reads
+    /// "Not available" rather than a grinding "0 of 0".
+    var flashcardsValue: String? {
+        guard let snapshot, snapshot.cardsTotal > 0 else { return nil }
+        return L10n.progressCardsMasteredValue.string(snapshot.cardsMastered, snapshot.cardsTotal)
+    }
+
     // MARK: Copy
 
     var title: String { L10n.progressTitle.string }

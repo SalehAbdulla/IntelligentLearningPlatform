@@ -15,6 +15,11 @@ struct ProgressDashboardView: View {
 
     @State private var viewModel: ProgressDashboardViewModel
 
+    /// Which half of the screen is showing. Held here, not in the view model: it is presentation
+    /// state with no bearing on what the numbers are, so poking the model with it would only make
+    /// the model bigger.
+    @State private var section: ProgressSection = .plan
+
     /// Held for the "Open study plan" link, which pushes the real `StudyPlanView`.
     ///
     /// The view model already owns this store for loading, but a `View` cannot reach into its
@@ -75,17 +80,25 @@ struct ProgressDashboardView: View {
     private func dashboard(_ snapshot: ProgressSnapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
-                planCard(snapshot)
-                statRow(snapshot)
-                weeklyActivity(snapshot)
+                sectionPicker
 
-                if snapshot.goalFraction != nil {
-                    goalBar(snapshot)
+                switch section {
+                case .plan:
+                    planCard(snapshot)
+                    statRow(snapshot)
+                    weeklyActivity(snapshot)
+
+                    if snapshot.goalFraction != nil {
+                        goalBar(snapshot)
+                    }
+
+                    topics(snapshot)
+                    weakTopics(snapshot)
+                    subjects(snapshot)
+
+                case .studyTools:
+                    studyTools
                 }
-
-                topics(snapshot)
-                weakTopics(snapshot)
-                subjects(snapshot)
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -466,6 +479,96 @@ struct ProgressDashboardView: View {
         }
     }
 
+    // MARK: Section switch
+
+    /// Plan / Study tools, as a native segmented `Picker` rather than `SFSegmentedField`.
+    ///
+    /// That field models "nothing chosen yet" as a `nil` selection and always draws its own caption
+    /// line — both correct for a form, both wrong for a tab, which always has exactly one section.
+    /// The control is labelled with the two section names so VoiceOver announces what it switches
+    /// between; `.segmented` keeps that label off the screen and in the accessibility tree.
+    private var sectionPicker: some View {
+        Picker("\(viewModel.tabPlanTitle) / \(viewModel.tabStudyToolsTitle)", selection: $section) {
+            ForEach(ProgressSection.allCases, id: \.self) { candidate in
+                Text(sectionTitle(candidate)).tag(candidate)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private func sectionTitle(_ section: ProgressSection) -> String {
+        switch section {
+        case .plan:       viewModel.tabPlanTitle
+        case .studyTools: viewModel.tabStudyToolsTitle
+        }
+    }
+
+    // MARK: Study tools
+
+    /// Quizzes from real data, and the other three tools named and marked unavailable.
+    ///
+    /// Nothing here is invented: "Taken" is `quizzesTaken` and "Accuracy" is `averageQuizScore`,
+    /// both already in the snapshot. The rows that would need data F07 does not hold say
+    /// "Not available" instead of showing a zero that would read as a measurement.
+    private var studyTools: some View {
+        VStack(alignment: .leading, spacing: Spacing.s6) {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                heading(viewModel.quizzesHeading, systemImage: "checklist")
+
+                HStack(spacing: Spacing.s3) {
+                    tile(value: viewModel.studyTakenValue, label: viewModel.studyTakenLabel)
+                    tile(value: viewModel.studyAccuracyValue, label: viewModel.studyAccuracyLabel)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                toolRow(viewModel.toolFlashcardsLabel, value: viewModel.flashcardsValue)
+                toolRow(viewModel.toolSpacedRepetitionLabel, value: nil)
+                toolRow(viewModel.toolActiveRecallLabel, value: nil)
+                toolRow(viewModel.toolSummariesLabel, value: nil)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        }
+    }
+
+    private func tile(value: String, label: String) -> some View {
+        VStack(spacing: Spacing.s1) {
+            Text(value)
+                .font(.sfTitleL)
+                .foregroundStyle(ColorTokens.primary)
+
+            Text(label)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.s4)
+        .background(ColorTokens.surface, in: .rect(cornerRadius: Radius.m))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// One tool row. `value == nil` means "we hold no data for this", which is stated rather than
+    /// left blank or filled with a zero.
+    private func toolRow(_ label: String, value: String?) -> some View {
+        HStack(spacing: Spacing.s2) {
+            Text(label)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textPrimary)
+
+            Spacer(minLength: Spacing.s2)
+
+            Text(value ?? viewModel.notAvailableTitle)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     // MARK: Empty
 
     private var emptyState: some View {
@@ -482,6 +585,17 @@ struct ProgressDashboardView: View {
         .padding(Layout.screenMargin)
         .accessibilityElement(children: .combine)
     }
+}
+
+// MARK: - Section
+
+/// The two halves of the progress screen.
+///
+/// A tab, not a form choice: there is always exactly one, which is why the selection is not optional
+/// here and the control is a plain `Picker` rather than `SFSegmentedField`.
+private enum ProgressSection: Hashable, CaseIterable {
+    case plan
+    case studyTools
 }
 
 // MARK: - The ring

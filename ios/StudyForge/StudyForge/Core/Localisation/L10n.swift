@@ -514,6 +514,7 @@ enum L10n: String, CaseIterable, Sendable {
     case progressQuizzesTaken   = "progress.quizzesTaken"
     case progressCardsMastered  = "progress.cardsMastered"
     case progressCardsValue     = "progress.cardsValue"
+    case progressCardsMasteredValue = "progress.cardsMasteredValue"
 
     // The plan card: the ring, its four status counts, the adherence note and the no-plan state.
     case progressPlanDoneRing   = "progress.planDoneRing"
@@ -526,6 +527,16 @@ enum L10n: String, CaseIterable, Sendable {
     case progressNoPlanBody     = "progress.noPlanBody"
     case progressNotAvailable   = "progress.notAvailable"
     case progressOpenStudyPlan  = "progress.openStudyPlan"
+
+    // The Study tools section: the two section names, the quiz tiles and the four tool rows.
+    case progressTabPlan            = "progress.tabPlan"
+    case progressTabStudyTools      = "progress.tabStudyTools"
+    case progressStudyTaken         = "progress.studyTaken"
+    case progressStudyAccuracy      = "progress.studyAccuracy"
+    case progressToolFlashcards     = "progress.toolFlashcards"
+    case progressToolSpacedRepetition = "progress.toolSpacedRepetition"
+    case progressToolActiveRecall   = "progress.toolActiveRecall"
+    case progressToolSummaries      = "progress.toolSummaries"
 
     // MARK: F08 Shared folders
     case folderTitle              = "folder.title"
