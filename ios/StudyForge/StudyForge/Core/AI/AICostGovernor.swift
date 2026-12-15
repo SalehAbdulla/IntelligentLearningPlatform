@@ -45,15 +45,32 @@ final class AICostGovernor {
     /// rather than silently carrying over.
     private var countedDay: Date
 
+    /// Where the day's count is kept, so it survives the app being killed.
+    ///
+    /// Defaulted to the in-memory store: a preview, and every test written before persistence
+    /// existed, then needs no disk and no temporary directory.
+    @ObservationIgnored
+    private let usageStore: any AIUsageStore
+
+    /// The account the current count belongs to, or `nil` before a session is known.
+    @ObservationIgnored
+    private var usageUID: String?
+
+    /// The queued write, so increments reach the store IN ORDER and a test can await them.
+    @ObservationIgnored
+    private var persistence: Task<Void, Never>?
+
     /// Supplies "now". Injected rather than called directly so the daily reset can be
     /// tested without waiting until midnight.
     @ObservationIgnored
     private let clock: @Sendable () -> Date
 
     init(plan: SubscriptionPlan = .free,
-         clock: @escaping @Sendable () -> Date = { Date() }) {
+         clock: @escaping @Sendable () -> Date = { Date() },
+         usageStore: any AIUsageStore = InMemoryAIUsageStore()) {
         self.plan = plan
         self.clock = clock
+        self.usageStore = usageStore
         self.countedDay = Calendar.current.startOfDay(for: clock())
     }
 
@@ -70,6 +87,61 @@ final class AICostGovernor {
     func apply(plan newPlan: SubscriptionPlan) {
         guard newPlan != plan else { return }
         plan = newPlan
+    }
+
+    /// Adopts the signed-in account AND its stored count. The one entry point after an auth event.
+    ///
+    /// The plan follows the same rule as `apply(plan:)`. The counter is the new part:
+    ///  · a **different uid** starts from that account's own row, never the previous account's
+    ///    count — before this existed, switching accounts on one device inherited the old number;
+    ///  · **signing out** (`uid == nil`) zeroes the in-memory count, so the next student starts clean;
+    ///  · the stored value is taken with `max`, so a load that lands after this session has already
+    ///    recorded a generation can **never lower** the count and hand back free budget.
+    ///
+    /// A store failure is swallowed on purpose: a usage file that cannot be read must not stop the
+    /// student generating, and the in-memory count is still a working (if forgetful) ceiling.
+    func adopt(uid: String?, plan newPlan: SubscriptionPlan) async {
+        if newPlan != plan {
+            plan = newPlan
+        }
+
+        guard let uid else {
+            usageUID = nil
+            usedToday = 0
+            return
+        }
+
+        if usageUID != uid {
+            usageUID = uid
+            usedToday = 0
+        }
+
+        await loadUsage(for: uid)
+    }
+
+    /// Reads this account's row for today and adopts it without ever going backwards.
+    private func loadUsage(for uid: String) async {
+        let today = AIUsageDay.startOfDay(clock())
+
+        guard let stored = try? await usageStore.used(uid: uid, day: today) else { return }
+
+        // The read is asynchronous, so it can land after midnight. Only adopt it for the day it was
+        // asked about; otherwise today's fresh allowance would be seeded from yesterday's count.
+        guard AIUsageDay.startOfDay(clock()) == today, usageUID == uid else { return }
+
+        if countedDay != today {
+            countedDay = today
+            usedToday = 0
+        }
+        usedToday = max(usedToday, stored)
+    }
+
+    /// Awaits every usage write queued so far.
+    ///
+    /// Exposed because a caller that must know the count is on disk — a test, or code about to hand
+    /// control to another process — cannot otherwise tell when the fire-and-forget write landed.
+    func flushUsage() async {
+        await persistence?.value
     }
 
     /// Daily cloud-generation ceiling for this plan, or the admin's override when one is set.
@@ -92,10 +164,33 @@ final class AICostGovernor {
     }
 
     /// Records one cloud generation. On-device calls are deliberately ignored.
+    ///
+    /// STILL SYNCHRONOUS, on purpose: the router calls this on the generation path and has no
+    /// business awaiting a disk write. The count moves in memory immediately and the write is
+    /// queued behind any earlier one, so saves cannot arrive out of order; `flushUsage()` is how a
+    /// caller waits for them.
     func record(tier: AITier, task: AITask) {
         guard tier != .onDevice else { return }
         resetIfNeeded()
         usedToday += 1
+        persistIncrement()
+    }
+
+    /// Queues one increment for the day the count belongs to.
+    ///
+    /// Nothing is written when no account is known: a row keyed `"#"` would be shared by every
+    /// signed-out session, and a count with no owner is worse than no count.
+    private func persistIncrement() {
+        guard let uid = usageUID else { return }
+
+        let store = usageStore
+        let day = countedDay
+        let previous = persistence
+        persistence = Task {
+            // Ordered behind the previous write, so a slow save cannot be overtaken.
+            await previous?.value
+            _ = try? await store.increment(uid: uid, day: day)
+        }
     }
 
     /// Exposed so tests and previews can set up a specific state without generating.
