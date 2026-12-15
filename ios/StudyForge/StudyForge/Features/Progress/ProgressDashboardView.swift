@@ -15,6 +15,12 @@ struct ProgressDashboardView: View {
 
     @State private var viewModel: ProgressDashboardViewModel
 
+    /// Held for the "Open study plan" link, which pushes the real `StudyPlanView`.
+    ///
+    /// The view model already owns this store for loading, but a `View` cannot reach into its
+    /// model's dependencies — and creating a second store here would mean two sources of truth.
+    private let studyPlans: any StudyPlanStore
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
@@ -22,6 +28,7 @@ struct ProgressDashboardView: View {
         studyPlans: any StudyPlanStore,
         profile: any ProfileService
     ) {
+        self.studyPlans = studyPlans
         _viewModel = State(initialValue: ProgressDashboardViewModel(
             materials: materials,
             decks: decks,
@@ -42,7 +49,19 @@ struct ProgressDashboardView: View {
             } else if let snapshot = viewModel.snapshot, snapshot.hasData {
                 dashboard(snapshot)
             } else {
-                emptyState
+                // The plan card shows even with nothing else: with no plan it carries the
+                // "Not available" state and the route to build one.
+                //
+                // Scrolled like `dashboard(_:)`: at the largest Dynamic Type sizes the copy plus the
+                // card is taller than the screen, and this branch has nowhere else to put the rest.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.s6) {
+                        emptyState
+                        if let snapshot = viewModel.snapshot {
+                            planCard(snapshot).padding(.horizontal, Layout.screenMargin)
+                        }
+                    }
+                }
             }
         }
         .background(ColorTokens.surface)
@@ -56,6 +75,7 @@ struct ProgressDashboardView: View {
     private func dashboard(_ snapshot: ProgressSnapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
+                planCard(snapshot)
                 statRow(snapshot)
                 weeklyActivity(snapshot)
 
@@ -319,6 +339,133 @@ struct ProgressDashboardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // MARK: Plan card (the ring)
+
+    /// The plan-completion card: a ring split by session status, the four counts and the adherence
+    /// note — or, when there is no plan to measure, the "Not available" state instead of a 0%.
+    ///
+    /// The card is ONE element per status row and ONE element for the ring, so a screen reader hears
+    /// "32% of plan done, 7 Done, 2 Skipped, 4 Missed, 9 Upcoming" rather than eleven fragments.
+    @ViewBuilder
+    private func planCard(_ snapshot: ProgressSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            if let completion = snapshot.planCompletion {
+                heading(viewModel.planRingCaption, systemImage: "chart.pie")
+
+                HStack(alignment: .center, spacing: Spacing.s4) {
+                    PlanRing(
+                        completion: completion,
+                        percentText: viewModel.planPercentText,
+                        accessibilityLabel: viewModel.planAccessibilityLabel
+                    )
+
+                    VStack(alignment: .leading, spacing: Spacing.s2) {
+                        countRow(viewModel.planDoneCount, label: viewModel.planDoneLabel,
+                                 tint: ColorTokens.success)
+                        countRow(viewModel.planSkippedCount, label: viewModel.planSkippedLabel,
+                                 tint: ColorTokens.textTertiary)
+                        countRow(viewModel.planMissedCount, label: viewModel.planMissedLabel,
+                                 tint: ColorTokens.warning)
+                        countRow(viewModel.planUpcomingCount, label: viewModel.planUpcomingLabel,
+                                 tint: ColorTokens.primary)
+                    }
+                }
+
+                // States what the percentage measures, because "adherence" and "mastery" are
+                // different questions and the screen shows both numbers.
+                Text(viewModel.adherenceNote)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                planUnavailable
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+    }
+
+    private func countRow(_ count: Int, label: String, tint: Color) -> some View {
+        HStack(spacing: Spacing.s2) {
+            Circle()
+                .fill(tint)
+                .frame(width: Spacing.s2, height: Spacing.s2)
+                .accessibilityHidden(true)
+
+            Text(label)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            Spacer(minLength: Spacing.s2)
+
+            Text(count.formatted())
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// No plan at all: a dashed ring rather than a 0% arc, the state named, and a real route to the
+    /// screen that fixes it.
+    private var planUnavailable: some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            HStack(alignment: .center, spacing: Spacing.s4) {
+                ZStack {
+                    Circle()
+                        .stroke(ColorTokens.outline, lineWidth: Spacing.s3)
+
+                    VStack(spacing: Spacing.s1) {
+                        // An em dash, never "0%": there is nothing yet to be a percentage of.
+                        Text(viewModel.planPercentText)
+                            .font(.sfTitleM)
+                            .foregroundStyle(ColorTokens.textTertiary)
+                            .lineLimit(1)
+
+                        Text(viewModel.notAvailableTitle)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(Spacing.s2)
+                }
+                .frame(width: Spacing.s12 * 3, height: Spacing.s12 * 3)
+                .accessibilityElement(children: .combine)
+
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Text(viewModel.noPlanDataTitle)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(viewModel.noPlanBody)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            NavigationLink {
+                StudyPlanView(store: studyPlans)
+            } label: {
+                HStack(spacing: Spacing.s2) {
+                    Text(viewModel.openStudyPlanTitle)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.primary)
+
+                    Spacer(minLength: Spacing.s2)
+
+                    Image(systemName: "chevron.forward")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+        }
+    }
+
     // MARK: Empty
 
     private var emptyState: some View {
@@ -334,6 +481,61 @@ struct ProgressDashboardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Layout.screenMargin)
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - The ring
+
+/// The plan-completion ring: four status arcs sharing one track, drawn with `Circle().trim`.
+///
+/// Private to F07 on purpose — it is ONE card's graphic, not a design-system component. A shared
+/// component would want a second caller to prove the shape is right, and there is only one.
+///
+/// The arcs are proportional to the plan, so together they always draw a full circle: the ring shows
+/// the COMPOSITION of the plan and the number in the middle shows how much of it is done. That is
+/// why a 32%-done plan still has a closed ring — the alternative, a single 32% arc, would leave the
+/// other 68% of the plan (skipped, missed, upcoming) invisible.
+private struct PlanRing: View {
+
+    let completion: PlanCompletion
+    let percentText: String
+    let accessibilityLabel: String
+
+    /// Never zero: a `PlanCompletion` only exists for a plan holding at least one session.
+    private var total: Double { Double(max(1, completion.total)) }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(ColorTokens.outline, lineWidth: Spacing.s3)
+
+            arc(count: completion.done, after: 0, tint: ColorTokens.success)
+            arc(count: completion.skipped, after: completion.done, tint: ColorTokens.textTertiary)
+            arc(count: completion.missed, after: completion.done + completion.skipped,
+                tint: ColorTokens.warning)
+            arc(count: completion.upcoming,
+                after: completion.done + completion.skipped + completion.missed,
+                tint: ColorTokens.primary)
+
+            // A text STYLE, so the number follows Dynamic Type. The ring's diameter is fixed, so at
+            // the largest accessibility sizes the numeral shrinks to fit rather than clipping; the
+            // full sentence is always available to VoiceOver and the four counts are beside it.
+            Text(percentText)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(width: Spacing.s12 * 3, height: Spacing.s12 * 3)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private func arc(count: Int, after start: Int, tint: Color) -> some View {
+        Circle()
+            .trim(from: Double(start) / total, to: Double(start + count) / total)
+            .stroke(tint, style: StrokeStyle(lineWidth: Spacing.s2, lineCap: .butt))
+            .rotationEffect(.degrees(-90))
     }
 }
 
