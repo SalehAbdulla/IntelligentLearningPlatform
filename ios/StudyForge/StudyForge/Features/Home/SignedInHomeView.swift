@@ -224,6 +224,47 @@ struct SignedInHomeView: View {
         }
     }
 
+    /// The namespace every Home → detail zoom shares.
+    ///
+    /// One namespace, one id per SOURCE: two tiles that open the same screen still zoom from
+    /// their own tile, so the animation does not have to guess which one was tapped.
+    @Namespace private var zoomNamespace
+
+    /// Reduce Motion removes the zoom and keeps the push.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // MARK: Zoom transitions
+
+    /// Marks a tile as the source of a zoom.
+    @ViewBuilder
+    private func zoomSource<Content: View>(
+        _ id: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        if reduceMotion {
+            content()
+        } else {
+            content().matchedTransitionSource(id: id, in: zoomNamespace)
+        }
+    }
+
+    /// The other half: the destination grows out of the tile named by `id`.
+    ///
+    /// Worth the two extra wrappers: a dashboard made of tiles that push a plain slide looks like
+    /// a list of links, while the same dashboard where the tile BECOMES the screen reads as one
+    /// surface opening. The push is unchanged, so Reduce Motion loses nothing but the flourish.
+    @ViewBuilder
+    private func zoomDestination<Content: View>(
+        _ id: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        if reduceMotion {
+            content()
+        } else {
+            content().navigationTransition(.zoom(sourceID: id, in: zoomNamespace))
+        }
+    }
+
     // MARK: Stat tiles (B05)
 
     /// The design's pair of tiles: what is due NOW, and what is waiting to be TAKEN.
@@ -241,37 +282,45 @@ struct SignedInHomeView: View {
             spacing: Spacing.s3
         ) {
             NavigationLink {
-                DeckListView(
-                    materialStore: container.materials,
-                    deckStore: container.decks,
-                    router: container.ai
-                )
+                zoomDestination("decks") {
+                    DeckListView(
+                        materialStore: container.materials,
+                        deckStore: container.decks,
+                        router: container.ai
+                    )
+                }
             } label: {
-                statTile(
-                    count: homeViewModel.dueCards,
-                    label: homeViewModel.cardsDueLabel,
-                    systemImage: "rectangle.stack",
-                    emptyTitle: L10n.homeCardsDueEmptyTitle.string,
-                    emptyBody: L10n.homeCardsDueEmptyBody.string,
-                    spokenValue: { "\($0) \(L10n.deckDueLabel.string)" }
-                )
+                zoomSource("decks") {
+                    statTile(
+                        count: homeViewModel.dueCards,
+                        label: homeViewModel.cardsDueLabel,
+                        systemImage: "rectangle.stack",
+                        emptyTitle: L10n.homeCardsDueEmptyTitle.string,
+                        emptyBody: L10n.homeCardsDueEmptyBody.string,
+                        spokenValue: { "\($0) \(L10n.deckDueLabel.string)" }
+                    )
+                }
             }
 
             NavigationLink {
-                QuizListView(
-                    materialStore: container.materials,
-                    quizStore: container.quizzes,
-                    router: container.ai
-                )
+                zoomDestination("quizzes") {
+                    QuizListView(
+                        materialStore: container.materials,
+                        quizStore: container.quizzes,
+                        router: container.ai
+                    )
+                }
             } label: {
-                statTile(
-                    count: homeViewModel.quizCount,
-                    label: homeViewModel.quizzesLabel,
-                    systemImage: "checklist",
-                    emptyTitle: L10n.homeQuizzesEmptyTitle.string,
-                    emptyBody: L10n.homeQuizzesEmptyBody.string,
-                    spokenValue: { "\($0)" }
-                )
+                zoomSource("quizzes") {
+                    statTile(
+                        count: homeViewModel.quizCount,
+                        label: homeViewModel.quizzesLabel,
+                        systemImage: "checklist",
+                        emptyTitle: L10n.homeQuizzesEmptyTitle.string,
+                        emptyBody: L10n.homeQuizzesEmptyBody.string,
+                        spokenValue: { "\($0)" }
+                    )
+                }
             }
         }
         .buttonStyle(.sfPress)
@@ -585,28 +634,38 @@ struct SignedInHomeView: View {
             spacing: Spacing.s3
         ) {
             NavigationLink {
-                libraryDestination
+                zoomDestination("library-upload") { libraryDestination }
             } label: {
-                quickTile(L10n.onboardingStepUploadTitle.string, systemImage: "square.and.arrow.up")
+                zoomSource("library-upload") {
+                    quickTile(L10n.onboardingStepUploadTitle.string, systemImage: "square.and.arrow.up")
+                }
             }
             NavigationLink {
-                libraryDestination
+                zoomDestination("library-summarise") { libraryDestination }
             } label: {
-                quickTile(L10n.librarySummarise.string, systemImage: "doc.text")
+                zoomSource("library-summarise") {
+                    quickTile(L10n.librarySummarise.string, systemImage: "doc.text")
+                }
             }
             NavigationLink {
-                QuizListView(
-                    materialStore: container.materials,
-                    quizStore: container.quizzes,
-                    router: container.ai
-                )
+                zoomDestination("quizzes-quick") {
+                    QuizListView(
+                        materialStore: container.materials,
+                        quizStore: container.quizzes,
+                        router: container.ai
+                    )
+                }
             } label: {
-                quickTile(L10n.quizTitle.string, systemImage: "checklist")
+                zoomSource("quizzes-quick") {
+                    quickTile(L10n.quizTitle.string, systemImage: "checklist")
+                }
             }
             NavigationLink {
-                StudyPlanView(store: container.studyPlans)
+                zoomDestination("plan") { StudyPlanView(store: container.studyPlans) }
             } label: {
-                quickTile(L10n.planTitle.string, systemImage: "calendar")
+                zoomSource("plan") {
+                    quickTile(L10n.planTitle.string, systemImage: "calendar")
+                }
             }
         }
         .buttonStyle(.sfPress)

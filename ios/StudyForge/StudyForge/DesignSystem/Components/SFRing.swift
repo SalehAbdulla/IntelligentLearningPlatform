@@ -67,8 +67,16 @@ struct SFRing: View {
             Text(percentText)
                 .font(.sfTitleS)
                 .foregroundStyle(ColorTokens.textPrimary)
-                .minimumScaleFactor(0.6)
                 .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                // Cap the inner number's growth at XXL.
+                //
+                // The ring is a FIXED square inside a hero card, so at accessibility sizes the
+                // digits outgrew it and SwiftUI gave up on the line — the ring rendered "…"
+                // instead of a percentage (seen on iPhone SE at AX5, 15 Dec 2026). Capping the
+                // number loses nothing: the full value is in the accessibility value below, and a
+                // ring is an at-a-glance indicator rather than a readout to read at 40 pt.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .padding(lineWidth)
         }
         .frame(width: size, height: size)
