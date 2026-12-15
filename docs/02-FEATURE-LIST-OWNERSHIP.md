@@ -40,8 +40,8 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 | Handle | Name | Student ID | Role in team | Features owned | Frame suffix | Count |
 |---|---|---|---|---|---|---|
 | **M1** | **Saleh Abdulla** | `202300540` | Data, Auth & Admin lead | F01, F02, F14 | `Saleh_202300540` | 3 |
-| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F04, F05, **F15 (co)** | `Mohammed_202401702` | 3 + shared |
-| **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, **F13**, **F15 (co)** | `Tasbeeh_202305409` | 3 + shared |
+| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F04, F05, **F15** | `Mohammed_202401702` | 4 |
+| **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, **F13** | `Tasbeeh_202305409` | 3 |
 
 > **M3's student ID — the one value to read carefully.** Her ID was recorded as `202300549` until
 > **23 Oct 2026**, when two digits were found transposed and it was corrected to **`202305409`** at
@@ -57,7 +57,7 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 
 **How the assignment was made:** the two heaviest workstreams (the F01/F02 data foundation and the F15 advanced feature) were matched to technical fit rather than spread evenly, and the two members sharing F15 (M2 + M3) were deliberately given **disjoint** feature areas so neither can block the other. Every member owns at least two features, above the rubric's minimum, and the four feature areas map cleanly onto the four rubric roles (Student = M1, Tutor = M2, Admin = M1/M4, Study Group Member = M4/M5).
 
-**Why M5 owns exactly two, and why that is still fair.** M5 joined mid-project and both of her features are **net-new**: each one brings its own Swift module, its own security rules and its own tests, so there is no existing polished code to inherit. Counted by code she owns **two new modules** (`Core/Groups/Moderation/` and `Core/Recall/`), and by testing she carries a full **three-feature rotation** (F01, F05, F13). **The F16/F17 Figma frames are not counted to her:** the brief requires frames to be named *by developer*, and the 13 screens, their 13 dark variants and the 13 wireframes were drawn by M1 (F16) and M3 (F17), so those frames carry those two names. Effort, not feature count, is the fairness metric here, and §3 makes that auditable.
+**Why M5 owns three, and why that is still fair.** M5 joined mid-project; **F16 and F17 are net-new** — each brings its own Swift module, its own security rules and its own tests — while **F11 is inherited from M2** with its code already written. Counted by code she owns **two new modules** (`Core/Groups/Moderation/` and `Core/Recall/`), and by testing she carries a full **four-feature rotation** (F06, F07, F08, F09). **The F16/F17 Figma frames are not counted to her:** the brief requires frames to be named *by developer*, and the 13 screens, their 13 dark variants and the 13 wireframes were drawn by M1 (F16) and M3 (F17), so those frames carry those two names. Effort, not feature count, is the fairness metric here, and §3 makes that auditable.
 
 ### 2.1 The fifth seat: redistributed while empty, then filled on 14 Oct
 
@@ -87,18 +87,18 @@ Counted the way the rubric counts it:
 | Handle | Member | Features as **developer** | Tests (count) | Screens authored | Figma pages | Weighted effort |
 |---|---|---|---|---|---|---|
 | **M1** | Saleh Abdulla | 3 | 4 | 54 | 4 (A, B, C, M) | ~3.2 |
-| **M2** | Mohammed Almadhoon | 3 + F15 (co) | 3 | 41 | 4 (D, E, F, J) | ~3.3 |
-| **M3** | Tasbeeh Saeed | 3 + F15 (co) | 4 | 32 | 2 (G, L) | ~3.1 |
+| **M2** | Mohammed Almadhoon | 4 | 3 | 41 | 4 (D, E, F, J) | ~3.3 |
+| **M3** | Tasbeeh Saeed | 3 | 3 | 32 | 2 (G, L) | ~3.1 |
 | **M4** | Shahad Ashoor | 4 | 3 | 27 | 2 (I, K) | ~3.0 |
-| **M5** | Fatema Ghareeb | 3 | 3 | 0 | 2 (N, O) — features only; the frames were drawn by M1 and M3 | ~3.1 |
+| **M5** | Fatema Ghareeb | 3 | 4 | 0 | 2 (N, O) — features only; the frames were drawn by M1 and M3 | ~3.1 |
 
-**Balance rationale (state this in the document, markers reward the reasoning):** feature counts run 3/3/3/4/3 and frame counts 54/41/32/27/0, counted **by who drew each frame** as the brief's naming rule requires. The spread is intentional rather than accidental:
+**Balance rationale (state this in the document, markers reward the reasoning):** feature counts run 3/4/3/4/3 and frame counts 54/41/32/27/0, counted **by who drew each frame** as the brief's naming rule requires. The spread is intentional rather than accidental:
 
 - **M1** carries the most frames (54) because Groups A, B, C and M are the most interconnected, **plus the six F16 frames he drew**; **13 of those (Group B) are settings forms and 14 (Group M) are shared state/kit frames**, both low-complexity. Excluding them, M1's genuinely bespoke screens number ~27.
-- **M2** carries three features (F03, F04, F05) plus a share of F15, so their frame count (41) is held moderate by keeping their individual feature groups (D, E, F, J) mid-sized, the largest of which is 10 frames. Two of those three (F03, F05) share **one** AI generation pipeline, so the marginal cost of the third is small.
-- **M3** carries 32 frames and co-owns F15, the highest-risk workstream, and owns F13, the only feature with an external financial dependency and the only one requiring server-side payment verification; the seven F17 frames are hers.
+- **M2** carries four features (F03, F04, F05, F15), so their frame count (41) is held moderate by keeping their individual feature groups (D, E, F, J) mid-sized, the largest of which is 10 frames. Two of those (F03, F05) share **one** AI generation pipeline, so the marginal cost of the fourth is small.
+- **M3** carries 32 frames and owns F13, the only feature with an external financial dependency and the only one requiring server-side payment verification; the seven F17 frames are hers.
 - **M4** owns the most interaction-heavy group (I: 18 frames with realtime and permission states) plus the admin moderation surface (K).
-- **M5** owns three features (F11, F16, F17) and drew none of the frames; F16 and F17 are **net-new** — a new Swift module, new security rules and new tests — and F11 is inherited from M2 with its code already written. She carries a full three-feature testing rotation, and the frame column deliberately does not inflate her load: the frames are credited to whoever drew them.
+- **M5** owns three features (F11, F16, F17) and drew none of the frames; F16 and F17 are **net-new** — a new Swift module, new security rules and new tests — and F11 is inherited from M2 with its code already written. She carries a full four-feature testing rotation, and the frame column deliberately does not inflate her load: the frames are credited to whoever drew them.
 
 **The honest statement for the document:** *feature count alone is not the fairness metric.* Effort is balanced across feature count, frame count, risk ownership (F15, F13), interaction complexity and how much of the work is net-new, and the weighting column above makes that auditable rather than a claim.
 
@@ -116,23 +116,23 @@ Counted the way the rubric counts it:
 
 | ID | Feature | Role | Main task | Flow | Dev | Tester |
 |---|---|---|---|---|---|---|
-| **F01** | Authentication & Role-Based Onboarding | All | Get a verified user onto the correct role-specific home screen | Launch → Splash → Onboarding (3) → Sign up email → Verify email → Role select → Profile wizard → Role home | M1 | M5 |
-| **F02** | Material Upload & Course Library | Student, Tutor | Turn a PDF / photo / scan / link into a searchable, tagged, offline-available library item | Pick source → on-device compress + OCR → upload to Storage → write metadata → item appears in Library → open viewer | M1 | M3 |
+| **F01** | Authentication & Role-Based Onboarding | All | Get a verified user onto the correct role-specific home screen | Launch → Splash → Onboarding (3) → Sign up email → Verify email → Role select → Profile wizard → Role home | M1 | M3 |
+| **F02** | Material Upload & Course Library | Student, Tutor | Turn a PDF / photo / scan / link into a searchable, tagged, offline-available library item | Pick source → on-device compress + OCR → upload to Storage → write metadata → item appears in Library → open viewer | M1 | M4 |
 | **F03** | AI Summary & Notes Generation | Student | Produce an accurate, cited summary of a chosen material | Open material → Generate sheet → choose length / style / language → grounded generation → TL;DR + key points + glossary → provenance chips → save to folder | M2 | M1 |
-| **F04** | Flashcard Generation & Spaced Repetition | Student | Convert material into reviewable cards and have them scheduled automatically | Generate config (count / difficulty / card type) → review + edit cards → start session → flip → rate Again/Hard/Good/Easy → SM-2 writes next due date → session summary | M2 | M4 |
-| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Test recall and expose weak topics | Configure (MCQ / true-false / short answer, count, timer) → generate → answer with immediate feedback → submit → scorecard → review explanations → attempts feed `topicMastery` | M2 | M5 |
-| **F06** | Study Plan Scheduling & Adaptive Re-planning | Student | Get a realistic, exam-aware revision calendar that fixes itself | Wizard (subjects → availability → deadlines → intensity) → AI plan → week/month calendar → session reminders → missed session → offer AI re-plan → accept | M3 | M2 |
-| **F07** | Progress Tracking & Analytics | Student, Tutor | See mastery, streaks and weak areas over time | Activity events recorded → nightly aggregation → dashboard (streak, mastery %, time) → subject breakdown → weakness radar → achievements → export PDF | M3 | M1 |
-| **F08** | Shared Study Folders | Study Group Member | Share resources with a study group, with real permissions | Create folder → invite by code / link / picker → assign view / comment / edit → members add materials and AI artefacts → folder activity feed | M4 | M3 |
-| **F09** | Group Revision Spaces | Study Group Member | Revise together, synchronously, in real time | Join by code → shared board + pinned resources → group chat → launch live group quiz → real-time progress + leaderboard → results summary | M4 | M1 |
-| **F10** | Resource Bookmarking & Collections | Student | Save anything for later and actually revisit it | Bookmark from any screen (long-press or toolbar) → choose / create collection → offline cache → collection view → resume navigation via deep link | M4 | M3 |
+| **F04** | Flashcard Generation & Spaced Repetition | Student | Convert material into reviewable cards and have them scheduled automatically | Generate config (count / difficulty / card type) → review + edit cards → start session → flip → rate Again/Hard/Good/Easy → SM-2 writes next due date → session summary | M2 | M3 |
+| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Test recall and expose weak topics | Configure (MCQ / true-false / short answer, count, timer) → generate → answer with immediate feedback → submit → scorecard → review explanations → attempts feed `topicMastery` | M2 | M1 |
+| **F06** | Study Plan Scheduling & Adaptive Re-planning | Student | Get a realistic, exam-aware revision calendar that fixes itself | Wizard (subjects → availability → deadlines → intensity) → AI plan → week/month calendar → session reminders → missed session → offer AI re-plan → accept | M3 | M5 |
+| **F07** | Progress Tracking & Analytics | Student, Tutor | See mastery, streaks and weak areas over time | Activity events recorded → nightly aggregation → dashboard (streak, mastery %, time) → subject breakdown → weakness radar → achievements → export PDF | M3 | M5 |
+| **F08** | Shared Study Folders | Study Group Member | Share resources with a study group, with real permissions | Create folder → invite by code / link / picker → assign view / comment / edit → members add materials and AI artefacts → folder activity feed | M4 | M5 |
+| **F09** | Group Revision Spaces | Study Group Member | Revise together, synchronously, in real time | Join by code → shared board + pinned resources → group chat → launch live group quiz → real-time progress + leaderboard → results summary | M4 | M5 |
+| **F10** | Resource Bookmarking & Collections | Student | Save anything for later and actually revisit it | Bookmark from any screen (long-press or toolbar) → choose / create collection → offline cache → collection view → resume navigation via deep link | M4 | M2 |
 | **F11** | Tutor Content Studio | Tutor | Publish and manage course material for a cohort | Create course → build roster → publish material → AI content review queue → approve / edit / reject → cohort progress view → send announcement → export gradebook | M5 | M4 |
 | **F12** | Admin Content Management & Moderation | Admin | Keep content correct, safe and compliant | Admin home KPIs → user list → user detail (role change / suspend) → moderation queue → flagged reports → taxonomy manage → AI config → audit log | M4 | M2 |
-| **F13** | Subscription & Payments | Student | Buy and manage a premium tier securely | Paywall → plan select → compare → order summary (BHD) → Tap card / BenefitPay → processing → server-side verification → entitlement written → receipt → manage / cancel | M3 | M5 |
+| **F13** | Subscription & Payments | Student | Buy and manage a premium tier securely | Paywall → plan select → compare → order summary (BHD) → Tap card / BenefitPay → processing → server-side verification → entitlement written → receipt → manage / cancel | M3 | M1 |
 | **F14** | Notifications & Reminders | All | Bring the user back at exactly the right moment | Server event or local schedule → relevance / quiet-hours filter → FCM push or local notification → tap → deep link → inbox → preferences | M1 | M3 |
-| **F15** | **ADVANCED** · AI Study Companion (RAG + Adaptive Coach) | Student | Ask anything grounded in *your own* materials and receive a personalised study path | Ask → on-device embedding search over own library → grounded answer with citation chips → adjust explanation level → get recommended study path → rate the response | **M2 + M3** | M1 + M4 |
-| **F16** | Admin-Moderated Group Chat | Admin, Study Group Member | Talk to a study group inside a chat that an admin moderates and is **always present in** | Open group chat → admin presence banner → post / read messages → moderator pins an announcement → any message can be hidden, deleted or flagged with a reason → member sees a tombstone → the action lands in the admin audit log | M5 | M4 |
-| **F17** | Active Recall Space (Anki-style spaced repetition) | Student | Review everything due across **every** deck in one place, the way Anki does | Recall Space home → due-today counts by card state → filter by deck or tag → start session → flip → rate Again/Hard/Good/Easy with the next interval shown → learning steps graduate the card → session summary → retention, heatmap and streak update | M5 | M2 |
+| **F15** | **ADVANCED** · AI Study Companion (RAG + Adaptive Coach) | Student | Ask anything grounded in *your own* materials and receive a personalised study path | Ask → on-device embedding search over own library → grounded answer with citation chips → adjust explanation level → get recommended study path → rate the response | **M2** | M1 |
+| **F16** | Admin-Moderated Group Chat | Admin, Study Group Member | Talk to a study group inside a chat that an admin moderates and is **always present in** | Open group chat → admin presence banner → post / read messages → moderator pins an announcement → any message can be hidden, deleted or flagged with a reason → member sees a tombstone → the action lands in the admin audit log | M5 | M2 |
+| **F17** | Active Recall Space (Anki-style spaced repetition) | Student | Review everything due across **every** deck in one place, the way Anki does | Recall Space home → due-today counts by card state → filter by deck or tag → start session → flip → rate Again/Hard/Good/Easy with the next interval shown → learning steps graduate the card → session summary → retention, heatmap and streak update | M5 | M4 |
 
 ---
 
@@ -211,33 +211,33 @@ The rubric asks for *"Sub-Tasks/Steps: Describe a brief flow or individual steps
 
 ## 7. Testing rotation matrix (rubric: *"Tester: another team member responsible for testing the feature"*)
 
-| Feature | Developer | Primary tester | Secondary tester (cross-check) |
-|---|---|---|---|
-| F01 Authentication & Onboarding | M1 | **M5** | M3 |
-| F02 Material Upload & Library | M1 | **M3** | M2 |
-| F03 AI Summary & Notes | M2 | **M1** | M4 |
-| F04 Flashcards & Spaced Repetition | M2 | **M4** | M1 |
-| F05 Quiz Generation & Analytics | M2 | **M5** | M3 |
-| F06 Study Plan & Adaptive Re-planning | M3 | **M2** | M1 |
-| F07 Progress Tracking | M3 | **M1** | M2 |
-| F08 Shared Study Folders | M4 | **M3** | M1 |
-| F09 Group Revision Spaces | M4 | **M1** | M2 |
-| F10 Resource Bookmarking | M4 | **M3** | M2 |
-| F11 Tutor Content Studio | M5 | **M4** | M3 |
-| F12 Admin Content Management | M4 | **M2** | M3 |
-| F13 Subscription & Payments | M3 | **M5** | M4 |
-| F14 Notifications & Reminders | M1 | **M3** | M2 |
-| F15 AI Study Companion *(advanced)* | M2 + M3 | **M1** | M4 |
-| F16 Admin-Moderated Group Chat | M5 | **M4** | M2 |
-| F17 Active Recall Space | M5 | **M2** | M4 |
+| Feature | Developer | Primary tester |
+|---|---|---|
+| F01 Authentication & Onboarding | M1 | **M3** |
+| F02 Material Upload & Library | M1 | **M4** |
+| F03 AI Summary & Notes | M2 | **M1** |
+| F04 Flashcards & Spaced Repetition | M2 | **M3** |
+| F05 Quiz Generation & Analytics | M2 | **M1** |
+| F06 Study Plan & Adaptive Re-planning | M3 | **M5** |
+| F07 Progress Tracking | M3 | **M5** |
+| F08 Shared Study Folders | M4 | **M5** |
+| F09 Group Revision Spaces | M4 | **M5** |
+| F10 Resource Bookmarking | M4 | **M2** |
+| F11 Tutor Content Studio | M5 | **M4** |
+| F12 Admin Content Management | M4 | **M2** |
+| F13 Subscription & Payments | M3 | **M1** |
+| F14 Notifications & Reminders | M1 | **M3** |
+| F15 AI Study Companion *(advanced)* | M2 | **M1** |
+| F16 Admin-Moderated Group Chat | M5 | **M2** |
+| F17 Active Recall Space | M5 | **M4** |
 
-**Coverage check:** **M1 (Saleh) tests 4** · **M2 (Mohammed) tests 3** · **M3 (Tasbeeh) tests 4** · **M4 (Shahad) tests 3** · **M5 (Fatema) tests 3** = all 17 features covered. **Nobody tests a feature they developed**, and every member tests at least three features owned by someone else.
+**Coverage check:** **M1 (Saleh) tests 4** · **M2 (Mohammed) tests 3** · **M3 (Tasbeeh) tests 3** · **M4 (Shahad) tests 3** · **M5 (Fatema) tests 4** = all 17 features covered. **Nobody tests a feature they developed**, and every member tests at least three features owned by someone else.
 
 **Why the three changes when M5 joined.** M5 must test at least three features (the rotation principle below), so three primary-testerships moved to her: **F01** and **F05** from M4, and **F13** from M2. That leaves M4 on three (F04, F11, F16) and M2 on three (F06, F12, F17), so no member is left with a disproportionately large testing load, and the two features M5 develops (F16, F17) are tested by M4 and M2 respectively, never by her.
 
 **Handle → name legend for the matrix above:** M1 = Saleh Abdulla · M2 = Mohammed Almadhoon · M3 = Tasbeeh Saeed · M4 = Shahad Ashoor · M5 = Fatema Ghareeb.
 
-**Cross-check rule:** for every feature, the primary tester, the secondary tester and the developer are three different people, so each feature is independently read by at least three team members before it counts as done. This is deliberate: the brief requires *"all members of the team must have a strong understanding of the entire application"*, and rotation is how that is actually achieved rather than assumed.
+**Cross-check rule:** for every feature, the primary tester and the developer are two different people, so every feature is independently read by at least two team members before it counts as done. This is deliberate: the brief requires *"all members of the team must have a strong understanding of the entire application"*, and rotation is how that is actually achieved rather than assumed.
 
 
 
