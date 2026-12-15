@@ -308,14 +308,37 @@ struct LiveValidationTests {
         SignUpViewModel(auth: MockAuthService(latency: .zero), liveValidationDelay: .zero)
     }
 
+    /// Waits for `condition`, yielding between checks, and gives up after `timeout`.
+    ///
+    /// WHY NOT A FIXED SLEEP, WHICH IS WHAT THESE TESTS USED
+    /// ----------------------------------------------------
+    /// They slept 20 ms and asserted straight after — a race, not a wait. `liveValidationDelay:
+    /// .zero` still runs the check in a `Task`, so on a busy machine the assertion could read the
+    /// PREVIOUS state and fail on nothing. Observed on 15 Dec 2026 in a full parallel run: this
+    /// suite failed twice, `OfflineMonitorTests` once, and every one of them was green in
+    /// isolation. Waiting for the condition tests the behaviour (an error appears) instead of the
+    /// scheduler, and the timeout means a genuine hang still fails rather than passing by luck.
+    private func waitUntil(
+        timeout: Duration = .seconds(2),
+        _ condition: @MainActor () -> Bool
+    ) async -> Bool {
+        let deadline = ContinuousClock.now + timeout
+        while ContinuousClock.now < deadline {
+            if condition() { return true }
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return condition()
+    }
+
     @Test("kkk@kk.com is rejected while typing, not only on submit")
     func inventedDomainIsRejectedLive() async {
         let viewModel = immediateSignUp()
         viewModel.email = "kkk@kk.com"
 
         viewModel.emailChanged()
-        await Task.yield()
-        try? await Task.sleep(for: .milliseconds(20))
+        let appeared = await waitUntil { viewModel.emailError != nil }
+        #expect(appeared)
 
         // Both `kk` halves are too short to belong to anyone, so this is the "looks invented"
         // case rather than a malformed one — the same verdict `submit()` would reach.
@@ -329,8 +352,8 @@ struct LiveValidationTests {
 
         viewModel.email = "kkk@kk.com"
         viewModel.emailChanged()
-        try? await Task.sleep(for: .milliseconds(20))
-        #expect(viewModel.emailError != nil)
+        let appeared = await waitUntil { viewModel.emailError != nil }
+        #expect(appeared)
 
         viewModel.email = "sara@studyforge.test"
         viewModel.emailChanged()
@@ -378,7 +401,8 @@ struct LiveValidationTests {
         viewModel.email = "kkk@kk.com"
 
         viewModel.emailChanged()
-        try? await Task.sleep(for: .milliseconds(20))
+        let appeared = await waitUntil { viewModel.emailError != nil }
+        #expect(appeared)
 
         #expect(viewModel.emailError == SignUpViewModel.emailProblemMessage(for: "kkk@kk.com"))
         #expect(viewModel.emailError != nil)

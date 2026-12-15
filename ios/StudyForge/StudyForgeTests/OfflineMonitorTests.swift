@@ -95,7 +95,18 @@ struct OfflineMonitorTests {
         // No second `apply()` call: this is the Simulator case, where the path stays unsatisfied and
         // would never reconsider the verdict on its own.
         probe.setReachable(true)
-        try await Task.sleep(for: .milliseconds(300))
+
+        // WAIT FOR THE VERDICT, NOT FOR THE CLOCK.
+        // This used a flat 300 ms sleep and asserted. That is a race, not a wait: the re-check
+        // timer runs on a scheduled task, so a loaded machine can miss the window entirely and the
+        // assertion fails on nothing — observed once in a full parallel run on 15 Dec 2026, and
+        // green in isolation. Polling keeps the behaviour under test (the banner clears by itself)
+        // while the ceiling means a genuine regression still fails instead of hanging.
+        let deadline = ContinuousClock.now + .seconds(5)
+        while ContinuousClock.now < deadline, monitor.isOffline {
+            await Task.yield()
+            try await Task.sleep(for: .milliseconds(25))
+        }
 
         #expect(monitor.isOffline == false, "the banner must clear without waiting for a path change")
         #expect(probe.callCount >= 2, "the monitor kept asking while the banner was up")
