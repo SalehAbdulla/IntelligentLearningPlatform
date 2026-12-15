@@ -101,4 +101,82 @@ struct ProgressCalculatorTests {
         let totals = days([0: 45, -30: 90])
         #expect(ProgressCalculator.minutesInCurrentWeek(days: totals, calendar: calendar, now: now) == 45)
     }
+
+    // MARK: Plan completion
+
+    /// A plan holding exactly these sessions.
+    ///
+    /// `scheduledAt` is what decides missed vs upcoming for a `.pending` session, so the helpers
+    /// below always pass it explicitly — a session due "now" is still ahead of the student.
+    private func plan(_ sessions: [StudySession]) -> StudyPlan {
+        StudyPlan(
+            input: StudyPlanInput(subjects: ["Maths"], weeklyHours: 4, intensity: .balanced),
+            sessions: sessions
+        )
+    }
+
+    private func session(_ status: StudySessionStatus, at date: Date) -> StudySession {
+        StudySession(subject: "Maths", estimatedMinutes: 45, scheduledAt: date, status: status)
+    }
+
+    @Test("No plan means no completion to report, not zero percent")
+    func noPlanIsNil() {
+        #expect(ProgressCalculator.planCompletion(nil, now: now) == nil)
+    }
+
+    @Test("A plan with no sessions means no completion to report, not zero percent")
+    func emptyPlanIsNil() {
+        #expect(ProgressCalculator.planCompletion(plan([]), now: now) == nil)
+    }
+
+    @Test("A plan whose sessions are all done is 100 percent")
+    func allCompletedIsFullPercent() {
+        let completion = ProgressCalculator.planCompletion(
+            plan([
+                session(.completed, at: now),
+                session(.completed, at: now.addingTimeInterval(-60 * 60)),
+            ]),
+            now: now
+        )
+
+        #expect(completion?.done == 2)
+        #expect(completion?.total == 2)
+        #expect(completion?.percent == 100)
+    }
+
+    @Test("A pending session due exactly now is upcoming, not missed")
+    func sessionAtTheBoundaryIsUpcoming() {
+        // The boundary favours the student: the moment has arrived, not passed.
+        let completion = ProgressCalculator.planCompletion(
+            plan([
+                session(.pending, at: now),
+                session(.pending, at: now.addingTimeInterval(-1)),
+            ]),
+            now: now
+        )
+
+        #expect(completion?.upcoming == 1, "scheduled exactly now")
+        #expect(completion?.missed == 1, "one second ago")
+    }
+
+    @Test("Seven done of twenty-two is 32 percent, with the four counts adding up")
+    func mixedPlanCountsEveryStatus() {
+        let past = now.addingTimeInterval(-60 * 60 * 24)
+        let future = now.addingTimeInterval(60 * 60 * 24)
+
+        let sessions =
+            Array(repeating: session(.completed, at: past), count: 7) +
+            Array(repeating: session(.skipped, at: past), count: 2) +
+            Array(repeating: session(.pending, at: past), count: 4) +
+            Array(repeating: session(.pending, at: future), count: 9)
+
+        let completion = ProgressCalculator.planCompletion(plan(sessions), now: now)
+
+        #expect(completion?.done == 7)
+        #expect(completion?.skipped == 2)
+        #expect(completion?.missed == 4)
+        #expect(completion?.upcoming == 9)
+        #expect(completion?.total == 22)
+        #expect(completion?.percent == 32, "7 / 22 rounds to 32")
+    }
 }
