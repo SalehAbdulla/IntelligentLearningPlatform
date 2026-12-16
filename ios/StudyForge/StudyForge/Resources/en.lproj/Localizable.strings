@@ -231,6 +231,12 @@
 "material.action.plan.detail"    = "Give it time in your week.";
 "material.actions.note"          = "Each one shows which engine will run before it starts.";
 
+/* F01 — pending tutor approval: the screen's own lines (title and body already exist). */
+"profile.tutorPending.whileWaiting" = "While you wait";
+"profile.tutorPending.library"      = "Bring material in and file it under a course.";
+"profile.tutorPending.study"        = "Ask the companion about your own notes.";
+"profile.tutorPending.progress"     = "See what your studying is adding up to.";
+
 /* ── Home placeholder: capability read-out ──────────────────────────────── */
 "home.capabilities.heading"  = "Your access";
 "home.role.label"            = "Role";

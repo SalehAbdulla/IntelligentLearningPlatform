@@ -425,6 +425,15 @@ document says tutor and admin navigation is card-based; the second is one senten
 
 **Group variant:** adds a **Groups** entry in the Library tab plus `140_Home_Dashboard_Group`.
 
+**Pending tutor approval (15 Dec 2026).** A student who asks to teach at sign-up gets a conditional
+row on B06, which now opens `TutorApprovalPendingView`: who decides, that the account works as a
+student meanwhile, and that nothing done while waiting is lost. The flag is keyed on the GRANTED role
+rather than on the request, so it disappears by itself the moment an administrator sets the claim — a
+permanent "pending" badge on an approved account would be worse than none. `TutorPendingTests` pins
+all four cases. There is deliberately **no "check again" button**: the role is a token claim the app
+cannot grant or refresh from that screen, and a button that re-read a cached claim would appear to
+work and then still say "pending".
+
 **Implemented in the app (15 Dec 2026).** `RoleShellView` now routes by role rather than mounting the
 student spine for everybody: a student gets the five tabs, a tutor and an admin get their own card-based
 dashboard (`TutorShellView` / `AdminShellView`) as the root of one `NavigationStack`, with the account

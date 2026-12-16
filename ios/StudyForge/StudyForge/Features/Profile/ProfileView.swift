@@ -136,28 +136,44 @@ struct ProfileView: View {
     /// note they saw once, on a screen they have left. It says who decides and what the account can
     /// do in the meantime, and it disappears by itself once the claim lands.
     private var tutorPendingNote: some View {
-        HStack(alignment: .top, spacing: Spacing.s3) {
-            Image(systemName: "hourglass")
-                .font(.subheadline.weight(.semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(ColorTokens.primary)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(L10n.profileTutorPendingTitle.string)
+        NavigationLink {
+            TutorApprovalPendingView(container: container)
+        } label: {
+            HStack(alignment: .top, spacing: Spacing.s3) {
+                Image(systemName: "hourglass")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(ColorTokens.textPrimary)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
 
-                Text(L10n.profileTutorPendingBody.string)
-                    .font(.footnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(L10n.profileTutorPendingTitle.string)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ColorTokens.textPrimary)
+
+                    Text(L10n.profileTutorPendingBody.string)
+                        .font(.footnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: Spacing.s2)
+
+                // The row used to state the situation and stop there. It now opens the screen that
+                // explains it: who decides, what still works, and that nothing is lost.
+                Image(systemName: "chevron.forward")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
             }
+            .padding(Spacing.s3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .sfHairline(radius: Radius.m, color: ColorTokens.outline)
+            .contentShape(Rectangle())
         }
-        .padding(Spacing.s3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ColorTokens.fieldFill, in: .rect(cornerRadius: Radius.m))
+        .buttonStyle(.sfPressSilent)
         .accessibilityElement(children: .combine)
+        .accessibilityHint(L10n.profileTutorPendingWhileWaiting.string)
     }
 
     // MARK: Sign out

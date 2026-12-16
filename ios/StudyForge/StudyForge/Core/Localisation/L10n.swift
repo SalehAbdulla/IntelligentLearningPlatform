@@ -1190,6 +1190,13 @@ enum L10n: String, CaseIterable, Sendable {
     case materialActionPlanDetail    = "material.action.plan.detail"
     case materialActionsNote       = "material.actions.note"
 
+    /// F01 — the state a student sits in after asking to teach. (Title and body already exist
+    /// above; these are the screen's own lines.)
+    case profileTutorPendingWhileWaiting = "profile.tutorPending.whileWaiting"
+    case profileTutorPendingLibrary      = "profile.tutorPending.library"
+    case profileTutorPendingStudy        = "profile.tutorPending.study"
+    case profileTutorPendingProgress     = "profile.tutorPending.progress"
+
 }
 
 // MARK: - Resolution
