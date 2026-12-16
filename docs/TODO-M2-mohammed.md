@@ -483,7 +483,7 @@ Never commit a red build. If CI or a test fails, fix it first.
 | Artefact | What goes in it |
 |---|---|
 | `research/sprints/sprint-1/mohammed-contribution.md` | one row per work session, with the commit hash. Fill it in for what I actually did. **Never back-fill a whole sprint in one go**, and never claim more than the commits show |
-| `research/testing/F10-*.md`, `F12-*.md`, `F16-*.md` | test logs. **I am the primary tester for F10, F12 and F16** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
+| `research/testing/F10-*.md`, `F12-*.md`, `F16-*.md`, `F17-*.md` | test logs. **I am the primary tester for F10, F12, F16 and F17** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
 | `research/reviews/*` | notes on the AI-generated code I reviewed and corrected |
 | `research/cheatsheets/mohammed.md` | keep the quick-reference current for my features |
 
