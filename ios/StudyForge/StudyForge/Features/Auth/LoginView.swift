@@ -31,13 +31,24 @@ struct LoginView: View {
         onForgotPassword: @escaping () -> Void,
         onCreateAccount: @escaping () -> Void
     ) {
+        self.auth = auth
         _viewModel = State(initialValue: LoginViewModel(auth: auth))
         self.onForgotPassword = onForgotPassword
         self.onCreateAccount = onCreateAccount
     }
 
+    /// Kept so the screen can say why the last session ended.
+    ///
+    /// Read once, at construction: this view only exists while signed out, so the reason cannot
+    /// change underneath it — a new session replaces the screen entirely.
+    private let auth: any AuthService
+
     var body: some View {
         SFAuthScaffold {
+            if auth.sessionEndReason == .expired {
+                sessionExpiredNotice
+            }
+
             SFAuthHeader(
                 title: L10n.loginTitle.string,
                 subtitle: L10n.loginSubtitle.string
@@ -82,6 +93,28 @@ struct LoginView: View {
     }
 
     // MARK: Sections
+
+    /// Says why the student is looking at a log-in screen they did not ask for.
+    ///
+    /// Without it, a revoked session is indistinguishable from a bug: the app was open, and then it
+    /// was not. It also reassures rather than alarms — nothing was lost, logging in resumes.
+    private var sessionExpiredNotice: some View {
+        HStack(alignment: .top, spacing: Spacing.s2) {
+            Image(systemName: "clock.badge.exclamationmark")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            Text(L10n.sessionExpiredNotice.string)
+                .font(.footnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sfHairline(radius: Radius.m, color: ColorTokens.outline)
+        .accessibilityElement(children: .combine)
+    }
 
     private var form: some View {
         VStack(alignment: .leading, spacing: Spacing.s5) {

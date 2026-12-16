@@ -151,6 +151,7 @@ enum L10n: String, CaseIterable, Sendable {
     case sessionSignOutConfirmAction = "session.signOut.confirmAction"
     case sessionSignOutRemoveCopies  = "session.signOut.removeCopies"
     case sessionSignOutCopiesBody    = "session.signOut.copiesBody"
+    case sessionExpiredNotice        = "session.expiredNotice"
     case sessionSignOutSectionHeading = "session.signOut.sectionHeading"
 
     // MARK: Home placeholder (capability read-out)

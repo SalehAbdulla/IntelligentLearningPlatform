@@ -137,6 +137,12 @@ protocol AuthService: Sendable {
 
     func signOut() async throws
 
+    /// Why the session most recently ended, or `nil` if it has not.
+    ///
+    /// Exists so the signed-out screens can say "your session expired" instead of reciting a log-out
+    /// they did not perform. Firebase reports both the same way — see `SessionEndTracker`.
+    var sessionEndReason: SessionEndReason? { get }
+
     /// Changes the signed-in user's display name.
     ///
     /// WHY THIS IS AN AUTH CONCERN AND NOT A PROFILE ONE
@@ -367,6 +373,15 @@ extension AuthService {
     func signUp(email: String, password: String, name: PersonName) async throws -> UserSession {
         try await signUp(email: email, password: password, name: name, requestedRole: .student)
     }
+}
+
+extension AuthService {
+
+    /// A provider that cannot tell an expiry from a log-out reports nothing, rather than guessing.
+    ///
+    /// Guessing is the failure mode that matters: a wrong "your session expired" on every ordinary
+    /// log-out would teach students to distrust the one message that is supposed to mean something.
+    var sessionEndReason: SessionEndReason? { nil }
 }
 
 

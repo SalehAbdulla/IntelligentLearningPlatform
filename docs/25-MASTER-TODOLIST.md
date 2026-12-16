@@ -134,6 +134,15 @@ expiry re-auth + tutor first-run wizard (F01). Evidence:
       claimed materials "stay safely in your account", which was untrue for a library that lives on
       the device.
 
+- [x] **Session-expiry notice** (`SessionEndTrackerTests`, 5 cases) — Firebase reports an expired token
+      and a chosen log-out identically, so the app records which it was itself (`SessionEndTracker`:
+      it knows when *it* called `signOut()`). The log-in screen now says "Your session expired, so we
+      logged you out" instead of reciting a log-out the student did not perform. A notice, not the
+      planned re-auth sheet: Firebase email/password has no silent re-auth, so the sheet's promise
+      ("confirm and resume") cannot be kept — this screen *is* the re-auth step. It also refuses to
+      guess for a launch whose saved token had already lapsed, because nothing distinguishes that
+      from a first-run install and crying wolf is the failure that matters.
+
 ### 1.2c Where the remaining gaps are, precisely
 
 Each of these is a named decision rather than an unfinished screen:
@@ -144,10 +153,6 @@ Each of these is a named decision rather than an unfinished screen:
   folder, a tag, or its own list?), which is a data question, not a UI one.
 - **F02 pasted link** — fetch the page or store the URL as a reference? A network policy call, not
   code.
-- **F01 expiry re-auth sheet** — the local shelf is per account and the sign-out choice is shipped;
-  what remains is telling an *expired* session apart from a chosen log-out. Firebase emits the same
-  sign-out for both, so the auth layer needs to publish which one it was before the sheet can say
-  anything true.
 - **F01 tutor first-run wizard** — the tutor dashboard's empty state already offers Create course and
   the editor explains itself; a second wizard would duplicate `CourseEditorView`.
 - **Landscape** — no orientation control exists in `simctl`; needs a device or manual rotation.

@@ -62,13 +62,19 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
     /// Functions and rules can be grepped against it.
     static let usersCollection = "users"
 
+    /// Why the last session ended — the app's own bookkeeping, because Firebase reports an expiry and
+    /// a log-out identically (see `SessionEndTracker`).
+    private let sessionEnd: SessionEndTracker
+
     init(firestore: Firestore = Firestore.firestore()) {
         let broadcaster = AuthStateBroadcaster()
         let claimsBox = ClaimsBox()
+        let sessionEnd = SessionEndTracker()
 
         self.broadcaster = broadcaster
         self.firestore = firestore
         self.claimsBox = claimsBox
+        self.sessionEnd = sessionEnd
 
         // Deliberately captures only LOCALS, never `self`: this listener fires
         // synchronously during initialisation, before the instance is fully formed.
@@ -81,6 +87,15 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
             let uid = user?.uid
             let name = user?.displayName
             let email = user?.email
+
+            // Synchronous, and deliberately outside the task: this is the app's own bookkeeping,
+            // not a token read. An emission with no user is either our own `signOut()` or the
+            // server ending the session, and only the tracker knows which.
+            if uid == nil {
+                sessionEnd.didEnd()
+            } else {
+                sessionEnd.didSignIn()
+            }
 
             Task {
                 await Self.publish(
@@ -111,6 +126,10 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
             displayName: Self.displayName(for: user),
             email: user.email ?? ""
         )
+    }
+
+    var sessionEndReason: SessionEndReason? {
+        sessionEnd.reason
     }
 
     @discardableResult
@@ -159,6 +178,9 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
     }
 
     func signOut() async throws {
+        // Before the call, not after: the listener fires as a result of it, and by then the reason
+        // must already be recorded or the end would be attributed to the server.
+        sessionEnd.willEndByUser()
         do {
             try Auth.auth().signOut()
         } catch {
