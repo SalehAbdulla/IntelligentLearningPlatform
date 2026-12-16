@@ -326,7 +326,7 @@ placeholder.
 
 **F14 — a test-only task, not one of my features**
 `ios/StudyForge/StudyForgeTests/NotificationViewModelTests.swift:11`
-F14 belongs to M1 and **I am its primary tester**. Add a test that quiet hours suppress
+F14 belongs to M1 and **M4 is its primary tester**. Add a test that quiet hours suppress
 a scheduled reminder, and that a reminder outside quiet hours is delivered.
 
 Each TODO comment already states its own *"Done when"*. Treat that as the acceptance
@@ -501,7 +501,7 @@ Never commit a red build. If CI or a test fails, fix it first.
 | Artefact | What goes in it |
 |---|---|
 | `research/sprints/sprint-1/tasbeeh-contribution.md` | one row per work session, with the commit hash. Fill it in for what I actually did. **Never back-fill a whole sprint in one go**, and never claim more than the commits show |
-| `research/testing/F01-*.md`, `F04-*.md`, `F14-*.md` | test logs. **I am the primary tester for F01, F04 and F14** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
+| `research/testing/F01-*.md`, `F02-*.md`, `F08-*.md`, `F09-*.md`, `F11-*.md` | test logs. **I am the primary tester for F01, F02, F08, F09 and F11** — nobody tests a feature they developed. Record what I ran, the exact steps, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
 | `research/reviews/*` | notes on the AI-generated code I reviewed and corrected |
 | `research/cheatsheets/tasbeeh.md` | keep the quick-reference current for my features |
 
