@@ -317,7 +317,8 @@ private struct DebugLibraryScreen: View {
                 summaryStore: container.summaries,
                 deckStore: container.decks,
                 router: container.ai,
-                bookmarkStore: container.bookmarks
+                bookmarkStore: container.bookmarks,
+                covers: container.materialCovers
             )
         }
         .background(ColorTokens.surface)

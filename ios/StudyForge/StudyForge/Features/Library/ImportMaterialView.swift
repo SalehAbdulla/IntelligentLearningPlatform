@@ -30,6 +30,7 @@ struct ImportMaterialView: View {
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
+        covers: (any MaterialCoverStore)? = nil,
         courseId: String? = nil,
         courseTitle: String? = nil,
         onImported: @escaping () -> Void
@@ -38,6 +39,7 @@ struct ImportMaterialView: View {
             initialValue: ImportMaterialViewModel(
                 store: store,
                 media: media,
+                covers: covers,
                 courseId: courseId,
                 courseTitle: courseTitle
             )

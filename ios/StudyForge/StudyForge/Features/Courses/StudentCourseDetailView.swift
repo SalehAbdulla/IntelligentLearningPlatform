@@ -72,6 +72,7 @@ struct StudentCourseDetailView: View {
             ImportMaterialView(
                 store: container.materials,
                 media: container.media,
+                covers: container.materialCovers,
                 courseId: course.id,
                 courseTitle: course.title
             ) {

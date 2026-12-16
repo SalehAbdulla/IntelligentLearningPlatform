@@ -125,12 +125,17 @@ final class ImportMaterialViewModel {
     /// test drives the upload path with `InMemoryMediaStorageService` and no network at all.
     private let media: any MediaStorageService
 
+    /// C08's cover images. Optional: a preview or a test without one simply has no covers, and the
+    /// library falls back to the type icon.
+    private let covers: (any MaterialCoverStore)?
+
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
         extractor: any TextExtractor = PdfKitTextExtractor(),
         imageExtractor: any ImageTextExtraction = VisionImageTextExtractor(),
         compressor: ImageCompressor = ImageCompressor(),
+        covers: (any MaterialCoverStore)? = nil,
         source: Source = .text,
         courseId: String? = nil,
         courseTitle: String? = nil
@@ -140,6 +145,7 @@ final class ImportMaterialViewModel {
         self.extractor = extractor
         self.imageExtractor = imageExtractor
         self.compressor = compressor
+        self.covers = covers
         self.source = source
         self.courseId = courseId
         self.courseTitle = courseTitle
@@ -292,17 +298,23 @@ final class ImportMaterialViewModel {
             let typed = title.trimmingCharacters(in: .whitespacesAndNewlines)
             let fromFile = url.deletingPathExtension().lastPathComponent
 
-            await addIfUnique(
-                Material(
-                    title: typed.isEmpty ? fromFile : typed,
-                    courseId: courseId,
-                    source: .pdf,
-                    text: extracted.text,
-                    pageCount: extracted.pageCount,
-                    tags: parsedTags(),
-                    storagePath: await cloudPath(forFileAt: url)
-                )
+            let material = Material(
+                title: typed.isEmpty ? fromFile : typed,
+                courseId: courseId,
+                source: .pdf,
+                text: extracted.text,
+                pageCount: extracted.pageCount,
+                tags: parsedTags(),
+                storagePath: await cloudPath(forFileAt: url)
             )
+
+            // The bytes are in hand right now and never again — the file is not kept — so this is the
+            // only moment a cover can be rendered. A failure leaves the row with its type icon.
+            await saveCover(id: material.id, render: {
+                (try? Data(contentsOf: url)).flatMap { MaterialCoverRenderer.cover(fromPDF: $0) }
+            })
+
+            await addIfUnique(material)
         } catch {
             self.error = AppError.from(error)
         }
@@ -331,25 +343,40 @@ final class ImportMaterialViewModel {
                 ? L10n.importPhotoDefaultName.string
                 : (fileName as NSString).deletingPathExtension
 
-            await addIfUnique(
-                Material(
-                    title: typed.isEmpty ? fallbackName : typed,
-                    courseId: courseId,
-                    source: .image,
-                    text: text,
-                    tags: parsedTags(),
-                    storagePath: await cloudPath(
-                        forData: compressed?.data ?? data,
-                        fileName: fileName.isEmpty ? "scan.jpg" : fileName
-                    )
+            let material = Material(
+                title: typed.isEmpty ? fallbackName : typed,
+                courseId: courseId,
+                source: .image,
+                text: text,
+                tags: parsedTags(),
+                storagePath: await cloudPath(
+                    forData: compressed?.data ?? data,
+                    fileName: fileName.isEmpty ? "scan.jpg" : fileName
                 )
             )
+
+            // The photo's bytes are also the cover: no second render pass, no second read.
+            await saveCover(id: material.id, render: {
+                MaterialCoverRenderer.cover(fromImage: compressed?.data ?? data)
+            })
+
+            await addIfUnique(material)
         } catch {
             self.error = AppError.from(error)
         }
     }
 
     // MARK: Helpers
+
+    /// Renders and stores a cover, if this view model has a cover store and the render succeeds.
+    ///
+    /// The render is a closure so the expensive part only runs when a store exists — a preview with no
+    /// covers must not draw a PDF page it will then throw away.
+    private func saveCover(id: String, render: () -> Data?) async {
+        guard let covers else { return }
+        guard let data = render() else { return }
+        await covers.saveCover(data, id: id)
+    }
 
     /// Sends the chosen file to the media host and returns its path, or `nil`.
     ///

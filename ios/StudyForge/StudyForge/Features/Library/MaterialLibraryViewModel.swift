@@ -77,9 +77,21 @@ final class MaterialLibraryViewModel {
     /// Why the last download failed, if it did.
     private(set) var downloadError: AppError?
 
-    init(store: any MaterialStore, media: (any MediaStorageService)? = nil) {
+    /// C08's cover images, if this build has any. `nil` in previews and tests, which fall back to the
+    /// type icon.
+    private let covers: (any MaterialCoverStore)?
+
+    /// Covers already read, so a row does not re-hit the disk on every redraw.
+    private(set) var coversById: [String: Data] = [:]
+
+    init(
+        store: any MaterialStore,
+        media: (any MediaStorageService)? = nil,
+        covers: (any MaterialCoverStore)? = nil
+    ) {
         self.store = store
         self.media = media
+        self.covers = covers
     }
 
     // MARK: Derived
@@ -171,9 +183,30 @@ final class MaterialLibraryViewModel {
         do {
             let materials = try await store.all()
             state = materials.isEmpty ? .empty : .loaded(materials)
+            await loadCovers(for: materials)
         } catch {
             state = .failed(AppError.from(error))
         }
+    }
+
+    /// Reads every cover in one pass, after the list is in hand.
+    ///
+    /// Per row rather than per body: a row's cover is decoded once and kept, because re-reading a JPEG
+    /// from disk on every scroll pass is the classic way a list starts stuttering.
+    private func loadCovers(for materials: [Material]) async {
+        guard let covers else { return }
+        var found: [String: Data] = [:]
+        for material in materials {
+            if let data = await covers.cover(id: material.id) {
+                found[material.id] = data
+            }
+        }
+        coversById = found
+    }
+
+    /// The cover to draw for a material, or `nil` to fall back to its type icon.
+    func cover(for material: Material) -> Data? {
+        coversById[material.id]
     }
 
     func delete(_ material: Material) async {

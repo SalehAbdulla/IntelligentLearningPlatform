@@ -27,3 +27,22 @@ protocol OfflineCopyClearing: Sendable {
     /// Removes the current account's on-device copies. Idempotent, and a no-op when there are none.
     func clearCurrentAccountCopies() async throws
 }
+
+/// Fans one "remove my copies" request out to every local store that holds some.
+///
+/// Exists because the account's on-device footprint stopped being one file: the library is one JSON
+/// file and the cover images are another directory. A sign-out dialogue that cleared only the library
+/// would leave the covers behind — small, but still the previous student's coursework on a shared
+/// device, which is exactly what F01's choice promises to remove.
+struct CompositeOfflineClearing: OfflineCopyClearing {
+
+    let clearers: [any OfflineCopyClearing]
+
+    func clearCurrentAccountCopies() async throws {
+        for clearer in clearers {
+            // One failing store must not stop the others: the goal is to remove as much as possible,
+            // and a re-run is harmless because every clear is idempotent.
+            try? await clearer.clearCurrentAccountCopies()
+        }
+    }
+}

@@ -149,6 +149,13 @@ expiry re-auth + tutor first-run wizard (F01). Evidence:
       duplicate by the same hash check as any other import. A title is derived from the path when the
       student does not type one.
 
+- [x] **Library covers** (C08, `MaterialCoverTests`, 6 cases) — a row leads with a rendered page image
+      instead of a type icon. Derived, not stored: the app keeps no original bytes (a material is its
+      text), so the JPEG is rendered once at import while the bytes are in hand, at a 240 px edge with
+      renderer scale pinned to 1. Per account, and cleared by M14's "remove offline copies" via
+      `CompositeOfflineClearing`. Two of the six tests failed first and were real bugs: a cache keyed by
+      material id alone (second account served the first one's cover from memory) and a 3× render.
+
 ### 1.2c Where the remaining gaps are, precisely
 
 Each of these is a named decision rather than an unfinished screen:

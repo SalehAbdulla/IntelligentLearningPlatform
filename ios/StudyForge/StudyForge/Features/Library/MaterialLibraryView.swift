@@ -73,6 +73,9 @@ struct MaterialLibraryView: View {
     /// Who is signed in, passed to the folder and group screens that name a member.
     private let ownerName: String
 
+    /// C08's cover store, kept so the import sheet can render a cover for what it imports.
+    private let covers: (any MaterialCoverStore)?
+
     /// Recent searches, for M05's global search screen.
     ///
     /// Optional like the other stores: the search button appears only when every store the screen
@@ -107,6 +110,7 @@ struct MaterialLibraryView: View {
         recentSearches: (any RecentSearchStore)? = nil,
         coursesDestination: (() -> AnyView)? = nil,
         materialDestination: ((Material) -> AnyView)? = nil,
+        covers: (any MaterialCoverStore)? = nil,
         ownerName: String = ""
     ) {
         self.store = store
@@ -123,7 +127,8 @@ struct MaterialLibraryView: View {
         self.coursesDestination = coursesDestination
         self.materialDestination = materialDestination
         self.ownerName = ownerName
-        _viewModel = State(initialValue: MaterialLibraryViewModel(store: store, media: media))
+        self.covers = covers
+        _viewModel = State(initialValue: MaterialLibraryViewModel(store: store, media: media, covers: covers))
     }
 
     var body: some View {
@@ -164,7 +169,7 @@ struct MaterialLibraryView: View {
             }
         }
         .sheet(isPresented: $isImporting) {
-            ImportMaterialView(store: store, media: media) {
+            ImportMaterialView(store: store, media: media, covers: covers) {
                 // Reloaded rather than appended: one path back from the store, so the new material
                 // is where it would be on the next launch too.
                 Task { await viewModel.load() }
@@ -387,17 +392,40 @@ struct MaterialLibraryView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The row's leading block: a cover when the material has one, its type icon when it does not.
+    ///
+    /// The cover is a fixed 44 pt square in both cases — a screenshot of page 1 is instantly
+    /// recognisable in a way "doc.richtext" never was, but only where a cover exists. Text, links and
+    /// everything imported before covers existed keep the icon, so no row ever renders a blank block.
+    @ViewBuilder
+    private func leadingTile(_ material: Material) -> some View {
+        if let data = viewModel.cover(for: material), let image = UIImage(data: data) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                .clipShape(.rect(cornerRadius: Radius.s))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.s)
+                        .strokeBorder(ColorTokens.outline, lineWidth: 1)
+                }
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: material.source.symbolName)
+                .font(.sfBody)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(minWidth: Layout.minTouchTarget, alignment: .leading)
+                .accessibilityHidden(true)
+        }
+    }
+
     private func row(_ material: Material) -> some View {
         HStack(spacing: Spacing.s3) {
 
             // The icon + title + tags read as one statement, so VoiceOver does not announce them
             // as three fragments. The Summarise button stays a separate element beside them.
             HStack(spacing: Spacing.s3) {
-                Image(systemName: material.source.symbolName)
-                    .font(.sfBody)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(minWidth: Spacing.s6, alignment: .leading)
-                    .accessibilityHidden(true)
+                leadingTile(material)
 
                 VStack(alignment: .leading, spacing: Spacing.s1) {
                     Text(material.title)

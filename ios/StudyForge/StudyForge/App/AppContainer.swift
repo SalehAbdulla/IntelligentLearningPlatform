@@ -190,6 +190,9 @@ final class AppContainer {
     /// dialogue does not offer to remove what was never there.
     let offlineCopies: (any OfflineCopyClearing)?
 
+    /// C08's cover images. `nil` in previews and tests, which then show the type icon.
+    let materialCovers: (any MaterialCoverStore)?
+
     /// The student's recent search queries (M05). Small and local, behind a protocol so the
     /// recent-searches rule is testable without touching the real `UserDefaults`.
     let recentSearches: any RecentSearchStore
@@ -319,6 +322,7 @@ final class AppContainer {
         notificationScheduler: any NotificationScheduler = InMemoryNotificationScheduler(),
         studyReminders: any StudyReminderScheduler = InMemoryStudyReminderScheduler(),
         offlineCopies: (any OfflineCopyClearing)? = nil,
+        materialCovers: (any MaterialCoverStore)? = nil,
         recentSearches: any RecentSearchStore = InMemoryRecentSearchStore(),
         aiConfigurations: any AIConfigurationStore = InMemoryAIConfigurationStore(),
         adminDirectory: any AdminDirectoryStore = InMemoryAdminDirectoryStore(),
@@ -356,6 +360,7 @@ final class AppContainer {
         self.notificationScheduler = notificationScheduler
         self.studyReminders = studyReminders
         self.offlineCopies = offlineCopies
+        self.materialCovers = materialCovers
         self.recentSearches = recentSearches
         self.aiConfigurations = aiConfigurations
         self.adminDirectory = adminDirectory
@@ -718,6 +723,10 @@ extension AppContainer {
         // "scheduled reminders" screen lists what is pending in the same centre.
         let studyReminderScheduler = SystemStudyReminderScheduler()
 
+        // Covers live beside the library, and are per account for the same reason it is: a second
+        // student on this device must not see the first one's pages.
+        let materialCovers = FileMaterialCoverStore(ownerId: { auth.currentSession()?.id })
+
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -742,8 +751,13 @@ extension AppContainer {
             notificationScheduler: SystemNotificationScheduler(),
             studyReminders: studyReminderScheduler,
             // The local library, when it is the file-backed one: it is the only store that keeps
-            // anything per account to remove.
-            offlineCopies: materials as? any OfflineCopyClearing,
+            // anything per account to remove. The covers are a second store with the same job, so
+            // "remove my copies" has to clear both — a library-only clear would leave the pages.
+            offlineCopies: CompositeOfflineClearing(clearers: [
+                materials as? any OfflineCopyClearing,
+                materialCovers
+            ].compactMap { $0 }),
+            materialCovers: materialCovers,
             recentSearches: UserDefaultsRecentSearchStore(),
             aiConfigurations: FileAIConfigurationStore(),
             adminDirectory: FileAdminDirectoryStore(),
