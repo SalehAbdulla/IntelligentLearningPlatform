@@ -91,6 +91,28 @@ assessment because it is mine and I can explain it.
       student|tutor|admin` reaches each shell in one launch, and `-seedDemo` now seeds a plan whose
       sessions are today, so B05's hero card renders real rows.
 
+### 1.2b F01 / F02 / F14 end-to-end (15–16 Dec 2026)
+
+Five phases, each with a build and a green suite (`tools/test-ios.sh`, dedicated device), each
+committed on its own:
+
+- [x] **F02 Course Library** (`879e6918`) — C01/C02, derived from the student's own enrolment plus
+      filed materials; unknown course ids shown as ids; "Unfiled" so nothing is invisible.
+- [x] **F02 Photo import** (`c222a991`) — Vision OCR on the original bytes, then C04's 2000 px
+      downscale; success is a state (title, characters, before/after size, course) not a dismissal.
+- [x] **F02 Reader + actions** (`26432fac`) — C10 splits extracted text at the page markers, C11
+      routes to the four generators. The reader shows text, not a PDF canvas: the store owns the
+      file path and widening that seam is a data-layer change, not a UI one.
+- [x] **F14 deep links + badge** (`2c8087be`) — `NotificationTarget` was stored and never read;
+      rows now push the screen it names, and the icon badge comes from the same unread count.
+- [x] **F01 pending approval** (`48d7b98b`) — a screen, not a two-line note; keyed on the GRANTED
+      role so it disappears on approval. No "check again" button, because the app cannot grant or
+      refresh a claim from there.
+
+Recorded gaps, each with its reason rather than an omission: thumbnails and bookmarking (F02),
+foreground banner + scheduled-reminders screen (F14), sign-out "keep offline copies" + expiry
+re-auth + tutor first-run wizard (F01). Evidence: `research/submissions/sprint-2-2026-12-12/evidence/ui-pass/`.
+
 ### 1.3 Production defects found and fixed (each was invisible to a green suite)
 
 - [x] **Deployed rules were two months stale** — the wizard could not be completed on the real
