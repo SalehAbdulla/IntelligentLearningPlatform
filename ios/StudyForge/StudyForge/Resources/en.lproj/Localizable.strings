@@ -709,6 +709,11 @@
 "notification.markAllRead"       = "Mark all read";
 "notification.markRead"          = "Mark read";
 "notification.unread"            = "%d unread";
+"notification.scheduledTitle"    = "Scheduled reminders";
+"notification.scheduledEmptyTitle" = "No reminders scheduled";
+"notification.scheduledEmptyBody" = "A reminder is set 30 minutes before each session in your study plan. Add a session and it appears here.";
+"notification.scheduledCancel"   = "Cancel reminder";
+"notification.scheduledFooter"   = "Cancelling a reminder here leaves the session in your plan untouched.";
 "notification.today"             = "Today";
 "notification.yesterday"         = "Yesterday";
 "notification.earlier"           = "Earlier";

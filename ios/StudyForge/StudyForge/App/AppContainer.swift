@@ -180,6 +180,11 @@ final class AppContainer {
     /// is testable without a real banner, and so previews never fire one.
     let notificationScheduler: any NotificationScheduler
 
+    /// The dated study-session reminders (F14/F06). The same seam
+    /// `ReminderSyncingStudyPlanStore` writes through and the "scheduled reminders" screen reads, so
+    /// the screen shows the system's own pending list rather than a second copy of it.
+    let studyReminders: any StudyReminderScheduler
+
     /// The student's recent search queries (M05). Small and local, behind a protocol so the
     /// recent-searches rule is testable without touching the real `UserDefaults`.
     let recentSearches: any RecentSearchStore
@@ -307,6 +312,7 @@ final class AppContainer {
         notifications: any NotificationStore = InMemoryNotificationStore(),
         notificationAuthorizer: any NotificationAuthorizer = InMemoryNotificationAuthorizer(),
         notificationScheduler: any NotificationScheduler = InMemoryNotificationScheduler(),
+        studyReminders: any StudyReminderScheduler = InMemoryStudyReminderScheduler(),
         recentSearches: any RecentSearchStore = InMemoryRecentSearchStore(),
         aiConfigurations: any AIConfigurationStore = InMemoryAIConfigurationStore(),
         adminDirectory: any AdminDirectoryStore = InMemoryAdminDirectoryStore(),
@@ -342,6 +348,7 @@ final class AppContainer {
         self.notifications = notifications
         self.notificationAuthorizer = notificationAuthorizer
         self.notificationScheduler = notificationScheduler
+        self.studyReminders = studyReminders
         self.recentSearches = recentSearches
         self.aiConfigurations = aiConfigurations
         self.adminDirectory = adminDirectory
@@ -700,6 +707,10 @@ extension AppContainer {
             return FileGroupStore()
         }()
 
+        // One instance for both directions: the plan store schedules through it, and the
+        // "scheduled reminders" screen lists what is pending in the same centre.
+        let studyReminderScheduler = SystemStudyReminderScheduler()
+
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -714,7 +725,7 @@ extension AppContainer {
                 inner: planStorage,
                 notifications: sharedNotificationStore,
                 authorizer: sharedNotificationAuthorizer,
-                reminderScheduler: SystemStudyReminderScheduler()
+                reminderScheduler: studyReminderScheduler
             ),
             folders: folders,
             bookmarks: FirestoreBookmarkStore(auth: auth),
@@ -722,6 +733,7 @@ extension AppContainer {
             notifications: sharedNotificationStore,
             notificationAuthorizer: sharedNotificationAuthorizer,
             notificationScheduler: SystemNotificationScheduler(),
+            studyReminders: studyReminderScheduler,
             recentSearches: UserDefaultsRecentSearchStore(),
             aiConfigurations: FileAIConfigurationStore(),
             adminDirectory: FileAdminDirectoryStore(),

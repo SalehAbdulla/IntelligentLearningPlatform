@@ -28,9 +28,13 @@ struct StudyForgeApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(container: container)
-                // Started here rather than in the initialiser so that a container built
-                // for a preview or a test does not begin a background subscription.
-                .task { container.start() }
+                // The centre's delegate, before anything can be delivered. Installed here rather
+                // than from a screen because a notification can be the reason the app launched —
+                // by then every screen's `onAppear` is too late.
+                .task {
+                    ForegroundNotificationPresenter.shared.install()
+                    container.start()
+                }
         }
     }
 }

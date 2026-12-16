@@ -326,6 +326,26 @@ counted as 9 screens rather than the 5 the feature list assumed. That measuremen
 | M02 | `129_Notification_Permission_Request_{M1}` | F14 | P0 | **Primer screen *before* the system prompt** explaining value ("so your plan keeps you on track"), **Enable** / **Not now**. Improves opt-in rate. |
 | M03 | `130_Push_StudyReminder_{M1}` | F14 | P1 | **Push notification preview**: "Chemistry, 25 min. Your flashcards are ready." with **deep-link** open target. |
 | M04 | `131_Push_QuizDue_{M1}` | F14 | P1 | **Push preview**: weekly quiz ready with one-tap **Start** action button. |
+
+**M03/M04 as built (16 Dec 2026).** Both frames are system-drawn banners, so neither is a screen this
+app can render — the work behind them is delivery, not layout:
+
+- **Foreground presentation** — `ForegroundNotificationPresenter` is installed as
+  `UNUserNotificationCenter.delegate` at launch (a notification can be the reason the app launched, so
+  no screen's `onAppear` is early enough). Without it iOS drops a notification entirely while the app
+  is open, which is exactly when a "session in 30 minutes" reminder is most useful. The options are
+  `.banner` + `.list` + `.sound` and deliberately **not** `.badge`: the app mirrors its own unread
+  count onto the icon, and letting the system present a badge would put that count back under the
+  notification's control.
+- **Reminder list** — `1xx_Scheduled_Reminders` (Settings → Notifications) is the screen neither frame
+  draws but both imply: reminders are set silently 30 minutes before a session, so without a list a
+  student who cancelled a session and still got a banner has nowhere to look. It reads the system's own
+  pending requests (`StudyReminderScheduler.pendingRequests()`) rather than a mirrored array, filters
+  to what is still ahead, and cancels through the same seam the plan store writes through.
+- **Not built:** a tap on a banner routes nowhere specific. `NotificationTarget` is stored and the
+  inbox honours it, but the tab roots navigate through view-local `NavigationLink`s with no shared
+  path for an outside tap to append to; a `didReceive` posting a target nobody observes would look
+  implemented and route nothing.
 | M05 | `132_Global_Search_{M1}` | - | P0 | **Unified search** across materials, summaries, decks, quizzes, folders, bookmarks; **scope chips**, **recent searches**, **result-type tabs**. |
 | M06 | `133_Error_NoInternet_OfflineBanner_{M1}` | F14 | P0 | **Offline banner** + queue indicator ("3 changes will sync"), cached-content badge. Explicitly required by the rubric's *error & feedback states*. |
 | M07 | `134_Error_Server_Retry_{M1}` | - | P0 | **Server error state** with plain-language explanation, **Retry** primary, **reference id** for support. |

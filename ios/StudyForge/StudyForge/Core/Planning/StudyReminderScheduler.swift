@@ -76,6 +76,14 @@ protocol StudyReminderScheduler: Sendable {
     /// The identifiers currently pending, so reconciliation can diff the desired
     /// set against reality instead of keeping a second copy of the truth.
     func pendingIdentifiers() async throws -> [String]
+
+    /// The pending requests themselves, soonest first.
+    ///
+    /// `pendingIdentifiers()` answers *"is the system in the state I think?"*, which is what
+    /// reconciliation needs. A screen needs the other question — *"what is going to happen, and
+    /// when?"* — and rebuilding that from ids alone would mean keeping a second copy of the truth
+    /// next to the system's own list, which is exactly what this seam exists to avoid.
+    func pendingRequests() async throws -> [StudyReminderRequest]
 }
 
 /// The real scheduler, over `UNUserNotificationCenter`.
@@ -127,6 +135,24 @@ struct SystemStudyReminderScheduler: StudyReminderScheduler {
     func pendingIdentifiers() async throws -> [String] {
         try await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
     }
+
+    func pendingRequests() async throws -> [StudyReminderRequest] {
+        let requests = await UNUserNotificationCenter.current().pendingNotificationRequests()
+        return requests.compactMap { request in
+            // Only a dated request is a reminder with a time to show. Anything else has no
+            // `nextTriggerDate`, and inventing one on a screen that tells a student when their
+            // reminder will fire would be worse than leaving it out.
+            guard let trigger = request.trigger as? UNTimeIntervalNotificationTrigger,
+                  let fireAt = trigger.nextTriggerDate() else { return nil }
+            return StudyReminderRequest(
+                id: request.identifier,
+                title: request.content.title,
+                body: request.content.body,
+                fireAt: fireAt
+            )
+        }
+        .sorted { $0.fireAt < $1.fireAt }
+    }
 }
 
 /// An in-memory scheduler that models the system contract exactly, for tests:
@@ -161,6 +187,14 @@ final class InMemoryStudyReminderScheduler: StudyReminderScheduler, @unchecked S
             let current = now()
             pending = pending.filter { $0.value.fireAt > current }   // model iOS delivery
             return Array(pending.keys).sorted()
+        }
+    }
+
+    func pendingRequests() async throws -> [StudyReminderRequest] {
+        lock.withLock {
+            let current = now()
+            pending = pending.filter { $0.value.fireAt > current }   // model iOS delivery
+            return pending.values.sorted { $0.fireAt < $1.fireAt }
         }
     }
 

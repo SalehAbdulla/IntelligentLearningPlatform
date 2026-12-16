@@ -110,15 +110,38 @@ committed on its own:
       refresh a claim from there.
 
 Recorded gaps, each with its reason rather than an omission: thumbnails and bookmarking (F02),
-foreground banner + scheduled-reminders screen (F14), sign-out "keep offline copies" + expiry
-re-auth + tutor first-run wizard (F01). Evidence: `research/submissions/sprint-2-2026-12-12/evidence/ui-pass/`.
+sign-out "keep offline copies" + expiry re-auth + tutor first-run wizard (F01). Evidence:
+`research/submissions/sprint-2-2026-12-12/evidence/ui-pass/`.
 
 - [x] **Per-account local library** (`FileMaterialStoreScopingTests`, 4 cases) — the store kept one
       `materials.json` for the whole app, so a second student signing in on a shared device saw the
       first one's PDFs. Each account now has `materials-<uid>.json`, the uid resolved **per call**
       (the store outlives a sign-out), the old file adopted by the first account that reads it, and
-      `deleteEverythingForCurrentOwner()` as the primitive M14's checkbox needs. The checkbox itself
-      is still open: it is a sign-out dialogue, which belongs with the expiry sheet below.
+      `deleteEverythingForCurrentOwner()` as the primitive M14's checkbox needs.
+
+- [x] **Foreground banner + reminders list** — iOS drops a notification while the app is open unless
+      a delegate says otherwise, so every F14 path that worked was retroactive; `ForegroundNotificationPresenter`
+      now presents banner/list/sound (not badge — the app mirrors its own unread count). Settings →
+      *Scheduled reminders* lists what the system will deliver and cancels through the same seam the plan
+      store writes through, backed by `pendingRequests()` on the scheduler protocol. Banner taps still
+      route nowhere specific: the tab roots have no shared navigation path a tap could append to.
+
+### 1.2c Where the remaining gaps are, precisely
+
+Each of these is a named decision rather than an unfinished screen:
+
+- **F02 thumbnails** (C08) — `MaterialStore` exposes text and metadata, not the file path, so a
+  thumbnail would have to re-render from extracted text or widen the store's contract.
+- **F02 bookmarking from the reader** — needs the collections model decided first (is a bookmark a
+  folder, a tag, or its own list?), which is a data question, not a UI one.
+- **F02 pasted link** — fetch the page or store the URL as a reference? A network policy call, not
+  code.
+- **F01 sign-out "keep offline copies?" + expiry re-auth sheet** — the local shelf is now per account
+  (`deleteEverythingForCurrentOwner()`), so the checkbox has something honest to act on; it ships with
+  the expiry sheet so both answers to "what happens to my data when I leave?" land together.
+- **F01 tutor first-run wizard** — the tutor dashboard's empty state already offers Create course and
+  the editor explains itself; a second wizard would duplicate `CourseEditorView`.
+- **Landscape** — no orientation control exists in `simctl`; needs a device or manual rotation.
 
 ### 1.3 Production defects found and fixed (each was invisible to a green suite)
 

@@ -48,6 +48,15 @@ struct SettingsView: View {
                 } label: {
                     Label(L10n.notificationInboxTitle.string, systemImage: "bell")
                 }
+
+                // M03/M04: reminders are set silently 30 minutes before a session, so this row is the
+                // only place a student can see what is pending and stop one. Its own row rather than
+                // a link inside preferences, because "when will it ring?" is not a preference.
+                NavigationLink {
+                    ScheduledRemindersView(scheduler: container.studyReminders)
+                } label: {
+                    Label(L10n.notificationScheduledTitle.string, systemImage: "calendar.badge.clock")
+                }
             }
 
             // B13, the subscription row (F13). It leads to the SAME screen L10 defines, so

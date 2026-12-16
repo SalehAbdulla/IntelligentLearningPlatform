@@ -57,6 +57,7 @@ struct StudySessionReminderSyncTests {
         func schedule(_ request: StudyReminderRequest) async throws { throw TestError.boom }
         func cancelPending(ids: [String]) async throws { throw TestError.boom }
         func pendingIdentifiers() async throws -> [String] { throw TestError.boom }
+        func pendingRequests() async throws -> [StudyReminderRequest] { throw TestError.boom }
     }
 
     /// Persistence always fails — proves a failed write schedules nothing.
