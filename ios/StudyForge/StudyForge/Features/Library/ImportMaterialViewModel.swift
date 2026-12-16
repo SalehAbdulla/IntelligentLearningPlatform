@@ -36,10 +36,27 @@ final class ImportMaterialViewModel {
 
     /// What the student chose to bring in.
     enum Source: String, CaseIterable, Identifiable {
-        case text
+        case photo
         case pdf
+        case text
 
         var id: String { rawValue }
+
+        var symbolName: String {
+            switch self {
+            case .photo: "photo"
+            case .pdf: "doc.richtext"
+            case .text: "text.alignleft"
+            }
+        }
+    }
+
+    /// What the import produced, for the success state (C06).
+    struct Imported: Equatable, Sendable {
+        let title: String
+        let characterCount: Int
+        /// "3.1 MB → 240 KB" for a photo; `nil` for the other sources, which have nothing to shrink.
+        let sizeSummary: String?
     }
 
     // MARK: Bound state
@@ -60,6 +77,18 @@ final class ImportMaterialViewModel {
     /// Set once something was imported, so the sheet can close itself and the library reload.
     private(set) var didImport = false
 
+    /// What was imported, so C06 can report it instead of dismissing with nothing said.
+    private(set) var imported: Imported?
+
+    /// The course this import is filed under, when the sheet was opened from C02.
+    ///
+    /// Carried as a value rather than looked up again: the sheet must not depend on the profile
+    /// still listing the course while it is open.
+    private let courseId: String?
+
+    /// Shown in the sheet so the student can see WHERE the material will land.
+    let courseTitle: String?
+
     /// The library item a pending import would duplicate, when one was found. Non-`nil` means the
     /// student is being asked what to do, and the import is held until they answer.
     private(set) var duplicate: Material?
@@ -67,10 +96,21 @@ final class ImportMaterialViewModel {
     /// The import waiting on that answer.
     private var pendingImport: Material?
 
+    /// "3.1 MB → 240 KB" from the photo path, carried until the write lands so the success state
+    /// can report it without re-running the compressor.
+    private var pendingSizeSummary: String?
+
     var isResolvingDuplicate: Bool { duplicate != nil }
 
     private let store: any MaterialStore
     private let extractor: any TextExtractor
+
+    /// OCR for the Photos source. A seam rather than a direct call, so the import path is testable
+    /// without asking Vision to be right about handwriting in a unit test.
+    private let imageExtractor: any ImageTextExtraction
+
+    /// C04's downscale, injected so a test can pin the ceiling.
+    private let compressor: ImageCompressor
 
     /// The media host the SOURCE FILE is sent to (D29). Injected rather than reached for, so a
     /// test drives the upload path with `InMemoryMediaStorageService` and no network at all.
@@ -80,12 +120,20 @@ final class ImportMaterialViewModel {
         store: any MaterialStore,
         media: any MediaStorageService,
         extractor: any TextExtractor = PdfKitTextExtractor(),
-        source: Source = .text
+        imageExtractor: any ImageTextExtraction = VisionImageTextExtractor(),
+        compressor: ImageCompressor = ImageCompressor(),
+        source: Source = .text,
+        courseId: String? = nil,
+        courseTitle: String? = nil
     ) {
         self.store = store
         self.media = media
         self.extractor = extractor
+        self.imageExtractor = imageExtractor
+        self.compressor = compressor
         self.source = source
+        self.courseId = courseId
+        self.courseTitle = courseTitle
     }
 
     // MARK: Copy
@@ -126,7 +174,13 @@ final class ImportMaterialViewModel {
         defer { isImporting = false }
 
         await addIfUnique(
-            Material(title: name, source: .text, text: text, tags: parsedTags())
+            Material(
+                title: name,
+                courseId: courseId,
+                source: .text,
+                text: text,
+                tags: parsedTags()
+            )
         )
     }
 
@@ -156,11 +210,53 @@ final class ImportMaterialViewModel {
             await addIfUnique(
                 Material(
                     title: typed.isEmpty ? fromFile : typed,
+                    courseId: courseId,
                     source: .pdf,
                     text: extracted.text,
                     pageCount: extracted.pageCount,
                     tags: parsedTags(),
                     storagePath: await cloudPath(forFileAt: url)
+                )
+            )
+        } catch {
+            self.error = AppError.from(error)
+        }
+    }
+
+    /// Imports a photo or a scan (C03's Photos source).
+    ///
+    /// Two on-device steps the student never sees: Vision reads the text, then C04 downscales the
+    /// image before anything is stored or uploaded. The order matters — OCR runs on the ORIGINAL
+    /// bytes, because downscaling first is exactly the kind of "optimisation" that turns readable
+    /// 12 pt print into mush.
+    func importImage(data: Data, fileName: String) async {
+        guard !isImporting else { return }
+        reset()
+
+        isImporting = true
+        defer { isImporting = false }
+
+        do {
+            let text = try await imageExtractor.extractText(fromImageData: data)
+            let compressed = compressor.process(data)
+            pendingSizeSummary = compressed?.sizeSummary
+
+            let typed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let fallbackName = fileName.isEmpty
+                ? L10n.importPhotoDefaultName.string
+                : (fileName as NSString).deletingPathExtension
+
+            await addIfUnique(
+                Material(
+                    title: typed.isEmpty ? fallbackName : typed,
+                    courseId: courseId,
+                    source: .image,
+                    text: text,
+                    tags: parsedTags(),
+                    storagePath: await cloudPath(
+                        forData: compressed?.data ?? data,
+                        fileName: fileName.isEmpty ? "scan.jpg" : fileName
+                    )
                 )
             )
         } catch {
@@ -188,7 +284,6 @@ final class ImportMaterialViewModel {
     /// lives, so this check cannot drift from the one the service applies.
     private func cloudPath(forFileAt url: URL) async -> String? {
         guard media.isConfigured else { return nil }
-
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         guard size > 0, size <= MediaUploadLimits.maxBytes else { return nil }
 
@@ -208,6 +303,20 @@ final class ImportMaterialViewModel {
         }
     }
 
+    /// Uploads in-memory bytes — the compressed JPEG from the Photos path.
+    ///
+    /// Same rule as the file version above: the cloud copy is a saving, never a gate, so every
+    /// failure returns `nil` and the material is kept with `storagePath == nil`.
+    private func cloudPath(forData data: Data, fileName: String) async -> String? {
+        guard media.isConfigured, data.count <= MediaUploadLimits.maxBytes else { return nil }
+        do {
+            let stored = try await media.upload(data, fileName: fileName, kind: .image)
+            return stored.path
+        } catch {
+            return nil
+        }
+    }
+
     /// Writes the material, unless its text is already in the library, in which case it is held and
     /// the student is asked instead. See the note at the top of the file.
     private func addIfUnique(_ material: Material) async {
@@ -219,6 +328,12 @@ final class ImportMaterialViewModel {
             guard let existing else {
                 try await store.add(material)
                 didImport = true
+                imported = Imported(
+                    title: material.title,
+                    characterCount: material.characterCount,
+                    sizeSummary: pendingSizeSummary
+                )
+                pendingSizeSummary = nil
                 return
             }
 
@@ -256,6 +371,14 @@ final class ImportMaterialViewModel {
         do {
             try await write()
             didImport = true
+            if let pendingImport {
+                imported = Imported(
+                    title: pendingImport.title,
+                    characterCount: pendingImport.characterCount,
+                    sizeSummary: pendingSizeSummary
+                )
+            }
+            pendingSizeSummary = nil
         } catch {
             self.error = AppError.from(error)
         }

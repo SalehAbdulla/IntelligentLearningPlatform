@@ -26,6 +26,9 @@ struct StudentCourseDetailView: View {
     @State private var materials: [Material] = []
     @State private var isLoading = true
 
+    /// C03/C04's import sheet, filed into THIS course.
+    @State private var isImporting = false
+
     private var countText: String {
         materials.count == 1
             ? L10n.libraryCoursesMaterialOne.string
@@ -53,12 +56,40 @@ struct StudentCourseDetailView: View {
         .background(ColorTokens.surface)
         .navigationTitle(course.title)
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            materials = (try? await container.materials.all())?
-                .filter { $0.courseId == course.id }
-                .sorted { $0.createdAt > $1.createdAt } ?? []
-            isLoading = false
+        // C02's Upload FAB: the sheet opens already filed into this course, so the student never
+        // has to remember which course they were looking at.
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    isImporting = true
+                } label: {
+                    Label(L10n.importTitle.string, systemImage: "plus")
+                }
+                .accessibilityLabel(L10n.importTitle.string)
+            }
         }
+        .sheet(isPresented: $isImporting) {
+            ImportMaterialView(
+                store: container.materials,
+                media: container.media,
+                courseId: course.id,
+                courseTitle: course.title
+            ) {
+                Task { await load() }
+            }
+        }
+        .task { await load() }
+    }
+
+    /// Reads the materials filed under this course.
+    ///
+    /// Refreshed after an import rather than mutated locally, so the count in the header and the
+    /// list cannot disagree with what the store actually holds.
+    private func load() async {
+        materials = (try? await container.materials.all())?
+            .filter { $0.courseId == course.id }
+            .sorted { $0.createdAt > $1.createdAt } ?? []
+        isLoading = false
     }
 
     // MARK: Header

@@ -1167,6 +1167,16 @@ enum L10n: String, CaseIterable, Sendable {
     case libraryCoursesMaterialOne  = "library.courses.materialCount.one"
     case libraryCoursesMaterialMany = "library.courses.materialCount.many"
 
+    /// C03/C04/C06 — the Photos source, its downscale, and the success state.
+    case importSourcePhotoTitle  = "import.source.photo.title"
+    case importSourcePhotoDetail = "import.source.photo.detail"
+    case importChoosePhoto       = "import.choosePhoto"
+    case importPhotoDefaultName  = "import.photo.defaultName"
+    case importFilingInto        = "import.filingInto"
+    case importSuccessTitle      = "import.success.title"
+    case importSuccessCharacters = "import.success.characters"
+    case importSuccessDone       = "import.success.done"
+
 }
 
 // MARK: - Resolution

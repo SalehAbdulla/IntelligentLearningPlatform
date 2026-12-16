@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import PhotosUI
 import UniformTypeIdentifiers
 
 // Accessibility: the two source cards are `SFRadioCard`s (each announces its title, detail and chosen
@@ -18,6 +19,9 @@ struct ImportMaterialView: View {
     @State private var viewModel: ImportMaterialViewModel
     @State private var isChoosingPDF = false
 
+    /// The photo the student picked, before it becomes bytes the view model can read.
+    @State private var photoItem: PhotosPickerItem?
+
     /// Raised once something has been imported, so the library behind it can reload.
     let onImported: () -> Void
 
@@ -26,9 +30,18 @@ struct ImportMaterialView: View {
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
+        courseId: String? = nil,
+        courseTitle: String? = nil,
         onImported: @escaping () -> Void
     ) {
-        _viewModel = State(initialValue: ImportMaterialViewModel(store: store, media: media))
+        _viewModel = State(
+            initialValue: ImportMaterialViewModel(
+                store: store,
+                media: media,
+                courseId: courseId,
+                courseTitle: courseTitle
+            )
+        )
         self.onImported = onImported
     }
 
@@ -37,16 +50,27 @@ struct ImportMaterialView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
 
-                    sourceChoice
-
-                    if viewModel.source == .text {
-                        pastedTextFields
+                    if let imported = viewModel.imported {
+                        successState(imported)
                     } else {
-                        pdfChoice
-                    }
+                        if let courseTitle = viewModel.courseTitle {
+                            filingBanner(courseTitle)
+                        }
 
-                    if let error = viewModel.error {
-                        SFErrorBanner(error: error, onRecover: nil)
+                        sourceChoice
+
+                        switch viewModel.source {
+                        case .text:
+                            pastedTextFields
+                        case .photo:
+                            photoChoice
+                        case .pdf:
+                            pdfChoice
+                        }
+
+                        if let error = viewModel.error {
+                            SFErrorBanner(error: error, onRecover: nil)
+                        }
                     }
                 }
                 .padding(Layout.screenMargin)
@@ -100,6 +124,14 @@ struct ImportMaterialView: View {
     /// means".
     private var sourceChoice: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
+            SFRadioCard(
+                title: L10n.importSourcePhotoTitle.string,
+                detail: L10n.importSourcePhotoDetail.string,
+                isSelected: viewModel.source == .photo
+            ) {
+                viewModel.source = .photo
+            }
+
             SFRadioCard(
                 title: viewModel.pasteTextTitle,
                 detail: viewModel.pasteTextDetail,
@@ -229,9 +261,87 @@ struct ImportMaterialView: View {
     /// Called once an import has actually landed (whether it was written straight away or after the
     /// student answered the duplicate prompt), so the sheet closes and the library reloads either way.
     private func finishIfImported() {
+        // The library behind this sheet reloads immediately, but the SHEET stays open: C06 is a
+        // real state — what was read, how much of it, and where it went — not a silent dismissal.
+        // `Done` on the success card is what closes it.
         guard viewModel.didImport else { return }
         onImported()
-        dismiss()
+    }
+
+    // MARK: Photo, success, and the course banner
+
+    /// The Photos source: a picker plus the one sentence that explains what happens to the image.
+    /// The picker IS the control — a thumbnail the student could not change would be decoration.
+    private var photoChoice: some View {
+        PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
+            Label(L10n.importChoosePhoto.string, systemImage: "photo.on.rectangle")
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                .padding(Spacing.s4)
+        }
+        // Elevation lives OUTSIDE the label closure on purpose: `sfElevation` is main-actor
+        // isolated and `PhotosPicker`'s label is a nonisolated closure, so calling it inside is a
+        // Swift 6 region-isolation error rather than a style choice.
+        .sfElevation(.card)
+        .buttonStyle(.sfPress)
+        .disabled(viewModel.isImporting)
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                guard let data = try? await item.loadTransferable(type: Data.self) else { return }
+                await viewModel.importImage(data: data, fileName: "scan.jpg")
+            }
+        }
+    }
+
+    /// Where the material will land, when the sheet was opened from a course (C02's FAB).
+    private func filingBanner(_ courseTitle: String) -> some View {
+        Label(L10n.importFilingInto.string(courseTitle), systemImage: "folder")
+            .font(.sfFootnote)
+            .foregroundStyle(ColorTokens.onPrimaryContainer)
+            .padding(.horizontal, Spacing.s3)
+            .frame(minHeight: Spacing.s8)
+            .background(ColorTokens.primaryContainer, in: .capsule)
+            .accessibilityElement(children: .combine)
+    }
+
+    /// C06 — what was read, how much of it, where it went.
+    private func successState(_ imported: ImportMaterialViewModel.Imported) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            Label(L10n.importSuccessTitle.string, systemImage: "checkmark.seal.fill")
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.successText)
+
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Text(imported.title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(L10n.importSuccessCharacters.string(imported.characterCount))
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+
+                if let size = imported.sizeSummary {
+                    Text(size)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                }
+
+                if let course = viewModel.courseTitle {
+                    Label(L10n.importFilingInto.string(course), systemImage: "folder")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .sfElevation(.raised)
+
+            SFPrimaryButton(title: L10n.importSuccessDone.string) { dismiss() }
+        }
+        .accessibilityElement(children: .contain)
     }
 }
 

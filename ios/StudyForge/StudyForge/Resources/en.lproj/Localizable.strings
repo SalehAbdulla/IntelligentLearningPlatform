@@ -208,6 +208,16 @@
 "library.courses.materialCount.one"      = "1 material";
 "library.courses.materialCount.many"     = "%d materials";
 
+/* C03/C04/C06 — Photos source, its downscale, and the success state. */
+"import.source.photo.title"   = "Photo or scan";
+"import.source.photo.detail"  = "Text is read on this device, then the image is shrunk to save space.";
+"import.choosePhoto"          = "Choose a photo";
+"import.photo.defaultName"    = "Scanned notes";
+"import.filingInto"           = "Filing into %@";
+"import.success.title"        = "Added to your library";
+"import.success.characters"   = "%d characters read";
+"import.success.done"         = "Done";
+
 /* ── Home placeholder: capability read-out ──────────────────────────────── */
 "home.capabilities.heading"  = "Your access";
 "home.role.label"            = "Role";
