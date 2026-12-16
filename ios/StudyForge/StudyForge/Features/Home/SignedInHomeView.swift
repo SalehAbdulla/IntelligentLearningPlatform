@@ -158,7 +158,8 @@ struct SignedInHomeView: View {
         NavigationLink {
             NotificationsInboxView(
                 store: container.notifications,
-                plans: container.studyPlans
+                plans: container.studyPlans,
+                destination: { AnyView(NotificationTargetView(target: $0, container: container)) }
             )
         } label: {
             Image(systemName: "bell")

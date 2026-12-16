@@ -37,9 +37,17 @@ final class NotificationsInboxViewModel {
     private let store: any NotificationStore
     private let plans: any StudyPlanStore
 
-    init(store: any NotificationStore, plans: any StudyPlanStore) {
+    /// Mirrors the unread count onto the app icon.
+    private let badge: any AppBadgeWriting
+
+    init(
+        store: any NotificationStore,
+        plans: any StudyPlanStore,
+        badge: any AppBadgeWriting = NoAppBadge()
+    ) {
         self.store = store
         self.plans = plans
+        self.badge = badge
     }
 
     // MARK: Derived
@@ -100,9 +108,18 @@ final class NotificationsInboxViewModel {
             await syncPlanReminders()
             let all = try await store.all()
             state = all.isEmpty ? .empty : .loaded(all)
+            await syncBadge()
         } catch {
             state = .failed(AppError.from(error))
         }
+    }
+
+    /// Keeps the icon's number equal to the inbox's unread count.
+    ///
+    /// Called from one place per state change (`load` and `reload`), so the two numbers cannot
+    /// drift: reading a row, marking all read and deleting all end up here.
+    private func syncBadge() async {
+        await badge.setBadge(unreadCount)
     }
 
     /// Folds the plan's reminders into the inbox. Idempotent, because a reminder's id is derived from
@@ -150,6 +167,7 @@ final class NotificationsInboxViewModel {
         do {
             let all = try await store.all()
             state = all.isEmpty ? .empty : .loaded(all)
+            await syncBadge()
         } catch {
             self.error = AppError.from(error)
         }

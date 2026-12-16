@@ -15,8 +15,23 @@ struct NotificationsInboxView: View {
 
     @State private var viewModel: NotificationsInboxViewModel
 
-    init(store: any NotificationStore, plans: any StudyPlanStore) {
-        _viewModel = State(initialValue: NotificationsInboxViewModel(store: store, plans: plans))
+    /// Resolves a notification's stored `target` into a screen. Injected because the inbox takes a
+    /// store and a plan store, not the container — the same rule the library follows.
+    private let destination: ((NotificationTarget) -> AnyView)?
+
+    init(
+        store: any NotificationStore,
+        plans: any StudyPlanStore,
+        destination: ((NotificationTarget) -> AnyView)? = nil
+    ) {
+        _viewModel = State(
+            initialValue: NotificationsInboxViewModel(
+                store: store,
+                plans: plans,
+                badge: SystemAppBadge()
+            )
+        )
+        self.destination = destination
     }
 
     var body: some View {
@@ -53,7 +68,22 @@ struct NotificationsInboxView: View {
             ForEach(viewModel.sections) { section in
                 Section(section.title) {
                     ForEach(section.items) { notification in
-                        row(notification)
+                        // A row with a destination goes there; tapping it also marks it read, which
+                        // is what a student means by opening it. The swipe action stays for the
+                        // rows that have nowhere to land.
+                        if let destination, let target = notification.target {
+                            NavigationLink {
+                                destination(target)
+                            } label: {
+                                row(notification)
+                            }
+                            .buttonStyle(.sfPressSilent)
+                            .simultaneousGesture(TapGesture().onEnded {
+                                Task { await viewModel.markRead(notification) }
+                            })
+                        } else {
+                            row(notification)
+                        }
                     }
                 }
             }
