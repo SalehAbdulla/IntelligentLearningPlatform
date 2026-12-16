@@ -1177,6 +1177,19 @@ enum L10n: String, CaseIterable, Sendable {
     case importSuccessCharacters = "import.success.characters"
     case importSuccessDone       = "import.success.done"
 
+    /// C10/C11 — the material reader and what can be made from it.
+    case materialViewerText        = "material.viewer.text"
+    case materialViewerPage        = "material.viewer.page"
+    case materialViewerCharacters  = "material.viewer.characters"
+    case materialViewerLocalOnly   = "material.viewer.localOnly"
+    case materialGenerate          = "material.generate"
+    case materialActionsTitle      = "material.actions.title"
+    case materialActionSummaryDetail = "material.action.summary.detail"
+    case materialActionCardsDetail   = "material.action.cards.detail"
+    case materialActionQuizDetail    = "material.action.quiz.detail"
+    case materialActionPlanDetail    = "material.action.plan.detail"
+    case materialActionsNote       = "material.actions.note"
+
 }
 
 // MARK: - Resolution

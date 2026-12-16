@@ -138,6 +138,9 @@ struct StudentCourseDetailView: View {
 
             VStack(spacing: 0) {
                 ForEach(materials) { material in
+                    NavigationLink {
+                        MaterialDetailView(container: container, material: material)
+                    } label: {
                     HStack(spacing: Spacing.s3) {
                         Image(systemName: material.source.symbolName)
                             .font(.sfFootnote)
@@ -168,6 +171,8 @@ struct StudentCourseDetailView: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
                     .accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(.sfPressSilent)
                 }
             }
             .padding(.horizontal, Spacing.s4)

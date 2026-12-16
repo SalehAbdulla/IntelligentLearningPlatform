@@ -218,6 +218,19 @@
 "import.success.characters"   = "%d characters read";
 "import.success.done"         = "Done";
 
+/* C10/C11 — the material reader, and what can be made from it. */
+"material.viewer.text"          = "Extracted text";
+"material.viewer.page"          = "Page %d";
+"material.viewer.characters"    = "%d characters";
+"material.viewer.localOnly"     = "The original file stays on this device.";
+"material.generate"             = "Create";
+"material.actions.title"        = "Create from this material";
+"material.action.summary.detail" = "Key points, a TL;DR and a glossary.";
+"material.action.cards.detail"   = "Spaced-repetition cards from this text.";
+"material.action.quiz.detail"    = "Questions with answers, marked instantly.";
+"material.action.plan.detail"    = "Give it time in your week.";
+"material.actions.note"          = "Each one shows which engine will run before it starts.";
+
 /* ── Home placeholder: capability read-out ──────────────────────────────── */
 "home.capabilities.heading"  = "Your access";
 "home.role.label"            = "Role";

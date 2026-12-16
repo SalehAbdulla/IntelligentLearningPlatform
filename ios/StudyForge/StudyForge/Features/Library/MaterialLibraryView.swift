@@ -88,6 +88,11 @@ struct MaterialLibraryView: View {
     /// that. `nil` simply omits the row, which is what a preview or a test gets.
     private let coursesDestination: (() -> AnyView)?
 
+    /// Builds C10's material viewer for a row. Same reasoning as `coursesDestination`: the caller
+    /// owns the container, so the row can open a screen that needs one without this view learning
+    /// about it. `nil` leaves the rows without a reader, which is exactly what a preview gets.
+    private let materialDestination: ((Material) -> AnyView)?
+
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
@@ -101,6 +106,7 @@ struct MaterialLibraryView: View {
         quizStore: (any QuizStore)? = nil,
         recentSearches: (any RecentSearchStore)? = nil,
         coursesDestination: (() -> AnyView)? = nil,
+        materialDestination: ((Material) -> AnyView)? = nil,
         ownerName: String = ""
     ) {
         self.store = store
@@ -115,6 +121,7 @@ struct MaterialLibraryView: View {
         self.quizStore = quizStore
         self.recentSearches = recentSearches
         self.coursesDestination = coursesDestination
+        self.materialDestination = materialDestination
         self.ownerName = ownerName
         _viewModel = State(initialValue: MaterialLibraryViewModel(store: store, media: media))
     }
@@ -435,6 +442,23 @@ struct MaterialLibraryView: View {
             .accessibilityLabel(viewModel.accessibilityLabel(for: material))
 
             Spacer(minLength: 0)
+
+            // C10's reader. The row's whole leading block cannot be the link — a button inside a
+            // button never receives its tap, and the two actions below are buttons — so the reader
+            // gets its own disclosure control beside them.
+            if let materialDestination {
+                NavigationLink {
+                    materialDestination(material)
+                } label: {
+                    Image(systemName: "chevron.forward")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(material.title)
+                .accessibilityHint(L10n.materialGenerate.string)
+            }
 
             // F03's entry point. The source is the one thing the icon conveys and a screen reader
             // cannot see, so the action is named rather than drawn.

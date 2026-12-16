@@ -685,6 +685,7 @@ struct SignedInHomeView: View {
             quizStore: container.quizzes,
             recentSearches: container.recentSearches,
             coursesDestination: { AnyView(CoursesListView(container: container)) },
+            materialDestination: { AnyView(MaterialDetailView(container: container, material: $0)) },
             ownerName: session?.displayName ?? ""
         )
     }
