@@ -113,6 +113,13 @@ Recorded gaps, each with its reason rather than an omission: thumbnails and book
 foreground banner + scheduled-reminders screen (F14), sign-out "keep offline copies" + expiry
 re-auth + tutor first-run wizard (F01). Evidence: `research/submissions/sprint-2-2026-12-12/evidence/ui-pass/`.
 
+- [x] **Per-account local library** (`FileMaterialStoreScopingTests`, 4 cases) — the store kept one
+      `materials.json` for the whole app, so a second student signing in on a shared device saw the
+      first one's PDFs. Each account now has `materials-<uid>.json`, the uid resolved **per call**
+      (the store outlives a sign-out), the old file adopted by the first account that reads it, and
+      `deleteEverythingForCurrentOwner()` as the primitive M14's checkbox needs. The checkbox itself
+      is still open: it is a sign-out dialogue, which belongs with the expiry sheet below.
+
 ### 1.3 Production defects found and fixed (each was invisible to a green suite)
 
 - [x] **Deployed rules were two months stale** — the wizard could not be completed on the real

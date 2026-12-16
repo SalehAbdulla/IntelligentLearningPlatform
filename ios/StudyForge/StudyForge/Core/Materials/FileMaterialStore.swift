@@ -14,22 +14,41 @@
 //  `actor`, for two reasons: it owns mutable state (the loaded library), and file IO must not run
 //  on the main actor.
 //
+//  ONE FILE PER ACCOUNT
+//  --------------------
+//  The library used to be a single `materials.json`, which meant a second student signing in on the
+//  same device inherited the first one's PDFs — their material list, their extracted text, their
+//  titles. On a shared device (a lab machine, a family iPad) that is a privacy failure, not a
+//  cosmetic one, and it is why F01's "keep offline copies?" question could not be answered honestly:
+//  there was nothing per-account to keep or clear.
+//
+//  So the file is named for its owner. The owner is resolved **per call** rather than at
+//  construction, because the store outlives a sign-out: the same instance serves whoever is signed
+//  in now. Signed out there is no owner, and the anonymous shelf is what an un-signed-in launch sees.
+//
 
 import Foundation
 
 actor FileMaterialStore: MaterialStore {
 
-    private let fileURL: URL
+    private let directory: URL
 
-    /// The library once it has been read. `nil` until then, so the file is touched at most once
-    /// per launch.
-    private var cache: [Material]?
+    /// Resolves the current account's id. A closure rather than a value: sign-out and sign-in happen
+    /// while this instance is alive, and a captured uid would go stale on the first switch.
+    private let ownerId: @Sendable () -> String?
 
-    /// - Parameter directory: where to keep the file. Injected so a test can point at a temporary
-    ///   directory rather than the real Application Support folder.
-    init(directory: URL? = nil) {
-        let base = directory ?? Self.defaultDirectory
-        self.fileURL = base.appendingPathComponent("materials.json")
+    /// Files already read, keyed by owner. Absence means "not read yet", so each account's file is
+    /// touched at most once per launch — and switching accounts does not reuse the other one's cache.
+    private var caches: [String: [Material]] = [:]
+
+    /// - Parameters:
+    ///   - directory: where to keep the files. Injected so a test can point at a temporary
+    ///     directory rather than the real Application Support folder.
+    ///   - ownerId: which account's shelf to use. Defaults to `nil`, which is the anonymous shelf —
+    ///     the behaviour a store used without a session has always had.
+    init(directory: URL? = nil, ownerId: @escaping @Sendable () -> String? = { nil }) {
+        self.directory = directory ?? Self.defaultDirectory
+        self.ownerId = ownerId
     }
 
     // MARK: MaterialStore
@@ -60,21 +79,76 @@ actor FileMaterialStore: MaterialStore {
         try persist(library)
     }
 
+    /// Deletes the signed-in account's shelf and nothing else.
+    ///
+    /// This is the operation F01's "keep offline copies?" choice needs: clearing has to mean *this
+    /// account's copies*. Before the file was per-owner, there was no such thing to offer.
+    func deleteEverythingForCurrentOwner() async throws {
+        let owner = currentOwner()
+        let url = fileURL(for: owner)
+        caches[owner] = []
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            throw MaterialError.storageFailed
+        }
+    }
+
     // MARK: Storage
 
+    /// The account the current call belongs to.
+    ///
+    /// Signed out is the anonymous shelf rather than an error: the library is unreachable without a
+    /// session, so this is a state only a stray background caller can observe, and throwing there
+    /// would be noise in a log rather than something a student could act on.
+    private func currentOwner() -> String {
+        guard let id = ownerId(), !id.isEmpty else { return "anonymous" }
+        return id
+    }
+
+    private func fileURL(for owner: String) -> URL {
+        // A Firebase uid is alphanumeric, but this becomes a filename: anything else turns into a
+        // dash, so no id can ever name a path outside the directory.
+        let safe = String(owner.map { $0.isLetter || $0.isNumber ? $0 : "-" })
+        return directory.appendingPathComponent("materials-\(safe).json")
+    }
+
+    /// The pre-scoping file.
+    private var legacyURL: URL { directory.appendingPathComponent("materials.json") }
+
+    /// The old single file belonged to exactly one account, so it is handed to the first owner that
+    /// touches the store and then disappears. The alternative — ignoring it — abandons a student's
+    /// entire library on upgrade.
+    private func migrateLegacyFileIfNeeded(to url: URL) throws {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: legacyURL.path),
+              !manager.fileExists(atPath: url.path) else { return }
+        do {
+            try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+            try manager.moveItem(at: legacyURL, to: url)
+        } catch {
+            throw MaterialError.storageFailed
+        }
+    }
+
     private func load() throws -> [Material] {
-        if let cache { return cache }
+        let owner = currentOwner()
+        if let cache = caches[owner] { return cache }
+
+        let url = fileURL(for: owner)
+        try migrateLegacyFileIfNeeded(to: url)
 
         // No file is not a failure: it is a student who has not imported anything yet.
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            cache = []
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            caches[owner] = []
             return []
         }
 
         do {
-            let data = try Data(contentsOf: fileURL)
+            let data = try Data(contentsOf: url)
             let decoded = try JSONDecoder().decode([Material].self, from: data)
-            cache = decoded
+            caches[owner] = decoded
             return decoded
         } catch {
             throw MaterialError.storageFailed
@@ -82,16 +156,18 @@ actor FileMaterialStore: MaterialStore {
     }
 
     private func persist(_ library: [Material]) throws {
+        let owner = currentOwner()
+        let url = fileURL(for: owner)
         do {
             try FileManager.default.createDirectory(
-                at: fileURL.deletingLastPathComponent(),
+                at: url.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
             let data = try JSONEncoder().encode(library)
             // `.atomic`: an interrupted write must not leave a half-written library behind,
             // which is the failure this file exists to avoid.
-            try data.write(to: fileURL, options: .atomic)
-            cache = library
+            try data.write(to: url, options: .atomic)
+            caches[owner] = library
         } catch {
             throw MaterialError.storageFailed
         }

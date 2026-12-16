@@ -504,7 +504,10 @@ extension AppContainer {
             if source == .realProject {
                 return FirestoreMaterialStore(auth: auth)
             }
-            return FileMaterialStore()
+            // Per-account shelves. The uid is read at each call rather than captured here, because
+            // this store is built before anyone has signed in and outlives the first sign-out — a
+            // captured value would be `nil` forever, or worse, permanently the first student's.
+            return FileMaterialStore(ownerId: { auth.currentSession()?.id })
         }()
 
         // `-seedDemo` opens the app in the state the DEMO starts in: a verified student whose
