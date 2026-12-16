@@ -39,6 +39,7 @@ final class ImportMaterialViewModel {
         case photo
         case pdf
         case text
+        case link
 
         var id: String { rawValue }
 
@@ -47,6 +48,7 @@ final class ImportMaterialViewModel {
             case .photo: "photo"
             case .pdf: "doc.richtext"
             case .text: "text.alignleft"
+            case .link: "link"
             }
         }
     }
@@ -65,6 +67,13 @@ final class ImportMaterialViewModel {
 
     var title = ""
     var pastedText = ""
+
+    /// The pasted URL for C05. Kept separate from `pastedText` so a link is never mistaken for
+    /// document text on its way into the library.
+    var linkText = ""
+
+    /// Why the pasted link was rejected, if it was.
+    private(set) var linkError: String?
     var tagsText = ""
 
     // MARK: Derived state
@@ -146,6 +155,12 @@ final class ImportMaterialViewModel {
     var nameLabel: String { L10n.importNameLabel.string }
     var namePlaceholder: String { L10n.importNamePlaceholder.string }
     var textLabel: String { L10n.importTextLabel.string }
+    var linkLabel: String { L10n.importLinkLabel.string }
+    var linkPlaceholder: String { L10n.importLinkPlaceholder.string }
+    var linkHint: String { L10n.importLinkHint.string }
+    var linkSubmitTitle: String { L10n.importLinkSubmit.string }
+    var pasteLinkTitle: String { L10n.importSourceLinkTitle.string }
+    var pasteLinkDetail: String { L10n.importSourceLinkDetail.string }
     var textHint: String { L10n.importTextHint.string }
     var tagsLabel: String { L10n.importTagsLabel.string }
     var tagsHint: String { L10n.importTagsHint.string }
@@ -182,6 +197,76 @@ final class ImportMaterialViewModel {
                 tags: parsedTags()
             )
         )
+    }
+
+    /// Imports a pasted link as a REFERENCE (C05).
+    ///
+    /// WHY THE PAGE IS NOT FETCHED
+    ///   Fetching it would turn someone else's HTML — adverts, cookie banners, navigation — into
+    ///   "material", which then goes into summaries, quizzes and search as if the student had
+    ///   imported a document. It would also require a policy on paywalled and redirected content that
+    ///   this app has no basis to invent. So the link is stored as what it is: a reference with a
+    ///   title, sitting in the same library as everything else, openable from the reader.
+    ///
+    /// WHY `text` HOLDS THE URL
+    ///   `Material.text` is what the reader shows and what the AI layer reads. Putting the URL there
+    ///   means a summary of a link says so ("this is a link to …") rather than inventing content that
+    ///   was never fetched, and the duplicate check compares links by their URL — the same link
+    ///   pasted twice is a duplicate, which is what a student expects.
+    func importPastedLink() async {
+        guard !isImporting else { return }
+        reset()
+
+        let raw = linkText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = Self.referenceURL(from: raw) else {
+            linkError = L10n.importLinkInvalid.string
+            return
+        }
+
+        let typedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        isImporting = true
+        defer { isImporting = false }
+
+        await addIfUnique(
+            Material(
+                title: typedTitle.isEmpty ? Self.derivedTitle(from: url) : typedTitle,
+                courseId: courseId,
+                source: .link,
+                text: url.absoluteString,
+                tags: parsedTags()
+            )
+        )
+    }
+
+    /// A pasted link, if it is one worth keeping: an http(s) URL with a host and nothing else.
+    ///
+    /// Scheme-restricted rather than "anything URL(string:) accepts": `mailto:` and `javascript:`
+    /// both parse as URLs, and neither is study material. Being strict here is also what lets the
+    /// reader offer "open" without the app launching something surprising.
+    static func referenceURL(from raw: String) -> URL? {
+        guard !raw.contains(" "),
+              let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host,
+              !host.isEmpty else { return nil }
+        return url
+    }
+
+    /// A readable title from a URL, for a student who did not type one.
+    ///
+    /// The last path component, de-hyphenated, else the host: "…/lecture-4-graphs.pdf" reads as
+    /// "Lecture 4 Graphs", and "example.com" as "example.com". Ugly-but-true beats an empty row.
+    static func derivedTitle(from url: URL) -> String {
+        let last = url.lastPathComponent
+            .removingPercentEncoding?
+            .replacingOccurrences(of: "-", with: " ")
+            .replacingOccurrences(of: "_", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+        // A bare "/" or nothing at all: the host is the only honest name left.
+        guard last.count > 1 else { return url.host ?? url.absoluteString }
+        return last.prefix(1).uppercased() + last.dropFirst()
     }
 
     /// Imports a PDF the student chose from Files.
@@ -390,6 +475,7 @@ final class ImportMaterialViewModel {
         error = nil
         titleError = nil
         textError = nil
+        linkError = nil
     }
 
     private func validate(name: String, text: String) -> Bool {

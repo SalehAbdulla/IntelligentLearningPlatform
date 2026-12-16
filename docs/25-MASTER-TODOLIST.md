@@ -143,6 +143,12 @@ expiry re-auth + tutor first-run wizard (F01). Evidence:
       guess for a launch whose saved token had already lapsed, because nothing distinguishes that
       from a first-run install and crying wolf is the failure that matters.
 
+- [x] **Pasted link** (`PastedLinkTests`, 6 cases) — C03's fourth source, and the one "your call" I could
+      settle without you: the page is **not fetched**, the URL becomes the material's `text`, so nothing
+      behind a log-in or a paywall is copied, `http`/`https` only, and the same link pasted twice is a
+      duplicate by the same hash check as any other import. A title is derived from the path when the
+      student does not type one.
+
 ### 1.2c Where the remaining gaps are, precisely
 
 Each of these is a named decision rather than an unfinished screen:
@@ -151,8 +157,6 @@ Each of these is a named decision rather than an unfinished screen:
   thumbnail would have to re-render from extracted text or widen the store's contract.
 - **F02 bookmarking from the reader** — needs the collections model decided first (is a bookmark a
   folder, a tag, or its own list?), which is a data question, not a UI one.
-- **F02 pasted link** — fetch the page or store the URL as a reference? A network policy call, not
-  code.
 - **F01 tutor first-run wizard** — the tutor dashboard's empty state already offers Create course and
   the editor explains itself; a second wizard would duplicate `CourseEditorView`.
 - **Landscape** — no orientation control exists in `simctl`; needs a device or manual rotation.

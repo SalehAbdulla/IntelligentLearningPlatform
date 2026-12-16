@@ -373,6 +373,13 @@
 "import.nameLabel"          = "Title";
 "import.namePlaceholder"    = "Lecture 4: Normalisation";
 "import.textLabel"          = "The material";
+"import.linkLabel"          = "Link";
+"import.linkPlaceholder"    = "https://…";
+"import.linkHint"           = "We keep the link as a reference — the page itself is not copied, so nothing behind a log-in or a paywall is fetched.";
+"import.linkSubmit"         = "Add link";
+"import.linkInvalid"        = "That does not look like a web link. It needs to start with http:// or https://";
+"import.sourceLinkTitle"    = "Paste a link";
+"import.sourceLinkDetail"   = "Keep a page from the web as a reference in your library.";
 "import.textHint"           = "Everything stays on your device. Only what the AI generates is saved.";
 "import.tagsLabel"          = "Tags";
 "import.tagsHint"           = "Separate with commas.";

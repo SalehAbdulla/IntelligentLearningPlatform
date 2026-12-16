@@ -66,6 +66,8 @@ struct ImportMaterialView: View {
                             photoChoice
                         case .pdf:
                             pdfChoice
+                        case .link:
+                            linkFields
                         }
 
                         if let error = viewModel.error {
@@ -147,6 +149,57 @@ struct ImportMaterialView: View {
             ) {
                 viewModel.source = .pdf
             }
+
+            // C05. Last of the four because it is the rarest, and because it is the only one that
+            // keeps a reference rather than the material itself — a distinction the detail line makes
+            // before the student picks it.
+            SFRadioCard(
+                title: viewModel.pasteLinkTitle,
+                detail: viewModel.pasteLinkDetail,
+                isSelected: viewModel.source == .link
+            ) {
+                viewModel.source = .link
+            }
+        }
+    }
+
+    /// C03's link source: paste a URL. Deliberately short — a link, an optional title, tags — because
+    /// the page is stored as a reference, not read, so there is nothing else to ask about it.
+    private var linkFields: some View {
+        VStack(alignment: .leading, spacing: Spacing.s6) {
+            SFTextField(
+                label: viewModel.linkLabel,
+                text: $viewModel.linkText,
+                placeholder: viewModel.linkPlaceholder,
+                hint: viewModel.linkHint,
+                error: viewModel.linkError,
+                keyboard: .URL,
+                submitLabel: .next
+            )
+
+            SFTextField(
+                label: viewModel.nameLabel,
+                text: $viewModel.title,
+                placeholder: viewModel.namePlaceholder,
+                error: viewModel.titleError,
+                autocapitalization: .sentences,
+                autocorrectionDisabled: false
+            )
+
+            SFTextField(
+                label: viewModel.tagsLabel,
+                text: $viewModel.tagsText,
+                hint: viewModel.tagsHint,
+                submitLabel: .done
+            )
+
+            SFPrimaryButton(
+                title: viewModel.linkSubmitTitle,
+                isLoading: viewModel.isImporting,
+                isEnabled: viewModel.isSubmitEnabled,
+                action: { Task { await importLink() } },
+                loadingTitle: viewModel.submittingTitle
+            )
         }
     }
 
@@ -243,6 +296,10 @@ struct ImportMaterialView: View {
 
     private func importPastedText() async {
         await viewModel.importPastedText()
+    }
+
+    private func importLink() async {
+        await viewModel.importPastedLink()
     }
 
     private func importPDF(at url: URL) async {
