@@ -81,6 +81,13 @@ struct MaterialLibraryView: View {
     /// "find something in my library" is a library question.
     private let recentSearches: (any RecentSearchStore)?
 
+    /// Builds C01's Courses screen.
+    ///
+    /// A closure rather than the container: this view deliberately takes the stores it needs and
+    /// nothing else, and widening it to `AppContainer` so one menu row could be built would undo
+    /// that. `nil` simply omits the row, which is what a preview or a test gets.
+    private let coursesDestination: (() -> AnyView)?
+
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
@@ -93,6 +100,7 @@ struct MaterialLibraryView: View {
         groupStore: (any GroupStore)? = nil,
         quizStore: (any QuizStore)? = nil,
         recentSearches: (any RecentSearchStore)? = nil,
+        coursesDestination: (() -> AnyView)? = nil,
         ownerName: String = ""
     ) {
         self.store = store
@@ -106,6 +114,7 @@ struct MaterialLibraryView: View {
         self.groupStore = groupStore
         self.quizStore = quizStore
         self.recentSearches = recentSearches
+        self.coursesDestination = coursesDestination
         self.ownerName = ownerName
         _viewModel = State(initialValue: MaterialLibraryViewModel(store: store, media: media))
     }
@@ -222,6 +231,14 @@ struct MaterialLibraryView: View {
     private var moreMenu: some View {
         if folderStore != nil || bookmarkStore != nil || groupStore != nil {
             Menu {
+                if let coursesDestination {
+                    NavigationLink {
+                        coursesDestination()
+                    } label: {
+                        Label(L10n.libraryCoursesTitle.string, systemImage: "books.vertical")
+                    }
+                }
+
                 if let folderStore {
                     NavigationLink {
                         FolderListView(

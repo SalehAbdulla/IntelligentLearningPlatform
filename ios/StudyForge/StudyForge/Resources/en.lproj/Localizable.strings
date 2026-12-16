@@ -197,6 +197,17 @@
 "library.sort.title"         = "Title";
 "library.more"               = "More";
 
+/* C01/C02 — the student's courses, reached from the library. */
+"library.courses.title"                  = "Courses";
+"library.courses.empty.title"            = "No courses yet";
+"library.courses.empty.body"             = "Add the courses you are taking in your profile, then file materials under them.";
+"library.courses.empty.action"           = "Edit profile";
+"library.courses.unfiled"                = "Unfiled";
+"library.courses.detail.heading"         = "Materials in this course";
+"library.courses.detail.empty"           = "Nothing is filed under this course yet.";
+"library.courses.materialCount.one"      = "1 material";
+"library.courses.materialCount.many"     = "%d materials";
+
 /* ── Home placeholder: capability read-out ──────────────────────────────── */
 "home.capabilities.heading"  = "Your access";
 "home.role.label"            = "Role";

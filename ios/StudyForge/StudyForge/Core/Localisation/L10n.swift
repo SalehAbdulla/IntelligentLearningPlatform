@@ -1156,6 +1156,17 @@ enum L10n: String, CaseIterable, Sendable {
     case librarySortTitle        = "library.sort.title"
     case libraryMore             = "library.more"
 
+    /// C01/C02 — the student's courses, reached from the library.
+    case libraryCoursesTitle        = "library.courses.title"
+    case libraryCoursesEmptyTitle   = "library.courses.empty.title"
+    case libraryCoursesEmptyBody    = "library.courses.empty.body"
+    case libraryCoursesEmptyAction  = "library.courses.empty.action"
+    case libraryCoursesUnfiled      = "library.courses.unfiled"
+    case libraryCoursesDetailHeading = "library.courses.detail.heading"
+    case libraryCoursesDetailEmpty  = "library.courses.detail.empty"
+    case libraryCoursesMaterialOne  = "library.courses.materialCount.one"
+    case libraryCoursesMaterialMany = "library.courses.materialCount.many"
+
 }
 
 // MARK: - Resolution
