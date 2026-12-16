@@ -110,7 +110,7 @@ committed on its own:
       refresh a claim from there.
 
 Recorded gaps, each with its reason rather than an omission: thumbnails and bookmarking (F02),
-sign-out "keep offline copies" + expiry re-auth + tutor first-run wizard (F01). Evidence:
+expiry re-auth + tutor first-run wizard (F01). Evidence:
 `research/submissions/sprint-2-2026-12-12/evidence/ui-pass/`.
 
 - [x] **Per-account local library** (`FileMaterialStoreScopingTests`, 4 cases) — the store kept one
@@ -126,6 +126,14 @@ sign-out "keep offline copies" + expiry re-auth + tutor first-run wizard (F01). 
       store writes through, backed by `pendingRequests()` on the scheduler protocol. Banner taps still
       route nowhere specific: the tab roots have no shared navigation path a tap could append to.
 
+- [x] **Sign-out choice** (`SignOutCoordinatorTests`, 4 cases) — M14 answers the question the app had
+      been dodging: what happens to what is on the device. Two named actions rather than the frame's
+      checkbox (a checkbox defaults to a state the student did not choose), the destructive one shown
+      only when the container actually holds per-account copies, and clearing **before** the session
+      ends because the store scopes by the signed-in account. The old dialogue's copy also changed: it
+      claimed materials "stay safely in your account", which was untrue for a library that lives on
+      the device.
+
 ### 1.2c Where the remaining gaps are, precisely
 
 Each of these is a named decision rather than an unfinished screen:
@@ -136,9 +144,10 @@ Each of these is a named decision rather than an unfinished screen:
   folder, a tag, or its own list?), which is a data question, not a UI one.
 - **F02 pasted link** — fetch the page or store the URL as a reference? A network policy call, not
   code.
-- **F01 sign-out "keep offline copies?" + expiry re-auth sheet** — the local shelf is now per account
-  (`deleteEverythingForCurrentOwner()`), so the checkbox has something honest to act on; it ships with
-  the expiry sheet so both answers to "what happens to my data when I leave?" land together.
+- **F01 expiry re-auth sheet** — the local shelf is per account and the sign-out choice is shipped;
+  what remains is telling an *expired* session apart from a chosen log-out. Firebase emits the same
+  sign-out for both, so the auth layer needs to publish which one it was before the sheet can say
+  anything true.
 - **F01 tutor first-run wizard** — the tutor dashboard's empty state already offers Create course and
   the editor explains itself; a second wizard would duplicate `CourseEditorView`.
 - **Landscape** — no orientation control exists in `simctl`; needs a device or manual rotation.

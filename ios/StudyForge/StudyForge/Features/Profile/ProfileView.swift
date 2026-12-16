@@ -113,12 +113,26 @@ struct ProfileView: View {
             isPresented: $isConfirmingSignOut,
             titleVisibility: .visible
         ) {
-            Button(L10n.sessionSignOutConfirmAction.string, role: .destructive) {
-                signOut()
+            Button(L10n.sessionSignOutConfirmAction.string) {
+                signOut(.keep)
             }
+
+            // Offered only when this device actually holds something per account. A "remove offline
+            // copies" button on a build whose library is in the cloud would be a promise about data
+            // that is not there.
+            if container.offlineCopies != nil {
+                Button(L10n.sessionSignOutRemoveCopies.string, role: .destructive) {
+                    signOut(.remove)
+                }
+            }
+
             Button(L10n.commonCancel.string, role: .cancel) {}
         } message: {
-            Text(L10n.sessionSignOutConfirmBody.string)
+            Text(
+                container.offlineCopies == nil
+                    ? L10n.sessionSignOutConfirmBody.string
+                    : L10n.sessionSignOutCopiesBody.string
+            )
         }
         .sensoryFeedback(.warning, trigger: isConfirmingSignOut)
         #if DEBUG
@@ -201,13 +215,15 @@ struct ProfileView: View {
         .padding(.top, Spacing.s2)
     }
 
-    private func signOut() {
+    private func signOut(_ copies: SignOutCoordinator.OfflineCopies) {
         isSigningOut = true
         Task {
             defer { isSigningOut = false }
-            // A failure is not surfaced: there is nothing the user can do with it, and the
-            // screen is replaced by the signed-out branch regardless.
-            try? await container.auth.signOut()
+            // The sequence — clear the account's copies, THEN end the session — and its best-effort
+            // behaviour live in the coordinator, where the order has a test. This view reports
+            // progress and nothing else.
+            await SignOutCoordinator(auth: container.auth, offlineCopies: container.offlineCopies)
+                .signOut(copies)
         }
     }
 

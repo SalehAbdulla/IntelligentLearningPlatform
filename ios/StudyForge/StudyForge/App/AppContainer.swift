@@ -185,6 +185,11 @@ final class AppContainer {
     /// the screen shows the system's own pending list rather than a second copy of it.
     let studyReminders: any StudyReminderScheduler
 
+    /// Can forget the signed-in account's on-device copies (F01's sign-out choice). `nil` when this
+    /// build has nothing local per account — a Firestore library, a preview — so the sign-out
+    /// dialogue does not offer to remove what was never there.
+    let offlineCopies: (any OfflineCopyClearing)?
+
     /// The student's recent search queries (M05). Small and local, behind a protocol so the
     /// recent-searches rule is testable without touching the real `UserDefaults`.
     let recentSearches: any RecentSearchStore
@@ -313,6 +318,7 @@ final class AppContainer {
         notificationAuthorizer: any NotificationAuthorizer = InMemoryNotificationAuthorizer(),
         notificationScheduler: any NotificationScheduler = InMemoryNotificationScheduler(),
         studyReminders: any StudyReminderScheduler = InMemoryStudyReminderScheduler(),
+        offlineCopies: (any OfflineCopyClearing)? = nil,
         recentSearches: any RecentSearchStore = InMemoryRecentSearchStore(),
         aiConfigurations: any AIConfigurationStore = InMemoryAIConfigurationStore(),
         adminDirectory: any AdminDirectoryStore = InMemoryAdminDirectoryStore(),
@@ -349,6 +355,7 @@ final class AppContainer {
         self.notificationAuthorizer = notificationAuthorizer
         self.notificationScheduler = notificationScheduler
         self.studyReminders = studyReminders
+        self.offlineCopies = offlineCopies
         self.recentSearches = recentSearches
         self.aiConfigurations = aiConfigurations
         self.adminDirectory = adminDirectory
@@ -734,6 +741,9 @@ extension AppContainer {
             notificationAuthorizer: sharedNotificationAuthorizer,
             notificationScheduler: SystemNotificationScheduler(),
             studyReminders: studyReminderScheduler,
+            // The local library, when it is the file-backed one: it is the only store that keeps
+            // anything per account to remove.
+            offlineCopies: materials as? any OfflineCopyClearing,
             recentSearches: UserDefaultsRecentSearchStore(),
             aiConfigurations: FileAIConfigurationStore(),
             adminDirectory: FileAdminDirectoryStore(),

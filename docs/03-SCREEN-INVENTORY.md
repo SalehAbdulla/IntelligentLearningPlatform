@@ -356,6 +356,21 @@ app can render — the work behind them is delivery, not layout:
 | M13 | `140_Home_Dashboard_Group_{M1}` | F09 | P1 | **Group-member home variant**: upcoming group sessions, group activity feed, shared-folder shortcuts, group leaderboard position. |
 | M14 | `141_Logout_Confirm_{M1}` | F01 | P1 | **Confirmation dialog** with "keep offline copies?" option, preventing accidental data-loss surprises. The checkbox is an instance of `B2 / Checkbox` (`State=Checked`) since 14 Nov 2026 - before that it was a hand-drawn blue rectangle with no check layer, so it read as a solid blue square. |
 
+**M14 as built (16 Dec 2026).** A confirmation dialog, not the frame's checkbox form: the choice is
+presented as two named actions (*Log out* / *Log out and remove offline copies*) rather than a
+checkbox beside a single confirm button, because a checkbox defaults to a state the student did not
+choose and this is the one screen where a mis-tap loses their library. `SignOutCoordinator` owns the
+sequence, and the order is the correctness argument — the clear runs **before** the session ends,
+because the store scopes by the signed-in account and clearing afterwards would address the anonymous
+shelf and leave the library in place while telling the student it was gone (four tests in
+`SignOutCoordinatorTests`).
+
+The destructive action appears only when the container exposes an `OfflineCopyClearing`
+(`FileMaterialStore` does; a Firestore or preview container does not), so the app never offers to
+remove copies it does not hold. **Not built:** the checkbox the frame draws — see `docs/06` for the
+component; if a checkbox form is required for the submission, this dialogue is the wrong shape for it
+and the reasoning above is the note to argue with.
+
 ### Group N, Admin-Moderated Group Chat · owner **M5, Fatema** · F16
 
 | ID | Frame | F | Tier | Purpose & key labelled elements |

@@ -76,7 +76,7 @@ struct FileMaterialStoreScopingTests {
 
         user.id = "student-b"
         try await store.add(material(id: "b-1"))
-        try await store.deleteEverythingForCurrentOwner()
+        try await store.clearCurrentAccountCopies()
         #expect(try await store.all().isEmpty)
 
         user.id = "student-a"

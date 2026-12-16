@@ -29,7 +29,7 @@
 
 import Foundation
 
-actor FileMaterialStore: MaterialStore {
+actor FileMaterialStore: MaterialStore, OfflineCopyClearing {
 
     private let directory: URL
 
@@ -81,9 +81,9 @@ actor FileMaterialStore: MaterialStore {
 
     /// Deletes the signed-in account's shelf and nothing else.
     ///
-    /// This is the operation F01's "keep offline copies?" choice needs: clearing has to mean *this
-    /// account's copies*. Before the file was per-owner, there was no such thing to offer.
-    func deleteEverythingForCurrentOwner() async throws {
+    /// This is what F01's "remove offline copies" choice calls, through `OfflineCopyClearing`.
+    /// Before the file was per-owner, there was no such thing to offer.
+    func clearCurrentAccountCopies() async throws {
         let owner = currentOwner()
         let url = fileURL(for: owner)
         caches[owner] = []
