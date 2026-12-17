@@ -83,6 +83,7 @@ enum SFTab: String, CaseIterable, Identifiable, Hashable, Sendable {
 }
 
 /// Reports the bar's measured height up to the shell.
+
 ///
 /// The bar floats over page content, so a page cannot ask the layout how much space to leave —
 /// nothing has told it the bar exists. Each page reserves exactly this many points instead,
@@ -100,6 +101,21 @@ enum StudyShortcut: String, CaseIterable, Sendable {
     case askQuestion
     case quizMe
     case uploadMaterial
+}
+
+/// How much bottom space the floating tab bar takes, published to pages that place something
+/// PINNED above it (the Study composer). A page that hosts its own `safeAreaInset` cannot see the
+/// shell's inset — the two are in different layouts — so the shell passes the clearance down.
+private struct FloatingBarClearanceKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// Bottom clearance reserved by the floating tab bar, in points. Zero outside the shell.
+    var floatingBarClearance: CGFloat {
+        get { self[FloatingBarClearanceKey.self] }
+        set { self[FloatingBarClearanceKey.self] = newValue }
+    }
 }
 
 /// The floating Liquid Glass bar.
@@ -193,6 +209,13 @@ struct SFTabBar: View {
         .shadow(color: .black.opacity(0.16), radius: 22, y: 9)
         .padding(.horizontal, Layout.screenMargin)
         .padding(.bottom, Spacing.s2)
+        // The bar's own bottom padding is part of what it covers, so the measured height is
+        // taken around the padded bar (the geometry above is inside it and misses the 8 pt).
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: TabBarHeightPreferenceKey.self, value: proxy.size.height)
+            }
+        }
         .animation(
             Motion.respecting(Motion.standard, reduceMotion: reduceMotion),
             value: selection

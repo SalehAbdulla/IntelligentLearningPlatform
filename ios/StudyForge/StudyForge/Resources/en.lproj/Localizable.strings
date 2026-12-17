@@ -192,7 +192,17 @@
 
 /* H01 Coach — the suggestion heading and the scope line. */
 "coach.tryAsking"            = "Try asking";
+"coach.tryAskingExamples"    = "Examples";
 "coach.suggestion.summarise" = "Summarise the key formulas";
+"coach.scopeChip.withPages"  = "%d materials · %d pages";
+"coach.scopeChip.noPages"    = "%d materials";
+"coach.chip.explain"         = "Explain";
+"coach.chip.quiz"            = "Quiz me";
+"coach.chip.summarise"       = "Summarise";
+"coach.chip.compare"         = "Compare";
+"coach.scopePicker.title"    = "What the companion can see";
+"coach.scopePicker.body"     = "The companion answers only from your own materials and shows the source. To change what is here, add or remove material in the Library.";
+"coach.scopePicker.empty"    = "You have not added any material yet. Import one from the Library tab.";
 "coach.scope.searching"      = "Searching: %d materials · %d pages";
 "coach.scope.searching.noPages" = "Searching: %d materials";
 

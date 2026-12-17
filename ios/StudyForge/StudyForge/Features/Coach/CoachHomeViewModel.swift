@@ -65,11 +65,61 @@ final class CoachHomeViewModel {
         ]
     }
 
+    /// The compact scope chip's own label, e.g. "2 materials · 2 pages". Shorter than
+    /// `scopeLabel` (which is the full "Searching: …" sentence) because it sits in a chip.
+    var scopeChipTitle: String {
+        guard !materials.isEmpty else { return L10n.coachScopeAll.string }
+        let pages = materials.compactMap(\.pageCount).reduce(0, +)
+        return pages > 0
+            ? L10n.coachScopeChipWithPages.string(materials.count, pages)
+            : L10n.coachScopeChipNoPages.string(materials.count)
+    }
+
+    /// One suggestion chip: a short visible label, the full prompt it asks (for VoiceOver), and
+    /// its glyph. The four are the same prompts `suggestions` produced, shortened for a chip.
+    struct SuggestionChip: Identifiable, Equatable, Sendable {
+        let id: String
+        let title: String
+        let prompt: String
+        let systemImage: String
+    }
+
+    var suggestionChips: [SuggestionChip] {
+        [
+            SuggestionChip(
+                id: "explain",
+                title: L10n.coachChipExplain.string,
+                prompt: L10n.coachSuggestionExplain.string,
+                systemImage: "text.bubble"
+            ),
+            SuggestionChip(
+                id: "quiz",
+                title: L10n.coachChipQuiz.string,
+                prompt: L10n.coachSuggestionQuiz.string,
+                systemImage: "checklist"
+            ),
+            SuggestionChip(
+                id: "summarise",
+                title: L10n.coachChipSummarise.string,
+                prompt: L10n.coachSuggestionSummarise.string,
+                systemImage: "doc.text"
+            ),
+            SuggestionChip(
+                id: "compare",
+                title: L10n.coachChipCompare.string,
+                prompt: L10n.coachSuggestionCompare.string,
+                systemImage: "arrow.left.arrow.right"
+            ),
+        ]
+    }
+
     // MARK: Copy
 
     var title: String { L10n.coachTitle.string }
     var subtitle: String { L10n.coachHomeSubtitle.string }
     var tryAskingTitle: String { L10n.coachTryAsking.string }
+    var tryAskingExamplesTitle: String { L10n.coachTryAskingExamples.string }
+    var scopePickerTitle: String { L10n.coachScopePickerTitle.string }
     var askPlaceholder: String { L10n.coachAskPlaceholder.string }
     var askTitle: String { L10n.coachAsk.string }
     var emptyTitle: String { L10n.coachEmptyTitle.string }

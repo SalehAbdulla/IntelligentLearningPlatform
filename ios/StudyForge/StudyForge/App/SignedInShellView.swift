@@ -77,6 +77,7 @@ struct SignedInShellView: View {
     /// plus a gutter — not a number chosen by eye. An earlier fix reserved a flat 24 pt, which was
     /// smaller than the bar and left the sign-out button just as unreachable as before.
     /// Long-press shortcuts on the raised Study button (SFTabBar's context menu).
+
     ///
     /// Each one goes to the tab that OWNS the action: the companion's ask bar and "Quiz me"
     /// suggestion are Study's, and importing material is the library's "+" — so the shortcuts
@@ -189,6 +190,7 @@ struct SignedInShellView: View {
         // height is unknown, so `contentClearance` falls back to the token — never to zero, which
         // was the original bug: a bottom row with nothing reserved beneath it.
         .onPreferenceChange(TabBarHeightPreferenceKey.self) { tabBarHeight = $0 }
+        .environment(\.floatingBarClearance, contentClearance)
         .tint(ColorTokens.primary)
         // F14: a tapped notification names a destination, and only the tab that owns that screen
         // can push it (each root has its own stack). So the shell does the one thing only it can

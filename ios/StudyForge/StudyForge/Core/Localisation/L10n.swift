@@ -1168,6 +1168,17 @@ enum L10n: String, CaseIterable, Sendable {
     case coachScopeSearching     = "coach.scope.searching"
     case coachScopeNoPages       = "coach.scope.searching.noPages"
     case coachSuggestionSummarise = "coach.suggestion.summarise"
+    /// Step 3 — the compact scope chip, its picker, and the short suggestion chips.
+    case coachScopeChipWithPages = "coach.scopeChip.withPages"
+    case coachScopeChipNoPages   = "coach.scopeChip.noPages"
+    case coachTryAskingExamples  = "coach.tryAskingExamples"
+    case coachChipExplain        = "coach.chip.explain"
+    case coachChipQuiz           = "coach.chip.quiz"
+    case coachChipSummarise      = "coach.chip.summarise"
+    case coachChipCompare        = "coach.chip.compare"
+    case coachScopePickerTitle   = "coach.scopePicker.title"
+    case coachScopePickerBody    = "coach.scopePicker.body"
+    case coachScopePickerEmpty   = "coach.scopePicker.empty"
 
     /// C08's sort control, and the library's secondary-destinations menu.
     case librarySortLabel        = "library.sort.label"

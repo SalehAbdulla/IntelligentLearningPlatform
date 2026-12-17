@@ -18,6 +18,10 @@ struct CoachHomeView: View {
     @State private var viewModel: CoachHomeViewModel
     @State private var askedQuestion: String?
     @State private var showingChat = false
+    @State private var showingScopePicker = false
+
+    /// Bottom clearance of the floating tab bar, so the composer is not hidden behind it.
+    @Environment(\.floatingBarClearance) private var floatingBarClearance
 
     init(container: AppContainer) {
         self.container = container
@@ -30,72 +34,88 @@ struct CoachHomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+            VStack(alignment: .leading, spacing: Spacing.s5) {
                 if let error = viewModel.error {
                     SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                 }
 
-                header
-                suggestionList
-                pathLink
+                scopeChip
+                suggestionChips
                 threadList
-                askBar
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .background(ColorTokens.surface)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        // Step 3: the screen's own title (the tab says "Study"; this says what it IS). The
+        // long intro paragraph and the "Your study path" heading + its screen are gone — the
+        // path is a suggestion chip now, so there is no duplicate card.
+        .navigationTitle(viewModel.title)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .navigationDestination(isPresented: $showingChat) {
             CoachChatView(container: container, thread: nil, initialQuestion: askedQuestion)
+        }
+        // The composer is pinned to the bottom, above the tab bar, on a material background and
+        // with keyboard-aware behaviour: `.safeAreaInset` lifts it with the keyboard for free.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            askBar
+                .padding(.horizontal, Layout.screenMargin)
+                .padding(.vertical, Spacing.s3)
+                .background(.ultraThinMaterial)
+                .overlay(alignment: .top) {
+                    Divider().overlay(ColorTokens.hairline)
+                }
+                // The composer sits ABOVE the floating tab bar: the shell published how much
+                // bottom space the bar reserves, and this inset adds it so the field is not
+                // hidden behind the glass (seen on the first render).
+                .padding(.bottom, floatingBarClearance)
+        }
+        // The scope picker: which of the student's materials the companion can see. The scope
+        // follows the library, so this is a read-only list — the way to change it is the Library
+        // tab, and the sheet says so rather than offering a toggle that would not stick.
+        .sheet(isPresented: $showingScopePicker) {
+            CoachScopeSheet(materials: viewModel.materials)
         }
     }
 
     // MARK: Header
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.subtitle)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            scopeField
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    /// What the companion can see, drawn as the frame draws it: a field-shaped statement above
-    /// "Try asking".
+    /// The compact scope chip: "2 materials · 2 pages". Tapping it opens the scope picker.
     ///
-    /// It is NOT a disabled text field. "Why didn't it find my PDF?" is answered by this line, so
-    /// it has to be readable — but the scope follows the library, and a control that looks
-    /// editable and refuses edits is worse than a sentence that states the fact.
-    private var scopeField: some View {
-        HStack(spacing: Spacing.s2) {
-            Image(systemName: "books.vertical")
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.primary)
-                .accessibilityHidden(true)
+    /// The scope follows the library, so the picker is a sheet that lists the materials the
+    /// companion can see (a small scope view is overkill: the chip's job is to say what is in
+    /// scope and to open the library when the student wants to change it). It IS a button
+    /// because it now does something — the old field-shaped statement looked editable and was not.
+    private var scopeChip: some View {
+        Button {
+            showingScopePicker = true
+        } label: {
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: "books.vertical")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
 
-            Text(viewModel.scopeLabel)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+                Text(viewModel.scopeChipTitle)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(1)
 
-            Spacer(minLength: 0)
+                Image(systemName: "chevron.forward")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Spacing.s3)
+            .frame(minHeight: Layout.minTouchTarget)
+            .background(ColorTokens.surfaceVariant, in: .capsule)
+            .sfHairline(radius: Radius.full)
         }
-        .padding(.horizontal, Spacing.s4)
-        .frame(minHeight: Layout.fieldHeight, alignment: .leading)
-        .background(ColorTokens.fieldFill, in: .rect(cornerRadius: Radius.m))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.m)
-                .strokeBorder(ColorTokens.outline, lineWidth: 1)
-        }
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.sfPress)
+        .accessibilityLabel(viewModel.scopeLabel)
+        .accessibilityHint(L10n.coachScopePickerTitle.string)
     }
 
     // MARK: Ask bar
@@ -136,52 +156,50 @@ struct CoachHomeView: View {
 
     // MARK: Suggestions (H01)
 
-    private var suggestionList: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            // H01's "Try asking" heading. Without it the four rows read as a list of buttons the
-            // app happens to own, rather than as four ways to start a conversation.
-            Text(viewModel.tryAskingTitle)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .accessibilityAddTraits(.isHeader)
+    /// The suggestion chips: a horizontal scroller of SHORT, icon-led prompts.
+    ///
+    /// They used to be four full-width cards each ending in a chevron, which read like a list
+    /// of data the app owned rather than four things to say. As chips they are clearly
+    /// examples. And when the library is empty there is nothing to ask about, so the row is
+    /// hidden rather than offering questions about material that does not exist.
+    @ViewBuilder
+    private var suggestionChips: some View {
+        if viewModel.hasLibrary {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Text(viewModel.tryAskingExamplesTitle)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .accessibilityAddTraits(.isHeader)
 
-            ForEach(viewModel.suggestions, id: \.self) { suggestion in
-                Button {
-                    ask(suggestion)
-                } label: {
-                    HStack(spacing: Spacing.s3) {
-                        Text(suggestion)
-                            .font(.sfBody)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        // The frame's affordance: a row that opens something, not a bare label.
-                        Image(systemName: "chevron.forward")
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textTertiary)
-                            .accessibilityHidden(true)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Spacing.s2) {
+                        ForEach(viewModel.suggestionChips) { chip in
+                            Button {
+                                ask(chip.prompt)
+                            } label: {
+                                HStack(spacing: Spacing.s2) {
+                                    Image(systemName: chip.systemImage)
+                                        .font(.sfFootnote)
+                                        .foregroundStyle(ColorTokens.primary)
+                                        .accessibilityHidden(true)
+                                    Text(chip.title)
+                                        .font(.sfCallout)
+                                        .foregroundStyle(ColorTokens.textPrimary)
+                                        .lineLimit(1)
+                                }
+                                .padding(.horizontal, Spacing.s3)
+                                .frame(minHeight: Layout.minTouchTarget)
+                                .background(ColorTokens.surfaceVariant, in: .capsule)
+                                .sfHairline(radius: Radius.full)
+                            }
+                            .buttonStyle(.sfPress)
+                            .accessibilityLabel(chip.prompt)
+                        }
                     }
-                    .padding(.horizontal, Spacing.s4)
-                    .frame(minHeight: Layout.fieldHeight, alignment: .leading)
-                    .sfElevation(.card, radius: Radius.m)
-                    .contentShape(Rectangle())
+                    .padding(.vertical, Spacing.s1)
                 }
-                .buttonStyle(.sfPressSilent)
+                .scrollClipDisabled()
             }
-        }
-    }
-
-    // MARK: Study path (H05)
-
-    private var pathLink: some View {
-        NavigationLink {
-            StudyPathView(container: container)
-        } label: {
-            Label(viewModel.pathTitle, systemImage: "list.number")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
         }
     }
 
