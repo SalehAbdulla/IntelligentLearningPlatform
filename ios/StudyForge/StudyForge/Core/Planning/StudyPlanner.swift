@@ -34,6 +34,14 @@
 //  in order, which is byte-for-byte the arithmetic above. All seven days blocked returns an
 //  empty schedule rather than quietly ignoring the student's restriction.
 //
+//  INSIDE THE CHOSEN PART OF THE DAY (F06 step 2)
+//  ----------------------------------------------
+//  A plan that names a window — `partStartHour` plus `partHours` — is capped at
+//  (partHours × 60 ÷ session length) sessions per study day. The cap is on the TOTAL, so the
+//  round-robin above is untouched and simply stops before a slot would run past the window's
+//  end; nothing after the window, and nothing after midnight. A plan with no window keeps the
+//  plain weekly-hours count it has always had.
+//
 
 import Foundation
 
@@ -46,7 +54,7 @@ enum StudyPlanner {
         guard !input.subjects.isEmpty, input.weeklyHours > 0 else { return [] }
 
         let sessionMinutes = input.intensity.sessionMinutes
-        let sessionCount = max(1, input.weeklyHours * 60 / sessionMinutes)
+        let requestedSessions = max(1, input.weeklyHours * 60 / sessionMinutes)
 
         // The plan runs until the deadline, or a week when there is none.
         let end = input.deadline ?? now.addingTimeInterval(7 * 86_400)
@@ -57,6 +65,12 @@ enum StudyPlanner {
         let subjectCount = input.subjects.count
         let subjectHorizons = horizons(for: input, days: days, baseDay: baseDay)
 
+        // The hour a day's sessions begin at (F06 step 2). The wizard's chosen part of the day —
+        // or its custom start — arrives as `partStartHour`. A plan without one (every plan
+        // written before this step existed, and every caller that never chose a part) keeps
+        // 17:00, byte-for-byte as the planner has always placed it.
+        let startHour = input.partStartHour ?? 17
+
         let blocked = Set(input.blockedDays)
 
         // All seven weekdays blocked → nothing may be scheduled. One obvious `return []`, not
@@ -64,6 +78,29 @@ enum StudyPlanner {
         // Membership, not a count: a set that CONTAINS every weekday 1...7 is the whole week
         // off-limits, however the list was produced.
         if (1...7).allSatisfy({ blocked.contains($0) }) { return [] }
+
+        // F06 step 2 — the window's slots per day, when the student chose one.
+        //
+        // `nil` for a plan with no window, which is what keeps that path byte-identical: every
+        // limit below is guarded on this, so a legacy plan never sees a new branch.
+        let slotsPerDay = input.partHours.map { max(1, $0 * 60 / sessionMinutes) }
+
+        // How much the chosen part of the day can hold for the WHOLE plan.
+        //
+        // The cap is on the TOTAL, not on each slot: `slot = occurrence / allowed.count` below is
+        // left exactly as it was, so the round-robin still spreads sessions across the days, and it
+        // simply stops before that arithmetic would stack a session past the window's end. With no
+        // window (`partHours == nil`: every legacy plan, and every caller that predates this step)
+        // the requested count passes through untouched, so those plans schedule exactly as before.
+        let sessionCount: Int
+        if let slotsPerDay {
+            let studyDays = allowedDayOffsets(
+                span: days, blocked: blocked, baseDay: baseDay, calendar: .current
+            ).count
+            sessionCount = max(1, min(requestedSessions, slotsPerDay * studyDays))
+        } else {
+            sessionCount = requestedSessions
+        }
 
         var sessions: [StudySession] = []
         sessions.reserveCapacity(sessionCount)
@@ -90,12 +127,19 @@ enum StudyPlanner {
             )
             guard !allowed.isEmpty else { continue }
 
+            // F06 step 2 — a subject whose exam is near has FEWER allowed days than the plan does,
+            // so the plan-wide cap above would still let it stack past its window. Skip the
+            // occurrences its own days cannot hold: nothing has been placed for them, so every
+            // other session keeps the day and the slot it would have had. Guarded on `slotsPerDay`,
+            // so a plan with no window schedules exactly as it always has.
+            if let slotsPerDay, occurrence >= slotsPerDay * allowed.count { continue }
+
             let day = allowed[occurrence % allowed.count]
             let slot = occurrence / allowed.count
 
             var date = Calendar.current
                 .date(byAdding: .day, value: day, to: baseDay)
-                .flatMap { Calendar.current.date(bySettingHour: 17, minute: slot * sessionMinutes, second: 0, of: $0) }
+                .flatMap { Calendar.current.date(bySettingHour: startHour, minute: slot * sessionMinutes, second: 0, of: $0) }
                 ?? now
 
             // Stacking slots on scarce days runs the clock past midnight (or the `?? now`
