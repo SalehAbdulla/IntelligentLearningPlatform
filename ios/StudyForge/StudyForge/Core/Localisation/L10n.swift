@@ -1159,6 +1159,7 @@ enum L10n: String, CaseIterable, Sendable {
     /// B06's badge strip.
     case profileBadgesHeading    = "profile.badges.heading"
     case profileBadgesEarned     = "profile.badges.earned"
+    case profileBadgeEarned      = "profile.badge.earned"
     case profileBadgeFirstImport = "profile.badge.firstImport"
     case profileBadgeStreak      = "profile.badge.streak"
     case profileBadgeCards       = "profile.badge.cards"

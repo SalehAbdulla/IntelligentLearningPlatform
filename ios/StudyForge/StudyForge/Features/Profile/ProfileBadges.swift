@@ -88,4 +88,51 @@ enum ProfileBadges {
 
         return badges
     }
+
+    /// Every badge with its earning state and the fraction of the way there (0…1).
+    ///
+    /// Step 5: the strip shows ALL five, with the locked ones dimmed and their progress beside
+    /// them ("4 of 7 days"). The threshold for each is the same number `earned(from:)` checks —
+    /// this is the same ladder read one rung at a time, not a second opinion about what earns a
+    /// badge.
+    struct BadgeState: Identifiable, Equatable, Sendable {
+        let badge: ProfileBadge
+        let earned: Bool
+        /// 0…1 toward the threshold, clamped. 1 for an earned badge.
+        let progress: Double
+        /// The short "4 / 7" readout shown under a locked badge.
+        let progressText: String
+
+        var id: String { badge.id }
+    }
+
+    static func all(from snapshot: ProgressSnapshot?) -> [BadgeState] {
+        let snapshot = snapshot ?? .empty
+
+        func state(
+            _ id: String, _ title: String, _ systemImage: String,
+            value: Int, target: Int
+        ) -> BadgeState {
+            let clamped = min(max(value, 0), target)
+            return BadgeState(
+                badge: ProfileBadge(id: id, title: title, systemImage: systemImage),
+                earned: value >= target && snapshot.hasData,
+                progress: target > 0 ? Double(clamped) / Double(target) : 0,
+                progressText: "\(clamped) / \(target)"
+            )
+        }
+
+        return [
+            state("first-import", L10n.profileBadgeFirstImport.string, "doc.badge.plus",
+                  value: snapshot.itemsCompleted, target: 1),
+            state("streak-7", L10n.profileBadgeStreak.string, "flame.fill",
+                  value: snapshot.streakDays, target: 7),
+            state("cards-100", L10n.profileBadgeCards.string, "rectangle.stack.fill",
+                  value: snapshot.cardsMastered, target: 100),
+            state("mastery-80", L10n.profileBadgeMastery.string, "chart.line.uptrend.xyaxis",
+                  value: snapshot.masteryPercent, target: 80),
+            state("sessions-5", L10n.profileBadgeSessions.string, "checkmark.seal.fill",
+                  value: snapshot.itemsCompleted, target: 5),
+        ]
+    }
 }

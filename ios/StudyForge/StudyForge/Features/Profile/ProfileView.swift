@@ -76,8 +76,6 @@ struct ProfileView: View {
 
                 header
 
-                statSection
-
                 badgesSection
 
                 if viewModel.pendingTutorRequest {
@@ -105,8 +103,8 @@ struct ProfileView: View {
             .frame(maxWidth: .infinity)
         }
         .background(ColorTokens.surface)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L10n.tabProfile.string)
+        .navigationBarTitleDisplayMode(.large)
         .task { await progressViewModel.load() }
         .confirmationDialog(
             L10n.sessionSignOutConfirmTitle.string,
@@ -236,12 +234,28 @@ struct ProfileView: View {
         VStack(spacing: Spacing.s3) {
             SFMonogram(name: viewModel.name)
 
-            VStack(spacing: Spacing.s1) {
-                Text(viewModel.name)
-                    .font(.sfTitleL)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: Spacing.s2) {
+                // Step 5: a small "Edit profile" button beside the name, rather than a row deep in
+                // the shortcut list — the name is what you came to change.
+                HStack(spacing: Spacing.s2) {
+                    Text(viewModel.name)
+                        .font(.sfTitleL)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    NavigationLink {
+                        ProfileEditView(container: container)
+                    } label: {
+                        Image(systemName: "pencil")
+                            .font(.sfFootnote.weight(.semibold))
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(width: 32, height: 32)
+                            .background(ColorTokens.primaryContainer, in: .circle)
+                    }
+                    .buttonStyle(.sfPress)
+                    .accessibilityLabel(viewModel.editTitle)
+                }
 
                 if !viewModel.email.isEmpty {
                     Text(viewModel.email)
@@ -249,6 +263,24 @@ struct ProfileView: View {
                         .foregroundStyle(ColorTokens.textSecondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if let plan = container.session?.plan.displayName {
+                    HStack(spacing: Spacing.s2) {
+                        Image(systemName: "star.circle.fill")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.primary)
+                            .accessibilityHidden(true)
+
+                        Text("\(L10n.homePlanLabel.string): \(plan)")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    }
+                    .padding(.horizontal, Spacing.s3)
+                    .frame(minHeight: Spacing.s8)
+                    .background(ColorTokens.surfaceVariant, in: .capsule)
+                    .sfHairline(radius: Radius.full)
+                    .accessibilityElement(children: .combine)
                 }
             }
             // One statement: the monogram is the name's initials, so reading them out as well
@@ -287,97 +319,75 @@ struct ProfileView: View {
         }
     }
 
-    /// B06's stat row: mastery, streak, hours this week — the same three numbers G10 prints.
+    /// B06's badge strip, laid out adaptively — ALL FIVE, the locked ones dimmed with progress.
     ///
-    /// Rendered only once the snapshot has real activity, because three tiles of zeroes is a
-    /// claim about a student's week rather than a rendering of it. That is the same judgement the
-    /// streak pill and the due-cards badge make on Home.
-    @ViewBuilder
-    private var statSection: some View {
-        if let snapshot = progressViewModel.snapshot, snapshot.hasData {
-            SFStatRow(stats: [
-                .init(
-                    id: "mastery",
-                    value: progressViewModel.masteryValue(snapshot.masteryPercent),
-                    label: progressViewModel.masteryLabel,
-                    systemImage: "chart.line.uptrend.xyaxis"
-                ),
-                .init(
-                    id: "streak",
-                    value: progressViewModel.streakValue(snapshot.streakDays),
-                    label: progressViewModel.streakLabel,
-                    systemImage: "flame.fill"
-                ),
-                .init(
-                    id: "week",
-                    value: progressViewModel.hoursValue(
-                        progressViewModel.hours(fromMinutes: snapshot.minutesThisWeek)
-                    ),
-                    label: progressViewModel.hoursLabel,
-                    systemImage: "clock.fill"
-                ),
-            ])
-        }
-    }
-
-    /// B06's badge strip, laid out adaptively.
-    ///
-    /// A fixed row of five fits only at the default text size: five captions such as "100 cards
-    /// mastered" share 358 pt and either truncate or overflow the moment Dynamic Type grows. An
-    /// adaptive grid keeps the frame's single-row look at the default size and wraps to a second
-    /// row rather than clipping at AX sizes — the same reasoning the app's other grids use.
+    /// Step 5: the strip used to draw only what was earned, which looked like a feature that was
+    /// half missing on a new account. Now every badge is drawn: an earned one in colour, a locked
+    /// one dimmed with "n / target" beside it, so the student can see what there is to earn.
     @ViewBuilder
     private var badgesSection: some View {
-        let earned = ProfileBadges.earned(from: progressViewModel.snapshot)
+        let all = ProfileBadges.all(from: progressViewModel.snapshot)
+        let earnedCount = all.filter(\.earned).count
 
-        if !earned.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.s3) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(L10n.profileBadgesHeading.string)
-                        .font(.sfSubhead)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                        .textCase(.uppercase)
-                        .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(L10n.profileBadgesHeading.string)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
 
-                    Spacer(minLength: Spacing.s2)
+                Spacer(minLength: Spacing.s2)
 
-                    Text(L10n.profileBadgesEarned.string(earned.count, ProfileBadges.allCount))
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                }
+                Text(L10n.profileBadgesEarned.string(earnedCount, ProfileBadges.allCount))
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
 
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 72), spacing: Spacing.s3)],
-                    alignment: .leading,
-                    spacing: Spacing.s3
-                ) {
-                    ForEach(earned) { badge in
-                        badgeTile(badge)
-                    }
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 72), spacing: Spacing.s3)],
+                alignment: .leading,
+                spacing: Spacing.s3
+            ) {
+                ForEach(all) { state in
+                    badgeTile(state)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func badgeTile(_ badge: ProfileBadge) -> some View {
-        VStack(spacing: Spacing.s1) {
+    private func badgeTile(_ state: ProfileBadges.BadgeState) -> some View {
+        let badge = state.badge
+
+        return VStack(spacing: Spacing.s1) {
             Image(systemName: badge.systemImage)
                 .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.primary)
+                .foregroundStyle(state.earned ? ColorTokens.primary : ColorTokens.textTertiary)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
+                .background(
+                    state.earned ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
+                    in: .rect(cornerRadius: Radius.m)
+                )
+                .opacity(state.earned ? 1 : 0.55)
                 .accessibilityHidden(true)
 
             Text(badge.title)
                 .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textSecondary)
+                .foregroundStyle(state.earned ? ColorTokens.textSecondary : ColorTokens.textTertiary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if !state.earned {
+                Text(state.progressText)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(badge.title)
+        .accessibilityValue(state.earned ? L10n.profileBadgeEarned.string : state.progressText)
         .accessibilityAddTraits(.isStaticText)
     }
 
@@ -390,14 +400,8 @@ struct ProfileView: View {
     /// for its own missing rows. They are recorded in docs/03 §B rather than drawn inert.
     private var shortcutList: some View {
         VStack(spacing: 0) {
-            shortcut(
-                ProfileEditView(container: container),
-                title: viewModel.editTitle,
-                systemImage: "pencil"
-            )
-
-            shortcutDivider
-
+            // Edit profile moved to a button beside the name in the header (step 5), so it is not
+            // listed here twice.
             shortcut(
                 NotificationPreferencesView(
                     store: container.notifications,

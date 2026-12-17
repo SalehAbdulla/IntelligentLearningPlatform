@@ -184,6 +184,7 @@
 /* B06 Profile — the badge strip. A badge is drawn only once its threshold is met. */
 "profile.badges.heading"     = "Badges";
 "profile.badges.earned"      = "%d of %d";
+"profile.badge.earned"       = "Earned";
 "profile.badge.firstImport"  = "First import";
 "profile.badge.streak"       = "7-day streak";
 "profile.badge.cards"        = "100 cards mastered";
