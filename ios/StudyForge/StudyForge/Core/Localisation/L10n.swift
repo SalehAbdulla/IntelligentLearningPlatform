@@ -483,6 +483,8 @@ enum L10n: String, CaseIterable, Sendable {
     case planMarkDone        = "plan.markDone"
     case planSkip            = "plan.skip"
     case planWeekHeading     = "plan.weekHeading"
+    /// The row a day with nothing planned gets on the week screen — one word, no sentence.
+    case planWeekFree        = "plan.week.free"
     case planNoSessions      = "plan.noSessions"
     case planMinutes         = "plan.minutes"
 

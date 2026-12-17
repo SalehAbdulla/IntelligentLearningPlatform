@@ -452,6 +452,7 @@
 "plan.markDone"        = "Mark done";
 "plan.skip"            = "Skip";
 "plan.weekHeading"     = "This week";
+"plan.week.free"       = "Free";
 "plan.noSessions"      = "No sessions scheduled";
 "plan.minutes"         = "%d min";
 "plan.sessionDetail"   = "Session";
