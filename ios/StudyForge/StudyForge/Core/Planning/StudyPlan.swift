@@ -117,6 +117,26 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
     /// off the week).
     var timeBlocks: [TimeSlot]
 
+    /// The hour the student's chosen part of the day begins at (F06 step 2), on the 24-hour
+    /// clock — 17 for the evening part, 6 for morning, 9 for a custom 09:00 start.
+    ///
+    /// `nil` means "no part was chosen": every plan written before this step existed, and every
+    /// caller that predates it. The planner reads `nil` as 17:00 — the hour it has always used —
+    /// so a legacy plan re-plans exactly as it did before. `timeBlocks` stays pure availability
+    /// and is NOT reinterpreted by the scheduler; this one small field is the whole of what the
+    /// scheduler learns from step 2, which is why nothing else in the planner moved.
+    var partStartHour: Int?
+
+    /// The WIDTH of that window, in hours — 6 for Morning, 5 for Afternoon, 4 for Evening, 3 for
+    /// Late, and the student's own number for a custom window.
+    ///
+    /// `partStartHour` alone says when the day may begin, not when it must stop; without a width
+    /// the planner can stack sessions past the window's end (and past midnight). `nil` means "no
+    /// window", exactly like `partStartHour`, and the planner then schedules precisely as it
+    /// always has. Kept beside the start rather than folded into it so a plan written before this
+    /// field existed decodes to "no window" rather than to a silently invented one.
+    var partHours: Int?
+
     init(
         subjects: [String],
         weeklyHours: Int,
@@ -124,7 +144,9 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         examDates: [CourseExam] = [],
         intensity: StudyIntensity,
         blockedDays: [Int] = [],
-        timeBlocks: [TimeSlot] = []
+        timeBlocks: [TimeSlot] = [],
+        partStartHour: Int? = nil,
+        partHours: Int? = nil
     ) {
         self.subjects = subjects
         self.weeklyHours = weeklyHours
@@ -133,6 +155,8 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         self.intensity = intensity
         self.blockedDays = Self.canonicalBlockedDays(blockedDays)
         self.timeBlocks = Self.canonicalTimeBlocks(timeBlocks)
+        self.partStartHour = Self.canonicalPartStartHour(partStartHour)
+        self.partHours = Self.canonicalPartHours(partHours)
     }
 
     /// Sorted, unique and inside 1...7 — a `Set` would work for membership but its iteration
@@ -161,6 +185,36 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         }
     }
 
+    /// The part-of-day start hour, kept only when it is an hour a part can actually begin at.
+    ///
+    /// `nil` (no part chosen) passes through untouched — that is the state every legacy plan is
+    /// in, and the planner reads it as 17:00. A value outside the grid's first and last start hour
+    /// is DROPPED to `nil` rather than clamped, for the same reason `canonicalTimeBlocks` drops
+    /// rather than trims: an hour the grid cannot offer must not silently become a different hour
+    /// the student never chose.
+    private static func canonicalPartStartHour(_ hour: Int?) -> Int? {
+        guard let hour,
+              hour >= WeeklyAvailabilityGrid.dayStartMinute / 60,
+              hour * 60 < WeeklyAvailabilityGrid.dayEndMinute
+        else { return nil }
+        return hour
+    }
+
+    /// The window's width, kept only for a length the grid can actually offer.
+    ///
+    /// `nil` (no window) passes through untouched. A width outside the grid's whole span — fewer
+    /// than one slot, or more hours than 06:00–24:00 holds — is DROPPED to `nil` for the same
+    /// reason the start hour is: a width the grid cannot offer must not silently become a
+    /// different window the student never chose.
+    private static func canonicalPartHours(_ hours: Int?) -> Int? {
+        let gridMinutes = WeeklyAvailabilityGrid.dayEndMinute - WeeklyAvailabilityGrid.dayStartMinute
+        guard let hours,
+              hours >= 1,
+              hours * WeeklyAvailabilityGrid.slotMinutes <= gridMinutes
+        else { return nil }
+        return hours
+    }
+
     /// Decoded by hand, for one reason: a plan that is already on disk must still load.
     ///
     /// Swift's synthesised decoder treats a non-optional `Array` as a REQUIRED key. Every
@@ -184,12 +238,19 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         self.timeBlocks = Self.canonicalTimeBlocks(
             try container.decodeIfPresent([TimeSlot].self, forKey: .timeBlocks) ?? []
         )
+        self.partStartHour = Self.canonicalPartStartHour(
+            try container.decodeIfPresent(Int.self, forKey: .partStartHour)
+        )
+        self.partHours = Self.canonicalPartHours(
+            try container.decodeIfPresent(Int.self, forKey: .partHours)
+        )
     }
 
     /// Declared rather than left to the compiler so the wire format is readable in one place
     /// here; a missing property would fail the build rather than fail silently at runtime.
     private enum CodingKeys: String, CodingKey {
         case subjects, weeklyHours, deadline, examDates, intensity, blockedDays, timeBlocks
+        case partStartHour, partHours
     }
 }
 
