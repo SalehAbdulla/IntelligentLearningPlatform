@@ -34,6 +34,10 @@ struct SFPrimaryButton: View {
     /// Loading text, announced while the spinner is showing.
     var loadingTitle: String?
 
+    /// Step 6: a larger hero-sized primary — the Home hero's "Start". Taller and a step up in
+    /// type, the one call to action the dashboard is built around.
+    var prominent: Bool = false
+
     private var isInteractive: Bool { isEnabled && !isLoading }
 
     var body: some View {
@@ -42,7 +46,7 @@ struct SFPrimaryButton: View {
                 // The label stays in the layout while loading so the button does not
                 // change height mid-request — a small jump that reads as a glitch.
                 Text(title)
-                    .font(.sfBodyEmph)
+                    .font(prominent ? .sfTitleS : .sfBodyEmph)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .opacity(isLoading ? 0 : 1)
@@ -54,7 +58,7 @@ struct SFPrimaryButton: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, Spacing.s4)
+            .padding(.vertical, prominent ? Spacing.s5 : Spacing.s4)
             .frame(minHeight: Layout.minTouchTarget)
             .foregroundStyle(ColorTokens.onError)
             .background(

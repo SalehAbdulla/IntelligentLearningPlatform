@@ -1143,6 +1143,7 @@ enum L10n: String, CaseIterable, Sendable {
 
     /// B05's hero card: today, the next session, and what to do when there is none.
     case homeHeroToday           = "home.hero.today"
+    case homeStartStreak         = "home.startStreak"
     case homeHeroProgress        = "home.hero.progress"
     case homeHeroStart           = "home.hero.start"
     case homeHeroStartHint       = "home.hero.start.hint"

@@ -168,6 +168,7 @@
 
 /* B05 hero — today's next session, and the way out when there is nothing left. */
 "home.hero.today"            = "Today";
+"home.startStreak"           = "Start your streak";
 "home.hero.progress"         = "Today's progress";
 "home.hero.start"            = "Start";
 "home.hero.start.hint"       = "Opens this session so you can start and finish it";

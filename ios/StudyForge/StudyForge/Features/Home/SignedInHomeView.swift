@@ -89,7 +89,8 @@ struct SignedInHomeView: View {
                                     )
                                 }
 
-                                planChip(for: session)
+                                // Step 6: the "Plan: Free" chip moved to Profile — the account
+                                // screen is where what you are on belongs; Home is what to do next.
 
                                 Spacer(minLength: 0)
                             }
@@ -448,9 +449,11 @@ struct SignedInHomeView: View {
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
 
-            SFPrimaryButton(title: L10n.homeHeroStart.string) {
-                heroSession = session
-            }
+            SFPrimaryButton(
+                title: L10n.homeHeroStart.string,
+                action: { heroSession = session },
+                prominent: true
+            )
             .accessibilityHint(L10n.homeHeroStartHint.string)
         }
     }
@@ -528,43 +531,6 @@ struct SignedInHomeView: View {
                 .buttonStyle(.sfPressSilent)
             }
         }
-    }
-
-    // MARK: Your access (B06's chip)
-
-    /// "Your access", collapsed to a chip.
-    ///
-    /// The old card printed role, plan, tutor access and group count as four labelled rows — a
-    /// diagnostic occupying a quarter of the dashboard. The frame asks for a plan indicator, and a
-    /// plan indicator is what this is: the plan name, one tap from where a plan changes.
-    private func planChip(for session: UserSession) -> some View {
-        NavigationLink {
-            ManageSubscriptionView(container: container)
-        } label: {
-            HStack(spacing: Spacing.s2) {
-                Image(systemName: "star.circle.fill")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.primary)
-                    .accessibilityHidden(true)
-
-                Text("\(L10n.homePlanLabel.string): \(session.plan.displayName)")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-
-                Image(systemName: "chevron.forward")
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textTertiary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, Spacing.s3)
-            .frame(minHeight: Spacing.s8)
-            .background(ColorTokens.surfaceVariant, in: .capsule)
-            .sfHairline(radius: Radius.full)
-        }
-        .buttonStyle(.sfPressSilent)
-        .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
-        .accessibilityLabel(L10n.homePlanLabel.string)
-        .accessibilityValue(session.plan.displayName)
     }
 
     // MARK: Capabilities

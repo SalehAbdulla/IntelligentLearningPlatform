@@ -27,23 +27,32 @@ struct SFStreakChip: View {
     /// What the number counts, for VoiceOver.
     let label: String
 
+    /// Whether the student has a streak going. Zero is not a badge — a "0" flame reads as a
+    /// failure — so the chip says what to do instead.
+    private var hasStreak: Bool { days > 0 }
+
     var body: some View {
         HStack(spacing: Spacing.s1) {
             Image(systemName: "flame.fill")
                 .font(.sfFootnote)
+                .foregroundStyle(hasStreak ? ColorTokens.accent : ColorTokens.textTertiary)
                 .accessibilityHidden(true)
 
-            Text(value(days))
+            // Step 6: a streak of zero is an invitation to start, not a count of nothing.
+            Text(hasStreak ? value(days) : L10n.homeStartStreak.string)
                 .font(.sfBodyEmph)
+                .foregroundStyle(hasStreak ? ColorTokens.accentText : ColorTokens.textSecondary)
         }
         .padding(.horizontal, Spacing.s3)
         .frame(minHeight: Spacing.s8)
-        .background(ColorTokens.primaryContainer, in: .capsule)
-        .foregroundStyle(ColorTokens.textPrimary)
-        .sfHairline(radius: Radius.full, color: ColorTokens.primary.opacity(0.20))
+        .background(hasStreak ? ColorTokens.accent.opacity(0.16) : ColorTokens.surfaceVariant, in: .capsule)
+        .sfHairline(
+            radius: Radius.full,
+            color: hasStreak ? ColorTokens.accent.opacity(0.30) : ColorTokens.hairline
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value(days))
+        .accessibilityValue(hasStreak ? value(days) : L10n.homeStartStreak.string)
     }
 }
 
