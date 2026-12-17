@@ -30,14 +30,80 @@ final class StudyPlanWizardViewModel {
     var subjectText = ""
     var subjects: [String] = []
 
-    // Step 2 — availability
-    var weeklyHours: Int? = 8
+    // Step 2 — availability ("When can you study?")
 
-    /// Weekdays the student cannot study — `Calendar` numbering, 1 = Sunday … 7 = Saturday.
-    /// Sorted and unique (`toggleBlockedDay` keeps it that way), matching `StudyPlanInput`'s
-    /// canonical form, so what the planner reads, what a test asserts and what disk holds is
-    /// always the same list.
-    private(set) var blockedDays: [Int] = []
+    /// Which part of the day the sessions may use: ONE choice for every selected day, or
+    /// `.customHours` when the student sets their own window.
+    enum PartChoice: Hashable, Sendable {
+        case part(AvailabilityPart)
+        case customHours
+    }
+
+    /// The chosen option. `.evening` by default because its 17:00 start is exactly where the
+    /// planner placed a day's first session before this step existed, so a student who accepts
+    /// every default gets the schedule they have always got.
+    var partChoice: PartChoice? = .part(.evening)
+
+    /// The days the student can study — `Calendar` numbering, 1 = Sunday … 7 = Saturday, the same
+    /// numbering `blockedDays` and `TimeSlot.weekday` use.
+    ///
+    /// A set, because a day is either available or it is not; the order the chips are DRAWN in
+    /// lives in `AvailabilityWeek.displayOrder` and never here, so there is one numbering in play.
+    /// EMPTY by default: the step is a question, and preselecting days would answer it for the
+    /// student. Continue stays disabled until one is chosen (`availabilityIsValid`), which is also
+    /// why the summary lines stay hidden while there is nothing to describe.
+    var selectedDays: Set<Int> = []
+
+    /// The custom window's start hour and length.
+    ///
+    /// Both defaults sit inside the grid, so the option is usable the moment it is chosen; the
+    /// pickers then move either value, and the pair is reported INVALID rather than trimmed when
+    /// it no longer fits.
+    var customStartHour = 18
+    var customHourCount = 2
+
+    /// The window the choice describes, or `nil` when nothing is chosen yet or the custom window
+    /// does not fit the grid. The one place both kinds of choice become the same thing.
+    var chosenWindow: AvailabilityWindow? {
+        guard let partChoice else { return nil }
+        switch partChoice {
+        case .part(let part):
+            return part.window
+        case .customHours:
+            let window = AvailabilityWindow(startHour: customStartHour, hours: customHourCount)
+            return window.isValid ? window : nil
+        }
+    }
+
+    /// Every weekday the student did NOT select, sorted — the complement of `selectedDays`.
+    ///
+    /// The planner and the stored plan keep reading `blockedDays`, exactly as before; what changed
+    /// is where the list comes from. Deriving it here means the chip row and the restriction the
+    /// scheduler honours cannot disagree.
+    var blockedDays: [Int] { (1...7).filter { !selectedDays.contains($0) } }
+
+    /// The weekly budget handed to the planner: the selected days times the chosen part's hours.
+    ///
+    /// Zero when there is nothing to plan — no day selected, or a custom window that does not fit
+    /// — a state the wizard refuses to continue from, so it never reaches the planner. Otherwise it
+    /// is clamped to `AvailabilityWindow.maxWeeklyHours` (168), the most a calendar week holds and
+    /// the ceiling the planner's own week implies. The four parts top out at 7 × 6 = 42, so the
+    /// clamp is a guard rail rather than something a student can hit.
+    var weeklyHours: Int {
+        guard let window = chosenWindow, !selectedDays.isEmpty else { return 0 }
+        return min(selectedDays.count * window.hours, AvailabilityWindow.maxWeeklyHours)
+    }
+
+    /// The grid cells the choice covers — the chosen window on every selected day.
+    ///
+    /// This is what travels to the plan beside `blockedDays`, so what the student tapped is
+    /// recorded as availability instead of being inferred later.
+    var timeBlocks: [TimeSlot] {
+        guard let window = chosenWindow else { return [] }
+        return AvailabilityWeek.displayOrder
+            .filter { selectedDays.contains($0) }
+            .flatMap { window.slots(on: $0) }
+    }
 
     // Step 3 — deadline
     var hasDeadline = false
@@ -100,7 +166,8 @@ final class StudyPlanWizardViewModel {
     var subjectsHeading: String { L10n.planSubjectsHeading.string }
     var subjectPlaceholder: String { L10n.planSubjectPlaceholder.string }
     var addSubjectTitle: String { L10n.planAddSubject.string }
-    var availabilityHeading: String { L10n.planAvailabilityHeading.string }
+    var availabilityTitle: String { L10n.planAvailabilityTitle.string }
+    var availabilitySubtitle: String { L10n.planAvailabilitySubtitle.string }
     var deadlineHeading: String { L10n.planDeadlineHeading.string }
     var noDeadlineTitle: String { L10n.planNoDeadline.string }
     var intensityHeading: String { L10n.planIntensityHeading.string }
@@ -118,21 +185,115 @@ final class StudyPlanWizardViewModel {
 
     // MARK: Availability
 
-    /// Whether at least one weekday remains studyable. docs/02 §6 lists "No availability
-    /// selected" as an edge case: a week with every day blocked has no time to schedule into,
-    /// so Continue stays disabled and `generate()` refuses — checked at both entry points so
-    /// skipping the step cannot bypass the rule.
+    /// Whether the step is answerable at all: at least one day to study on, and a part of the day
+    /// (or custom window) that fits the grid.
+    ///
+    /// docs/02 §6 lists "No availability selected" as an edge case, and decision 2 adds its
+    /// companion: a window that runs past midnight must be shown as invalid, never quietly trimmed.
+    /// Continue reads this, and `generate()` checks it again, so a caller that skips the step
+    /// cannot bypass either rule.
     var availabilityIsValid: Bool {
-        !(1...7).allSatisfy { blockedDays.contains($0) }
+        !selectedDays.isEmpty && chosenWindow != nil
     }
 
     var canContinue: Bool {
         switch step {
         case .subjects: !subjects.isEmpty
-        case .availability: weeklyHours != nil && availabilityIsValid
+        case .availability: availabilityIsValid
         case .deadline: deadlineIsValid
         case .intensity: intensity != nil
         }
+    }
+
+    // MARK: Availability — copy
+
+    /// "Part of the day (applies to Sat, Sun and Mon)".
+    ///
+    /// The day list is the SAME string the summary prints, so the heading and the summary cannot
+    /// describe different days; with no day selected it says "no days" rather than an empty pair of
+    /// brackets.
+    var availabilityPartHeading: String {
+        let days = selectedDaysText.isEmpty ? L10n.planAvailabilityNoDays.string : selectedDaysText
+        return L10n.planAvailabilityPartHeading.string(days)
+    }
+
+    func partTitle(_ part: AvailabilityPart) -> String {
+        switch part {
+        case .morning: L10n.planAvailabilityPartMorning.string
+        case .afternoon: L10n.planAvailabilityPartAfternoon.string
+        case .evening: L10n.planAvailabilityPartEvening.string
+        case .late: L10n.planAvailabilityPartLate.string
+        }
+    }
+
+    /// "06:00 - 12:00" — the part's own hours, so each option explains itself.
+    func partDetail(_ part: AvailabilityPart) -> String { part.window.rangeText }
+
+    func isPartSelected(_ part: AvailabilityPart) -> Bool { partChoice == .part(part) }
+
+    func select(_ part: AvailabilityPart) { partChoice = .part(part) }
+
+    var customHoursTitle: String { L10n.planAvailabilityCustomHours.string }
+
+    /// The custom option's supporting line: the window it would use, or — when the draft no longer
+    /// fits the grid — the reason it cannot be used, which is the same state that disables Continue.
+    var customHoursDetail: String {
+        let window = AvailabilityWindow(startHour: customStartHour, hours: customHourCount)
+        return window.isValid ? window.rangeText : L10n.planAvailabilityCustomInvalid.string
+    }
+
+    var customStartTitle: String { L10n.planAvailabilityCustomStart.string }
+    var customDurationTitle: String { L10n.planAvailabilityCustomDuration.string }
+    var isCustomHoursSelected: Bool { partChoice == .customHours }
+
+    func selectCustomHours() { partChoice = .customHours }
+
+    func isDaySelected(_ weekday: Int) -> Bool { selectedDays.contains(weekday) }
+
+    /// "Sat, Sun and Mon" — the selected days in chip order, named by the OS.
+    ///
+    /// The conjunction is the catalogue's (`plan.availabilityDayJoiner`), not a literal: Arabic
+    /// joins the same list with its own word, and a sentence assembled in code cannot be localised.
+    var selectedDaysText: String {
+        let names = AvailabilityWeek.displayOrder
+            .filter { selectedDays.contains($0) }
+            .map(AvailabilityWeek.abbreviatedName(for:))
+        guard let last = names.last else { return "" }
+        guard names.count > 1 else { return last }
+        return L10n.planAvailabilityDayJoiner.string(names.dropLast().joined(separator: ", "), last)
+    }
+
+    /// "6 days · Evening · about 24 h a week" — selected days × the chosen window's hours.
+    ///
+    /// `nil` when there is nothing selectable to describe (no day, or a window that does not fit),
+    /// so the screen shows no figure at all rather than a misleading zero.
+    var availabilitySummary: String? {
+        guard let window = chosenWindow, !selectedDays.isEmpty else { return nil }
+        let days = selectedDays.count
+        let hours = weeklyHours
+        let name = selectedWindowTitle
+        // "1 days" is not English; the plural forms arrive with the Arabic catalogue, so the
+        // singular has its own key in the meantime (the same two-key shape the profile step uses
+        // for its hours readout, without needing a .stringsdict yet).
+        return days == 1
+            ? L10n.planAvailabilitySummaryOne.string(days, name, hours)
+            : L10n.planAvailabilitySummary.string(days, name, hours)
+    }
+
+    /// "Tue, Wed and Thu, 17:00 - 21:00" — the day list and the raw minutes of the chosen window.
+    ///
+    /// `nil` under the same conditions as `availabilitySummary`: the line would otherwise start
+    /// with a comma and describe a window that is not in force.
+    var availabilityWindowSummary: String? {
+        guard let window = chosenWindow, !selectedDays.isEmpty else { return nil }
+        return L10n.planAvailabilityWindow.string(selectedDaysText, window.startText, window.endText)
+    }
+
+    /// What the `%@` in the summary line calls the choice.
+    private var selectedWindowTitle: String {
+        if case .part(let part) = partChoice { return partTitle(part) }
+        // Reached while `.customHours` is chosen — the only other state a drawn summary can be in.
+        return customHoursTitle
     }
 
     // MARK: Actions
@@ -174,15 +335,18 @@ final class StudyPlanWizardViewModel {
         examDates[subject] = date
     }
 
-    /// Adds or removes one weekday from the blocked set. Range-guarded and kept sorted, so an
-    /// out-of-range tap is a no-op rather than a value the planner would have to interpret.
+    /// Adds or removes one weekday from the SELECTED set.
+    ///
+    /// The name is kept because the question it answers is still "can this day be studied?"; what
+    /// changed is the storage — `blockedDays` is now the complement, computed from `selectedDays`.
+    /// Range-guarded, so an out-of-range tap is a no-op rather than a value the planner would have
+    /// to interpret.
     func toggleBlockedDay(_ weekday: Int) {
         guard (1...7).contains(weekday) else { return }
-        if let index = blockedDays.firstIndex(of: weekday) {
-            blockedDays.remove(at: index)
+        if selectedDays.contains(weekday) {
+            selectedDays.remove(weekday)
         } else {
-            blockedDays.append(weekday)
-            blockedDays.sort()
+            selectedDays.insert(weekday)
         }
     }
 
@@ -198,12 +362,13 @@ final class StudyPlanWizardViewModel {
 
     func generate() async {
         // `availabilityIsValid` is re-checked here as well as in `canContinue`, so nothing that
-        // reaches the store can carry a week with no studyable day — a caller that skips the
-        // availability step cannot bypass the rule.
+        // reaches the store can carry a week with no studyable day or a window the student was
+        // shown as invalid — a caller that skips the availability step cannot bypass either rule.
         // `deadlineIsValid` is re-checked here as well as in `canContinue`, so nothing that reaches
         // the store can carry a deadline the wizard would not have let the student continue past —
         // a caller that skips the deadline step cannot bypass the rule.
-        guard !isSaving, let weeklyHours, let intensity, !subjects.isEmpty, availabilityIsValid, deadlineIsValid else { return }
+        guard !isSaving, let intensity, !subjects.isEmpty, availabilityIsValid, deadlineIsValid,
+              let window = chosenWindow else { return }
         isSaving = true
         defer { isSaving = false }
 
@@ -213,13 +378,20 @@ final class StudyPlanWizardViewModel {
             examDates[subject].map { CourseExam(subject: subject, date: $0) }
         }
 
+        // `weeklyHours` and `timeBlocks` are derived from the selection, and `blockedDays` from its
+        // complement — so what is written is exactly what the chips and the summary showed.
+        // `partStartHour` and `partHours` are the whole of what the scheduler learns from step 2:
+        // where the window opens and how wide it is, so it can stop at its end.
         let input = StudyPlanInput(
             subjects: subjects,
             weeklyHours: weeklyHours,
             deadline: hasDeadline ? deadline : nil,
             examDates: courseExams,
             intensity: intensity,
-            blockedDays: blockedDays
+            blockedDays: blockedDays,
+            timeBlocks: timeBlocks,
+            partStartHour: window.startHour,
+            partHours: window.hours
         )
         let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: .now))
 
