@@ -107,74 +107,161 @@ struct StudyPlanWizardView: View {
         .accessibilityLabel("\(subject), \(L10n.commonDelete.string)")
     }
 
-    // MARK: Availability
+    // MARK: Availability — "When can you study?"
 
     private var availabilityStep: some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
-            Text(viewModel.availabilityHeading)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Text(viewModel.availabilityTitle)
+                    .font(.sfTitleM)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            SFSegmentedField(
-                label: viewModel.availabilityHeading,
-                selection: $viewModel.weeklyHours,
-                options: [4, 8, 12, 16, 20],
-                title: { "\($0)" }
-            )
+                Text(viewModel.availabilitySubtitle)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
-            // G02, part one: the days the student cannot study. The hours above say HOW MUCH
-            // time exists; these chips say WHERE it may not go. No new copy: weekday names come
-            // from the system's own localisation (the same `.formatted(.dateTime.weekday)`
-            // facility the progress bars use), and state is carried by icon, colour and strike
-            // rather than by words this key set does not have.
+            // The days, in the order the week reads here (Saturday first). Each chip is a real
+            // Button and carries the `.isSelected` trait, so its state is SPOKEN rather than left
+            // to be inferred from the fill — and `SFChoiceChip` also thickens the border when
+            // selected, so no state rests on colour alone.
             SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
-                ForEach(1...7, id: \.self) { weekday in
-                    weekdayChip(weekday)
+                ForEach(AvailabilityWeek.displayOrder, id: \.self) { weekday in
+                    dayChip(weekday)
+                }
+            }
+
+            partOfTheDay
+            summaryLines
+        }
+    }
+
+    private func dayChip(_ weekday: Int) -> some View {
+        SFChoiceChip(
+            title: AvailabilityWeek.abbreviatedName(for: weekday),
+            isSelected: viewModel.isDaySelected(weekday)
+        ) {
+            viewModel.toggleBlockedDay(weekday)
+        }
+        // The chip shows the short form the design draws; VoiceOver gets the whole day name. The
+        // selected state is already a trait on the component, so nothing is announced twice.
+        .accessibilityLabel(AvailabilityWeek.wideName(for: weekday))
+    }
+
+    // MARK: Part of the day
+
+    private var partOfTheDay: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.availabilityPartHeading)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            // ONE choice for every selected day: four parts, plus the custom window. `SFRadioCard`
+            // is a Button with a 44 pt minimum height, a heavier border when selected and the
+            // `.isSelected` trait, and its detail line says which hours the option means.
+            ForEach(AvailabilityPart.allCases, id: \.self) { part in
+                SFRadioCard(
+                    title: viewModel.partTitle(part),
+                    detail: viewModel.partDetail(part),
+                    isSelected: viewModel.isPartSelected(part)
+                ) {
+                    viewModel.select(part)
+                }
+            }
+
+            SFRadioCard(
+                title: viewModel.customHoursTitle,
+                detail: viewModel.customHoursDetail,
+                isSelected: viewModel.isCustomHoursSelected
+            ) {
+                viewModel.selectCustomHours()
+            }
+
+            if viewModel.isCustomHoursSelected {
+                customWindowControls
+            }
+        }
+    }
+
+    /// The custom start and length, shown only while "Custom hours" is the chosen option.
+    ///
+    /// Two menu pickers rather than a wheel: each row keeps the 44 pt target, and each control
+    /// carries its own spoken label so the pair is not two anonymous numbers.
+    private var customWindowControls: some View {
+        VStack(spacing: Spacing.s2) {
+            pickerRow(title: viewModel.customStartTitle) {
+                Picker(viewModel.customStartTitle, selection: $viewModel.customStartHour) {
+                    ForEach(AvailabilityWindow.startHours, id: \.self) { hour in
+                        Text(AvailabilityWindow.clockText(hour: hour)).tag(hour)
+                    }
+                }
+            }
+
+            pickerRow(title: viewModel.customDurationTitle) {
+                Picker(viewModel.customDurationTitle, selection: $viewModel.customHourCount) {
+                    ForEach(AvailabilityWindow.durationOptions, id: \.self) { hours in
+                        Text(String(hours)).tag(hours)
+                    }
                 }
             }
         }
-    }
-
-    private func weekdayChip(_ weekday: Int) -> some View {
-        let isBlocked = viewModel.blockedDays.contains(weekday)
-        return Button { viewModel.toggleBlockedDay(weekday) } label: {
-            HStack(spacing: Spacing.s1) {
-                Text(weekdayLetter(weekday))
-                Image(systemName: isBlocked ? "xmark.circle.fill" : "circle")
-            }
-            .font(.sfCaption)
-            .foregroundStyle(isBlocked ? ColorTokens.error : ColorTokens.textSecondary)
-            .padding(.horizontal, Spacing.s3)
-            .padding(.vertical, Spacing.s2)
-            .frame(minHeight: Layout.minTouchTarget)
-            .background(
-                isBlocked ? ColorTokens.error.opacity(0.10) : ColorTokens.surfaceVariant,
-                in: .capsule
-            )
-            .strikethrough(isBlocked)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.m)
+                .strokeBorder(ColorTokens.outline, lineWidth: 1)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(weekdayName(weekday))
-        .accessibilityAddTraits(isBlocked ? .isSelected : [])
     }
 
-    /// The weekday's letter in the system language — no project key exists for day names, and
-    /// the OS localises this for free (same facility as `ProgressDashboardView`'s bar labels).
-    private func weekdayLetter(_ weekday: Int) -> String {
-        weekdayDate(weekday).formatted(.dateTime.weekday(.narrow))
+    private func pickerRow<Control: View>(
+        title: String,
+        @ViewBuilder control: () -> Control
+    ) -> some View {
+        HStack(spacing: Spacing.s3) {
+            Text(title)
+                .font(.sfBody)
+                .foregroundStyle(ColorTokens.textPrimary)
+
+            Spacer(minLength: Spacing.s2)
+
+            control()
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .accessibilityLabel(title)
+        }
+        .frame(minHeight: Layout.minTouchTarget)
     }
 
-    /// VoiceOver gets the full day name, also from the OS.
-    private func weekdayName(_ weekday: Int) -> String {
-        weekdayDate(weekday).formatted(.dateTime.weekday(.wide))
-    }
+    // MARK: Summary
 
-    /// A date inside the current week carrying this weekday, for the name lookups above.
-    private func weekdayDate(_ weekday: Int) -> Date {
-        let calendar = Calendar.current
-        var components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date())
-        components.weekday = weekday
-        return calendar.date(from: components) ?? Date()
+    /// The two lines the design puts under the choices.
+    ///
+    /// Both are absent when there is nothing to describe — no day selected, or a custom window that
+    /// does not fit (the custom card says so in words, and Continue is disabled). A line reading
+    /// ", 17:00 - 21:00" would be worse than no line at all.
+    @ViewBuilder
+    private var summaryLines: some View {
+        if let summary = viewModel.availabilitySummary {
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(summary)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let window = viewModel.availabilityWindowSummary {
+                    Text(window)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // One focus stop: the two lines are one statement about one choice.
+            .accessibilityElement(children: .combine)
+        }
     }
 
     // MARK: Deadline
