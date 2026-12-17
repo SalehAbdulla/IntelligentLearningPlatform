@@ -220,6 +220,7 @@
 "import.success.title"        = "Added to your library";
 "import.success.characters"   = "%d characters read";
 "import.success.done"         = "Done";
+"import.success.generate"     = "Generate now";
 
 /* C10/C11 — the material reader, and what can be made from it. */
 "material.viewer.text"          = "Extracted text";

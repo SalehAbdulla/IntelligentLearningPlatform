@@ -55,6 +55,9 @@ final class ImportMaterialViewModel {
 
     /// What the import produced, for the success state (C06).
     struct Imported: Equatable, Sendable {
+        /// The material's id, so C06's "Generate now" can open the generators on the material
+        /// that was JUST imported rather than the library at large.
+        let id: String
         let title: String
         let characterCount: Int
         /// "3.1 MB → 240 KB" for a photo; `nil` for the other sources, which have nothing to shrink.
@@ -88,6 +91,10 @@ final class ImportMaterialViewModel {
 
     /// What was imported, so C06 can report it instead of dismissing with nothing said.
     private(set) var imported: Imported?
+
+    /// The material that was just written, kept so C06's "Generate now" can hand the generators
+    /// the material itself instead of re-reading the store. Set wherever `imported` is.
+    private(set) var importedMaterial: Material?
 
     /// The course this import is filed under, when the sheet was opened from C02.
     ///
@@ -441,10 +448,12 @@ final class ImportMaterialViewModel {
                 try await store.add(material)
                 didImport = true
                 imported = Imported(
+                    id: material.id,
                     title: material.title,
                     characterCount: material.characterCount,
                     sizeSummary: pendingSizeSummary
                 )
+                importedMaterial = material
                 pendingSizeSummary = nil
                 return
             }
@@ -485,10 +494,12 @@ final class ImportMaterialViewModel {
             didImport = true
             if let pendingImport {
                 imported = Imported(
+                    id: pendingImport.id,
                     title: pendingImport.title,
                     characterCount: pendingImport.characterCount,
                     sizeSummary: pendingSizeSummary
                 )
+                importedMaterial = pendingImport
             }
             pendingSizeSummary = nil
         } catch {

@@ -1191,6 +1191,7 @@ enum L10n: String, CaseIterable, Sendable {
     case importSuccessTitle      = "import.success.title"
     case importSuccessCharacters = "import.success.characters"
     case importSuccessDone       = "import.success.done"
+    case importSuccessGenerate   = "import.success.generate"
 
     /// C10/C11 — the material reader and what can be made from it.
     case materialViewerText        = "material.viewer.text"

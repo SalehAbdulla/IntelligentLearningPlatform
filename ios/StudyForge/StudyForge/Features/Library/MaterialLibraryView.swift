@@ -45,6 +45,9 @@ struct MaterialLibraryView: View {
     /// The material the student chose to bookmark (F10), presented as the save sheet.
     @State private var saveMaterial: Material?
 
+    /// The material C06's "Generate now" handed back after an import, shown as C11's action sheet.
+    @State private var generateMaterial: Material?
+
     /// Kept because the import sheet needs it. The screen itself only ever asks the view model.
     private let store: any MaterialStore
 
@@ -96,6 +99,11 @@ struct MaterialLibraryView: View {
     /// about it. `nil` leaves the rows without a reader, which is exactly what a preview gets.
     private let materialDestination: ((Material) -> AnyView)?
 
+    /// Builds the "Generate now" destination C06's success state raises: C11's action sheet for
+    /// the material that was just imported. Same closure rule as `materialDestination` — `nil`
+    /// leaves the import success with `Done` alone, which is what a preview gets.
+    private let generateDestination: ((Material) -> AnyView)?
+
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
@@ -110,6 +118,7 @@ struct MaterialLibraryView: View {
         recentSearches: (any RecentSearchStore)? = nil,
         coursesDestination: (() -> AnyView)? = nil,
         materialDestination: ((Material) -> AnyView)? = nil,
+        generateDestination: ((Material) -> AnyView)? = nil,
         covers: (any MaterialCoverStore)? = nil,
         ownerName: String = ""
     ) {
@@ -126,6 +135,7 @@ struct MaterialLibraryView: View {
         self.recentSearches = recentSearches
         self.coursesDestination = coursesDestination
         self.materialDestination = materialDestination
+        self.generateDestination = generateDestination
         self.ownerName = ownerName
         self.covers = covers
         _viewModel = State(initialValue: MaterialLibraryViewModel(store: store, media: media, covers: covers))
@@ -169,10 +179,23 @@ struct MaterialLibraryView: View {
             }
         }
         .sheet(isPresented: $isImporting) {
-            ImportMaterialView(store: store, media: media, covers: covers) {
-                // Reloaded rather than appended: one path back from the store, so the new material
-                // is where it would be on the next launch too.
-                Task { await viewModel.load() }
+            ImportMaterialView(
+                store: store,
+                media: media,
+                covers: covers,
+                onImported: {
+                    // Reloaded rather than appended: one path back from the store, so the new material
+                    // is where it would be on the next launch too.
+                    Task { await viewModel.load() }
+                },
+                // C06's "Generate now" hands the material back here; the sheet closes and C11's
+                // action sheet opens for it. Only offered when a destination closure was wired.
+                onGenerate: generateDestination == nil ? nil : { material in generateMaterial = material }
+            )
+        }
+        .sheet(item: $generateMaterial) { material in
+            if let generateDestination {
+                generateDestination(material)
             }
         }
         .sheet(item: $summaryMaterial) { material in

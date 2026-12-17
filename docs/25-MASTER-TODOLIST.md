@@ -177,6 +177,8 @@ Each of these is a named decision rather than an unfinished screen:
   the editor explains itself; a second wizard would duplicate `CourseEditorView`.
 - **Landscape** — no orientation control exists in `simctl`; needs a device or manual rotation.
 
+- [x] **C06 "Generate now"** — the import success state carries the just-imported material and a primary button that opens C11's `MaterialActionsSheet` for it, from the library, Home and C02's course detail. Shown only when the caller passes a generate closure; the view model's `importedMaterial` is pinned by a test, including the duplicate "Keep both" path.
+
 > Closed since: **F02 bookmarking from the reader** — the reader's toolbar now raises F10's
 > `BookmarkSaveSheet` for the material it shows, with a hollow/filled glyph driven by
 > `BookmarkCollection.contains(referenceId:kind:)` on the collection list (a list-wide lookup, because

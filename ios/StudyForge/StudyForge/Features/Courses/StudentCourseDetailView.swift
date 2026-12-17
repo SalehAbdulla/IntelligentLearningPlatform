@@ -29,6 +29,9 @@ struct StudentCourseDetailView: View {
     /// C03/C04's import sheet, filed into THIS course.
     @State private var isImporting = false
 
+    /// C06's "Generate now" hands back the just-imported material for C11's action sheet.
+    @State private var generateMaterial: Material?
+
     private var countText: String {
         materials.count == 1
             ? L10n.libraryCoursesMaterialOne.string
@@ -74,10 +77,14 @@ struct StudentCourseDetailView: View {
                 media: container.media,
                 covers: container.materialCovers,
                 courseId: course.id,
-                courseTitle: course.title
-            ) {
-                Task { await load() }
-            }
+                courseTitle: course.title,
+                onImported: { Task { await load() } },
+                // C06's "Generate now" opens C11's action sheet for the material just imported.
+                onGenerate: { material in generateMaterial = material }
+            )
+        }
+        .sheet(item: $generateMaterial) { material in
+            MaterialActionsSheet(container: container, material: material)
         }
         .task { await load() }
     }

@@ -25,6 +25,11 @@ struct ImportMaterialView: View {
     /// Raised once something has been imported, so the library behind it can reload.
     let onImported: () -> Void
 
+    /// C06's "Generate now": hands the JUST-imported material to the caller, which opens C11's
+    /// action sheet for it. Optional — `nil` leaves the success state with `Done` alone, as it
+    /// was before generation existed, so a preview or a caller with no generators is unchanged.
+    let onGenerate: ((Material) -> Void)?
+
     @Environment(\.dismiss) private var dismiss
 
     init(
@@ -33,7 +38,8 @@ struct ImportMaterialView: View {
         covers: (any MaterialCoverStore)? = nil,
         courseId: String? = nil,
         courseTitle: String? = nil,
-        onImported: @escaping () -> Void
+        onImported: @escaping () -> Void,
+        onGenerate: ((Material) -> Void)? = nil
     ) {
         _viewModel = State(
             initialValue: ImportMaterialViewModel(
@@ -45,6 +51,7 @@ struct ImportMaterialView: View {
             )
         )
         self.onImported = onImported
+        self.onGenerate = onGenerate
     }
 
     var body: some View {
@@ -397,6 +404,16 @@ struct ImportMaterialView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)
             .sfElevation(.raised)
+
+            // C06's "Generate now": the shortcut the design leads with. Shown only when a
+            // caller supplied a destination — a preview, or a screen with no generators, keeps
+            // the success state as `Done` alone rather than a button that leads nowhere.
+            if let onGenerate, let material = viewModel.importedMaterial {
+                SFPrimaryButton(title: L10n.importSuccessGenerate.string) {
+                    dismiss()
+                    onGenerate(material)
+                }
+            }
 
             SFPrimaryButton(title: L10n.importSuccessDone.string) { dismiss() }
         }

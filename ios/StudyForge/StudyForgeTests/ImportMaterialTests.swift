@@ -75,6 +75,23 @@ struct ImportMaterialTests {
         #expect(all?.isEmpty == true)
     }
 
+    /// C06's "Generate now" needs the material itself, not just its title — so the view model
+    /// keeps the one it just wrote. Without this the success state could only show `Done`.
+    @Test("The imported material is carried for the success state's Generate now")
+    func importedMaterialIsCarried() async {
+        let store = InMemoryMaterialStore()
+        let viewModel = model(store: store)
+        viewModel.title = "Lecture 4"
+        viewModel.pastedText = "Normalisation removes redundancy."
+
+        await viewModel.importPastedText()
+
+        let stored = try? await store.all()
+        #expect(viewModel.importedMaterial != nil)
+        #expect(viewModel.importedMaterial?.id == stored?.first?.id)
+        #expect(viewModel.importedMaterial?.title == "Lecture 4")
+    }
+
     // MARK: A chosen PDF
 
     @Test("A chosen PDF is extracted, and its file name becomes the title")
@@ -189,6 +206,8 @@ struct ImportMaterialTests {
         let all = try? await store.all()
         #expect(second.didImport)
         #expect(all?.count == 2)
+        // The carried material is the one the student just kept, not the copy it duplicated.
+        #expect(second.importedMaterial?.title == "B")
     }
 
     @Test("Cancelling the prompt imports nothing and changes nothing")
