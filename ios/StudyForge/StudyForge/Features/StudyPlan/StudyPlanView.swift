@@ -63,7 +63,8 @@ struct StudyPlanView: View {
     // MARK: Week
 
     private func weekView(_ plan: StudyPlan) -> some View {
-        ScrollView {
+        let week = viewModel.weekList
+        return ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 HStack {
                     Text(viewModel.weekHeading)
@@ -80,16 +81,47 @@ struct StudyPlanView: View {
                     Text(viewModel.noSessionsTitle)
                         .font(.sfCallout)
                         .foregroundStyle(ColorTokens.textSecondary)
-                } else {
-                    ForEach(viewModel.sessionsByDay, id: \.day) { group in
-                        daySection(day: group.day, sessions: group.sessions)
+                }
+
+                // The next seven days, today first: one row per day, and "Free" where the student
+                // has nothing planned. A day WITH sessions is drawn exactly as it always was.
+                ForEach(week.days) { day in
+                    if day.isFree {
+                        freeDay(day.date)
+                    } else {
+                        daySection(day: day.date, sessions: day.sessions)
                     }
+                }
+
+                // Everything else the plan holds: a session on day eight stays visible, and so does
+                // a day carried over from before today.
+                ForEach(week.remainingDays) { day in
+                    daySection(day: day.date, sessions: day.sessions)
                 }
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    /// A row for a day with nothing planned: the day, then the word the catalogue supplies.
+    ///
+    /// Same header style as `daySection`, so the seven rows read as one list. `Free` is not a button
+    /// and has no action, so it is plain text rather than a chip.
+    private func freeDay(_ day: Date) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Text(day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            Text(viewModel.freeDayTitle)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func daySection(day: Date, sessions: [StudySession]) -> some View {
