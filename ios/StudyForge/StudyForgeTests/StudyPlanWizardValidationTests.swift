@@ -43,6 +43,11 @@ struct StudyPlanWizardValidationTests {
         return (viewModel, store)
     }
 
+    /// Step 2 no longer preselects days, so a test that wants a whole week asks for one.
+    private func selectEveryDay(_ viewModel: StudyPlanWizardViewModel) {
+        for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
+    }
+
     // MARK: The rule itself
 
     @Test("The deadline floor is the start of the pinned local day")
@@ -103,6 +108,7 @@ struct StudyPlanWizardValidationTests {
         let (viewModel, store) = makeWizard()
         viewModel.subjectText = "Maths"
         viewModel.addSubject()
+        selectEveryDay(viewModel)
         viewModel.hasDeadline = true
         viewModel.deadline = day(-1)
 
@@ -118,6 +124,7 @@ struct StudyPlanWizardValidationTests {
         let (viewModel, store) = makeWizard()
         viewModel.subjectText = "Maths"
         viewModel.addSubject()
+        selectEveryDay(viewModel)
         viewModel.hasDeadline = true
         viewModel.deadline = day(3)
 

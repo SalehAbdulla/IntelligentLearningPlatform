@@ -440,6 +440,31 @@ enum L10n: String, CaseIterable, Sendable {
     case planSubjectPlaceholder = "plan.subjectPlaceholder"
     case planAddSubject      = "plan.addSubject"
     case planAvailabilityHeading = "plan.availabilityHeading"
+
+    // Step 2 of the wizard asks WHEN the student can study (F06 · G02): the days, and ONE part
+    // of the day — or a custom window — that applies to all of them.
+    //
+    // `%@` on the part heading is the day list, already joined ("Sat, Sun and Mon"); the four
+    // summary keys below carry `%d`/`%@`/`%d` — day count, the part's name, hours a week — and
+    // `%@, %@ - %@` — day list, start time, end time. `plan.availabilityDayJoiner` is the
+    // conjunction, in the catalogue rather than in code, because "A, B and C" is prose and
+    // Arabic joins the same list with a different word.
+    case planAvailabilityTitle          = "plan.availabilityTitle"
+    case planAvailabilitySubtitle       = "plan.availabilitySubtitle"
+    case planAvailabilityPartHeading    = "plan.availabilityPartHeading"
+    case planAvailabilityPartMorning    = "plan.availabilityPart.morning"
+    case planAvailabilityPartAfternoon  = "plan.availabilityPart.afternoon"
+    case planAvailabilityPartEvening    = "plan.availabilityPart.evening"
+    case planAvailabilityPartLate       = "plan.availabilityPart.late"
+    case planAvailabilityCustomHours    = "plan.availabilityCustomHours"
+    case planAvailabilityCustomStart    = "plan.availabilityCustomStart"
+    case planAvailabilityCustomDuration = "plan.availabilityCustomDuration"
+    case planAvailabilityCustomInvalid  = "plan.availabilityCustomInvalid"
+    case planAvailabilityNoDays         = "plan.availabilityNoDays"
+    case planAvailabilityDayJoiner      = "plan.availabilityDayJoiner"
+    case planAvailabilitySummary        = "plan.availabilitySummary"
+    case planAvailabilitySummaryOne     = "plan.availabilitySummaryOne"
+    case planAvailabilityWindow         = "plan.availabilityWindow"
     case planDeadlineHeading = "plan.deadlineHeading"
     // The per-course exam-date rows on the wizard's deadline step (F06). They exist so that the
     // row's heading says what the rows are, and so the date control can be told apart from the

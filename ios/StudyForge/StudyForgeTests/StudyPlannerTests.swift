@@ -23,14 +23,18 @@ struct StudyPlannerTests {
         weeklyHours: Int = 8,
         deadline: Date? = nil,
         examDates: [CourseExam] = [],
-        intensity: StudyIntensity = .light
+        intensity: StudyIntensity = .light,
+        partStartHour: Int? = nil,
+        partHours: Int? = nil
     ) -> StudyPlanInput {
         StudyPlanInput(
             subjects: subjects,
             weeklyHours: weeklyHours,
             deadline: deadline,
             examDates: examDates,
-            intensity: intensity
+            intensity: intensity,
+            partStartHour: partStartHour,
+            partHours: partHours
         )
     }
 
@@ -239,5 +243,246 @@ struct StudyPlannerTests {
         let second = StudyPlanner.schedule(input(examDates: examDates), now: now)
         #expect(first.map(\.scheduledAt) == second.map(\.scheduledAt))
         #expect(first.map(\.subject) == second.map(\.subject))
+    }
+
+    // MARK: The part of the day (F06 step 2)
+
+    @Test("Sessions begin at the part of the day the student chose")
+    func startHourFollowsThePart() {
+        for part in AvailabilityPart.allCases {
+            let sessions = StudyPlanner.schedule(input(partStartHour: part.startHour), now: now)
+            let first = sessions.first
+
+            #expect(first != nil, "a \(part.rawValue) plan must still schedule sessions")
+            #expect(
+                Calendar.current.component(.hour, from: first?.scheduledAt ?? now) == part.startHour,
+                "a \(part.rawValue) plan must begin at \(part.startHour):00"
+            )
+        }
+    }
+
+    @Test("A plan with no part still begins at 17:00, exactly as it always did")
+    func missingPartKeepsSeventeen() {
+        let legacy = StudyPlanner.schedule(input(), now: now)
+        let explicit = StudyPlanner.schedule(
+            input(partStartHour: AvailabilityPart.evening.startHour),
+            now: now
+        )
+
+        #expect(!legacy.isEmpty)
+        #expect(
+            Calendar.current.component(.hour, from: legacy.first?.scheduledAt ?? now) == 17,
+            "a plan written before parts existed keeps the 17:00 start"
+        )
+        #expect(
+            legacy.map(\.scheduledAt) == explicit.map(\.scheduledAt),
+            "no part and the evening part are the same schedule"
+        )
+    }
+
+    // MARK: The window's width (F06 step 2)
+
+    /// Minutes from midnight, read through the same local calendar the planner uses.
+    private func minutesIntoDay(_ date: Date) -> Int {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    /// A session identified by the day it sits on and the minute it starts at.
+    private func startKey(_ session: StudySession) -> String {
+        let day = Calendar.current.startOfDay(for: session.scheduledAt).timeIntervalSince1970
+        return "\(day)#\(minutesIntoDay(session.scheduledAt))"
+    }
+
+    @Test("No session leaves the chosen part of the day — every part, intensity and subject count")
+    func sessionsStayInsideTheChosenPart() {
+        for part in AvailabilityPart.allCases {
+            for intensity in StudyIntensity.allCases {
+                for subjects in [["Maths"], ["Maths", "Physics"]] {
+                    let weeklyHours = 7 * part.hours
+                    let sessions = StudyPlanner.schedule(
+                        input(
+                            subjects: subjects,
+                            weeklyHours: weeklyHours,
+                            intensity: intensity,
+                            partStartHour: part.startHour,
+                            partHours: part.hours
+                        ),
+                        now: now
+                    )
+
+                    let requested = max(1, weeklyHours * 60 / intensity.sessionMinutes)
+                    let slotsPerDay = max(1, part.hours * 60 / intensity.sessionMinutes)
+                    #expect(
+                        sessions.count == min(requested, slotsPerDay * 7),
+                        "\(part.rawValue)/\(intensity), \(subjects.count) subject(s)"
+                    )
+
+                    for session in sessions {
+                        let start = minutesIntoDay(session.scheduledAt)
+                        #expect(
+                            start >= part.startHour * 60,
+                            "\(part.rawValue)/\(intensity): \(start) starts before the window"
+                        )
+                        #expect(
+                            start + session.estimatedMinutes <= part.endHour * 60,
+                            "\(part.rawValue)/\(intensity): \(start) + \(session.estimatedMinutes) ends after the window"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("One subject never sits on the same day twice at the same time")
+    func oneSubjectHasNoDuplicateStarts() {
+        for part in AvailabilityPart.allCases {
+            for intensity in StudyIntensity.allCases {
+                let sessions = StudyPlanner.schedule(
+                    input(
+                        subjects: ["Maths"],
+                        weeklyHours: 7 * part.hours,
+                        intensity: intensity,
+                        partStartHour: part.startHour,
+                        partHours: part.hours
+                    ),
+                    now: now
+                )
+
+                let keys = sessions.map(startKey)
+                #expect(
+                    Set(keys).count == keys.count,
+                    "\(part.rawValue)/\(intensity) double-books one subject"
+                )
+            }
+        }
+    }
+
+    @Test("Two subjects: the count, the window, and one slot each")
+    func twoSubjectsStayInsideTheWindow() {
+        // Two subjects currently land in the SAME start slot on the same day: `subject =
+        // subjects[index % subjectCount]` alternates the subject while `occurrence = index /
+        // subjectCount` keeps the occurrence. That predates this branch. The assertions below cover
+        // only what this change is responsible for: how many sessions the window holds, that each
+        // one stays inside it, and that neither subject is ever placed twice in one slot.
+        let sessions = StudyPlanner.schedule(
+            input(
+                subjects: ["Maths", "Physics"],
+                weeklyHours: 28,
+                intensity: .balanced,
+                partStartHour: AvailabilityPart.evening.startHour,
+                partHours: AvailabilityPart.evening.hours
+            ),
+            now: now
+        )
+
+        #expect(sessions.count == 35, "min(37 requested, 5 slots × 7 days)")
+
+        for subject in ["Maths", "Physics"] {
+            let keys = sessions.filter { $0.subject == subject }.map(startKey)
+            #expect(Set(keys).count == keys.count, "\(subject) is never placed twice in one slot")
+        }
+
+        for session in sessions {
+            let start = minutesIntoDay(session.scheduledAt)
+            #expect(start >= AvailabilityPart.evening.startHour * 60, "a session starts before 17:00")
+            #expect(
+                start + session.estimatedMinutes <= AvailabilityPart.evening.endHour * 60,
+                "a session ends after 21:00"
+            )
+        }
+    }
+
+    @Test("A custom 22:00 + 2 h window ends by 24:00")
+    func customWindowEndsByMidnight() {
+        let sessions = StudyPlanner.schedule(
+            input(subjects: ["Maths"], weeklyHours: 14, intensity: .balanced, partStartHour: 22, partHours: 2),
+            now: now
+        )
+
+        #expect(sessions.count == 14, "min(18 requested, 2 slots × 7 days)")
+        #expect(sessions.allSatisfy { minutesIntoDay($0.scheduledAt) >= 22 * 60 })
+        #expect(sessions.allSatisfy { minutesIntoDay($0.scheduledAt) + $0.estimatedMinutes <= 24 * 60 })
+    }
+
+    @Test("With no window, the schedule is exactly the one develop's planner produced")
+    func noWindowKeepsTheLegacySchedule() {
+        // 8 h of 45-minute sessions, one subject, no window: the old arithmetic —
+        // day = occurrence % 7, slot = occurrence / 7, starting at 17:00 — which is 10 sessions.
+        let sessions = StudyPlanner.schedule(
+            input(subjects: ["Maths"], weeklyHours: 8, intensity: .balanced),
+            now: now
+        )
+
+        #expect(sessions.count == 10)
+
+        let baseDay = Calendar.current.startOfDay(for: now)
+        for (occurrence, session) in sessions.enumerated() {
+            let expected = Calendar.current
+                .date(byAdding: .day, value: occurrence % 7, to: baseDay)
+                .flatMap {
+                    Calendar.current.date(
+                        bySettingHour: 17, minute: (occurrence / 7) * 45, second: 0, of: $0
+                    )
+                }
+            #expect(session.scheduledAt == expected, "occurrence \(occurrence) moved")
+        }
+    }
+
+    @Test("An exam that shortens a subject's days cannot push its sessions out of the window")
+    func examHorizonStaysInsideTheWindow() {
+        // Evening 17:00–21:00, balanced (45 min), one subject, 7 days, 28 h.
+        // The plan-wide cap is 5 slots × 7 days = 35 sessions, but this subject's exam is 2 days
+        // out, so it may only use 2 days: 5 × 2 = 10 sessions. The other 25 occurrences are
+        // skipped rather than stacked past 21:00 — they are not re-parked on a later day either,
+        // because the exam ends the subject's horizon.
+        let sessions = StudyPlanner.schedule(
+            input(
+                subjects: ["Maths"],
+                weeklyHours: 28,
+                intensity: .balanced,
+                examDates: [CourseExam(subject: "Maths", date: exam(in: 2))],
+                partStartHour: AvailabilityPart.evening.startHour,
+                partHours: AvailabilityPart.evening.hours
+            ),
+            now: now
+        )
+
+        #expect(sessions.count == 10, "5 slots × the 2 days the exam leaves")
+
+        let baseDay = Calendar.current.startOfDay(for: now)
+        for session in sessions {
+            let start = minutesIntoDay(session.scheduledAt)
+            #expect(start >= 17 * 60, "a session starts before 17:00")
+            #expect(start + session.estimatedMinutes <= 21 * 60, "a session ends after 21:00")
+
+            let day = Calendar.current.startOfDay(for: session.scheduledAt)
+            let offset = Calendar.current.dateComponents([.day], from: baseDay, to: day).day ?? -1
+            #expect((0...1).contains(offset), "a session landed on the day after its exam horizon")
+        }
+    }
+
+    @Test("A custom window with an exam tomorrow keeps its sessions on that day, inside 22:00–24:00")
+    func customWindowWithExamStaysInsideTheWindow() {
+        // 22:00 + 2 h at 45 minutes holds 2 slots, and an exam tomorrow leaves the subject 1 day:
+        // 22:00 and 22:45, and nothing after 24:00.
+        let sessions = StudyPlanner.schedule(
+            input(
+                subjects: ["Maths"],
+                weeklyHours: 14,
+                intensity: .balanced,
+                examDates: [CourseExam(subject: "Maths", date: exam(in: 1))],
+                partStartHour: 22,
+                partHours: 2
+            ),
+            now: now
+        )
+
+        #expect(sessions.count == 2, "2 slots × the 1 day the exam leaves")
+        #expect(sessions.allSatisfy { minutesIntoDay($0.scheduledAt) >= 22 * 60 })
+        #expect(sessions.allSatisfy { minutesIntoDay($0.scheduledAt) + $0.estimatedMinutes <= 24 * 60 })
+
+        let baseDay = Calendar.current.startOfDay(for: now)
+        #expect(sessions.allSatisfy { Calendar.current.startOfDay(for: $0.scheduledAt) == baseDay })
     }
 }
