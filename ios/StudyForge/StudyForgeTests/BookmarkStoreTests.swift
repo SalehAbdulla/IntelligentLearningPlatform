@@ -51,6 +51,19 @@ struct BookmarkModelTests {
         #expect(collection.contains(referenceId: "m1", kind: .deck) == false, "kind is part of the identity")
         #expect(collection.contains(referenceId: "x", kind: .material) == false)
     }
+
+    /// What the reader's bookmark button asks: not "is it in THIS collection" but "is it in ANY".
+    /// The answer has to come from the whole list, because a save is filed under exactly one
+    /// collection and the reader does not know which.
+    @Test("A list knows whether ANY collection holds a reference")
+    func listWideLookup() {
+        let empty = BookmarkCollection(name: "Reading list")
+        let collections = [empty, collection()]
+
+        #expect(collections.contains(referenceId: "m1", kind: .material))
+        #expect(collections.contains(referenceId: "m1", kind: .deck) == false)
+        #expect([empty].contains(referenceId: "m1", kind: .material) == false)
+    }
 }
 
 // MARK: - Store

@@ -27,6 +27,12 @@ struct MaterialDetailView: View {
 
     @State private var showingActions = false
 
+    /// Whether this material is already filed in one of the student's collections. `nil` until
+    /// the store answers, so the button is never a filled bookmark on a guess.
+    @State private var isBookmarked: Bool?
+
+    @State private var showingBookmarkSheet = false
+
     /// The text split where the extractor marked a page. An import with no pages comes back as one
     /// segment with `page == nil`, which is exactly what it is.
     private var segments: [(page: Int?, body: String)] { PageMarker.parse(material.text) }
@@ -45,7 +51,19 @@ struct MaterialDetailView: View {
         .navigationTitle(material.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingBookmarkSheet = true
+                } label: {
+                    // Filled once the material is in a collection, hollow before — and hollow is
+                    // also the unloaded state, because a filled bookmark on a guess is a lie.
+                    Image(systemName: isBookmarked == true ? "bookmark.fill" : "bookmark")
+                }
+                .accessibilityLabel(L10n.materialBookmark.string)
+                .accessibilityValue(isBookmarked == true ? Text(L10n.bookmarkExists.string) : Text(""))
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showingActions = true
                 } label: {
@@ -57,6 +75,26 @@ struct MaterialDetailView: View {
         .sheet(isPresented: $showingActions) {
             MaterialActionsSheet(container: container, material: material)
         }
+        .sheet(isPresented: $showingBookmarkSheet, onDismiss: { Task { await refreshBookmark() } }) {
+            // F10's I17, raised from the reader: a material the student is reading is exactly the
+            // thing they want to file. The picker is the same sheet the library offers.
+            BookmarkSaveSheet(
+                store: container.bookmarks,
+                kind: .material,
+                referenceId: material.id,
+                itemTitle: material.title
+            )
+        }
+        .task { await refreshBookmark() }
+    }
+
+    /// Asks the store whether this material is in any collection.
+    ///
+    /// Re-read on dismiss as well as on appear: the sheet is where the answer changes, and the
+    /// button should reflect the save the student just made without leaving the reader.
+    private func refreshBookmark() async {
+        let collections = (try? await container.bookmarks.all()) ?? []
+        isBookmarked = collections.contains(referenceId: material.id, kind: .material)
     }
 
     // MARK: Header

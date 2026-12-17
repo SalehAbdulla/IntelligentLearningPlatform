@@ -173,11 +173,15 @@ Each of these is a named decision rather than an unfinished screen:
 
 - **F02 thumbnails** (C08) — `MaterialStore` exposes text and metadata, not the file path, so a
   thumbnail would have to re-render from extracted text or widen the store's contract.
-- **F02 bookmarking from the reader** — needs the collections model decided first (is a bookmark a
-  folder, a tag, or its own list?), which is a data question, not a UI one.
 - **F01 tutor first-run wizard** — the tutor dashboard's empty state already offers Create course and
   the editor explains itself; a second wizard would duplicate `CourseEditorView`.
 - **Landscape** — no orientation control exists in `simctl`; needs a device or manual rotation.
+
+> Closed since: **F02 bookmarking from the reader** — the reader's toolbar now raises F10's
+> `BookmarkSaveSheet` for the material it shows, with a hollow/filled glyph driven by
+> `BookmarkCollection.contains(referenceId:kind:)` on the collection list (a list-wide lookup, because
+> a save is filed in one collection and the reader does not know which). One test in
+> `BookmarkStoreTests` pins that lookup.
 
 ### 1.3 Production defects found and fixed (each was invisible to a green suite)
 

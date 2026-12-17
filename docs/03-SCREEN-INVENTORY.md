@@ -202,7 +202,7 @@ by material id alone (so a second account was served the first one's cover from 
 renderer's output was 3× the intended size.
 
 | C09 | `32_Library_Search_Filter_{M1}` | F02 | P1 | **Search field** with recent queries, **filter sheet** (course, type, date, tags, has-AI-artefact), **active-filter chips**. |
-| C10 | `33_Material_Detail_Viewer_{M1}` | F02 | P0 | **PDF/image viewer** with page scrubber, **highlight tool**, **bookmark**, **Generate** toolbar, **provenance jump target** for AI citations. |
+| C10 | `33_Material_Detail_Viewer_{M1}` | F02 | P0 | **PDF/image viewer** with page scrubber, **highlight tool**, **bookmark**, **Generate** toolbar, **provenance jump target** for AI citations. **Built as `MaterialDetailView`** — it shows the EXTRACTED text split at page markers, not a PDF canvas, because the store keeps the file path to itself (D24) and every other feature reads that text. **The bookmark action is now there** (16 Dec 2026): a hollow/filled button in the toolbar raises F10's `BookmarkSaveSheet` for this material, and a dismiss re-reads the collections so the glyph reflects the save just made. `isBookmarked` is the list-wide lookup `BookmarkCollection.contains(referenceId:kind:)` on the collection list, not a per-collection one, because a save is filed under exactly one collection and the reader does not know which. Still unbuilt: the page scrubber, the highlight tool and citation jumps, each of which needs the file (scrubber) or a citation surface (jump target). |
 | C11 | `34_Material_GenerateActionSheet_{M1}` | F02 | P0 | **Action sheet**: Summarise · Make flashcards · Make quiz · Add to study plan. Each shows estimated AI cost/time. |
 
 ### Group D, AI Summaries & Notes · owner **M2, Mohammed** · F03

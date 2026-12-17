@@ -1198,6 +1198,7 @@ enum L10n: String, CaseIterable, Sendable {
     case materialViewerCharacters  = "material.viewer.characters"
     case materialViewerLocalOnly   = "material.viewer.localOnly"
     case materialGenerate          = "material.generate"
+    case materialBookmark          = "material.bookmark"
     case materialActionsTitle      = "material.actions.title"
     case materialActionSummaryDetail = "material.action.summary.detail"
     case materialActionCardsDetail   = "material.action.cards.detail"

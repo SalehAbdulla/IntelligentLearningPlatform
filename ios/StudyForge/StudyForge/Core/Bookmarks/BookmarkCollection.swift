@@ -137,3 +137,15 @@ struct BookmarkCollection: Identifiable, Equatable, Sendable, Codable {
         bookmarks.contains { $0.referenceId == referenceId && $0.kind == kind }
     }
 }
+
+extension Collection where Element == BookmarkCollection {
+
+    /// Whether ANY collection holds a reference to this artefact.
+    ///
+    /// The question the reader asks to fill or hollow its bookmark button: a save is filed in one
+    /// collection (see the type's note), so "is this saved?" is a single lookup — the first
+    /// collection that contains it answers yes.
+    func contains(referenceId: String, kind: BookmarkKind) -> Bool {
+        contains { $0.contains(referenceId: referenceId, kind: kind) }
+    }
+}

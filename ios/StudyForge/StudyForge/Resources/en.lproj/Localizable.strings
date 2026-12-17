@@ -227,6 +227,7 @@
 "material.viewer.characters"    = "%d characters";
 "material.viewer.localOnly"     = "The original file stays on this device.";
 "material.generate"             = "Create";
+"material.bookmark"             = "Bookmark";
 "material.actions.title"        = "Create from this material";
 "material.action.summary.detail" = "Key points, a TL;DR and a glossary.";
 "material.action.cards.detail"   = "Spaced-repetition cards from this text.";
