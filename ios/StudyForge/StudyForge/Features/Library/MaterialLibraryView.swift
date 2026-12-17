@@ -160,19 +160,30 @@ struct MaterialLibraryView: View {
             }
         }
         .background(ColorTokens.surface)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        // One large title per screen (step 7): the Library tab's name appears once, large, and
+        // collapses to inline on scroll. The duplicate in-screen title is gone.
+        .navigationTitle(viewModel.title)
+        .navigationBarTitleDisplayMode(.large)
+        // The ONLY search: `.searchable` is the system search field. The old toolbar magnifier
+        // duplicated it and opened a separate screen; that screen is still reachable from the
+        // menu below, but the field above is what "search your library" means.
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPrompt))
         // Pull to refresh: the library is the one screen whose content changes from somewhere
         // else — a tutor publishes, another device uploads, a summary finishes generating. The
         // gesture is what a student reaches for before they reach for a reload button.
         .refreshable { await viewModel.load() }
         .toolbar {
+            // One overflow menu: sort and the secondary destinations merged into a single
+            // "..." so the bar is no longer five controls wide (menu · search · filter · +).
             ToolbarItem(placement: .topBarLeading) {
-                moreMenu
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                searchButton
+                Menu {
+                    sortMenuItems
+                    Divider()
+                    secondaryDestinations
+                } label: {
+                    Label(L10n.libraryMore.string, systemImage: "ellipsis.circle")
+                }
+                .accessibilityLabel(L10n.libraryMore.string)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -253,40 +264,40 @@ struct MaterialLibraryView: View {
 
     // MARK: Sections
 
-    /// Global search (M05), beside the import button.
-    ///
-    /// Shown only when every store it reads is wired — the same rule as the overflow menu. This
-    /// is where search lives now: Home's nine-row index that used to carry it is gone, and
-    /// "find something in my library" is a library question, not a dashboard one.
+    /// C08's sort, moved from the in-list bar into the "..." menu (step 2): one place for
+    /// "how is this list ordered", beside the things that also change the list.
     @ViewBuilder
-    private var searchButton: some View {
-        if let recentSearches, let folderStore, let bookmarkStore, let quizStore {
-            NavigationLink {
-                GlobalSearchView(
-                    materials: store,
-                    summaries: summaryStore,
-                    decks: deckStore,
-                    quizzes: quizStore,
-                    folders: folderStore,
-                    bookmarks: bookmarkStore,
-                    recents: recentSearches
-                )
-            } label: {
-                Image(systemName: "magnifyingglass")
+    private var sortMenuItems: some View {
+        Picker(viewModel.sortLabel, selection: $viewModel.sort) {
+            ForEach(MaterialLibraryViewModel.Sort.allCases) { sort in
+                Text(sort.title).tag(sort)
             }
-            .accessibilityLabel(L10n.searchTitle.string)
         }
     }
 
-    /// Folders, bookmarks and groups.
+    /// The secondary destinations that used to be their own toolbar buttons: courses, folders,
+    /// bookmarks, groups — and the M05 global search when its stores are wired.
     ///
-    /// `docs/03 §5` files all three under the Library tab, and until they moved here they were rows
-    /// on Home's index — which is DEBUG-only now (`SignedInHomeView`). Rendered only when a store
-    /// is wired, so an unwired feature is absent rather than inert.
+    /// `docs/03 §5` files these under the Library tab. Rendered only when a store is wired, so an
+    /// unwired feature is absent rather than inert.
     @ViewBuilder
-    private var moreMenu: some View {
-        if folderStore != nil || bookmarkStore != nil || groupStore != nil {
-            Menu {
+    private var secondaryDestinations: some View {
+                if let recentSearches, let folderStore, let bookmarkStore, let quizStore {
+                    NavigationLink {
+                        GlobalSearchView(
+                            materials: store,
+                            summaries: summaryStore,
+                            decks: deckStore,
+                            quizzes: quizStore,
+                            folders: folderStore,
+                            bookmarks: bookmarkStore,
+                            recents: recentSearches
+                        )
+                    } label: {
+                        Label(L10n.searchTitle.string, systemImage: "magnifyingglass")
+                    }
+                }
+
                 if let coursesDestination {
                     NavigationLink {
                         coursesDestination()
@@ -334,10 +345,6 @@ struct MaterialLibraryView: View {
                         Label(L10n.groupTitle.string, systemImage: "person.3")
                     }
                 }
-            } label: {
-                Label(viewModel.moreTitle, systemImage: "ellipsis.circle")
-            }
-        }
     }
 
     private var library: some View {
@@ -354,8 +361,6 @@ struct MaterialLibraryView: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    sortBar
-
                     // C09's active-filter row, only when something is narrowing the list. A chip
                     // is the filter's name and tapping it clears that facet.
                     if viewModel.hasActiveFilter {
@@ -366,45 +371,21 @@ struct MaterialLibraryView: View {
                         )
                     }
 
-                    List {
-                        ForEach(viewModel.visibleMaterials) { material in
-                            row(material)
+                    ScrollView {
+                        LazyVStack(spacing: Spacing.s3) {
+                            ForEach(viewModel.visibleMaterials) { material in
+                                row(material)
+                            }
                         }
+                        .padding(.horizontal, Layout.screenMargin)
+                        .padding(.top, Spacing.s2)
+                        .padding(.bottom, Spacing.s6)
+                        .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                        .frame(maxWidth: .infinity)
                     }
-                    .listStyle(.plain)
-                    // The list draws on our surface, not the system one, so the screen does not
-                    // change colour halfway down inside a form.
-                    .scrollContentBackground(.hidden)
-                    // ...and the ROWS carry a background of their own on this SDK, which
-                    // `scrollContentBackground(.hidden)` does not touch: without clearing it the
-                    // rows painted a black slab through the middle of a navy screen (seen on
-                    // 15 Dec 2026). `.listRowBackground` per row is the only handle on it.
-                    .environment(\.defaultMinListRowHeight, 0)
                 }
             }
         }
-    }
-
-    /// C08's "Newest" control, at the trailing edge of the row the search field sits in.
-    ///
-    /// A `Menu`-styled `Picker` rather than a segmented control: two options do not need a
-    /// full-width bar, and the printed frame's tab-like segment implies a much wider control than
-    /// the words "Newest"/"Title" occupy. It carries `sortLabel` as its accessibility label,
-    /// because a picker with no visible title otherwise announces only its current value.
-    private var sortBar: some View {
-        HStack(spacing: Spacing.s2) {
-            Spacer(minLength: 0)
-
-            Picker(viewModel.sortLabel, selection: $viewModel.sort) {
-                ForEach(MaterialLibraryViewModel.Sort.allCases) { sort in
-                    Text(sort.title).tag(sort)
-                }
-            }
-            .pickerStyle(.menu)
-            .accessibilityLabel(viewModel.sortLabel)
-        }
-        .padding(.horizontal, Layout.screenMargin)
-        .padding(.bottom, Spacing.s1)
     }
 
     /// The empty library, a state worth designing, because it is what every account sees first.
@@ -413,13 +394,35 @@ struct MaterialLibraryView: View {
     /// it was the whole screen, because a tutor has no materials of another user's and the seed used
     /// to create none of their own.
     private var emptyState: some View {
-        VStack(spacing: Spacing.s4) {
-            notice(title: viewModel.emptyTitle, body: viewModel.emptyBody, systemImage: "books.vertical")
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Image(systemName: "books.vertical")
+                    .font(.sfTitleL)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(width: Spacing.s12, height: Spacing.s12)
+                    .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l, style: .continuous))
+                    .accessibilityHidden(true)
+
+                Text(viewModel.emptyTitle)
+                    .font(.sfTitleM)
+                    .foregroundStyle(ColorTokens.textPrimary)
+
+                Text(viewModel.emptyBody)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
 
             SFPrimaryButton(title: L10n.libraryEmptyAction.string) {
                 isImporting = true
             }
         }
+        .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+        .padding(Layout.screenMargin)
+        .sfElevation(.card, radius: Radius.l)
+        .padding(Layout.screenMargin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func notice(title: String, body: String, systemImage: String) -> some View {
@@ -473,132 +476,157 @@ struct MaterialLibraryView: View {
         }
     }
 
+    /// One material, as a card (step 2).
+    ///
+    /// WHAT WAS WRONG BEFORE
+    /// ----------------------
+    /// The old row was an `HStack` of six competing things: a cover, a title/tag column, a cloud
+    /// badge *inside* that column, a chevron link, and two icon buttons. The text column was the
+    /// only flexible child, so everything else took its width first — the title truncated to
+    /// "Data Struc…" and the tag to "#hash…". It also showed two chevrons and three separate tap
+    /// targets for one item.
+    ///
+    /// WHAT IT IS NOW
+    /// ---------------
+    /// · the leading tile (a cover if there is one, else the file-type icon);
+    /// · a title of at most two lines and ONE line of subtitle (tags, else source type);
+    /// · one trailing status chip that is `fixedSize` so it can never be compressed;
+    /// · one "..." menu holding every action that used to be its own button;
+    /// · the whole card pushes to the reader.
     private func row(_ material: Material) -> some View {
         HStack(spacing: Spacing.s3) {
-
-            // The icon + title + tags read as one statement, so VoiceOver does not announce them
-            // as three fragments. The Summarise button stays a separate element beside them.
-            HStack(spacing: Spacing.s3) {
-                leadingTile(material)
-
-                VStack(alignment: .leading, spacing: Spacing.s1) {
-                    Text(material.title)
-                        .font(.sfBodyEmph)
-                        .foregroundStyle(ColorTokens.textPrimary)
-                        .lineLimit(2)
-
-                    // A3: the copy that survives a reinstall. Shown only when the upload really
-                    // recorded a path, so the badge cannot claim a copy that does not exist.
-                    if material.isInCloud {
-                        if viewModel.isDownloading(material) {
-                            ProgressView()
-                                .controlSize(.mini)
-                        } else if viewModel.isDownloaded(material) {
-                            // The path exists *and* the bytes are here now, so the badge stops
-                            // reading "in the cloud" — which is the whole point of downloading it.
-                            SFBadge(
-                                title: L10n.libraryOnDevice.string,
-                                systemImage: "arrow.down.circle.fill",
-                                emphasis: .soft
-                            )
-                        } else {
-                            SFBadge(
-                                title: L10n.libraryInCloud.string,
-                                systemImage: "icloud",
-                                emphasis: .soft
-                            )
-                        }
-                    }
-
-                    if !material.tags.isEmpty {
-                        Text(material.tags.map { "#\($0)" }.joined(separator: "  "))
-                            .font(.sfCaption)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                            .lineLimit(1)
-                    }
-                }
-            }
-            .accessibilityElement(children: .combine)
-            // The badge is drawn, so a screen reader would miss it entirely: the cloud state is
-            // part of the row's label instead.
-            .accessibilityLabel(viewModel.accessibilityLabel(for: material))
-
-            Spacer(minLength: 0)
-
-            // C10's reader. The row's whole leading block cannot be the link — a button inside a
-            // button never receives its tap, and the two actions below are buttons — so the reader
-            // gets its own disclosure control beside them.
+            // The reader is the whole card EXCEPT the menu: a button inside a button never
+            // receives its tap, so the menu is a sibling after the label, not a child of it.
             if let materialDestination {
                 NavigationLink {
                     materialDestination(material)
                 } label: {
-                    Image(systemName: "chevron.forward")
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textTertiary)
-                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                    rowContent(material)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(material.title)
-                .accessibilityHint(L10n.materialGenerate.string)
+                .buttonStyle(.sfPress)
+                .accessibilityLabel(viewModel.accessibilityLabel(for: material))
+                .accessibilityHint(L10n.materialOpen.string)
+            } else {
+                rowContent(material)
             }
 
-            // F03's entry point. The source is the one thing the icon conveys and a screen reader
-            // cannot see, so the action is named rather than drawn.
+            rowMenu(material)
+        }
+        .padding(Spacing.s3)
+        .sfElevation(.card, radius: Radius.l)
+    }
+
+    /// The card's content: tile, title, one-line subtitle, status chip.
+    @ViewBuilder
+    private func rowContent(_ material: Material) -> some View {
+        HStack(spacing: Spacing.s3) {
+            leadingTile(material)
+
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(material.title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+
+                // One line, and only one: the tags when it has any, else the source type. The old
+                // row put a badge in this column and the tags beside it — both in one line — so the
+                // column could shrink to a character per line.
+                Text(subtitle(for: material))
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            statusChip(material)
+        }
+    }
+
+    /// The single-line subtitle: "#databases #unix", or the type when there are no tags.
+    private func subtitle(for material: Material) -> String {
+        material.tags.isEmpty
+            ? material.source.title
+            : material.tags.map { "#\($0)" }.joined(separator: " ")
+    }
+
+    /// The one trailing status chip — cloud, on-device, or a spinner while downloading.
+    ///
+    /// `fixedSize` is the load-bearing word: without it the chip is another flexible child and
+    /// SwiftUI may compress it to nothing (or, worse, compress the title beside it) when the row
+    /// is tight. It is a short label and never needs to shrink.
+    @ViewBuilder
+    private func statusChip(_ material: Material) -> some View {
+        if material.isInCloud {
+            if viewModel.isDownloading(material) {
+                ProgressView()
+                    .controlSize(.mini)
+            } else if viewModel.isDownloaded(material) {
+                SFBadge(title: L10n.libraryOnDevice.string, systemImage: "arrow.down.circle.fill", emphasis: .soft)
+                    .fixedSize()
+            } else {
+                SFBadge(title: L10n.libraryInCloud.string, systemImage: "icloud", emphasis: .soft)
+                    .fixedSize()
+            }
+        }
+    }
+
+    /// The "..." menu: every action the old row gave its own icon button to, plus download and
+    /// delete, so the card has ONE tap target for acting on it.
+    private func rowMenu(_ material: Material) -> some View {
+        Menu {
+            if let generateDestination {
+                Button {
+                    generateMaterial = material
+                } label: {
+                    Label(L10n.materialGenerate.string, systemImage: "sparkles")
+                }
+            }
+
             Button {
                 summaryMaterial = material
             } label: {
-                Image(systemName: "sparkles")
-                    .font(.sfBody)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                Label(L10n.librarySummarise.string, systemImage: "doc.text")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.librarySummarise.string)
 
             Button {
                 cardsMaterial = material
             } label: {
-                Image(systemName: "rectangle.stack")
-                    .font(.sfBody)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                Label(L10n.libraryMakeCards.string, systemImage: "rectangle.stack")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.libraryMakeCards.string)
-        }
-        .padding(.vertical, Spacing.s2)
-        // Row background cleared so the library's own surface shows through; see the note on the
-        // list itself for why `scrollContentBackground(.hidden)` alone was not enough.
-        .listRowBackground(Color.clear)
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                Task { await viewModel.delete(material) }
-            } label: {
-                Label(L10n.commonDelete.string, systemImage: "trash")
-            }
-        }
-        .swipeActions(edge: .leading) {
+
             if bookmarkStore != nil {
-                // Offered only when a bookmark store is wired, see the note at the top of the file.
                 Button {
                     saveMaterial = material
                 } label: {
                     Label(L10n.bookmarkSave.string, systemImage: "bookmark")
                 }
-                .tint(ColorTokens.primary)
             }
 
-            // The read half of the storage path, reachable at last: pull the source file back
-            // down from the media host. Shown only when there is really a file up there.
             if viewModel.canDownload(material) {
                 Button {
                     Task { await viewModel.download(material) }
                 } label: {
                     Label(L10n.libraryDownload.string, systemImage: "arrow.down.circle")
                 }
-                .tint(ColorTokens.primary)
             }
+
+            Divider()
+
+            Button(role: .destructive) {
+                Task { await viewModel.delete(material) }
+            } label: {
+                Label(L10n.commonDelete.string, systemImage: "trash")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                .contentShape(Rectangle())
         }
+        .accessibilityLabel(L10n.libraryRowMenu.string)
     }
 }
 

@@ -1174,6 +1174,8 @@ enum L10n: String, CaseIterable, Sendable {
     case librarySortNewest       = "library.sort.newest"
     case librarySortTitle        = "library.sort.title"
     case libraryMore             = "library.more"
+    case libraryRowMenu          = "library.row.menu"
+    case materialOpen            = "material.open"
 
     /// C09 — the filter sheet and its active chips.
     case libraryFilter           = "library.filter"

@@ -202,6 +202,8 @@
 "library.sort.newest"        = "Newest";
 "library.sort.title"         = "Title";
 "library.more"               = "More";
+"library.row.menu"           = "Actions";
+"material.open"              = "Opens this material";
 
 /* C09 — the filter sheet and its active chips. */
 "library.filter"             = "Filter";
