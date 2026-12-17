@@ -128,6 +128,13 @@ struct SignedInShellView: View {
                     studyPlans: container.studyPlans,
                     profile: container.profile
                 )
+                // F14: the Progress tab owns the `progress` destination — `notificationDestinations`
+                // has to sit INSIDE the stack, because that is where `navigationDestination` lives.
+                .notificationDestinations(
+                    route: container.notificationRoute,
+                    container: container,
+                    tab: .progress
+                )
             }
             .toolbar(.hidden, for: .tabBar)
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
@@ -151,6 +158,23 @@ struct SignedInShellView: View {
         // was the original bug: a bottom row with nothing reserved beneath it.
         .onPreferenceChange(TabBarHeightPreferenceKey.self) { tabBarHeight = $0 }
         .tint(ColorTokens.primary)
+        // F14: a tapped notification names a destination, and only the tab that owns that screen
+        // can push it (each root has its own stack). So the shell does the one thing only it can
+        // do — move to that tab — and the root there takes the route (`notificationDestinations`).
+        // Without this a tap on a `flashcards` banner while the student was on Profile would sit
+        // pending for a visit to Home that might never come.
+        .onChange(of: container.notificationRoute.pending, initial: true) { _, pending in
+            guard let pending else { return }
+            let owner = pending.owningTab
+            if selection != owner { selection = owner }
+        }
+        .onAppear {
+            // `onChange` does not fire for a route that was already set when the shell mounted —
+            // e.g. a tap that launched the app. Take it once on appearing, too.
+            if let pending = container.notificationRoute.pending {
+                selection = pending.owningTab
+            }
+        }
     }
 }
 

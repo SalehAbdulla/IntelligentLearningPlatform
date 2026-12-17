@@ -22,21 +22,29 @@
 //
 //  WHY NO TAP HANDLING
 //  -------------------
-//  `didReceive` would route a tapped banner to `NotificationTarget`, but the tab roots navigate
-//  through view-local `NavigationLink`s with no shared path to append to, so a target arriving from
-//  outside the view tree has nowhere to go. A tap therefore just brings the student into the app,
-//  and the bell's badge — the same unread count — is the way in. That is recorded rather than faked:
-//  a `didReceive` that posted a target nobody observed would look implemented and route nothing.
+//  `didReceive` routes a tapped banner to `NotificationTarget` through the pending `NotificationRoute`
+//  the shell reports its destination to — the delegate holds no views, so it states an intent and a
+//  root shows it (see `NotificationRoute`). A tap with no target, or a payload that lost it, does
+//  nothing but bring the student into the app: the bell's badge — the same unread count — still says
+//  there is something to read.
 //
 
 @preconcurrency import UserNotifications
 
-/// Presents notifications that arrive while the app is foregrounded.
+/// Presents notifications that arrive while the app is foregrounded, and routes a tap.
 final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
 
     /// One instance, because the centre holds the delegate weakly and a deallocated presenter
     /// would silently restore the default behaviour — the exact bug this type exists to prevent.
     static let shared = ForegroundNotificationPresenter()
+
+    /// Where a tap lands. Set once at launch (`StudyForgeApp`) by the container's route, so a tap
+    /// that arrives before any screen exists still knows where it is going.
+    ///
+    /// `private(set)` and written only from `attach(route:)`, which is main-actor: the delegate's
+    /// methods are called on the centre's queue, so the hop to the main actor happens at each use
+    /// rather than relying on this type's `@unchecked Sendable` escape hatch.
+    private var route: NotificationRoute?
 
     /// The presentation for a banner arriving mid-session.
     ///
@@ -56,10 +64,43 @@ final class ForegroundNotificationPresenter: NSObject, UNUserNotificationCenterD
         center.delegate = self
     }
 
+    /// Points the presenter at the container's route, so a tap has somewhere to land.
+    ///
+    /// `@MainActor` because the route is: called once at launch, from the same place `install` is.
+    @MainActor
+    func attach(route: NotificationRoute) {
+        self.route = route
+    }
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         Self.presentationOptions()
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+        let request = response.notification.request
+        await MainActor.run { [route] in
+            Self.route(request, through: route)
+        }
+    }
+
+    /// Records a tapped banner's destination, if it carries one.
+    ///
+    /// Static and main-actor because the payload is what matters and the route is what it writes
+    /// to: a test can call this without a `UNNotificationResponse`, and the delegate's own queue hop
+    /// is the only thing this file adds to it. A payload with no target is not an error — it is a
+    /// notice with nowhere to go, and the tap falls back to opening the app.
+    @MainActor
+    static func route(_ request: UNNotificationRequest, through route: NotificationRoute?) {
+        guard let raw = request.content.userInfo[NotificationUserInfo.target] as? String,
+              let target = NotificationTarget(rawValue: raw) else { return }
+        let id = (request.content.userInfo[NotificationUserInfo.notificationID] as? String)
+            ?? request.identifier
+        route?.tap(target: target, notificationID: id)
     }
 }

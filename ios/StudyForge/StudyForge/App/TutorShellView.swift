@@ -34,6 +34,12 @@ struct TutorShellView: View {
             .navigationDestination(for: StudyTool.self) { tool in
                 StudyToolDestinationView(tool: tool, container: container)
             }
+            // F14: a tutor's shell has ONE stack and no tabs, so it is the only stack to show a
+            // tapped notification's destination in — any target, not just one this tab owns.
+            .notificationDestinationsAny(
+                route: container.notificationRoute,
+                container: container
+            )
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     ProfileToolbarLink(container: container)

@@ -123,8 +123,19 @@ expiry re-auth + tutor first-run wizard (F01). Evidence:
       a delegate says otherwise, so every F14 path that worked was retroactive; `ForegroundNotificationPresenter`
       now presents banner/list/sound (not badge — the app mirrors its own unread count). Settings →
       *Scheduled reminders* lists what the system will deliver and cancels through the same seam the plan
-      store writes through, backed by `pendingRequests()` on the scheduler protocol. Banner taps still
-      route nowhere specific: the tab roots have no shared navigation path a tap could append to.
+      store writes through, backed by `pendingRequests()` on the scheduler protocol.
+
+- [x] **Banner taps route (`NotificationRoute`, 11 tests)** — the delegate holds no views, and the
+      five tab roots had no shared navigation path, so a tapped notification used to just open the
+      app. The delegate now states an intent: the scheduler puts the target and the notification id
+      in the banner's `userInfo`, `didReceive` writes a pending `NotificationRoute`, the shell moves
+      to the tab that OWNS the destination (`NotificationTarget.owningTab` — decks/quizzes/groups/
+      plan → Home, progress → Progress), and that root pushes `NotificationTargetView` inside its
+      own stack. Ownership rather than eagerness is what the tests pin: a root takes only what
+      belongs to its tab, so a tap can never be shown under the wrong tab; a tap is taken once; a
+      new tap replaces an unseen one. Landing also marks the tapped row read through the same
+      `NotificationStore` the inbox writes to. The tutor/admin card shells have no tabs — they
+      adopt any target (`notificationDestinationsAny`), the same destination table the inbox uses.
 
 - [x] **Sign-out choice** (`SignOutCoordinatorTests`, 4 cases) — M14 answers the question the app had
       been dodging: what happens to what is on the device. Two named actions rather than the frame's

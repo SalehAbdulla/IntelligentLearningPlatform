@@ -185,6 +185,13 @@ final class AppContainer {
     /// the screen shows the system's own pending list rather than a second copy of it.
     let studyReminders: any StudyReminderScheduler
 
+    /// A notification tapped from OUTSIDE the view tree and waiting for a root to show it (F14).
+    ///
+    /// One instance per launch. `ForegroundNotificationPresenter` writes to it from the notification
+    /// centre's delegate — a place that holds no views — and the roots read it. Shared through the
+    /// container rather than being a singleton so a preview or a test can hold its own.
+    let notificationRoute: NotificationRoute
+
     /// Can forget the signed-in account's on-device copies (F01's sign-out choice). `nil` when this
     /// build has nothing local per account — a Firestore library, a preview — so the sign-out
     /// dialogue does not offer to remove what was never there.
@@ -321,6 +328,7 @@ final class AppContainer {
         notificationAuthorizer: any NotificationAuthorizer = InMemoryNotificationAuthorizer(),
         notificationScheduler: any NotificationScheduler = InMemoryNotificationScheduler(),
         studyReminders: any StudyReminderScheduler = InMemoryStudyReminderScheduler(),
+        notificationRoute: NotificationRoute? = nil,
         offlineCopies: (any OfflineCopyClearing)? = nil,
         materialCovers: (any MaterialCoverStore)? = nil,
         recentSearches: any RecentSearchStore = InMemoryRecentSearchStore(),
@@ -359,6 +367,7 @@ final class AppContainer {
         self.notificationAuthorizer = notificationAuthorizer
         self.notificationScheduler = notificationScheduler
         self.studyReminders = studyReminders
+        self.notificationRoute = notificationRoute ?? NotificationRoute()
         self.offlineCopies = offlineCopies
         self.materialCovers = materialCovers
         self.recentSearches = recentSearches

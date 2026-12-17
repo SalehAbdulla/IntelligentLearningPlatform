@@ -33,6 +33,9 @@ struct StudyForgeApp: App {
                 // by then every screen's `onAppear` is too late.
                 .task {
                     ForegroundNotificationPresenter.shared.install()
+                    // F14: pointed at the container's route before anything can be tapped, so a
+                    // banner tapped while the app was closed still has somewhere to land.
+                    ForegroundNotificationPresenter.shared.attach(route: container.notificationRoute)
                     container.start()
                 }
         }

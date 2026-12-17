@@ -143,6 +143,16 @@ struct SignedInHomeView: View {
             // switcher moved to Profile, where switching accounts belongs anyway. Pushed screens
             // are unaffected — each brings its own bar and its own back button.
             .toolbar(.hidden, for: .navigationBar)
+            // F14: this is the Home tab's consumer. The delegate wrote a pending target into
+            // `notificationRoute` (`NotificationRoute`); the shell switched to the owning tab; this
+            // modifier takes what Home owns (decks, quizzes, groups, the plan) and pushes it inside
+            // Home's own stack. `progress` belongs to the Progress tab and is never taken here.
+            // INSIDE the stack, because `navigationDestination` only works on a stack's content.
+            .notificationDestinations(
+                route: container.notificationRoute,
+                container: container,
+                tab: .home
+            )
         }
     }
 

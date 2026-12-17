@@ -26,6 +26,12 @@ struct AdminShellView: View {
             .navigationDestination(for: StudyTool.self) { tool in
                 StudyToolDestinationView(tool: tool, container: container)
             }
+            // F14: one stack, no tabs — any tapped notification lands here. Same reason as the
+            // tutor shell.
+            .notificationDestinationsAny(
+                route: container.notificationRoute,
+                container: container
+            )
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     ProfileToolbarLink(container: container)

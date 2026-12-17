@@ -37,6 +37,21 @@ protocol NotificationScheduler: Sendable {
     func deliver(_ notification: StudyNotification) async
 }
 
+/// The keys a delivered notification carries in its `userInfo`, so a tap can be routed.
+///
+/// The banner is the only part of a notification the CENTRE owns; what the app knows about it —
+/// which screen it was about, and which row it came from — has to travel with the payload or it
+/// is gone by the time the delegate hears about the tap.
+enum NotificationUserInfo {
+
+    /// The `NotificationTarget` raw value. Absent for a notice with no destination.
+    static let target = "sf.notification.target"
+
+    /// The `StudyNotification.id` the banner was built from. Always present:
+    /// `SystemNotificationScheduler` uses it as the request identifier too.
+    static let notificationID = "sf.notification.id"
+}
+
 /// The real scheduler, over `UNUserNotificationCenter`.
 struct SystemNotificationScheduler: NotificationScheduler {
 
@@ -45,6 +60,7 @@ struct SystemNotificationScheduler: NotificationScheduler {
         content.title = notification.title
         content.body = notification.body
         content.sound = .default
+        content.userInfo = Self.userInfo(for: notification)
 
         // `trigger: nil` delivers straight away; a dated reminder would build a calendar trigger from
         // `createdAt` instead. A failure is swallowed deliberately: there is nothing the student can
@@ -55,6 +71,15 @@ struct SystemNotificationScheduler: NotificationScheduler {
             trigger: nil
         )
         try? await UNUserNotificationCenter.current().add(request)
+    }
+
+    /// What a delivered banner carries with it. Pure, so the payload is testable without the centre.
+    static func userInfo(for notification: StudyNotification) -> [String: any Sendable] {
+        var info: [String: any Sendable] = [NotificationUserInfo.notificationID: notification.id]
+        if let target = notification.target {
+            info[NotificationUserInfo.target] = target.rawValue
+        }
+        return info
     }
 }
 
