@@ -200,6 +200,14 @@
 "library.sort.title"         = "Title";
 "library.more"               = "More";
 
+/* C09 — the filter sheet and its active chips. */
+"library.filter"             = "Filter";
+"library.filter.title"       = "Filter materials";
+"library.filter.source"      = "Type";
+"library.filter.tag"         = "Tag";
+"library.filter.any"         = "Any";
+"library.filter.clear"       = "Clear filters";
+
 /* C01/C02 — the student's courses, reached from the library. */
 "library.courses.title"                  = "Courses";
 "library.courses.empty.title"            = "No courses yet";

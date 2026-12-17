@@ -59,6 +59,10 @@ final class MaterialLibraryViewModel {
     /// "Newest, button" and never says what it sorts.
     var sortLabel: String { L10n.librarySortLabel.string }
 
+    /// C09's active filters, applied on top of the search query. Empty by default, so a library
+    /// nobody has filtered behaves exactly as before.
+    var filter = MaterialFilter()
+
     var moreTitle: String { L10n.libraryMore.string }
 
     private let store: any MaterialStore
@@ -96,23 +100,26 @@ final class MaterialLibraryViewModel {
 
     // MARK: Derived
 
-    /// What to draw: everything, or whatever matched the query — in the chosen order.
+    /// What to draw: everything, or whatever matched the query and filters — in the chosen order.
     var visibleMaterials: [Material] {
         guard let all = state.value else { return [] }
 
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let matches: [Material]
-        if needle.isEmpty {
-            matches = all
-        } else {
-            // Title, tags AND the extracted text — the three things a student would look for by.
-            // Matching the text is what makes the library "searchable" in the sense the brief
-            // means: the words INSIDE the document, not merely its name.
-            matches = all.filter { material in
-                material.title.lowercased().contains(needle)
+        let matches: [Material] = all.filter { material in
+            // Search matches the title, the tags AND the extracted text — the three things a
+            // student would look for by, and the words INSIDE the document are what makes the
+            // library "searchable" in the sense the brief means.
+            let matchesQuery: Bool
+            if needle.isEmpty {
+                matchesQuery = true
+            } else {
+                matchesQuery = material.title.lowercased().contains(needle)
                     || material.tags.contains { $0.lowercased().contains(needle) }
                     || material.text.lowercased().contains(needle)
             }
+            // C09's filters sit ON TOP of the query, not instead of it: narrowing to "PDF" and
+            // then typing "normalisation" is exactly the search a student does before an exam.
+            return matchesQuery && filter.matches(material)
         }
 
         switch sort {
@@ -126,6 +133,27 @@ final class MaterialLibraryViewModel {
             }
         }
     }
+
+    /// Whether any filter is narrowing the list — what lights the filter button.
+    var hasActiveFilter: Bool { !filter.isEmpty }
+
+    /// The tags the library actually holds, sorted, for C09's tag picker.
+    ///
+    /// Derived from the materials themselves rather than a fixed list: offering a tag nobody has
+    /// used would be a filter that can only ever empty the screen.
+    var availableTags: [String] {
+        guard let all = state.value else { return [] }
+        return Set(all.flatMap(\.tags)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    /// The sources the library actually holds, in the enum's own order, for the type picker.
+    var availableSources: [MaterialSource] {
+        guard let all = state.value else { return [] }
+        let held = Set(all.map(\.source))
+        return MaterialSource.allCases.filter(held.contains)
+    }
+
+    var clearFiltersTitle: String { L10n.libraryFilterClear.string }
 
     /// True when there ARE materials but none matched.
     ///
@@ -271,5 +299,32 @@ final class MaterialLibraryViewModel {
         case .image: .image
         case .link, .text: nil
         }
+    }
+}
+
+// MARK: - C09 filter
+
+/// What the library is narrowed to beyond the search query.
+///
+/// Two facets, and both are derived from the library itself (`availableTags`, `availableSources`
+/// on the view model): offering a tag or a type nobody holds would be a control that can only
+/// ever empty the screen. Single value per facet, like every other picker in this app — a
+/// student narrowing to "PDF" and the tag "databases" is the common case, and multi-select
+/// would be a different control than the design's chips.
+struct MaterialFilter: Equatable, Sendable {
+
+    /// Only materials of this source. `nil` means every type.
+    var source: MaterialSource?
+
+    /// Only materials carrying this tag. `nil` means every tag.
+    var tag: String?
+
+    var isEmpty: Bool { source == nil && tag == nil }
+
+    /// Whether a material passes every active facet. Both facets AND together.
+    func matches(_ material: Material) -> Bool {
+        if let source, material.source != source { return false }
+        if let tag, !material.tags.contains(tag) { return false }
+        return true
     }
 }

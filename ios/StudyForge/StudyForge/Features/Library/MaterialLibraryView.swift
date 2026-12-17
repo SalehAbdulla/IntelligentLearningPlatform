@@ -48,6 +48,10 @@ struct MaterialLibraryView: View {
     /// The material C06's "Generate now" handed back after an import, shown as C11's action sheet.
     @State private var generateMaterial: Material?
 
+    /// C09's filter sheet. The filter itself lives on the view model (it narrows the list), so
+    /// this is only whether the sheet is up.
+    @State private var isFiltering = false
+
     /// Kept because the import sheet needs it. The screen itself only ever asks the view model.
     private let store: any MaterialStore
 
@@ -170,6 +174,16 @@ struct MaterialLibraryView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 searchButton
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    isFiltering = true
+                } label: {
+                    Image(systemName: viewModel.hasActiveFilter
+                        ? "line.3.horizontal.decrease.circle.fill"
+                        : "line.3.horizontal.decrease.circle")
+                }
+                .accessibilityLabel(L10n.libraryFilter.string)
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     isImporting = true
@@ -197,6 +211,13 @@ struct MaterialLibraryView: View {
             if let generateDestination {
                 generateDestination(material)
             }
+        }
+        .sheet(isPresented: $isFiltering) {
+            MaterialFilterSheet(
+                filter: $viewModel.filter,
+                availableSources: viewModel.availableSources,
+                availableTags: viewModel.availableTags
+            )
         }
         .sheet(item: $summaryMaterial) { material in
             SummaryScreensView(
@@ -334,6 +355,16 @@ struct MaterialLibraryView: View {
             } else {
                 VStack(spacing: 0) {
                     sortBar
+
+                    // C09's active-filter row, only when something is narrowing the list. A chip
+                    // is the filter's name and tapping it clears that facet.
+                    if viewModel.hasActiveFilter {
+                        MaterialActiveFilters(
+                            filter: viewModel.filter,
+                            onClearSource: { viewModel.filter.source = nil },
+                            onClearTag: { viewModel.filter.tag = nil }
+                        )
+                    }
 
                     List {
                         ForEach(viewModel.visibleMaterials) { material in

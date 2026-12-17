@@ -1171,6 +1171,14 @@ enum L10n: String, CaseIterable, Sendable {
     case librarySortTitle        = "library.sort.title"
     case libraryMore             = "library.more"
 
+    /// C09 — the filter sheet and its active chips.
+    case libraryFilter           = "library.filter"
+    case libraryFilterTitle      = "library.filter.title"
+    case libraryFilterSource     = "library.filter.source"
+    case libraryFilterTag        = "library.filter.tag"
+    case libraryFilterAny        = "library.filter.any"
+    case libraryFilterClear      = "library.filter.clear"
+
     /// C01/C02 — the student's courses, reached from the library.
     case libraryCoursesTitle        = "library.courses.title"
     case libraryCoursesEmptyTitle   = "library.courses.empty.title"
