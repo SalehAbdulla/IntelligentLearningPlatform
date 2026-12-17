@@ -55,6 +55,11 @@ struct StudyPlanAvailabilityTests {
         return (StudyPlanWizardViewModel(store: store), store)
     }
 
+    /// Step 2 no longer preselects days, so a test that wants a whole week asks for one.
+    private func selectEveryDay(_ viewModel: StudyPlanWizardViewModel) {
+        for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
+    }
+
     // MARK: The model survives its own absence
 
     @Test("A plan written before blocked days existed still decodes")
@@ -175,9 +180,11 @@ struct StudyPlanAvailabilityTests {
     func continueDisabledWhenAllDaysBlocked() {
         let (viewModel, _) = makeWizard()
         viewModel.step = .availability
-        viewModel.weeklyHours = 8
 
-        #expect(viewModel.canContinue, "nothing blocked is the default, and it is valid")
+        #expect(viewModel.canContinue == false, "no day is chosen yet")
+
+        selectEveryDay(viewModel)
+        #expect(viewModel.canContinue, "a whole week and the default part is valid")
 
         for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
 
@@ -190,6 +197,7 @@ struct StudyPlanAvailabilityTests {
         let (viewModel, store) = makeWizard()
         viewModel.subjectText = "Maths"
         viewModel.addSubject()
+        selectEveryDay(viewModel)
         for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
 
         await viewModel.generate()
@@ -204,6 +212,7 @@ struct StudyPlanAvailabilityTests {
     @Test("Toggling blocks and unblocks a day, keeping the list sorted, unique and in range")
     func toggleBlocksAndUnblocks() {
         let (viewModel, _) = makeWizard()
+        selectEveryDay(viewModel)
 
         viewModel.toggleBlockedDay(6)
         viewModel.toggleBlockedDay(2)
@@ -227,6 +236,7 @@ struct StudyPlanAvailabilityTests {
         let (viewModel, store) = makeWizard()
         viewModel.subjectText = "Maths"
         viewModel.addSubject()
+        selectEveryDay(viewModel)
         viewModel.toggleBlockedDay(6)
         viewModel.toggleBlockedDay(2)
 
