@@ -1118,6 +1118,10 @@ enum L10n: String, CaseIterable, Sendable {
     case tabStudy                = "session.tab.study"
     case tabProgress             = "session.tab.progress"
     case tabProfile              = "session.tab.profile"
+    /// Long-press shortcuts on the raised Study button (SFTabBar's context menu).
+    case tabStudyAskQuestion     = "session.tab.study.ask"
+    case tabStudyQuizMe          = "session.tab.study.quiz"
+    case tabStudyUpload          = "session.tab.study.upload"
     /// Role shells (`RoleShellView`): the heading of the card that stands in for the tab bar on
     /// a tutor's or an admin's dashboard. Filed under `session` rather than a new `shell` area,
     /// because it is signed-in chrome exactly like `session.tab.*`.

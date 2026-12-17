@@ -76,6 +76,20 @@ struct SignedInShellView: View {
     /// The bar overlays content instead of shortening it, so this must be the bar's *own* height
     /// plus a gutter — not a number chosen by eye. An earlier fix reserved a flat 24 pt, which was
     /// smaller than the bar and left the sign-out button just as unreachable as before.
+    /// Long-press shortcuts on the raised Study button (SFTabBar's context menu).
+    ///
+    /// Each one goes to the tab that OWNS the action: the companion's ask bar and "Quiz me"
+    /// suggestion are Study's, and importing material is the library's "+" — so the shortcuts
+    /// land where the control already exists rather than inventing a second entry point.
+    private func handleStudyShortcut(_ shortcut: StudyShortcut) {
+        switch shortcut {
+        case .askQuestion, .quizMe:
+            selection = .study
+        case .uploadMaterial:
+            selection = .library
+        }
+    }
+
     private var contentClearance: CGFloat {
         tabBarHeight > 0 ? tabBarHeight + Spacing.s3 : Layout.floatingBarClearance
     }
@@ -152,7 +166,24 @@ struct SignedInShellView: View {
         // beneath the glass, which is what makes the material read as glass. `spacing: 0`
         // keeps the bar's own padding as the only gap.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SFTabBar(selection: $selection)
+            // The bar floats over the content instead of shortening it — that is what makes the
+            // material read as glass. Behind it, a fade dissolves content from clear (top) to the
+            // page surface (bottom) over the bar's own height, so a scrolling line fades out
+            // before it reaches the labels, and the raised Study button still reads against it.
+            // The fade is a BACKGROUND of the bar, not a sibling view, so it cannot change the
+            // inset's height — a ZStack here expanded the whole inset and pushed the bar up the
+            // screen (seen on the first render).
+            SFTabBar(selection: $selection, onStudyShortcut: handleStudyShortcut)
+                .background(alignment: .bottom) {
+                    LinearGradient(
+                        colors: [ColorTokens.surface.opacity(0), ColorTokens.surface.opacity(0.92)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: (tabBarHeight > 0 ? tabBarHeight : Layout.floatingBarClearance) + Spacing.s12)
+                    .allowsHitTesting(false)
+                    .ignoresSafeArea(edges: .bottom)
+                }
         }
         // The bar measures itself; the pages reserve that height. Until the first layout the
         // height is unknown, so `contentClearance` falls back to the token — never to zero, which

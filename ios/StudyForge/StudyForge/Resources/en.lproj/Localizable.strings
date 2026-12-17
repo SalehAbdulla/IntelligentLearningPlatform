@@ -153,6 +153,9 @@
 "session.tab.study"          = "Study";
 "session.tab.progress"       = "Progress";
 "session.tab.profile"        = "Profile";
+"session.tab.study.ask"      = "Ask a question";
+"session.tab.study.quiz"     = "Quiz me";
+"session.tab.study.upload"   = "Upload material";
 "session.studyTools.heading" = "Your study tools";
 
 /* B05 Home — the greeting line above the name, and the two stat tiles. */

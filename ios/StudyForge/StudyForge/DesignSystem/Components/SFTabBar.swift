@@ -75,6 +75,11 @@ enum SFTab: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .profile:  "person.crop.circle.fill"
         }
     }
+
+    /// The tabs that occupy a regular slot in the bar. Study is drawn as the raised centre
+    /// button instead — it is still a tab (same `TabView`, same selection binding), it just
+    /// looks different because it is the one thing the screen wants to invite a thumb into.
+    static var regularTabs: [SFTab] { allCases.filter { $0 != .study } }
 }
 
 /// Reports the bar's measured height up to the shell.
@@ -89,6 +94,14 @@ struct TabBarHeightPreferenceKey: PreferenceKey {
     }
 }
 
+/// The long-press shortcuts on the raised Study button. Each names a screen that already
+/// exists; the shell decides how to reach it, so the bar stays presentation-only.
+enum StudyShortcut: String, CaseIterable, Sendable {
+    case askQuestion
+    case quizMe
+    case uploadMaterial
+}
+
 /// The floating Liquid Glass bar.
 ///
 /// Presentation only: it reads and writes a selection binding and knows nothing about the
@@ -96,6 +109,11 @@ struct TabBarHeightPreferenceKey: PreferenceKey {
 struct SFTabBar: View {
 
     @Binding var selection: SFTab
+
+    /// What a long-press on the raised Study button asks for. `nil` on the previews and any
+    /// caller that only cares about selection — the items then just switch to Study, which is
+    /// still an existing destination.
+    var onStudyShortcut: ((StudyShortcut) -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -116,12 +134,30 @@ struct SFTabBar: View {
 
     var body: some View {
         HStack(spacing: Spacing.s1) {
-            ForEach(SFTab.allCases) { tab in
-                tabButton(tab)
-            }
+            // The regular tabs, split either side of the centre button so the gap in the
+            // capsule is where the raised Study button sits. Library | [study] | Progress.
+            tabButton(.home)
+            tabButton(.library)
+
+            // Spacer the width of the raised button, so the four tabs keep four equal
+            // columns and the middle is VISUALLY a gap rather than a missing tab. A `Spacer`,
+            // not `Color.clear`: `Color` is vertically flexible and took the whole screen's
+            // height (seen on the first render).
+            Spacer(minLength: 0)
+                .frame(width: Self.studyButtonSize)
+
+            tabButton(.progress)
+            tabButton(.profile)
         }
         .padding(Spacing.s1)
         .frame(maxWidth: maxBarWidth)
+        .overlay(alignment: .top) {
+            // The raised Study button, centred over the gap. Overlaid rather than an HStack
+            // item so it can rise ~12 pt above the bar without the bar's row height growing —
+            // a 64 pt circle inside a 52 pt row would inflate the bar every other tab lives in.
+            studyButton
+                .offset(y: -Self.studyButtonLift)
+        }
         // iOS 26's real material: translucent, refractive, and it samples the content
         // scrolling underneath rather than painting a flat grey over it.
         //
@@ -233,6 +269,100 @@ struct SFTabBar: View {
             .shadow(color: ColorTokens.primary.opacity(0.18), radius: 7, y: 2)
             .matchedGeometryEffect(id: "selection", in: highlight)
             .allowsHitTesting(false)
+    }
+
+    // MARK: The raised Study button
+
+    /// Diameter of the raised Study button. 64 pt: comfortably above the 44 pt minimum and the
+    /// size that reads as "this is a button, not a tab icon".
+    static let studyButtonSize: CGFloat = 64
+
+    /// How far the Study button floats above the top edge of the bar.
+    static let studyButtonLift: CGFloat = 12
+
+    /// The one raised, accented control: the AI companion is the thing the app invites a thumb
+    /// into, and the design puts it in the centre, above the bar, where a tab would otherwise be.
+    ///
+    /// Still a tab: it writes the same `selection` binding, so the `TabView` swaps to the Study
+    /// root exactly as a zone tap would, and `SFTabBarTests` still pin the five-value spine.
+    /// A full-screen `fullScreenCover` was considered and rejected — it would need a second
+    /// selection state and a close affordance, i.e. logic, not a UI change.
+    private var studyButton: some View {
+        let isSelected = selection == .study
+
+        return Button {
+            guard !isSelected else { return }
+            selection = .study
+        } label: {
+            Image(systemName: "sparkles")
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(ColorTokens.onPrimaryContainer)
+                .frame(width: Self.studyButtonSize, height: Self.studyButtonSize)
+                .background(studyFill, in: Circle())
+                .overlay {
+                    Circle()
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(0.55), .white.opacity(0.06)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.75
+                        )
+                        .allowsHitTesting(false)
+                }
+                .shadow(
+                    color: ColorTokens.accent.opacity(isSelected ? 0.55 : 0.38),
+                    radius: isSelected ? 18 : 14,
+                    y: 6
+                )
+                .scaleEffect(isSelected ? 1.04 : 1)
+                .animation(
+                    Motion.respecting(Motion.snappy, reduceMotion: reduceMotion),
+                    value: isSelected
+                )
+        }
+        .buttonStyle(SFTabPressStyle(reduceMotion: reduceMotion))
+        .accessibilityLabel(SFTab.study.title)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
+        .contextMenu {
+            // Long-press shortcuts. Each routes to a screen that already exists — the shell
+            // decides how (a closure), and with no closure the item still lands on Study.
+            Button {
+                shortcut(.askQuestion)
+            } label: {
+                Label(L10n.tabStudyAskQuestion.string, systemImage: "bubble.left.and.bubble.right")
+            }
+            Button {
+                shortcut(.quizMe)
+            } label: {
+                Label(L10n.tabStudyQuizMe.string, systemImage: "checklist")
+            }
+            Button {
+                shortcut(.uploadMaterial)
+            } label: {
+                Label(L10n.tabStudyUpload.string, systemImage: "square.and.arrow.up")
+            }
+        }
+    }
+
+    /// The circle's fill: an accent gradient from `accent` into `primary`, the app's one
+    /// confident accent used where the design asks for it — the raised button.
+    private var studyFill: LinearGradient {
+        LinearGradient(
+            colors: [ColorTokens.accent, ColorTokens.primary],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    /// A long-press shortcut: the shell's handler if it has one, else just select Study.
+    private func shortcut(_ action: StudyShortcut) {
+        if let onStudyShortcut {
+            onStudyShortcut(action)
+        } else {
+            selection = .study
+        }
     }
 }
 
