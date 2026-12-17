@@ -42,12 +42,19 @@ struct SFStatRow: View {
 
     let stats: [Stat]
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
+        // Step 4: every tile takes the TALLEST tile's height, so a caption on one ("0 of 0")
+        // does not make its neighbours shorter. `maxHeight: .infinity` inside a top-aligned
+        // HStack equalises them; `fixedSize(vertical:)` stops the HStack from collapsing.
         HStack(alignment: .top, spacing: Spacing.s3) {
             ForEach(stats) { stat in
                 tile(stat)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func tile(_ stat: Stat) -> some View {
@@ -62,6 +69,9 @@ struct SFStatRow: View {
                 .foregroundStyle(ColorTokens.primary)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
+                // Step 4: a number that changes rolls to its new value rather than swapping.
+                .contentTransition(.numericText())
+                .animation(Motion.respecting(Motion.snappy, reduceMotion: reduceMotion), value: stat.value)
 
             Text(stat.label)
                 .font(.sfCaption)

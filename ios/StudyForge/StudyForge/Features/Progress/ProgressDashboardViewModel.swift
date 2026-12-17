@@ -77,6 +77,10 @@ final class ProgressDashboardViewModel {
 
     func goalCaption(_ progress: ProgressSnapshot) -> String {
         guard let goal = progress.weeklyGoalHours else { return "" }
+        // Step 4: "1 of 1 hours" is wrong. A goal of one hour reads "1 of 1 hour".
+        if goal == 1 {
+            return L10n.progressGoalCaptionOne.string(hours(fromMinutes: progress.minutesThisWeek))
+        }
         return L10n.progressGoalCaption.string(hours(fromMinutes: progress.minutesThisWeek), goal)
     }
 

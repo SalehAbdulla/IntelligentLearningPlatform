@@ -15,6 +15,10 @@ struct ProgressDashboardView: View {
 
     @State private var viewModel: ProgressDashboardViewModel
 
+    /// Kept for the empty state's "Start your first session" link, which opens the plan
+    /// (`StudyPlanView`) — the one screen where a session can be started.
+    private let studyPlans: any StudyPlanStore
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
@@ -22,6 +26,7 @@ struct ProgressDashboardView: View {
         studyPlans: any StudyPlanStore,
         profile: any ProfileService
     ) {
+        self.studyPlans = studyPlans
         _viewModel = State(initialValue: ProgressDashboardViewModel(
             materials: materials,
             decks: decks,
@@ -46,8 +51,9 @@ struct ProgressDashboardView: View {
             }
         }
         .background(ColorTokens.surface)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        // Step 4/7: one large title, collapsing to inline.
+        .navigationTitle(viewModel.title)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
     }
 
@@ -57,7 +63,13 @@ struct ProgressDashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 statRow(snapshot)
-                weeklyActivity(snapshot)
+
+                // Step 4: the weekly chart is hidden until there is a week to draw. A grid of
+                // seven empty bars is a chart claiming the student did nothing, which is a claim
+                // rather than a rendering of data.
+                if snapshot.weeklyActivity.contains(where: { $0.minutes > 0 }) {
+                    weeklyActivity(snapshot)
+                }
 
                 // G10's order, as drawn: what you have done this week, then where you stand per
                 // subject. The goal bar, the radar (G11) and the weak-topic cards follow, because
@@ -66,7 +78,7 @@ struct ProgressDashboardView: View {
                 subjects(snapshot)
 
                 if snapshot.goalFraction != nil {
-                    goalBar(snapshot)
+                    goalRings(snapshot)
                 }
 
                 topics(snapshot)
@@ -169,20 +181,26 @@ struct ProgressDashboardView: View {
 
     // MARK: Goal
 
-    private func goalBar(_ snapshot: ProgressSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            HStack {
+    /// Step 4: weekly-goal progress as a RING, not a bar. The ring is the same control the Home
+    /// hero uses, so "how much of the goal is done" reads the same on both screens.
+    private func goalRings(_ snapshot: ProgressSnapshot) -> some View {
+        HStack(alignment: .center, spacing: Spacing.s4) {
+            SFRing(
+                progress: snapshot.goalFraction ?? 0,
+                size: 64,
+                lineWidth: 7,
+                label: viewModel.goalHeading
+            )
+
+            VStack(alignment: .leading, spacing: Spacing.s1) {
                 heading(viewModel.goalHeading, systemImage: "target")
-                Spacer(minLength: Spacing.s2)
                 Text(viewModel.goalCaption(snapshot))
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            SFProgressBar(
-                value: snapshot.goalFraction ?? 0,
-                label: viewModel.goalHeading
-            )
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
@@ -308,19 +326,47 @@ struct ProgressDashboardView: View {
 
     // MARK: Empty
 
+    /// Step 4: the empty Progress screen is ONE designed card with a primary action, not four
+    /// text-only placeholders. "Start your first session" is the action that makes the numbers
+    /// appear; it opens the study plan.
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.emptyTitle)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-            Text(viewModel.emptyBody)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Image(systemName: "chart.bar.xaxis")
+                    .font(.sfTitleL)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(width: Spacing.s12, height: Spacing.s12)
+                    .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l, style: .continuous))
+                    .accessibilityHidden(true)
+
+                Text(viewModel.emptyTitle)
+                    .font(.sfTitleM)
+                    .foregroundStyle(ColorTokens.textPrimary)
+
+                Text(viewModel.emptyBody)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+
+            NavigationLink {
+                StudyPlanView(store: studyPlans)
+            } label: {
+                Label(L10n.progressEmptyStart.string, systemImage: "play.fill")
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                    .padding(.vertical, Spacing.s2)
+                    .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m, style: .continuous))
+            }
+            .buttonStyle(.sfPress)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
         .padding(Layout.screenMargin)
-        .accessibilityElement(children: .combine)
+        .sfElevation(.card, radius: Radius.l)
+        .padding(Layout.screenMargin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

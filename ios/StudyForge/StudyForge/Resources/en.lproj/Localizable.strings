@@ -623,6 +623,8 @@
 "progress.weeklyHeading"  = "This week's activity";
 "progress.goalHeading"    = "Weekly goal";
 "progress.goalCaption"    = "%d of %d hours";
+"progress.goalCaptionOne" = "%d of 1 hour";
+"progress.emptyStart"     = "Start your first session";
 "progress.subjectsHeading" = "Subjects in progress";
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
 "progress.radarTitle"     = "Topic strength";

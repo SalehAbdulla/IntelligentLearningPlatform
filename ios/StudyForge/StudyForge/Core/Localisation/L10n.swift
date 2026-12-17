@@ -546,6 +546,8 @@ enum L10n: String, CaseIterable, Sendable {
     case progressWeeklyHeading  = "progress.weeklyHeading"
     case progressGoalHeading    = "progress.goalHeading"
     case progressGoalCaption    = "progress.goalCaption"
+    case progressGoalCaptionOne = "progress.goalCaptionOne"
+    case progressEmptyStart     = "progress.emptyStart"
     case progressSubjectsHeading = "progress.subjectsHeading"
     case progressNoSubjects     = "progress.noSubjects"
     case progressRadarTitle     = "progress.radarTitle"
