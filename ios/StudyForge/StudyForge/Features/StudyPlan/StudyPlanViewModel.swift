@@ -57,6 +57,20 @@ final class StudyPlanViewModel {
         }
     }
 
+    /// The next seven days from today, then every other day the plan holds — what the week screen
+    /// draws as rows.
+    ///
+    /// `sessionsByDay` above stays the one place that groups and orders sessions; this only
+    /// partitions it against the clock, so the two cannot disagree about which day a session is on.
+    /// The clock is the injected one, so a pinned test sees the week a student would.
+    var weekList: StudyWeekList.Projection {
+        StudyWeekList.project(
+            days: sessionsByDay.map { StudyWeekList.Day(date: $0.day, sessions: $0.sessions) },
+            now: now(),
+            calendar: .current
+        )
+    }
+
     // MARK: Copy
 
     var title: String { L10n.planTitle.string }
@@ -65,6 +79,10 @@ final class StudyPlanViewModel {
     var newPlanTitle: String { L10n.planNewPlan.string }
     var weekHeading: String { L10n.planWeekHeading.string }
     var noSessionsTitle: String { L10n.planNoSessions.string }
+
+    /// The word a day with nothing planned shows on the week screen.
+    var freeDayTitle: String { L10n.planWeekFree.string }
+
     var markDoneTitle: String { L10n.planMarkDone.string }
     var skipTitle: String { L10n.planSkip.string }
     var replanTitle: String { L10n.planReplan.string }
