@@ -36,6 +36,11 @@ struct MaterialLibraryView: View {
     @State private var viewModel: MaterialLibraryViewModel
     @State private var isImporting = false
 
+    /// Step 7: the zoom namespace for card → reader. One namespace, one id per row (the
+    /// material's id), so the right card grows into the reader.
+    @Namespace private var zoomNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     /// The material the student chose to summarise (F03), presented as a sheet.
     @State private var summaryMaterial: Material?
 
@@ -499,9 +504,22 @@ struct MaterialLibraryView: View {
             // receives its tap, so the menu is a sibling after the label, not a child of it.
             if let materialDestination {
                 NavigationLink {
-                    materialDestination(material)
+                    // Step 7: a zoom from the card into the reader where the OS supports it
+                    // (iOS 18+); plain push on older systems and under Reduce Motion, which
+                    // loses the flourish and nothing else.
+                    if reduceMotion {
+                        materialDestination(material)
+                    } else {
+                        materialDestination(material)
+                            .navigationTransition(.zoom(sourceID: material.id, in: zoomNamespace))
+                    }
                 } label: {
-                    rowContent(material)
+                    if reduceMotion {
+                        rowContent(material)
+                    } else {
+                        rowContent(material)
+                            .matchedTransitionSource(id: material.id, in: zoomNamespace)
+                    }
                 }
                 .buttonStyle(.sfPress)
                 .accessibilityLabel(viewModel.accessibilityLabel(for: material))
@@ -654,4 +672,29 @@ struct MaterialLibraryView: View {
             router: AIRouter.standard(governor: AICostGovernor())
         )
     }
+}
+
+#Preview("C08 Library: long text at AX3") {
+    NavigationStack {
+        MaterialLibraryView(
+            store: InMemoryMaterialStore(seededWith: [
+                Material(
+                    title: "A very long lecture title that must wrap across two lines and not truncate the subtitle",
+                    source: .pdf,
+                    text: "Body",
+                    tags: ["databases", "normalisation", "relational-algebra", "exam-revision"]
+                ),
+                Material(
+                    title: "Short title",
+                    source: .text,
+                    text: "Body"
+                ),
+            ]),
+            media: InMemoryMediaStorageService(),
+            summaryStore: InMemorySummaryStore(),
+            deckStore: InMemoryDeckStore(),
+            router: AIRouter.standard(governor: AICostGovernor())
+        )
+    }
+    .dynamicTypeSize(.accessibility3)
 }

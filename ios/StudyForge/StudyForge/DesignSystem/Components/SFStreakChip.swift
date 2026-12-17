@@ -60,6 +60,8 @@ struct SFStreakChip: View {
 
 #Preview("SFStreakChip") {
     VStack(alignment: .leading, spacing: Spacing.s4) {
+        // Zero: the neutral "Start your streak" invitation.
+        SFStreakChip(days: 0, value: { "\($0)" }, label: "Streak")
         SFStreakChip(days: 3, value: { "\($0)" }, label: "Streak")
         SFStreakChip(days: 128, value: { "\($0)" }, label: "Streak")
     }

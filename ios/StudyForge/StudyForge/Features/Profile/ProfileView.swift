@@ -545,3 +545,22 @@ struct ProfileView: View {
         )
     }
 }
+
+#Preview("B06 Profile: long name at AX3") {
+    NavigationStack {
+        ProfileView(
+            container: .previewing(
+                session: UserSession(
+                    id: "uid_preview",
+                    displayName: "Abdullah Mohammed Al-Haddad Al-Dosari",
+                    role: .student,
+                    plan: .pro,
+                    groupIds: [],
+                    email: "abdullah.mohammed.alhaddad@student.polytechnic.bh",
+                    isEmailVerified: true
+                )
+            )
+        )
+    }
+    .dynamicTypeSize(.accessibility3)
+}

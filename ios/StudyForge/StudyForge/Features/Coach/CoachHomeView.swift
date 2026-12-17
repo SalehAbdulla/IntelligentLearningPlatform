@@ -271,3 +271,10 @@ struct CoachHomeView: View {
         CoachHomeView(container: .previewing())
     }
 }
+
+#Preview("H01 Coach home: empty library, AX3") {
+    NavigationStack {
+        CoachHomeView(container: .previewing(materials: InMemoryMaterialStore()))
+    }
+    .dynamicTypeSize(.accessibility3)
+}
