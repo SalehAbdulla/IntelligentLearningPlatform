@@ -420,6 +420,25 @@
 "plan.subjectPlaceholder" = "Add a subject";
 "plan.addSubject"      = "Add";
 "plan.availabilityHeading" = "How many hours a week?";
+
+/* F06 step 2 — "When can you study?": the days, and one part of the day (or a custom window)
+   that applies to every selected day. */
+"plan.availabilityTitle"    = "When can you study?";
+"plan.availabilitySubtitle" = "Pick the days you're free, then the part of the day you'd like to study in.";
+"plan.availabilityPartHeading" = "Part of the day (applies to %@)";
+"plan.availabilityPart.morning"   = "Morning";
+"plan.availabilityPart.afternoon" = "Afternoon";
+"plan.availabilityPart.evening"   = "Evening";
+"plan.availabilityPart.late"      = "Late";
+"plan.availabilityCustomHours"    = "Custom hours";
+"plan.availabilityCustomStart"    = "Start";
+"plan.availabilityCustomDuration" = "Hours";
+"plan.availabilityCustomInvalid"  = "Those hours run past midnight. Pick an earlier start or fewer hours.";
+"plan.availabilityNoDays"         = "no days";
+"plan.availabilityDayJoiner"      = "%@ and %@";
+"plan.availabilitySummary"        = "%d days · %@ · about %d h a week";
+"plan.availabilitySummaryOne"     = "%d day · %@ · about %d h a week";
+"plan.availabilityWindow"         = "%@, %@ - %@";
 "plan.deadlineHeading" = "When's your next exam?";
 "plan.examDatesHeading" = "When are your exams?";
 "plan.examDateLabel"    = "Exam date";
