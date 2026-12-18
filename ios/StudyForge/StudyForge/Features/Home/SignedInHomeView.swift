@@ -550,8 +550,23 @@ struct SignedInHomeView: View {
             detail: { session in
                 "\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))"
             },
-            onStart: { session in heroSession = session }
+            onStart: { session in heroSession = session },
+            previewStartPage: heroPreviewStartPage
         )
+    }
+
+    /// DEBUG only: `-heroPage <n>` opens the hero on that page, so a screenshot can capture page 2
+    /// without a swipe. Never set by the app; Release always starts on page 1.
+    private var heroPreviewStartPage: Int {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let flag = arguments.firstIndex(of: "-heroPage"),
+           arguments.index(after: flag) < arguments.endIndex,
+           let page = Int(arguments[arguments.index(after: flag)]) {
+            return page
+        }
+        #endif
+        return 0
     }
 
     /// Nothing left today, or no plan at all. Both say what to do next rather than showing a

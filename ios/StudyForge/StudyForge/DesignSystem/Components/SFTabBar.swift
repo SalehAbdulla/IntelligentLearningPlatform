@@ -305,13 +305,15 @@ struct SFTabBar: View {
         // and the indicator.
         //
         // Total height = the (safe-area-extended) bar height + the circle's PROTRUSION
-        // (`studyButtonLift`) + the fade band (`Spacing.s6`) ABOVE the circle's top. The
-        // gradient's fade is the top `s6`, so the fully-opaque line lands exactly on the
-        // circle's top edge: everything from there down — the circle, the pill, the home
-        // indicator — is solid.
+        // (`studyButtonLift`) + the fade band (`Spacing.s6`) + a `Spacing.s2` gutter ABOVE the
+        // circle's top. The gradient's fade is the top `s6`, so with the gutter the fully-opaque
+        // line lands 8 pt ABOVE the circle's top edge: the fade ends above that line, and a row
+        // sitting just above the circle (the Development row did) is covered rather than half
+        // showing through the fading band. Everything below the line — the circle, the pill,
+        // the home indicator — is solid.
         .background(alignment: .bottom) {
             GeometryReader { proxy in
-                let total = proxy.size.height + Self.studyButtonLift + Spacing.s6
+                let total = proxy.size.height + Self.studyButtonLift + Spacing.s6 + Spacing.s2
                 SFBottomBarBackdrop(height: total)
                     .frame(width: proxy.size.width, height: total)
                     // GeometryReader places children at its top-leading; move the backdrop up so
