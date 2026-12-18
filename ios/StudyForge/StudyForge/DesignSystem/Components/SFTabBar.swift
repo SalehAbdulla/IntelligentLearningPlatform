@@ -659,9 +659,56 @@ private struct SFTabBarPreview: View {
 }
 
 #Preview("SFTabBar: AX3 (notch and caption)") {
-    // At AX3 the tab labels are hidden (icons only) and the "Study" caption is capped, so the
-    // notch and the caption do not collide.
+    // At AX3 the tab labels are hidden (icons only) and the "Study" caption inside the circle is
+    // capped at XXL, so the notch and the caption do not collide.
     SFTabBarPreview()
         .environment(\.dynamicTypeSize, .accessibility3)
         .preferredColorScheme(.dark)
+}
+
+/// Step 5: a card whose bottom edge sits exactly at the pill's top edge, and a second card that
+/// continues BEHIND the bar — to verify the backdrop covers the content just above the pill at
+/// the sides of the Study circle and behind the pill itself.
+private struct SFTabBarEdgePreview: View {
+
+    @State private var selection: SFTab = .home
+
+    var body: some View {
+        VStack(spacing: Spacing.s3) {
+            Spacer(minLength: 0)
+
+            // A card that ends exactly at the bar's top edge (its bottom edge is the pill's top).
+            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                .fill(ColorTokens.surfaceVariant)
+                .frame(height: 80)
+                .overlay(alignment: .leading) {
+                    Text("Card edge on the pill's top")
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .padding(.leading, Spacing.s4)
+                }
+                .padding(.horizontal, Layout.screenMargin)
+
+            // Another card behind the bar's top: it extends down under the pill and the circle.
+            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                .fill(ColorTokens.primaryContainer)
+                .frame(height: 120)
+                .overlay(alignment: .topLeading) {
+                    Text("Card behind the bar")
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .padding(Spacing.s4)
+                }
+                .padding(.horizontal, Layout.screenMargin)
+                .padding(.bottom, -80) // slides it under the bar
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(ColorTokens.surface)
+        .overlay(alignment: .bottom) { SFTabBar(selection: $selection) }
+        .preferredColorScheme(.dark)
+    }
+}
+
+#Preview("SFTabBar: card edge on the pill's top") {
+    SFTabBarEdgePreview()
 }
