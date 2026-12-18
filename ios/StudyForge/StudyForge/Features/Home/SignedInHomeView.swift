@@ -351,6 +351,56 @@ struct SignedInHomeView: View {
         .buttonStyle(.sfPress)
     }
 
+    /// Step 5: the NO-PLAN hero, compact — a calendar icon, "No plan yet", one line of body
+    /// text, and a full-width accent-gradient "Build a study plan" button (52 pt, press style +
+    /// haptic). A smaller height than the full hero: there is no ring, no timeline and no
+    /// "Today" label to carry, because there are no sessions to show.
+    private var compactNoPlanHero: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            HStack(alignment: .center, spacing: Spacing.s2) {
+                Image(systemName: "calendar.badge.plus")
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .accessibilityHidden(true)
+
+                Text(homeViewModel.planEmptyTitle)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+            }
+            .accessibilityAddTraits(.isHeader)
+
+            Text(homeViewModel.planEmptyBody)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            NavigationLink {
+                StudyPlanView(store: container.studyPlans)
+            } label: {
+                Text(L10n.homeHeroBuildPlan.string)
+                    .font(.sfTitleS)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Gradients.accentFill, in: .rect(cornerRadius: Radius.m, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                            .strokeBorder(.white.opacity(0.18), lineWidth: 0.75)
+                    }
+                    .shadow(color: ColorTokens.primary.opacity(0.25), radius: 10, y: 4)
+            }
+            .buttonStyle(.sfPress)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(Gradients.heroBrand, in: .rect(cornerRadius: Radius.l, style: .continuous))
+        .sfHairline(radius: Radius.l)
+        .shadow(
+            color: .black.opacity(Elevation.card.opacity),
+            radius: Elevation.card.radius,
+            y: Elevation.card.y
+        )
+    }
+
     /// One tile: the count when there is one, or an encouraging sentence when there is nothing.
     ///
     /// WHY EMPTY IS A STATE AND NOT A ZERO
@@ -411,6 +461,11 @@ struct SignedInHomeView: View {
                 }
             } else if let next = homeViewModel.nextSession {
                 heroShell { nextUp(next) }
+            } else if homeViewModel.plan == nil {
+                // Step 5: NO PLAN yet — a compact card (icon, title, one line, one gradient CTA)
+                // instead of the full hero with its "Today" label and ring. The full hero is for
+                // the day's sessions.
+                compactNoPlanHero
             } else {
                 heroShell { heroEmpty }
             }
@@ -530,16 +585,15 @@ struct SignedInHomeView: View {
     /// Nothing left today, or no plan at all. Both say what to do next rather than showing a
     /// zero-row card.
     @ViewBuilder
+    /// Plan exists but there is nothing left to do today (all sessions done or skipped).
+    /// The NO-PLAN case is the compact hero above (step 5).
     private var heroEmpty: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Label(
-                homeViewModel.plan == nil ? homeViewModel.planEmptyTitle : homeViewModel.planNoSessionsTitle,
-                systemImage: homeViewModel.plan == nil ? "calendar.badge.plus" : "checkmark.circle"
-            )
-            .font(.sfBodyEmph)
-            .foregroundStyle(ColorTokens.textPrimary)
+            Label(homeViewModel.planNoSessionsTitle, systemImage: "checkmark.circle")
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
 
-            Text(homeViewModel.plan == nil ? homeViewModel.planEmptyBody : L10n.homeHeroDoneBody.string)
+            Text(L10n.homeHeroDoneBody.string)
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -547,13 +601,10 @@ struct SignedInHomeView: View {
             NavigationLink {
                 StudyPlanView(store: container.studyPlans)
             } label: {
-                Label(
-                    homeViewModel.plan == nil ? L10n.homeHeroBuildPlan.string : L10n.homeHeroOpenPlan.string,
-                    systemImage: "arrow.forward"
-                )
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.onPrimaryContainer)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                Label(L10n.homeHeroOpenPlan.string, systemImage: "arrow.forward")
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
             }
             .buttonStyle(.sfPress)
         }
