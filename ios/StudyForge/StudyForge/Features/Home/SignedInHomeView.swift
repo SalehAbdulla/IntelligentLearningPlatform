@@ -43,6 +43,12 @@ struct SignedInHomeView: View {
     /// rule the streak pill and the due tiles follow.
     @State private var unreadNotifications: Int?
 
+    /// DEBUG only: whether the Development DisclosureGroup at the bottom of the screen is open.
+    /// Collapsed by default so the tools are reachable without costing a pixel of the dashboard.
+    #if DEBUG
+    @State private var showsDevelopment = false
+    #endif
+
     /// Sign-out is asynchronous; the button shows progress rather than appearing inert.
 
     init(container: AppContainer) {
@@ -116,18 +122,9 @@ struct SignedInHomeView: View {
 
                     quickActions
 
-                    // The capability read-out (role, plan, tutor access, group count) is a
-                    // DIAGNOSTIC: it answers F01's question — "what did the ID token actually
-                    // grant?" — better than a missing tab does, and it is how a misconfigured
-                    // claim becomes visible instead of mysterious. It is not a control a student
-                    // can act on, so it is out of the product screen and stays in DEBUG beside
-                    // the other development surfaces.
-                    #if DEBUG
-                    if let session {
-                        capabilitiesCard(for: session)
-                    }
-                    #endif
-
+                    // Step 5: the capability read-out moved to Profile (a DEBUG row there),
+                    // and the Development section is a collapsed DisclosureGroup at the very
+                    // bottom of the DEBUG build only.
                     #if DEBUG
                     developmentCard
                     #endif
@@ -583,38 +580,6 @@ struct SignedInHomeView: View {
         }
     }
 
-    // MARK: Capabilities
-
-    private func capabilitiesCard(for session: UserSession) -> some View {
-        // Rendered from the resolved session, which comes from the ID token's claims. If
-        // this ever disagrees with the Firestore document, the CLAIMS are authoritative,
-        // they are what Firestore rules read.
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            HStack(spacing: Spacing.s2) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.primary)
-                    .accessibilityHidden(true)
-                Text(L10n.homeCapabilitiesHeading.string)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textSecondary)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-
-            capabilityRow(L10n.homeRoleLabel.string, session.role.displayName)
-            capabilityRow(L10n.homePlanLabel.string, session.plan.displayName)
-            capabilityRow(
-                L10n.homeTutorStudioLabel.string,
-                session.isTutor ? L10n.homeAvailable.string : L10n.homeUnavailable.string
-            )
-            capabilityRow(L10n.homeStudyGroupsLabel.string, "\(session.groupIds.count)")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-    }
-
     // MARK: Quick actions (B05)
 
     /// The four quick actions the design routes through this screen. Upload and Summarise both
@@ -698,7 +663,10 @@ struct SignedInHomeView: View {
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         .padding(.horizontal, Spacing.s3)
         .padding(.vertical, Spacing.s2)
-        .sfElevation(.card)
+        // Step 5: quick actions are FLAT — a list-row surface with a hairline and no shadow, so
+        // the hero (Today) and the raised due tiles stay the things with weight on the screen.
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
+        .sfHairline(radius: Radius.l)
     }
 
     /// The library (C08), both Upload and Summarise land here.
@@ -725,53 +693,40 @@ struct SignedInHomeView: View {
         )
     }
 
-    /// One labelled line in the DEBUG capability read-out.
-    ///
-    /// Lived with the index that was just deleted; it belongs to `capabilitiesCard`, which is
-    /// still here (DEBUG only), so it stays too.
-    private func capabilityRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-            Spacer(minLength: Spacing.s2)
-            Text(value)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(value)
-    }
-
     // MARK: Development surfaces (DEBUG only, these strings are deliberately not
     // localised: they are developer tools and never ship to a user.)
+    //
+    // Step 5: a DisclosureGroup, collapsed by default, at the very bottom of the screen — the
+    // DEBUG build still has the tools a demo needs, but they cost nothing visible until opened.
 
     #if DEBUG
     private var developmentCard: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
+        DisclosureGroup(isExpanded: $showsDevelopment) {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                // Answers "which Firebase am I actually talking to?" without a debugger.
+                Text("\(container.firebaseSource.displayName) · \(container.environment.displayName)")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+
+                NavigationLink("Design system gallery") { DesignSystemGallery() }
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget)
+
+                NavigationLink("AI spike") { AISpikeView() }
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, Spacing.s2)
+        } label: {
             Text("Development")
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
-
-            // Answers "which Firebase am I actually talking to?" without a debugger.
-            Text("\(container.firebaseSource.displayName) · \(container.environment.displayName)")
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            NavigationLink("Design system gallery") { DesignSystemGallery() }
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget)
-
-            NavigationLink("AI spike") { AISpikeView() }
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
-        .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
+        .sfElevation(.card)
     }
     #endif
 

@@ -48,6 +48,9 @@ struct ProfileView: View {
     /// costing a toolbar slot above a dashboard that has no room to spare. DEBUG-only, like the
     /// sheet itself: a shipping build has no such sheet compiled in.
     @State private var showsAccountSwitcher = false
+
+    /// Step 5: the capability read-out moved from Home — a collapsed DEBUG row on Profile.
+    @State private var showsClaims = false
     #endif
 
     init(container: AppContainer) {
@@ -94,6 +97,11 @@ struct ProfileView: View {
 
                 #if DEBUG
                 developerSwitcherRow
+
+                // Step 5: the capability read-out ("Your access" card) moved here from Home — a
+                // DEBUG-only row on the account screen, where "what the ID token actually
+                // granted" belongs. Collapsed by default.
+                claimsCard
                 #endif
 
                 signOutRow
@@ -484,6 +492,48 @@ struct ProfileView: View {
     }
 
     #if DEBUG
+    /// Step 5: the capability read-out ("Your access") that used to be a card at the bottom of
+    /// Home — now a collapsed DEBUG DisclosureGroup on the account screen. It answers "what did
+    /// the ID token actually grant?" — the CLAIMS are authoritative, they are what Firestore
+    /// rules read.
+    private var claimsCard: some View {
+        DisclosureGroup(isExpanded: $showsClaims) {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                if let session = container.session {
+                    claimsRow(L10n.homeRoleLabel.string, session.role.displayName)
+                    claimsRow(L10n.homePlanLabel.string, session.plan.displayName)
+                    claimsRow(
+                        L10n.homeTutorStudioLabel.string,
+                        session.isTutor ? L10n.homeAvailable.string : L10n.homeUnavailable.string
+                    )
+                    claimsRow(L10n.homeStudyGroupsLabel.string, "\(session.groupIds.count)")
+                }
+            }
+            .padding(.top, Spacing.s2)
+        } label: {
+            Text(L10n.homeCapabilitiesHeading.string)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+        }
+        .padding(Spacing.s4)
+        .sfElevation(.card)
+    }
+
+    private func claimsRow(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+            Spacer(minLength: Spacing.s2)
+            Text(value)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+    }
+
     /// "Switch account" — the developer switcher, as a row.
     ///
     /// It used to be a key in Home's navigation bar. Home no longer has a bar, and a demo still
