@@ -134,7 +134,10 @@ struct ProgressDashboardView: View {
                 id: "streak",
                 value: viewModel.streakValue(snapshot.streakDays),
                 label: viewModel.streakLabel,
-                systemImage: "flame.fill"
+                systemImage: "flame.fill",
+                // The SAME warm ember as the flame in the Home streak strip — one flame, one colour.
+                // `accentText` is the text-safe ember (the fill `accent` fails contrast at this size).
+                tint: ColorTokens.accentText
             ),
             .init(
                 id: "week",

@@ -679,6 +679,16 @@ struct SignedInHomeView: View {
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
 
+                // On a real Firebase project the seeded documents are refused by the rules, so
+                // the buttons above can only say "unavailable". The profiles are still one command
+                // away: the offline hatch swaps the whole container for in-memory fixtures.
+                if container.firebaseSource == .realProject {
+                    Text("To see a profile on this device, relaunch with:\nxcrun simctl launch booted com.studyforge.app -demoProfile busy")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .textSelection(.enabled)
+                }
+
                 HStack(spacing: Spacing.s2) {
                     ForEach(DemoProfile.allCases) { profile in
                         Button(profile.title) {

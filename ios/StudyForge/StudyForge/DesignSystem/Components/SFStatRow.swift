@@ -31,12 +31,18 @@ struct SFStatRow: View {
         let caption: String?
         let systemImage: String
 
-        init(id: String, value: String, label: String, caption: String? = nil, systemImage: String) {
+        /// The glyph and value colour. `nil` keeps the row's default blue; the streak tile passes
+        /// the warm accent so its flame is the SAME colour as the flame in the Home strip.
+        let tint: Color?
+
+        init(id: String, value: String, label: String, caption: String? = nil,
+             systemImage: String, tint: Color? = nil) {
             self.id = id
             self.value = value
             self.label = label
             self.caption = caption
             self.systemImage = systemImage
+            self.tint = tint
         }
     }
 
@@ -61,12 +67,12 @@ struct SFStatRow: View {
         VStack(spacing: Spacing.s1) {
             Image(systemName: stat.systemImage)
                 .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.primary)
+                .foregroundStyle(stat.tint ?? ColorTokens.primary)
                 .accessibilityHidden(true)
 
             Text(stat.value)
                 .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.primary)
+                .foregroundStyle(stat.tint ?? ColorTokens.primary)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
                 // Step 4: a number that changes rolls to its new value rather than swapping.
@@ -100,9 +106,12 @@ struct SFStatRow: View {
 // MARK: - Previews
 
 #Preview("SFStatRow") {
+    // The streak tile carries the warm ember tint (the same flame as the Home streak strip);
+    // the other two keep the default blue. One flame, one colour, across both screens.
     SFStatRow(stats: [
         .init(id: "mastery", value: "64%", label: "Mastery", systemImage: "chart.line.uptrend.xyaxis"),
-        .init(id: "streak", value: "12", label: "Streak", systemImage: "flame.fill"),
+        .init(id: "streak", value: "12", label: "Streak", systemImage: "flame.fill",
+              tint: ColorTokens.accentText),
         .init(id: "week", value: "6.5h", label: "This week", systemImage: "clock.fill"),
     ])
     .padding(Layout.screenMargin)
