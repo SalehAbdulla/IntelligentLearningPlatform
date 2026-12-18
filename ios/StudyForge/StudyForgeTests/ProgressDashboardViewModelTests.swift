@@ -298,4 +298,60 @@ struct ProgressDashboardViewModelTests {
         // when there is NO plan, which is the case `noPlanShowsDash` covers.
         #expect(viewModel.planPercentText == "0%")
     }
+
+    // MARK: Subject split, quiz scores and the due schedule
+
+    @Test("The subject row states the four counts as one sentence")
+    func subjectBreakdownCopy() {
+        let subject = SubjectProgress(
+            subject: "Maths",
+            completedSessions: 4,
+            totalSessions: 10,
+            minutesStudied: 180,
+            skippedSessions: 1,
+            missedSessions: 2,
+            upcomingSessions: 3
+        )
+
+        // Asserted literally because this IS the sentence the design specifies, and a placeholder
+        // swapped here would still be a real defect on the screen.
+        #expect(model().subjectBreakdown(subject) == "4 done, 1 skipped, 2 missed, 3 upcoming")
+    }
+
+    @Test("No quiz attempts reads 'Not available' for the best score and the last three")
+    func noAttemptsIsNotAvailable() async {
+        let viewModel = model()
+        await viewModel.load()
+
+        // Absence, not "0%": the same rule the Taken and Accuracy tiles already follow.
+        #expect(viewModel.studyBestValue == viewModel.notAvailableTitle)
+        #expect(viewModel.studyRecentValue == viewModel.notAvailableTitle)
+    }
+
+    @Test("One attempt makes the best score and the recent list real numbers")
+    func bestAndRecentFromAnAttempt() async {
+        let responses = (0..<10).map { index in
+            QuizResponse(questionId: "q\(index)", selectedOptionIndex: 0, isCorrect: index < 8)
+        }
+        let quiz = Quiz(
+            title: "Q",
+            questionType: .mixed,
+            questions: [],
+            attempts: [QuizAttempt(responses: responses)]
+        )
+        let viewModel = model(quizzes: InMemoryQuizStore(seededWith: [quiz]))
+        await viewModel.load()
+
+        #expect(viewModel.studyBestValue == L10n.progressMasteryValue.string(80))
+        #expect(viewModel.studyRecentValue == L10n.progressMasteryValue.string(80))
+    }
+
+    @Test("With no cards the spaced-repetition breakdown is absent, so the row stays one line")
+    func spacedBreakdownNeedsCards() async {
+        let viewModel = model()
+        await viewModel.load()
+
+        #expect(viewModel.spacedRepetitionValue == nil)
+        #expect(viewModel.spacedRepetitionBreakdown == nil)
+    }
 }

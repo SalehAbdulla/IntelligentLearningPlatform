@@ -500,6 +500,10 @@
 "progress.noPlanBody"     = "Build a study plan and your progress appears here.";
 "progress.notAvailable"   = "Not available";
 "progress.openStudyPlan"  = "Open study plan";
+"progress.subjectBreakdown" = "%d done, %d skipped, %d missed, %d upcoming";
+"progress.studyBest"      = "Best";
+"progress.studyRecent"    = "Last 3";
+"progress.spacedBreakdown" = "%d overdue, %d today, %d in the next 7 days";
 "progress.tabPlan"        = "Plan";
 "progress.tabStudyTools"  = "Study tools";
 "progress.studyTaken"     = "Taken";

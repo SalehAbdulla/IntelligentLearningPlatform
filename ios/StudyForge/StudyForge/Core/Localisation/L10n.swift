@@ -529,11 +529,18 @@ enum L10n: String, CaseIterable, Sendable {
     case progressNotAvailable   = "progress.notAvailable"
     case progressOpenStudyPlan  = "progress.openStudyPlan"
 
+    // The subject row's four-count split: the same four buckets as the plan ring, per subject.
+    case progressSubjectBreakdown = "progress.subjectBreakdown"
+
     // The Study tools section: the two section names, the quiz tiles and the four tool rows.
     case progressTabPlan            = "progress.tabPlan"
     case progressTabStudyTools      = "progress.tabStudyTools"
     case progressStudyTaken         = "progress.studyTaken"
     case progressStudyAccuracy      = "progress.studyAccuracy"
+    // The quiz best / last-3 scores, and the spaced-repetition schedule under the due count.
+    case progressStudyBest          = "progress.studyBest"
+    case progressStudyRecent        = "progress.studyRecent"
+    case progressSpacedBreakdown    = "progress.spacedBreakdown"
     case progressToolFlashcards     = "progress.toolFlashcards"
     case progressToolSpacedRepetition = "progress.toolSpacedRepetition"
     case progressToolActiveRecall   = "progress.toolActiveRecall"

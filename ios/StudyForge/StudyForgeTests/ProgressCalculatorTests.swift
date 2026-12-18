@@ -179,4 +179,50 @@ struct ProgressCalculatorTests {
         #expect(completion?.total == 22)
         #expect(completion?.percent == 32, "7 / 22 rounds to 32")
     }
+
+    // MARK: Shared bucket rule
+
+    @Test("The plan ring and the subject rows use ONE bucket rule: exactly now is upcoming")
+    func bucketRuleIsShared() {
+        #expect(ProgressCalculator.sessionBucket(session(.completed, at: now), now: now) == .done)
+        #expect(ProgressCalculator.sessionBucket(session(.skipped, at: now), now: now) == .skipped)
+        #expect(
+            ProgressCalculator.sessionBucket(session(.pending, at: now), now: now) == .upcoming,
+            "the moment has arrived, not passed"
+        )
+        #expect(
+            ProgressCalculator.sessionBucket(
+                session(.pending, at: now.addingTimeInterval(-1)), now: now
+            ) == .missed
+        )
+    }
+
+    @Test("A subject's four counts add up to its total, and only done sessions give minutes")
+    func subjectCountsAddUp() {
+        let past = now.addingTimeInterval(-60 * 60 * 24)
+        let future = now.addingTimeInterval(60 * 60 * 24)
+
+        let subjects = ProgressCalculator.subjectProgress(
+            StudyPlan(
+                input: StudyPlanInput(subjects: ["Maths"], weeklyHours: 4, intensity: .balanced),
+                sessions: [
+                    session(.completed, at: past),
+                    session(.skipped, at: past),
+                    session(.pending, at: past),
+                    session(.pending, at: future),
+                ]
+            ),
+            now: now
+        )
+
+        #expect(subjects.count == 1)
+        let maths = subjects.first
+        #expect(maths?.doneSessions == 1)
+        #expect(maths?.skippedSessions == 1)
+        #expect(maths?.missedSessions == 1)
+        #expect(maths?.upcomingSessions == 1)
+        #expect(maths?.totalSessions == 4)
+        #expect(maths?.percent == 25)
+        #expect(maths?.minutesStudied == 45, "only DONE sessions contribute minutes")
+    }
 }

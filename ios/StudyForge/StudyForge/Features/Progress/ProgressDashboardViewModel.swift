@@ -98,6 +98,23 @@ final class ProgressDashboardViewModel {
         ].joined(separator: ", ")
     }
 
+    // MARK: Subject rows
+
+    /// "4 done, 1 skipped, 2 missed, 3 upcoming" for one subject.
+    ///
+    /// The four counts come from `SubjectProgress`, which buckets them with the same function the
+    /// plan ring uses — so a subject's row and the ring above it cannot describe the same session
+    /// two different ways. Composed through one key with four placeholders rather than four
+    /// concatenated fragments, so a translator controls the punctuation and the word order.
+    func subjectBreakdown(_ subject: SubjectProgress) -> String {
+        L10n.progressSubjectBreakdown.string(
+            subject.doneSessions,
+            subject.skippedSessions,
+            subject.missedSessions,
+            subject.upcomingSessions
+        )
+    }
+
     // MARK: Study tools
 
     var tabPlanTitle: String { L10n.progressTabPlan.string }
@@ -128,6 +145,27 @@ final class ProgressDashboardViewModel {
         return L10n.progressMasteryValue.string(snapshot?.averageQuizScore ?? 0)
     }
 
+    var studyBestLabel: String { L10n.progressStudyBest.string }
+    var studyRecentLabel: String { L10n.progressStudyRecent.string }
+
+    /// The best single attempt, or "Not available" when the student has taken no quiz.
+    ///
+    /// A first attempt scoring 0% reports "0%" — that IS a real best, unlike the no-attempts case,
+    /// which reports absence.
+    var studyBestValue: String {
+        guard let best = snapshot?.quizBestScore else { return notAvailableTitle }
+        return L10n.progressMasteryValue.string(best)
+    }
+
+    /// The last three attempt scores, newest first, e.g. "80%, 60%, 90%".
+    ///
+    /// At most three because `ProgressCalculator.quizStatistics` caps it there, so the "Last 3"
+    /// label beside it is a statement about the data rather than a promise the view keeps.
+    var studyRecentValue: String {
+        guard let scores = snapshot?.recentQuizScores, !scores.isEmpty else { return notAvailableTitle }
+        return scores.map { L10n.progressMasteryValue.string($0) }.joined(separator: ", ")
+    }
+
     var toolFlashcardsLabel: String { L10n.progressToolFlashcards.string }
     var toolSpacedRepetitionLabel: String { L10n.progressToolSpacedRepetition.string }
     var toolActiveRecallLabel: String { L10n.progressToolActiveRecall.string }
@@ -148,6 +186,20 @@ final class ProgressDashboardViewModel {
     var spacedRepetitionValue: String? {
         guard let snapshot, snapshot.cardsTotal > 0 else { return nil }
         return L10n.progressCardsDueValue.string(snapshot.cardsDue)
+    }
+
+    /// The schedule behind the due count: "2 overdue, 1 today, 5 in the next 7 days".
+    ///
+    /// `nil` with no cards, so the row falls back to the same "Not available" the value does. The
+    /// three counts are disjoint — overdue and today add up to the "N due" figure above them, and
+    /// "the next 7 days" starts tomorrow — so the line reads as a plan rather than as restatement.
+    var spacedRepetitionBreakdown: String? {
+        guard let snapshot, snapshot.cardsTotal > 0 else { return nil }
+        return L10n.progressSpacedBreakdown.string(
+            snapshot.cardsOverdue,
+            snapshot.cardsDueToday,
+            snapshot.cardsDueNext7Days
+        )
     }
 
     // MARK: Copy

@@ -156,4 +156,191 @@ struct ProgressSnapshotTests {
         )
         #expect(withGoal.goalFraction != nil)
     }
+
+    // MARK: Per-subject split (A)
+
+    /// A plan holding exactly these sessions, all under one subject.
+    private func plan(_ sessions: [StudySession]) -> StudyPlan {
+        StudyPlan(
+            input: StudyPlanInput(subjects: ["Maths"], weeklyHours: 4, intensity: .balanced),
+            sessions: sessions
+        )
+    }
+
+    private func session(
+        _ status: StudySessionStatus,
+        at date: Date,
+        subject: String = "Maths",
+        minutes: Int = 45
+    ) -> StudySession {
+        StudySession(subject: subject, estimatedMinutes: minutes, scheduledAt: date, status: status)
+    }
+
+    @Test("A subject row splits its sessions by the same four buckets as the plan ring")
+    func subjectSplit() {
+        let past = now.addingTimeInterval(-60 * 60 * 24)
+        let future = now.addingTimeInterval(60 * 60 * 24)
+
+        let snapshot = ProgressCalculator.snapshot(
+            ProgressInput(
+                plan: plan(
+                    Array(repeating: session(.completed, at: past), count: 4) +
+                    Array(repeating: session(.skipped, at: past), count: 1) +
+                    Array(repeating: session(.pending, at: past), count: 2) +
+                    Array(repeating: session(.pending, at: future), count: 3)
+                ),
+                now: now
+            )
+        )
+
+        let subject = snapshot.subjects.first
+        #expect(subject?.doneSessions == 4)
+        #expect(subject?.skippedSessions == 1)
+        #expect(subject?.missedSessions == 2)
+        #expect(subject?.upcomingSessions == 3)
+
+        // The existing percent and the row's four counts describe the same sessions.
+        #expect(subject?.totalSessions == 10)
+        #expect(subject?.percent == 40)
+        #expect(
+            (subject?.doneSessions ?? 0) + (subject?.skippedSessions ?? 0)
+                + (subject?.missedSessions ?? 0) + (subject?.upcomingSessions ?? 0)
+                == subject?.totalSessions
+        )
+    }
+
+    @Test("A skipped session is counted as skipped, never folded into missed")
+    func skippedIsNotMissed() {
+        // Both sit in the past, so a naive "pending and overdue" reading would count both as missed.
+        let past = now.addingTimeInterval(-60 * 60 * 24)
+        let snapshot = ProgressCalculator.snapshot(
+            ProgressInput(
+                plan: plan([
+                    session(.skipped, at: past),
+                    session(.pending, at: past),
+                ]),
+                now: now
+            )
+        )
+
+        #expect(snapshot.subjects.first?.skippedSessions == 1, "the student chose to skip this one")
+        #expect(snapshot.subjects.first?.missedSessions == 1, "this one was never touched")
+    }
+
+    @Test("One subject's counts do not leak into another's")
+    func subjectSplitIsPerSubject() {
+        let past = now.addingTimeInterval(-60 * 60 * 24)
+        let snapshot = ProgressCalculator.snapshot(
+            ProgressInput(
+                plan: StudyPlan(
+                    input: StudyPlanInput(
+                        subjects: ["Maths", "English"], weeklyHours: 4, intensity: .balanced
+                    ),
+                    sessions: [
+                        session(.completed, at: past, subject: "Maths"),
+                        session(.skipped, at: past, subject: "English"),
+                    ]
+                ),
+                now: now
+            )
+        )
+
+        #expect(snapshot.subjects.count == 2)
+        let maths = snapshot.subjects.first { $0.subject == "Maths" }
+        let english = snapshot.subjects.first { $0.subject == "English" }
+        #expect(maths?.doneSessions == 1)
+        #expect(maths?.skippedSessions == 0)
+        #expect(english?.doneSessions == 0)
+        #expect(english?.skippedSessions == 1)
+    }
+
+    @Test("No plan means no subject rows at all, not one empty row")
+    func noPlanHasNoSubjects() {
+        let snapshot = ProgressCalculator.snapshot(ProgressInput(now: now))
+        #expect(snapshot.subjects.isEmpty)
+    }
+
+    // MARK: Quiz best and the last three (B)
+
+    private func attempt(_ correct: Int, of total: Int, at date: Date) -> QuizAttempt {
+        QuizAttempt(
+            responses: (0..<total).map { index in
+                QuizResponse(questionId: "q\(index)", selectedOptionIndex: 0, isCorrect: index < correct)
+            },
+            createdAt: date
+        )
+    }
+
+    private func quiz(_ attempts: [QuizAttempt]) -> Quiz {
+        Quiz(title: "Q", questionType: .mixed, questions: [], attempts: attempts)
+    }
+
+    @Test("No attempts reports no best score at all, rather than a zero")
+    func noAttemptsHasNoBest() {
+        let snapshot = ProgressCalculator.snapshot(ProgressInput(quizzes: [quiz([])], now: now))
+        #expect(snapshot.quizBestScore == nil)
+        #expect(snapshot.recentQuizScores.isEmpty)
+    }
+
+    @Test("The best score is the highest single attempt, and only the last three are kept")
+    func bestAndLastThree() {
+        let dates = (0..<4).map { now.addingTimeInterval(Double($0 - 4) * 60 * 60 * 24) }
+        let snapshot = ProgressCalculator.snapshot(
+            ProgressInput(
+                quizzes: [
+                    quiz([
+                        attempt(5, of: 10, at: dates[0]),   // 50%, oldest
+                        attempt(6, of: 10, at: dates[1]),   // 60%
+                        attempt(7, of: 10, at: dates[2]),   // 70%
+                        attempt(9, of: 10, at: dates[3]),   // 90%, most recent
+                    ])
+                ],
+                now: now
+            )
+        )
+
+        #expect(snapshot.quizBestScore == 90)
+        #expect(snapshot.recentQuizScores == [90, 70, 60], "newest first, capped at three")
+        #expect(snapshot.quizzesTaken == 4, "the cap trims the list, not the history")
+    }
+
+    @Test("A single zero-percent attempt still reports a best of zero")
+    func zeroScoreIsABest() {
+        let snapshot = ProgressCalculator.snapshot(
+            ProgressInput(quizzes: [quiz([attempt(0, of: 10, at: now)])], now: now)
+        )
+        // "Scored 0" is a real result; "never sat one" is the absence the test above covers.
+        #expect(snapshot.quizBestScore == 0)
+        #expect(snapshot.recentQuizScores == [0])
+    }
+
+    // MARK: Spaced repetition schedule (C)
+
+    @Test("Due cards split into overdue, today and the next seven days, disjointly")
+    func dueSchedule() {
+        let deck = Deck(title: "D", cards: [
+            card(interval: 6, dueAt: now.addingTimeInterval(-60 * 60 * 24 * 2)),  // overdue
+            card(interval: 6, dueAt: now),                                       // due today
+            card(interval: 6, dueAt: now.addingTimeInterval(60 * 60 * 24 * 3)),  // next 7 days
+            card(interval: 6, dueAt: now.addingTimeInterval(60 * 60 * 24 * 10)), // beyond 7 days
+        ])
+        let snapshot = ProgressCalculator.snapshot(ProgressInput(decks: [deck], now: now))
+
+        #expect(snapshot.cardsOverdue == 1)
+        #expect(snapshot.cardsDueToday == 1)
+        #expect(snapshot.cardsDueNext7Days == 1)
+        #expect(snapshot.cardsDue == 2, "only the two due NOW count as due")
+        #expect(snapshot.cardsOverdue + snapshot.cardsDueToday == snapshot.cardsDue)
+    }
+
+    @Test("An empty deck reports zero everywhere rather than failing")
+    func emptyDeckSchedule() {
+        let snapshot = ProgressCalculator.snapshot(ProgressInput(decks: [Deck(title: "D")], now: now))
+
+        #expect(snapshot.cardsTotal == 0)
+        #expect(snapshot.cardsDue == 0)
+        #expect(snapshot.cardsOverdue == 0)
+        #expect(snapshot.cardsDueToday == 0)
+        #expect(snapshot.cardsDueNext7Days == 0)
+    }
 }
