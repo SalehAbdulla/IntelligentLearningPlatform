@@ -32,13 +32,35 @@ struct DailyActivity: Equatable, Sendable, Identifiable {
 }
 
 /// One subject's progress through the study plan.
+///
+/// The four status counts mirror `PlanCompletion`'s four buckets, and they use the SAME bucketing
+/// rule (see `ProgressCalculator.sessionBucket`) — a skipped session is counted as skipped here
+/// exactly as it is on the plan card above, and a `.pending` session is missed or upcoming by the
+/// clock rather than by a stored status. The row states all four, so "4 done, 1 skipped, 2 missed,
+/// 3 upcoming" adds up to the subject's total the same way the plan's four add up to the plan's.
 struct SubjectProgress: Equatable, Sendable, Identifiable {
     let subject: String
     let completedSessions: Int
     let totalSessions: Int
     let minutesStudied: Int
 
+    /// Sessions the student explicitly skipped.
+    let skippedSessions: Int
+
+    /// `.pending` sessions of this subject whose scheduled moment has already passed.
+    let missedSessions: Int
+
+    /// `.pending` sessions of this subject still ahead of the student.
+    let upcomingSessions: Int
+
     var id: String { subject }
+
+    /// The completed count under the name the row prints.
+    ///
+    /// `completedSessions` names the STATUS (`.completed`); "done" is the word the plan card and
+    /// the subject row both use for that bucket. An alias rather than a second stored property, so
+    /// the two spellings cannot drift apart.
+    var doneSessions: Int { completedSessions }
 
     var fraction: Double {
         totalSessions == 0 ? 0 : Double(completedSessions) / Double(totalSessions)
@@ -129,6 +151,34 @@ struct ProgressSnapshot: Equatable, Sendable {
     /// screens cannot disagree about the number. Defaulted rather than added to `.empty` so that
     /// this property lands on its own without forcing every other initialiser to change.
     var cardsDue: Int = 0
+
+    /// The best score across every quiz attempt, or `nil` when the student has taken none.
+    ///
+    /// Optional rather than `0`, for the same reason `planCompletion` is: "no attempts yet" and
+    /// "scored zero" are different facts, and a zero would read as a poor result rather than an
+    /// empty history. The row states "Not available" instead.
+    var quizBestScore: Int? = nil
+
+    /// The three most recent attempt scores, MOST RECENT FIRST.
+    ///
+    /// Capped at three HERE, in the calculator, rather than in the view — the row is labelled
+    /// "Last 3", and a cap applied at the point of display could disagree with the data it names.
+    var recentQuizScores: [Int] = []
+
+    /// Cards whose due date has already passed, i.e. anything before the start of today.
+    var cardsOverdue: Int = 0
+
+    /// Cards falling due later today.
+    ///
+    /// `cardsOverdue + cardsDueToday` is always exactly `cardsDue`: `isDue` means "due at or before
+    /// now", so every due card is either before today or somewhere inside it.
+    var cardsDueToday: Int = 0
+
+    /// Cards falling due after today and within the next seven days.
+    ///
+    /// Deliberately excludes today, so the three counts are disjoint and can be read as a schedule
+    /// rather than as three overlapping views of one number.
+    var cardsDueNext7Days: Int = 0
 
     /// Plan completion by session status, or `nil` when there is no plan or no sessions in it.
     ///
