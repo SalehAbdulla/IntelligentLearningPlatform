@@ -51,14 +51,14 @@ struct PaywallViewModelTests {
         let viewModel = makeViewModel()
 
         viewModel.term = .monthly
-        #expect(viewModel.priceLabel(.plus)?.contains("1.900") == true)
+        #expect(viewModel.priceLabel(.plus)?.contains("2.900") == true)
         #expect(viewModel.savingLabel(.plus) == nil, "there is no saving to claim on monthly")
         #expect(viewModel.perMonthLabel(.plus) == nil)
 
         viewModel.term = .annual
         #expect(viewModel.priceLabel(.plus)?.contains("19.000") == true)
         #expect(viewModel.perMonthLabel(.plus)?.contains("1.583") == true, "19.000 / 12")
-        #expect(viewModel.savingLabel(.plus) == L10n.subscriptionSavePercent.string(17))
+        #expect(viewModel.savingLabel(.plus) == L10n.subscriptionSavePercent.string(45))
     }
 
     @Test("Free still shows a price rather than a blank card")

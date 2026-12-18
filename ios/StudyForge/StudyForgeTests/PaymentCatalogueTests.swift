@@ -18,9 +18,9 @@ struct PaymentCatalogueTests {
 
     @Test("Paid plans are priced for both terms; free has no price at all")
     func prices() {
-        #expect(PaymentCatalogue.priceInFils(.plus, .monthly) == 1_900)
+        #expect(PaymentCatalogue.priceInFils(.plus, .monthly) == 2_900)
         #expect(PaymentCatalogue.priceInFils(.plus, .annual) == 19_000)
-        #expect(PaymentCatalogue.priceInFils(.pro, .monthly) == 4_900)
+        #expect(PaymentCatalogue.priceInFils(.pro, .monthly) == 7_500)
         #expect(PaymentCatalogue.priceInFils(.pro, .annual) == 49_000)
         #expect(PaymentCatalogue.priceInFils(.free, .monthly) == nil)
         #expect(PaymentCatalogue.priceInFils(.free, .annual) == nil)
@@ -28,9 +28,10 @@ struct PaymentCatalogueTests {
 
     @Test("The annual saving is computed from the prices, not hard-coded")
     func annualSaving() {
-        // Both paid tiers give two months free, i.e. 2/12 ≈ 16.7 % → 17 %.
-        #expect(PaymentCatalogue.annualSavingPercent(.plus) == 17)
-        #expect(PaymentCatalogue.annualSavingPercent(.pro) == 17)
+        // Plus: 19 000 against 12 × 2 900 = 34 800 → 15 800 / 34 800 = 45.4 % → 45 %.
+        // Pro: 49 000 against 12 × 7 500 = 90 000 → 41 000 / 90 000 = 45.5 % → 46 %.
+        #expect(PaymentCatalogue.annualSavingPercent(.plus) == 45)
+        #expect(PaymentCatalogue.annualSavingPercent(.pro) == 46)
         #expect(PaymentCatalogue.annualSavingPercent(.free) == nil)
     }
 
@@ -78,11 +79,11 @@ struct OrderTests {
 
     @Test("VAT is extracted FROM the inclusive total, not added on top")
     func vatIsInclusive() throws {
-        // 4 900 * 10/110 = 445.45 → 445, so the total is still exactly 4 900.
+        // 7 500 * 10/110 = 681.8 → 682, so the total is still exactly 7 500.
         let order = try Order.build(uid: "u1", plan: .pro, term: .monthly)
-        #expect(order.totalFils == 4_900)
-        #expect(order.vatFils == 445)
-        #expect(order.subtotalFils == 4_455)
+        #expect(order.totalFils == 7_500)
+        #expect(order.vatFils == 682)
+        #expect(order.subtotalFils == 6_818)
     }
 
     @Test("A free plan has no order")

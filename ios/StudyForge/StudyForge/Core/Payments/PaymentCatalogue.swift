@@ -73,9 +73,9 @@ enum PaymentCatalogue {
     static func priceInFils(_ plan: SubscriptionPlan, _ term: BillingTerm) -> Int? {
         switch (plan, term) {
         case (.free, _): nil
-        case (.plus, .monthly): 1_900
+        case (.plus, .monthly): 2_900
         case (.plus, .annual): 19_000
-        case (.pro, .monthly): 4_900
+        case (.pro, .monthly): 7_500
         case (.pro, .annual): 49_000
         }
     }
