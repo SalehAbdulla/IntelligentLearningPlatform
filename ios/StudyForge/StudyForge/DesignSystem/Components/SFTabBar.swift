@@ -235,6 +235,9 @@ struct SFTabBar: View {
                     .foregroundStyle(selection == .study ? ColorTokens.primary : ColorTokens.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    // Capped like the tab labels: at AX sizes the caption must not grow into the
+                    // notch (the labels stop at XXL for the same reason).
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     .accessibilityHidden(true)
                     .padding(.bottom, Self.captionBottomInset)
             }
@@ -634,5 +637,13 @@ private struct SFTabBarPreview: View {
 
 #Preview("SFTabBar: dark") {
     SFTabBarPreview()
+        .preferredColorScheme(.dark)
+}
+
+#Preview("SFTabBar: AX3 (notch and caption)") {
+    // At AX3 the tab labels are hidden (icons only) and the "Study" caption is capped, so the
+    // notch and the caption do not collide.
+    SFTabBarPreview()
+        .environment(\.dynamicTypeSize, .accessibility3)
         .preferredColorScheme(.dark)
 }

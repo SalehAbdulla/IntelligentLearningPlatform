@@ -51,8 +51,13 @@ struct SignedInHomeView: View {
 
     /// Sign-out is asynchronous; the button shows progress rather than appearing inert.
 
-    init(container: AppContainer) {
+    /// Preview-only: opens the screen scrolled to the bottom, so a preview can show the scrolled
+    /// state (the top fade over the clock, the bar over content). Never set by the app.
+    var previewScrolled: Bool = false
+
+    init(container: AppContainer, previewScrolled: Bool = false) {
         self.container = container
+        self.previewScrolled = previewScrolled
         _homeViewModel = State(initialValue: StudentHomeViewModel(
             store: container.studyPlans,
             materials: container.materials,
@@ -176,6 +181,8 @@ struct SignedInHomeView: View {
                 revealed = true
             }
             .background(ColorTokens.surface)
+            // Preview-only: the scrolled state (see `previewScrolled`). Nothing in the app sets it.
+            .defaultScrollAnchor(previewScrolled ? .bottom : .top)
             // NO NAVIGATION BAR ON HOME.
             //
             // Reported twice: first "we are repeating the page name, where it's already exists
@@ -851,11 +858,20 @@ private struct DueTile: View {
     SignedInHomeView(container: .previewing())
 }
 
-#Preview("Home: plan with 3 sessions") {
+#Preview("Home: at rest (plan with 3 sessions)") {
     // The populated hero — next session, ring (0/3), Start and the rest of the day as a timeline.
-    // `.demo` is a plan with three sessions today.
+    // `.demo` is a plan with three sessions today. At rest: no scroll offset, no top fade seam.
     SignedInHomeView(
         container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]))
+    )
+}
+
+#Preview("Home: scrolled") {
+    // Scrolled to the bottom (preview-only `previewScrolled`): content under the status bar
+    // shows the soft top fade, and content behind the bar shows the opaque bottom backdrop.
+    SignedInHomeView(
+        container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [.demo])),
+        previewScrolled: true
     )
 }
 
@@ -865,8 +881,9 @@ private struct DueTile: View {
     SignedInHomeView(container: .previewing())
 }
 
-#Preview("Home: long title at AX3") {
-    // Wrapping rather than truncating, at the size where a 28 pt title becomes 60 pt.
+#Preview("Home: AX3 (long title)") {
+    // Wrapping rather than truncating, at the size where a 28 pt title becomes 60 pt — and the
+    // notch/caption of the tab bar at AX3 are checked in the SFTabBar AX3 preview.
     let plan = StudyPlan(
         input: StudyPlanInput(subjects: ["Data Structures"], weeklyHours: 6, intensity: .balanced),
         sessions: [
@@ -922,7 +939,7 @@ private struct DueTile: View {
     )
 }
 
-#Preview("Home: small phone") {
+#Preview("Home: small phone (iPhone SE)") {
     SignedInHomeView(
         container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]))
     )
