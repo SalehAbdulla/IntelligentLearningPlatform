@@ -118,6 +118,59 @@ extension EnvironmentValues {
     }
 }
 
+/// The bar's pill with a circular notch cut out of the centre of its top edge (step 1).
+///
+/// WHY A SHAPE AND NOT A CAPSULE WITH A BUTTON ON TOP
+/// ---------------------------------------------------
+/// The tab bar used to be a plain `Capsule()` with the Study button floating over it as an
+/// overlay. The capsule's 1 pt hairline stroke was a full capsule, so the stroke ran straight
+/// across the circle wherever they overlapped — the Study button straddled the border and the
+/// border showed through it. Cutting a circular notch out of the shape and stroking the NOTCHED
+/// path means the hairline follows the curve of the notch and never crosses the button: the
+/// button sits in the notch, and the stroke arcs around it.
+///
+/// The notch is centred on the top edge and its radius is the button's radius plus
+/// `SFTabBar.notchGap` — the 8 pt gap between the circle and the pill's edge.
+struct SFNotchedBarShape: Shape {
+
+    /// Corner radius of the outer pill (its half-height, so the ends are fully rounded).
+    var cornerRadius: CGFloat
+
+    /// Radius of the circular notch at the centre of the top edge.
+    var notchRadius: CGFloat
+
+    /// How far the notch's centre sits from the top edge. Zero puts the circle's centre ON the
+    /// edge — the top half of the notch is outside the pill's rectangle, so the cut is a
+    /// half-disc dropping into the bar.
+    var notchCentreY: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+
+        // The outer pill, as a rounded rectangle (continuous-style corners approximated by a
+        // uniform radius = half the height).
+        path.addRoundedRect(
+            in: rect,
+            cornerSize: CGSize(width: min(cornerRadius, rect.height / 2), height: min(cornerRadius, rect.height / 2)),
+            style: .continuous
+        )
+
+        // The notch: a full circle centred on the top edge. With the even-odd fill rule the
+        // overlap subtracts from the pill — the bottom half of the circle is the cut; the top
+        // half is outside the pill anyway.
+        let centre = CGPoint(x: rect.midX, y: rect.minY + notchCentreY)
+        let notch = CGRect(
+            x: centre.x - notchRadius,
+            y: centre.y - notchRadius,
+            width: notchRadius * 2,
+            height: notchRadius * 2
+        )
+        path.addEllipse(in: notch)
+
+        return path
+    }
+}
+
 /// The floating Liquid Glass bar.
 ///
 /// Presentation only: it reads and writes a selection binding and knows nothing about the
@@ -149,81 +202,80 @@ struct SFTabBar: View {
     private let maxBarWidth: CGFloat = 520
 
     var body: some View {
-        HStack(spacing: Spacing.s1) {
-            // The regular tabs, split either side of the centre button so the gap in the
-            // capsule is where the raised Study button sits. Library | [study] | Progress.
-            tabButton(.home)
-            tabButton(.library)
+        // Step 1: a ZStack — the notched pill on the bottom layer, the Study button ABOVE it
+        // (higher zIndex) centred on the notch. The container is deliberately NOT clipped
+        // (no `.clipShape` / `.clipped`), so the button's blue glow is not cut off by the pill.
+        ZStack(alignment: .top) {
+            // ── the pill, with a circular notch cut out of its centre-top ──────────────
+            // The HStack is the pill's only sized content; the caption is an overlay on it, so
+            // the pill's height is intrinsic (the tabs row + its padding) and it cannot stretch
+            // to the safeAreaInset's full proposal.
+            HStack(spacing: Spacing.s1) {
+                tabButton(.home)
+                tabButton(.library)
 
-            // The "notch": clear space each side of where the Study button floats, so "Library"
-            // and "Progress" never touch the circle and the four tabs stay evenly spaced (each
-            // `.frame(maxWidth: .infinity)` shares what is left of the bar). The button itself
-            // is an overlay, not an HStack item, so the pill keeps its 52 pt row height while the
-            // 64 pt circle rises above it.
-            Spacer(minLength: 0)
-                .frame(width: Self.studyGutter * 2 + Self.studyButtonSize)
+                // The notch's width: the circle plus a 12 pt gutter each side, so "Library"
+                // and "Progress" never touch the circle and the four tabs stay evenly spaced
+                // (each `.frame(maxWidth: .infinity)` shares what is left of the bar).
+                Spacer(minLength: 0)
+                    .frame(width: Self.notchWidth)
 
-            tabButton(.progress)
-            tabButton(.profile)
-        }
-        .padding(Spacing.s1)
-        .frame(maxWidth: maxBarWidth)
-        .overlay(alignment: .top) {
-            // The raised Study button, centred over the notch. Overlaid rather than an HStack
-            // item so it can float 18 pt above the pill's top edge without the bar's row height
-            // growing — a 64 pt circle inside a 52 pt row would inflate the bar every other tab
-            // lives in.
-            //
-            // Step 3: a small "Study" caption under the circle, in the notch where a tab label
-            // would sit — the caption2 step, accent when Study is selected, secondary otherwise.
-            VStack(spacing: 0) {
-                studyButton
+                tabButton(.progress)
+                tabButton(.profile)
+            }
+            .padding(.horizontal, Spacing.s2)
+            .padding(.top, Self.pillTopPadding)
+            .padding(.bottom, Self.pillBottomPadding)
+            // The "Study" caption: inside the pill, beneath the circle. The pill is taller than
+            // the tabs row (pillBottomPadding) so the caption sits below the notch with >= 6 pt
+            // from the notch edge and from the pill's bottom edge.
+            .overlay(alignment: .bottom) {
                 Text(SFTab.study.title)
                     .font(.sfCaption2.weight(selection == .study ? .semibold : .regular))
                     .foregroundStyle(selection == .study ? ColorTokens.primary : ColorTokens.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .accessibilityHidden(true)
+                    .padding(.bottom, Self.captionBottomInset)
             }
-            .offset(y: -Self.studyButtonLift)
-        }
-        // Step 3: a PERMANENT backdrop behind the whole bar — a material and a ~100 pt fade,
-        // independent of scroll offset, extending above the pill to sit behind the raised Study
-        // button too. The pill's own material stops the bleed THROUGH the capsule; this stops
-        // content showing around the circle and in the gap between the pill and the button at
-        // rest. A background (not a sibling), so it cannot change the inset's height.
-        .background(alignment: .bottom) {
-            GeometryReader { proxy in
-                SFBottomBarBackdrop(height: proxy.size.height + Self.studyButtonLift + Spacing.s6)
+            .frame(maxWidth: maxBarWidth)
+            // The pill's shape: a rounded rect with a circular notch at the centre of the top
+            // edge (the notch's centre is the pill's top edge line = the Study button's centre).
+            .background {
+                // Surface tint at ~90 % then the material on top — opaque enough that a label
+                // behind the bar at rest cannot read through it, with the frost still visible.
+                let shape = SFNotchedBarShape(
+                    cornerRadius: Self.pillCornerRadius,
+                    notchRadius: Self.notchRadius
+                )
+                shape
+                    .fill(ColorTokens.surface.opacity(0.9))
+                    .overlay {
+                        Rectangle()
+                            .fill(.ultraThinMaterial)
+                            .mask(shape.fill(style: FillStyle(eoFill: true)))
+                    }
+                    .compositingGroup()
+                    .shadow(color: .black.opacity(0.16), radius: 22, y: 9)
             }
-            .allowsHitTesting(false)
-            .ignoresSafeArea(edges: .bottom)
-        }
-        // The pill's own backing: a material the content CANNOT bleed through. The old glass
-        // effect sampled what scrolled underneath, so a blue control passing behind turned the
-        // whole capsule blue and dragged the labels' contrast with it. `.ultraThinMaterial` over
-        // a solid `surface` tint reads as a frosted layer without the colour bleed, and the 1 px
-        // hairline stroke gives the capsule an edge against the page.
-        .background {
-            ZStack {
-                // Near-opaque so a label behind the capsule at rest cannot read through it; the
-                // `.ultraThinMaterial` over the top still blurs what little gets past the tint,
-                // and the permanent backdrop behind the bar covers the surroundings.
-                ColorTokens.surface.opacity(0.94)
-                Rectangle().fill(.ultraThinMaterial).opacity(0.55)
-            }
-            .clipShape(Capsule())
-        }
-        .overlay {
-            Capsule()
-                .strokeBorder(ColorTokens.hairline, lineWidth: 1)
+            // The 1 px hairline stroke follows the NOTCHED path, so it curves around the circle
+            // and never crosses the Study button (the bug this shape exists for).
+            .overlay {
+                SFNotchedBarShape(
+                    cornerRadius: Self.pillCornerRadius,
+                    notchRadius: Self.notchRadius
+                )
+                .stroke(ColorTokens.hairline, lineWidth: 1)
                 .allowsHitTesting(false)
-        }
-        .overlay(alignment: .topLeading) {
-            // A hairline of light along the top-left edge — the detail that makes the surface
-            // read as a physical object rather than a flat slab. Decorative, not announced.
-            Capsule()
-                .strokeBorder(
+            }
+            .overlay(alignment: .topLeading) {
+                // A hairline of light along the top-left edge — the detail that makes the surface
+                // read as a physical object rather than a flat slab. Decorative, not announced.
+                SFNotchedBarShape(
+                    cornerRadius: Self.pillCornerRadius,
+                    notchRadius: Self.notchRadius
+                )
+                .stroke(
                     LinearGradient(
                         colors: [.white.opacity(0.45), .white.opacity(0.03)],
                         startPoint: .topLeading,
@@ -232,21 +284,29 @@ struct SFTabBar: View {
                     lineWidth: 0.75
                 )
                 .allowsHitTesting(false)
+            }
+
+            // ── the Study button, ABOVE the pill, centred on the notch ─────────────────
+            // Its centre sits on the pill's top edge line (top half floats above, bottom half
+            // sits inside the notch), so it is offset up by its own radius. zIndex keeps it on
+            // top of the pill's stroke, and the ZStack is not clipped, so the glow shows.
+            studyButton
+                .offset(y: -Self.studyRadius)
+                .zIndex(1)
         }
-        .shadow(color: .black.opacity(0.16), radius: 22, y: 9)
+        // The permanent backdrop behind the whole bar — a material and a fade that is opaque
+        // behind the pill AND the Study button, independent of scroll offset (step 3).
+        .background(alignment: .bottom) {
+            GeometryReader { proxy in
+                SFBottomBarBackdrop(height: proxy.size.height + Self.studyRadius + Spacing.s6)
+            }
+            .allowsHitTesting(false)
+            .ignoresSafeArea(edges: .bottom)
+        }
         .padding(.horizontal, Layout.screenMargin)
         .padding(.bottom, Spacing.s2)
-        // The bar reports its own height so each page can reserve exactly that much. A guessed
-        // constant is the bug this replaces: the bar floats over the content rather than
-        // shortening it, so any number smaller than the bar leaves the bottom row unreachable
-        // (reported twice, 10 Dec 2026). Measured, it also tracks Dynamic Type.
-        .background {
-            GeometryReader { proxy in
-                Color.clear.preference(key: TabBarHeightPreferenceKey.self, value: proxy.size.height)
-            }
-        }
-        // The bar's own bottom padding is part of what it covers, so the measured height is
-        // taken around the padded bar (the geometry above is inside it and misses the 8 pt).
+        // The bar reports its own height so each page can reserve exactly that much. Measured
+        // around the padded pill so it tracks Dynamic Type and the caption.
         .background {
             GeometryReader { proxy in
                 Color.clear.preference(key: TabBarHeightPreferenceKey.self, value: proxy.size.height)
@@ -336,12 +396,40 @@ struct SFTabBar: View {
     /// size that reads as "this is a button, not a tab icon".
     static let studyButtonSize: CGFloat = 64
 
-    /// How far the Study button floats above the top edge of the bar.
-    static let studyButtonLift: CGFloat = 18
+    /// The circle's radius. Its centre sits on the pill's top edge line, so the button rises
+    /// `studyRadius` above it and its bottom half sits in the notch.
+    static let studyRadius: CGFloat = studyButtonSize / 2
 
-    /// Clear space each side of the Study button's notch, so "Library" and "Progress" never
-    /// touch the circle.
+    /// How far the Study button's centre floats above the pill's top edge — the radius, so the
+    /// circle's centre lies ON that edge (top half above the bar, bottom half in the notch).
+    /// The shell's `contentClearance` uses this to reserve room for the circle too.
+    static let studyButtonLift: CGFloat = studyRadius
+
+    /// Gap between the circle and the notch edge (step 1: 8 pt).
+    static let notchGap: CGFloat = 8
+
+    /// Radius of the notch cut out of the pill's top edge: the circle plus the gap.
+    static let notchRadius: CGFloat = studyRadius + notchGap
+
+    /// The notch's full width: the circle plus a 12 pt gutter each side, so "Library" and
+    /// "Progress" never touch the cut-out.
     static let studyGutter: CGFloat = 12
+    static var notchWidth: CGFloat { studyButtonSize + 2 * notchGap + 2 * studyGutter }
+
+    /// Radius of the outer pill's corners. Large on purpose — the shape clamps it to half the
+    /// pill's height, which makes the ends fully rounded (a capsule), so the pill can grow taller
+    /// for the caption without changing its shape.
+    static let pillCornerRadius: CGFloat = 999
+
+    /// Room above the tabs row inside the pill.
+    static let pillTopPadding: CGFloat = 4
+
+    /// Room below the tabs row for the "Study" caption: the caption has >= 6 pt from the notch
+    /// edge (it sits below the notch) and from the pill's bottom edge (`captionBottomInset`).
+    static let pillBottomPadding: CGFloat = 26
+
+    /// Distance from the caption's baseline area to the pill's bottom edge (>= 6 pt).
+    static let captionBottomInset: CGFloat = 6
 
     /// The one raised, accented control: the AI companion is the thing the app invites a thumb
     /// into, and the design puts it in the centre, above the bar, where a tab would otherwise be.
@@ -455,15 +543,15 @@ struct SFBottomBarBackdrop: View {
             // around the button and the capsule's edge. Fades with the gradient so the top of
             // the backdrop is invisible.
             //
-            // The stops matter: the fade has to be OPAQUE by the time it reaches the pill's lower
-            // edge, or a label sitting behind the bar at rest still reads through the bottom half
-            // of the capsule (seen on the first render of this backdrop: "Quizzes" and "Study
-            // plan" showed through the bottom strip). Clear at the very top, solid at 0.55 and
-            // below.
+            // Step 3: the fade must be FULLY OPAQUE behind the pill AND the Study button — at
+            // the top of the pill, and around the circle — or a label behind the bar at rest
+            // still reads through ("Development" showed above the pill). The height is the pill
+            // + the button lift + a gutter, so the solid part starts at 30 % (well above the pill
+            // top) and stays solid all the way down; only the top 30 % is the dissolve.
             LinearGradient(
                 stops: [
                     .init(color: ColorTokens.surface.opacity(0), location: 0),
-                    .init(color: ColorTokens.surface, location: 0.55),
+                    .init(color: ColorTokens.surface, location: 0.3),
                     .init(color: ColorTokens.surface, location: 1),
                 ],
                 startPoint: .top,
