@@ -49,6 +49,8 @@
 "summary.edit.discardTitle"        = "Discard your changes?";
 "summary.edit.keepEditing"         = "Keep editing";
 "summary.quota.title"              = "Daily limit reached";
+"summary.quota.usage"              = "%d of %d AI generations used today";
+"summary.quota.usageUnlimited"     = "Unlimited — %d AI generations used today";
 "summary.quota.body"               = "Your free AI generations reset in %@.";
 "summary.quota.onDevice"           = "Switch to on-device engine";
 "summary.quota.onDeviceSubtitle"   = "Unlimited · private";
