@@ -20,11 +20,24 @@ extension DemoStaffFixtures {
             Course(id: "demo_course_it8108", name: "IT8108 Programming", code: "IT8108",
                    tutorUid: droot, enrolmentMode: .code, colourIndex: 0,
                    enrolledUids: uids("it8108", count: 48),
+                   publishedMaterials: [
+                       PublishedMaterial(id: "demo_pub_1", materialId: "demo_mat_0",
+                                         title: "Week 1 handout",
+                                         publishedAt: now.addingTimeInterval(-86_400 * 7)),
+                       PublishedMaterial(id: "demo_pub_2", materialId: "demo_mat_3",
+                                         title: "Week 2 handout",
+                                         publishedAt: now.addingTimeInterval(-86_400 * 3)),
+                   ],
                    createdAt: now.addingTimeInterval(-86_400 * 30),
                    updatedAt: now.addingTimeInterval(-3_600)),
             Course(id: "demo_course_ds", name: "Data Structures", code: "CS204",
                    tutorUid: droot, enrolmentMode: .code, colourIndex: 1,
                    enrolledUids: uids("ds", count: 31),
+                   publishedMaterials: [
+                       PublishedMaterial(id: "demo_pub_3", materialId: "demo_mat_1",
+                                         title: "Trees — lecture notes",
+                                         publishedAt: now.addingTimeInterval(-86_400 * 5)),
+                   ],
                    createdAt: now.addingTimeInterval(-86_400 * 20),
                    updatedAt: now.addingTimeInterval(-7_200)),
             Course(id: "demo_course_db", name: "Databases", code: "CS310",
@@ -32,6 +45,12 @@ extension DemoStaffFixtures {
                    enrolledUids: uids("db", count: 22),
                    createdAt: now.addingTimeInterval(-86_400 * 10),
                    updatedAt: now.addingTimeInterval(-10_800)),
+            // One archived course (D35: the Courses tab's Archived segment needs something).
+            Course(id: "demo_course_arch", name: "Web Foundations", code: "WF101",
+                   tutorUid: droot, enrolmentMode: .code, colourIndex: 3,
+                   enrolledUids: uids("wf", count: 12), isArchived: true,
+                   createdAt: now.addingTimeInterval(-86_400 * 60),
+                   updatedAt: now.addingTimeInterval(-86_400 * 30)),
         ]
         var enrollments: [Enrollment] = []
         for course in courses {
@@ -43,15 +62,19 @@ extension DemoStaffFixtures {
                                               lastActiveAt: now.addingTimeInterval(-Double(i % 14) * 86_400)))
             }
         }
+        // 5 pending across TWO courses (the archived course carries none): one low-confidence
+        // (< 0.7), mixed kinds (summary / flashcards / quiz) so the Review tab's chips and the
+        // low-confidence filter both hide something.
+        let reviewers = [courses[0], courses[0], courses[0], courses[1], courses[1]]
         var items: [ReviewItem] = []
         for i in 0..<5 {
-            let course = courses[i % courses.count]
+            let course = reviewers[i]
             items.append(ReviewItem(id: "demo_review_\(i)", courseId: course.id,
                                     materialId: "demo_mat_\(i)", materialTitle: "Week \(i + 1) handout",
                                     kind: [.summary, .flashcards, .quiz][i % 3],
                                     draft: "Draft \(i + 1) awaiting tutor approval.",
                                     sourceSnippet: "The source paragraph the draft was grounded in.",
-                                    confidence: 0.6 + Double(i) * 0.05,
+                                    confidence: i == 1 ? 0.55 : 0.82,
                                     createdAt: now.addingTimeInterval(-Double(i + 1) * 3_600)))
         }
         return .init(courses: courses, enrollments: enrollments, reviewItems: items)

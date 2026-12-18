@@ -501,6 +501,8 @@ Moderation · Settings - are an intention from the original plan and are **not b
 because a draft chapter describes them. Either the two bars get drawn (8 screens need a home each) or the
 document says tutor and admin navigation is card-based; the second is one sentence and true.
 
+**Reversed for the tutor (19 Dec 2026, D35).** The tutor now has the same floating bar as the student — four regular tabs **Studio · Courses · Review · Profile** and a raised **Create** button that presents `CourseEditorView` (create) as a sheet. The bar is the student's `SFTabBar` generalised over `SFTabItem` (same pill, notch, lift, press, haptic; the student bar is pixel-identical). The **admin stays card-based with no tab bar** and the student spine is untouched. The reason: the tutor has courses, roster and review jobs that outgrew one dashboard (the course list sat under a hero, a carousel and a study-tools card, and the review queue was reachable only through a course). The **Review** tab carries a pending-count badge (hidden at 0, `99+` above 99); notification targets route to the owning tutor tab (`NotificationTarget.tutorTab`: flashcards/quiz → Review, plan/group → Courses, progress → Studio); `RoleShell.tutorCards` is now `.tutorTabs`. **Intentionally NOT tabbed** — the screens are not built: per-student progress (J08), gradebook (J10), announcements (J09) and assignments.
+
 **Group variant:** adds a **Groups** entry in the Library tab plus `140_Home_Dashboard_Group`.
 
 **Pending tutor approval (15 Dec 2026).** A student who asks to teach at sign-up gets a conditional

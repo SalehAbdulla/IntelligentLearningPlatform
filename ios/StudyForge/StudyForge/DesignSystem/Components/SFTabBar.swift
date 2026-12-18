@@ -82,6 +82,32 @@ enum SFTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     static var regularTabs: [SFTab] { allCases.filter { $0 != .study } }
 }
 
+/// What a floating bar needs to know about one of its regular tabs.
+///
+/// The bar was written for the student spine (`SFTab`) and is now shared with the tutor's
+/// (§5, D35). This protocol is the seam: a tab type supplies its own title and glyphs, and the
+/// bar supplies all of the chrome — pill, notch, raised centre button, backdrop, clearance —
+/// once, so the two bars cannot drift apart.
+protocol SFTabItem: CaseIterable, Hashable, Identifiable, Sendable {
+    static var allCases: [Self] { get }
+    var title: String { get }
+    var systemImage: String { get }
+    var selectedSystemImage: String { get }
+    /// The four tabs drawn in the pill, in order. The centre tab is NOT in this array: it is the
+    /// raised button, and the pill's notch is cut for it.
+    static var regularTabs: [Self] { get }
+    /// The tab the raised centre button is. The bar draws the circle from this value's glyph
+    /// only when the configuration has no explicit centre symbol (the student bar's rule today).
+    static var centreTab: Self { get }
+    /// Whether this tab is the raised centre button.
+    var isCentre: Bool { get }
+}
+
+extension SFTab: SFTabItem {
+    static var centreTab: SFTab { .study }
+    var isCentre: Bool { self == .study }
+}
+
 /// Reports the bar's measured height up to the shell.
 
 ///
@@ -175,14 +201,56 @@ struct SFNotchedBarShape: Shape {
 ///
 /// Presentation only: it reads and writes a selection binding and knows nothing about the
 /// screens. `SignedInShellView` owns which root each tab shows.
-struct SFTabBar: View {
+/// The raised centre button's configuration.
+///
+/// Two bars share this shape: the student spine's **Study** (its tab, sparkle + "Study" caption,
+/// three long-press shortcuts) and the tutor's **Create** (no tab — it presents the course
+/// editor — a plus + "Create", no menu). Everything else about the circle (size, lift, notch,
+/// gradient, glow, press, haptic) is the bar's own and is not configurable on purpose.
+struct SFTabCentre {
+    /// The tab the button selects. `nil` for an action-only centre (tutor's Create), which calls
+    /// `onTap` instead and is never drawn as selected.
+    var tab: AnyHashable? = nil
+    /// The caption inside the circle. `nil` uses the tab's own title.
+    var caption: String? = nil
+    /// The glyph inside the circle. `nil` uses the tab's own systemImage.
+    var symbol: String? = nil
+    /// The VoiceOver label. `nil` uses the caption.
+    var accessibilityLabel: String? = nil
+    /// Called on tap when the centre is action-only, or alongside the selection otherwise.
+    var onTap: (() -> Void)? = nil
+    /// Whether the long-press menu (the three Study shortcuts) is offered.
+    var showsShortcuts: Bool = true
 
-    @Binding var selection: SFTab
+    /// The student spine's Study button — the bar's original behaviour, unchanged.
+    /// Computed rather than a stored `static let`: `SFTabCentre` carries closures (not `Sendable`),
+    /// and a stored global would trip strict concurrency.
+    static var `default`: SFTabCentre { SFTabCentre() }
+
+    /// The tutor's Create button: a plus, the word "Create", no tab, no menu.
+    static func create(caption: String, accessibilityLabel: String, onTap: @escaping () -> Void) -> SFTabCentre {
+        SFTabCentre(caption: caption, symbol: "plus", accessibilityLabel: accessibilityLabel,
+                    onTap: onTap, showsShortcuts: false)
+    }
+}
+
+struct SFTabBar<Tab: SFTabItem>: View {
+
+    @Binding var selection: Tab
+
+    /// What the raised centre button says and does. The default is the student spine's Study
+    /// button (its own glyph as the caption, three long-press shortcuts). The tutor passes
+    /// `SFTabCentre.create` — the same circle with a plus and the word "Create".
+    var centre: SFTabCentre = .default
 
     /// What a long-press on the raised Study button asks for. `nil` on the previews and any
     /// caller that only cares about selection — the items then just switch to Study, which is
     /// still an existing destination.
     var onStudyShortcut: ((StudyShortcut) -> Void)? = nil
+
+    /// Per-tab counts for the badge (the tutor's Review tab). Keyed by the tab's id, so the
+    /// bar does not need to know what a "count" means; a missing or zero entry draws nothing.
+    var badges: [Tab.ID: Int] = [:]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -211,17 +279,17 @@ struct SFTabBar: View {
             // the pill's height is intrinsic (the tabs row + its padding) and it cannot stretch
             // to the safeAreaInset's full proposal.
             HStack(spacing: Spacing.s1) {
-                tabButton(.home)
-                tabButton(.library)
+                tabButton(Tab.regularTabs[0])
+                tabButton(Tab.regularTabs[1])
 
-                // The notch's width: the circle plus a 12 pt gutter each side, so "Library"
-                // and "Progress" never touch the circle and the four tabs stay evenly spaced
+                // The notch's width: the circle plus a 12 pt gutter each side, so the two tabs
+                // beside it never touch the circle and the four tabs stay evenly spaced
                 // (each `.frame(maxWidth: .infinity)` shares what is left of the bar).
                 Spacer(minLength: 0)
                     .frame(width: Self.notchWidth)
 
-                tabButton(.progress)
-                tabButton(.profile)
+                tabButton(Tab.regularTabs[2])
+                tabButton(Tab.regularTabs[3])
             }
             .padding(.horizontal, Spacing.s2)
             .padding(.top, Self.pillTopPadding)
@@ -340,8 +408,9 @@ struct SFTabBar: View {
 
     // MARK: Zones
 
-    private func tabButton(_ tab: SFTab) -> some View {
+    private func tabButton(_ tab: Tab) -> some View {
         let isSelected = tab == selection
+        let badge = badges[tab.id] ?? 0
 
         return Button {
             // Re-selecting the current tab is a no-op on purpose. The design's bars are
@@ -353,6 +422,23 @@ struct SFTabBar: View {
                 Image(systemName: isSelected ? tab.selectedSystemImage : tab.systemImage)
                     .font(.system(.title3, weight: isSelected ? .semibold : .regular))
                     .frame(height: 22)
+                    // The count badge (the tutor's Review tab). It sits over the glyph's
+                    // top-trailing corner; hidden at 0, "99+" above 99. Decorative for
+                    // VoiceOver — the label below already carries the count.
+                    .overlay(alignment: .topTrailing) {
+                        if badge > 0 {
+                            Text(badge > 99 ? "99+" : "\(badge)")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(ColorTokens.onError)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .padding(.horizontal, 4)
+                                .frame(minWidth: 16, minHeight: 16)
+                                .background(ColorTokens.error, in: .capsule)
+                                .offset(x: 10, y: -5)
+                                .accessibilityHidden(true)
+                        }
+                    }
 
                 if showsLabels {
                     Text(tab.title)
@@ -387,7 +473,14 @@ struct SFTabBar: View {
         }
         .buttonStyle(SFTabPressStyle(reduceMotion: reduceMotion))
         .accessibilityLabel(tab.title)
+        .accessibilityValue(accessibilityValue(for: badge))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
+    }
+
+    /// "5 pending" for a badged tab, empty otherwise — the badge is decorative, so the count
+    /// has to reach VoiceOver through the tab's own value.
+    private func accessibilityValue(for badge: Int) -> String {
+        badge > 0 ? L10n.tabPendingAccessibilityValue.string(badge) : ""
     }
 
     /// The travelling selection capsule. It sits INSIDE the glass bar rather than carrying
@@ -416,48 +509,51 @@ struct SFTabBar: View {
     // MARK: The raised Study button
 
     /// Diameter of the raised Study button. 56 pt: comfortably above the 44 pt minimum.
-    static let studyButtonSize: CGFloat = 56
+    // NOTE: these are `static var` (returning a literal) rather than `static let` because
+    // `SFTabBar` is generic over `Tab: SFTabItem` and Swift does not allow static STORED
+    // properties in a generic type. Same numbers, same names, same call sites.
+    static var studyButtonSize: CGFloat { 56 }
 
     /// The circle's radius.
-    static let studyRadius: CGFloat = studyButtonSize / 2
+    static var studyRadius: CGFloat { studyButtonSize / 2 }
 
     /// How far the circle's CENTRE sits BELOW the pill's top edge. Step 1: the button was lowered
     /// from sitting on the top edge (centre at the edge, ~32 pt above the bar) to 14 pt down into
     /// the pill, so only `studyButtonLift` of it rises above the bar.
-    static let studyCentreBelowTop: CGFloat = 14
+    static var studyCentreBelowTop: CGFloat { 14 }
 
     /// How far the circle protrudes ABOVE the pill's top edge: `studyRadius − studyCentreBelowTop`
     /// (= 14 pt). This is the "lift" the page has to reserve — `SignedInShellView`'s
     /// `contentClearance` adds it, and the bottom backdrop's fade is derived from it.
-    static let studyButtonLift: CGFloat = studyRadius - studyCentreBelowTop
+    static var studyButtonLift: CGFloat { studyRadius - studyCentreBelowTop }
 
     /// Gap between the circle and the notch edge (step 1: 6 pt).
-    static let notchGap: CGFloat = 6
+    static var notchGap: CGFloat { 6 }
 
     /// Radius of the notch cut out of the pill's top edge: the circle plus the gap. Centred at
     /// `studyCentreBelowTop` below the pill's top edge, so the notch's lowest point is
     /// `studyCentreBelowTop + notchRadius` (14 + 34 = 48) below the pill top.
-    static let notchRadius: CGFloat = studyRadius + notchGap
+    static var notchRadius: CGFloat { studyRadius + notchGap }
 
     /// The notch's full width: the circle plus the gap plus a 12 pt gutter each side, so
     /// "Library" and "Progress" never touch the cut-out.
-    static let studyGutter: CGFloat = 12
+    static var studyGutter: CGFloat { 12 }
     static var notchWidth: CGFloat { studyButtonSize + 2 * notchGap + 2 * studyGutter }
 
     /// Radius of the outer pill's corners. Large on purpose — the shape clamps it to half the
     /// pill's height, which makes the ends fully rounded (a capsule).
-    static let pillCornerRadius: CGFloat = 999
+    static var pillCornerRadius: CGFloat { 999 }
 
     /// The pill's height. Step 1: raised from ~60 pt to 68 pt so there is at least 16 pt of
     /// solid pill below the notch: notch bottom at 48 → 68 − 48 = 20 pt solid.
-    static let pillHeight: CGFloat = 68
+    static var pillHeight: CGFloat { 68 }
 
     /// Room above the tabs row inside the pill. Equal to the bottom padding, so the four regular
     /// tabs (icon + label) are VERTICALLY CENTRED in the pill with equal space above and below.
-    static let pillTopPadding: CGFloat = (pillHeight - 52) / 2
+    static var pillTopPadding: CGFloat { (pillHeight - 52) / 2 }
 
     /// Room below the tabs row inside the pill (same as the top — symmetric centring).
-    static let pillBottomPadding: CGFloat = (pillHeight - 52) / 2
+    static var pillBottomPadding: CGFloat { (pillHeight - 52) / 2 }
 
     /// The one raised, accented control: the AI companion is the thing the app invites a thumb
     /// into, and the design puts it in the centre, above the bar, where a tab would otherwise be.
@@ -467,22 +563,34 @@ struct SFTabBar: View {
     /// A full-screen `fullScreenCover` was considered and rejected — it would need a second
     /// selection state and a close affordance, i.e. logic, not a UI change.
     private var studyButton: some View {
-        let isSelected = selection == .study
+        // The centre tab: an explicit `centre.tab` if given; otherwise, for the default student
+        // configuration (no `onTap` action-only marker), the type's own `centreTab` (Study).
+        // An action-only centre (the tutor's Create — `onTap` set, no tab) has NO centre tab:
+        // it is never drawn as selected and its tap calls the action instead.
+        let isActionOnly = centre.onTap != nil && centre.tab == nil
+        let centreTab: Tab? = isActionOnly ? nil : (centre.tab.flatMap { $0 as? Tab } ?? Tab.centreTab)
+        let isSelected = centreTab.map { $0 == selection } ?? false
+        let caption = centre.caption ?? centreTab?.title ?? ""
+        let symbol = centre.symbol ?? centreTab?.systemImage ?? "sparkles"
+        let label = centre.accessibilityLabel ?? caption
 
         return Button {
-            guard !isSelected else { return }
-            selection = .study
+            if let centreTab {
+                guard !isSelected else { return }
+                selection = centreTab
+            }
+            centre.onTap?()
         } label: {
-            // White sparkle + the "Study" caption INSIDE the circle (step 1): the pill's caption
+            // White glyph + the caption INSIDE the circle (step 1): the pill's caption
             // row is gone (the notch leaves no room for a fifth label on the same baseline).
             // Blue → indigo gradient, soft blue glow, 1 px inner highlight stroke.
             VStack(spacing: 0) {
-                Image(systemName: "sparkles")
-                    // Step 1: the 56 pt circle carries a 20 pt sparkle.
+                Image(systemName: symbol)
+                    // Step 1: the 56 pt circle carries a 20 pt glyph.
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(.white)
 
-                Text(SFTab.study.title)
+                Text(caption)
                     .font(.sfCaption2.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -515,25 +623,27 @@ struct SFTabBar: View {
         // Press: scale 0.92 with .snappy and a medium impact haptic (SFPressStyle already
         // carries both — Reduce Motion drops the scale and keeps the dim).
         .buttonStyle(SFPressStyle(scale: 0.92, haptic: .impact(weight: .medium)))
-        .accessibilityLabel(SFTab.study.title)
+        .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
         .contextMenu {
-            // Long-press shortcuts. Each routes to a screen that already exists — the shell
-            // decides how (a closure), and with no closure the item still lands on Study.
-            Button {
-                shortcut(.askQuestion)
-            } label: {
-                Label(L10n.tabStudyAskQuestion.string, systemImage: "bubble.left.and.bubble.right")
-            }
-            Button {
-                shortcut(.quizMe)
-            } label: {
-                Label(L10n.tabStudyQuizMe.string, systemImage: "checklist")
-            }
-            Button {
-                shortcut(.uploadMaterial)
-            } label: {
-                Label(L10n.tabStudyUpload.string, systemImage: "square.and.arrow.up")
+            if centre.showsShortcuts {
+                // Long-press shortcuts. Each routes to a screen that already exists — the shell
+                // decides how (a closure), and with no closure the item still lands on Study.
+                Button {
+                    shortcut(.askQuestion)
+                } label: {
+                    Label(L10n.tabStudyAskQuestion.string, systemImage: "bubble.left.and.bubble.right")
+                }
+                Button {
+                    shortcut(.quizMe)
+                } label: {
+                    Label(L10n.tabStudyQuizMe.string, systemImage: "checklist")
+                }
+                Button {
+                    shortcut(.uploadMaterial)
+                } label: {
+                    Label(L10n.tabStudyUpload.string, systemImage: "square.and.arrow.up")
+                }
             }
         }
     }
@@ -552,8 +662,8 @@ struct SFTabBar: View {
     private func shortcut(_ action: StudyShortcut) {
         if let onStudyShortcut {
             onStudyShortcut(action)
-        } else {
-            selection = .study
+        } else if let centreTab = centre.tab.flatMap({ $0 as? Tab }) ?? Optional(Tab.centreTab) {
+            selection = centreTab
         }
     }
 }
@@ -770,4 +880,52 @@ private struct SFTabBarWidthsPreview: View {
 
 #Preview("SFTabBar: 3 widths (SE · standard · Pro Max)") {
     SFTabBarWidthsPreview()
+}
+
+/// D35: the tutor configuration — four tabs (Studio · Courses · Review · Profile) with the raised
+/// Create (+) button and the Review count badge, at the same three widths.
+private struct SFTabBarTutorWidthsPreview: View {
+
+    @State private var selection: TutorTab = .studio
+
+    private static let widths: [(name: String, width: CGFloat)] = [
+        ("SE 375", 375), ("Std 402", 402), ("Pro Max 440", 440),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                ForEach(Self.widths, id: \.name) { item in
+                    VStack(alignment: .leading, spacing: Spacing.s1) {
+                        Text(item.name)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                        SFTabBar(
+                            selection: $selection,
+                            centre: .create(caption: L10n.tabCreate.string,
+                                            accessibilityLabel: L10n.tabCreateAccessibility.string,
+                                            onTap: {}),
+                            badges: [TutorTab.review.id: 5]
+                        )
+                        .frame(width: item.width)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Spacing.s6)
+                    }
+                    .frame(width: item.width)
+                }
+            }
+            .padding(.vertical, Spacing.s6)
+        }
+        .background(ColorTokens.surface)
+        .preferredColorScheme(.dark)
+    }
+}
+
+#Preview("SFTabBar tutor: 3 widths + Review badge") {
+    SFTabBarTutorWidthsPreview()
+}
+
+#Preview("SFTabBar tutor: AX3") {
+    SFTabBarTutorWidthsPreview()
+        .environment(\.dynamicTypeSize, .accessibility3)
 }

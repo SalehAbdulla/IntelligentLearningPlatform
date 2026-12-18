@@ -98,6 +98,13 @@ final class NotificationRoute {
         guard let pending, pending.owningTab == tab else { return nil }
         return consume()
     }
+
+    /// The tutor-tab counterpart (D35): consumes a pending destination that belongs to
+    /// `tutorTab` — see `NotificationTarget.tutorTab` for the mapping.
+    func consume(pendingFor tutorTab: TutorTab) -> (target: NotificationTarget, notificationID: String?)? {
+        guard let pending, pending.tutorTab == tutorTab else { return nil }
+        return consume()
+    }
 }
 
 extension NotificationTarget {
@@ -202,5 +209,44 @@ extension View {
         container: AppContainer
     ) -> some View {
         modifier(NotificationDestinationModifier(route: route, container: container, owning: nil))
+    }
+
+    /// Lets a tutor tab root show a notification's destination when a tap names one it owns
+    /// (D35). Same contract as the student `tab:` overload, keyed on `NotificationTarget.tutorTab`.
+    func notificationDestinations(
+        route: NotificationRoute,
+        container: AppContainer,
+        tutorTab: TutorTab
+    ) -> some View {
+        modifier(TutorNotificationDestinationModifier(route: route, container: container, owning: tutorTab))
+    }
+}
+
+/// The tutor-tab counterpart of `NotificationDestinationModifier` (D35): takes only the targets
+/// whose `tutorTab` is this root, marks the tapped row read, and pushes `NotificationTargetView`.
+private struct TutorNotificationDestinationModifier: ViewModifier {
+
+    let route: NotificationRoute
+    let container: AppContainer
+    let owning: TutorTab
+
+    @State private var shown: NotificationTarget?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: route.pending, initial: true) { _, _ in
+                take()
+            }
+            .navigationDestination(item: $shown) { target in
+                NotificationTargetView(target: target, container: container)
+            }
+    }
+
+    private func take() {
+        guard let consumed = route.consume(pendingFor: owning) else { return }
+        shown = consumed.target
+        if let notificationID = consumed.notificationID {
+            Task { try? await container.notifications.markRead(id: notificationID) }
+        }
     }
 }

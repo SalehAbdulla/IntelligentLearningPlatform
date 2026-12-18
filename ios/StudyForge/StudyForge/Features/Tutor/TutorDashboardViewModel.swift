@@ -43,6 +43,11 @@ final class TutorDashboardViewModel {
     var isEmpty: Bool { if case .empty = state { return true }; return false }
     var error: AppError? { state.error }
 
+    /// The courses split by the Courses tab's Active / Archived filter. Read-only views over the
+    /// same `courses` array — no new logic, just the partition the tab asks for by name.
+    var activeCourses: [Course] { courses.filter { !$0.isArchived } }
+    var archivedCourses: [Course] { courses.filter { $0.isArchived } }
+
     // MARK: Copy
 
     var title: String { L10n.tutorDashboardTitle.string }

@@ -45,8 +45,9 @@ enum RoleShell: String, CaseIterable, Sendable {
     /// The student's floating five-tab spine (docs/03 §5).
     case studentSpine
 
-    /// The tutor's card-based dashboard (`DARK_99`).
-    case tutorCards
+    /// The tutor's four-tab spine plus the raised Create button (docs/03 §5, D35). Replaces the
+    /// card-only shell that `DARK_99`'s missing tab bar produced.
+    case tutorTabs
 
     /// The admin's card-based dashboard (`DARK_109`).
     case adminCards
@@ -56,7 +57,7 @@ enum RoleShell: String, CaseIterable, Sendable {
     static func shell(for role: AppRole) -> RoleShell {
         switch role {
         case .student: return .studentSpine
-        case .tutor: return .tutorCards
+        case .tutor: return .tutorTabs
         case .admin: return .adminCards
         }
     }
@@ -69,7 +70,7 @@ enum RoleShell: String, CaseIterable, Sendable {
         switch self {
         case .studentSpine:
             return []
-        case .tutorCards, .adminCards:
+        case .tutorTabs, .adminCards:
             return StudyTool.allCases
         }
     }
@@ -116,7 +117,7 @@ struct RoleShellView: View {
         switch RoleShell.shell(for: container.session?.role ?? .student) {
         case .studentSpine:
             SignedInShellView(container: container)
-        case .tutorCards:
+        case .tutorTabs:
             TutorShellView(container: container)
         case .adminCards:
             AdminShellView(container: container)

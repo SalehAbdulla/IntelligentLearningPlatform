@@ -29,6 +29,13 @@ struct TutorDashboardView: View {
     /// did before this parameter existed. `TutorShellView` is the only caller that passes any.
     private let studyTools: [StudyTool]
 
+    /// Switch to the Profile tab (the header avatar). D35: one route to Profile — the tab.
+    private let onProfile: () -> Void
+    /// Switch to the Review tab (the hero "Review" button).
+    private let onReview: () -> Void
+    /// Switch to the Courses tab ("See all" under the recent-courses carousel).
+    private let onShowAllCourses: () -> Void
+
     @State private var viewModel: TutorDashboardViewModel
 
     /// Pushed destinations as a state value, not `NavigationLink`s inside the `List`.
@@ -46,14 +53,21 @@ struct TutorDashboardView: View {
 
     private enum Destination: Hashable {
         case editor
-        case review(courseId: String)
         case course(id: String)
-        case profile
     }
 
-    init(container: AppContainer, studyTools: [StudyTool] = []) {
+    init(
+        container: AppContainer,
+        studyTools: [StudyTool] = [],
+        onProfile: @escaping () -> Void = {},
+        onReview: @escaping () -> Void = {},
+        onShowAllCourses: @escaping () -> Void = {}
+    ) {
         self.container = container
         self.studyTools = studyTools
+        self.onProfile = onProfile
+        self.onReview = onReview
+        self.onShowAllCourses = onShowAllCourses
         _viewModel = State(initialValue: TutorDashboardViewModel(
             uid: container.session?.id ?? "",
             store: container.courses
@@ -91,7 +105,7 @@ struct TutorDashboardView: View {
     private var header: some View {
         SFDashboardHeader(
             title: "\(Greeting.phrase(for: Calendar.current.component(.hour, from: .now))) \(firstName)",
-            avatar: (name: container.session?.displayName ?? "", action: { destination = .profile })
+            avatar: (name: container.session?.displayName ?? "", action: onProfile)
         )
     }
 
@@ -141,27 +155,8 @@ struct TutorDashboardView: View {
                 dashboardRow(gapAbove: Spacing.s2) { coursesCarousel }
             }
 
-            ForEach(viewModel.courses) { course in
-                dashboardRow(gapAbove: Spacing.s3) {
-                    Button {
-                        destination = .course(id: course.id)
-                    } label: {
-                        courseCard(course)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .swipeActions(edge: .trailing) {
-                    Button {
-                        Task { await viewModel.setArchived(course, archived: !course.isArchived) }
-                    } label: {
-                        Label(
-                            viewModel.archiveActionTitle(course),
-                            systemImage: course.isArchived ? "tray.and.arrow.up" : "archivebox"
-                        )
-                    }
-                    .tint(ColorTokens.primary)
-                }
-            }
+            // The full course list (with the archive swipe) lives in the Courses tab now; Studio
+            // keeps only the recent-courses carousel above and a "See all" that switches tabs.
 
             // The study destinations, as one grouped card. The chip row that used to sit above
             // it was the same three destinations a second time — removed. Titled "Get started"
@@ -183,18 +178,15 @@ struct TutorDashboardView: View {
         .contentMargins(.bottom, Spacing.s6, for: .scrollContent)
         // The status-bar fade, same as the student Home: content scrolls under the clock.
         .sfTopScrollEdge()
-        // One destination for the screen: the buttons above set `destination`, and the same
-        // screens are pushed as before (CourseEditorView / ReviewQueueView / CourseDetailView).
+        // One destination for the screen: the buttons above set `destination` and the editor /
+        // course detail are pushed inside Studio's own stack. Review and Profile are TAB
+        // switches (D35) — the hero's Review calls `onReview`, the avatar calls `onProfile`.
         .navigationDestination(item: $destination) { destination in
             switch destination {
             case .editor:
                 CourseEditorView(container: container, course: nil)
-            case .review(let courseId):
-                ReviewQueueView(container: container, courseId: courseId)
             case .course(let id):
                 CourseDetailView(container: container, courseId: id)
-            case .profile:
-                ProfileView(container: container)
             }
         }
         // The "Get started" rows' destination — the same screen the shell's
@@ -272,7 +264,9 @@ struct TutorDashboardView: View {
                     body: L10n.tutorHeroReviewsBody.string
                 )
                 Button {
-                    destination = .review(courseId: reviewCourseId)
+                    // D35: the Review tab (cohort-wide) is the queue now; the per-course
+                    // ReviewQueueView stays reachable from CourseDetailView.
+                    onReview()
                 } label: {
                     SFPrimaryCTA(title: L10n.tutorHeroReviewAction.string)
                 }
@@ -333,12 +327,6 @@ struct TutorDashboardView: View {
         )
     }
 
-    /// The course the Review action opens: the first course — the count is cohort-wide, and the
-    /// queue is per-course (`reviewQueue/{id}` carries a `courseId`).
-    private var reviewCourseId: String {
-        viewModel.courses.first?.id ?? ""
-    }
-
     // MARK: Stat tiles
 
     /// Three equal-height tiles: Courses, Students, Pending reviews. One column at AX sizes so
@@ -363,24 +351,27 @@ struct TutorDashboardView: View {
 
     // MARK: Your courses (carousel)
 
+    /// "Recent courses" — max five cards; "See all" switches to the Courses tab (D35).
     private var coursesSectionHeader: some View {
-        SFSectionHeader(title: viewModel.coursesHeading) {
-            Button {
-                destination = .editor
-            } label: {
-                Text(viewModel.createCourseTitle)
+        SFSectionHeader(title: L10n.tutorRecentCoursesHeading.string) {
+            Button(action: onShowAllCourses) {
+                Text(L10n.homeSeeAll.string)
                     .font(.sfFootnote.weight(.semibold))
                     .foregroundStyle(ColorTokens.primary)
                     .frame(minHeight: Layout.minTouchTarget)
             }
             .buttonStyle(.sfPress)
-            .accessibilityLabel(viewModel.createCourseTitle)
+            .accessibilityLabel(L10n.homeSeeAll.string)
         }
     }
 
+    /// The five most recent courses (the order `courses(tutorUid:)` returns — most recently
+    /// updated first); the full list lives in the Courses tab.
+    private var recentCourses: [Course] { Array(viewModel.courses.prefix(5)) }
+
     private var coursesCarousel: some View {
         SFHScroll {
-            ForEach(viewModel.courses) { course in
+            ForEach(recentCourses) { course in
                 Button {
                     destination = .course(id: course.id)
                 } label: {
@@ -431,47 +422,6 @@ struct TutorDashboardView: View {
         .frame(width: 260, height: 120, alignment: .topLeading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
         .sfHairline(radius: Radius.l)
-    }
-
-    // MARK: Course rows (swipe to archive)
-
-    private func courseCard(_ course: Course) -> some View {
-        HStack(spacing: Spacing.s3) {
-            Image(systemName: course.isArchived ? "archivebox" : "rectangle.stack")
-                .font(.sfFootnote.weight(.semibold))
-                .foregroundStyle(ColorTokens.primary)
-                .frame(width: 28, height: 28)
-                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s, style: .continuous))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(course.name)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-
-                Text(course.code)
-                    .font(.sfMono)
-                    .foregroundStyle(ColorTokens.textSecondary)
-
-                Text("\(viewModel.enrolmentLabel(course)) · \(viewModel.materialLabel(course))")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
-            }
-
-            Spacer(minLength: 0)
-
-            Image(systemName: "chevron.right")
-                .font(.sfCaption.weight(.semibold))
-                .foregroundStyle(ColorTokens.textTertiary)
-                .accessibilityHidden(true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
-        .sfHairline(radius: Radius.l)
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Study tools (one grouped card)
@@ -558,42 +508,42 @@ private func tutorPreviewContainer(named displayName: String) -> AppContainer {
 #Preview("Tutor: honorific name (Dr Ali Hassan → Hello, Ali)") {
     NavigationStack {
         TutorDashboardView(container: tutorPreviewContainer(named: "Dr Ali Hassan"),
-                           studyTools: RoleShell.tutorCards.studyTools)
+                           studyTools: RoleShell.tutorTabs.studyTools)
     }
 }
 
 #Preview("Tutor: one-word name (Ali → Hello, Ali)") {
     NavigationStack {
         TutorDashboardView(container: tutorPreviewContainer(named: "Ali"),
-                           studyTools: RoleShell.tutorCards.studyTools)
+                           studyTools: RoleShell.tutorTabs.studyTools)
     }
 }
 
 #Preview("Tutor: no courses") {
     NavigationStack {
         TutorDashboardView(container: tutorPreviewContainer(.tutorEmpty),
-                           studyTools: RoleShell.tutorCards.studyTools)
+                           studyTools: RoleShell.tutorTabs.studyTools)
     }
 }
 
 #Preview("Tutor: busy") {
     NavigationStack {
         TutorDashboardView(container: tutorPreviewContainer(.tutorBusy),
-                           studyTools: RoleShell.tutorCards.studyTools)
+                           studyTools: RoleShell.tutorTabs.studyTools)
     }
 }
 
 #Preview("Tutor: edge cases") {
     NavigationStack {
         TutorDashboardView(container: tutorPreviewContainer(.tutorEdge),
-                           studyTools: RoleShell.tutorCards.studyTools)
+                           studyTools: RoleShell.tutorTabs.studyTools)
     }
 }
 
 #Preview("Tutor: AX3") {
     NavigationStack {
         TutorDashboardView(container: tutorPreviewContainer(.tutorBusy),
-                           studyTools: RoleShell.tutorCards.studyTools)
+                           studyTools: RoleShell.tutorTabs.studyTools)
     }
     .dynamicTypeSize(.accessibility3)
 }
@@ -601,7 +551,7 @@ private func tutorPreviewContainer(named displayName: String) -> AppContainer {
 #Preview("Tutor: iPhone SE") {
     NavigationStack {
         TutorDashboardView(container: tutorPreviewContainer(.tutorBusy),
-                           studyTools: RoleShell.tutorCards.studyTools)
+                           studyTools: RoleShell.tutorTabs.studyTools)
     }
     .previewDevice("iPhone SE (3rd generation)")
 }

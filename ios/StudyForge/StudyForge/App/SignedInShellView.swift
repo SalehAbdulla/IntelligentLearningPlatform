@@ -97,7 +97,7 @@ struct SignedInShellView: View {
         // or the last row can land under the circle (the brief: the last item clears the bar
         // AND the Study button).
         tabBarHeight > 0
-            ? tabBarHeight + SFTabBar.studyButtonLift + Spacing.s3
+            ? tabBarHeight + SFTabBar<SFTab>.studyButtonLift + Spacing.s3
             : Layout.floatingBarClearance
     }
 
