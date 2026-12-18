@@ -63,6 +63,13 @@ final class PaywallViewModel {
     var compareTitle: String { L10n.subscriptionCompareTitle.string }
     var currentTitle: String { L10n.subscriptionCurrent.string }
     var perMonthTitle: String { L10n.subscriptionPerMonth.string }
+
+    /// "VAT 10 % is included in the price." — the footnote under the cards.
+    ///
+    /// The rate comes from the catalogue, never a literal, so the sentence cannot disagree with the
+    /// VAT `Order.build` extracts from the same number.
+    var vatIncludedNote: String { L10n.subscriptionVatIncluded.string(PaymentCatalogue.vatPercent) }
+
     var upgradeTitle: String { L10n.subscriptionUpgrade.string }
 
     /// The plan's display name. Reuses `SubscriptionPlan.displayName`, the same value the
