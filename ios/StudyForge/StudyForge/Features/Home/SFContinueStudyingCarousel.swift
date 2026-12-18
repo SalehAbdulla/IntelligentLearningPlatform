@@ -33,14 +33,8 @@ struct SFContinueStudyingCarousel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(L10n.homeContinueStudying.string)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .accessibilityAddTraits(.isHeader)
-
-                Spacer(minLength: Spacing.s2)
-
+            // Step 4: the shared section header, its trailing action the "See all" link.
+            SFSectionHeader(title: L10n.homeContinueStudying.string) {
                 NavigationLink {
                     seeAllDestination()
                 } label: {
@@ -79,9 +73,13 @@ struct SFContinueStudyingCarousel: View {
                 .scrollTargetLayout()
                 .padding(.vertical, Spacing.s1)
             }
+            // Same full-bleed treatment as the chip row (step 3): the Home content already
+            // carries the 16 pt page margin, so cancel it and let the contentMargin put the
+            // first card in line with the header above and the last card at the screen's edge.
             .contentMargins(.horizontal, Layout.screenMargin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollClipDisabled()
+            .padding(.horizontal, -Layout.screenMargin)
         }
     }
 

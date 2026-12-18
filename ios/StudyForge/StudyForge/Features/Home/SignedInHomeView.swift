@@ -116,7 +116,10 @@ struct SignedInHomeView: View {
                     streak
                 }
             } else {
-                VStack(alignment: .leading, spacing: Spacing.s2) {
+                // Step 4 spacing trim: 4 pt between the greeting row and the streak strip
+                // (was 8) — the two read as one header block, and the 4 pt is given back to the
+                // content below (which must fit above the tab bar at rest).
+                VStack(alignment: .leading, spacing: Spacing.s1) {
                     HStack(alignment: .center, spacing: Spacing.s3) {
                         greeting
                         Spacer(minLength: Spacing.s2)
@@ -164,7 +167,12 @@ struct SignedInHomeView: View {
                     staggered(4) { developmentCard }
                     #endif
                 }
-                .padding(Layout.screenMargin)
+                // Step 4 spacing trim: 12 pt above the greeting (was 16), 16 pt on the other
+                // three sides — the top edge is the first thing the reader's eye skips, and the
+                // 4 pt is what lets the Continue studying card end above the tab bar at rest.
+                .padding(.horizontal, Layout.screenMargin)
+                .padding(.top, Spacing.s3)
+                .padding(.bottom, Layout.screenMargin)
                 .frame(maxWidth: Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
             }
@@ -348,7 +356,10 @@ struct SignedInHomeView: View {
     /// haptic). A smaller height than the full hero: there is no ring, no timeline and no
     /// "Today" label to carry, because there are no sessions to show.
     private var compactNoPlanHero: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
+        // Step 4 spacing trim: the hero's internal gap and vertical padding are the first place
+        // to give when the screen is a few points too tall (the "Continue studying" card
+        // otherwise runs under the tab bar on the no-plan screen). The components are unchanged.
+        VStack(alignment: .leading, spacing: Spacing.s2) {
             HStack(alignment: .center, spacing: Spacing.s2) {
                 Image(systemName: "calendar.badge.plus")
                     .font(.sfSubhead)
@@ -383,7 +394,9 @@ struct SignedInHomeView: View {
             .buttonStyle(.sfPress)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
+        // Step 4 spacing trim: 16 pt horizontal, 12 pt vertical (was 16 all round).
+        .padding(.horizontal, Spacing.s4)
+        .padding(.vertical, Spacing.s3)
         .background(Gradients.heroBrand, in: .rect(cornerRadius: Radius.l, style: .continuous))
         .sfHairline(radius: Radius.l)
         .shadow(

@@ -51,13 +51,19 @@ struct SFQuickActionChips: View {
                     .accessibilityLabel(chip.title)
                 }
             }
-            .padding(.vertical, Spacing.s1)
+            // No vertical padding on the row (step 4, spacing trim): the chips are 48 pt tall on
+            // their own and the Home rhythm already spaces the sections — the 4 pt above and
+            // below was what pushed the last card under the bar on the no-plan screen.
         }
-        // The first chip lines up with the cards above (16 pt screen margin) and the last one
-        // scrolls all the way to the edge — content margins on the scroll content, not padding
-        // on the HStack, so the clipped edge is the screen's.
+        // Step 3: the row is FULL-BLEED. The Home content already carries a 16 pt page margin,
+        // so a scroll view inside it began at 16 AND added a 16 pt content margin — the first
+        // chip started at 32 pt, indented from the cards above (and at the edge on some widths).
+        // Cancelling the page margin with a negative padding lets the scroller span the screen,
+        // and the 16 pt content margin then lands the first chip exactly in line with the cards
+        // above; the last chip scrolls to the trailing edge with the same 16 pt margin.
         .contentMargins(.horizontal, Layout.screenMargin, for: .scrollContent)
         .scrollClipDisabled()
+        .padding(.horizontal, -Layout.screenMargin)
     }
 }
 

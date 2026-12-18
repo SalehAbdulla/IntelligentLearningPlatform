@@ -41,11 +41,8 @@ struct SFDueNowRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(L10n.homeDueNow.string)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .textCase(.uppercase)
-                .accessibilityAddTraits(.isHeader)
+            // Step 4: the shared title-case section header (replaces the uppercase "DUE NOW").
+            SFSectionHeader(title: L10n.homeDueNow.string)
 
             HStack(spacing: 0) {
                 segment(cards, action: cardsAction)
