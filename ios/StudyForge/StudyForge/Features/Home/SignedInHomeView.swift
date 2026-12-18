@@ -691,6 +691,16 @@ private let homePreviewMaterials: [Material] = [
     SignedInHomeView(container: .previewing())
 }
 
+#Preview("Home at rest (no plan + 4 materials)") {
+    // Step 6: the no-plan screen with four materials — the compact hero, the chip row, the Due
+    // now row, and the Continue studying header + the full 120 pt card above the tab bar.
+    SignedInHomeView(
+        container: .previewing(
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        )
+    )
+}
+
 #Preview("Home: plan 3 sessions + 4 materials") {
     // The full screen: paged hero (first page = next session), the quick-action chip row, the
     // "Due now" row, and the Continue studying carousel (4 materials) — with the hero NOT paged
@@ -703,7 +713,7 @@ private let homePreviewMaterials: [Material] = [
     )
 }
 
-#Preview("Home: scrolled") {
+#Preview("Home: scrolled to the end") {
     // Scrolled to the bottom (preview-only `previewScrolled`): content under the status bar
     // shows the soft top fade, and content behind the bar shows the opaque bottom backdrop.
     SignedInHomeView(

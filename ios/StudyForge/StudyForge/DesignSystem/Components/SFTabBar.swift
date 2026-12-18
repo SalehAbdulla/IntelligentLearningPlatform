@@ -731,3 +731,41 @@ private struct SFTabBarEdgePreview: View {
 #Preview("SFTabBar: card edge on the pill's top") {
     SFTabBarEdgePreview()
 }
+
+/// Step 6: the bar at three screen widths — iPhone SE (375), standard (402) and Pro Max (440) —
+/// to check the notch and the 12 pt gutters to Library/Progress at each. The bar is drawn inside
+/// a fixed-width frame per width, so the three sit side by side.
+private struct SFTabBarWidthsPreview: View {
+
+    @State private var selection: SFTab = .home
+
+    private static let widths: [(name: String, width: CGFloat)] = [
+        ("SE 375", 375), ("Std 402", 402), ("Pro Max 440", 440),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                ForEach(Self.widths, id: \.name) { item in
+                    VStack(alignment: .leading, spacing: Spacing.s1) {
+                        Text(item.name)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                        SFTabBar(selection: $selection)
+                            .frame(width: item.width)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, Spacing.s6)
+                    }
+                    .frame(width: item.width)
+                }
+            }
+            .padding(.vertical, Spacing.s6)
+        }
+        .background(ColorTokens.surface)
+        .preferredColorScheme(.dark)
+    }
+}
+
+#Preview("SFTabBar: 3 widths (SE · standard · Pro Max)") {
+    SFTabBarWidthsPreview()
+}
