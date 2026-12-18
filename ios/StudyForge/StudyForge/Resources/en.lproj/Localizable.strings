@@ -842,6 +842,7 @@
 "admin.usage.quizzes"        = "Quizzes";
 "admin.usage.groups"         = "Groups";
 "admin.opensList"            = "opens list";
+"admin.usage.empty"          = "No activity yet. Usage will show up here.";
 "admin.status.active"        = "Active";
 "admin.status.suspended"     = "Suspended";
 "admin.kpi.users"            = "Accounts";
@@ -1075,6 +1076,10 @@
 "tutor.kpiPending"                = "Pending reviews";
 "tutor.courseOpen"                = "Open";
 "tutor.getStartedHeading"         = "Get started";
+"tutor.studyToolsHeading"         = "Study tools";
+"tutor.tool.librarySubtitle"      = "Upload and organise material";
+"tutor.tool.studySubtitle"        = "Try the study coach";
+"tutor.tool.progressSubtitle"     = "See how students are doing";
 "tutor.courseEnrolments"          = "%d students";
 "tutor.courseMaterials"           = "%d published";
 "tutor.courseArchived"            = "Archived";

@@ -18,6 +18,14 @@ struct SFDevelopmentCard: View {
     let container: AppContainer
 
     @State private var isExpanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Preview-only: open the card expanded so a preview can show its content. Never set by the
+    /// app (collapsed by default).
+    init(container: AppContainer, previewExpanded: Bool = false) {
+        self.container = container
+        _isExpanded = State(initialValue: previewExpanded)
+    }
 
     /// The UserDefaults key the staff-profile picker writes and the app's container closure reads
     /// at launch (DEBUG only) — see `StudyForgeApp`.
@@ -33,9 +41,43 @@ struct SFDevelopmentCard: View {
     }
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            VStack(alignment: .leading, spacing: Spacing.s3) {
-                // Answers "which Firebase am I actually talking to?" without a debugger.
+        // One grouped card: the header row and (when expanded) the content share the card's edge
+        // and the same full content width as the header above it — no inner indentation, no
+        // narrower inner card. A `Button` header rather than a `DisclosureGroup`, whose expanded
+        // content is inset relative to its label.
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(Motion.respecting(Motion.snappy, reduceMotion: reduceMotion)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: Spacing.s2) {
+                    Text("Development")
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                    Spacer(minLength: Spacing.s2)
+                    Image(systemName: "chevron.right")
+                        .font(.sfCaption.weight(.semibold))
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Spacing.s4)
+                .padding(.vertical, Spacing.s3)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.sfPress)
+            .accessibilityLabel("Development")
+            .accessibilityValue(isExpanded ? "expanded" : "collapsed")
+            .accessibilityAddTraits(.isButton)
+
+            if isExpanded {
+                SFGroupedDivider()
+
+                VStack(alignment: .leading, spacing: Spacing.s3) {
+                    // Answers "which Firebase am I actually talking to?" without a debugger.
                 Text("\(container.firebaseSource.displayName) · \(container.environment.displayName)")
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
@@ -127,16 +169,40 @@ struct SFDevelopmentCard: View {
                     .font(.sfCaption)
                     .frame(minHeight: Layout.minTouchTarget)
                 }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Spacing.s4)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, Spacing.s2)
-        } label: {
-            Text("Development")
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
         }
-        .padding(Spacing.s4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
+        .sfHairline(radius: Radius.l)
         .sfElevation(.card)
     }
+}
+
+#Preview("Development: collapsed") {
+    NavigationStack {
+        ScrollView {
+            SFDevelopmentCard(container: .previewing())
+                .padding(.horizontal, Layout.screenMargin)
+                .padding(.top, Spacing.s3)
+        }
+        .background(ColorTokens.surface)
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Development: expanded") {
+    NavigationStack {
+        ScrollView {
+            SFDevelopmentCard(container: .previewing(), previewExpanded: true)
+                .padding(.horizontal, Layout.screenMargin)
+                .padding(.top, Spacing.s3)
+                .padding(.bottom, Spacing.s6)
+        }
+        .background(ColorTokens.surface)
+    }
+    .preferredColorScheme(.dark)
 }
 #endif

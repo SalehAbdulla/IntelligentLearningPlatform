@@ -298,29 +298,26 @@ struct AdminDashboardView: View {
         let fraction = limit > 0 ? Double(used) / Double(limit) : 0
         let ink = atCeiling ? ColorTokens.warningText : ColorTokens.textPrimary
 
+        // The same structure as the other two tiles, top to bottom: glyph → number → label.
+        // The AI tile's glyph is a 28 pt ring (no number inside it), then "9 / 15" as the figure,
+        // then the label. The ring says "how much of the quota", the number says "of how much".
         return VStack(alignment: .leading, spacing: Spacing.s1) {
-            // Ring 36 pt with the used count inside ("9") and the fraction as the big text beside
-            // it — the number appears ONCE as a figure ("9 / 15") plus its "of the quota" cue in
-            // the ring, not twice in the same wording as before.
-            HStack(alignment: .center, spacing: Spacing.s2) {
-                SFRing(
-                    progress: fraction,
-                    size: 36,
-                    lineWidth: 4,
-                    label: L10n.adminAiTodayLabel.string,
-                    centerText: error ? "—" : "\(used)"
-                )
-                .accessibilityHidden(true)
+            SFRing(
+                progress: fraction,
+                size: 28,
+                lineWidth: 4,
+                label: L10n.adminAiTodayLabel.string,
+                centerText: ""
+            )
+            .accessibilityHidden(true)
 
-                Text(error ? "—" : "\(used) / \(limit)")
-                    .font(.sfTitleM)
-                    .foregroundStyle(ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .contentTransition(.numericText())
-                    .redacted(reason: hasLoaded || error ? [] : .placeholder)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(error ? "—" : "\(used) / \(limit)")
+                .font(.sfTitleM)
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .contentTransition(.numericText())
+                .redacted(reason: hasLoaded || error ? [] : .placeholder)
 
             Text(L10n.adminAiTodayLabel.string)
                 .font(.sfFootnote)
@@ -340,18 +337,40 @@ struct AdminDashboardView: View {
     // MARK: Platform usage
 
     /// Short horizontal row of compact cards (icon, number, label) for the five content kinds.
+    ///
+    /// When the platform really is empty (loaded, no error, all five counts zero), the scroller is
+    /// replaced by ONE flat row that says so — five zero cards are five ways of saying "nothing".
     private var usageSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             SFSectionHeader(title: L10n.adminUsageHeading.string)
 
-            SFHScroll {
-                usageCard(label: L10n.libraryTitle.string, value: viewModel.materialCount, systemImage: "doc.text")
-                usageCard(label: L10n.adminUsageSummaries.string, value: viewModel.summaryCount, systemImage: "text.alignleft")
-                usageCard(label: L10n.adminUsageFlashcards.string, value: viewModel.deckCount, systemImage: "rectangle.stack")
-                usageCard(label: L10n.adminUsageQuizzes.string, value: viewModel.quizCount, systemImage: "checklist")
-                usageCard(label: L10n.adminUsageGroups.string, value: viewModel.groupCount, systemImage: "person.3")
+            if isUsageEmpty {
+                Text(L10n.adminUsageEmpty.string)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(Spacing.s4)
+                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
+                    .sfHairline(radius: Radius.l)
+            } else {
+                SFHScroll {
+                    usageCard(label: L10n.libraryTitle.string, value: viewModel.materialCount, systemImage: "doc.text")
+                    usageCard(label: L10n.adminUsageSummaries.string, value: viewModel.summaryCount, systemImage: "text.alignleft")
+                    usageCard(label: L10n.adminUsageFlashcards.string, value: viewModel.deckCount, systemImage: "rectangle.stack")
+                    usageCard(label: L10n.adminUsageQuizzes.string, value: viewModel.quizCount, systemImage: "checklist")
+                    usageCard(label: L10n.adminUsageGroups.string, value: viewModel.groupCount, systemImage: "person.3")
+                }
             }
         }
+    }
+
+    /// Loaded, no error, and every usage count is zero.
+    private var isUsageEmpty: Bool {
+        hasLoaded
+            && viewModel.error == nil
+            && viewModel.materialCount == 0 && viewModel.summaryCount == 0
+            && viewModel.deckCount == 0 && viewModel.quizCount == 0 && viewModel.groupCount == 0
     }
 
     private func usageCard(label: String, value: Int, systemImage: String) -> some View {

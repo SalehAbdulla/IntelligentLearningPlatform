@@ -163,15 +163,12 @@ struct TutorDashboardView: View {
                 }
             }
 
+            // The study destinations, as one grouped card. The chip row that used to sit above
+            // it was the same three destinations a second time — removed. Titled "Get started"
+            // with no courses (next steps) and "Study tools" when there are courses (the same
+            // rows, no longer a "getting started" claim).
             if !studyTools.isEmpty {
-                dashboardRow(gapAbove: Spacing.s6) { studyToolsChips }
-            }
-
-            // No courses: "Get started" — the same study destinations again, but as a compact
-            // grouped card of rows (52 pt, 28 pt icon square, chevron) that read as next steps
-            // rather than as a second chip row. Only destinations that already exist.
-            if viewModel.courses.isEmpty, !studyTools.isEmpty {
-                dashboardRow(gapAbove: Spacing.s6) { getStartedCard }
+                dashboardRow(gapAbove: Spacing.s6) { studyToolsCard }
             }
 
             #if DEBUG
@@ -180,7 +177,10 @@ struct TutorDashboardView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .contentMargins(.bottom, Layout.screenMargin, for: .scrollContent)
+        // Bottom clearance: the List already clears the home indicator (safe area); 24 pt on top
+        // of it (was 16) is the brief's "safe area + 24" so the last row — the expanded
+        // Development card — clears the indicator.
+        .contentMargins(.bottom, Spacing.s6, for: .scrollContent)
         // The status-bar fade, same as the student Home: content scrolls under the clock.
         .sfTopScrollEdge()
         // One destination for the screen: the buttons above set `destination`, and the same
@@ -237,8 +237,9 @@ struct TutorDashboardView: View {
         if viewModel.courses.isEmpty {
             heroCard {
                 // Icon and title on one row, body below, then the CTA — the "it is an action"
-                // reading of an empty state, not a centred illustration.
-                VStack(alignment: .leading, spacing: Spacing.s2) {
+                // reading of an empty state, not a centred illustration. 12 pt between the title
+                // row and the body (was 8; +4).
+                VStack(alignment: .leading, spacing: Spacing.s3) {
                     HStack(spacing: Spacing.s3) {
                         Image(systemName: "rectangle.stack.badge.plus")
                             .font(.sfTitleM)
@@ -302,7 +303,8 @@ struct TutorDashboardView: View {
                 .font(.sfTitleM)
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Spacing.s1) {
+            // 8 pt between title and body (was 4; +4) — same gap as the no-courses hero.
+            VStack(alignment: .leading, spacing: Spacing.s2) {
                 Text(title)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
@@ -472,42 +474,17 @@ struct TutorDashboardView: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: Study tools (chips)
+    // MARK: Study tools (one grouped card)
 
-    /// The Library / Study / Progress destinations as the same horizontal chip row the student
-    /// Home uses, not a list. Each chip is a `NavigationLink(value:)` so the shell's
-    /// `navigationDestination(for: StudyTool.self)` still resolves it.
-    private var studyToolsChips: some View {
-        SFHScroll {
-            ForEach(studyTools) { tool in
-                NavigationLink(value: tool) {
-                    HStack(spacing: Spacing.s2) {
-                        Image(systemName: tool.systemImage)
-                            .font(.sfFootnote.weight(.semibold))
-                            .foregroundStyle(ColorTokens.primary)
-                            .accessibilityHidden(true)
-                        Text(tool.title)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .lineLimit(1)
-                    }
-                    .padding(.horizontal, Spacing.s4)
-                    .frame(minHeight: 48)
-                    .background(ColorTokens.surfaceVariant, in: .capsule)
-                    .sfHairline(radius: Radius.full)
-                }
-                .buttonStyle(.sfPress)
-                .accessibilityLabel(tool.title)
-            }
-        }
-    }
-
-    /// No courses: "Get started" — the existing study destinations as a grouped card of rows,
-    /// each a `NavigationLink(value:)` the shell's `navigationDestination(for: StudyTool.self)`
-    /// resolves. Only destinations that already exist; nothing new is invented.
-    private var getStartedCard: some View {
+    /// The Library / Study / Progress destinations as ONE grouped card of rows — the chip row
+    /// that used to sit above it repeated the same three destinations and is gone. The section
+    /// title is "Get started" with no courses (these are the next steps) and "Study tools" once
+    /// the tutor has courses (the same rows, no longer a getting-started claim).
+    private var studyToolsCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            SFSectionHeader(title: L10n.tutorGetStartedHeading.string)
+            SFSectionHeader(title: viewModel.courses.isEmpty
+                            ? L10n.tutorGetStartedHeading.string
+                            : L10n.tutorStudyToolsHeading.string)
 
             SFGroupedCard {
                 ForEach(Array(studyTools.enumerated()), id: \.element) { index, tool in
@@ -519,11 +496,22 @@ struct TutorDashboardView: View {
                     Button {
                         toolDestination = tool
                     } label: {
-                        SFGroupedRowLabel(title: tool.title, systemImage: tool.systemImage)
+                        SFGroupedRowLabel(title: tool.title, systemImage: tool.systemImage,
+                                          subtitle: subtitle(for: tool))
                     }
                     .buttonStyle(.sfPress)
                 }
             }
+        }
+    }
+
+    /// The one-line secondary line under each study destination. Only the three tools that
+    /// exist; a tool without copy shows just its title.
+    private func subtitle(for tool: StudyTool) -> String? {
+        switch tool {
+        case .library: L10n.tutorToolLibrarySubtitle.string
+        case .study: L10n.tutorToolStudySubtitle.string
+        case .progress: L10n.tutorToolProgressSubtitle.string
         }
     }
 

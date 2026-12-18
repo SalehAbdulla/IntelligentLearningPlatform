@@ -214,7 +214,9 @@ struct SFGroupedDivider: View {
         Rectangle()
             .fill(ColorTokens.hairline)
             .frame(height: 1)
-            .padding(.leading, 52)
+            // Starts at the TEXT, not the icon: the row's own leading inset (16) + the 28 pt icon
+            // square + the 12 pt gap = 56 pt from the card's leading edge. One inset, every row.
+            .padding(.leading, Spacing.s4 + 28 + Spacing.s3)
             .accessibilityHidden(true)
     }
 }
@@ -224,6 +226,9 @@ struct SFGroupedDivider: View {
 struct SFGroupedRowLabel: View {
     let title: String
     let systemImage: String
+    /// A one-line secondary subtitle under the title ("Upload and organise material").
+    /// `nil` leaves the single-line row exactly as it was.
+    var subtitle: String? = nil
     /// A count shown as a small badge on the trailing edge (the moderation queue's).
     var badgeCount: Int? = nil
     /// A quiet trailing value ("Tutor", "Pro") shown before the chevron.
@@ -238,11 +243,21 @@ struct SFGroupedRowLabel: View {
                 .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s, style: .continuous))
                 .accessibilityHidden(true)
 
-            Text(title)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
 
             Spacer(minLength: Spacing.s2)
 

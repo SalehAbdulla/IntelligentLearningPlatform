@@ -757,6 +757,7 @@ enum L10n: String, CaseIterable, Sendable {
     case adminUsageGroups         = "admin.usage.groups"
     /// VoiceOver: what a hero segment does when activated ("opens list").
     case adminOpensList           = "admin.opensList"
+    case adminUsageEmpty          = "admin.usage.empty"
     case adminStatusActive        = "admin.status.active"
     case adminStatusSuspended     = "admin.status.suspended"
     case adminKpiUsers            = "admin.kpi.users"
@@ -991,6 +992,10 @@ enum L10n: String, CaseIterable, Sendable {
     case tutorKpiPending            = "tutor.kpiPending"
     case tutorCourseOpen            = "tutor.courseOpen"
     case tutorGetStartedHeading     = "tutor.getStartedHeading"
+    case tutorStudyToolsHeading     = "tutor.studyToolsHeading"
+    case tutorToolLibrarySubtitle   = "tutor.tool.librarySubtitle"
+    case tutorToolStudySubtitle     = "tutor.tool.studySubtitle"
+    case tutorToolProgressSubtitle  = "tutor.tool.progressSubtitle"
     case tutorCourseEnrolments      = "tutor.courseEnrolments"
     case tutorCourseMaterials       = "tutor.courseMaterials"
     case tutorCourseArchived        = "tutor.courseArchived"
