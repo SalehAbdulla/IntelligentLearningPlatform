@@ -69,6 +69,16 @@ enum SummaryCopy {
 
     static var quotaTitle: String { text("summary.quota.title") }
     static func quotaBody(_ reset: String) -> String { format("summary.quota.body", reset) }
+
+    /// "3 of 15 AI generations used today" — the count the governor enforces, stated plainly.
+    static func quotaUsage(used: Int, limit: Int) -> String {
+        format("summary.quota.usage", used, limit)
+    }
+
+    /// The same sentence for a plan with no ceiling, where "of 2147483647" would be a lie.
+    static func quotaUsageUnlimited(_ used: Int) -> String {
+        format("summary.quota.usageUnlimited", used)
+    }
     static var quotaOnDevice: String { text("summary.quota.onDevice") }
     static var quotaOnDeviceSubtitle: String { text("summary.quota.onDeviceSubtitle") }
     static var quotaUpgrade: String { text("summary.quota.upgrade") }

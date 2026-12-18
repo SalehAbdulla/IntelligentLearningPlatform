@@ -26,6 +26,13 @@ struct SummaryQuotaView: View {
                         .foregroundStyle(ColorTokens.textPrimary)
                         .accessibilityAddTraits(.isHeader)
 
+                    // The count behind the refusal, so "limit reached" is a fact the student can
+                    // check rather than an opaque wall. Composed by the view model.
+                    Text(viewModel.aiUsageText)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .multilineTextAlignment(.center)
+
                     TimelineView(.periodic(from: .now, by: 60)) { context in
                         Text(SummaryCopy.quotaBody(viewModel.resetText(now: context.date)))
                             .font(.sfCallout)
