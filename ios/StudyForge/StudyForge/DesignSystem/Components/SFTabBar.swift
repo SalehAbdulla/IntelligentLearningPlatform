@@ -239,7 +239,8 @@ struct SFTabBar: View {
                 // behind the bar at rest cannot read through it, with the frost still visible.
                 let shape = SFNotchedBarShape(
                     cornerRadius: Self.pillCornerRadius,
-                    notchRadius: Self.notchRadius
+                    notchRadius: Self.notchRadius,
+                    notchCentreY: Self.studyCentreBelowTop
                 )
                 shape
                     .fill(ColorTokens.surface.opacity(0.9))
@@ -256,7 +257,8 @@ struct SFTabBar: View {
             .overlay {
                 SFNotchedBarShape(
                     cornerRadius: Self.pillCornerRadius,
-                    notchRadius: Self.notchRadius
+                    notchRadius: Self.notchRadius,
+                    notchCentreY: Self.studyCentreBelowTop
                 )
                 .stroke(ColorTokens.hairline, lineWidth: 1)
                 .allowsHitTesting(false)
@@ -266,7 +268,8 @@ struct SFTabBar: View {
                 // read as a physical object rather than a flat slab. Decorative, not announced.
                 SFNotchedBarShape(
                     cornerRadius: Self.pillCornerRadius,
-                    notchRadius: Self.notchRadius
+                    notchRadius: Self.notchRadius,
+                    notchCentreY: Self.studyCentreBelowTop
                 )
                 .stroke(
                     LinearGradient(
@@ -280,11 +283,13 @@ struct SFTabBar: View {
             }
 
             // ── the Study button, ABOVE the pill, centred on the notch ─────────────────
-            // Its centre sits on the pill's top edge line (top half floats above, bottom half
-            // sits inside the notch), so it is offset up by its own radius. zIndex keeps it on
-            // top of the pill's stroke, and the ZStack is not clipped, so the glow shows.
+            // Step 1: its centre sits `studyCentreBelowTop` (14 pt) BELOW the pill's top edge,
+            // so only `studyButtonLift` (14 pt) of the 56 pt circle rises above the bar and the
+            // rest sits in the notch cut for it. The offset is the centre's position relative
+            // to the ZStack's top (= the pill's top). zIndex keeps it on top of the pill's
+            // stroke, and the ZStack is not clipped, so the glow shows.
             studyButton
-                .offset(y: -Self.studyRadius)
+                .offset(y: Self.studyCentreBelowTop - Self.studyRadius)
                 .zIndex(1)
         }
         // The permanent backdrop behind the whole bar — a material and a fade that is opaque
@@ -295,9 +300,10 @@ struct SFTabBar: View {
         .background(alignment: .bottom) {
             GeometryReader { proxy in
                 // `proxy.size.height` includes the bottom safe area (the reader ignores it): the
-                // backdrop's bottom is the screen bottom, and its top is `studyRadius + s6`
-                // above the pill's top edge.
-                let total = proxy.size.height + Self.studyRadius + Spacing.s6
+                // backdrop's bottom is the screen bottom, and its top is `studyButtonLift + s6`
+                // above the pill's top edge — `studyButtonLift` is the circle's PROTRUSION above
+                // the pill (step 1), derived from the geometry constants, not a number of its own.
+                let total = proxy.size.height + Self.studyButtonLift + Spacing.s6
                 SFBottomBarBackdrop(height: total)
                     .frame(width: proxy.size.width, height: total)
                     // GeometryReader places children at its top-leading; move the backdrop up so
@@ -401,44 +407,49 @@ struct SFTabBar: View {
 
     // MARK: The raised Study button
 
-    /// Diameter of the raised Study button. 64 pt: comfortably above the 44 pt minimum and the
-    /// size that reads as "this is a button, not a tab icon".
-    static let studyButtonSize: CGFloat = 64
+    /// Diameter of the raised Study button. 56 pt: comfortably above the 44 pt minimum.
+    static let studyButtonSize: CGFloat = 56
 
-    /// The circle's radius. Its centre sits on the pill's top edge line, so the button rises
-    /// `studyRadius` above it and its bottom half sits in the notch.
+    /// The circle's radius.
     static let studyRadius: CGFloat = studyButtonSize / 2
 
-    /// How far the Study button's centre floats above the pill's top edge — the radius, so the
-    /// circle's centre lies ON that edge (top half above the bar, bottom half in the notch).
-    /// The shell's `contentClearance` uses this to reserve room for the circle too.
-    static let studyButtonLift: CGFloat = studyRadius
+    /// How far the circle's CENTRE sits BELOW the pill's top edge. Step 1: the button was lowered
+    /// from sitting on the top edge (centre at the edge, ~32 pt above the bar) to 14 pt down into
+    /// the pill, so only `studyButtonLift` of it rises above the bar.
+    static let studyCentreBelowTop: CGFloat = 14
 
-    /// Gap between the circle and the notch edge (step 1: 8 pt).
-    static let notchGap: CGFloat = 8
+    /// How far the circle protrudes ABOVE the pill's top edge: `studyRadius − studyCentreBelowTop`
+    /// (= 14 pt). This is the "lift" the page has to reserve — `SignedInShellView`'s
+    /// `contentClearance` adds it, and the bottom backdrop's fade is derived from it.
+    static let studyButtonLift: CGFloat = studyRadius - studyCentreBelowTop
 
-    /// Radius of the notch cut out of the pill's top edge: the circle plus the gap.
+    /// Gap between the circle and the notch edge (step 1: 6 pt).
+    static let notchGap: CGFloat = 6
+
+    /// Radius of the notch cut out of the pill's top edge: the circle plus the gap. Centred at
+    /// `studyCentreBelowTop` below the pill's top edge, so the notch's lowest point is
+    /// `studyCentreBelowTop + notchRadius` (14 + 34 = 48) below the pill top.
     static let notchRadius: CGFloat = studyRadius + notchGap
 
-    /// The notch's full width: the circle plus a 12 pt gutter each side, so "Library" and
-    /// "Progress" never touch the cut-out.
+    /// The notch's full width: the circle plus the gap plus a 12 pt gutter each side, so
+    /// "Library" and "Progress" never touch the cut-out.
     static let studyGutter: CGFloat = 12
     static var notchWidth: CGFloat { studyButtonSize + 2 * notchGap + 2 * studyGutter }
 
     /// Radius of the outer pill's corners. Large on purpose — the shape clamps it to half the
-    /// pill's height, which makes the ends fully rounded (a capsule), so the pill can grow taller
-    /// for the caption without changing its shape.
+    /// pill's height, which makes the ends fully rounded (a capsule).
     static let pillCornerRadius: CGFloat = 999
 
-    /// Room above the tabs row inside the pill. Equal to the bottom padding so the four regular
-    /// tabs (icon + label) are vertically centred in the pill with equal space above and below
-    /// (step 2) — the notch does NOT push them down.
-    static let pillTopPadding: CGFloat = 4
+    /// The pill's height. Step 1: raised from ~60 pt to 68 pt so there is at least 16 pt of
+    /// solid pill below the notch: notch bottom at 48 → 68 − 48 = 20 pt solid.
+    static let pillHeight: CGFloat = 68
 
-    /// Room below the tabs row inside the pill. Step 1: back to the same 4 pt as the top — the
-    /// caption row that used to live here moved inside the Study circle, so the pill returns to
-    /// its previous ~64 pt height (52 pt row + 8 pt padding + 8 pt shell gutter).
-    static let pillBottomPadding: CGFloat = 4
+    /// Room above the tabs row inside the pill. Equal to the bottom padding, so the four regular
+    /// tabs (icon + label) are VERTICALLY CENTRED in the pill with equal space above and below.
+    static let pillTopPadding: CGFloat = (pillHeight - 52) / 2
+
+    /// Room below the tabs row inside the pill (same as the top — symmetric centring).
+    static let pillBottomPadding: CGFloat = (pillHeight - 52) / 2
 
     /// The one raised, accented control: the AI companion is the thing the app invites a thumb
     /// into, and the design puts it in the centre, above the bar, where a tab would otherwise be.
@@ -459,7 +470,8 @@ struct SFTabBar: View {
             // Blue → indigo gradient, soft blue glow, 1 px inner highlight stroke.
             VStack(spacing: 0) {
                 Image(systemName: "sparkles")
-                    .font(.system(size: 24, weight: .semibold))
+                    // Step 1: the 56 pt circle carries a 20 pt sparkle.
+                    .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(.white)
 
                 Text(SFTab.study.title)
@@ -484,7 +496,8 @@ struct SFTabBar: View {
                         )
                         .allowsHitTesting(false)
                 }
-                .shadow(color: ColorTokens.primary.opacity(0.35), radius: 16, y: 6)
+                // Step 1: the glow is smaller with the 56 pt circle — radius 12, opacity 0.30.
+                .shadow(color: ColorTokens.primary.opacity(0.30), radius: 12, y: 5)
                 .scaleEffect(isSelected ? 1.04 : 1)
                 .animation(
                     Motion.respecting(Motion.snappy, reduceMotion: reduceMotion),
