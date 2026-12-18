@@ -23,7 +23,19 @@ struct StudyForgeApp: App {
 
     /// Dependency container. Every service is protocol-backed and injected, so any
     /// screen can run on mock data with no backend (docs/04-TECH-ARCHITECTURE-COST.md §8).
-    @State private var container = AppContainer.live(environment: .current)
+    ///
+    /// DEBUG: `-demoProfile <empty|starter|busy|edge>` swaps the whole container for an in-memory
+    /// one built from `DemoFixtures` — the "use demo data (offline)" hatch. It exists because a
+    /// real Firebase project's rules refuse the seeded documents, so this is the only way to see a
+    /// full profile on a device whose build carries a `GoogleService-Info.plist`.
+    @State private var container: AppContainer = {
+        #if DEBUG
+        if let profile = AppContainer.requestedDemoProfile() {
+            return AppContainer.demoOffline(profile)
+        }
+        #endif
+        return AppContainer.live(environment: .current)
+    }()
 
     var body: some Scene {
         WindowGroup {

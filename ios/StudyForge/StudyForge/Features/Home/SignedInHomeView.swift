@@ -59,6 +59,15 @@ struct SignedInHomeView: View {
     /// Collapsed by default so the tools are reachable without costing a pixel of the dashboard.
     #if DEBUG
     @State private var showsDevelopment = false
+
+    /// The token the `.task` below watches: `demo.reloadToken` in DEBUG, a constant otherwise.
+    private var demoReloadToken: Int {
+        #if DEBUG
+        container.demo.reloadToken
+        #else
+        0
+        #endif
+    }
     #endif
 
     /// Sign-out is asynchronous; the button shows progress rather than appearing inert.
@@ -175,7 +184,10 @@ struct SignedInHomeView: View {
                 .frame(maxWidth: Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
             }
-            .task {
+            // DEBUG: seeding or clearing demo data bumps `demo.reloadToken`, which re-runs this
+            // `.task` so the screen re-reads without the Developer card needing a handle on the
+            // view model. In a release build there is no demo center to watch.
+            .task(id: demoReloadToken) {
                 await homeViewModel.load()
                 unreadNotifications = (try? await container.notifications.all())?
                     .filter { !$0.isRead }
@@ -652,6 +664,39 @@ struct SignedInHomeView: View {
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.primary)
                     .frame(minHeight: Layout.minTouchTarget)
+
+                // Demo profiles: writes through the app's own stores (DemoSeeder); "Clear" removes
+                // only `demo_`-marked items. All developer strings — deliberately not localised.
+                Divider()
+
+                Text(container.demo.isActive
+                     ? "Demo data active · \(container.demo.activeCount) items"
+                     : "No demo data")
+                    .font(.sfFootnote)
+                    .foregroundStyle(container.demo.isActive ? ColorTokens.success : ColorTokens.textSecondary)
+
+                Text(container.demo.statusLine)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+
+                HStack(spacing: Spacing.s2) {
+                    ForEach(DemoProfile.allCases) { profile in
+                        Button(profile.title) {
+                            Task { await container.demo.seed(profile, in: container) }
+                        }
+                        .font(.sfCaption)
+                        .buttonStyle(.bordered)
+                        .tint(container.demo.activeProfile == profile
+                              ? ColorTokens.primary : ColorTokens.textSecondary)
+                        .frame(minHeight: Layout.minTouchTarget)
+                    }
+                }
+
+                Button("Clear demo data", role: .destructive) {
+                    Task { await container.demo.clear(in: container) }
+                }
+                .font(.sfCaption)
+                .frame(minHeight: Layout.minTouchTarget)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, Spacing.s2)
@@ -697,6 +742,20 @@ private let homePreviewMaterials: [Material] = [
     SignedInHomeView(
         container: .previewing(
             materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        )
+    )
+}
+
+#Preview("Home: Busy (DemoFixtures)") {
+    // The Busy profile the Developer section's "Busy" button seeds — built from the same
+    // `DemoFixtures.busy(now:)` the seeder writes, so the preview and the device cannot drift.
+    let fixtures = DemoFixtures.busy(now: .now)
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: fixtures.plan.map { [$0] } ?? []),
+            materials: InMemoryMaterialStore(seededWith: fixtures.materials),
+            decks: InMemoryDeckStore(seededWith: fixtures.decks),
+            quizzes: InMemoryQuizStore(seededWith: fixtures.quizzes)
         )
     )
 }

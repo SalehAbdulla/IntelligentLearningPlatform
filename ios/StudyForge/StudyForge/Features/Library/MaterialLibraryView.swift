@@ -265,6 +265,12 @@ struct MaterialLibraryView: View {
             }
         }
         .task { await viewModel.load() }
+        #if DEBUG
+        // Seeding or clearing demo data re-runs the library's own load (see DemoDataCenter).
+        .onReceive(NotificationCenter.default.publisher(for: .studyForgeDemoDataChanged)) { _ in
+            Task { await viewModel.load() }
+        }
+        #endif
     }
 
     // MARK: Sections

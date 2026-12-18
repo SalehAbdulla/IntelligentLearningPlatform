@@ -114,6 +114,12 @@ struct ProfileView: View {
         .navigationTitle(L10n.tabProfile.string)
         .navigationBarTitleDisplayMode(.large)
         .task { await progressViewModel.load() }
+        #if DEBUG
+        // Seeding or clearing demo data re-runs the profile's progress load (see DemoDataCenter).
+        .onReceive(NotificationCenter.default.publisher(for: .studyForgeDemoDataChanged)) { _ in
+            Task { await progressViewModel.load() }
+        }
+        #endif
         .confirmationDialog(
             L10n.sessionSignOutConfirmTitle.string,
             isPresented: $isConfirmingSignOut,

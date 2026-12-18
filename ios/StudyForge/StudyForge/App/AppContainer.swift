@@ -257,6 +257,12 @@ final class AppContainer {
     /// The adaptive study-path planner (F15, M3's layer).
     let coachPlanner: any CoachPlanningService
 
+    #if DEBUG
+    /// Demo data for design review (DEBUG only). Holds no data — the seeder writes through the
+    /// stores above, and this only says what is seeded and bumps a token screens re-read on.
+    let demo: DemoDataCenter
+    #endif
+
     /// Retrieval plus grounded answering (F15). Built here so the router and the library it reads
     /// through are the same ones every other feature uses.
     let coachService: CoachService
@@ -389,6 +395,9 @@ final class AppContainer {
         // swaps either one gets a coach that follows it.
         self.coachService = coachService
             ?? CoachService(retrieval: retrieval, router: ai, materials: materials)
+        #if DEBUG
+        self.demo = DemoDataCenter()
+        #endif
         self.onboarding = onboarding
         self.hasResolvedAuth = false
         self.session = auth.currentSession()
@@ -438,10 +447,30 @@ final class AppContainer {
                 // Re-checked on every auth event, not just the first: a sign-out has to
                 // clear the answer, and signing in as somebody else has to re-ask.
                 await self.refreshProfileStatus(for: state.session)
+                #if DEBUG
+                // `-demoProfile busy` seeds that profile the first time a student session lands,
+                // so screenshots and CI can put the app in a known state without tapping.
+                await self.applyRequestedDemoProfileOnce()
+                #endif
             }
         }
         authObservation.withLock { $0 = task }
     }
+
+    #if DEBUG
+    /// Set once the `-demoProfile` launch argument has been applied, so repeated auth events do
+    /// not re-seed (seeding is idempotent anyway, but there is no reason to do the work twice).
+    private var didApplyRequestedDemoProfile = false
+
+    /// Applies `-demoProfile <name>` once a student session exists. Developer tool; `#if DEBUG`.
+    private func applyRequestedDemoProfileOnce() async {
+        guard !didApplyRequestedDemoProfile,
+              let profile = Self.requestedDemoProfile()
+        else { return }
+        didApplyRequestedDemoProfile = true
+        await demo.seed(profile, in: self)
+    }
+    #endif
 
     /// Asks the server whether the signed-in student has a profile, and records the answer.
     ///
@@ -840,7 +869,12 @@ extension AppContainer {
         hasCompletedOnboarding: Bool = true,
         profileStatus: ProfileStatus = .complete,
         studyPlans: (any StudyPlanStore)? = nil,
-        materials: (any MaterialStore)? = nil
+        materials: (any MaterialStore)? = nil,
+        decks: (any DeckStore)? = nil,
+        quizzes: (any QuizStore)? = nil,
+        notifications: (any NotificationStore)? = nil,
+        groups: (any GroupStore)? = nil,
+        coach: (any CoachStore)? = nil
     ) -> AppContainer {
         let auth = MockAuthService(
             initialState: session.map { AuthState.signedIn($0) } ?? .signedOut,
@@ -860,7 +894,12 @@ extension AppContainer {
             auth: auth,
             profile: profile,
             materials: materials ?? InMemoryMaterialStore(),
+            decks: decks ?? InMemoryDeckStore(),
+            quizzes: quizzes ?? InMemoryQuizStore(),
             studyPlans: studyPlans ?? InMemoryStudyPlanStore(),
+            groups: groups ?? InMemoryGroupStore(),
+            notifications: notifications ?? InMemoryNotificationStore(),
+            coach: coach ?? InMemoryCoachStore(),
             // In-memory, never UserDefaults: a preview must not mutate the developer's
             // real onboarding flag.
             onboarding: InMemoryOnboardingStore(hasCompletedOnboarding: hasCompletedOnboarding)
@@ -874,5 +913,37 @@ extension AppContainer {
         if profileStatus == .complete { container.storedProfile = .preview }
         return container
     }
+
+    #if DEBUG
+    /// An in-memory container seeded with a DemoFixtures profile — the "Use demo data (offline)"
+    /// launch argument the design-review brief asks for.
+    ///
+    /// It exists because a real Firebase project's security rules refuse the seeded documents, so
+    /// the only place the full profiles can be seen on a device whose build carries a
+    /// `GoogleService-Info.plist` is in memory. Same fixtures as the seeder and the previews.
+    static func demoOffline(_ profile: DemoProfile) -> AppContainer {
+        let fixtures = DemoFixtures.set(for: profile)
+        let container = previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: fixtures.plan.map { [$0] } ?? []),
+            materials: InMemoryMaterialStore(seededWith: fixtures.materials),
+            decks: InMemoryDeckStore(seededWith: fixtures.decks),
+            quizzes: InMemoryQuizStore(seededWith: fixtures.quizzes),
+            notifications: InMemoryNotificationStore(seededWith: fixtures.notifications),
+            groups: InMemoryGroupStore(seededWith: fixtures.groups),
+            coach: InMemoryCoachStore(threads: fixtures.threads)
+        )
+        return container
+    }
+
+    /// Parses `-demoProfile <name>` from this process's launch arguments, or `nil`.
+    static func requestedDemoProfile() -> DemoProfile? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "-demoProfile"),
+              arguments.index(after: flag) < arguments.endIndex,
+              let profile = DemoProfile(rawValue: arguments[arguments.index(after: flag)])
+        else { return nil }
+        return profile
+    }
+    #endif
 }
 

@@ -55,6 +55,12 @@ struct ProgressDashboardView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
+        #if DEBUG
+        // Seeding or clearing demo data re-runs the dashboard's own load (see DemoDataCenter).
+        .onReceive(NotificationCenter.default.publisher(for: .studyForgeDemoDataChanged)) { _ in
+            Task { await viewModel.load() }
+        }
+        #endif
     }
 
     // MARK: Dashboard
