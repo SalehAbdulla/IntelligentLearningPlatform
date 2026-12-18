@@ -15,6 +15,12 @@ struct SummaryScreensViewModelTests {
     Height counts edges to the deepest leaf while depth counts edges from the root.
     """
 
+    /// A fixed "now" for the usage tests, so the store key and the governor's clock agree.
+    ///
+    /// The count is keyed by LOCAL day, so a real `Date()` would make the test flip over at
+    /// midnight; this instant is pinned and both sides derive the same key from it.
+    private let usageDay = Date(timeIntervalSince1970: 1_800_000_000)
+
     private var sampleText: String {
         PageMarker.forPage(12) + String(repeating: paragraph + " ", count: 4)
     }
@@ -360,5 +366,57 @@ struct SummaryScreensViewModelTests {
         #expect(glossary.count == 2)
         #expect(glossary[0].isHighConfidence)
         #expect(glossary[1].confidence < 0.5)
+    }
+
+    // MARK: The AI usage line
+
+    /// A governor whose usage store already holds `used` cloud generations for this account today.
+    ///
+    /// Seeded through the STORE and then adopted, rather than by calling `record` N times, because
+    /// that is the path a relaunch takes — the count a student sees on the quota screen after
+    /// killing the app is the stored one.
+    private func governed(plan: SubscriptionPlan, used: Int) async -> AICostGovernor {
+        let day = usageDay
+        let store = InMemoryAIUsageStore(
+            seed: [AIUsageDay.key(uid: "u1", day: AIUsageDay.startOfDay(day)): used]
+        )
+        let governor = AICostGovernor(plan: plan, clock: { day }, usageStore: store)
+        await governor.adopt(uid: "u1", plan: plan)
+        return governor
+    }
+
+    @Test("A Free account part-way through its allowance states the count and the ceiling")
+    func usageFreePartial() async {
+        let governor = await governed(plan: .free, used: 3)
+        let viewModel = model(router: router(governor: governor))
+
+        #expect(viewModel.aiUsageText == SummaryCopy.quotaUsage(used: 3, limit: 15))
+    }
+
+    @Test("A spent Free allowance states the ceiling it actually hit")
+    func usageLimitReached() async {
+        let governor = await governed(plan: .free, used: 15)
+        let viewModel = model(router: router(governor: governor))
+
+        #expect(viewModel.aiUsageText == SummaryCopy.quotaUsage(used: 15, limit: 15))
+    }
+
+    @Test("Pro has no ceiling, so the line says Unlimited rather than Int.max")
+    func usageUnlimited() async {
+        let governor = await governed(plan: .pro, used: 42)
+        let viewModel = model(router: router(governor: governor))
+
+        // The sentinel is what the ceiling actually is; the sentence must not print it.
+        #expect(governor.limit == .max)
+        #expect(viewModel.aiUsageText == SummaryCopy.quotaUsageUnlimited(42))
+    }
+
+    @Test("Nothing used yet reads zero, not an empty state")
+    func usageZero() async {
+        let governor = await governed(plan: .plus, used: 0)
+        let viewModel = model(router: router(governor: governor))
+
+        // Plus, so the 100 ceiling is pinned as well as Free's 15 above.
+        #expect(viewModel.aiUsageText == SummaryCopy.quotaUsage(used: 0, limit: 100))
     }
 }
