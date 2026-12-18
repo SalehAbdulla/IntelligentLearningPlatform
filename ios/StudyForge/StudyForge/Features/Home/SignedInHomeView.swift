@@ -5,19 +5,22 @@
 //  F07 / B05, `15_Home_Dashboard_Student`: where an authenticated user lands until the
 //  role-specific tab bars exist.
 //
-//  WHAT THIS SCREEN IS
-//  -------------------
-//  The student home as the design draws it: a greeting with the streak pill, today's plan,
-//  the due-cards badge, and the four quick actions (Upload, Summarise, Quizzes, Plan).
+//  WHAT THIS SCREEN IS (after the Home simplification)
+//  ---------------------------------------------------
+//  Top to bottom:
+//    · Header   greeting + bell, then the 7-day streak strip (dots for the week, flame + count).
+//    · Hero     "Today": paged session cards when a plan exists (or the compact no-plan hero).
+//    · Quick actions  a horizontal chip row: Upload · Summarise · Quizzes · Study plan.
+//    · Due now  ONE row card merging the due cards and quizzes, split by a hairline.
+//    · Continue studying  a horizontal carousel of recent materials (hidden when empty).
+//    · Development  DEBUG-only, collapsed, at the very bottom.
+//  At most two horizontal scrollers are on screen at once: the quick-action chips always, plus
+//  either the hero's session pager (when a plan has sessions today) or the Continue carousel.
+//
 //  Every number on it is read from stores the app already keeps, the streak from
 //  `ProgressCalculator` through the dashboard's view model, today's sessions from the plan
 //  store, the due count from the deck store, so nothing is faked: an element whose source
 //  has no data stays hidden rather than showing an invented value.
-//
-//  It also still answers F01's diagnostic question. The capability card renders WHO the app
-//  thinks you are and WHICH capabilities the ID token granted, so when claims are
-//  misconfigured the bug surfaces here, role and plan are exactly what `CustomClaims`
-//  resolves, instead of being guessed at from a missing tab.
 //
 //  The S0 development surfaces stay reachable from here, DEBUG-only, so they remain
 //  demonstrable without cluttering the product path.
@@ -42,6 +45,15 @@ struct SignedInHomeView: View {
     /// `nil` until the store answers, so the bell is never badged with an invented zero — the same
     /// rule the streak pill and the due tiles follow.
     @State private var unreadNotifications: Int?
+
+    /// One route for the Home's pushed destinations (decks, quizzes, the plan, the library). One
+    /// binding rather than four `isPresented` flags so two controls can never fight over the same
+    /// destination — the chips and the "Due now" row open the same screens.
+    @State private var route: HomeRoute?
+
+    /// The recent materials the "Continue studying" carousel shows (loaded in `.task` from the
+    /// container's own store; the section is hidden when empty).
+    @State private var recentMaterials: [Material] = []
 
     /// DEBUG only: whether the Development DisclosureGroup at the bottom of the screen is open.
     /// Collapsed by default so the tools are reachable without costing a pixel of the dashboard.
@@ -69,21 +81,14 @@ struct SignedInHomeView: View {
 
     private var session: UserSession? { container.session }
 
-    /// The small line under the greeting: today's date, e.g. "Thursday, 18 December".
-    ///
-    /// A static formatted date instead of `Date.now` stored: the screen re-renders on its own
-    /// state changes and this is cheap; a stored value would go stale across midnight.
-    private static var todayLine: String {
-        Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))
-    }
-
-    /// Step 2: the Home header.
+    /// Step 1 (Home simplification): the Home header.
     ///
     ///   Row 1  greeting (ONE line, shrinks to 80%) .......... bell (44 pt, with SFToolbarBadge)
-    ///   Row 2  today's date (secondary) .................... streak chip
+    ///   Row 2  the 7-day streak strip (Mon → Sun dots, today ringed, flame + count at the end)
     ///
-    /// At accessibility sizes two things cannot sit side by side in 390 pt, so the rows stack:
-    /// the greeting takes the width, then the bell and the date/streak get their own row each.
+    /// The date line is gone — it added little — and the streak chip is now the strip: seven
+    /// dots say WHAT the streak is made of, and at 0 they are empty with no "Start your streak"
+    /// text. At accessibility sizes the rows stack vertically.
     private func header(for session: UserSession) -> some View {
         let greeting = SFGreetingHeader(
             name: session.displayName,
@@ -93,34 +98,22 @@ struct SignedInHomeView: View {
             combinesLines: true
         )
 
-        let date = Text(Self.todayLine)
-            .font(.sfFootnote)
-            .foregroundStyle(ColorTokens.textSecondary)
-            .accessibilityAddTraits(.isStaticText)
-
-        let streak = Group {
-            if let days = homeViewModel.streakDays {
-                SFStreakChip(
-                    days: days,
-                    value: { homeViewModel.streakValue($0) },
-                    label: homeViewModel.streakLabel
-                )
-            }
-        }
+        let streak = SFStreakWeekStrip(
+            activity: homeViewModel.weeklyActivity,
+            streakDays: homeViewModel.streakDays,
+            value: { homeViewModel.streakValue($0) },
+            label: homeViewModel.streakLabel
+        )
 
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
                     greeting
                     HStack {
-                        date
-                        Spacer(minLength: Spacing.s2)
-                        streak
-                    }
-                    HStack {
                         Spacer(minLength: 0)
                         notificationsButton
                     }
+                    streak
                 }
             } else {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -130,11 +123,7 @@ struct SignedInHomeView: View {
                         notificationsButton
                     }
 
-                    HStack(alignment: .center, spacing: Spacing.s2) {
-                        date
-                        Spacer(minLength: Spacing.s2)
-                        streak
-                    }
+                    streak
                 }
             }
         }
@@ -145,26 +134,34 @@ struct SignedInHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     if let session {
-                        // Step 2: row 1 = greeting on ONE line + the bell (trailing);
-                        // row 2 = the date on the left (secondary) + the streak chip on the right.
-                        // At accessibility sizes the two rows stack vertically: the greeting
-                        // takes its own line(s), and the bell and date/streak sit beneath it.
+                        // Step 1: row 1 = greeting on ONE line + the bell (trailing);
+                        // row 2 = the 7-day streak strip. The date line is gone.
+                        // At accessibility sizes the rows stack vertically.
                         header(for: session)
                     }
 
                     staggered(0) { heroCard }
 
+                    // Step 2: the quick actions are a horizontal chip row — and the first chip
+                    // is inset by the same screen margin as the cards above.
+                    staggered(1) { quickActions }
+
+                    // Step 1: one "Due now" row merges the old due tiles.
                     if homeViewModel.hasLoaded {
-                        staggered(1) { statTiles }
+                        staggered(2) { dueNowRow }
                     }
 
-                    staggered(2) { quickActions }
+                    // Step 3: Continue studying — hidden when there is nothing to show (and while
+                    // the hero is paged, so the screen never has more than two scrollers).
+                    if showsContinueStudying {
+                        staggered(3) { continueStudying }
+                    }
 
                     // Step 5: the capability read-out moved to Profile (a DEBUG row there),
                     // and the Development section is a collapsed DisclosureGroup at the very
                     // bottom of the DEBUG build only.
                     #if DEBUG
-                    staggered(3) { developmentCard }
+                    staggered(4) { developmentCard }
                     #endif
                 }
                 .padding(Layout.screenMargin)
@@ -176,6 +173,10 @@ struct SignedInHomeView: View {
                 unreadNotifications = (try? await container.notifications.all())?
                     .filter { !$0.isRead }
                     .count
+                // Step 3: the "Continue studying" carousel reads the recent materials directly
+                // from the container's store (the store already sorts newest-first). Empty → the
+                // section hides itself.
+                recentMaterials = (try? await container.materials.all()) ?? []
                 // Step 6: kick off the staggered reveal once the data has landed (Reduce Motion
                 // ignores it — the sections are just there).
                 revealed = true
@@ -205,7 +206,36 @@ struct SignedInHomeView: View {
                 container: container,
                 tab: .home
             )
+            // The one Home route: the quick-action chips and the "Due now" row push these.
+            .navigationDestination(item: $route) { route in
+                switch route {
+                case .decks:
+                    DeckListView(
+                        materialStore: container.materials,
+                        deckStore: container.decks,
+                        router: container.ai
+                    )
+                case .quizzes:
+                    QuizListView(
+                        materialStore: container.materials,
+                        quizStore: container.quizzes,
+                        router: container.ai
+                    )
+                case .plan:
+                    StudyPlanView(store: container.studyPlans)
+                case .library:
+                    libraryDestination
+                }
+            }
         }
+    }
+
+    /// The destinations Home pushes: the deck list, the quiz list, the plan, the library.
+    private enum HomeRoute: Hashable {
+        case decks
+        case quizzes
+        case plan
+        case library
     }
 
     // MARK: Notifications (B05)
@@ -239,22 +269,8 @@ struct SignedInHomeView: View {
         .accessibilityValue(unreadNotifications.map { Text("\($0)") } ?? Text(""))
     }
 
-    /// The namespace every Home → detail zoom shares.
-    ///
-    /// One namespace, one id per SOURCE: two tiles that open the same screen still zoom from
-    /// their own tile, so the animation does not have to guess which one was tapped.
-    @Namespace private var zoomNamespace
-
-    /// Reduce Motion removes the zoom and keeps the push.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    /// Step 6: one column at accessibility sizes — two 180 pt tiles at AX3 cannot hold a title
-    /// and a label without clipping, so the grids collapse to a list.
-    private var homeColumns: [GridItem] {
-        let count = dynamicTypeSize.isAccessibilitySize ? 1 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: Spacing.s3), count: count)
-    }
 
     /// Step 6: staggered appear animation for the Home sections. `revealed` flips on appear;
     /// each section fades and lifts by a small offset, staggered by its index. Reduce Motion
@@ -271,91 +287,60 @@ struct SignedInHomeView: View {
             )
     }
 
-    // MARK: Zoom transitions
+    // MARK: Due now (step 1)
 
-    /// Marks a tile as the source of a zoom.
-    @ViewBuilder
-    private func zoomSource<Content: View>(
-        _ id: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        if reduceMotion {
-            content()
-        } else {
-            content().matchedTransitionSource(id: id, in: zoomNamespace)
-        }
+    /// ONE "Due now" row: the two old tiles — what is due NOW (cards) and what is waiting to be
+    /// TAKEN (quizzes) — merged into a card of two compact tappable segments split by a hairline.
+    ///
+    /// The left segment opens the deck list (E01) and the right one the quiz list; each is its
+    /// own button. A store that has not answered leaves its segment in its empty state rather
+    /// than showing an invented zero.
+    private var dueNowRow: some View {
+        SFDueNowRow(
+            cards: SFDueNowRow.Segment(
+                id: "cards",
+                systemImage: "rectangle.stack",
+                count: homeViewModel.dueCards,
+                label: homeViewModel.cardsDueLabel,
+                emptyTitle: L10n.homeCardsDueEmptyTitle.string,
+                emptyBody: L10n.homeCardsDueEmptyBody.string
+            ),
+            quizzes: SFDueNowRow.Segment(
+                id: "quizzes",
+                systemImage: "checklist",
+                count: homeViewModel.quizCount,
+                label: homeViewModel.quizzesLabel,
+                emptyTitle: L10n.homeQuizzesEmptyTitle.string,
+                emptyBody: L10n.homeQuizzesEmptyBody.string
+            ),
+            cardsAction: { route = .decks },
+            quizzesAction: { route = .quizzes }
+        )
     }
 
-    /// The other half: the destination grows out of the tile named by `id`.
-    ///
-    /// Worth the two extra wrappers: a dashboard made of tiles that push a plain slide looks like
-    /// a list of links, while the same dashboard where the tile BECOMES the screen reads as one
-    /// surface opening. The push is unchanged, so Reduce Motion loses nothing but the flourish.
-    @ViewBuilder
-    private func zoomDestination<Content: View>(
-        _ id: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        if reduceMotion {
-            content()
-        } else {
-            content().navigationTransition(.zoom(sourceID: id, in: zoomNamespace))
-        }
+    // MARK: Continue studying (step 3)
+
+    /// The continuing section is shown only when there is at least one recent material AND the
+    /// hero is NOT itself a horizontal pager (step 5: max two horizontal scrollers on Home at
+    /// once — the pager counts as one, the quick-action chips as another, so the carousel gives
+    /// way to the pager).
+    private var showsContinueStudying: Bool {
+        !recentMaterials.isEmpty && !isHeroPaged
     }
 
-    // MARK: Stat tiles (B05)
+    /// True when the hero shows today's sessions as paged cards (a plan with pending sessions).
+    private var isHeroPaged: Bool {
+        homeViewModel.hasLoaded && homeViewModel.nextSession != nil
+    }
 
-    /// The design's pair of tiles: what is due NOW, and what is waiting to be TAKEN.
-    ///
-    /// Both are destinations rather than read-outs — "cards due" opens the deck list (E01) and
-    /// "quizzes" opens the quiz list — because a number on a dashboard is a question, and the
-    /// tile is the answer. A store that has not answered drops its number and keeps its route,
-    /// the same rule the streak pill follows: a zero the store never reported must not be shown.
-    private var statTiles: some View {
-        LazyVGrid(columns: homeColumns, spacing: Spacing.s3) {
-            NavigationLink {
-                zoomDestination("decks") {
-                    DeckListView(
-                        materialStore: container.materials,
-                        deckStore: container.decks,
-                        router: container.ai
-                    )
-                }
-            } label: {
-                zoomSource("decks") {
-                    statTile(
-                        count: homeViewModel.dueCards,
-                        label: homeViewModel.cardsDueLabel,
-                        systemImage: "rectangle.stack",
-                        emptyTitle: L10n.homeCardsDueEmptyTitle.string,
-                        emptyBody: L10n.homeCardsDueEmptyBody.string,
-                        spokenValue: { "\($0) \(L10n.deckDueLabel.string)" }
-                    )
-                }
-            }
-
-            NavigationLink {
-                zoomDestination("quizzes") {
-                    QuizListView(
-                        materialStore: container.materials,
-                        quizStore: container.quizzes,
-                        router: container.ai
-                    )
-                }
-            } label: {
-                zoomSource("quizzes") {
-                    statTile(
-                        count: homeViewModel.quizCount,
-                        label: homeViewModel.quizzesLabel,
-                        systemImage: "checklist",
-                        emptyTitle: L10n.homeQuizzesEmptyTitle.string,
-                        emptyBody: L10n.homeQuizzesEmptyBody.string,
-                        spokenValue: { "\($0)" }
-                    )
-                }
-            }
-        }
-        .buttonStyle(.sfPress)
+    private var continueStudying: some View {
+        SFContinueStudyingCarousel(
+            materials: recentMaterials,
+            materialDestination: { material in
+                AnyView(MaterialDetailView(container: container, material: material))
+            },
+            seeAllDestination: { AnyView(libraryDestination) }
+        )
     }
 
     /// Step 5: the NO-PLAN hero, compact — a calendar icon, "No plan yet", one line of body
@@ -408,37 +393,6 @@ struct SignedInHomeView: View {
         )
     }
 
-    /// One tile: the count when there is one, or an encouraging sentence when there is nothing.
-    ///
-    /// WHY EMPTY IS A STATE AND NOT A ZERO
-    /// ----------------------------------
-    /// "0 cards due" is a dead number: it reports absence without saying whether that is good or
-    /// broken. A zero here is GOOD NEWS, so the tile says so and still leads somewhere — the same
-    /// destination it has when the number is real. `nil` (the store has not answered) keeps the
-    /// number off the screen entirely rather than inventing one.
-    private func statTile(
-        count: Int?,
-        label: String,
-        systemImage: String,
-        emptyTitle: String,
-        emptyBody: String,
-        spokenValue: (Int) -> String
-    ) -> some View {
-        // Step 4: ONE shared `DueTile` layout for both tiles — a fixed 24 x 24 icon frame, the
-        // title, then a one-line subtitle, all top-leading so the two titles share a baseline.
-        // The tiles take the tallest tile's height so they line up.
-        DueTile(
-            systemImage: systemImage,
-            title: count == 0 ? emptyTitle : (count.map { "\($0)" } ?? ""),
-            subtitle: count == 0 ? emptyBody : label,
-            isCount: count != 0,
-            wrapsSubtitle: dynamicTypeSize.isAccessibilitySize
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(count == 0 ? emptyTitle : label)
-        .accessibilityValue(count.map(spokenValue) ?? "")
-    }
-
     // MARK: Today hero (B05)
 
     /// The next session to the sheet where it is started and finished (G06).
@@ -454,8 +408,8 @@ struct SignedInHomeView: View {
     /// -------------------------------
     /// The old screen opened with a plan card carrying the same weight as everything under it, so
     /// nothing read as "the next thing to do". This card is the only hero elevation on the screen,
-    /// the only gradient, and the only filled button — three signals that agree. The remaining
-    /// sessions sit underneath as a quiet timeline, because they are context, not competition.
+    /// the only gradient, and the only filled button — three signals that agree. The rest of
+    /// today's sessions follow as paged cards (step 4), not the old vertical timeline.
     private var heroCard: some View {
         Group {
             if let error = homeViewModel.planError {
@@ -466,8 +420,11 @@ struct SignedInHomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .tint(ColorTokens.onPrimaryContainer)
                 }
-            } else if let next = homeViewModel.nextSession {
-                heroShell { nextUp(next) }
+            } else if homeViewModel.nextSession != nil {
+                // Step 4: today's sessions as horizontally paged cards — the next session
+                // first, then the rest of today's pending sessions, the next card peeking in
+                // from the right. Replaces the vertical timeline.
+                heroShell { heroSessionPager }
             } else if homeViewModel.plan == nil {
                 // Step 5: NO PLAN yet — a compact card (icon, title, one line, one gradient CTA)
                 // instead of the full hero with its "Today" label and ring. The full hero is for
@@ -485,7 +442,7 @@ struct SignedInHomeView: View {
         }
     }
 
-    /// The shared chrome: label, ring, content, timeline.
+    /// The shared chrome: label, ring, content.
     private func heroShell<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
             HStack(alignment: .center) {
@@ -503,10 +460,6 @@ struct SignedInHomeView: View {
             }
 
             content()
-
-            if !homeViewModel.remainingSessions.isEmpty {
-                timeline
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s5)
@@ -556,37 +509,25 @@ struct SignedInHomeView: View {
         .accessibilityValue("\(todayCompleted) of \(todayTotal)")
     }
 
-    private func nextUp(_ session: StudySession) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(session.subject)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+    /// Today's pending sessions, the next one first — the hero's pages (step 4).
+    private var pendingToday: [StudySession] {
+        var sessions: [StudySession] = []
+        if let next = homeViewModel.nextSession { sessions.append(next) }
+        sessions.append(contentsOf: homeViewModel.remainingSessions)
+        return sessions
+    }
 
-            Text("\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))")
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            // Step 3: the hero's Start is the accent gradient (blue → indigo), 52 pt tall, with the
-            // shared press style (scale + haptic). A bespoke button here rather than `SFPrimaryButton`
-            // because that component is the flat `primaryFill` control used across forms.
-            Button {
-                heroSession = session
-            } label: {
-                Text(L10n.homeHeroStart.string)
-                    .font(.sfTitleS)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Gradients.accentFill, in: .rect(cornerRadius: Radius.m, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
-                            .strokeBorder(.white.opacity(0.18), lineWidth: 0.75)
-                    }
-                    .shadow(color: ColorTokens.primary.opacity(0.25), radius: 10, y: 4)
-            }
-            .buttonStyle(.sfPress)
-            .accessibilityHint(L10n.homeHeroStartHint.string)
-        }
+    /// Step 4: the hero's paged sessions. First page = the next session (with the Start
+    /// button), then the rest of today's pending sessions; the next card peeks in from the
+    /// right; page dots below. The ring and the "Today" label stay in `heroShell`.
+    private var heroSessionPager: some View {
+        SFHeroSessionPager(
+            sessions: pendingToday,
+            detail: { session in
+                "\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))"
+            },
+            onStart: { session in heroSession = session }
+        )
     }
 
     /// Nothing left today, or no plan at all. Both say what to do next rather than showing a
@@ -617,136 +558,44 @@ struct SignedInHomeView: View {
         }
     }
 
-    /// The rest of today, under the hero. Quiet on purpose: these rows are context, and giving
-    /// them the hero's weight is what made the old screen feel like a pile of equal cards.
-    private var timeline: some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Divider()
-                .overlay(ColorTokens.hairline)
-                .padding(.bottom, Spacing.s2)
+    // MARK: Quick actions (B05 · chip row, step 2)
 
-            ForEach(homeViewModel.remainingSessions) { session in
-                Button {
-                    heroSession = session
-                } label: {
-                    HStack(spacing: Spacing.s3) {
-                        Image(systemName: "circle.dashed")
-                            .font(.sfCaption)
-                            .foregroundStyle(ColorTokens.onPrimaryContainer.opacity(0.75))
-                            .accessibilityHidden(true)
-
-                        Text(session.subject)
-                            .font(.sfCallout)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-
-                        Spacer(minLength: Spacing.s2)
-
-                        Text(session.scheduledAt.formatted(date: .omitted, time: .shortened))
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(
-                        "\(session.subject), \(homeViewModel.planDuration(session.estimatedMinutes)), \(session.scheduledAt.formatted(date: .omitted, time: .shortened))"
-                    )
-                    .accessibilityAddTraits(.isButton)
-                }
-                .buttonStyle(.sfPressSilent)
-            }
-        }
-    }
-
-    // MARK: Quick actions (B05)
-
-    /// The four quick actions the design routes through this screen. Upload and Summarise both
-    /// open the library because F02's import flow and F03's per-material generate sheet live
-    /// there, there is no material-agnostic route into either action.
+    /// The four quick actions as a horizontal chip row — Upload, Summarise, Quizzes, Study plan.
+    ///
+    /// Upload and Summarise both open the library (F02's import flow and F03's per-material
+    /// generate sheet live there, there is no material-agnostic route into either action);
+    /// Quizzes opens the quiz list; Study plan opens the plan. Same four existing destinations
+    /// the 2x2 grid had — only the shape changed: one row of ~48 pt chips instead of a grid
+    /// that took a third of the fold.
     private var quickActions: some View {
-        LazyVGrid(columns: homeColumns, spacing: Spacing.s3) {
-            NavigationLink {
-                zoomDestination("library-upload") { libraryDestination }
-            } label: {
-                zoomSource("library-upload") {
-                    quickTile(L10n.onboardingStepUploadTitle.string, systemImage: "square.and.arrow.up")
-                }
-            }
-            NavigationLink {
-                zoomDestination("library-summarise") { libraryDestination }
-            } label: {
-                zoomSource("library-summarise") {
-                    quickTile(L10n.librarySummarise.string, systemImage: "doc.text")
-                }
-            }
-            NavigationLink {
-                zoomDestination("quizzes-quick") {
-                    QuizListView(
-                        materialStore: container.materials,
-                        quizStore: container.quizzes,
-                        router: container.ai
-                    )
-                }
-            } label: {
-                zoomSource("quizzes-quick") {
-                    quickTile(L10n.quizTitle.string, systemImage: "checklist")
-                }
-            }
-            NavigationLink {
-                zoomDestination("plan") { StudyPlanView(store: container.studyPlans) }
-            } label: {
-                zoomSource("plan") {
-                    quickTile(L10n.planTitle.string, systemImage: "calendar")
-                }
-            }
-        }
-        .buttonStyle(.sfPress)
+        SFQuickActionChips(chips: [
+            SFQuickActionChips.Chip(
+                id: "upload",
+                title: L10n.onboardingStepUploadTitle.string,
+                systemImage: "square.and.arrow.up",
+                action: { route = .library }
+            ),
+            SFQuickActionChips.Chip(
+                id: "summarise",
+                title: L10n.librarySummarise.string,
+                systemImage: "doc.text",
+                action: { route = .library }
+            ),
+            SFQuickActionChips.Chip(
+                id: "quizzes",
+                title: L10n.quizTitle.string,
+                systemImage: "checklist",
+                action: { route = .quizzes }
+            ),
+            SFQuickActionChips.Chip(
+                id: "plan",
+                title: L10n.planTitle.string,
+                systemImage: "calendar",
+                action: { route = .plan }
+            ),
+        ])
     }
 
-    /// One quick action.
-    ///
-    /// Every tile now uses the SAME glyph treatment — a rounded square of `primaryContainer`
-    /// behind a primary glyph — because four slightly different icon treatments was the reason the
-    /// grid read as four unrelated buttons rather than one control group.
-    private func quickTile(_ title: String, systemImage: String) -> some View {
-        // Step 4: a leading tinted icon square with the label beside it, left-aligned, ~72pt
-        // tall — an action row in a card, not a hero tile. The labelled statement is the whole
-        // button; the glyph is decorative.
-        HStack(spacing: Spacing.s3) {
-            Image(systemName: systemImage)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(width: 40, height: 40)
-                .background(
-                    ColorTokens.primaryContainer,
-                    in: .rect(cornerRadius: Radius.m, style: .continuous)
-                )
-                .accessibilityHidden(true)
-
-            Text(title)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .multilineTextAlignment(.leading)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .padding(.horizontal, Spacing.s3)
-        .padding(.vertical, Spacing.s2)
-        // Step 5: quick actions are FLAT — a list-row surface with a hairline and no shadow, so
-        // the hero (Today) and the raised due tiles stay the things with weight on the screen.
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
-        .sfHairline(radius: Radius.l)
-    }
-
-    /// The library (C08), both Upload and Summarise land here.
-    ///
-    /// Carries every store the library's own overflow menu needs, so reaching folders, collections
-    /// and groups does not depend on which of the two routes the student took in.
     private var libraryDestination: some View {
         MaterialLibraryView(
             store: container.materials,
@@ -806,63 +655,39 @@ struct SignedInHomeView: View {
 
 }
 
-// MARK: - Due tile (shared layout)
-
-/// The one layout both Home due tiles use (step 4), so the two cards cannot drift apart.
-///
-/// A fixed 24 x 24 icon frame on top-leading (so the glyph never changes the title's baseline),
-/// then the title, then a one-line subtitle — all top-leading, and the tile takes the tallest
-/// tile's height in the grid. When the tile carries a COUNT the title is the number in the
-/// accent colour and it rolls; otherwise the title is the friendly sentence ("All clear").
-private struct DueTile: View {
-
-    let systemImage: String
-    let title: String
-    let subtitle: String
-    let isCount: Bool
-    let wrapsSubtitle: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Image(systemName: systemImage)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(width: 24, height: 24, alignment: .leading)
-                .accessibilityHidden(true)
-
-            Text(title)
-                .font(isCount ? .sfTitleL : .sfBodyEmph)
-                .foregroundStyle(isCount ? ColorTokens.accentText : ColorTokens.textPrimary)
-                .contentTransition(.numericText())
-                .lineLimit(wrapsSubtitle ? nil : 1)
-
-            Text(subtitle)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-                // One line at default sizes with NO truncation: the two tiles sit side by side in
-                // ~170 pt each, so "Make one from a material" shrinks to fit rather than clipping
-                // to an ellipsis. Wraps at accessibility sizes so AX3 never clips it.
-                .lineLimit(wrapsSubtitle ? nil : 1)
-                .minimumScaleFactor(wrapsSubtitle ? 1 : 0.8)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(Spacing.s4)
-        .sfElevation(.raised)
-    }
-}
-
 // MARK: - Previews
 
-#Preview("Signed in: student") {
+/// Four recent materials for the "Continue studying" carousel previews.
+private let homePreviewMaterials: [Material] = [
+    Material(title: "Lecture 4 — Normalisation", courseId: "cs201", source: .pdf,
+             text: "Normalisation removes redundancy.", pageCount: 22, tags: ["databases"],
+             createdAt: .now.addingTimeInterval(-3_600)),
+    Material(title: "Data Structures — week 3 scan", courseId: "c_104", source: .scan,
+             text: "Trees, heaps and hashing.", pageCount: 8, tags: ["data-structures"],
+             createdAt: .now.addingTimeInterval(-7_200)),
+    Material(title: "Big-O cheat sheet", source: .link,
+             text: "https://example.test/big-o", tags: ["complexity"],
+             createdAt: .now.addingTimeInterval(-10_800)),
+    Material(title: "Chemistry — key formulas", source: .text,
+             text: "Rate equations and equilibria.", tags: ["chemistry"],
+             createdAt: .now.addingTimeInterval(-14_400)),
+]
+
+#Preview("Home: no plan + no materials") {
+    // New student: the compact no-plan hero, the chip row, the Due now row in its friendly
+    // "All clear" state, and NO Continue studying section (nothing to show → hidden).
     SignedInHomeView(container: .previewing())
 }
 
-#Preview("Home: at rest (plan with 3 sessions)") {
-    // The populated hero — next session, ring (0/3), Start and the rest of the day as a timeline.
-    // `.demo` is a plan with three sessions today. At rest: no scroll offset, no top fade seam.
+#Preview("Home: plan 3 sessions + 4 materials") {
+    // The full screen: paged hero (first page = next session), the quick-action chip row, the
+    // "Due now" row, and the Continue studying carousel (4 materials) — with the hero NOT paged
+    // the carousel shows. `.demo` is a plan with three sessions today.
     SignedInHomeView(
-        container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]))
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        )
     )
 }
 
@@ -870,40 +695,17 @@ private struct DueTile: View {
     // Scrolled to the bottom (preview-only `previewScrolled`): content under the status bar
     // shows the soft top fade, and content behind the bar shows the opaque bottom backdrop.
     SignedInHomeView(
-        container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [.demo])),
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        ),
         previewScrolled: true
     )
 }
 
-#Preview("Home: no plan yet") {
-    // The COMPACT no-plan hero (step 5): calendar icon, "No plan yet", one line, gradient CTA.
-    // `.previewing()` seeds no plan, so this is the state a new student sees.
-    SignedInHomeView(container: .previewing())
-}
-
-#Preview("Home: AX3 (long title)") {
-    // Wrapping rather than truncating, at the size where a 28 pt title becomes 60 pt — and the
-    // notch/caption of the tab bar at AX3 are checked in the SFTabBar AX3 preview.
-    let plan = StudyPlan(
-        input: StudyPlanInput(subjects: ["Data Structures"], weeklyHours: 6, intensity: .balanced),
-        sessions: [
-            StudySession(
-                subject: "Data Structures — a deliberately long session title that must wrap instead of truncating",
-                estimatedMinutes: 90,
-                scheduledAt: .now
-            )
-        ]
-    )
-
-    SignedInHomeView(
-        container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [plan]))
-    )
-    .environment(\.dynamicTypeSize, .accessibility3)
-}
-
 #Preview("Home: streak 0") {
-    // Activity exists (so the header shows a streak chip) but nothing landed today or
-    // yesterday — the chip shows the neutral "Start your streak".
+    // Activity exists (so the strip is drawn) but nothing landed today or yesterday → the
+    // dots are empty, no flame, no "Start your streak" text.
     SignedInHomeView(
         container: .previewing(
             studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
@@ -920,7 +722,7 @@ private struct DueTile: View {
 }
 
 #Preview("Home: streak 7") {
-    // Seven consecutive days of activity → the warm accent chip.
+    // Seven consecutive days of activity → the strip fills and the flame + count shows.
     let calendar = Calendar.current
     let today = calendar.startOfDay(for: .now)
     let materials = (0..<7).map { day in
@@ -939,9 +741,35 @@ private struct DueTile: View {
     )
 }
 
+#Preview("Home: AX3") {
+    // The screens at accessibility size: wrapping rather than truncating, the strip/cards
+    // growing taller, every horizontal scroller still readable.
+    let plan = StudyPlan(
+        input: StudyPlanInput(subjects: ["Data Structures"], weeklyHours: 6, intensity: .balanced),
+        sessions: [
+            StudySession(
+                subject: "Data Structures — a deliberately long session title that must wrap instead of truncating",
+                estimatedMinutes: 90,
+                scheduledAt: .now
+            )
+        ]
+    )
+
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [plan]),
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        )
+    )
+    .environment(\.dynamicTypeSize, .accessibility3)
+}
+
 #Preview("Home: small phone (iPhone SE)") {
     SignedInHomeView(
-        container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]))
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        )
     )
     .previewDevice(PreviewDevice(rawValue: "iPhone SE (3rd generation)"))
 }
@@ -959,4 +787,3 @@ private struct DueTile: View {
         )
     )
 }
-

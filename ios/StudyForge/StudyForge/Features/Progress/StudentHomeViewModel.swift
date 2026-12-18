@@ -89,6 +89,15 @@ final class StudentHomeViewModel {
     var streakLabel: String { progressViewModel.streakLabel }
     func streakValue(_ days: Int) -> String { progressViewModel.streakValue(days) }
 
+    /// The current week's activity, oldest day first — the 7-day dot strip in the Home header
+    /// reads this (a `DayTotals.items > 0` day is "studied").
+    ///
+    /// A read-only passthrough of the snapshot the view model ALREADY loads through
+    /// `progressViewModel` — the same kind of accessor as `streakDays`, no new computation.
+    var weeklyActivity: [DailyActivity] {
+        progressViewModel.snapshot?.weeklyActivity ?? []
+    }
+
     // MARK: Quizzes (B05's second tile)
 
     /// How many quizzes the student has, or `nil` until the store has answered.

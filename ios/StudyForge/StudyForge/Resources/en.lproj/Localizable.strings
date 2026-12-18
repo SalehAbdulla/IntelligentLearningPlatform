@@ -182,6 +182,14 @@
 "home.quizzes.empty.title"   = "No quizzes yet";
 "home.quizzes.empty.body"    = "Make one from a material";
 
+/* Home simplification — the Due now row, Continue studying, the 7-day streak strip. */
+"home.dueNow"                = "Due now";
+"home.continueStudying"      = "Continue studying";
+"home.seeAll"                = "See all";
+"home.resume"                = "Resume";
+"home.streakDays"            = "%d-day streak";
+"home.streakToday"           = "Today";
+
 /* B06 Profile — the badge strip. A badge is drawn only once its threshold is met. */
 "profile.badges.heading"     = "Badges";
 "profile.badges.earned"      = "%d of %d";

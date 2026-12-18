@@ -1157,6 +1157,15 @@ enum L10n: String, CaseIterable, Sendable {
     case homeQuizzesEmptyTitle   = "home.quizzes.empty.title"
     case homeQuizzesEmptyBody    = "home.quizzes.empty.body"
 
+    /// Home simplification — the one "Due now" row, the "Continue studying" carousel and the
+    /// 7-day streak strip.
+    case homeDueNow              = "home.dueNow"
+    case homeContinueStudying    = "home.continueStudying"
+    case homeSeeAll              = "home.seeAll"
+    case homeResume              = "home.resume"
+    case homeStreakDays          = "home.streakDays"
+    case homeStreakToday         = "home.streakToday"
+
     /// B06's badge strip.
     case profileBadgesHeading    = "profile.badges.heading"
     case profileBadgesEarned     = "profile.badges.earned"
