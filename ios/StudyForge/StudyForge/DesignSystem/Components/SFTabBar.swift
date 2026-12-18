@@ -292,17 +292,25 @@ struct SFTabBar: View {
                 .offset(y: Self.studyCentreBelowTop - Self.studyRadius)
                 .zIndex(1)
         }
-        // The permanent backdrop behind the whole bar — a material and a fade that is opaque
-        // from the pill's top edge UP around the Study circle, independent of scroll offset
-        // (step 3). The fade lives ABOVE that line: the gradient dissolves in the top
-        // `Spacing.s6` band over the top of the circle, then is solid from the circle's top
-        // down — so content just above the pill, at the sides of the circle, is covered.
+        .padding(.horizontal, Layout.screenMargin)
+        .padding(.bottom, Spacing.s2)
+        // The permanent backdrop behind the whole bar (step 2 of the lowering pass).
+        //
+        // It is attached AFTER the bar's horizontal padding, so its width is the SCREEN's — the
+        // old placement was a background of the inner ZStack, only as wide as the pill's content
+        // (32 pt narrower than the screen), which left the margins beside the bar uncovered.
+        // `.ignoresSafeArea(edges: .bottom)` on the reader lets it run past the bar down through
+        // the home-indicator safe area to the screen's bottom edge — the old placement stopped at
+        // the ZStack's bottom, 8 pt above the bar's bottom, so a row could show between the bar
+        // and the indicator.
+        //
+        // Total height = the (safe-area-extended) bar height + the circle's PROTRUSION
+        // (`studyButtonLift`) + the fade band (`Spacing.s6`) ABOVE the circle's top. The
+        // gradient's fade is the top `s6`, so the fully-opaque line lands exactly on the
+        // circle's top edge: everything from there down — the circle, the pill, the home
+        // indicator — is solid.
         .background(alignment: .bottom) {
             GeometryReader { proxy in
-                // `proxy.size.height` includes the bottom safe area (the reader ignores it): the
-                // backdrop's bottom is the screen bottom, and its top is `studyButtonLift + s6`
-                // above the pill's top edge — `studyButtonLift` is the circle's PROTRUSION above
-                // the pill (step 1), derived from the geometry constants, not a number of its own.
                 let total = proxy.size.height + Self.studyButtonLift + Spacing.s6
                 SFBottomBarBackdrop(height: total)
                     .frame(width: proxy.size.width, height: total)
@@ -313,8 +321,6 @@ struct SFTabBar: View {
             .allowsHitTesting(false)
             .ignoresSafeArea(edges: .bottom)
         }
-        .padding(.horizontal, Layout.screenMargin)
-        .padding(.bottom, Spacing.s2)
         // The bar reports its own height so each page can reserve exactly that much. Measured
         // around the padded pill so it tracks Dynamic Type and the caption.
         .background {
