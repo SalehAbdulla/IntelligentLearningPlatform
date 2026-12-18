@@ -88,9 +88,9 @@ describe('verifyTapSignature', () => {
 
 describe('resolveAmount — the server owns the price', () => {
   it('resolves the four purchasable combinations', () => {
-    assert.equal(resolveAmount('plus', 'monthly'), 1900);
+    assert.equal(resolveAmount('plus', 'monthly'), 2900);
     assert.equal(resolveAmount('plus', 'annual'), 19000);
-    assert.equal(resolveAmount('pro', 'monthly'), 4900);
+    assert.equal(resolveAmount('pro', 'monthly'), 7500);
     assert.equal(resolveAmount('pro', 'annual'), 49000);
   });
 
@@ -108,11 +108,25 @@ describe('resolveAmount — the server owns the price', () => {
     assert.equal(resolveAmount('plus', ''), undefined);
   });
 
-  it('prices the annual term at exactly ten months — the 17% the badge advertises', () => {
+  it('prices the annual term below twelve months and the advertised saving is the one charged', () => {
+    // The saving the paywall badge shows, per plan — matches `PaymentCatalogue.annualSavingPercent`
+    // in the app, so the number on the badge is the number the student actually gets. Rewriting
+    // this test is what happens when the policy changes: the arithmetic is pinned, not the badge.
+    const advertisedSavingPercent: Record<string, number> = { plus: 45, pro: 46 };
+
     for (const [planId, price] of Object.entries(PLANS)) {
-      assert.equal(price.annual, price.monthly * 10, `${planId}: annual is not ten months`);
-      const saving = Math.round(((price.monthly * 12 - price.annual) / (price.monthly * 12)) * 100);
-      assert.equal(saving, 17, `${planId}: the advertised saving is not the one charged`);
+      const twelveMonthly = price.monthly * 12;
+      assert.ok(
+        price.annual < twelveMonthly,
+        `${planId}: annual ${price.annual} is not cheaper than twelve months at ${twelveMonthly}`,
+      );
+
+      const saving = Math.round(((twelveMonthly - price.annual) / twelveMonthly) * 100);
+      assert.equal(
+        saving,
+        advertisedSavingPercent[planId],
+        `${planId}: the advertised saving is not the one charged`,
+      );
     }
   });
 });
@@ -339,7 +353,7 @@ describe('the app and the server agree (the contract neither compiler can check)
     const app: Record<string, number> = appPriceTable();
     assert.deepEqual(
       app,
-      { 'plus.monthly': 1900, 'plus.annual': 19000, 'pro.monthly': 4900, 'pro.annual': 49000 },
+      { 'plus.monthly': 2900, 'plus.annual': 19000, 'pro.monthly': 7500, 'pro.annual': 49000 },
       'the app price table moved and the server table did not follow',
     );
     // A fresh binding, because `assert.deepEqual` narrows `app` to the literal type above and a
