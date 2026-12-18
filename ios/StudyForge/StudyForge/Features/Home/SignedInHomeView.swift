@@ -851,16 +851,17 @@ private struct DueTile: View {
     SignedInHomeView(container: .previewing())
 }
 
-#Preview("Home: with today's plan") {
-    // The populated hero — next session, ring, Start and the rest of the day as a timeline.
+#Preview("Home: plan with 3 sessions") {
+    // The populated hero — next session, ring (0/3), Start and the rest of the day as a timeline.
+    // `.demo` is a plan with three sessions today.
     SignedInHomeView(
         container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]))
     )
 }
 
 #Preview("Home: no plan yet") {
-    // The empty hero. `.previewing()` seeds no plan, so this is the state a new student sees:
-    // the card offers to build a week rather than showing a zero-row plan.
+    // The COMPACT no-plan hero (step 5): calendar icon, "No plan yet", one line, gradient CTA.
+    // `.previewing()` seeds no plan, so this is the state a new student sees.
     SignedInHomeView(container: .previewing())
 }
 

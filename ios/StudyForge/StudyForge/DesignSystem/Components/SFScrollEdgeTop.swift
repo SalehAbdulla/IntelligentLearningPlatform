@@ -84,25 +84,37 @@ struct SFStatusBarFade: View {
 
 // MARK: - Previews
 
-#Preview("SFStatusBarFade over scrolling content") {
-    ScrollView {
-        VStack(spacing: Spacing.s3) {
-            ForEach(0..<30, id: \.self) { index in
-                RoundedRectangle(cornerRadius: Radius.l)
-                    .fill(ColorTokens.surfaceVariant)
-                    .frame(height: 64)
-                    .overlay(alignment: .leading) {
-                        Text("Row \(index)")
-                            .font(.sfBody)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .padding(.leading, Spacing.s4)
+/// A scrolled state: the ScrollView is scrolled down to row 12 on appear, so the content sits
+/// under the status bar — the fade is visible over the clock. Uses the real `sfTopScrollEdge()`
+/// modifier the shell applies to every root.
+private struct ScrolledStatusBarFadePreview: View {
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(spacing: Spacing.s3) {
+                    ForEach(0..<30, id: \.self) { index in
+                        RoundedRectangle(cornerRadius: Radius.l)
+                            .fill(ColorTokens.surfaceVariant)
+                            .frame(height: 64)
+                            .overlay(alignment: .leading) {
+                                Text("Row \(index)")
+                                    .font(.sfBody)
+                                    .foregroundStyle(ColorTokens.textPrimary)
+                                    .padding(.leading, Spacing.s4)
+                            }
+                            .id(index)
                     }
+                }
+                .padding(Layout.screenMargin)
             }
+            .onAppear { reader.scrollTo(12, anchor: .top) }
         }
-        .padding(Layout.screenMargin)
+        .background(ColorTokens.surface)
+        .sfTopScrollEdge()
+        .preferredColorScheme(.dark)
     }
-    .background(ColorTokens.surface)
-    .scrollEdgeEffectStyle(.soft, for: .top)
-    .overlay(alignment: .top) { SFStatusBarFade() }
-    .preferredColorScheme(.dark)
+}
+
+#Preview("Status bar fade over scrolled content") {
+    ScrolledStatusBarFadePreview()
 }
