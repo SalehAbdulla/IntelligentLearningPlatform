@@ -1,0 +1,108 @@
+//
+//  SFScrollEdgeTop.swift
+//  StudyForge
+//
+//  The top scroll-edge treatment (step 1 of the Home/UI pass): nothing should scroll UNDER the
+//  clock and status icons without something behind it.
+//
+//  WHY THE SHELL APPLIES IT AND NOT EACH SCREEN
+//  --------------------------------------------
+//  Home was the screen that collided: its navigation bar is hidden (`.toolbar(.hidden)`), so it
+//  has no system bar providing a blur while the content rolls up to the top edge, and the date
+//  line and the "Start your streak" chip were drawn over the clock. The other roots sit in a
+//  `NavigationStack` with a nav bar, but if they are ever given a hidden bar — or a scroll view
+//  that reaches under the bar — they would collide the same way. So the treatment is one
+//  modifier the shared shell puts on every root: not a per-screen patch.
+//
+//  IT IS TWO LAYERS, AND BOTH MATTER
+//  --------------------------------
+//   · `.scrollEdgeEffectStyle(.soft, for: .top)` — the OS's own edge effect, where it applies: a
+//     soft fade at the scroll view's top edge that tracks the scroll.
+//   · a pinned gradient + material layer under the status bar — height = the top safe-area inset
+//     + 12 pt, `surface` clear at the bottom into `surface` at the top. This is what makes content
+//     dissolve as it passes under the clock, on iOS 26 and anywhere the first layer is inert.
+//
+//  The layer is decorative and non-interactive (`allowsHitTesting(false)`), so it never swallows
+//  a tap meant for the content beneath the status bar.
+//
+
+import SwiftUI
+
+extension View {
+
+    /// Protects the top edge from scrolling content colliding with the status bar.
+    ///
+    /// Applied once per root by `SignedInShellView`. The gradient is pinned to the top of the
+    /// view and ignores the top safe area so it covers the status-bar region itself; the top
+    /// padding is NOT added — `safeAreaInset` only reserves the status-bar height the system
+    /// already reserves, the content still starts where it did.
+    func sfTopScrollEdge() -> some View {
+        self
+            // The OS's soft edge effect at the top of the scroll content.
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            // A pinned material + gradient layer behind the status bar: clear at its bottom,
+            // the page surface at its top, height = the status-bar inset + 12 pt.
+            .overlay(alignment: .top) {
+                SFStatusBarFade()
+            }
+    }
+}
+
+/// The pinned layer: a gradient from `surface` (top) to clear (bottom) over the status-bar
+/// region, with a thin material so the clock stays legible above bright content.
+struct SFStatusBarFade: View {
+
+    var body: some View {
+        GeometryReader { proxy in
+            let topInset = proxy.safeAreaInsets.top
+            let height = topInset + Spacing.s3
+
+            ZStack(alignment: .top) {
+                // The material fills the status-bar region itself (no fade at the very top —
+                // the clock must sit on something solid).
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .frame(height: topInset)
+
+                LinearGradient(
+                    colors: [ColorTokens.surface.opacity(0.92), ColorTokens.surface.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: height)
+            }
+            .frame(maxWidth: .infinity, alignment: .top)
+            .ignoresSafeArea(edges: .top)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        // A GeometryReader has no intrinsic height: pin the layer to the top and let it size
+        // itself from the safe-area inset only.
+        .frame(height: 0, alignment: .top)
+    }
+}
+
+// MARK: - Previews
+
+#Preview("SFStatusBarFade over scrolling content") {
+    ScrollView {
+        VStack(spacing: Spacing.s3) {
+            ForEach(0..<30, id: \.self) { index in
+                RoundedRectangle(cornerRadius: Radius.l)
+                    .fill(ColorTokens.surfaceVariant)
+                    .frame(height: 64)
+                    .overlay(alignment: .leading) {
+                        Text("Row \(index)")
+                            .font(.sfBody)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .padding(.leading, Spacing.s4)
+                    }
+            }
+        }
+        .padding(Layout.screenMargin)
+    }
+    .background(ColorTokens.surface)
+    .scrollEdgeEffectStyle(.soft, for: .top)
+    .overlay(alignment: .top) { SFStatusBarFade() }
+    .preferredColorScheme(.dark)
+}

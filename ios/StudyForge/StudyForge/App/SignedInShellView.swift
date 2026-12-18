@@ -110,6 +110,7 @@ struct SignedInShellView: View {
             SignedInHomeView(container: container)
                 .toolbar(.hidden, for: .tabBar)
                 .contentMargins(.bottom, contentClearance, for: .scrollContent)
+                .sfTopScrollEdge()
                 .tag(SFTab.home)
 
             NavigationStack {
@@ -133,6 +134,7 @@ struct SignedInShellView: View {
             }
             .toolbar(.hidden, for: .tabBar)
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
+                .sfTopScrollEdge()
             .tag(SFTab.library)
 
             NavigationStack {
@@ -140,6 +142,7 @@ struct SignedInShellView: View {
             }
             .toolbar(.hidden, for: .tabBar)
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
+                .sfTopScrollEdge()
             .tag(SFTab.study)
 
             NavigationStack {
@@ -160,6 +163,7 @@ struct SignedInShellView: View {
             }
             .toolbar(.hidden, for: .tabBar)
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
+                .sfTopScrollEdge()
             .tag(SFTab.progress)
 
             NavigationStack {
@@ -167,6 +171,7 @@ struct SignedInShellView: View {
             }
             .toolbar(.hidden, for: .tabBar)
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
+                .sfTopScrollEdge()
             .tag(SFTab.profile)
         }
         // The bar floats over the content instead of shortening it: scrolling content passes
