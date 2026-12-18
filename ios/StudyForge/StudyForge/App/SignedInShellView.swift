@@ -178,23 +178,11 @@ struct SignedInShellView: View {
         // beneath the glass, which is what makes the material read as glass. `spacing: 0`
         // keeps the bar's own padding as the only gap.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // A ~100 pt fade behind the whole bar: clear at the top, `surface` at the bottom, so a
-            // scrolling line dissolves before it reaches the labels (the bar's own material stops
-            // the bleed through the capsule; this protects the area ABOVE it and the raised Study
-            // button). The fade is a BACKGROUND of the bar, not a sibling view, so it cannot
-            // change the inset's height — a ZStack here expanded the whole inset and pushed the
-            // bar up the screen (seen on an earlier render).
+            // The bar carries its OWN permanent backdrop now (`SFBottomBarBackdrop` inside
+            // SFTabBar): a material and a ~100 pt fade behind the whole bar, extending above the
+            // pill to sit behind the raised Study button, independent of scroll offset. It is
+            // part of the component, so any screen that uses the bar gets it.
             SFTabBar(selection: $selection, onStudyShortcut: handleStudyShortcut)
-                .background(alignment: .bottom) {
-                    LinearGradient(
-                        colors: [ColorTokens.surface.opacity(0), ColorTokens.surface],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 100)
-                    .allowsHitTesting(false)
-                    .ignoresSafeArea(edges: .bottom)
-                }
         }
         // The bar measures itself; the pages reserve that height. Until the first layout the
         // height is unknown, so `contentClearance` falls back to the token — never to zero, which

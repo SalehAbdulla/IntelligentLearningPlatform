@@ -173,8 +173,31 @@ struct SFTabBar: View {
             // item so it can float 18 pt above the pill's top edge without the bar's row height
             // growing — a 64 pt circle inside a 52 pt row would inflate the bar every other tab
             // lives in.
-            studyButton
-                .offset(y: -Self.studyButtonLift)
+            //
+            // Step 3: a small "Study" caption under the circle, in the notch where a tab label
+            // would sit — the caption2 step, accent when Study is selected, secondary otherwise.
+            VStack(spacing: 0) {
+                studyButton
+                Text(SFTab.study.title)
+                    .font(.sfCaption2.weight(selection == .study ? .semibold : .regular))
+                    .foregroundStyle(selection == .study ? ColorTokens.primary : ColorTokens.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .accessibilityHidden(true)
+            }
+            .offset(y: -Self.studyButtonLift)
+        }
+        // Step 3: a PERMANENT backdrop behind the whole bar — a material and a ~100 pt fade,
+        // independent of scroll offset, extending above the pill to sit behind the raised Study
+        // button too. The pill's own material stops the bleed THROUGH the capsule; this stops
+        // content showing around the circle and in the gap between the pill and the button at
+        // rest. A background (not a sibling), so it cannot change the inset's height.
+        .background(alignment: .bottom) {
+            GeometryReader { proxy in
+                SFBottomBarBackdrop(height: proxy.size.height + Self.studyButtonLift + Spacing.s6)
+            }
+            .allowsHitTesting(false)
+            .ignoresSafeArea(edges: .bottom)
         }
         // The pill's own backing: a material the content CANNOT bleed through. The old glass
         // effect sampled what scrolled underneath, so a blue control passing behind turned the
@@ -183,8 +206,11 @@ struct SFTabBar: View {
         // hairline stroke gives the capsule an edge against the page.
         .background {
             ZStack {
-                ColorTokens.surface.opacity(0.85)
-                Rectangle().fill(.ultraThinMaterial).opacity(0.6)
+                // Near-opaque so a label behind the capsule at rest cannot read through it; the
+                // `.ultraThinMaterial` over the top still blurs what little gets past the tint,
+                // and the permanent backdrop behind the bar covers the surroundings.
+                ColorTokens.surface.opacity(0.94)
+                Rectangle().fill(.ultraThinMaterial).opacity(0.55)
             }
             .clipShape(Capsule())
         }
@@ -400,6 +426,68 @@ struct SFTabBar: View {
         } else {
             selection = .study
         }
+    }
+}
+
+// MARK: - Backdrop behind the whole bar
+
+/// The permanent layer behind the floating bar (step 3): a frosted material and a fade from
+/// clear (top) to `surface` (bottom), full width, `height` points tall, pinned to the bottom.
+///
+/// WHY A SEPARATE LAYER RATHER THAN THE PILL'S OWN BACKGROUND
+/// ----------------------------------------------------------
+/// The pill's capsule backing stops content bleeding THROUGH the pill, but it is only as wide
+/// and as tall as the capsule. The raised Study button floats 18 pt above the pill with a gap
+/// around it — and content scrolling behind the bar at rest was visible in that gap and around
+/// the button. This layer is drawn behind the bar, extends `height` points up from the bottom
+/// (the bar's own height + the button's lift + a gutter), and ignores the bottom safe area so
+/// the home-indicator strip is covered too. It does not move with the scroll offset — it is the
+/// bar's background, not the scroll view's.
+struct SFBottomBarBackdrop: View {
+
+    /// How tall the fade is, measured from the bottom of the screen (the bottom safe area is
+    /// ignored, so the visible height on screen is this plus the home-indicator inset).
+    let height: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            // The frosted material — the part that stops content showing through as a blur
+            // around the button and the capsule's edge. Fades with the gradient so the top of
+            // the backdrop is invisible.
+            //
+            // The stops matter: the fade has to be OPAQUE by the time it reaches the pill's lower
+            // edge, or a label sitting behind the bar at rest still reads through the bottom half
+            // of the capsule (seen on the first render of this backdrop: "Quizzes" and "Study
+            // plan" showed through the bottom strip). Clear at the very top, solid at 0.55 and
+            // below.
+            LinearGradient(
+                stops: [
+                    .init(color: ColorTokens.surface.opacity(0), location: 0),
+                    .init(color: ColorTokens.surface, location: 0.55),
+                    .init(color: ColorTokens.surface, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: height)
+
+            // A thin material over it so the blur reads on the capsule's surroundings.
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .opacity(0.35)
+                .mask(
+                    LinearGradient(
+                        colors: [.clear, .black],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(height: height)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height, alignment: .bottom)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
