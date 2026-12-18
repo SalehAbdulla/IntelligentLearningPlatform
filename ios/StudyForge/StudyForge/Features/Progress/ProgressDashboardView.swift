@@ -343,6 +343,14 @@ struct ProgressDashboardView: View {
                             label: subject.subject,
                             tint: ColorTokens.Subject.color(for: subject.subject)
                         )
+
+                        // "4 done, 1 skipped, 2 missed, 3 upcoming". The same four buckets, and the
+                        // same bucketing rule, as the plan ring above — so the row explains the bar
+                        // instead of leaving the student to guess what the missing share was.
+                        Text(viewModel.subjectBreakdown(subject))
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     // Label and value read together with the bar, not as three separate stops.
                     .accessibilityElement(children: .combine)
@@ -518,7 +526,24 @@ struct ProgressDashboardView: View {
                 HStack(spacing: Spacing.s3) {
                     tile(value: viewModel.studyTakenValue, label: viewModel.studyTakenLabel)
                     tile(value: viewModel.studyAccuracyValue, label: viewModel.studyAccuracyLabel)
+                    tile(value: viewModel.studyBestValue, label: viewModel.studyBestLabel)
                 }
+
+                // The three most recent sittings, newest first. A caption line rather than a fourth
+                // tile: three percentages set in `sfTitleL` would collide in the width of a phone,
+                // and the list is an aside to the headline figures above it.
+                HStack(spacing: Spacing.s2) {
+                    Text(viewModel.studyRecentLabel)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+
+                    Text(viewModel.studyRecentValue)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textPrimary)
+
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)
@@ -526,7 +551,9 @@ struct ProgressDashboardView: View {
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 toolRow(viewModel.toolFlashcardsLabel, value: viewModel.flashcardsValue)
-                toolRow(viewModel.toolSpacedRepetitionLabel, value: viewModel.spacedRepetitionValue)
+                toolRow(viewModel.toolSpacedRepetitionLabel,
+                        value: viewModel.spacedRepetitionValue,
+                        detail: viewModel.spacedRepetitionBreakdown)
                 toolRow(viewModel.toolActiveRecallLabel, value: nil)
                 toolRow(viewModel.toolSummariesLabel, value: nil)
             }
@@ -554,17 +581,30 @@ struct ProgressDashboardView: View {
 
     /// One tool row. `value == nil` means "we hold no data for this", which is stated rather than
     /// left blank or filled with a zero.
-    private func toolRow(_ label: String, value: String?) -> some View {
-        HStack(spacing: Spacing.s2) {
-            Text(label)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textPrimary)
+    ///
+    /// `detail` is an optional second line for a row whose headline figure has a breakdown behind
+    /// it — today, the spaced-repetition schedule. `nil` leaves the row exactly as it was, so the
+    /// rows with no data still read as one clean line.
+    private func toolRow(_ label: String, value: String?, detail: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            HStack(spacing: Spacing.s2) {
+                Text(label)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
 
-            Spacer(minLength: Spacing.s2)
+                Spacer(minLength: Spacing.s2)
 
-            Text(value ?? viewModel.notAvailableTitle)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
+                Text(value ?? viewModel.notAvailableTitle)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+
+            if let detail {
+                Text(detail)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .combine)
     }
