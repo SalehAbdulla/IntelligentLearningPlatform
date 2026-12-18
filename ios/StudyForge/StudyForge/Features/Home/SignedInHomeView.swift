@@ -58,41 +58,52 @@ struct SignedInHomeView: View {
 
     private var session: UserSession? { container.session }
 
+    /// The small line under the greeting: today's date, e.g. "Thursday, 18 December".
+    ///
+    /// A static formatted date instead of `Date.now` stored: the screen re-renders on its own
+    /// state changes and this is cheap; a stored value would go stale across midnight.
+    private static var todayLine: String {
+        Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     if let session {
                         VStack(alignment: .leading, spacing: Spacing.s3) {
-                            // Greeting on the left, bell on the right: the navigation bar is gone
-                            // (see the note on `.toolbar(.hidden)`), so the one control Home has
-                            // lives beside the greeting instead of costing a 44 pt strip above it.
+                            // Step 2: greeting + the date on the left; the streak chip and the
+                            // bell on the right. The bell was on the greeting's shoulder and the
+                            // streak sat on a row of its own — the brief puts them together, so
+                            // the header is one line and the dashboard starts sooner.
                             HStack(alignment: .top, spacing: Spacing.s3) {
-                                SFGreetingHeader(
-                                    name: session.displayName,
-                                    // The streak moved to the chip row, beside the plan chip.
-                                    streakDays: nil,
-                                    streakValue: { homeViewModel.streakValue($0) },
-                                    streakLabel: homeViewModel.streakLabel,
-                                    combinesLines: true
-                                )
-
-                                notificationsButton
-                            }
-
-                            HStack(spacing: Spacing.s2) {
-                                if let days = homeViewModel.streakDays {
-                                    SFStreakChip(
-                                        days: days,
-                                        value: { homeViewModel.streakValue($0) },
-                                        label: homeViewModel.streakLabel
+                                VStack(alignment: .leading, spacing: Spacing.s1) {
+                                    SFGreetingHeader(
+                                        name: session.displayName,
+                                        streakDays: nil,
+                                        streakValue: { homeViewModel.streakValue($0) },
+                                        streakLabel: homeViewModel.streakLabel,
+                                        combinesLines: true
                                     )
+
+                                    Text(Self.todayLine)
+                                        .font(.sfFootnote)
+                                        .foregroundStyle(ColorTokens.textSecondary)
+                                        .accessibilityAddTraits(.isStaticText)
                                 }
+                                .frame(maxWidth: .infinity, alignment: .leading)
 
-                                // Step 6: the "Plan: Free" chip moved to Profile — the account
-                                // screen is where what you are on belongs; Home is what to do next.
+                                VStack(alignment: .trailing, spacing: Spacing.s2) {
+                                    notificationsButton
 
-                                Spacer(minLength: 0)
+                                    if let days = homeViewModel.streakDays {
+                                        SFStreakChip(
+                                            days: days,
+                                            value: { homeViewModel.streakValue($0) },
+                                            label: homeViewModel.streakLabel
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -180,28 +191,12 @@ struct SignedInHomeView: View {
                 .background(ColorTokens.surfaceVariant, in: .circle)
                 .sfHairline(radius: Radius.full)
                 .overlay(alignment: .topTrailing) {
-                    if let unread = unreadNotifications, unread > 0 {
-                        badge(unread)
-                    }
+                    SFToolbarBadge(count: unreadNotifications ?? 0)
                 }
         }
         .buttonStyle(.sfPress)
         .accessibilityLabel(L10n.notificationInboxTitle.string)
         .accessibilityValue(unreadNotifications.map { Text("\($0)") } ?? Text(""))
-    }
-
-    /// The unread count. Hidden from VoiceOver: the button's own value already carries it.
-    private func badge(_ unread: Int) -> some View {
-        Text(unread > 9 ? "9+" : "\(unread)")
-            .font(.sfCaption)
-            .foregroundStyle(ColorTokens.onError)
-            .minimumScaleFactor(0.7)
-            .lineLimit(1)
-            .padding(.horizontal, Spacing.s1)
-            .frame(minWidth: Spacing.s4, minHeight: Spacing.s4)
-            .background(ColorTokens.error, in: .capsule)
-            .offset(x: Spacing.s1, y: -Spacing.s1)
-            .accessibilityHidden(true)
     }
 
     /// The namespace every Home → detail zoom shares.

@@ -92,7 +92,13 @@ struct SignedInShellView: View {
     }
 
     private var contentClearance: CGFloat {
-        tabBarHeight > 0 ? tabBarHeight + Spacing.s3 : Layout.floatingBarClearance
+        // The measured bar height covers the pill, not the raised Study button: that floats
+        // `studyButtonLift` above the pill's top edge, so the page must reserve the lift too
+        // or the last row can land under the circle (the brief: the last item clears the bar
+        // AND the Study button).
+        tabBarHeight > 0
+            ? tabBarHeight + SFTabBar.studyButtonLift + Spacing.s3
+            : Layout.floatingBarClearance
     }
 
     var body: some View {
