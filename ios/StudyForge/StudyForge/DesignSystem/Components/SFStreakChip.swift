@@ -34,7 +34,8 @@ struct SFStreakChip: View {
     var body: some View {
         HStack(spacing: Spacing.s1) {
             Image(systemName: "flame.fill")
-                .font(.sfFootnote)
+                // Step 4: a 16 pt flame.
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(hasStreak ? ColorTokens.accent : ColorTokens.textTertiary)
                 .accessibilityHidden(true)
 
@@ -43,8 +44,13 @@ struct SFStreakChip: View {
                 .font(.sfBodyEmph)
                 .foregroundStyle(hasStreak ? ColorTokens.accentText : ColorTokens.textSecondary)
         }
-        .padding(.horizontal, Spacing.s3)
-        .frame(minHeight: Spacing.s8)
+        // Step 4: 16 pt of trailing padding (the content margin) so the count sits clear of the
+        // capsule's trailing edge; the leading side keeps the 12 pt the glyph needs.
+        .padding(.leading, Spacing.s3)
+        .padding(.trailing, Spacing.s4)
+        // Step 4: the chip is the same height as the bell button beside it (44 pt), so the two
+        // controls in the header line up.
+        .frame(minHeight: Layout.minTouchTarget)
         .background(hasStreak ? ColorTokens.accent.opacity(0.16) : ColorTokens.surfaceVariant, in: .capsule)
         .sfHairline(
             radius: Radius.full,
