@@ -105,6 +105,23 @@ final class SummaryScreensViewModel {
 
     var remainingToday: Int { router.governor.remaining }
 
+    /// "3 of 15 AI generations used today" — or the unlimited variant on a plan with no ceiling.
+    ///
+    /// Composed HERE so the sentence has exactly one author. Both numbers come from the governor
+    /// itself: `usedToday` is the count it enforces, and `limit` already folds in any admin
+    /// override, so this line cannot drift from the ceiling that actually blocks generation.
+    ///
+    /// `Int.max` is the unlimited SENTINEL for `dailyAIGenerationLimit`, not a real ceiling —
+    /// printing it would read "3 of 2147483647". It is masked exactly the way `PlanCompareView`
+    /// and `PaymentViewModel` already mask it, so all three screens say "Unlimited".
+    var aiUsageText: String {
+        let used = router.governor.usedToday
+        let limit = router.governor.limit
+        return limit == .max
+            ? SummaryCopy.quotaUsageUnlimited(used)
+            : SummaryCopy.quotaUsage(used: used, limit: limit)
+    }
+
     var predictedEngine: SummaryEngine {
         switch router.decide(for: .summarize) {
         case .preferred(let tier), .fellBack(_, let tier, _):
