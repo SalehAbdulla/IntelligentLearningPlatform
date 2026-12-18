@@ -114,19 +114,19 @@ struct SignedInHomeView: View {
                         }
                     }
 
-                    heroCard
+                    staggered(0) { heroCard }
 
                     if homeViewModel.hasLoaded {
-                        statTiles
+                        staggered(1) { statTiles }
                     }
 
-                    quickActions
+                    staggered(2) { quickActions }
 
                     // Step 5: the capability read-out moved to Profile (a DEBUG row there),
                     // and the Development section is a collapsed DisclosureGroup at the very
                     // bottom of the DEBUG build only.
                     #if DEBUG
-                    developmentCard
+                    staggered(3) { developmentCard }
                     #endif
                 }
                 .padding(Layout.screenMargin)
@@ -138,6 +138,9 @@ struct SignedInHomeView: View {
                 unreadNotifications = (try? await container.notifications.all())?
                     .filter { !$0.isRead }
                     .count
+                // Step 6: kick off the staggered reveal once the data has landed (Reduce Motion
+                // ignores it — the sections are just there).
+                revealed = true
             }
             .background(ColorTokens.surface)
             // NO NAVIGATION BAR ON HOME.
@@ -204,6 +207,29 @@ struct SignedInHomeView: View {
 
     /// Reduce Motion removes the zoom and keeps the push.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Step 6: one column at accessibility sizes — two 180 pt tiles at AX3 cannot hold a title
+    /// and a label without clipping, so the grids collapse to a list.
+    private var homeColumns: [GridItem] {
+        let count = dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: Spacing.s3), count: count)
+    }
+
+    /// Step 6: staggered appear animation for the Home sections. `revealed` flips on appear;
+    /// each section fades and lifts by a small offset, staggered by its index. Reduce Motion
+    /// skips the whole thing (the sections are simply there).
+    @State private var revealed = false
+
+    private func staggered<Content: View>(_ index: Int, @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .opacity(reduceMotion || revealed ? 1 : 0)
+            .offset(y: reduceMotion || revealed ? 0 : 12)
+            .animation(
+                Motion.respecting(Motion.smooth.delay(Double(index) * 0.06), reduceMotion: reduceMotion),
+                value: revealed
+            )
+    }
 
     // MARK: Zoom transitions
 
@@ -246,13 +272,7 @@ struct SignedInHomeView: View {
     /// tile is the answer. A store that has not answered drops its number and keeps its route,
     /// the same rule the streak pill follows: a zero the store never reported must not be shown.
     private var statTiles: some View {
-        LazyVGrid(
-            columns: [
-                GridItem(.flexible(), spacing: Spacing.s3),
-                GridItem(.flexible(), spacing: Spacing.s3),
-            ],
-            spacing: Spacing.s3
-        ) {
+        LazyVGrid(columns: homeColumns, spacing: Spacing.s3) {
             NavigationLink {
                 zoomDestination("decks") {
                     DeckListView(
@@ -340,7 +360,9 @@ struct SignedInHomeView: View {
                 Text(emptyBody)
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
-                    .lineLimit(1)
+                    // Step 6: one line at default sizes; wraps at accessibility sizes so AX3
+                    // never clips the sentence (tiles grow vertically, the grid is 1 column).
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             } else {
                 Text(count.map { "\($0)" } ?? "")
                     .font(.sfTitleL)
@@ -349,7 +371,7 @@ struct SignedInHomeView: View {
                 Text(label)
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -586,13 +608,7 @@ struct SignedInHomeView: View {
     /// open the library because F02's import flow and F03's per-material generate sheet live
     /// there, there is no material-agnostic route into either action.
     private var quickActions: some View {
-        LazyVGrid(
-            columns: [
-                GridItem(.flexible(), spacing: Spacing.s3),
-                GridItem(.flexible(), spacing: Spacing.s3),
-            ],
-            spacing: Spacing.s3
-        ) {
+        LazyVGrid(columns: homeColumns, spacing: Spacing.s3) {
             NavigationLink {
                 zoomDestination("library-upload") { libraryDestination }
             } label: {
@@ -768,6 +784,51 @@ struct SignedInHomeView: View {
         container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [plan]))
     )
     .environment(\.dynamicTypeSize, .accessibility3)
+}
+
+#Preview("Home: streak 0") {
+    // Activity exists (so the header shows a streak chip) but nothing landed today or
+    // yesterday — the chip shows the neutral "Start your streak".
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: [
+                Material(
+                    title: "Old notes",
+                    source: .text,
+                    text: "Body",
+                    createdAt: .now.addingTimeInterval(-86_400 * 5)
+                ),
+            ])
+        )
+    )
+}
+
+#Preview("Home: streak 7") {
+    // Seven consecutive days of activity → the warm accent chip.
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: .now)
+    let materials = (0..<7).map { day in
+        Material(
+            title: "Day \(day + 1)",
+            source: .text,
+            text: "Body",
+            createdAt: calendar.date(byAdding: .day, value: -day, to: today) ?? today
+        )
+    }
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: materials)
+        )
+    )
+}
+
+#Preview("Home: small phone") {
+    SignedInHomeView(
+        container: .previewing(studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]))
+    )
+    .previewDevice(PreviewDevice(rawValue: "iPhone SE (3rd generation)"))
 }
 
 #Preview("Signed in: tutor on pro") {
