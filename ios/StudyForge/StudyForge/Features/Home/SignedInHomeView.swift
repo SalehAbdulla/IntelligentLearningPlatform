@@ -317,11 +317,24 @@ struct SignedInHomeView: View {
         emptyBody: String,
         spokenValue: (Int) -> String
     ) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Image(systemName: systemImage)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.primary)
-                .accessibilityHidden(true)
+        // Step 4: both due tiles share one layout — icon top-leading, a title, ONE secondary
+        // line, a chevron top-trailing — and both take the tallest tile's height so the two
+        // cards line up. When something is due the count is the title and wears the accent;
+        // an empty tile keeps the friendly sentence.
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            HStack(alignment: .top) {
+                Image(systemName: systemImage)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.forward")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+            }
 
             if let count, count == 0 {
                 Text(emptyTitle)
@@ -330,22 +343,19 @@ struct SignedInHomeView: View {
                 Text(emptyBody)
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
             } else {
-                if let count {
-                    Text("\(count)")
-                        .font(.sfTitleL)
-                        .foregroundStyle(ColorTokens.textPrimary)
-                        .contentTransition(.numericText())
-                }
-
+                Text(count.map { "\($0)" } ?? "")
+                    .font(.sfTitleL)
+                    .foregroundStyle(ColorTokens.accentText)
+                    .contentTransition(.numericText())
                 Text(label)
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: Spacing.s12 * 2, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(Spacing.s4)
         .sfElevation(.raised)
         .accessibilityElement(children: .ignore)
@@ -662,11 +672,14 @@ struct SignedInHomeView: View {
     /// behind a primary glyph — because four slightly different icon treatments was the reason the
     /// grid read as four unrelated buttons rather than one control group.
     private func quickTile(_ title: String, systemImage: String) -> some View {
-        VStack(spacing: Spacing.s2) {
+        // Step 4: a leading tinted icon square with the label beside it, left-aligned, ~72pt
+        // tall — an action row in a card, not a hero tile. The labelled statement is the whole
+        // button; the glyph is decorative.
+        HStack(spacing: Spacing.s3) {
             Image(systemName: systemImage)
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.primary)
-                .frame(width: Spacing.s10, height: Spacing.s10)
+                .frame(width: 40, height: 40)
                 .background(
                     ColorTokens.primaryContainer,
                     in: .rect(cornerRadius: Radius.m, style: .continuous)
@@ -676,12 +689,15 @@ struct SignedInHomeView: View {
             Text(title)
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.textPrimary)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(.leading)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, minHeight: Spacing.s12 * 2, alignment: .top)
-        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+        .padding(.horizontal, Spacing.s3)
+        .padding(.vertical, Spacing.s2)
         .sfElevation(.card)
     }
 
