@@ -826,6 +826,7 @@
 "subscription.subtotal"           = "Subtotal";
 "subscription.discount"           = "Discount";
 "subscription.vat"                = "VAT (%d%%)";
+"subscription.vatIncluded"        = "VAT %d%% is included in the price.";
 "subscription.total"              = "Total";
 "subscription.promoLabel"         = "Promo code";
 "subscription.promoPlaceholder"   = "Enter code";

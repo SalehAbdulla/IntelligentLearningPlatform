@@ -855,6 +855,9 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionSubtotal         = "subscription.subtotal"
     case subscriptionDiscount         = "subscription.discount"
     case subscriptionVat              = "subscription.vat"
+    /// The footnote under the plan cards: the prices already contain the tax. Carries the rate,
+    /// so the sentence cannot disagree with the arithmetic in `Order.build`.
+    case subscriptionVatIncluded      = "subscription.vatIncluded"
     case subscriptionTotal            = "subscription.total"
     case subscriptionPromoLabel       = "subscription.promoLabel"
     case subscriptionPromoPlaceholder = "subscription.promoPlaceholder"
