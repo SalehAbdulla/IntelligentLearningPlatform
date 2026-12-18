@@ -346,7 +346,12 @@ struct SFTabBar: View {
                 }
             }
             .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textSecondary)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            // Step 2: the column fills the 52 pt row height and CENTRES the icon + label in it;
+            // the pill's top and bottom padding are the same 4 pt, so the tabs sit with equal
+            // space above and below. The notch is cut out of the centre-top only — it changes
+            // the shape's path, never this column's height or alignment, so it cannot push
+            // the tabs down.
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .center)
             .background {
                 if isSelected {
                     highlightPill
