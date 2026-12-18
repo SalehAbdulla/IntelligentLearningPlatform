@@ -367,49 +367,16 @@ struct SignedInHomeView: View {
         emptyBody: String,
         spokenValue: (Int) -> String
     ) -> some View {
-        // Step 4: both due tiles share one layout — icon top-leading, a title, ONE secondary
-        // line, a chevron top-trailing — and both take the tallest tile's height so the two
-        // cards line up. When something is due the count is the title and wears the accent;
-        // an empty tile keeps the friendly sentence.
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            HStack(alignment: .top) {
-                Image(systemName: systemImage)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.primary)
-                    .accessibilityHidden(true)
-
-                Spacer(minLength: 0)
-
-                Image(systemName: "chevron.forward")
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textTertiary)
-                    .accessibilityHidden(true)
-            }
-
-            if let count, count == 0 {
-                Text(emptyTitle)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                Text(emptyBody)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    // Step 6: one line at default sizes; wraps at accessibility sizes so AX3
-                    // never clips the sentence (tiles grow vertically, the grid is 1 column).
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-            } else {
-                Text(count.map { "\($0)" } ?? "")
-                    .font(.sfTitleL)
-                    .foregroundStyle(ColorTokens.accentText)
-                    .contentTransition(.numericText())
-                Text(label)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(Spacing.s4)
-        .sfElevation(.raised)
+        // Step 4: ONE shared `DueTile` layout for both tiles — a fixed 24 x 24 icon frame, the
+        // title, then a one-line subtitle, all top-leading so the two titles share a baseline.
+        // The tiles take the tallest tile's height so they line up.
+        DueTile(
+            systemImage: systemImage,
+            title: count == 0 ? emptyTitle : (count.map { "\($0)" } ?? ""),
+            subtitle: count == 0 ? emptyBody : label,
+            isCount: count != 0,
+            wrapsSubtitle: dynamicTypeSize.isAccessibilitySize
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(count == 0 ? emptyTitle : label)
         .accessibilityValue(count.map(spokenValue) ?? "")
@@ -779,6 +746,52 @@ struct SignedInHomeView: View {
     }
     #endif
 
+}
+
+// MARK: - Due tile (shared layout)
+
+/// The one layout both Home due tiles use (step 4), so the two cards cannot drift apart.
+///
+/// A fixed 24 x 24 icon frame on top-leading (so the glyph never changes the title's baseline),
+/// then the title, then a one-line subtitle — all top-leading, and the tile takes the tallest
+/// tile's height in the grid. When the tile carries a COUNT the title is the number in the
+/// accent colour and it rolls; otherwise the title is the friendly sentence ("All clear").
+private struct DueTile: View {
+
+    let systemImage: String
+    let title: String
+    let subtitle: String
+    let isCount: Bool
+    let wrapsSubtitle: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Image(systemName: systemImage)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(width: 24, height: 24, alignment: .leading)
+                .accessibilityHidden(true)
+
+            Text(title)
+                .font(isCount ? .sfTitleL : .sfBodyEmph)
+                .foregroundStyle(isCount ? ColorTokens.accentText : ColorTokens.textPrimary)
+                .contentTransition(.numericText())
+                .lineLimit(wrapsSubtitle ? nil : 1)
+
+            Text(subtitle)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                // One line at default sizes with NO truncation: the two tiles sit side by side in
+                // ~170 pt each, so "Make one from a material" shrinks to fit rather than clipping
+                // to an ellipsis. Wraps at accessibility sizes so AX3 never clips it.
+                .lineLimit(wrapsSubtitle ? nil : 1)
+                .minimumScaleFactor(wrapsSubtitle ? 1 : 0.8)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(Spacing.s4)
+        .sfElevation(.raised)
+    }
 }
 
 // MARK: - Previews
