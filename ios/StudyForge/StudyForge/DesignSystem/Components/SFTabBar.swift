@@ -544,14 +544,15 @@ struct SFBottomBarBackdrop: View {
             // the backdrop is invisible.
             //
             // Step 3: the fade must be FULLY OPAQUE behind the pill AND the Study button — at
-            // the top of the pill, and around the circle — or a label behind the bar at rest
-            // still reads through ("Development" showed above the pill). The height is the pill
-            // + the button lift + a gutter, so the solid part starts at 30 % (well above the pill
-            // top) and stays solid all the way down; only the top 30 % is the dissolve.
+            // the top of the pill, and around the circle — or content behind the bar at rest
+            // still reads through ("Development" and its chevron showed just above the pill).
+            // The height is the pill + the button lift + a gutter; the solid part starts at
+            // 12 % (just above the top of the Study button) and stays solid all the way down,
+            // so only a thin band at the very top of the backdrop is the dissolve.
             LinearGradient(
                 stops: [
                     .init(color: ColorTokens.surface.opacity(0), location: 0),
-                    .init(color: ColorTokens.surface, location: 0.3),
+                    .init(color: ColorTokens.surface, location: 0.12),
                     .init(color: ColorTokens.surface, location: 1),
                 ],
                 startPoint: .top,
