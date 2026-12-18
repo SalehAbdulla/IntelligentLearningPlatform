@@ -32,11 +32,10 @@ struct AdminShellView: View {
                 route: container.notificationRoute,
                 container: container
             )
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ProfileToolbarLink(container: container)
-                }
-            }
+            // No navigation-bar profile button: the dashboard's own header carries the 44 pt
+            // initials avatar (SFDashboardHeader) as the single profile tap, and a second one in
+            // the bar would be two affordances for the same screen. The destination is unchanged
+            // (`ProfileView(container:)`).
         }
         .tint(ColorTokens.primary)
         // Same reason as `TutorShellView`: the role shell paints the surface, so a short page does

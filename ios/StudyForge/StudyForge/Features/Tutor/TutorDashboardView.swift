@@ -31,6 +31,21 @@ struct TutorDashboardView: View {
 
     @State private var viewModel: TutorDashboardViewModel
 
+    /// Pushed destinations as a state value, not `NavigationLink`s inside the `List`.
+    ///
+    /// WHY: several `NavigationLink(destination:)` controls inside one `List` (hero, header,
+    /// carousel cards, the rows) made SwiftUI activate the FIRST link on its own — the dashboard
+    /// opened and immediately pushed the review queue, then a course. A button that sets a
+    /// `@State` and one `.navigationDestination(item:)` for the screen is the same push without
+    /// that behaviour.
+    @State private var destination: Destination?
+
+    private enum Destination: Hashable {
+        case editor
+        case review(courseId: String)
+        case course(id: String)
+    }
+
     init(container: AppContainer, studyTools: [StudyTool] = []) {
         self.container = container
         self.studyTools = studyTools
@@ -55,9 +70,25 @@ struct TutorDashboardView: View {
             }
         }
         .background(ColorTokens.surface)
-        .navigationTitle(viewModel.title)
+        // The title lives in the content (`SFDashboardHeader`), not the navigation bar: the bar
+        // stays empty so the large title and the avatar sit on the same line as everywhere else.
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+    }
+
+    /// The screen's one header: greeting + first name, and the trailing avatar button.
+    private var header: some View {
+        SFDashboardHeader(
+            title: "\(Greeting.phrase(for: Calendar.current.component(.hour, from: .now))) \(firstName)",
+            avatar: (name: container.session?.displayName ?? "", destination: AnyView(ProfileView(container: container)))
+        )
+    }
+
+    /// The tutor's first name for the greeting — the session's display name's first word.
+    private var firstName: String {
+        let name = container.session?.displayName ?? ""
+        return name.split(separator: " ").first.map(String.init) ?? name
     }
 
     // MARK: Content
@@ -81,24 +112,29 @@ struct TutorDashboardView: View {
         courseList
     }
 
-    /// The whole dashboard, the KPI grid, the review banner, the create action and the courses,
-    /// as rows of ONE `List`, so that the course rows can carry J02's swipe.
+    /// The whole dashboard as rows of ONE `List`, so that the course rows can carry J02's swipe.
+    ///
+    /// Order, top to bottom: header → hero → stat tiles → "Your courses" carousel → the course
+    /// rows (with the archive swipe) → "Study tools" chips → the DEBUG Development disclosure.
     private var courseList: some View {
         List {
-            dashboardRow(gapAbove: Layout.screenMargin) { kpiRow }
+            dashboardRow(gapAbove: Spacing.s3) { header }
 
-            if let badge = viewModel.reviewBadge {
-                dashboardRow(gapAbove: Spacing.s6) { reviewBanner(badge) }
+            dashboardRow(gapAbove: Spacing.s6) { hero }
+
+            if !viewModel.isLoading, !viewModel.isEmpty {
+                dashboardRow(gapAbove: Spacing.s6) { statTiles }
             }
 
-            dashboardRow(gapAbove: Spacing.s6) { createLink }
-
-            dashboardRow(gapAbove: Spacing.s6) { coursesHeading }
+            if !viewModel.courses.isEmpty {
+                dashboardRow(gapAbove: Spacing.s6) { coursesSectionHeader }
+                dashboardRow(gapAbove: Spacing.s2) { coursesCarousel }
+            }
 
             ForEach(viewModel.courses) { course in
                 dashboardRow(gapAbove: Spacing.s3) {
-                    NavigationLink {
-                        CourseDetailView(container: container, courseId: course.id)
+                    Button {
+                        destination = .course(id: course.id)
                     } label: {
                         courseCard(course)
                     }
@@ -117,20 +153,31 @@ struct TutorDashboardView: View {
                 }
             }
 
-            // The card shell's stand-in for the student tab bar (docs/03 §5). Appended as one
-            // more row of the SAME `List`, so the row rhythm and the content-width cap the rest
-            // of the dashboard relies on apply to it too.
             if !studyTools.isEmpty {
-                dashboardRow(gapAbove: Spacing.s6) {
-                    SFStudyToolsCard(tools: studyTools)
-                }
+                dashboardRow(gapAbove: Spacing.s6) { studyToolsChips }
             }
+
+            #if DEBUG
+            dashboardRow(gapAbove: Spacing.s6) { developmentCard }
+            #endif
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // The old `ScrollView` ended with `padding(Layout.screenMargin)`. A `List` does not, so
-        // without this the last card sits flush against the tab bar.
         .contentMargins(.bottom, Layout.screenMargin, for: .scrollContent)
+        // The status-bar fade, same as the student Home: content scrolls under the clock.
+        .sfTopScrollEdge()
+        // One destination for the screen: the buttons above set `destination`, and the same
+        // screens are pushed as before (CourseEditorView / ReviewQueueView / CourseDetailView).
+        .navigationDestination(item: $destination) { destination in
+            switch destination {
+            case .editor:
+                CourseEditorView(container: container, course: nil)
+            case .review(let courseId):
+                ReviewQueueView(container: container, courseId: courseId)
+            case .course(let id):
+                CourseDetailView(container: container, courseId: id)
+            }
+        }
     }
 
     /// One dashboard block, as a `List` row.
@@ -154,79 +201,208 @@ struct TutorDashboardView: View {
             .listRowBackground(Color.clear)
     }
 
-    // MARK: KPI row (J01)
 
-    private var kpiRow: some View {
-        let cohort = viewModel.cohort
+    // MARK: Hero
 
-        return LazyVGrid(
-            columns: [
-                GridItem(.flexible(), spacing: Spacing.s3),
-                GridItem(.flexible(), spacing: Spacing.s3),
-            ],
-            spacing: Spacing.s3
-        ) {
-            kpiTile(value: "\(cohort.students)", label: viewModel.studentsLabel)
-            kpiTile(value: "\(cohort.activeThisWeek)", label: viewModel.activeLabel)
-            kpiTile(value: "\(cohort.averageMastery)%", label: viewModel.masteryLabel)
-            kpiTile(value: "\(cohort.atRisk)", label: viewModel.atRiskLabel, isAlert: true)
+    /// One hero per screen, in three states:
+    ///   · no courses            → "Create your first course" with the accent CTA
+    ///   · courses + pending     → "N items need your review" with a Review action
+    ///   · courses, all reviewed → a compact "All reviewed" state with Create as secondary
+    @ViewBuilder
+    private var hero: some View {
+        if viewModel.courses.isEmpty {
+            heroCard {
+                SFEmptyState(
+                    systemImage: "rectangle.stack.badge.plus",
+                    title: L10n.tutorHeroNoCoursesTitle.string,
+                    message: viewModel.noCoursesBody
+                )
+                Button {
+                    destination = .editor
+                } label: {
+                    SFPrimaryCTA(title: viewModel.createCourseTitle)
+                }
+                .buttonStyle(.sfPress)
+                .accessibilityLabel(viewModel.createCourseTitle)
+            }
+        } else if viewModel.pendingReviewCount > 0 {
+            heroCard {
+                heroHeadline(
+                    systemImage: "checkmark.seal",
+                    tint: ColorTokens.primary,
+                    title: L10n.tutorHeroReviewsTitle.string(viewModel.pendingReviewCount),
+                    body: L10n.tutorHeroReviewsBody.string
+                )
+                Button {
+                    destination = .review(courseId: reviewCourseId)
+                } label: {
+                    SFPrimaryCTA(title: L10n.tutorHeroReviewAction.string)
+                }
+                .buttonStyle(.sfPress)
+                .accessibilityLabel(L10n.tutorHeroReviewAction.string)
+            }
+        } else {
+            heroCard {
+                heroHeadline(
+                    systemImage: "checkmark.seal.fill",
+                    tint: ColorTokens.success,
+                    title: L10n.tutorHeroAllReviewedTitle.string,
+                    body: L10n.tutorHeroAllReviewedBody.string
+                )
+                Button {
+                    destination = .editor
+                } label: {
+                    SFSecondaryButton(title: viewModel.createCourseTitle)
+                }
+                .buttonStyle(.sfPress)
+            }
         }
     }
 
-    private func kpiTile(value: String, label: String, isAlert: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Text(value)
+    private func heroHeadline(systemImage: String, tint: Color, title: String, body: String) -> some View {
+        HStack(alignment: .top, spacing: Spacing.s3) {
+            Image(systemName: systemImage)
                 .font(.sfTitleM)
-                .foregroundStyle(isAlert && value != "0" ? ColorTokens.warningText : ColorTokens.textPrimary)
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(body)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
 
-            Text(label)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+    /// The one card treatment shared by the three hero states.
+    private func heroCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-        .accessibilityElement(children: .combine)
+        .padding(Spacing.s5)
+        .background(Gradients.heroBrand, in: .rect(cornerRadius: Radius.xl, style: .continuous))
+        .sfHairline(radius: Radius.xl)
+        .shadow(
+            color: .black.opacity(Elevation.hero.opacity),
+            radius: Elevation.hero.radius,
+            y: Elevation.hero.y
+        )
     }
 
-    private func reviewBanner(_ badge: String) -> some View {
-        Label(badge, systemImage: "checkmark.seal")
-            .font(.sfBodyEmph)
-            .foregroundStyle(ColorTokens.primary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.s4)
-            .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
+    /// The course the Review action opens: the first course — the count is cohort-wide, and the
+    /// queue is per-course (`reviewQueue/{id}` carries a `courseId`).
+    private var reviewCourseId: String {
+        viewModel.courses.first?.id ?? ""
     }
 
-    // MARK: Create (J01)
+    // MARK: Stat tiles
 
-    private var createLink: some View {
-        NavigationLink {
-            CourseEditorView(container: container, course: nil)
-        } label: {
-            Text(viewModel.createCourseTitle)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+    /// Three equal-height tiles: Courses, Students, Pending reviews. One column at AX sizes so
+    /// the numbers stay readable rather than squeezing into three slivers.
+    private var statTiles: some View {
+        let columns = dynamicTypeSize.isAccessibilitySize
+            ? [GridItem(.flexible(), spacing: Spacing.s3)]
+            : [GridItem(.flexible(), spacing: Spacing.s3),
+               GridItem(.flexible(), spacing: Spacing.s3),
+               GridItem(.flexible(), spacing: Spacing.s3)]
+
+        return LazyVGrid(columns: columns, spacing: Spacing.s3) {
+            SFTile(value: "\(viewModel.courses.count)", label: L10n.tutorKpiCourses.string,
+                   systemImage: "rectangle.stack")
+            SFTile(value: "\(viewModel.cohort.students)", label: viewModel.studentsLabel,
+                   systemImage: "person.2")
+            SFTile(value: "\(viewModel.pendingReviewCount)", label: L10n.tutorKpiPending.string,
+                   systemImage: "checkmark.seal",
+                   tint: viewModel.pendingReviewCount > 0 ? ColorTokens.warningText : nil)
         }
     }
 
-    // MARK: Course list (J02)
+    // MARK: Your courses (carousel)
 
-    /// J02's "courses" heading. It is its own row now, so it needs no spacing of its own, the
-    /// row's `gapAbove` is what separates it from the KPI grid above and the first card below.
-    private var coursesHeading: some View {
-        Text(viewModel.coursesHeading)
-            .font(.sfSubhead)
-            .foregroundStyle(ColorTokens.textSecondary)
+    private var coursesSectionHeader: some View {
+        SFSectionHeader(title: viewModel.coursesHeading) {
+            Button {
+                destination = .editor
+            } label: {
+                Text(viewModel.createCourseTitle)
+                    .font(.sfFootnote.weight(.semibold))
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget)
+            }
+            .buttonStyle(.sfPress)
+            .accessibilityLabel(viewModel.createCourseTitle)
+        }
     }
+
+    private var coursesCarousel: some View {
+        SFHScroll {
+            ForEach(viewModel.courses) { course in
+                Button {
+                    destination = .course(id: course.id)
+                } label: {
+                    courseCarouselCard(course)
+                }
+                .buttonStyle(.sfPress)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(course.name)
+                .accessibilityValue("\(viewModel.enrolmentLabel(course)), \(viewModel.materialLabel(course))")
+            }
+        }
+    }
+
+    /// A ~260 × 120 glanceable course card: title (2 lines max), student count, material count
+    /// and a status chip. The next card peeks ~24 pt at the trailing edge.
+    private func courseCarouselCard(_ course: Course) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            HStack(alignment: .top, spacing: Spacing.s2) {
+                Text(course.name)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: Spacing.s1)
+
+                Circle()
+                    .fill(course.coverColour)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
+            }
+
+            Spacer(minLength: 0)
+
+            Text("\(viewModel.enrolmentLabel(course)) · \(viewModel.materialLabel(course))")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .lineLimit(1)
+
+            SFBadge(
+                title: course.isArchived ? viewModel.archivedBadge : L10n.tutorCourseOpen.string,
+                systemImage: course.isArchived ? "archivebox.fill" : "circle.fill",
+                tint: course.isArchived ? ColorTokens.secondaryText : ColorTokens.successText
+            )
+        }
+        .padding(Spacing.s3)
+        .frame(width: 260, height: 120, alignment: .topLeading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
+        .sfHairline(radius: Radius.l)
+    }
+
+    // MARK: Course rows (swipe to archive)
 
     private func courseCard(_ course: Course) -> some View {
         HStack(spacing: Spacing.s3) {
-            RoundedRectangle(cornerRadius: Radius.s)
-                .fill(course.coverColour)
-                .frame(width: 6)
+            Image(systemName: course.isArchived ? "archivebox" : "rectangle.stack")
+                .font(.sfFootnote.weight(.semibold))
+                .foregroundStyle(ColorTokens.primary)
+                .frame(width: 28, height: 28)
+                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s, style: .continuous))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.s1) {
@@ -243,70 +419,110 @@ struct TutorDashboardView: View {
                 Text("\(viewModel.enrolmentLabel(course)) · \(viewModel.materialLabel(course))")
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textTertiary)
-
-                Text(viewModel.termLabel(course))
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
             }
 
             Spacer(minLength: 0)
 
-            if course.isArchived {
-                SFBadge(
-                    title: viewModel.archivedBadge,
-                    systemImage: "archivebox.fill",
-                    tint: ColorTokens.textSecondary
-                )
-            }
+            Image(systemName: "chevron.right")
+                .font(.sfCaption.weight(.semibold))
+                .foregroundStyle(ColorTokens.textTertiary)
+                .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
-        .frame(minHeight: Layout.minTouchTarget)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
+        .sfHairline(radius: Radius.l)
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: Empty state (J01)
+    // MARK: Study tools (chips)
 
-    private var emptyState: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s4) {
-                Text(viewModel.noCoursesBody)
-                    .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                NavigationLink {
-                    CourseEditorView(container: container, course: nil)
-                } label: {
-                    Text(viewModel.createCourseTitle)
-                        .font(.sfBodyEmph)
-                        .foregroundStyle(ColorTokens.primary)
-                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+    /// The Library / Study / Progress destinations as the same horizontal chip row the student
+    /// Home uses, not a list. Each chip is a `NavigationLink(value:)` so the shell's
+    /// `navigationDestination(for: StudyTool.self)` still resolves it.
+    private var studyToolsChips: some View {
+        SFHScroll {
+            ForEach(studyTools) { tool in
+                NavigationLink(value: tool) {
+                    HStack(spacing: Spacing.s2) {
+                        Image(systemName: tool.systemImage)
+                            .font(.sfFootnote.weight(.semibold))
+                            .foregroundStyle(ColorTokens.primary)
+                            .accessibilityHidden(true)
+                        Text(tool.title)
+                            .font(.sfBodyEmph)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, Spacing.s4)
+                    .frame(minHeight: 48)
+                    .background(ColorTokens.surfaceVariant, in: .capsule)
+                    .sfHairline(radius: Radius.full)
                 }
-
-                // The study-tools card belongs to the SHELL, not to the populated dashboard, so it
-                // is rendered here too. A brand-new tutor is exactly the account whose dashboard
-                // has no courses, and leaving the card out of this branch would hide their own
-                // library, companion and progress from the one person who has just lost the tab
-                // bar that used to reach them.
-                if !studyTools.isEmpty {
-                    SFStudyToolsCard(tools: studyTools)
-                        .padding(.top, Spacing.s2)
-                }
+                .buttonStyle(.sfPress)
+                .accessibilityLabel(tool.title)
             }
-            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
-            .padding(Layout.screenMargin)
-            .accessibilityElement(children: .contain)
         }
+    }
+
+    #if DEBUG
+    /// The collapsed developer disclosure (profile picker + demo-data status), mirroring Home's.
+    private var developmentCard: some View {
+        SFDevelopmentCard(container: container)
+    }
+    #endif
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The no-courses state is the same designed screen as any other: the header, the hero
+    /// ("Create your first course") and the study tools — not a paragraph.
+    private var emptyState: some View {
+        courseList
     }
 }
 
 // MARK: - Previews
 
-#Preview("J01 Tutor dashboard") {
+/// A tutor container seeded from a staff fixture profile — the same builder the offline demo
+/// uses, so the previews and `-demoStaffProfile` can never diverge.
+@MainActor
+private func tutorPreviewContainer(_ profile: DemoStaffProfile) -> AppContainer {
+    AppContainer.demoOfflineStaff(profile)
+}
+
+#Preview("Tutor: no courses") {
     NavigationStack {
-        TutorDashboardView(container: .previewing())
+        TutorDashboardView(container: tutorPreviewContainer(.tutorEmpty),
+                           studyTools: RoleShell.tutorCards.studyTools)
     }
+}
+
+#Preview("Tutor: busy") {
+    NavigationStack {
+        TutorDashboardView(container: tutorPreviewContainer(.tutorBusy),
+                           studyTools: RoleShell.tutorCards.studyTools)
+    }
+}
+
+#Preview("Tutor: edge cases") {
+    NavigationStack {
+        TutorDashboardView(container: tutorPreviewContainer(.tutorEdge),
+                           studyTools: RoleShell.tutorCards.studyTools)
+    }
+}
+
+#Preview("Tutor: AX3") {
+    NavigationStack {
+        TutorDashboardView(container: tutorPreviewContainer(.tutorBusy),
+                           studyTools: RoleShell.tutorCards.studyTools)
+    }
+    .dynamicTypeSize(.accessibility3)
+}
+
+#Preview("Tutor: iPhone SE") {
+    NavigationStack {
+        TutorDashboardView(container: tutorPreviewContainer(.tutorBusy),
+                           studyTools: RoleShell.tutorCards.studyTools)
+    }
+    .previewDevice("iPhone SE (3rd generation)")
 }

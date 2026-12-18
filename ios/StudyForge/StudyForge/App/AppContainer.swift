@@ -870,11 +870,16 @@ extension AppContainer {
         profileStatus: ProfileStatus = .complete,
         studyPlans: (any StudyPlanStore)? = nil,
         materials: (any MaterialStore)? = nil,
+        summaries: (any SummaryStore)? = nil,
         decks: (any DeckStore)? = nil,
         quizzes: (any QuizStore)? = nil,
         notifications: (any NotificationStore)? = nil,
         groups: (any GroupStore)? = nil,
-        coach: (any CoachStore)? = nil
+        coach: (any CoachStore)? = nil,
+        courses: (any CourseStore)? = nil,
+        adminDirectory: (any AdminDirectoryStore)? = nil,
+        moderation: (any ModerationStore)? = nil,
+        ai: AIRouter? = nil
     ) -> AppContainer {
         let auth = MockAuthService(
             initialState: session.map { AuthState.signedIn($0) } ?? .signedOut,
@@ -894,11 +899,17 @@ extension AppContainer {
             auth: auth,
             profile: profile,
             materials: materials ?? InMemoryMaterialStore(),
+            summaries: summaries ?? InMemorySummaryStore(),
+            ai: ai ?? AIRouter(providers: [.onDevice: OnDeviceProvider(), .firebaseAI: GeminiCloudProvider()],
+                               governor: AICostGovernor()),
             decks: decks ?? InMemoryDeckStore(),
             quizzes: quizzes ?? InMemoryQuizStore(),
             studyPlans: studyPlans ?? InMemoryStudyPlanStore(),
             groups: groups ?? InMemoryGroupStore(),
             notifications: notifications ?? InMemoryNotificationStore(),
+            adminDirectory: adminDirectory ?? InMemoryAdminDirectoryStore(),
+            moderation: moderation ?? InMemoryModerationStore(),
+            courses: courses ?? InMemoryCourseStore(),
             coach: coach ?? InMemoryCoachStore(),
             // In-memory, never UserDefaults: a preview must not mutate the developer's
             // real onboarding flag.
@@ -941,6 +952,45 @@ extension AppContainer {
         guard let flag = arguments.firstIndex(of: "-demoProfile"),
               arguments.index(after: flag) < arguments.endIndex,
               let profile = DemoProfile(rawValue: arguments[arguments.index(after: flag)])
+        else { return nil }
+        return profile
+    }
+
+    /// An in-memory container built from a staff demo profile: a tutor's or admin's signed-in
+    /// session and the seeded stores their dashboard reads.
+    ///
+    /// Offline only, for the same reason the student profiles are: admin aggregates and the tutor's
+    /// review queue cannot be seeded into a real Firebase project (the rules refuse the docs), and
+    /// a mixture of real and fake numbers would be the most misleading dashboard of all.
+    static func demoOfflineStaff(_ profile: DemoStaffProfile, now: Date = .now) -> AppContainer {
+        let set = DemoStaffFixtures.set(for: profile, now: now)
+        let session = UserSession.demo(role: profile.role)
+        let governor = AICostGovernor()
+        governor.seed(usedToday: set.aiUsedToday)
+        if let override = set.aiLimitOverride { governor.limitOverride = override }
+        return previewing(
+            session: session,
+            materials: InMemoryMaterialStore(seededWith: DemoStaffFixtures.usageMaterials(set.libraryCount)),
+            summaries: InMemorySummaryStore(seededWith: DemoStaffFixtures.usageSummaries(set.summaryCount)),
+            decks: InMemoryDeckStore(seededWith: DemoStaffFixtures.usageDecks(set.flashcardCount)),
+            quizzes: InMemoryQuizStore(seededWith: DemoStaffFixtures.usageQuizzes(set.quizCount)),
+            groups: InMemoryGroupStore(seededWith: DemoStaffFixtures.usageGroups(set.groupCount)),
+            courses: InMemoryCourseStore(courses: set.courses,
+                                         enrollments: set.enrollments,
+                                         reviewItems: set.reviewItems),
+            adminDirectory: InMemoryAdminDirectoryStore(seededWith: set.accounts),
+            moderation: InMemoryModerationStore(seededWith: set.reports),
+            ai: AIRouter(providers: [.onDevice: OnDeviceProvider(), .firebaseAI: GeminiCloudProvider()],
+                         governor: governor)
+        )
+    }
+
+    /// Parses `-demoStaffProfile <name>` (tutorBusy, adminEdge, …) from the launch arguments.
+    static func requestedDemoStaffProfile() -> DemoStaffProfile? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "-demoStaffProfile"),
+              arguments.index(after: flag) < arguments.endIndex,
+              let profile = DemoStaffProfile(rawValue: arguments[arguments.index(after: flag)])
         else { return nil }
         return profile
     }

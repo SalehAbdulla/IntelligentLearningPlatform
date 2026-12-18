@@ -30,8 +30,17 @@ struct StudyForgeApp: App {
     /// full profile on a device whose build carries a `GoogleService-Info.plist`.
     @State private var container: AppContainer = {
         #if DEBUG
+        // The launch argument wins; otherwise the Development card's staff picker's stored
+        // choice is used, so a tap in the picker applies on the next launch without a terminal.
+        if let staff = AppContainer.requestedDemoStaffProfile() {
+            return AppContainer.demoOfflineStaff(staff)
+        }
         if let profile = AppContainer.requestedDemoProfile() {
             return AppContainer.demoOffline(profile)
+        }
+        if let raw = UserDefaults.standard.string(forKey: SFDevelopmentCard.staffProfileKey),
+           let staff = DemoStaffProfile(rawValue: raw) {
+            return AppContainer.demoOfflineStaff(staff)
         }
         #endif
         return AppContainer.live(environment: .current)

@@ -40,11 +40,10 @@ struct TutorShellView: View {
                 route: container.notificationRoute,
                 container: container
             )
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ProfileToolbarLink(container: container)
-                }
-            }
+            // No navigation-bar profile button: the dashboard's own header carries the 44 pt
+            // initials avatar (SFDashboardHeader) as the single profile tap, and a second one in
+            // the bar would be two affordances for the same screen. The destination is unchanged
+            // (`ProfileView(container:)`).
         }
         .tint(ColorTokens.primary)
         // The shell owns the surface for the whole role, exactly as the student spine's pages do.

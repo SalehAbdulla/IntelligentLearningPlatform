@@ -79,7 +79,12 @@ struct ProfileView: View {
 
                 header
 
-                badgesSection
+                // Badges are the student's: mastery and streaks are derived from the student's
+                // own materials and sessions, and a tutor or admin runs an account that has none.
+                // The section is hidden for those roles rather than drawing five locked tiles.
+                if !isStaff {
+                    badgesSection
+                }
 
                 if viewModel.pendingTutorRequest {
                     tutorPendingNote
@@ -241,6 +246,18 @@ struct ProfileView: View {
 
     // MARK: Sections
 
+    /// True for the tutor and the admin — the roles whose profile is an account, not a student
+    /// record: no badges, no study sections, and the studio row is admin-only.
+    private var isStaff: Bool { container.session?.isTutor == true }
+
+    private func roleChipIcon(_ role: AppRole) -> String {
+        switch role {
+        case .student: "graduationcap.fill"
+        case .tutor: "person.crop.rectangle.stack.fill"
+        case .admin: "shield.lefthalf.filled"
+        }
+    }
+
     private var header: some View {
         // Centred, as B06 draws it: the avatar is the anchor, and the name and address sit under
         // it rather than beside it. A left-aligned row reads as a list item; a centred block reads
@@ -279,22 +296,38 @@ struct ProfileView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                if let plan = container.session?.plan.displayName {
-                    HStack(spacing: Spacing.s2) {
-                        Image(systemName: "star.circle.fill")
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.primary)
-                            .accessibilityHidden(true)
-
-                        Text("\(L10n.homePlanLabel.string): \(plan)")
+                // Role chip — "Tutor" / "Admin" / "Student". A tutor or admin is the role first;
+                // the plan chip is the student's and is hidden for an admin (plans do not apply).
+                HStack(spacing: Spacing.s2) {
+                    if let role = container.session?.role {
+                        Label(role.displayName, systemImage: roleChipIcon(role))
                             .font(.sfFootnote)
                             .foregroundStyle(ColorTokens.textSecondary)
+                            .labelStyle(.titleAndIcon)
+                            .padding(.horizontal, Spacing.s3)
+                            .frame(minHeight: Spacing.s8)
+                            .background(ColorTokens.surfaceVariant, in: .capsule)
+                            .sfHairline(radius: Radius.full)
+                            .accessibilityElement(children: .combine)
                     }
-                    .padding(.horizontal, Spacing.s3)
-                    .frame(minHeight: Spacing.s8)
-                    .background(ColorTokens.surfaceVariant, in: .capsule)
-                    .sfHairline(radius: Radius.full)
-                    .accessibilityElement(children: .combine)
+
+                    if let plan = container.session?.plan.displayName, container.session?.role != .admin {
+                        HStack(spacing: Spacing.s2) {
+                            Image(systemName: "star.circle.fill")
+                                .font(.sfFootnote)
+                                .foregroundStyle(ColorTokens.primary)
+                                .accessibilityHidden(true)
+
+                            Text("\(L10n.homePlanLabel.string): \(plan)")
+                                .font(.sfFootnote)
+                                .foregroundStyle(ColorTokens.textSecondary)
+                        }
+                        .padding(.horizontal, Spacing.s3)
+                        .frame(minHeight: Spacing.s8)
+                        .background(ColorTokens.surfaceVariant, in: .capsule)
+                        .sfHairline(radius: Radius.full)
+                        .accessibilityElement(children: .combine)
+                    }
                 }
             }
             // One statement: the monogram is the name's initials, so reading them out as well
@@ -358,8 +391,13 @@ struct ProfileView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
             }
 
+            // A fixed 3-column grid with EQUAL tiles: an adaptive grid let a one-line title sit
+            // shorter than a two-line one, so the tiles were not level — and a fifth badge could
+            // land alone on its own row. Every tile now reserves two label lines (see
+            // `badgeTile`) and the remaining slots hold their width, so 5 badges read as 3 + 2
+            // with the second row's two tiles the same size as the first row's.
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 72), spacing: Spacing.s3)],
+                columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s3), count: 3),
                 alignment: .leading,
                 spacing: Spacing.s3
             ) {
@@ -390,6 +428,11 @@ struct ProfileView: View {
                 .font(.sfCaption)
                 .foregroundStyle(state.earned ? ColorTokens.textSecondary : ColorTokens.textTertiary)
                 .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                // Reserve two lines so a one-line title does not make its tile shorter than a
+                // two-line neighbour's; the grid then aligns.
+                .frame(minHeight: 30, alignment: .top)
                 .fixedSize(horizontal: false, vertical: true)
 
             if !state.earned {
@@ -398,7 +441,7 @@ struct ProfileView: View {
                     .foregroundStyle(ColorTokens.textTertiary)
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(badge.title)
         .accessibilityValue(state.earned ? L10n.profileBadgeEarned.string : state.progressText)
@@ -442,12 +485,13 @@ struct ProfileView: View {
                 systemImage: "gearshape"
             )
 
-            // F11, for the roles that may open it — `isTutor` is true for a tutor AND an admin,
-            // matching `firestore.rules`' `isTutor()`. It lives here because Home's index (which
-            // used to carry this row) is gone, and the studio is a role tool rather than a
-            // daily destination. An admin is the one role that will look for it: their own shell
-            // opens the admin area, and the studio is a second hat they are allowed to wear.
-            if container.session?.isTutor == true {
+            // F11 — the studio, for the ADMIN only.
+            //
+            // The tutor reaches the studio as their shell's root, so a row here would be a link
+            // back to the screen they just came from (its back button already returns them).
+            // An admin's shell opens the ADMIN area, so the studio is a second hat they are
+            // allowed to wear and there is no other route to it.
+            if container.session?.role == .admin {
                 shortcutDivider
                 shortcut(
                     TutorDashboardView(container: container),
@@ -619,4 +663,16 @@ struct ProfileView: View {
         )
     }
     .dynamicTypeSize(.accessibility3)
+}
+
+#Preview("B06 Profile: tutor") {
+    NavigationStack {
+        ProfileView(container: .previewing(session: .demo(role: .tutor)))
+    }
+}
+
+#Preview("B06 Profile: admin") {
+    NavigationStack {
+        ProfileView(container: .previewing(session: .demo(role: .admin)))
+    }
 }

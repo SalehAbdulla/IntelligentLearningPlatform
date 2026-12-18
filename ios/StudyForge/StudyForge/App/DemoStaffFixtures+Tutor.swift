@@ -1,0 +1,95 @@
+//
+//  DemoStaffFixtures+Tutor.swift
+//  StudyForge
+//
+//  The Tutor Studio demo profiles: Busy (Dr Ali Hassan's three courses, 5 pending reviews) and
+//  Edge (100+ pending to exercise the 99+ badge, a long title, an Arabic title, an archived
+//  course).
+//
+
+import Foundation
+
+#if DEBUG
+extension DemoStaffFixtures {
+
+    // MARK: Tutor · Busy
+
+    static func tutorBusy(now: Date) -> DemoStaffFixtureSet {
+        let droot = "uid_demo_tutor"
+        let courses = [
+            Course(id: "demo_course_it8108", name: "IT8108 Programming", code: "IT8108",
+                   tutorUid: droot, enrolmentMode: .code, colourIndex: 0,
+                   enrolledUids: uids("it8108", count: 48),
+                   createdAt: now.addingTimeInterval(-86_400 * 30),
+                   updatedAt: now.addingTimeInterval(-3_600)),
+            Course(id: "demo_course_ds", name: "Data Structures", code: "CS204",
+                   tutorUid: droot, enrolmentMode: .code, colourIndex: 1,
+                   enrolledUids: uids("ds", count: 31),
+                   createdAt: now.addingTimeInterval(-86_400 * 20),
+                   updatedAt: now.addingTimeInterval(-7_200)),
+            Course(id: "demo_course_db", name: "Databases", code: "CS310",
+                   tutorUid: droot, enrolmentMode: .code, colourIndex: 2,
+                   enrolledUids: uids("db", count: 22),
+                   createdAt: now.addingTimeInterval(-86_400 * 10),
+                   updatedAt: now.addingTimeInterval(-10_800)),
+        ]
+        var enrollments: [Enrollment] = []
+        for course in courses {
+            for (i, uid) in course.enrolledUids.enumerated() {
+                enrollments.append(Enrollment(courseId: course.id, uid: uid,
+                                              studentName: "Student \(i + 1)",
+                                              studentNumber: "2023\(String(format: "%04d", i + 1))",
+                                              masteryPercent: (i * 7) % 100,
+                                              lastActiveAt: now.addingTimeInterval(-Double(i % 14) * 86_400)))
+            }
+        }
+        var items: [ReviewItem] = []
+        for i in 0..<5 {
+            let course = courses[i % courses.count]
+            items.append(ReviewItem(id: "demo_review_\(i)", courseId: course.id,
+                                    materialId: "demo_mat_\(i)", materialTitle: "Week \(i + 1) handout",
+                                    kind: [.summary, .flashcards, .quiz][i % 3],
+                                    draft: "Draft \(i + 1) awaiting tutor approval.",
+                                    sourceSnippet: "The source paragraph the draft was grounded in.",
+                                    confidence: 0.6 + Double(i) * 0.05,
+                                    createdAt: now.addingTimeInterval(-Double(i + 1) * 3_600)))
+        }
+        return .init(courses: courses, enrollments: enrollments, reviewItems: items)
+    }
+
+    // MARK: Tutor · Edge
+
+    static func tutorEdge(now: Date) -> DemoStaffFixtureSet {
+        let droot = "uid_demo_tutor"
+        let longTitle = String(repeating: "Advanced Topics in ", count: 3) + "Programming"
+        let arabic = "مقدمة في الخوارزميات"
+        let courses = [
+            Course(id: "demo_course_long", name: longTitle, code: "CS999", tutorUid: droot,
+                   colourIndex: 0, enrolledUids: uids("long", count: 3),
+                   createdAt: now.addingTimeInterval(-86_400)),
+            Course(id: "demo_course_ar", name: arabic, code: "CS100", tutorUid: droot,
+                   colourIndex: 1, enrolledUids: uids("ar", count: 2),
+                   createdAt: now.addingTimeInterval(-86_400)),
+            Course(id: "demo_course_arch", name: "Archived Seminar", code: "CS000", tutorUid: droot,
+                   colourIndex: 2, enrolledUids: [], isArchived: true,
+                   createdAt: now.addingTimeInterval(-86_400)),
+        ]
+        let enrollments = courses.enumerated().flatMap { ci, course in
+            course.enrolledUids.enumerated().map { i, uid in
+                Enrollment(courseId: course.id, uid: uid, studentName: "Student \(i + 1)",
+                           studentNumber: "2024\(String(format: "%04d", ci * 10 + i + 1))",
+                           masteryPercent: (ci * 20 + i * 9) % 100,
+                           lastActiveAt: now.addingTimeInterval(-Double(i) * 86_400))
+            }
+        }
+        let items = (0..<104).map { i in
+            ReviewItem(id: "demo_review_e_\(i)", courseId: courses[i % 2].id,
+                       materialId: "demo_mat_e_\(i)", materialTitle: "Item \(i + 1)",
+                       kind: [.summary, .flashcards, .quiz][i % 3],
+                       draft: "Draft awaiting review.", sourceSnippet: "Source excerpt.",
+                       confidence: 0.5, createdAt: now.addingTimeInterval(-Double(i) * 60))
+        }
+        return .init(courses: courses, enrollments: enrollments, reviewItems: items)
+    }
+}
+#endif
