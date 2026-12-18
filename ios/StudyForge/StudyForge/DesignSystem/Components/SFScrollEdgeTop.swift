@@ -55,21 +55,33 @@ struct SFStatusBarFade: View {
     var body: some View {
         GeometryReader { proxy in
             let topInset = proxy.safeAreaInsets.top
-            let height = topInset + Spacing.s3
+            // Step 2: the fade is the top safe area + 28 pt — one gradient from the app
+            // background at 0.95 to clear, with NO solid rectangle under the status bar. The
+            // old `Rectangle().fill(.ultraThinMaterial)` slab was a hard-edged band at the
+            // status-bar inset that read as a seam at rest (and at any scroll offset).
+            let height = topInset + 28
 
             ZStack(alignment: .top) {
-                // The material fills the status-bar region itself (no fade at the very top —
-                // the clock must sit on something solid).
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .frame(height: topInset)
-
+                // The fade itself.
                 LinearGradient(
-                    colors: [ColorTokens.surface.opacity(0.92), ColorTokens.surface.opacity(0)],
+                    colors: [ColorTokens.background.opacity(0.95), ColorTokens.background.opacity(0)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
                 .frame(height: height)
+
+                // A soft material, masked by the same gradient, so the clock still reads over
+                // content without a visible edge (the mask has no hard boundary).
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .mask(
+                        LinearGradient(
+                            colors: [.black.opacity(0.9), .clear],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(height: height)
             }
             .frame(maxWidth: .infinity, alignment: .top)
             .ignoresSafeArea(edges: .top)
