@@ -226,21 +226,11 @@ struct SFTabBar: View {
             .padding(.horizontal, Spacing.s2)
             .padding(.top, Self.pillTopPadding)
             .padding(.bottom, Self.pillBottomPadding)
-            // The "Study" caption: inside the pill, beneath the circle. The pill is taller than
-            // the tabs row (pillBottomPadding) so the caption sits below the notch with >= 6 pt
-            // from the notch edge and from the pill's bottom edge.
-            .overlay(alignment: .bottom) {
-                Text(SFTab.study.title)
-                    .font(.sfCaption2.weight(selection == .study ? .semibold : .regular))
-                    .foregroundStyle(selection == .study ? ColorTokens.primary : ColorTokens.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    // Capped like the tab labels: at AX sizes the caption must not grow into the
-                    // notch (the labels stop at XXL for the same reason).
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                    .accessibilityHidden(true)
-                    .padding(.bottom, Self.captionBottomInset)
-            }
+            // Step 1: the "Study" caption lives INSIDE the Study circle (below the sparkle) —
+            // the separate caption row is gone. Option (a), a caption on the same baseline as
+            // the tab labels, is impossible with the notch: the notch reaches 40 pt below the
+            // pill's top edge, which is exactly where the label band is. So the pill returns to
+            // its previous ~64 pt height and "Study" is part of the button.
             .frame(maxWidth: maxBarWidth)
             // The pill's shape: a rounded rect with a circular notch at the centre of the top
             // edge (the notch's centre is the pill's top edge line = the Study button's centre).
@@ -424,15 +414,15 @@ struct SFTabBar: View {
     /// for the caption without changing its shape.
     static let pillCornerRadius: CGFloat = 999
 
-    /// Room above the tabs row inside the pill.
+    /// Room above the tabs row inside the pill. Equal to the bottom padding so the four regular
+    /// tabs (icon + label) are vertically centred in the pill with equal space above and below
+    /// (step 2) — the notch does NOT push them down.
     static let pillTopPadding: CGFloat = 4
 
-    /// Room below the tabs row for the "Study" caption: the caption has >= 6 pt from the notch
-    /// edge (it sits below the notch) and from the pill's bottom edge (`captionBottomInset`).
-    static let pillBottomPadding: CGFloat = 26
-
-    /// Distance from the caption's baseline area to the pill's bottom edge (>= 6 pt).
-    static let captionBottomInset: CGFloat = 6
+    /// Room below the tabs row inside the pill. Step 1: back to the same 4 pt as the top — the
+    /// caption row that used to live here moved inside the Study circle, so the pill returns to
+    /// its previous ~64 pt height (52 pt row + 8 pt padding + 8 pt shell gutter).
+    static let pillBottomPadding: CGFloat = 4
 
     /// The one raised, accented control: the AI companion is the thing the app invites a thumb
     /// into, and the design puts it in the centre, above the bar, where a tab would otherwise be.
@@ -448,11 +438,22 @@ struct SFTabBar: View {
             guard !isSelected else { return }
             selection = .study
         } label: {
-            // White sparkle on the brand gradient: blue → indigo, with a soft blue glow and a
-            // 1 px inner highlight stroke so the circle reads as a raised physical button.
-            Image(systemName: "sparkles")
-                .font(.system(size: 26, weight: .semibold))
-                .foregroundStyle(.white)
+            // White sparkle + the "Study" caption INSIDE the circle (step 1): the pill's caption
+            // row is gone (the notch leaves no room for a fifth label on the same baseline).
+            // Blue → indigo gradient, soft blue glow, 1 px inner highlight stroke.
+            VStack(spacing: 0) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(.white)
+
+                Text(SFTab.study.title)
+                    .font(.sfCaption2.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    .accessibilityHidden(true)
+            }
                 .frame(width: Self.studyButtonSize, height: Self.studyButtonSize)
                 .background(studyFill, in: Circle())
                 .overlay {
