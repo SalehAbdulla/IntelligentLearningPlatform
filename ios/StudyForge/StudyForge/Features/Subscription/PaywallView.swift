@@ -10,7 +10,7 @@
 //  -----------------------------------
 //  The annual price is not the monthly price times twelve with a footnote, it is a
 //  different number, and the "save %" badge beside it is computed from the two. Showing
-//  the wrong one next to a "save 17 %" badge is the fastest way to look untrustworthy, so
+//  the wrong one next to a "save 45 %" badge is the fastest way to look untrustworthy, so
 //  the price, the per-month equivalent and the badge all move together with the toggle.
 //
 
@@ -47,6 +47,13 @@ struct PaywallView: View {
                 header
                 termToggle
                 planList
+
+                // The prices above already contain the tax; saying so here is what the design's
+                // "VAT included" line is for, and the rate comes from the view model.
+                Text(viewModel.vatIncludedNote)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 SFPrimaryButton(
                     title: viewModel.continueTitle,
