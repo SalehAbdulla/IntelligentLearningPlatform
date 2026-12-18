@@ -481,6 +481,19 @@ the Study and Progress tabs respectively, not from tabs of their own.
 The bar is on **seven screens**: `15`, `16`, `24`, `31`, `42`, `69`, `70`. Each carries five 78 × 70 zones;
 the zone for the tab you are already on is inert by design (Figma rejects a NAVIGATE to the current frame).
 
+**Changed in the UI pass (17–18 Dec 2026): four regular tabs plus a raised Study button.** The bar
+now draws **Home · Library · [gap] · Progress · Profile** with a 64 pt accent-gradient circle
+("sparkles") floating 12 pt above a gap in the capsule centre. Study is still a tab — same
+`TabView`, same `selection` binding, same root — it is just drawn as the one control the screen
+invites a thumb into; a full-screen cover was rejected because it needs a second selection state
+and a close affordance, which is logic rather than a UI change. A long-press on the circle offers
+*Ask a question · Quiz me · Upload material*, each routed by the shell to the tab that owns the
+action (Study, Study, Library). `SFTab.allCases` is unchanged (five values, same order), so
+`SFTabBarTests` and `NotificationTarget.owningTab` still hold; `SFTab.regularTabs` is the four
+the bar draws. A gradient fade behind the bar dissolves scrolling content before it reaches the
+labels, and the measured bar height (now including its own bottom padding) still drives the
+bottom inset.
+
 **There is no tutor tab bar and no admin tab bar in the file.** `DARK_99` (tutor home) and `DARK_109` (admin
 home) contain **0 tab icons and no bottom labels**; both navigate through cards. The four-tab bars this
 document used to describe - Dashboard · Courses · Review Queue · Profile, and Overview · Users ·

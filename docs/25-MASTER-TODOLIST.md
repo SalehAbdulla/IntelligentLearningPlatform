@@ -181,6 +181,41 @@ Each of these is a named decision rather than an unfinished screen:
 
 - [x] **C09 filter: type and tag** (`LibraryFilterTests`, 6 cases) — `MaterialFilter` narrows the library on top of the search query (both facets AND together; the filter narrows the results rather than replacing the query), the sheet offers only the sources and tags the library actually holds, a toolbar button lights when a filter is active, and the active-filter chips use `SFChoiceChip`/`SFChipFlow` (tapping one clears that facet). Course, date and has-AI-artefact remain recorded, not faked: each needs a join the filter does not have.
 
+### 1.2d UI pass — tab bar, Library, Study, Progress, Profile, Home (17–18 Dec 2026)
+
+Seven steps, each built and green (`tools/test-ios.sh`, 1193 tests / 173 suites) and committed
+on its own. UI only: no models, view-model logic, protocols, Firebase or dependencies changed;
+dark-only kept; every new token string went into both catalogues and the guards passed.
+
+- [x] **Tab bar** (`4bbdb2e6`) — four regular tabs + a 64 pt raised, accent-gradient Study
+      button (still a tab), long-press shortcuts routed to the owning tab, gradient fade behind
+      the bar; `SFTab.regularTabs`; 3 L10n keys.
+- [x] **Library** (`638fe520`) — the row that squeezed its title to "Data Struc…" is a material
+      card now (tile · title ≤ 2 lines · one-line subtitle · `fixedSize` status chip · one … menu);
+      large title, `.searchable` only, sort + secondary destinations merged into one menu, one
+      "+", designed empty card.
+- [x] **Study** (`5f86ab45`) — title, compact scope chip opening a read-only scope sheet, an
+      "Examples" horizontal chip scroller (hidden when the library is empty), the composer pinned
+      above the tab bar via a `floatingBarClearance` environment value; intro paragraph and the
+      "Your study path" heading/card removed; the bar's measured height now includes its padding.
+- [x] **Progress** (`779ad179`) — equal-height stat tiles with a numeric content transition, the
+      weekly goal as a `SFRing`, the empty weekly chart hidden until there is data, one
+      "Start your first session" card as the empty state, "N of 1 hour" pluralisation.
+- [x] **Profile** (`23383274`) — the duplicate Mastery/Streak/This-week tiles removed, a pencil
+      "Edit profile" button beside the name (the shortcut row is gone), the plan chip (moved
+      from Home), all five badges with locked ones dimmed and "n / target" progress
+      (`ProfileBadges.all(from:)`, same thresholds as `earned(from:)`).
+- [x] **Home** (`78e1ef58`) — streak zero shows "Start your streak" neutral, a streak shows the
+      accent flame and count; the plan chip moved to Profile; `SFPrimaryButton.prominent` for the
+      hero's Start.
+- [x] **Polish** (`05a201b6`) — zoom from a library card to the reader (Reduce Motion safe),
+      AX3/long-text/empty previews for Library, Study, Profile and the streak chip; one large
+      title on Library, Study, Progress and Profile (Home keeps its greeting and no bar).
+
+Recorded and not done: Study remains a tab rather than a full-screen cover (logic, not UI);
+`SFPrimaryButton.prominent` and `floatingBarClearance` are additive APIs; the "1 hour" fix covers
+the goal caption only.
+
 > Closed since: **F02 bookmarking from the reader** — the reader's toolbar now raises F10's
 > `BookmarkSaveSheet` for the material it shows, with a hollow/filled glyph driven by
 > `BookmarkCollection.contains(referenceId:kind:)` on the collection list (a list-wide lookup, because
