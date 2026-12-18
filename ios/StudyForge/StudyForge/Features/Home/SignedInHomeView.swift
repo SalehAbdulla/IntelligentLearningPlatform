@@ -72,46 +72,79 @@ struct SignedInHomeView: View {
         Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))
     }
 
+    /// Step 2: the Home header.
+    ///
+    ///   Row 1  greeting (ONE line, shrinks to 80%) .......... bell (44 pt, with SFToolbarBadge)
+    ///   Row 2  today's date (secondary) .................... streak chip
+    ///
+    /// At accessibility sizes two things cannot sit side by side in 390 pt, so the rows stack:
+    /// the greeting takes the width, then the bell and the date/streak get their own row each.
+    private func header(for session: UserSession) -> some View {
+        let greeting = SFGreetingHeader(
+            name: session.displayName,
+            streakDays: nil,
+            streakValue: { homeViewModel.streakValue($0) },
+            streakLabel: homeViewModel.streakLabel,
+            combinesLines: true
+        )
+
+        let date = Text(Self.todayLine)
+            .font(.sfFootnote)
+            .foregroundStyle(ColorTokens.textSecondary)
+            .accessibilityAddTraits(.isStaticText)
+
+        let streak = Group {
+            if let days = homeViewModel.streakDays {
+                SFStreakChip(
+                    days: days,
+                    value: { homeViewModel.streakValue($0) },
+                    label: homeViewModel.streakLabel
+                )
+            }
+        }
+
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    greeting
+                    HStack {
+                        date
+                        Spacer(minLength: Spacing.s2)
+                        streak
+                    }
+                    HStack {
+                        Spacer(minLength: 0)
+                        notificationsButton
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    HStack(alignment: .center, spacing: Spacing.s3) {
+                        greeting
+                        Spacer(minLength: Spacing.s2)
+                        notificationsButton
+                    }
+
+                    HStack(alignment: .center, spacing: Spacing.s2) {
+                        date
+                        Spacer(minLength: Spacing.s2)
+                        streak
+                    }
+                }
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     if let session {
-                        VStack(alignment: .leading, spacing: Spacing.s3) {
-                            // Step 2: greeting + the date on the left; the streak chip and the
-                            // bell on the right. The bell was on the greeting's shoulder and the
-                            // streak sat on a row of its own — the brief puts them together, so
-                            // the header is one line and the dashboard starts sooner.
-                            HStack(alignment: .top, spacing: Spacing.s3) {
-                                VStack(alignment: .leading, spacing: Spacing.s1) {
-                                    SFGreetingHeader(
-                                        name: session.displayName,
-                                        streakDays: nil,
-                                        streakValue: { homeViewModel.streakValue($0) },
-                                        streakLabel: homeViewModel.streakLabel,
-                                        combinesLines: true
-                                    )
-
-                                    Text(Self.todayLine)
-                                        .font(.sfFootnote)
-                                        .foregroundStyle(ColorTokens.textSecondary)
-                                        .accessibilityAddTraits(.isStaticText)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-
-                                VStack(alignment: .trailing, spacing: Spacing.s2) {
-                                    notificationsButton
-
-                                    if let days = homeViewModel.streakDays {
-                                        SFStreakChip(
-                                            days: days,
-                                            value: { homeViewModel.streakValue($0) },
-                                            label: homeViewModel.streakLabel
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        // Step 2: row 1 = greeting on ONE line + the bell (trailing);
+                        // row 2 = the date on the left (secondary) + the streak chip on the right.
+                        // At accessibility sizes the two rows stack vertically: the greeting
+                        // takes its own line(s), and the bell and date/streak sit beneath it.
+                        header(for: session)
                     }
 
                     staggered(0) { heroCard }

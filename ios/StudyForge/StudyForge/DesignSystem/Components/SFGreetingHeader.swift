@@ -75,11 +75,16 @@ struct SFGreetingHeader: View {
         HStack(alignment: .center, spacing: Spacing.s3) {
             Group {
                 if combinesLines {
+                    // One line: the header now shares its row with the bell, so the greeting may
+                    // not wrap to two lines and push the date row down. It shrinks (to 80%) rather
+                    // than truncating, and at accessibility sizes the Home header stacks its rows
+                    // vertically instead — where this one-line form is not used.
                     (Text(Greeting.phrase(for: hour)).foregroundStyle(ColorTokens.textSecondary)
                         + Text(" ")
                         + Text(Self.firstName(of: name)).foregroundStyle(ColorTokens.textPrimary))
                         .font(.sfTitleM)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 } else {
                     VStack(alignment: .leading, spacing: Spacing.s1) {
                         Text(Greeting.phrase(for: hour))
