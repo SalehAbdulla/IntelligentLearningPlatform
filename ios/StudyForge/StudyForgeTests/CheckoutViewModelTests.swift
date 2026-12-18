@@ -29,9 +29,9 @@ struct CheckoutViewModelTests {
         let viewModel = CheckoutViewModel(uid: "u1", plan: .pro, term: .monthly)
         let order = try #require(viewModel.order)
 
-        #expect(order.totalFils == 4_900)
-        #expect(order.vatFils == 445)          // 4 900 * 10/110, rounded
-        #expect(order.subtotalFils == 4_455)
+        #expect(order.totalFils == 7_500)
+        #expect(order.vatFils == 682)          // 7 500 * 10/110, rounded
+        #expect(order.subtotalFils == 6_818)
     }
 
     @Test("A valid promo discounts the price and is echoed on the order")
@@ -42,8 +42,8 @@ struct CheckoutViewModelTests {
         viewModel.applyPromo()
 
         let order = try #require(viewModel.order)
-        #expect(order.discountFils == 380)       // 20 % of 1 900
-        #expect(order.totalFils == 1_520)
+        #expect(order.discountFils == 580)       // 20 % of 2 900
+        #expect(order.totalFils == 2_320)
         #expect(order.promoCode == "STUDY20")
         #expect(viewModel.promoIsError == false)
         #expect(viewModel.hasDiscount)
@@ -59,7 +59,7 @@ struct CheckoutViewModelTests {
         let order = try #require(viewModel.order)
         #expect(viewModel.promoIsError)
         #expect(order.discountFils == 0)
-        #expect(order.totalFils == 1_900)
+        #expect(order.totalFils == 2_900)
         #expect(order.promoCode == nil)
     }
 
@@ -73,7 +73,7 @@ struct CheckoutViewModelTests {
 
         let order = try #require(viewModel.order)
         #expect(order.discountFils == 0)
-        #expect(order.totalFils == 1_900)
+        #expect(order.totalFils == 2_900)
         #expect(viewModel.promoInput.isEmpty)
         #expect(viewModel.promoMessage == nil)
     }
