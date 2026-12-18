@@ -114,6 +114,10 @@ struct SFTile: View {
     var reserveTwoLabelLines: Bool = false
     /// Fixed tile height (nil = fit content). The admin overview uses 96.
     var minHeight: CGFloat? = nil
+    /// One-line label that shrinks to 80%, so a row of tiles keeps the same single-line label
+    /// height and the numbers share a baseline (the tutor Studio's tiles). The admin tiles keep
+    /// the two-line label they were designed with.
+    var singleLineLabel: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -137,7 +141,8 @@ struct SFTile: View {
             Text(label)
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
-                .lineLimit(2)
+                .lineLimit(singleLineLabel ? 1 : 2)
+                .minimumScaleFactor(singleLineLabel ? 0.8 : 1)
                 .frame(minHeight: reserveTwoLabelLines ? 32 : 0, alignment: .topLeading)
                 .fixedSize(horizontal: false, vertical: true)
 

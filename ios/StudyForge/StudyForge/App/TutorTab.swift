@@ -41,8 +41,8 @@ enum TutorTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// Outline symbol (also used by `SFTabItem`'s default centre-tab lookup).
     var systemImage: String {
         switch self {
-        case .studio:  "rectangle.stack"
-        case .courses: "books.vertical"
+        case .studio:  "square.grid.2x2"
+        case .courses: "graduationcap"
         case .review:  "checkmark.seal"
         case .profile: "person.crop.circle"
         }
@@ -51,8 +51,8 @@ enum TutorTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// Filled symbol for the selected tab, so selection is not colour-only (WCAG 1.4.1).
     var selectedSystemImage: String {
         switch self {
-        case .studio:  "rectangle.stack.fill"
-        case .courses: "books.vertical.fill"
+        case .studio:  "square.grid.2x2.fill"
+        case .courses: "graduationcap.fill"
         case .review:  "checkmark.seal.fill"
         case .profile: "person.crop.circle.fill"
         }

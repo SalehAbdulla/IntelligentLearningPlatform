@@ -52,6 +52,10 @@ struct TutorShellView: View {
     init(container: AppContainer) {
         self.container = container
         _selection = State(initialValue: Self.debugStartingTab ?? .studio)
+        #if DEBUG
+        // `-openCourseEditor` opens the Create sheet at launch, for screenshots of J03.
+        _isCreatingCourse = State(initialValue: ProcessInfo.processInfo.arguments.contains("-openCourseEditor"))
+        #endif
         _dashboard = State(initialValue: TutorDashboardViewModel(
             uid: container.session?.id ?? "",
             store: container.courses

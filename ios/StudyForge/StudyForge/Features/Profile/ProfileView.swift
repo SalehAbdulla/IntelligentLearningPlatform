@@ -90,14 +90,28 @@ struct ProfileView: View {
                     tutorPendingNote
                 }
 
-                if viewModel.hasStudyRows {
-                    section(viewModel.studiesHeading, rows: viewModel.studyRows, systemImage: "graduationcap")
+                // "Your studies" and "Your study plan" are the STUDENT's answers to the wizard —
+                // a tutor or admin has none (or, if an old student profile lingers, the rows are
+                // not theirs to show). Hidden entirely for staff; the student layout is as it was.
+                if !isStaff {
+                    if viewModel.hasStudyRows {
+                        section(viewModel.studiesHeading, rows: studyRowsWithResolvedCourses,
+                                systemImage: "graduationcap")
+                    }
+
+                    if viewModel.hasPlanRows {
+                        section(viewModel.planHeading, rows: viewModel.planRows, systemImage: "target")
+                    }
                 }
 
-                if viewModel.hasPlanRows {
-                    section(viewModel.planHeading, rows: viewModel.planRows, systemImage: "target")
+                // Staff only: the Teaching card (active courses · students · pending reviews),
+                // read from the same TutorDashboardViewModel the Studio tab uses.
+                if isStaff {
+                    teachingCard
                 }
 
+                // Tutor order: one grouped card (Notifications · Subscription · Settings) right
+                // under the chips, so the whole screen fits without a long scroll.
                 shortcutList
 
                 #if DEBUG
@@ -215,12 +229,8 @@ struct ProfileView: View {
     /// momentum — and behind Settings, which made two destructive doors to the same room. One
     /// door, on the screen a student visits to look at their own account, behind a confirmation.
     private var signOutRow: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(L10n.sessionSignOutSectionHeading.string)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(ColorTokens.textSecondary)
-                .textCase(.uppercase)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            SFSectionHeader(title: L10n.sessionSignOutSectionHeading.string)
 
             SFDestructiveRow(
                 title: L10n.sessionSignOut.string,
@@ -249,6 +259,31 @@ struct ProfileView: View {
     /// True for the tutor and the admin — the roles whose profile is an account, not a student
     /// record: no badges, no study sections, and the studio row is admin-only.
     private var isStaff: Bool { container.session?.isTutor == true }
+
+    /// The student's study rows with the "Enrolled courses" value resolved against the catalogue
+    /// the container holds NOW, at draw time.
+    ///
+    /// The view model built these rows once in `init` from a `container.catalogue` that was still
+    /// `.empty` (it loads asynchronously at launch), so a course id the catalogue knows — `c_104`
+    /// → "Data Structures" — was shown raw. The ids and the catalogue are both already on the
+    /// container; resolving here re-reads them when the catalogue arrives instead of baking the
+    /// empty answer in. Everything else in the row is the view model's.
+    private var studyRowsWithResolvedCourses: [DetailRow] {
+        let ids = container.storedProfile?.academicProfile?.courseIds ?? []
+        guard !ids.isEmpty else { return viewModel.studyRows }
+        let resolved = container.catalogue.courseNames(for: ids)
+        return viewModel.studyRows.map { row in
+            guard row.id == "courses" else { return row }
+            return DetailRow(id: row.id, label: row.label, value: resolved)
+        }
+    }
+
+    /// The Teaching card — tutor / admin only. Numbers come straight from the same
+    /// `TutorDashboardViewModel` the Studio uses: **active** courses only (`activeCourses`),
+    /// the cohort's students, and the pending review count.
+    private var teachingCard: some View {
+        TeachingCard(container: container)
+    }
 
     private func roleChipIcon(_ role: AppRole) -> String {
         switch role {
@@ -339,21 +374,10 @@ struct ProfileView: View {
     }
 
     private func section(_ heading: String, rows: [DetailRow], systemImage: String) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-
-            HStack(spacing: Spacing.s2) {
-                Image(systemName: systemImage)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.primary)
-                    .accessibilityHidden(true)
-
-                Text(heading)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .textCase(.uppercase)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            // One section-header component for every role (title case, no uppercase transform) —
+            // the same `SFSectionHeader` the dashboards and the other tabs use.
+            SFSectionHeader(title: heading)
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 ForEach(rows) { row in
@@ -377,15 +401,7 @@ struct ProfileView: View {
         let earnedCount = all.filter(\.earned).count
 
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(L10n.profileBadgesHeading.string)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .textCase(.uppercase)
-                    .accessibilityAddTraits(.isHeader)
-
-                Spacer(minLength: Spacing.s2)
-
+            SFSectionHeader(title: L10n.profileBadgesHeading.string) {
                 Text(L10n.profileBadgesEarned.string(earnedCount, ProfileBadges.allCount))
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
@@ -624,6 +640,54 @@ struct ProfileView: View {
         .accessibilityLabel("Switch account, developer tool")
     }
     #endif
+}
+
+// MARK: - Teaching card (tutor / admin only)
+
+/// "Teaching": active courses, the cohort's students and the pending review count — the same
+/// three numbers the Studio's tiles show, read from the same `TutorDashboardViewModel`.
+///
+/// Active courses only (`activeCourses`), so an archived course is not counted as a course in
+/// teaching; the Students figure IS the cohort snapshot's (which sums enrolments across every
+/// course the store returned, archived ones included — the snapshot has no archived filter).
+private struct TeachingCard: View {
+
+    let container: AppContainer
+
+    @State private var model: TutorDashboardViewModel
+    @State private var loaded = false
+
+    init(container: AppContainer) {
+        self.container = container
+        _model = State(initialValue: TutorDashboardViewModel(
+            uid: container.session?.id ?? "",
+            store: container.courses
+        ))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            SFSectionHeader(title: L10n.profileTeachingHeading.string)
+
+            SFGroupedCard {
+                SFDetailRow(row: DetailRow(id: "courses",
+                                           label: L10n.tutorKpiCourses.string,
+                                           value: loaded ? "\(model.activeCourses.count)" : "—"))
+                SFGroupedDivider()
+                SFDetailRow(row: DetailRow(id: "students",
+                                           label: L10n.tutorKpiStudents.string,
+                                           value: loaded ? "\(model.cohort.students)" : "—"))
+                SFGroupedDivider()
+                SFDetailRow(row: DetailRow(id: "pending",
+                                           label: L10n.tutorKpiPending.string,
+                                           value: loaded ? "\(model.pendingReviewCount)" : "—"))
+            }
+        }
+        .task {
+            await model.load()
+            loaded = true
+        }
+    }
 }
 
 // MARK: - Previews

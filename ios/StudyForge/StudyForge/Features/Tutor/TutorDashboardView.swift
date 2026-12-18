@@ -172,10 +172,12 @@ struct TutorDashboardView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // Bottom clearance: the List already clears the home indicator (safe area); 24 pt on top
-        // of it (was 16) is the brief's "safe area + 24" so the last row — the expanded
-        // Development card — clears the indicator.
-        .contentMargins(.bottom, Spacing.s6, for: .scrollContent)
+        // Bottom clearance: the List already clears the home indicator (safe area); on top of it
+        // the shell's floating-bar clearance (bar + centre lift + gutter, published as
+        // `floatingBarClearance`), never less than 24 pt. Without the environment value a List's
+        // own content margin would win over the shell's and the last row — the Study tools card,
+        // or the expanded Development card — would sit under the bar.
+        .contentMargins(.bottom, max(Spacing.s6, floatingBarClearance), for: .scrollContent)
         // The status-bar fade, same as the student Home: content scrolls under the clock.
         .sfTopScrollEdge()
         // One destination for the screen: the buttons above set `destination` and the editor /
@@ -338,14 +340,20 @@ struct TutorDashboardView: View {
                GridItem(.flexible(), spacing: Spacing.s3),
                GridItem(.flexible(), spacing: Spacing.s3)]
 
+        // Three identical tiles — glyph, number, one-line label — so the numbers share one
+        // baseline. Courses counts ACTIVE courses only (archived are on the Courses tab);
+        // Students is the cohort snapshot's figure; the third is "To review".
         return LazyVGrid(columns: columns, spacing: Spacing.s3) {
-            SFTile(value: "\(viewModel.courses.count)", label: L10n.tutorKpiCourses.string,
-                   systemImage: "rectangle.stack")
+            SFTile(value: "\(viewModel.activeCourses.count)", label: L10n.tutorKpiCourses.string,
+                   systemImage: "rectangle.stack",
+                   singleLineLabel: true)
             SFTile(value: "\(viewModel.cohort.students)", label: viewModel.studentsLabel,
-                   systemImage: "person.2")
-            SFTile(value: "\(viewModel.pendingReviewCount)", label: L10n.tutorKpiPending.string,
+                   systemImage: "person.2",
+                   singleLineLabel: true)
+            SFTile(value: "\(viewModel.pendingReviewCount)", label: L10n.tutorKpiToReview.string,
                    systemImage: "checkmark.seal",
-                   tint: viewModel.pendingReviewCount > 0 ? ColorTokens.warningText : nil)
+                   tint: viewModel.pendingReviewCount > 0 ? ColorTokens.warningText : nil,
+                   singleLineLabel: true)
         }
     }
 
@@ -383,27 +391,24 @@ struct TutorDashboardView: View {
                 .accessibilityValue("\(viewModel.enrolmentLabel(course)), \(viewModel.materialLabel(course))")
             }
         }
+        // The peeking card bleeds to the screen edge (the page itself does not scroll sideways).
+        .scrollClipDisabled()
     }
 
     /// A ~260 × 120 glanceable course card: title (2 lines max), student count, material count
-    /// and a status chip. The next card peeks ~24 pt at the trailing edge.
+    /// and a small status line. The next card peeks ~24 pt at the trailing edge.
+    ///
+    /// The blue dot that sat in the corner had no meaning (it just repeated the cover colour) —
+    /// removed. A caption-size status says the one thing the card is about: "Archived" for an
+    /// archived course; active cards carry no chip, because "Open" is the default.
     private func courseCarouselCard(_ course: Course) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s1) {
-            HStack(alignment: .top, spacing: Spacing.s2) {
-                Text(course.name)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: Spacing.s1)
-
-                Circle()
-                    .fill(course.coverColour)
-                    .frame(width: 10, height: 10)
-                    .accessibilityHidden(true)
-            }
+            Text(course.name)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
 
@@ -412,11 +417,12 @@ struct TutorDashboardView: View {
                 .foregroundStyle(ColorTokens.textSecondary)
                 .lineLimit(1)
 
-            SFBadge(
-                title: course.isArchived ? viewModel.archivedBadge : L10n.tutorCourseOpen.string,
-                systemImage: course.isArchived ? "archivebox.fill" : "circle.fill",
-                tint: course.isArchived ? ColorTokens.secondaryText : ColorTokens.successText
-            )
+            if course.isArchived {
+                Text(viewModel.archivedBadge)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .lineLimit(1)
+            }
         }
         .padding(Spacing.s3)
         .frame(width: 260, height: 120, alignment: .topLeading)
@@ -473,6 +479,8 @@ struct TutorDashboardView: View {
     #endif
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The floating bar's reserved bottom height, set by `TutorShellView`. Zero in previews.
+    @Environment(\.floatingBarClearance) private var floatingBarClearance
 
     /// The no-courses state is the same designed screen as any other: the header, the hero
     /// ("Create your first course") and the study tools — not a paragraph.

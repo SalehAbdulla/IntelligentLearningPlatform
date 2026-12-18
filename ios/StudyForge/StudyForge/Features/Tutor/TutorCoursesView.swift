@@ -75,6 +75,16 @@ struct TutorCoursesView: View {
         .navigationTitle(L10n.tabCourses.string)
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $searchText, prompt: L10n.tutorCoursesSearchPrompt.string)
+        .toolbar {
+            // Same create sheet as the centre button — a second, more findable affordance in
+            // the Courses header, next to the title.
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: onCreate) {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(L10n.tutorCoursesAdd.string)
+            }
+        }
         .sfTopScrollEdge()
         .task { await viewModel.load() }
     }
@@ -178,44 +188,71 @@ struct TutorCoursesView: View {
     /// chip and a chevron. No mastery: the data model has no per-course mastery (it is a
     /// cohort-level number on the detail screen), so nothing is shown rather than invented.
     private func row(_ course: Course) -> some View {
-        HStack(spacing: Spacing.s3) {
+        HStack(alignment: .top, spacing: Spacing.s3) {
             RoundedRectangle(cornerRadius: Radius.s, style: .continuous)
                 .fill(course.coverColour)
-                .frame(width: 28, height: 28)
+                .frame(width: 36, height: 36)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(course.name)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
-                Text("\(course.code) · \(viewModel.termLabel(course))")
+                    .lineLimit(1)
+
+                // "IT8108 · Ends 18 Apr 2027" — one line, not truncated at default type sizes.
+                Text("\(course.code) · \(L10n.tutorCourseEnds.string(endsDate(course)))")
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .lineLimit(1)
-                Text("\(viewModel.enrolmentLabel(course)) · \(viewModel.materialLabel(course))")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
-                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                // "48 students · 2 published" plus the joining mode ONLY when it isn't the
+                // default (Open), as a small icon + word.
+                HStack(spacing: Spacing.s1) {
+                    Text("\(viewModel.enrolmentLabel(course)) · \(viewModel.materialLabel(course))")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    if course.enrolmentMode != .open {
+                        Image(systemName: course.enrolmentMode.symbolName)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.textTertiary)
+                            .accessibilityHidden(true)
+                        Text(viewModel.enrolmentModeName(course.enrolmentMode))
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textTertiary)
+                            .lineLimit(1)
+                    }
+                }
+
+                if course.isArchived {
+                    Text(viewModel.archivedBadge)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                }
             }
 
             Spacer(minLength: Spacing.s2)
-
-            SFBadge(
-                title: course.isArchived ? viewModel.archivedBadge : L10n.tutorCourseOpen.string,
-                systemImage: course.isArchived ? "archivebox.fill" : "circle.fill",
-                tint: course.isArchived ? ColorTokens.secondaryText : ColorTokens.successText
-            )
 
             Image(systemName: "chevron.right")
                 .font(.sfCaption.weight(.semibold))
                 .foregroundStyle(ColorTokens.textTertiary)
                 .accessibilityHidden(true)
+                .padding(.top, Spacing.s2)
         }
+        // 14 pt vertical padding; the divider (56 pt inset) is `SFGroupedDivider` between rows.
         .padding(.horizontal, Spacing.s4)
-        .frame(minHeight: 52)
+        .padding(.vertical, 14)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The course's term-end date, short ("18 Apr 2027").
+    private func endsDate(_ course: Course) -> String {
+        course.termEnd.formatted(.dateTime.day().month(.abbreviated).year())
     }
 }
 

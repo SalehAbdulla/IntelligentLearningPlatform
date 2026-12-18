@@ -35,6 +35,18 @@ enum CourseColour {
         guard count > 0 else { return ColorTokens.primary }
         return palette[((index % count) + count) % count]
     }
+
+    /// The swatch's name for VoiceOver ("Teal cover"). The palette order matches
+    /// `ColorTokens.Subject.all` — blue, teal, rose, amber, mint, cyan, lime, slate — so the
+    /// editor's swatches announce which colour they are rather than just "cover colour".
+    static func name(at index: Int) -> String {
+        let names: [L10n] = [
+            L10n.tutorColourBlue, L10n.tutorColourTeal, L10n.tutorColourRose, L10n.tutorColourAmber,
+            L10n.tutorColourMint, L10n.tutorColourCyan, L10n.tutorColourLime, L10n.tutorColourSlate,
+        ]
+        guard !names.isEmpty else { return "" }
+        return names[((index % names.count) + names.count) % names.count].string
+    }
 }
 
 extension Course {

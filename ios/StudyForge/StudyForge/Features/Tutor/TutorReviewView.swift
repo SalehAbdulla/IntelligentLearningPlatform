@@ -59,7 +59,7 @@ struct TutorReviewView: View {
         .sfTopScrollEdge()
         .task { await loader.load() }
         .confirmationDialog(
-            L10n.tutorBulkApproveConfirmTitle.string(pendingBulk?.pendingCount ?? 0),
+            bulkConfirmTitle,
             isPresented: Binding(get: { pendingBulk != nil }, set: { if !$0 { pendingBulk = nil } }),
             titleVisibility: .visible
         ) {
@@ -74,43 +74,58 @@ struct TutorReviewView: View {
         }
     }
 
+    /// The confirm title names the count, and says so when any of them is low confidence.
+    private var bulkConfirmTitle: String {
+        guard let group = pendingBulk else { return "" }
+        let lowCount = group.items.filter(\.isLowConfidence).count
+        if lowCount > 0 {
+            return L10n.tutorReviewBulkConfirmLow.string(group.pendingCount, lowCount)
+        }
+        return L10n.tutorReviewBulkConfirmCount.string(group.pendingCount)
+    }
+
     // MARK: Filter bar
 
-    /// Horizontal chip row: All + one chip per course with pending items, then the low-confidence
-    /// toggle. Starts at offset 0, leading margin aligned to the cards above (the shared
-    /// `SFHScroll`).
+    /// ONE horizontal chip row: All, one chip per course with pending items, then a
+    /// "Low confidence" TOGGLE chip (triangle icon) in the same row. Starts at offset 0, leading
+    /// margin aligned to the cards above (the shared `SFHScroll`). The old full-width
+    /// "Low confidence only" radio row is gone.
     private var filterBar: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            SFHScroll {
-                filterChip(title: L10n.tutorReviewAll.string, selected: courseFilter == nil) {
-                    courseFilter = nil
-                }
-                ForEach(loader.groups) { group in
-                    filterChip(title: "\(group.course.name) (\(group.pendingCount))",
-                               selected: courseFilter == group.course.id) {
-                        courseFilter = group.course.id
-                    }
+        SFHScroll {
+            filterChip(title: L10n.tutorReviewAll.string, selected: courseFilter == nil) {
+                courseFilter = nil
+            }
+            ForEach(loader.groups) { group in
+                filterChip(title: "\(group.course.name) (\(group.pendingCount))",
+                           selected: courseFilter == group.course.id) {
+                    courseFilter = group.course.id
                 }
             }
-
-            Button {
-                lowConfidenceOnly.toggle()
-            } label: {
-                HStack(spacing: Spacing.s2) {
-                    Image(systemName: lowConfidenceOnly ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(lowConfidenceOnly ? ColorTokens.primary : ColorTokens.textSecondary)
-                        .accessibilityHidden(true)
-                    Text(L10n.tutorFilterLowConfidence.string)
-                        .font(.sfBodyEmph)
-                        .foregroundStyle(ColorTokens.textPrimary)
-                }
-                .frame(minHeight: Layout.minTouchTarget)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.sfPress)
-            .accessibilityLabel(L10n.tutorFilterLowConfidence.string)
-            .accessibilityAddTraits(lowConfidenceOnly ? [.isButton, .isSelected] : [.isButton])
+            lowConfidenceChip
         }
+    }
+
+    private var lowConfidenceChip: some View {
+        Button {
+            lowConfidenceOnly.toggle()
+        } label: {
+            HStack(spacing: Spacing.s1) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.sfCaption)
+                    .accessibilityHidden(true)
+                Text(L10n.tutorLowConfidenceBadge.string)
+                    .font(.sfFootnote.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(lowConfidenceOnly ? ColorTokens.warningText : ColorTokens.textSecondary)
+            .padding(.horizontal, Spacing.s4)
+            .frame(minHeight: 44)
+            .background(lowConfidenceOnly ? ColorTokens.warning.opacity(0.18) : ColorTokens.surfaceVariant, in: .capsule)
+            .sfHairline(radius: Radius.full)
+        }
+        .buttonStyle(.sfPress)
+        .accessibilityLabel(L10n.tutorLowConfidenceBadge.string)
+        .accessibilityAddTraits(lowConfidenceOnly ? [.isButton, .isSelected] : [.isButton])
     }
 
     private func filterChip(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -198,6 +213,7 @@ struct TutorReviewView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Course name · "3 pending" · trailing "Approve all" (not "Approve all shown").
     private func section(_ group: TutorReviewGroup) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             SFSectionHeader(title: group.course.name) {
@@ -208,13 +224,13 @@ struct TutorReviewView: View {
                 Button {
                     pendingBulk = group
                 } label: {
-                    Text(L10n.tutorBulkApprove.string)
+                    Text(L10n.tutorReviewApproveAll.string)
                         .font(.sfFootnote.weight(.semibold))
                         .foregroundStyle(ColorTokens.primary)
                         .frame(minHeight: Layout.minTouchTarget)
                 }
                 .buttonStyle(.sfPress)
-                .accessibilityLabel("\(L10n.tutorBulkApprove.string) — \(group.course.name)")
+                .accessibilityLabel("\(L10n.tutorReviewApproveAll.string) — \(group.course.name)")
             }
 
             SFGroupedCard {
@@ -231,37 +247,56 @@ struct TutorReviewView: View {
         }
     }
 
+    /// One item: a 36 pt tinted kind square, the MATERIAL title as the title, and
+    /// "Summary · 82% confidence" as the caption; a low-confidence item gets a compact
+    /// triangle + "Low" chip and its percentage tinted in the warning colour. No trailing
+    /// confidence column — the chevron only.
     private func row(_ item: ReviewItem) -> some View {
         HStack(spacing: Spacing.s3) {
             Image(systemName: item.kind.symbolName)
                 .font(.sfFootnote.weight(.semibold))
                 .foregroundStyle(ColorTokens.primary)
-                .frame(width: 28, height: 28)
+                .frame(width: 36, height: 36)
                 .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s, style: .continuous))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(kindName(item))
+                Text(item.materialTitle)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
                     .lineLimit(1)
-                Text(item.materialTitle)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .lineLimit(1)
+
+                HStack(spacing: Spacing.s1) {
+                    Text(kindName(item))
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                    Text("·")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                    Text(confidenceLabel(item))
+                        .font(.sfCaption)
+                        .foregroundStyle(item.isLowConfidence ? ColorTokens.warningText : ColorTokens.textSecondary)
+                        .monospacedDigit()
+
+                    if item.isLowConfidence {
+                        HStack(spacing: 2) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 9, weight: .semibold))
+                                .accessibilityHidden(true)
+                            Text(L10n.tutorLowConfidenceShort.string)
+                                .font(.sfCaption.weight(.semibold))
+                        }
+                        .foregroundStyle(ColorTokens.warningText)
+                        .padding(.horizontal, Spacing.s1)
+                        .padding(.vertical, 1)
+                        .background(ColorTokens.warning.opacity(0.16), in: .capsule)
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
             }
 
             Spacer(minLength: Spacing.s2)
-
-            if item.isLowConfidence {
-                SFBadge(title: L10n.tutorLowConfidenceBadge.string,
-                        systemImage: "exclamationmark.triangle.fill",
-                        tint: ColorTokens.warningText)
-            } else {
-                Text(confidenceLabel(item))
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
-            }
 
             Image(systemName: "chevron.right")
                 .font(.sfCaption.weight(.semibold))
@@ -269,6 +304,7 @@ struct TutorReviewView: View {
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, Spacing.s4)
+        .padding(.vertical, 14)
         .frame(minHeight: 52)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
