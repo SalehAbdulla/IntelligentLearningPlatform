@@ -1165,6 +1165,9 @@ enum L10n: String, CaseIterable, Sendable {
     case homeResume              = "home.resume"
     case homeStreakDays          = "home.streakDays"
     case homeStreakToday         = "home.streakToday"
+    /// Step 5 (streak strip): the VoiceOver sentence pieces — "0 days. Studied on 2 days this week."
+    case homeStreakDayCount      = "home.streak.dayCount"
+    case homeStreakStudiedThisWeek = "home.streak.studiedThisWeek"
 
     /// B06's badge strip.
     case profileBadgesHeading    = "profile.badges.heading"

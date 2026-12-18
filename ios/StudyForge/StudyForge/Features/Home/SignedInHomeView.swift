@@ -101,7 +101,6 @@ struct SignedInHomeView: View {
         let streak = SFStreakWeekStrip(
             activity: homeViewModel.weeklyActivity,
             streakDays: homeViewModel.streakDays,
-            value: { homeViewModel.streakValue($0) },
             label: homeViewModel.streakLabel
         )
 

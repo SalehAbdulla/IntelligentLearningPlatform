@@ -189,6 +189,8 @@
 "home.resume"                = "Resume";
 "home.streakDays"            = "%d-day streak";
 "home.streakToday"           = "Today";
+"home.streak.dayCount"       = "%d days";
+"home.streak.studiedThisWeek" = "Studied on %d days this week";
 
 /* B06 Profile — the badge strip. A badge is drawn only once its threshold is met. */
 "profile.badges.heading"     = "Badges";

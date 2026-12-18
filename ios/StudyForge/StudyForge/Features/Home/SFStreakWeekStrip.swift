@@ -27,9 +27,6 @@ struct SFStreakWeekStrip: View {
     /// Consecutive active days — the flame count. `nil`/0 hides the count text.
     let streakDays: Int?
 
-    /// Already-formatted count, from the view model that owns that copy.
-    let value: (Int) -> String
-
     /// What the number counts, for VoiceOver.
     let label: String
 
@@ -38,29 +35,39 @@ struct SFStreakWeekStrip: View {
 
     private var calendar: Calendar { .current }
 
+    /// The streak as a number: `nil`/0 reads as zero.
+    private var count: Int { streakDays ?? 0 }
+
+    /// Whether there is a streak to celebrate: above 0 the right-hand label turns warm accent,
+    /// at 0 it stays secondary.
+    private var hasStreak: Bool { count > 0 }
+
     var body: some View {
         HStack(spacing: Spacing.s2) {
+            // LEFT: the 7-day strip — the LOCALE's calendar week (`weeklyActivity` is the current
+            // week from `ProgressCalculator`), weekday letters + 10 pt dots, today ringed.
             HStack(spacing: Spacing.s1) {
                 ForEach(activity) { day in
                     dayDot(day)
                 }
             }
 
-            // The flame + count at the end — only when there is a streak to count. At 0 there is
-            // no "Start your streak" text any more: the empty dots are the invitation.
-            if let streakDays, streakDays > 0 {
-                HStack(spacing: Spacing.s1) {
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(ColorTokens.accent)
-                        .accessibilityHidden(true)
+            Spacer(minLength: Spacing.s2)
 
-                    Text(value(streakDays))
-                        .font(.sfBodyEmph)
-                        .foregroundStyle(ColorTokens.accentText)
-                        .monospacedDigit()
-                }
-                .padding(.leading, Spacing.s1)
+            // RIGHT: the flame + "N-day streak". Secondary colour at 0 (no streak yet — not a
+            // badge), warm accent when above 0.
+            HStack(spacing: Spacing.s1) {
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(hasStreak ? ColorTokens.accent : ColorTokens.textSecondary)
+                    .accessibilityHidden(true)
+
+                Text(L10n.homeStreakDays.string(count))
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(hasStreak ? ColorTokens.accentText : ColorTokens.textSecondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -84,7 +91,8 @@ struct SFStreakWeekStrip: View {
 
             Circle()
                 .fill(studied ? ColorTokens.accent : ColorTokens.surfaceVariant)
-                .frame(width: 8, height: 8)
+                // Step 5: 10 pt dots (was 8).
+                .frame(width: 10, height: 10)
                 .overlay {
                     Circle()
                         .strokeBorder(
@@ -97,13 +105,13 @@ struct SFStreakWeekStrip: View {
         .accessibilityHidden(true)
     }
 
-    /// "3 days · Today studied" — a sentence, not a run of dots to decipher.
+    /// "0 days. Studied on 2 days this week." — one sentence for VoiceOver (step 5), counting
+    /// the studied days from the visible strip.
     private var accessibilityValue: String {
-        let count = streakDays ?? 0
-        let studiedToday = activity.contains { isToday($0) && $0.items > 0 }
-        let countText = count > 0 ? label + " " + value(count) : ""
-        let todayText = studiedToday ? L10n.homeStreakToday.string : ""
-        return [countText, todayText].filter { !$0.isEmpty }.joined(separator: ", ")
+        let studiedDays = activity.filter { $0.items > 0 }.count
+        let daysText = L10n.homeStreakDayCount.string(count)
+        let studiedText = L10n.homeStreakStudiedThisWeek.string(studiedDays)
+        return "\(daysText). \(studiedText)."
     }
 }
 
@@ -123,7 +131,6 @@ private func weekActivity(studiedOffsets: Set<Int>, today: Date = .now) -> [Dail
     SFStreakWeekStrip(
         activity: weekActivity(studiedOffsets: []),
         streakDays: 0,
-        value: { "\($0)" },
         label: "Day streak"
     )
     .padding(Layout.screenMargin)
@@ -135,7 +142,6 @@ private func weekActivity(studiedOffsets: Set<Int>, today: Date = .now) -> [Dail
     SFStreakWeekStrip(
         activity: weekActivity(studiedOffsets: [0, 1, 2]),
         streakDays: 3,
-        value: { "\($0)" },
         label: "Day streak"
     )
     .padding(Layout.screenMargin)
