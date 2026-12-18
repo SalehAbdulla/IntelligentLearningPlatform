@@ -74,7 +74,7 @@ enum ProgressCalculator {
             minutesThisWeek: minutesInCurrentWeek(days: days, calendar: calendar, now: input.now),
             weeklyGoalHours: input.weeklyGoalHours,
             weeklyActivity: currentWeek(days: days, calendar: calendar, now: input.now),
-            subjects: subjectProgress(input.plan),
+            subjects: subjectProgress(input.plan, now: input.now),
             topics: topicMastery(input.quizzes),
             itemsCompleted: days.values.reduce(0) { $0 + $1.items },
             quizzesTaken: input.quizzes.reduce(0) { $0 + $1.attempts.count },
@@ -82,6 +82,11 @@ enum ProgressCalculator {
             cardsMastered: cardStats.mastered,
             cardsTotal: cardStats.total,
             cardsDue: cardStats.due,
+            quizBestScore: quizStats.best,
+            recentQuizScores: quizStats.recent,
+            cardsOverdue: cardStats.overdue,
+            cardsDueToday: cardStats.dueToday,
+            cardsDueNext7Days: cardStats.dueNext7Days,
             planCompletion: planCompletion(input.plan, now: input.now)
         )
     }
@@ -178,9 +183,20 @@ enum ProgressCalculator {
         var responses = 0
 
         var accuracy: Double { responses == 0 ? 0 : Double(correct) / Double(responses) }
+
+        /// The best single-attempt score across every quiz, or `nil` with no attempts.
+        var best: Int? = nil
+
+        /// The three most recent attempt scores, MOST RECENT FIRST.
+        var recent: [Int] = []
     }
 
-    /// Totals every response across every attempt of every quiz.
+    /// Totals every response across every attempt of every quiz, and picks out the headline
+    /// scores the Study tools card shows beside the pooled accuracy.
+    ///
+    /// Best and "last 3" are per ATTEMPT (`QuizAttempt.scorePercent`), not pooled per response like
+    /// `accuracy` — a best score is a statement about one sitting, and averaging responses across
+    /// sittings could produce a "best" the student never actually scored on any single run.
     static func quizStatistics(_ quizzes: [Quiz]) -> QuizStats {
         var stats = QuizStats()
         for quiz in quizzes {
@@ -191,6 +207,17 @@ enum ProgressCalculator {
                 }
             }
         }
+
+        // Newest first, then the first three. Sorted by `createdAt` because that is the only
+        // ordering `QuizAttempt` stores; the cap lives here so the "Last 3" label cannot drift
+        // from the list it names.
+        let attempts = quizzes.flatMap(\.attempts)
+        stats.best = attempts.map(\.scorePercent).max()
+        stats.recent = attempts
+            .sorted { $0.createdAt > $1.createdAt }
+            .prefix(3)
+            .map(\.scorePercent)
+
         return stats
     }
 
@@ -235,21 +262,45 @@ enum ProgressCalculator {
         var total = 0
         /// Cards at or past their due date. Same rule as `Deck.dueCount` and Home's badge.
         var due = 0
+        /// Cards whose due date has already passed — anything before the start of today.
+        var overdue = 0
+        /// Cards falling due later today.
+        var dueToday = 0
+        /// Cards falling due after today and within the next seven days.
+        var dueNext7Days = 0
 
         var fraction: Double { total == 0 ? 0 : Double(mastered) / Double(total) }
     }
 
     /// Counts cards, how many are mastered (interval at or beyond the mastered threshold), and how
-    /// many are due.
+    /// many are due — split into overdue, later today, and the next seven days.
     ///
     /// `now` is injected rather than read from the clock so a due count can be asserted exactly:
     /// a card due at 23:59 today is due, and one due at 00:01 tomorrow is not.
-    static func cardStatistics(_ decks: [Deck], now: Date) -> CardStats {
+    ///
+    /// The three day-boundary counts are DISJOINT and `overdue + dueToday == due`, which is what
+    /// lets the row read as a schedule ("2 overdue, 1 today, 5 in the next 7 days") instead of as
+    /// three overlapping descriptions of the same total. "The next 7 days" starts TOMORROW: a card
+    /// due in an hour is today's, not next week's.
+    static func cardStatistics(_ decks: [Deck], now: Date, calendar: Calendar = .current) -> CardStats {
         let cards = decks.flatMap(\.cards)
+
+        let startOfToday = calendar.startOfDay(for: now)
+        let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday) ?? startOfToday
+        let startOfDayAfterTheSeventh =
+            calendar.date(byAdding: .day, value: 8, to: startOfToday) ?? startOfTomorrow
+
         return CardStats(
             mastered: cards.filter { $0.sr.interval >= masteredIntervalDays }.count,
             total: cards.count,
-            due: cards.filter { $0.sr.isDue(now: now) }.count
+            due: cards.filter { $0.sr.isDue(now: now) }.count,
+            overdue: cards.filter { $0.sr.isDue(now: now) && $0.sr.dueAt < startOfToday }.count,
+            dueToday: cards.filter {
+                $0.sr.isDue(now: now) && $0.sr.dueAt >= startOfToday && $0.sr.dueAt < startOfTomorrow
+            }.count,
+            dueNext7Days: cards.filter {
+                $0.sr.dueAt >= startOfTomorrow && $0.sr.dueAt < startOfDayAfterTheSeventh
+            }.count
         )
     }
 
@@ -277,6 +328,33 @@ enum ProgressCalculator {
         return Int((blended * 100).rounded())
     }
 
+    // MARK: - Session status buckets
+
+    /// Which of the plan card's four buckets one session belongs to.
+    ///
+    /// ONE function, because the plan ring and every per-subject row have to agree. If the ring
+    /// called a session missed and the subject row beside it called the same session skipped, the
+    /// card would contradict itself two lines apart.
+    ///
+    /// `.pending` is split by the CLOCK, not by a stored status: missed and upcoming are facts
+    /// about time, and a stored value would go stale the moment the app sat closed over a
+    /// session's start time. A session scheduled for exactly `now` is UPCOMING — the boundary
+    /// favours the student, who still has the whole moment to start it.
+    enum SessionBucket: Equatable {
+        case done
+        case skipped
+        case missed
+        case upcoming
+    }
+
+    static func sessionBucket(_ session: StudySession, now: Date) -> SessionBucket {
+        switch session.status {
+        case .completed: .done
+        case .skipped: .skipped
+        case .pending: session.scheduledAt < now ? .missed : .upcoming
+        }
+    }
+
     // MARK: - Subjects
 
     /// How far through the current plan each subject is.
@@ -284,17 +362,43 @@ enum ProgressCalculator {
     /// Subjects come from the PLAN rather than the library, because the plan is the only artefact
     /// that names a subject and records how many sessions it was given — which is what makes a
     /// percentage meaningful rather than decorative.
-    static func subjectProgress(_ plan: StudyPlan?) -> [SubjectProgress] {
+    ///
+    /// The four status counts are bucketed by `sessionBucket`, the same function the plan ring
+    /// uses, so a subject's four numbers add up to that subject's total and mean the same things
+    /// as the plan's four do.
+    static func subjectProgress(_ plan: StudyPlan?, now: Date) -> [SubjectProgress] {
         guard let plan else { return [] }
 
         let grouped = Dictionary(grouping: plan.sessions, by: \.subject)
         return grouped.map { subject, sessions in
-            let completed = sessions.filter { $0.status == .completed }
+            var done = 0
+            var skipped = 0
+            var missed = 0
+            var upcoming = 0
+            var minutes = 0
+
+            for session in sessions {
+                switch sessionBucket(session, now: now) {
+                case .done:
+                    done += 1
+                    minutes += session.estimatedMinutes
+                case .skipped:
+                    skipped += 1
+                case .missed:
+                    missed += 1
+                case .upcoming:
+                    upcoming += 1
+                }
+            }
+
             return SubjectProgress(
                 subject: subject,
-                completedSessions: completed.count,
+                completedSessions: done,
                 totalSessions: sessions.count,
-                minutesStudied: completed.reduce(0) { $0 + $1.estimatedMinutes }
+                minutesStudied: minutes,
+                skippedSessions: skipped,
+                missedSessions: missed,
+                upcomingSessions: upcoming
             )
         }
         .sorted { $0.subject < $1.subject }
@@ -324,17 +428,15 @@ enum ProgressCalculator {
         var upcoming = 0
 
         for session in plan.sessions {
-            switch session.status {
-            case .completed:
+            switch sessionBucket(session, now: now) {
+            case .done:
                 done += 1
             case .skipped:
                 skipped += 1
-            case .pending:
-                if session.scheduledAt < now {
-                    missed += 1
-                } else {
-                    upcoming += 1
-                }
+            case .missed:
+                missed += 1
+            case .upcoming:
+                upcoming += 1
             }
         }
 
