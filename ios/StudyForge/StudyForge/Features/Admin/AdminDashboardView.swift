@@ -36,6 +36,11 @@ struct AdminDashboardView: View {
     /// placeholders while it is false, a real zero only after it is true.
     @State private var hasLoaded = false
 
+    /// Pushed by the header's avatar button (a plain Button, not a NavigationLink — the admin
+    /// dashboard is a ScrollView but keeping both dashboards' headers identical avoids a
+    /// link-chevron surprise if a List ever comes back).
+    @State private var showProfile = false
+
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(container: AppContainer, studyTools: [StudyTool] = []) {
@@ -87,7 +92,14 @@ struct AdminDashboardView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .sfTopScrollEdge()
+        // Bottom clearance = the home-indicator safe area + 24 pt (the last Manage row must clear
+        // the indicator, not sit under it).
+        .safeAreaPadding(.bottom, Spacing.s6)
         .task { await load() }
+        // The header's avatar button's destination.
+        .navigationDestination(isPresented: $showProfile) {
+            ProfileView(container: container)
+        }
     }
 
     /// Loads the dashboard and the moderation count together, and remembers the load finished.
@@ -102,7 +114,7 @@ struct AdminDashboardView: View {
         SFDashboardHeader(
             title: L10n.adminDashboardTitle.string,
             subtitle: L10n.adminOverviewSubtitle.string,
-            avatar: (name: container.session?.displayName ?? "", destination: AnyView(ProfileView(container: container)))
+            avatar: (name: container.session?.displayName ?? "", action: { showProfile = true })
         )
     }
 
@@ -176,7 +188,7 @@ struct AdminDashboardView: View {
             )
         }
         .buttonStyle(.sfPress)
-        .accessibilityLabel("\(L10n.adminHeroAtRisk.string): \(count.map(String.init) ?? "—")")
+        .accessibilityLabel("\(L10n.adminHeroAtRisk.string): \(count.map(String.init) ?? "—"), \(L10n.adminOpensList.string)")
     }
 
     private func queueSegment(_ count: Int?) -> some View {
@@ -195,26 +207,34 @@ struct AdminDashboardView: View {
             )
         }
         .buttonStyle(.sfPress)
-        .accessibilityLabel("\(L10n.adminHeroModeration.string): \(count.map(String.init) ?? "—")")
+        .accessibilityLabel("\(L10n.adminHeroModeration.string): \(count.map(String.init) ?? "—"), \(L10n.adminOpensList.string)")
     }
 
     private func segment(value: String, label: String, systemImage: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Image(systemName: systemImage)
-                .font(.sfFootnote)
-                .foregroundStyle(tint)
+        HStack(alignment: .center, spacing: Spacing.s2) {
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Image(systemName: systemImage)
+                    .font(.sfFootnote)
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
+                Text(value)
+                    .font(.sfTitleL)
+                    .foregroundStyle(tint)
+                    .contentTransition(.numericText())
+                Text(label)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            // The chevron: both segments are tap targets that open a list screen.
+            Image(systemName: "chevron.right")
+                .font(.sfCaption.weight(.semibold))
+                .foregroundStyle(ColorTokens.onPrimaryContainer.opacity(0.7))
                 .accessibilityHidden(true)
-            Text(value)
-                .font(.sfTitleL)
-                .foregroundStyle(tint)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.onPrimaryContainer)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
     }
 
@@ -250,14 +270,18 @@ struct AdminDashboardView: View {
             SFTile(
                 value: error ? "—" : "\(viewModel.accountCount.formatted())",
                 label: viewModel.kpiUsers,
-                systemImage: "person.3"
+                systemImage: "person.3",
+                reserveTwoLabelLines: true,
+                minHeight: 96
             )
             .redacted(reason: hasLoaded || error ? [] : .placeholder)
 
             SFTile(
                 value: error ? "—" : "\(viewModel.activeThisWeek.formatted())",
                 label: viewModel.kpiActive,
-                systemImage: "clock.arrow.circlepath"
+                systemImage: "clock.arrow.circlepath",
+                reserveTwoLabelLines: true,
+                minHeight: 96
             )
             .redacted(reason: hasLoaded || error ? [] : .placeholder)
 
@@ -272,36 +296,45 @@ struct AdminDashboardView: View {
         let limit = viewModel.aiLimit
         let atCeiling = limit > 0 && used >= limit
         let fraction = limit > 0 ? Double(used) / Double(limit) : 0
+        let ink = atCeiling ? ColorTokens.warningText : ColorTokens.textPrimary
 
         return VStack(alignment: .leading, spacing: Spacing.s1) {
-            SFRing(
-                progress: fraction,
-                size: 44,
-                lineWidth: 5,
-                label: viewModel.kpiAIToday,
-                centerText: error ? "—" : "\(used) / \(limit)"
-            )
-            .accessibilityHidden(true)
+            // Ring 36 pt with the used count inside ("9") and the fraction as the big text beside
+            // it — the number appears ONCE as a figure ("9 / 15") plus its "of the quota" cue in
+            // the ring, not twice in the same wording as before.
+            HStack(alignment: .center, spacing: Spacing.s2) {
+                SFRing(
+                    progress: fraction,
+                    size: 36,
+                    lineWidth: 4,
+                    label: L10n.adminAiTodayLabel.string,
+                    centerText: error ? "—" : "\(used)"
+                )
+                .accessibilityHidden(true)
 
-            Text(error ? "—" : "\(used) / \(limit)")
-                .font(.sfTitleM)
-                .foregroundStyle(atCeiling ? ColorTokens.warningText : ColorTokens.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
-                .redacted(reason: hasLoaded || error ? [] : .placeholder)
+                Text(error ? "—" : "\(used) / \(limit)")
+                    .font(.sfTitleM)
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
+                    .redacted(reason: hasLoaded || error ? [] : .placeholder)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(viewModel.kpiAIToday)
+            Text(L10n.adminAiTodayLabel.string)
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .lineLimit(2)
+                .frame(minHeight: 32, alignment: .topLeading)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(Spacing.s4)
+        .frame(minHeight: 96, alignment: .topLeading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(viewModel.kpiAIToday): \(used) / \(limit)")
+        .accessibilityLabel("\(L10n.adminAiTodayLabel.string): \(used) / \(limit)")
     }
 
     // MARK: Platform usage
@@ -313,10 +346,10 @@ struct AdminDashboardView: View {
 
             SFHScroll {
                 usageCard(label: L10n.libraryTitle.string, value: viewModel.materialCount, systemImage: "doc.text")
-                usageCard(label: L10n.summaryTitle.string, value: viewModel.summaryCount, systemImage: "text.alignleft")
-                usageCard(label: L10n.deckTitle.string, value: viewModel.deckCount, systemImage: "rectangle.stack")
-                usageCard(label: L10n.quizTitle.string, value: viewModel.quizCount, systemImage: "checklist")
-                usageCard(label: L10n.groupTitle.string, value: viewModel.groupCount, systemImage: "person.3")
+                usageCard(label: L10n.adminUsageSummaries.string, value: viewModel.summaryCount, systemImage: "text.alignleft")
+                usageCard(label: L10n.adminUsageFlashcards.string, value: viewModel.deckCount, systemImage: "rectangle.stack")
+                usageCard(label: L10n.adminUsageQuizzes.string, value: viewModel.quizCount, systemImage: "checklist")
+                usageCard(label: L10n.adminUsageGroups.string, value: viewModel.groupCount, systemImage: "person.3")
             }
         }
     }
@@ -333,8 +366,9 @@ struct AdminDashboardView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
+            // The one label style for this row: caption, secondary, single line.
             Text(label)
-                .font(.sfFootnote)
+                .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

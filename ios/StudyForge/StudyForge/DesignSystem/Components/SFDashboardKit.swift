@@ -34,8 +34,11 @@ struct SFDashboardHeader<Trailing: View>: View {
     /// Extra trailing controls to the LEFT of the avatar (a bell, a badge). Usually empty.
     @ViewBuilder var trailing: () -> Trailing
 
-    /// Optional: when set, an avatar button that opens Profile is drawn at the trailing edge.
-    var avatar: (name: String, destination: AnyView)?
+    /// Optional: when set, a 44 pt initials avatar button is drawn at the trailing edge. It is a
+    /// plain `Button` calling `action` — NOT a `NavigationLink` — because a `NavigationLink` inside
+    /// a `List` row makes the list append its own disclosure chevron to the row (the stray ">"
+    /// that appeared after the avatar on the Tutor Studio header) and pushes the avatar inwards.
+    var avatar: (name: String, action: () -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.s3) {
@@ -43,7 +46,10 @@ struct SFDashboardHeader<Trailing: View>: View {
                 Text(title)
                     .font(.sfTitleL)
                     .foregroundStyle(ColorTokens.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    // One line, shrinking to 80% before truncation — the greeting is a single
+                    // glanceable line and "Good evening, Abdulrahman" must still read.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
 
                 if !subtitle.isEmpty {
                     Text(subtitle)
@@ -58,9 +64,7 @@ struct SFDashboardHeader<Trailing: View>: View {
             HStack(spacing: Spacing.s2) {
                 trailing()
                 if let avatar {
-                    NavigationLink {
-                        avatar.destination
-                    } label: {
+                    Button(action: avatar.action) {
                         avatarCircle(name: avatar.name)
                     }
                     .buttonStyle(.sfPress)
@@ -84,7 +88,7 @@ struct SFDashboardHeader<Trailing: View>: View {
 
 extension SFDashboardHeader where Trailing == EmptyView {
     /// The common case: title, optional subtitle, avatar.
-    init(title: String, subtitle: String = "", avatar: (name: String, destination: AnyView)?) {
+    init(title: String, subtitle: String = "", avatar: (name: String, action: () -> Void)?) {
         self.title = title
         self.subtitle = subtitle
         self.trailing = { EmptyView() }
@@ -105,6 +109,11 @@ struct SFTile: View {
     var systemImage: String? = nil
     /// Colours the number; `nil` keeps primary text. A quota at its ceiling passes `warningText`.
     var tint: Color? = nil
+    /// Reserve two label lines so a one-line label and a wrapping label ("Active this week")
+    /// leave the same number of pixels under the figure on every tile in a row.
+    var reserveTwoLabelLines: Bool = false
+    /// Fixed tile height (nil = fit content). The admin overview uses 96.
+    var minHeight: CGFloat? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -129,6 +138,7 @@ struct SFTile: View {
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .lineLimit(2)
+                .frame(minHeight: reserveTwoLabelLines ? 32 : 0, alignment: .topLeading)
                 .fixedSize(horizontal: false, vertical: true)
 
             if let caption {
@@ -141,6 +151,7 @@ struct SFTile: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(Spacing.s4)
+        .frame(minHeight: minHeight, alignment: .topLeading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(value)")

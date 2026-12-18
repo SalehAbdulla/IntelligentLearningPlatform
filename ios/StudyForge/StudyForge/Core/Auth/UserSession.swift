@@ -144,9 +144,11 @@ struct UserSession: Identifiable, Sendable, Equatable {
         case .student:
             Self.preview
         case .tutor:
+            // The demo tutor carries an honorific, which is the case the greeting must strip
+            // ("Hello, Ali", not "Hello, Dr") — see `DisplayName`.
             UserSession(
                 id: "uid_demo_tutor",
-                displayName: "Saleh Abdulla",
+                displayName: "Dr Ali Hassan",
                 role: .tutor,
                 plan: .pro,
                 groupIds: [],

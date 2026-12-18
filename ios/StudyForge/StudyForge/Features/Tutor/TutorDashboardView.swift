@@ -40,10 +40,15 @@ struct TutorDashboardView: View {
     /// that behaviour.
     @State private var destination: Destination?
 
+    /// The "Get started" card's destination — a `StudyTool` pushed by a Button, not a
+    /// `NavigationLink(value:)` (which would add the List's own chevron beside the row's).
+    @State private var toolDestination: StudyTool?
+
     private enum Destination: Hashable {
         case editor
         case review(courseId: String)
         case course(id: String)
+        case profile
     }
 
     init(container: AppContainer, studyTools: [StudyTool] = []) {
@@ -78,17 +83,22 @@ struct TutorDashboardView: View {
     }
 
     /// The screen's one header: greeting + first name, and the trailing avatar button.
+    ///
+    /// The avatar is a plain `Button` (setting `destination = .profile`) rather than a
+    /// `NavigationLink`: inside this screen's `List` a link made the list add its own disclosure
+    /// chevron after the avatar and pull the avatar toward the title — the stray ">" that was
+    /// showing at the trailing edge.
     private var header: some View {
         SFDashboardHeader(
             title: "\(Greeting.phrase(for: Calendar.current.component(.hour, from: .now))) \(firstName)",
-            avatar: (name: container.session?.displayName ?? "", destination: AnyView(ProfileView(container: container)))
+            avatar: (name: container.session?.displayName ?? "", action: { destination = .profile })
         )
     }
 
-    /// The tutor's first name for the greeting — the session's display name's first word.
+    /// The greeting name: the display name's first word after any leading honorific, so
+    /// "Dr Ali Hassan" greets "Hello, Ali" (see `DisplayName`).
     private var firstName: String {
-        let name = container.session?.displayName ?? ""
-        return name.split(separator: " ").first.map(String.init) ?? name
+        DisplayName.greetingName(from: container.session?.displayName ?? "")
     }
 
     // MARK: Content
@@ -157,6 +167,13 @@ struct TutorDashboardView: View {
                 dashboardRow(gapAbove: Spacing.s6) { studyToolsChips }
             }
 
+            // No courses: "Get started" — the same study destinations again, but as a compact
+            // grouped card of rows (52 pt, 28 pt icon square, chevron) that read as next steps
+            // rather than as a second chip row. Only destinations that already exist.
+            if viewModel.courses.isEmpty, !studyTools.isEmpty {
+                dashboardRow(gapAbove: Spacing.s6) { getStartedCard }
+            }
+
             #if DEBUG
             dashboardRow(gapAbove: Spacing.s6) { developmentCard }
             #endif
@@ -176,7 +193,14 @@ struct TutorDashboardView: View {
                 ReviewQueueView(container: container, courseId: courseId)
             case .course(let id):
                 CourseDetailView(container: container, courseId: id)
+            case .profile:
+                ProfileView(container: container)
             }
+        }
+        // The "Get started" rows' destination — the same screen the shell's
+        // `navigationDestination(for: StudyTool.self)` shows for a chip.
+        .navigationDestination(item: $toolDestination) { tool in
+            StudyToolDestinationView(tool: tool, container: container)
         }
     }
 
@@ -212,11 +236,24 @@ struct TutorDashboardView: View {
     private var hero: some View {
         if viewModel.courses.isEmpty {
             heroCard {
-                SFEmptyState(
-                    systemImage: "rectangle.stack.badge.plus",
-                    title: L10n.tutorHeroNoCoursesTitle.string,
-                    message: viewModel.noCoursesBody
-                )
+                // Icon and title on one row, body below, then the CTA — the "it is an action"
+                // reading of an empty state, not a centred illustration.
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    HStack(spacing: Spacing.s3) {
+                        Image(systemName: "rectangle.stack.badge.plus")
+                            .font(.sfTitleM)
+                            .foregroundStyle(ColorTokens.primary)
+                            .accessibilityHidden(true)
+                        Text(L10n.tutorHeroNoCoursesTitle.string)
+                            .font(.sfBodyEmph)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(viewModel.noCoursesBody)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Button {
                     destination = .editor
                 } label: {
@@ -465,6 +502,31 @@ struct TutorDashboardView: View {
         }
     }
 
+    /// No courses: "Get started" — the existing study destinations as a grouped card of rows,
+    /// each a `NavigationLink(value:)` the shell's `navigationDestination(for: StudyTool.self)`
+    /// resolves. Only destinations that already exist; nothing new is invented.
+    private var getStartedCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            SFSectionHeader(title: L10n.tutorGetStartedHeading.string)
+
+            SFGroupedCard {
+                ForEach(Array(studyTools.enumerated()), id: \.element) { index, tool in
+                    if index > 0 { SFGroupedDivider() }
+                    // A Button, not a NavigationLink(value:): inside a List a link row gets the
+                    // system's own disclosure chevron on top of the row's own, so the row showed
+                    // two ">"s. The Button sets `toolDestination` and one destination below
+                    // pushes the same `StudyToolDestinationView` the shell's link would.
+                    Button {
+                        toolDestination = tool
+                    } label: {
+                        SFGroupedRowLabel(title: tool.title, systemImage: tool.systemImage)
+                    }
+                    .buttonStyle(.sfPress)
+                }
+            }
+        }
+    }
+
     #if DEBUG
     /// The collapsed developer disclosure (profile picker + demo-data status), mirroring Home's.
     private var developmentCard: some View {
@@ -488,6 +550,35 @@ struct TutorDashboardView: View {
 @MainActor
 private func tutorPreviewContainer(_ profile: DemoStaffProfile) -> AppContainer {
     AppContainer.demoOfflineStaff(profile)
+}
+
+/// A tutor container whose session's display name is overridden — for the honorific and
+/// one-word greeting previews.
+@MainActor
+private func tutorPreviewContainer(named displayName: String) -> AppContainer {
+    let session = UserSession(id: "uid_demo_tutor", displayName: displayName, role: .tutor,
+                              plan: .pro, groupIds: [], email: "202300540@student.polytechnic.bh",
+                              isEmailVerified: true)
+    let set = DemoStaffFixtures.set(for: .tutorBusy)
+    return AppContainer.previewing(
+        session: session,
+        courses: InMemoryCourseStore(courses: set.courses, enrollments: set.enrollments,
+                                     reviewItems: set.reviewItems)
+    )
+}
+
+#Preview("Tutor: honorific name (Dr Ali Hassan → Hello, Ali)") {
+    NavigationStack {
+        TutorDashboardView(container: tutorPreviewContainer(named: "Dr Ali Hassan"),
+                           studyTools: RoleShell.tutorCards.studyTools)
+    }
+}
+
+#Preview("Tutor: one-word name (Ali → Hello, Ali)") {
+    NavigationStack {
+        TutorDashboardView(container: tutorPreviewContainer(named: "Ali"),
+                           studyTools: RoleShell.tutorCards.studyTools)
+    }
 }
 
 #Preview("Tutor: no courses") {

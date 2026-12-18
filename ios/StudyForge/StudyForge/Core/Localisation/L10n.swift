@@ -749,6 +749,14 @@ enum L10n: String, CaseIterable, Sendable {
     case adminAllClearTitle       = "admin.allClear.title"
     case adminAllClearBody        = "admin.allClear.body"
     case adminUsageHeading        = "admin.usageHeading"
+    case adminAiTodayLabel        = "admin.aiTodayLabel"
+    // Short labels for the 120×88 "Platform usage" cards (the full titles do not fit).
+    case adminUsageSummaries      = "admin.usage.summaries"
+    case adminUsageFlashcards     = "admin.usage.flashcards"
+    case adminUsageQuizzes        = "admin.usage.quizzes"
+    case adminUsageGroups         = "admin.usage.groups"
+    /// VoiceOver: what a hero segment does when activated ("opens list").
+    case adminOpensList           = "admin.opensList"
     case adminStatusActive        = "admin.status.active"
     case adminStatusSuspended     = "admin.status.suspended"
     case adminKpiUsers            = "admin.kpi.users"
@@ -982,6 +990,7 @@ enum L10n: String, CaseIterable, Sendable {
     case tutorKpiCourses            = "tutor.kpiCourses"
     case tutorKpiPending            = "tutor.kpiPending"
     case tutorCourseOpen            = "tutor.courseOpen"
+    case tutorGetStartedHeading     = "tutor.getStartedHeading"
     case tutorCourseEnrolments      = "tutor.courseEnrolments"
     case tutorCourseMaterials       = "tutor.courseMaterials"
     case tutorCourseArchived        = "tutor.courseArchived"

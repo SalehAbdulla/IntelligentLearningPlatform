@@ -836,6 +836,12 @@
 "admin.allClear.title"       = "All clear";
 "admin.allClear.body"        = "Nothing needs your attention right now.";
 "admin.usageHeading"         = "Platform usage";
+"admin.aiTodayLabel"         = "AI today";
+"admin.usage.summaries"      = "Summaries";
+"admin.usage.flashcards"     = "Flashcards";
+"admin.usage.quizzes"        = "Quizzes";
+"admin.usage.groups"         = "Groups";
+"admin.opensList"            = "opens list";
 "admin.status.active"        = "Active";
 "admin.status.suspended"     = "Suspended";
 "admin.kpi.users"            = "Accounts";
@@ -1068,6 +1074,7 @@
 "tutor.kpiCourses"                = "Courses";
 "tutor.kpiPending"                = "Pending reviews";
 "tutor.courseOpen"                = "Open";
+"tutor.getStartedHeading"         = "Get started";
 "tutor.courseEnrolments"          = "%d students";
 "tutor.courseMaterials"           = "%d published";
 "tutor.courseArchived"            = "Archived";
