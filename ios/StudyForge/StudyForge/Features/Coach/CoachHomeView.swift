@@ -128,7 +128,11 @@ struct CoachHomeView: View {
                 placeholder: viewModel.askPlaceholder,
                 submitLabel: .send,
                 autocorrectionDisabled: false,
-                onSubmit: { ask() }
+                onSubmit: { ask() },
+                // The screen's large title already says "Study companion"; the field's drawn
+                // label sat directly under it — the same words twice. The label is still the
+                // control's accessibility label, only the visible copy is off.
+                showsLabel: false
             )
 
             // The frame's circular send button beside the field, rather than a full-width CTA
