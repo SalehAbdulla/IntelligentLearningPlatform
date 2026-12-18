@@ -142,6 +142,30 @@ enum Gradients {
             endPoint: .bottomTrailing
         )
     }
+
+    /// The Home hero's wash (step 3): a SUBTLE blue → indigo gradient — the elevated surface
+    /// drifting into the brand indigo at low opacity, so the card reads as branded without
+    /// turning into a bright slab. Same direction as `hero`.
+    static var heroBrand: LinearGradient {
+        LinearGradient(
+            colors: [
+                ColorTokens.surfaceElevated,
+                ColorTokens.brandIndigo.opacity(0.35),
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    /// The hero's Start button fill: the brand accent — blue → indigo, the same pair as the
+    /// raised Study button, so the two most-inviting controls on the screen agree.
+    static var accentFill: LinearGradient {
+        LinearGradient(
+            colors: [ColorTokens.primaryFill, ColorTokens.brandIndigo],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
 }
 
 // MARK: - Previews

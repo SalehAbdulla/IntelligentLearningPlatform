@@ -37,12 +37,19 @@ struct SFRing: View {
     /// What the ring is progress of. Required: a bare percentage is not a sentence.
     let label: String
 
+    /// What to draw in the middle. `nil` shows the percentage — the default.
+    ///
+    /// Added for the Home hero (step 3): there the count reads `0/3` ("none of today's three
+    /// sessions yet") rather than a bare `0%`, which at the start of the day looks like a score
+    /// of nothing. The accessibility value follows the same text.
+    var centerText: String? = nil
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var clamped: Double { min(max(progress, 0), 1) }
 
     private var percentText: String {
-        "\(Int((clamped * 100).rounded()))%"
+        centerText ?? "\(Int((clamped * 100).rounded()))%"
     }
 
     var body: some View {
@@ -67,6 +74,9 @@ struct SFRing: View {
             Text(percentText)
                 .font(.sfTitleS)
                 .foregroundStyle(ColorTokens.textPrimary)
+                // Step 3: the number rolls to its new value instead of swapping (same treatment
+                // as the stat tiles). Reduce Motion is handled by the ring's own animation below.
+                .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 // Cap the inner number's growth at XXL.

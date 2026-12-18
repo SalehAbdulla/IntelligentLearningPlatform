@@ -407,12 +407,7 @@ struct SignedInHomeView: View {
                 Spacer(minLength: Spacing.s2)
 
                 if homeViewModel.hasLoaded, !homeViewModel.todaySessions.isEmpty {
-                    SFRing(
-                        progress: homeViewModel.todayProgress,
-                        size: 44,
-                        lineWidth: 5,
-                        label: L10n.homeHeroProgress.string
-                    )
+                    todayProgressRing
                 }
             }
 
@@ -424,13 +419,50 @@ struct SignedInHomeView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s5)
-        .background(Gradients.hero, in: .rect(cornerRadius: Radius.xl, style: .continuous))
+        .background(Gradients.heroBrand, in: .rect(cornerRadius: Radius.xl, style: .continuous))
         .sfHairline(radius: Radius.xl)
         .shadow(
             color: .black.opacity(Elevation.hero.opacity),
             radius: Elevation.hero.radius,
             y: Elevation.hero.y
         )
+    }
+
+    /// How many of today's sessions are finished (completed or skipped — a skipped session no
+    /// longer needs the student's time, same rule as `todayProgress`).
+    private var todayCompleted: Int {
+        homeViewModel.todaySessions.filter { $0.status != .pending }.count
+    }
+
+    private var todayTotal: Int { homeViewModel.todaySessions.count }
+
+    /// Step 3: the ring shows "completed / total" (e.g. "0/3") instead of a bare "0%", with the
+    /// text label next to it and a numeric content transition on the count.
+    ///
+    /// A bare "0%" at the start of the day reads like a score of nothing; "0/3" reads as "three
+    /// sessions ahead, none done yet". The ring's own `SFRing` is unchanged — it still carries the
+    /// fraction as its progress; the number inside is drawn here so it can be a count, not a
+    /// percentage.
+    private var todayProgressRing: some View {
+        HStack(spacing: Spacing.s2) {
+            SFRing(
+                progress: homeViewModel.todayProgress,
+                size: 44,
+                lineWidth: 5,
+                label: L10n.homeHeroProgress.string,
+                centerText: "\(todayCompleted)/\(todayTotal)"
+            )
+            .animation(Motion.respecting(Motion.snappy, reduceMotion: reduceMotion), value: todayCompleted)
+
+            Text(L10n.homeHeroProgress.string)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.onPrimaryContainer)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.homeHeroProgress.string)
+        .accessibilityValue("\(todayCompleted) of \(todayTotal)")
     }
 
     private func nextUp(_ session: StudySession) -> some View {
@@ -444,11 +476,24 @@ struct SignedInHomeView: View {
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
 
-            SFPrimaryButton(
-                title: L10n.homeHeroStart.string,
-                action: { heroSession = session },
-                prominent: true
-            )
+            // Step 3: the hero's Start is the accent gradient (blue → indigo), 52 pt tall, with the
+            // shared press style (scale + haptic). A bespoke button here rather than `SFPrimaryButton`
+            // because that component is the flat `primaryFill` control used across forms.
+            Button {
+                heroSession = session
+            } label: {
+                Text(L10n.homeHeroStart.string)
+                    .font(.sfTitleS)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Gradients.accentFill, in: .rect(cornerRadius: Radius.m, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                            .strokeBorder(.white.opacity(0.18), lineWidth: 0.75)
+                    }
+                    .shadow(color: ColorTokens.primary.opacity(0.25), radius: 10, y: 4)
+            }
+            .buttonStyle(.sfPress)
             .accessibilityHint(L10n.homeHeroStartHint.string)
         }
     }
@@ -490,7 +535,7 @@ struct SignedInHomeView: View {
     private var timeline: some View {
         VStack(alignment: .leading, spacing: Spacing.s1) {
             Divider()
-                .overlay(ColorTokens.onPrimaryContainer.opacity(0.16))
+                .overlay(ColorTokens.hairline)
                 .padding(.bottom, Spacing.s2)
 
             ForEach(homeViewModel.remainingSessions) { session in
