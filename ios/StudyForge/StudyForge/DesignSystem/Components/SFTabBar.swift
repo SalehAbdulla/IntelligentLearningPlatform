@@ -288,10 +288,21 @@ struct SFTabBar: View {
                 .zIndex(1)
         }
         // The permanent backdrop behind the whole bar — a material and a fade that is opaque
-        // behind the pill AND the Study button, independent of scroll offset (step 3).
+        // from the pill's top edge UP around the Study circle, independent of scroll offset
+        // (step 3). The fade lives ABOVE that line: the gradient dissolves in the top
+        // `Spacing.s6` band over the top of the circle, then is solid from the circle's top
+        // down — so content just above the pill, at the sides of the circle, is covered.
         .background(alignment: .bottom) {
             GeometryReader { proxy in
-                SFBottomBarBackdrop(height: proxy.size.height + Self.studyRadius + Spacing.s6)
+                // `proxy.size.height` includes the bottom safe area (the reader ignores it): the
+                // backdrop's bottom is the screen bottom, and its top is `studyRadius + s6`
+                // above the pill's top edge.
+                let total = proxy.size.height + Self.studyRadius + Spacing.s6
+                SFBottomBarBackdrop(height: total)
+                    .frame(width: proxy.size.width, height: total)
+                    // GeometryReader places children at its top-leading; move the backdrop up so
+                    // its BOTTOM is the reader's bottom (the screen bottom).
+                    .offset(y: proxy.size.height - total)
             }
             .allowsHitTesting(false)
             .ignoresSafeArea(edges: .bottom)
@@ -552,16 +563,17 @@ struct SFBottomBarBackdrop: View {
             // around the button and the capsule's edge. Fades with the gradient so the top of
             // the backdrop is invisible.
             //
-            // Step 3: the fade must be FULLY OPAQUE behind the pill AND the Study button — at
-            // the top of the pill, and around the circle — or content behind the bar at rest
-            // still reads through ("Development" and its chevron showed just above the pill).
-            // The height is the pill + the button lift + a gutter; the solid part starts at
-            // 12 % (just above the top of the Study button) and stays solid all the way down,
-            // so only a thin band at the very top of the backdrop is the dissolve.
+            // Step 3: the fade is a band of `Spacing.s6` at the very top of the backdrop (above
+            // the Study circle's top); everything below that line — the circle, the top edge of
+            // the pill, the pill itself — is FULLY OPAQUE. The backdrop's top is `s6` above the
+            // circle's top, so the solid line lands exactly on the circle's top, and content
+            // just above the pill at the sides of the circle is covered.
+            let fadeBand = min(Spacing.s6, height)
+            let solidFrom = fadeBand / max(height, 1)
             LinearGradient(
                 stops: [
                     .init(color: ColorTokens.surface.opacity(0), location: 0),
-                    .init(color: ColorTokens.surface, location: 0.12),
+                    .init(color: ColorTokens.surface, location: solidFrom),
                     .init(color: ColorTokens.surface, location: 1),
                 ],
                 startPoint: .top,
