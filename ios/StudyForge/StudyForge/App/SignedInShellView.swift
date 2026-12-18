@@ -167,21 +167,20 @@ struct SignedInShellView: View {
         // beneath the glass, which is what makes the material read as glass. `spacing: 0`
         // keeps the bar's own padding as the only gap.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // The bar floats over the content instead of shortening it — that is what makes the
-            // material read as glass. Behind it, a fade dissolves content from clear (top) to the
-            // page surface (bottom) over the bar's own height, so a scrolling line fades out
-            // before it reaches the labels, and the raised Study button still reads against it.
-            // The fade is a BACKGROUND of the bar, not a sibling view, so it cannot change the
-            // inset's height — a ZStack here expanded the whole inset and pushed the bar up the
-            // screen (seen on the first render).
+            // A ~100 pt fade behind the whole bar: clear at the top, `surface` at the bottom, so a
+            // scrolling line dissolves before it reaches the labels (the bar's own material stops
+            // the bleed through the capsule; this protects the area ABOVE it and the raised Study
+            // button). The fade is a BACKGROUND of the bar, not a sibling view, so it cannot
+            // change the inset's height — a ZStack here expanded the whole inset and pushed the
+            // bar up the screen (seen on an earlier render).
             SFTabBar(selection: $selection, onStudyShortcut: handleStudyShortcut)
                 .background(alignment: .bottom) {
                     LinearGradient(
-                        colors: [ColorTokens.surface.opacity(0), ColorTokens.surface.opacity(0.92)],
+                        colors: [ColorTokens.surface.opacity(0), ColorTokens.surface],
                         startPoint: .top,
                         endPoint: .bottom
                     )
-                    .frame(height: (tabBarHeight > 0 ? tabBarHeight : Layout.floatingBarClearance) + Spacing.s12)
+                    .frame(height: 100)
                     .allowsHitTesting(false)
                     .ignoresSafeArea(edges: .bottom)
                 }

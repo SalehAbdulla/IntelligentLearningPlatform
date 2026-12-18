@@ -75,6 +75,13 @@ enum ColorTokens {
     /// top of it (`SFPrimaryButton`). `primary` stays the colour of blue text and blue glyphs.
     static let primaryFill        = Color(light: 0x0062CC, dark: 0x0062CC)
 
+    /// Indigo — the brand partner to `primary` for the Study button's blue→indigo gradient.
+    ///
+    /// **Fill only** (a gradient stop, never text): both values are decorative. Kept as its own
+    /// token so the gradient lives in one place and has a light value, per the house rule that
+    /// every single theme still defines both appearances.
+    static let brandIndigo        = Color(light: 0x4338CA, dark: 0x6366F1)
+
     /// Teal — collaboration surfaces. **Fill only.**
     static let secondary          = Color(light: 0x14B8A6, dark: 0x2DD4BF)
 

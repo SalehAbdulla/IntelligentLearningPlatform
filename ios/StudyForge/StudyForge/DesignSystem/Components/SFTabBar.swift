@@ -155,12 +155,13 @@ struct SFTabBar: View {
             tabButton(.home)
             tabButton(.library)
 
-            // Spacer the width of the raised button, so the four tabs keep four equal
-            // columns and the middle is VISUALLY a gap rather than a missing tab. A `Spacer`,
-            // not `Color.clear`: `Color` is vertically flexible and took the whole screen's
-            // height (seen on the first render).
+            // The "notch": clear space each side of where the Study button floats, so "Library"
+            // and "Progress" never touch the circle and the four tabs stay evenly spaced (each
+            // `.frame(maxWidth: .infinity)` shares what is left of the bar). The button itself
+            // is an overlay, not an HStack item, so the pill keeps its 52 pt row height while the
+            // 64 pt circle rises above it.
             Spacer(minLength: 0)
-                .frame(width: Self.studyButtonSize)
+                .frame(width: Self.studyGutter * 2 + Self.studyButtonSize)
 
             tabButton(.progress)
             tabButton(.profile)
@@ -168,37 +169,37 @@ struct SFTabBar: View {
         .padding(Spacing.s1)
         .frame(maxWidth: maxBarWidth)
         .overlay(alignment: .top) {
-            // The raised Study button, centred over the gap. Overlaid rather than an HStack
-            // item so it can rise ~12 pt above the bar without the bar's row height growing —
-            // a 64 pt circle inside a 52 pt row would inflate the bar every other tab lives in.
+            // The raised Study button, centred over the notch. Overlaid rather than an HStack
+            // item so it can float 18 pt above the pill's top edge without the bar's row height
+            // growing — a 64 pt circle inside a 52 pt row would inflate the bar every other tab
+            // lives in.
             studyButton
                 .offset(y: -Self.studyButtonLift)
         }
-        // iOS 26's real material: translucent, refractive, and it samples the content
-        // scrolling underneath rather than painting a flat grey over it.
-        //
-        // The neutral underlay is not decoration. Glass samples whatever is behind the view, so a
-        // blue control scrolling past used to turn the whole capsule bright blue and drag the
-        // labels' contrast with it. A near-opaque surface tone sits between the content and the
-        // glass: the refraction still reads, the colour bleed does not (reported 10 Dec 2026).
-        .background(ColorTokens.surface.opacity(0.72), in: .capsule)
-        // The bar reports its own height so each page can reserve exactly that much. A guessed
-        // constant is the bug this replaces: the bar floats over the content rather than
-        // shortening it, so any number smaller than the bar leaves the bottom row unreachable
-        // (reported twice, 10 Dec 2026). Measured, it also tracks Dynamic Type.
+        // The pill's own backing: a material the content CANNOT bleed through. The old glass
+        // effect sampled what scrolled underneath, so a blue control passing behind turned the
+        // whole capsule blue and dragged the labels' contrast with it. `.ultraThinMaterial` over
+        // a solid `surface` tint reads as a frosted layer without the colour bleed, and the 1 px
+        // hairline stroke gives the capsule an edge against the page.
         .background {
-            GeometryReader { proxy in
-                Color.clear.preference(key: TabBarHeightPreferenceKey.self, value: proxy.size.height)
+            ZStack {
+                ColorTokens.surface.opacity(0.85)
+                Rectangle().fill(.ultraThinMaterial).opacity(0.6)
             }
+            .clipShape(Capsule())
         }
-        .glassEffect(.regular, in: .capsule)
         .overlay {
-            // A hairline of light along the top-left edge, the detail that makes glass read
-            // as a physical surface rather than a blur. Decorative, so it is not announced.
+            Capsule()
+                .strokeBorder(ColorTokens.hairline, lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .overlay(alignment: .topLeading) {
+            // A hairline of light along the top-left edge — the detail that makes the surface
+            // read as a physical object rather than a flat slab. Decorative, not announced.
             Capsule()
                 .strokeBorder(
                     LinearGradient(
-                        colors: [.white.opacity(0.55), .white.opacity(0.04)],
+                        colors: [.white.opacity(0.45), .white.opacity(0.03)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -209,6 +210,15 @@ struct SFTabBar: View {
         .shadow(color: .black.opacity(0.16), radius: 22, y: 9)
         .padding(.horizontal, Layout.screenMargin)
         .padding(.bottom, Spacing.s2)
+        // The bar reports its own height so each page can reserve exactly that much. A guessed
+        // constant is the bug this replaces: the bar floats over the content rather than
+        // shortening it, so any number smaller than the bar leaves the bottom row unreachable
+        // (reported twice, 10 Dec 2026). Measured, it also tracks Dynamic Type.
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: TabBarHeightPreferenceKey.self, value: proxy.size.height)
+            }
+        }
         // The bar's own bottom padding is part of what it covers, so the measured height is
         // taken around the padded bar (the geometry above is inside it and misses the 8 pt).
         .background {
@@ -301,7 +311,11 @@ struct SFTabBar: View {
     static let studyButtonSize: CGFloat = 64
 
     /// How far the Study button floats above the top edge of the bar.
-    static let studyButtonLift: CGFloat = 12
+    static let studyButtonLift: CGFloat = 18
+
+    /// Clear space each side of the Study button's notch, so "Library" and "Progress" never
+    /// touch the circle.
+    static let studyGutter: CGFloat = 12
 
     /// The one raised, accented control: the AI companion is the thing the app invites a thumb
     /// into, and the design puts it in the centre, above the bar, where a tab would otherwise be.
@@ -317,35 +331,35 @@ struct SFTabBar: View {
             guard !isSelected else { return }
             selection = .study
         } label: {
+            // White sparkle on the brand gradient: blue → indigo, with a soft blue glow and a
+            // 1 px inner highlight stroke so the circle reads as a raised physical button.
             Image(systemName: "sparkles")
                 .font(.system(size: 26, weight: .semibold))
-                .foregroundStyle(ColorTokens.onPrimaryContainer)
+                .foregroundStyle(.white)
                 .frame(width: Self.studyButtonSize, height: Self.studyButtonSize)
                 .background(studyFill, in: Circle())
                 .overlay {
                     Circle()
                         .strokeBorder(
                             LinearGradient(
-                                colors: [.white.opacity(0.55), .white.opacity(0.06)],
+                                colors: [.white.opacity(0.6), .white.opacity(0.08)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: 0.75
+                            lineWidth: 1
                         )
                         .allowsHitTesting(false)
                 }
-                .shadow(
-                    color: ColorTokens.accent.opacity(isSelected ? 0.55 : 0.38),
-                    radius: isSelected ? 18 : 14,
-                    y: 6
-                )
+                .shadow(color: ColorTokens.primary.opacity(0.35), radius: 16, y: 6)
                 .scaleEffect(isSelected ? 1.04 : 1)
                 .animation(
                     Motion.respecting(Motion.snappy, reduceMotion: reduceMotion),
                     value: isSelected
                 )
         }
-        .buttonStyle(SFTabPressStyle(reduceMotion: reduceMotion))
+        // Press: scale 0.92 with .snappy and a medium impact haptic (SFPressStyle already
+        // carries both — Reduce Motion drops the scale and keeps the dim).
+        .buttonStyle(SFPressStyle(scale: 0.92, haptic: .impact(weight: .medium)))
         .accessibilityLabel(SFTab.study.title)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
         .contextMenu {
@@ -369,11 +383,11 @@ struct SFTabBar: View {
         }
     }
 
-    /// The circle's fill: an accent gradient from `accent` into `primary`, the app's one
-    /// confident accent used where the design asks for it — the raised button.
+    /// The circle's fill: the brand accent — blue (`primary`) into indigo (`brandIndigo`),
+    /// top-leading to bottom-trailing so the light falls the way it does on the rest of the app.
     private var studyFill: LinearGradient {
         LinearGradient(
-            colors: [ColorTokens.accent, ColorTokens.primary],
+            colors: [ColorTokens.primary, ColorTokens.brandIndigo],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
