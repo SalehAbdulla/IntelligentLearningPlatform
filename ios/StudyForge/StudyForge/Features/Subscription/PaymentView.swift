@@ -24,10 +24,17 @@ struct PaymentView: View {
 
     @State private var viewModel: PaymentViewModel
 
+    /// Drives the push into "Card details" from the Card row.
+    @State private var showingCards = false
+
     init(container: AppContainer, order: Order, onFinish: @escaping () -> Void = {}) {
         self.container = container
         self.onFinish = onFinish
-        _viewModel = State(initialValue: PaymentViewModel(order: order, gateway: container.payments))
+        _viewModel = State(initialValue: PaymentViewModel(
+            order: order,
+            gateway: container.payments,
+            savedCards: container.savedCards
+        ))
     }
 
     var body: some View {
@@ -55,6 +62,10 @@ struct PaymentView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
+        .task { await viewModel.loadSavedCards() }
+        .navigationDestination(isPresented: $showingCards) {
+            SavedCardsView(uid: viewModel.order.uid, store: container.savedCards)
+        }
         .navigationBarBackButtonHidden(viewModel.isProcessing || viewModel.receipt != nil)
     }
 
@@ -81,8 +92,18 @@ struct PaymentView: View {
 
             SFPrimaryButton(
                 title: viewModel.payTitle,
+                isEnabled: viewModel.canPay,
                 action: { Task { await viewModel.pay() } }
             )
+
+            // Why Pay is disabled, said once. It appears only after the card read has finished and
+            // found nothing, so it never flashes while the screen is still loading.
+            if let hint = viewModel.cardRequiredHint {
+                Text(hint)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             Text(viewModel.secureNote)
                 .font(.sfFootnote)
@@ -96,6 +117,10 @@ struct PaymentView: View {
 
         return Button {
             viewModel.method = method
+            // The Card row is the way into "Card details": the row already names the saved card, so
+            // tapping it goes to the screen that name comes from. The other methods have nothing to
+            // manage, so they only select.
+            if method == .card { showingCards = true }
         } label: {
             HStack(spacing: Spacing.s3) {
                 Image(systemName: method.symbolName)
@@ -103,9 +128,21 @@ struct PaymentView: View {
                     .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textTertiary)
                     .accessibilityHidden(true)
 
-                Text(viewModel.methodName(method))
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(viewModel.methodName(method))
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+
+                    // "Visa •••• 4242 · default" or "Add a card" — the card this payment would use,
+                    // on the row that selects it, so the student does not have to open Card details
+                    // to find out which card is behind the button.
+                    if method == .card {
+                        Text(viewModel.cardRowSummary)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
 
                 Spacer(minLength: 0)
 
