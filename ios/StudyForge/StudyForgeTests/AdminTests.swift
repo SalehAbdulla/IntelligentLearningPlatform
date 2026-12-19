@@ -926,6 +926,16 @@ struct AuditLogViewModelTests {
         #expect(lines.count == 2, "the header plus the one visible entry")
         #expect(viewModel.exportText.contains("Omar Hassan: Student -> Tutor"))
     }
+
+    @Test("The redaction indicator copy resolves from the F12 table, not the raw key")
+    func redactedIndicatorCopyResolves() {
+        // A missing key resolves to the KEY itself, so `!= key` is the real assertion: it proves the
+        // F12 `Admin` table is bundled and the key is spelled the same in code and catalogue.
+        #expect(AdminCopy.auditLogRedacted != "admin.auditLog.redacted")
+        #expect(AdminCopy.auditLogRedacted == "Some fields redacted")
+        #expect(AdminCopy.auditLogRedactedAccessibility != "admin.auditLog.redacted.a11y")
+        #expect(!AdminCopy.auditLogRedactedAccessibility.isEmpty)
+    }
 }
 
 
@@ -1310,11 +1320,54 @@ struct AdminDashboardViewModelTests {
         #expect(viewModel.error == nil, "and the dashboard is not reported as failed")
     }
 
+    // MARK: DAU (K01)
+
+    @Test("DAU counts the accounts active today, and creation is not activity")
+    func dailyActiveCountUsesLoginNotCreation() async throws {
+        let now = try #require(Calendar.current.date(from: DateComponents(
+            year: 2026, month: 6, day: 15, hour: 15
+        )))
+
+        // Created a minute ago but last seen three days ago: a sign-up, not activity.
+        let signedUpToday = PlatformUser(
+            id: "u_new", displayName: "New Account", email: "new@studyforge.test", role: .student,
+            joinedAt: now.addingTimeInterval(-60),
+            lastLoginAt: now.addingTimeInterval(-86_400 * 3)
+        )
+        // Last seen an hour ago, on the same calendar day.
+        let activeToday = PlatformUser(
+            id: "u_active", displayName: "Active Account", email: "active@studyforge.test",
+            role: .student, lastLoginAt: now.addingTimeInterval(-3_600)
+        )
+        // Last seen a full day earlier.
+        let activeYesterday = PlatformUser(
+            id: "u_yesterday", displayName: "Yesterday", email: "yesterday@studyforge.test",
+            role: .student, lastLoginAt: now.addingTimeInterval(-86_400)
+        )
+
+        let viewModel = model(directory: InMemoryAdminDirectoryStore(
+            seededWith: [signedUpToday, activeToday, activeYesterday]
+        ))
+        await viewModel.load()
+
+        #expect(viewModel.accountCount == 3)
+        #expect(viewModel.dailyActiveCount(now: now) == 1, "only the account seen today is active")
+    }
+
+    @Test("An empty roster has a DAU of zero rather than a fabricated number")
+    func dailyActiveCountIsZeroWhenEmpty() async {
+        let viewModel = model(directory: InMemoryAdminDirectoryStore())
+        await viewModel.load()
+
+        #expect(viewModel.dailyActiveCount() == 0)
+    }
+
     @Test("Every string comes from the catalogue")
     func copyIsLocalised() async {
         let viewModel = model()
         await viewModel.load()
         #expect(viewModel.title == L10n.adminDashboardTitle.string)
         #expect(viewModel.openReportsTitle() == L10n.adminModerationOpenCount.string(0))
+        #expect(viewModel.kpiDAU == "Active today", "the F12 Admin table resolves, not the raw key")
     }
 }
