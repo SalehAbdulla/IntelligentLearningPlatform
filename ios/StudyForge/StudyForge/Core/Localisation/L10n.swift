@@ -883,19 +883,35 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionCheckoutTitle    = "subscription.checkoutTitle"
     case subscriptionPlanLabel        = "subscription.planLabel"
     case subscriptionTermLabel        = "subscription.termLabel"
-    case subscriptionSubtotal         = "subscription.subtotal"
-    case subscriptionDiscount         = "subscription.discount"
-    case subscriptionVat              = "subscription.vat"
+    /// The gross list price for the plan and term, BEFORE any code — the row the design calls
+    /// "Price (list)", and the number the discount row subtracts from.
+    case subscriptionListPrice        = "subscription.listPrice"
     /// The footer under the plan cards: the flow is simulated AND the prices already contain the
     /// tax. Carries the rate, so the sentence cannot disagree with the arithmetic in `Order.build`.
     case subscriptionSimulatedPayment = "subscription.simulatedPayment"
     case subscriptionTotal            = "subscription.total"
+    /// "Includes VAT 10%: BHD 1.382" — the tax PORTION inside the total, stated under the total
+    /// row rather than as a line item, because it is not added on top of anything.
+    case subscriptionIncludesVat      = "subscription.includesVat"
     case subscriptionPromoLabel       = "subscription.promoLabel"
     case subscriptionPromoPlaceholder = "subscription.promoPlaceholder"
     case subscriptionPromoApply       = "subscription.promoApply"
     case subscriptionPromoApplied     = "subscription.promoApplied"
     case subscriptionPromoInvalid     = "subscription.promoInvalid"
+    /// "Promo code (STUDY20)" — the discount row's label, carrying the code that produced it so
+    /// the student does not have to re-read the field to see which code won.
+    case subscriptionPromoLine        = "subscription.promoLine"
+    /// The Remove control beside an applied code.
+    case subscriptionPromoRemove      = "subscription.promoRemove"
+    /// What VoiceOver says for that control: "Remove" alone does not say what it removes.
+    case subscriptionPromoRemoveLabel = "subscription.promoRemoveLabel"
+    /// The honesty note under the code field: which codes are device-only test codes.
+    case subscriptionPromoSandboxNote = "subscription.promoSandboxNote"
     case subscriptionTerms            = "subscription.terms"
+    /// What the next screen will ask for, said before it asks.
+    case subscriptionPaymentChoiceNote = "subscription.paymentChoiceNote"
+    /// The one-line disclaimer under the payment choice, above the pay button.
+    case subscriptionSimulatedCharge  = "subscription.simulatedCharge"
     case subscriptionProceed          = "subscription.proceed"
     case subscriptionPaymentTitle     = "subscription.paymentTitle"
     case subscriptionMethodTitle      = "subscription.methodTitle"
