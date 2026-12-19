@@ -96,16 +96,24 @@ struct StudySessionDetailView: View {
 
     private func actions(_ session: StudySession) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
-            if session.status == .pending {
+            // ONE primary action at a time. A started session used to keep offering "Start now" beside
+            // its own "In progress" badge, which invited the student to start something already
+            // running; it now offers the only action left — finishing it.
+            if session.isInProgress {
+                SFPrimaryButton(title: viewModel.finishSessionTitle) {
+                    Task { await viewModel.finish(session) }
+                }
+            } else if session.status == .pending {
                 SFPrimaryButton(title: viewModel.startNowTitle) {
                     Task { await viewModel.start(session) }
                 }
             }
 
             // Mark done and Skip are finish-line actions, so they close the sheet; Reschedule moves
-            // the session out from under the student, so it closes too. Start now deliberately does
-            // NOT close: the sheet stays open so the started time is visible and the student can
-            // then finish or skip it.
+            // the session out from under the student, so it closes too. Start now and Finish session
+            // deliberately do NOT close: the sheet stays open so the started/finished time, the
+            // elapsed minutes and the actual length are visible on the rows above — which is the
+            // whole reason the finish time is recorded.
             HStack(spacing: Spacing.s5) {
                 actionButton(viewModel.markDoneTitle) {
                     Task { await viewModel.markDone(session) }
