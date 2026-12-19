@@ -147,12 +147,13 @@ final class StudyPlanViewModel {
             )
         }
 
-        // The shortfall state reuses the keys the catalogue already carried for it, unused until
-        // this card: title, explanation, and the two figures in the same order the card reads.
+        // The shortfall state reuses the catalogue keys written for it (title and the two figures)
+        // and its OWN explanation: the wizard's body offers to "continue with a partial plan", an
+        // action this read-only screen cannot offer.
         return CapacityReadout(
             fits: false,
             title: L10n.planAvailabilityInsufficientTitle.string,
-            body: L10n.planAvailabilityInsufficientBody.string,
+            body: L10n.planShortfallBody.string,
             figures: [
                 L10n.planRequestedDuration.string(requested),
                 L10n.planSchedulableDuration.string(schedulable),
@@ -237,6 +238,35 @@ final class StudyPlanViewModel {
 
     func markDone(_ session: StudySession) async {
         await setStatus(.completed, for: session)
+    }
+
+    // MARK: Blocks (F06 "Plan your day")
+
+    /// The current plan's blocks, for the Blocks screen.
+    var blocks: [StudyBlock] { plan?.input.blocks ?? [] }
+
+    /// Replaces the plan's blocks and rewrites it through the store.
+    ///
+    /// The SESSIONS are deliberately left alone: a block edit is not a re-plan. Rewriting the
+    /// schedule here would move sessions the student may already have done, and `replan()` exists
+    /// for exactly that decision. The new blocks take effect on the next Re-plan — which is what
+    /// the Blocks screen's own copy tells the student.
+    func updateBlocks(_ blocks: [StudyBlock]) async {
+        guard var plan else { return }
+        plan.input = StudyPlanInput(
+            subjects: plan.input.subjects,
+            weeklyHours: plan.input.weeklyHours,
+            deadline: plan.input.deadline,
+            examDates: plan.input.examDates,
+            intensity: plan.input.intensity,
+            blockedDays: plan.input.blockedDays,
+            timeBlocks: plan.input.timeBlocks,
+            partStartHour: plan.input.partStartHour,
+            partHours: plan.input.partHours,
+            blocks: blocks
+        )
+        plan.updatedAt = .now
+        await persist(plan)
     }
 
     func skip(_ session: StudySession) async {
