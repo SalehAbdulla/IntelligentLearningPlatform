@@ -123,6 +123,68 @@ final class StudyPlanWizardViewModel {
     // Step 4 — intensity
     var intensity: StudyIntensity? = .balanced
 
+    // MARK: Blocks (F06 "Plan your day")
+
+    /// The blocks the new plan will carry: the classes carried over from the last plan, plus any
+    /// study block the student adds here.
+    ///
+    /// WHY THE CLASSES CARRY OVER AND THE STUDY BLOCKS DO NOT
+    /// ------------------------------------------------------
+    /// A class is a fact about the student's term — it must keep constraining every plan until it
+    /// is deleted. A study block is a decision about the plan being replaced; copying it into the
+    /// new one would silently re-commit the student to hours they are re-planning precisely because
+    /// they changed.
+    private(set) var blockDraft: [StudyBlock] = []
+
+    /// Only the busy blocks, which is what the conflict card reads.
+    var classBlocks: [StudyBlock] { blockDraft.filter { $0.kind == .class } }
+
+    /// Every class block that overlaps the chosen window on a chosen day.
+    ///
+    /// Computed from real blocks through the pure rule in `Core/Planning`, so the count on screen
+    /// and the sentence under it cannot describe different sets.
+    var conflicts: [StudyConflict] {
+        guard let window = chosenWindow else { return [] }
+        return StudyBlockConflicts.conflicts(days: selectedDays, window: window, blocks: classBlocks)
+    }
+
+    /// "1 conflict" / "2 conflicts", or `nil` when there is nothing to report.
+    var conflictTitle: String? {
+        switch conflicts.count {
+        case 0: return nil
+        case 1: return L10n.planConflictTitleOne.string
+        default: return L10n.planConflictTitle.string(conflicts.count)
+        }
+    }
+
+    /// "Tue 17:00-19:00 overlaps Networks. Move it or keep it anyway."
+    func conflictLine(_ conflict: StudyConflict) -> String {
+        let day = AvailabilityWeek.abbreviatedName(for: conflict.weekday)
+        return L10n.planConflictLine.string("\(day) \(conflict.rangeText)", conflict.blockTitle)
+    }
+
+    /// Loads the classes the last plan already carries, so the conflict card is grounded in what
+    /// the student actually entered rather than in nothing.
+    func loadBlocks() async {
+        do {
+            blockDraft = StudyBlock.sorted(try await store.all().first?.input.blocks.filter { $0.kind == .class } ?? [])
+        } catch {
+            // A failure here only means the conflict card starts empty; it must not block the
+            // wizard, and `generate()` still writes whatever the student adds.
+            blockDraft = []
+        }
+    }
+
+    /// Replaces the draft — the Blocks sheet's callback.
+    func updateBlocks(_ blocks: [StudyBlock]) {
+        blockDraft = StudyBlock.sorted(blocks)
+    }
+
+    /// "Step 2 of 4. Tap the days, then choose when."
+    var stepHint: String {
+        L10n.planAvailabilityStepHint.string(step.rawValue + 1, Step.allCases.count)
+    }
+
     private(set) var isSaving = false
     private(set) var error: AppError?
     private(set) var savedPlan: StudyPlan?
@@ -391,7 +453,8 @@ final class StudyPlanWizardViewModel {
             blockedDays: blockedDays,
             timeBlocks: timeBlocks,
             partStartHour: window.startHour,
-            partHours: window.hours
+            partHours: window.hours,
+            blocks: blockDraft
         )
         let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: .now))
 
