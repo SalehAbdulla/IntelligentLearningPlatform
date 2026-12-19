@@ -322,9 +322,14 @@ struct StudyPlanWizardView: View {
 
                     Spacer(minLength: Spacing.s2)
 
-                    Text(viewModel.customHoursDetail)
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textSecondary)
+                    // Nothing when there is nothing to say: an unselected option whose stale draft
+                    // does not fit has no window in force, and printing one would describe a choice
+                    // the student has not made.
+                    if !viewModel.customHoursDetail.isEmpty {
+                        Text(viewModel.customHoursDetail)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    }
 
                     Image(systemName: "chevron.right")
                         .font(.sfFootnote)
@@ -342,7 +347,11 @@ struct StudyPlanWizardView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(viewModel.customHoursTitle), \(viewModel.customHoursDetail)")
+            .accessibilityLabel(
+                viewModel.customHoursDetail.isEmpty
+                    ? viewModel.customHoursTitle
+                    : "\(viewModel.customHoursTitle), \(viewModel.customHoursDetail)"
+            )
             .accessibilityAddTraits(viewModel.isCustomHoursSelected ? [.isButton, .isSelected] : .isButton)
 
             if viewModel.isCustomHoursSelected {
