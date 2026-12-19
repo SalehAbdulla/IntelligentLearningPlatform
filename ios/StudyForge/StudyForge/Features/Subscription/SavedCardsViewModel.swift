@@ -1,0 +1,289 @@
+//
+//  SavedCardsViewModel.swift
+//  StudyForge
+//
+//  F13 — presentation logic for the "Payment methods" screen and its add-card sheet.
+//
+//  WHERE THE NUMBER AND THE CVV GO
+//  -------------------------------
+//  `AddCardDraft` holds them, and it lives for the length of one sheet: it is NOT `Codable`, it is
+//  never stored on this object, and `validate` hands back a `SavedCard` that has no field for
+//  either. After the sheet closes there is no value anywhere in the app holding a pan or a CVV —
+//  a property of the types rather than a rule someone has to remember.
+//
+//  VALIDATION IS A PURE STATIC FUNCTION
+//  ------------------------------------
+//  `validate(_:now:)` reads no store and no clock of its own, so every refusal ("this is not the
+//  test card", "that date has passed") is asserted in a test instead of approved by eye on a
+//  simulator.
+//
+
+import Foundation
+
+/// The four values the add-card sheet collects.
+///
+/// Deliberately NOT `Codable` and not stored anywhere: this is the only type in the app that ever
+/// holds a full card number or a CVV, and it dies with the sheet.
+struct AddCardDraft: Equatable, Sendable {
+    var number = ""
+    var expiry = ""
+    var cvv = ""
+    var holderName = ""
+}
+
+/// Why a draft was refused. Each case has its own sentence, because "invalid card" would not tell
+/// the student which field to fix.
+enum SavedCardValidationError: Error, Equatable, CaseIterable {
+    /// The number is not the published test number. This app charges nobody, so it accepts
+    /// exactly one card and says so.
+    case notTestCard
+    /// The expiry is not written as MM/YY.
+    case invalidExpiry
+    /// The expiry is in the past.
+    case expired
+    /// The CVV is not three digits.
+    case invalidCVV
+    /// The holder's name is blank.
+    case missingHolder
+}
+
+@MainActor
+@Observable
+final class SavedCardsViewModel {
+
+    /// What `add` did. A store failure is reported separately, through `actionError`, so a
+    /// refusal the student can fix is never confused with a write that did not happen.
+    enum AddOutcome: Equatable {
+        case saved(SavedCard)
+        case rejected(SavedCardValidationError)
+        case failed
+    }
+
+    // MARK: Bound state
+
+    private(set) var cards: [SavedCard] = []
+    private(set) var state: LoadState<[SavedCard]> = .idle
+
+    /// A store failure, kept apart from the load state so a refused write does not blank the
+    /// screen that was already showing cards.
+    private(set) var actionError: AppError?
+
+    private let uid: String
+    private let store: any SavedCardStore
+
+    /// The clock the expiry rule reads. Injected so "last month is expired" is asserted against a
+    /// pinned date rather than today's machine clock (house rule, CONTRIBUTING §7).
+    private let now: () -> Date
+
+    init(uid: String, store: any SavedCardStore, now: @escaping () -> Date = { .now }) {
+        self.uid = uid
+        self.store = store
+        self.now = now
+    }
+
+    // MARK: Derived
+
+    var isEmpty: Bool { cards.isEmpty }
+    var isLoading: Bool { state.isLoading }
+    var error: AppError? { state.error ?? actionError }
+
+    // MARK: Copy
+
+    var title: String { L10n.savedCardsTitle.string }
+    var addTitle: String { L10n.savedCardsAdd.string }
+    var saveTitle: String { L10n.savedCardsSave.string }
+    var cancelTitle: String { L10n.commonCancel.string }
+    var securityNote: String { L10n.savedCardsSecurityNote.string }
+    var simulatedNote: String { L10n.savedCardsSimulatedNote.string }
+    var emptyTitle: String { L10n.savedCardsEmptyTitle.string }
+    var emptyBody: String { L10n.savedCardsEmptyBody.string }
+    var setDefaultTitle: String { L10n.savedCardsSetDefault.string }
+    var removeTitle: String { L10n.savedCardsRemove.string }
+    var defaultBadge: String { L10n.subscriptionDefaultBadge.string }
+    var actionsTitle: String { L10n.savedCardsActions.string }
+    var numberLabel: String { L10n.savedCardsNumberLabel.string }
+    var numberPlaceholder: String { L10n.savedCardsNumberPlaceholder.string }
+    var expiryLabel: String { L10n.savedCardsExpiryLabel.string }
+    var expiryPlaceholder: String { L10n.savedCardsExpiryPlaceholder.string }
+    var cvvLabel: String { L10n.savedCardsCVVLabel.string }
+    var cvvPlaceholder: String { L10n.savedCardsCVVPlaceholder.string }
+    var holderLabel: String { L10n.savedCardsHolderLabel.string }
+    var holderPlaceholder: String { L10n.savedCardsHolderPlaceholder.string }
+    var testCardHint: String { L10n.savedCardsTestCardHint.string }
+
+    /// "Visa •••• 4242" — the row's first line.
+    func cardLine(_ card: SavedCard) -> String {
+        L10n.savedCardsCardLine.string(card.brand, card.last4)
+    }
+
+    /// "Expires 12/28 · the name on the card" — the row's second line.
+    func expiryLine(_ card: SavedCard) -> String {
+        L10n.savedCardsExpiryLine.string(expiryText(card), card.holderName)
+    }
+
+    /// "12/28", the way it is printed on a card.
+    func expiryText(_ card: SavedCard) -> String {
+        L10n.savedCardsExpiryValue.string(card.expiryMonth, card.expiryYear % 100)
+    }
+
+    /// The row as one spoken sentence, with the default state said rather than left to a badge.
+    func rowAccessibilityLabel(_ card: SavedCard) -> String {
+        let base = "\(cardLine(card)), \(expiryLine(card))"
+        return card.isDefault ? "\(base), \(defaultBadge)" : base
+    }
+
+    /// The menu's spoken label names the card it acts on: "Card actions" alone would be several
+    /// identical controls to a VoiceOver user.
+    func actionsAccessibilityLabel(_ card: SavedCard) -> String {
+        "\(actionsTitle), \(cardLine(card))"
+    }
+
+    /// The sentence a refusal shows.
+    func message(for error: SavedCardValidationError) -> String {
+        switch error {
+        case .notTestCard: L10n.savedCardsErrorTestCard.string
+        case .invalidExpiry: L10n.savedCardsErrorExpiry.string
+        case .expired: L10n.savedCardsErrorExpired.string
+        case .invalidCVV: L10n.savedCardsErrorCVV.string
+        case .missingHolder: L10n.savedCardsErrorHolder.string
+        }
+    }
+
+    // MARK: Validation (pure)
+
+    /// The one card number this build accepts: the published test number.
+    static let testCardNumber = "4242 4242 4242 4242"
+    static let testCardDigits = "4242424242424242"
+    static let testCardBrand = "Visa"
+
+    /// Every digit in `text`, and nothing else — so spaces and stray formatting cannot decide
+    /// whether a number is accepted.
+    static func digits(in text: String) -> String {
+        text.filter(\.isNumber)
+    }
+
+    /// The Luhn checksum over a run of digits.
+    ///
+    /// Not decoration: `validate` requires BOTH the exact test number and a valid checksum, so a
+    /// future edit to `testCardDigits` that breaks the maths fails CLOSED — it refuses cards —
+    /// rather than silently accepting a number that is not a card at all.
+    static func isLuhnValid(_ digits: String) -> Bool {
+        guard digits.count > 1, digits.allSatisfy(\.isNumber) else { return false }
+        var sum = 0
+        for (offset, character) in digits.reversed().enumerated() {
+            guard var value = character.wholeNumberValue else { return false }
+            if offset % 2 == 1 {
+                value *= 2
+                if value > 9 { value -= 9 }
+            }
+            sum += value
+        }
+        return sum % 10 == 0
+    }
+
+    /// "12/28" → (12, 2028). A two-digit year is 2000-based, the only reading a card printed
+    /// "12/28" can have.
+    static func expiry(from text: String) -> (month: Int, year: Int)? {
+        let parts = text
+            .split(separator: "/", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count == 2,
+              let month = Int(parts[0]),
+              let year = Int(parts[1]),
+              (1...12).contains(month)
+        else { return nil }
+
+        switch parts[1].count {
+        case 2: return (month, 2000 + year)
+        case 4: return (month, year)
+        default: return nil
+        }
+    }
+
+    /// The whole rule, as one pure function.
+    ///
+    /// Order is deliberate and visible in the tests: the NUMBER first, because "only the test card
+    /// is accepted" is the answer to almost every refusal, and a correct number with a bad date is
+    /// a different sentence. A card is valid THROUGH the last day of its expiry month, so one
+    /// expiring this month is still accepted.
+    static func validate(
+        _ draft: AddCardDraft,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> Result<SavedCard, SavedCardValidationError> {
+        let digits = digits(in: draft.number)
+        guard digits == testCardDigits, isLuhnValid(digits) else { return .failure(.notTestCard) }
+
+        guard let expiry = expiry(from: draft.expiry) else { return .failure(.invalidExpiry) }
+
+        let components = calendar.dateComponents([.year, .month], from: now)
+        let current = (year: components.year ?? 0, month: components.month ?? 0)
+        guard (expiry.year, expiry.month) >= (current.year, current.month) else {
+            return .failure(.expired)
+        }
+
+        let cvv = draft.cvv.trimmingCharacters(in: .whitespaces)
+        guard cvv.count == 3, cvv.allSatisfy(\.isNumber) else { return .failure(.invalidCVV) }
+
+        let holder = draft.holderName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !holder.isEmpty else { return .failure(.missingHolder) }
+
+        // Only these five values survive: brand, last four, expiry, holder, default flag.
+        return .success(SavedCard(
+            brand: testCardBrand,
+            last4: String(digits.suffix(4)),
+            expiryMonth: expiry.month,
+            expiryYear: expiry.year,
+            holderName: holder
+        ))
+    }
+
+    // MARK: Actions
+
+    func load() async {
+        state = .loading
+        actionError = nil
+        do {
+            cards = SavedCardRules.normalised(try await store.cards(for: uid))
+            state = .loaded(cards)
+        } catch {
+            state = .failed(AppError.from(error))
+        }
+    }
+
+    /// Validates the draft and, if it passes, saves the card.
+    ///
+    /// The draft is not retained: this method reads it, keeps five fields and returns. That is the
+    /// last moment a pan or a CVV exists in memory.
+    func add(_ draft: AddCardDraft) async -> AddOutcome {
+        let card: SavedCard
+        switch Self.validate(draft, now: now()) {
+        case .failure(let error): return .rejected(error)
+        case .success(let valid): card = valid
+        }
+
+        await write(SavedCardRules.adding(card, to: cards))
+        return actionError == nil ? .saved(card) : .failed
+    }
+
+    func setDefault(_ card: SavedCard) async {
+        await write(SavedCardRules.settingDefault(card.id, in: cards))
+    }
+
+    func remove(_ card: SavedCard) async {
+        await write(SavedCardRules.removing(card.id, from: cards))
+    }
+
+    /// One write path, so every mutation leaves the list in `SavedCardRules`' shape and the view
+    /// only ever renders what was persisted.
+    private func write(_ updated: [SavedCard]) async {
+        do {
+            try await store.replace(updated, for: uid)
+            cards = SavedCardRules.normalised(updated)
+            state = .loaded(cards)
+            actionError = nil
+        } catch {
+            actionError = AppError.from(error)
+        }
+    }
+}
