@@ -498,6 +498,30 @@ extension AppContainer {
             return FileMaterialStore()
         }()
 
+        // `-seedStudyData`: a plan, a deck and a quiz, so F06 and F07 have something to show
+        // without the wizard, a generation call and three quiz sittings.
+        //
+        // Built HERE, above the `-seedDemo` branch below, because that branch returns early:
+        // when it was built further down, `-seedDemo -seedStudyData` silently discarded the seed
+        // and fell back to empty in-memory stores. One closure returning a tuple, mirroring the
+        // `materials` hatch above, and left nil in Release — `StudyDataSeed` is compiled out
+        // there, so the three stores keep their existing defaults.
+        let seeded: (decks: (any DeckStore)?, quizzes: (any QuizStore)?, plans: (any StudyPlanStore)?) = {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-seedStudyData") {
+                // One instant for all three fixtures, so a session that is "2 days ago" and a card
+                // that is "2 days overdue" cannot disagree by the microseconds between two `Date()`.
+                let seededAt = Date()
+                return (
+                    InMemoryDeckStore(seededWith: [StudyDataSeed.deck(now: seededAt)]),
+                    InMemoryQuizStore(seededWith: [StudyDataSeed.quiz(now: seededAt)]),
+                    InMemoryStudyPlanStore(seededWith: [StudyDataSeed.plan(now: seededAt)])
+                )
+            }
+            #endif
+            return (nil, nil, nil)
+        }()
+
         // `-seedDemo` opens the app in the state the DEMO starts in: a verified student whose
         // profile is FINISHED, so the gate does not send them to the wizard, with a library that
         // is already populated. The run sheet's step 1 is *"sign in as a student → dashboard with
@@ -514,7 +538,10 @@ extension AppContainer {
                 firebaseSource: source,
                 auth: MockAuthService(initialState: .signedIn(.preview), latency: .zero),
                 profile: MockProfileService(latency: .zero, seededProfile: .preview),
-                materials: InMemoryMaterialStore(seededWith: Material.samples)
+                materials: InMemoryMaterialStore(seededWith: Material.samples),
+                decks: seeded.decks ?? InMemoryDeckStore(),
+                quizzes: seeded.quizzes ?? InMemoryQuizStore(),
+                studyPlans: seeded.plans ?? InMemoryStudyPlanStore()
             )
         }
         #endif
@@ -562,28 +589,6 @@ extension AppContainer {
             )
         }
         #endif
-
-        // `-seedStudyData`: a plan, a deck and a quiz, so F06 and F07 have something to show
-        // without the wizard, a generation call and three quiz sittings.
-        //
-        // Built through ONE closure returning a tuple, mirroring the `materials` hatch above, and
-        // left nil in Release — `StudyDataSeed` is compiled out there, so the three stores below
-        // fall through to their file-backed implementations exactly as before.
-        let seeded: (decks: (any DeckStore)?, quizzes: (any QuizStore)?, plans: (any StudyPlanStore)?) = {
-            #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-seedStudyData") {
-                // One instant for all three fixtures, so a session that is "2 days ago" and a card
-                // that is "2 days overdue" cannot disagree by the microseconds between two `Date()`.
-                let seededAt = Date()
-                return (
-                    InMemoryDeckStore(seededWith: [StudyDataSeed.deck(now: seededAt)]),
-                    InMemoryQuizStore(seededWith: [StudyDataSeed.quiz(now: seededAt)]),
-                    InMemoryStudyPlanStore(seededWith: [StudyDataSeed.plan(now: seededAt)])
-                )
-            }
-            #endif
-            return (nil, nil, nil)
-        }()
 
         // F06 session reminders: the production plan store is wrapped so every persisted
         // change reconciles dated reminders; the F14 graph below is shared with the
