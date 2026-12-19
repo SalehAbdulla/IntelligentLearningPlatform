@@ -24,6 +24,10 @@ final class AuditLogViewModel {
     var actorFilter: String?
     var actionFilter: AuditAction?
 
+    /// The lifecycle state to narrow to (K05's attempted / applied / failed). `nil` means every
+    /// outcome, including the legacy entries that carry none.
+    var outcomeFilter: AuditOutcome?
+
     // MARK: Derived state
 
     private(set) var state: LoadState<[AuditEntry]> = .idle
@@ -52,17 +56,28 @@ final class AuditLogViewModel {
         return AuditAction.allCases.filter { present.contains($0) }
     }
 
+    /// The lifecycle states that actually appear, in the enum's canonical order.
+    ///
+    /// Derived from the data like `actions`, so the filter never offers a state that could only return
+    /// nothing. A trail with no lifecycle records — every trail written before K05's lifecycle existed —
+    /// offers none, and the control stays hidden.
+    var outcomes: [AuditOutcome] {
+        let present = Set(entries.compactMap(\.outcome))
+        return AuditOutcome.allCases.filter { present.contains($0) }
+    }
+
     /// The entries the current filters and search leave visible, newest first.
     var visibleEntries: [AuditEntry] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return entries.filter { entry in
             let matchesActor = actorFilter == nil || entry.actorName == actorFilter
             let matchesAction = actionFilter == nil || entry.action == actionFilter
+            let matchesOutcome = outcomeFilter == nil || entry.outcome == outcomeFilter
             let matchesQuery = needle.isEmpty
                 || entry.actorName.lowercased().contains(needle)
                 || entry.action.title.lowercased().contains(needle)
                 || entry.detail.lowercased().contains(needle)
-            return matchesActor && matchesAction && matchesQuery
+            return matchesActor && matchesAction && matchesOutcome && matchesQuery
         }
     }
 
@@ -112,6 +127,35 @@ final class AuditLogViewModel {
     func actorMenuTitle() -> String { actorFilter ?? allActorsTitle }
     func actionMenuTitle() -> String { actionFilter?.title ?? allActionsTitle }
 
+    // MARK: Outcome (K05 lifecycle)
+
+    /// The badge for one entry's lifecycle state, or `nil` for an entry that is NOT part of a
+    /// lifecycle — a legacy record, or a non-moderation action. `nil` means "render no badge", so those
+    /// rows keep looking exactly as they always have.
+    func outcomeTitle(_ entry: AuditEntry) -> String? {
+        entry.outcome.map { AdminCopy.auditOutcome($0) }
+    }
+
+    /// The glyph beside the badge. Only meaningful when `outcomeTitle(_:)` is non-nil.
+    func outcomeSymbol(_ entry: AuditEntry) -> String {
+        entry.outcome?.symbolName ?? "circle"
+    }
+
+    /// Whether the entry is an attempt whose outcome was never recorded. This is the state the trail
+    /// must never let a reader mistake for a completed decision, so the view styles it as unresolved.
+    func isUnresolved(_ entry: AuditEntry) -> Bool {
+        entry.outcome?.isUnresolved ?? false
+    }
+
+    func outcomeLabel(_ outcome: AuditOutcome) -> String { AdminCopy.auditOutcome(outcome) }
+
+    var outcomeFilterLabel: String { AdminCopy.auditOutcomeFilter }
+    var allOutcomesTitle: String { AdminCopy.auditOutcomeAll }
+
+    func outcomeMenuTitle() -> String {
+        outcomeFilter.map { AdminCopy.auditOutcome($0) } ?? allOutcomesTitle
+    }
+
     // MARK: Loading
 
     func load() async {
@@ -134,13 +178,19 @@ final class AuditLogViewModel {
     /// a row.
     var exportText: String {
         let formatter = ISO8601DateFormatter()
-        var lines = ["Actor,Action,Detail,Timestamp"]
+        // Outcome and correlation id are part of the export because a failed or unanswered moderation
+        // attempt must not leave the screen looking like a completed decision. The CSV is what an
+        // auditor reads, so it carries the same distinction the list does — and the correlation id is
+        // what lets the two records of one attempt be read together.
+        var lines = ["Actor,Action,Detail,Timestamp,Outcome,Correlation ID"]
         for entry in visibleEntries {
             let fields = [
                 csvField(entry.actorName),
                 csvField(entry.action.title),
                 csvField(entry.detail),
                 csvField(formatter.string(from: entry.createdAt)),
+                csvField(entry.outcome.map { AdminCopy.auditOutcome($0) } ?? ""),
+                csvField(entry.correlationID ?? ""),
             ]
             lines.append(fields.joined(separator: ","))
         }

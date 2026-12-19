@@ -893,6 +893,26 @@ struct ModerationStoreTests {
         await store.forceFailure(nil)
         #expect(try await store.reports().count == 1)
     }
+
+    @Test("The on-device file store round-trips a report and keeps a decision")
+    func fileStoreRoundTrips() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("moderation-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        var report = sample()
+        try await FileModerationStore(directory: directory).save(report)
+
+        report.status = .removed
+        report.decisionReason = "Removed for harassment"
+        try await FileModerationStore(directory: directory).save(report)
+
+        // A FRESH instance reads from disk, proving the write was durable rather than cached — the
+        // same proof `BookmarkStoreTests` uses for its file store.
+        let reopened = try await FileModerationStore(directory: directory).report(id: report.id)
+        #expect(reopened?.status == .removed)
+        #expect(reopened?.decisionReason == "Removed for harassment")
+    }
 }
 
 // MARK: - Moderation decision
@@ -920,6 +940,109 @@ struct ModerationDecisionTests {
 }
 
 
+// MARK: - Moderation Firestore mapping
+
+@Suite("Moderation Firestore mapping (F12)")
+struct ModerationFirestoreMapperTests {
+
+    private func sample(
+        status: ReportStatus = .pending,
+        decisionReason: String? = nil
+    ) -> ContentReport {
+        ContentReport(
+            id: "r_doc_1",
+            kind: .comment,
+            contentTitle: "Reply in Systems Design group",
+            contentPreview: "Are you actually this slow?",
+            reporterName: "Omar Hassan",
+            reason: .harassment,
+            note: "Second time.",
+            reportedAt: Date(timeIntervalSince1970: 1_700_000_000),
+            status: status,
+            decisionReason: decisionReason
+        )
+    }
+
+    @Test("A report round-trips through its Firestore document")
+    func roundTrip() {
+        let report = sample()
+        let document = ModerationFirestoreMapper.document(report)
+
+        #expect(ModerationFirestoreMapper.report(from: document, id: report.id) == report)
+    }
+
+    @Test("A decided report carries its decision, a pending one does not")
+    func decisionReasonRoundTrip() {
+        #expect(ModerationFirestoreMapper.document(sample())["decisionReason"] == nil)
+
+        let decided = sample(status: .removed, decisionReason: "Doxxed a classmate")
+        let document = ModerationFirestoreMapper.document(decided)
+
+        #expect(document["decisionReason"] as? String == "Doxxed a classmate")
+        #expect(
+            ModerationFirestoreMapper.report(from: document, id: decided.id)?.decisionReason
+                == "Doxxed a classmate"
+        )
+    }
+
+    @Test("A document missing a required field does not decode")
+    func missingRequiredFieldFails() {
+        let report = sample()
+
+        var document = ModerationFirestoreMapper.document(report)
+        document["kind"] = nil
+        #expect(ModerationFirestoreMapper.report(from: document, id: report.id) == nil)
+
+        document = ModerationFirestoreMapper.document(report)
+        document["reason"] = "not-a-reason"
+        #expect(ModerationFirestoreMapper.report(from: document, id: report.id) == nil)
+
+        document = ModerationFirestoreMapper.document(report)
+        document["reportedAt"] = "yesterday"
+        #expect(ModerationFirestoreMapper.report(from: document, id: report.id) == nil)
+    }
+
+    @Test("A report with no status reads back as pending, not as a decided one")
+    func absentStatusDefaultsToPending() {
+        var document = ModerationFirestoreMapper.document(sample())
+        document["status"] = nil
+
+        #expect(ModerationFirestoreMapper.report(from: document, id: "r_doc_1")?.status == .pending)
+    }
+
+    @Test("The filing time is stored as a plain number, so the mapper needs no Firebase type")
+    func reportedAtIsANumber() {
+        let document = ModerationFirestoreMapper.document(sample())
+        #expect(document["reportedAt"] as? Double != nil)
+    }
+
+    @Test("A decision write names only the fields the admin owns, so no producer field is rewritten")
+    func decisionDocumentIsNarrowed() {
+        let decided = sample(status: .removed, decisionReason: "Removed for harassment")
+        let document = ModerationFirestoreMapper.decisionDocument(decided)
+
+        #expect(document.keys.sorted() == ["decisionReason", "status"])
+        #expect(document["status"] as? String == "removed")
+        #expect(document["decisionReason"] as? String == "Removed for harassment")
+
+        // The fields the PRODUCER owns are absent, so `merge: true` cannot rewrite them from the
+        // admin's copy — including `reportedAt`, which a producer may store as a Firestore Timestamp.
+        for producerOwned in ["reportedAt", "contentTitle", "contentPreview", "reporterName", "note"] {
+            #expect(document[producerOwned] == nil, "\(producerOwned) belongs to the producer")
+        }
+    }
+
+    @Test("A decision with no reason writes only the status")
+    func decisionDocumentWithoutReason() {
+        let pending = sample()
+        let document = ModerationFirestoreMapper.decisionDocument(pending)
+
+        #expect(document.keys.sorted() == ["status"])
+        #expect(document["decisionReason"] == nil)
+    }
+}
+
+
 // MARK: - Moderation queue screen
 
 @Suite("Moderation queue screen (F12)")
@@ -929,7 +1052,9 @@ struct ModerationQueueViewModelTests {
     private func model() -> (ModerationQueueViewModel, InMemoryModerationStore, InMemoryAIConfigurationStore) {
         let store = InMemoryModerationStore(seededWith: ContentReport.samples)
         let audit = InMemoryAIConfigurationStore()
-        let viewModel = ModerationQueueViewModel(store: store, audit: audit, actorName: "Shahad Ashoor")
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
         return (viewModel, store, audit)
     }
 
@@ -950,7 +1075,7 @@ struct ModerationQueueViewModelTests {
         #expect(viewModel.visibleReports.count == ContentReport.samples.count)
     }
 
-    @Test("Removing a report takes the content down and writes an audit line")
+    @Test("Removing a report takes the content down and records the attempt AND its outcome")
     func removeIsAudited() async throws {
         let (viewModel, store, audit) = model()
         await viewModel.load()
@@ -960,11 +1085,19 @@ struct ModerationQueueViewModelTests {
 
         #expect(didRecord)
         #expect(try await store.report(id: report.id)?.status == .removed)
+
         let trail = try await audit.auditLog()
-        #expect(trail.count == 1)
-        #expect(trail.first?.action == .moderationRemoved)
-        #expect(trail.first?.actorName == "Shahad Ashoor")
-        #expect(trail.first?.detail.contains("Removed for harassment") == true)
+        #expect(trail.count == 2, "the attempt and its outcome are two records")
+        #expect(trail.allSatisfy { $0.action == .moderationRemoved })
+        #expect(trail.allSatisfy { $0.actorName == "Shahad Ashoor" })
+        #expect(trail.allSatisfy { $0.detail.contains("Removed for harassment") })
+
+        let attempted = try #require(trail.first { $0.outcome == .attempted })
+        let applied = try #require(trail.first { $0.outcome == .applied })
+        #expect(applied.correlationID == attempted.correlationID, "the pair shares a correlation id")
+        #expect(applied.id != attempted.id, "and the two records have distinct ids")
+        #expect(attempted.outcome?.claimsApplied == false)
+        #expect(applied.outcome?.claimsApplied == true)
     }
 
     @Test("Keeping a report closes it without removing the content")
@@ -975,7 +1108,9 @@ struct ModerationQueueViewModelTests {
 
         #expect(await viewModel.decide(.keep, for: report, reason: "Not a breach"))
         #expect(try await store.report(id: report.id)?.status == .approved)
-        #expect(try await audit.auditLog().first?.action == .moderationApproved)
+
+        let applied = try #require(try await audit.auditLog().first { $0.outcome == .applied })
+        #expect(applied.action == .moderationApproved)
     }
 
     @Test("A decision with no reason is refused and nothing is written")
@@ -1001,6 +1136,412 @@ struct ModerationQueueViewModelTests {
         #expect(ModerationDecision.remove.title == L10n.adminModerationRemove.string)
         #expect(ReportReason.spam.title == L10n.adminReportReasonSpam.string)
         #expect(ReportStatus.removed.title == L10n.adminReportStatusRemoved.string)
+    }
+
+    @Test("An administrator is permitted to moderate")
+    func adminIsPermitted() {
+        let (viewModel, _, _) = model()
+        #expect(viewModel.canModerate)
+    }
+
+    @Test("A non-admin cannot record a decision: the report and the trail are untouched")
+    func nonAdminIsRefused() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Sara Ali", actorRole: .student
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+
+        let didRecord = await viewModel.decide(.remove, for: report, reason: "Not mine to decide")
+
+        #expect(viewModel.canModerate == false)
+        #expect(didRecord == false)
+        #expect(viewModel.validationMessage != nil, "the refusal is explained, not silent")
+        #expect(try await store.report(id: report.id)?.status == .pending)
+        #expect(try await audit.auditLog().isEmpty)
+    }
+
+    @Test("A tutor is not an administrator and is refused too")
+    func tutorIsRefused() {
+        let viewModel = ModerationQueueViewModel(
+            store: InMemoryModerationStore(seededWith: ContentReport.samples),
+            audit: InMemoryAIConfigurationStore(),
+            actorName: "Dr Ghassan AlShajjar",
+            actorRole: .tutor
+        )
+        #expect(viewModel.canModerate == false)
+    }
+
+    @Test("The refusal copy comes from F12's own table, not the raw key")
+    func refusalCopyIsLocalised() {
+        let (viewModel, _, _) = model()
+        #expect(viewModel.notAuthorizedTitle == AdminCopy.moderationNotAuthorized)
+        #expect(viewModel.reportGoneTitle == AdminCopy.moderationReportGone)
+    }
+
+    @Test("An id that is not in the queue has no report, which the sheet renders as gone")
+    func missingReportIsNil() async {
+        let (viewModel, _, _) = model()
+        await viewModel.load()
+        #expect(viewModel.report(id: "r_nope") == nil)
+    }
+
+    @Test("A queue read that fails is reported, not shown as an empty queue")
+    func failedReadIsReported() async {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        await store.forceFailure(.storageFailed)
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: InMemoryAIConfigurationStore(),
+            actorName: "Shahad Ashoor", actorRole: .admin
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.error != nil, "a failed read must not fall through to the empty state")
+        #expect(viewModel.isLoading == false)
+    }
+
+    @Test("An audit that cannot be written applies nothing: the report stays pending")
+    func auditFailureAppliesNothing() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+
+        await audit.forceFailure(.storageFailed)
+        let didRecord = await viewModel.decide(.remove, for: report, reason: "Removed for harassment")
+
+        #expect(didRecord == false)
+        #expect(viewModel.error != nil, "the admin is told the trail could not be written")
+        #expect(
+            try await store.report(id: report.id)?.status == .pending,
+            "the decision is not applied when its audit line cannot be written"
+        )
+
+        await audit.forceFailure(nil)
+        #expect(try await audit.auditLog().isEmpty, "and no line was left behind")
+    }
+
+    @Test("A failed report save resolves the attempt as failed, and records no applied outcome")
+    func failedSaveRecordsFailedOutcomeOnly() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+
+        await store.forceFailure(.storageFailed)
+        let didRecord = await viewModel.decide(.remove, for: report, reason: "Removed for harassment")
+
+        #expect(didRecord == false)
+        #expect(viewModel.error != nil, "the failed save is reported")
+
+        let trail = try await audit.auditLog()
+        let attempted = try #require(trail.first { $0.outcome == .attempted })
+        let failed = try #require(trail.first { $0.outcome == .failed })
+        #expect(
+            trail.contains { $0.outcome == .applied } == false,
+            "a decision that did not land must never have an applied record"
+        )
+        #expect(attempted.correlationID == failed.correlationID, "the failure resolves its own attempt")
+        #expect(trail.count == 2, "one attempt and one outcome")
+
+        await store.forceFailure(nil)
+        #expect(try await store.report(id: report.id)?.status == .pending, "the report is untouched")
+    }
+
+    @Test("Retrying after a failure records a fresh attempt and does not hide the eventual outcome")
+    func retryRecordsFreshAttemptAndOutcome() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+
+        // 1. The first attempt fails at the report write.
+        await store.forceFailure(.storageFailed)
+        _ = await viewModel.decide(.remove, for: report, reason: "Removed for harassment")
+        await store.forceFailure(nil)
+        await viewModel.load()
+
+        // 2. The retry is a NEW attempt, and its outcome is a separate record.
+        let stillPending = try #require(viewModel.report(id: report.id))
+        #expect(await viewModel.decide(.remove, for: stillPending, reason: "Removed for harassment"))
+
+        let trail = try await audit.auditLog()
+        let attempts = trail.filter { $0.outcome == .attempted }.sorted { $0.createdAt < $1.createdAt }
+        let failures = trail.filter { $0.outcome == .failed }
+        let applied = trail.filter { $0.outcome == .applied }
+
+        #expect(attempts.count == 2, "each attempt is its own record")
+        #expect(failures.count == 1)
+        #expect(applied.count == 1, "the completion is recorded, not suppressed by the earlier attempt")
+        #expect(Set(attempts.compactMap(\.correlationID)).count == 2, "the attempts stay distinguishable")
+        #expect(failures.first?.correlationID == attempts.first?.correlationID,
+                "the failure belongs to the first attempt")
+        #expect(applied.first?.correlationID == attempts.last?.correlationID,
+                "the completion belongs to the retry")
+        #expect(try await store.report(id: report.id)?.status == .removed)
+    }
+
+    @Test("An outcome that cannot be written leaves the attempt unresolved, never applied")
+    func unwritableOutcomeLeavesAttemptUnresolved() async throws {
+        // The report save SUCCEEDS, so the decision lands — and then the outcome append fails. The
+        // attempt must stay unresolved rather than being silently promoted to a completed decision, and
+        // the missing record must be preserved as a recoverable item.
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = ScriptedAuditStore(script: [true, false])
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+
+        let didRecord = await viewModel.decide(.remove, for: report, reason: "Removed for harassment")
+
+        #expect(didRecord == false, "the decision landed but its outcome could not be recorded")
+        #expect(viewModel.hasPendingAuditRecovery(report.id), "the missing record is preserved")
+        #expect(
+            viewModel.error == nil,
+            "no generic error — the recovery panel states exactly what happened"
+        )
+
+        let trail = try await audit.auditLog()
+        #expect(trail.count == 1)
+        #expect(trail.first?.outcome == .attempted, "the attempt stays unresolved")
+        #expect(trail.contains { $0.outcome == .applied } == false, "nothing claims it was applied")
+        #expect(try await store.report(id: report.id)?.status == .removed, "the report did change")
+    }
+
+    @Test("An applied decision whose audit record failed keeps a recoverable item")
+    func appliedAuditFailurePreservesRecoveryItem() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = ScriptedAuditStore(script: [true, false])
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+
+        #expect(await viewModel.decide(.remove, for: report, reason: "Removed for harassment") == false)
+
+        let pending = try #require(viewModel.pendingAuditRecovery(for: report.id))
+        #expect(pending.reportID == report.id)
+        #expect(pending.decision == .remove, "the original decision is preserved")
+        #expect(pending.reason == "Removed for harassment", "and its reason")
+        #expect(pending.contentTitle == report.contentTitle)
+        #expect(pending.correlationID.isEmpty == false)
+        #expect(pending.recordID == "\(pending.correlationID)-applied")
+        #expect(viewModel.hasPendingAuditRecovery(report.id))
+        #expect(viewModel.pendingAuditRecoveryCount == 1)
+        #expect(viewModel.isRecovering(report.id) == false)
+    }
+
+    @Test("The pending recovery survives a queue reload, which is what a sheet close triggers")
+    func recoverySurvivesReloadAndStaysReachable() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = ScriptedAuditStore(script: [true, false])
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+        _ = await viewModel.decide(.remove, for: report, reason: "Removed for harassment")
+
+        await viewModel.load()
+
+        #expect(viewModel.hasPendingAuditRecovery(report.id), "a reload must not discard outstanding work")
+        // The row stays in the queue even though the report is decided and "show decided" is off, so
+        // closing the sheet does not hide the only route back to the retry.
+        #expect(viewModel.showsDecided == false)
+        #expect(viewModel.visibleReports.contains { $0.id == report.id })
+    }
+
+    @Test("Retrying appends only the applied record, reusing the original correlation id")
+    func retryWritesAppliedWithOriginalCorrelationID() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = ScriptedAuditStore(script: [true, false, true])
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+        _ = await viewModel.decide(.remove, for: report, reason: "Removed for harassment")
+        let pending = try #require(viewModel.pendingAuditRecovery(for: report.id))
+
+        #expect(await viewModel.retryAuditRecording(for: report.id))
+
+        let trail = try await audit.auditLog()
+        #expect(trail.count == 2, "no extra attempt or failure line is added by the recovery")
+        let attempted = try #require(trail.first { $0.outcome == .attempted })
+        let applied = try #require(trail.first { $0.outcome == .applied })
+        #expect(applied.correlationID == pending.correlationID, "the original correlation id is reused")
+        #expect(applied.id == pending.recordID)
+        #expect(applied.action == .moderationRemoved)
+        #expect(applied.actorName == "Shahad Ashoor")
+        #expect(applied.detail == attempted.detail, "the record reproduces the attempt's own detail")
+        #expect(trail.contains { $0.outcome == .failed } == false)
+        #expect(viewModel.hasPendingAuditRecovery(report.id) == false, "cleared only after success")
+        #expect(viewModel.pendingAuditRecoveryCount == 0)
+    }
+
+    @Test("Recovery never writes the report again")
+    func retryDoesNotSaveTheReportAgain() async throws {
+        let report = ContentReport(
+            id: "r_recover",
+            kind: .comment,
+            contentTitle: "A reply",
+            contentPreview: "…",
+            reporterName: "Reporter",
+            reason: .harassment
+        )
+        let store = CountingModerationStore(reports: [report])
+        let audit = ScriptedAuditStore(script: [true, false, true])
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let loaded = try #require(viewModel.visibleReports.first)
+        _ = await viewModel.decide(.remove, for: loaded, reason: "Removed for harassment")
+        #expect(await store.saveCount == 1, "the decision wrote the report once")
+
+        #expect(await viewModel.retryAuditRecording(for: loaded.id))
+
+        #expect(await store.saveCount == 1, "the recovery appends a record and touches no report")
+    }
+
+    @Test("A failed recovery keeps the item and stays retryable")
+    func recoveryFailureKeepsThePendingItem() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = ScriptedAuditStore(script: [true, false, false])
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+        _ = await viewModel.decide(.remove, for: report, reason: "Removed for harassment")
+
+        #expect(await viewModel.retryAuditRecording(for: report.id) == false)
+
+        #expect(viewModel.hasPendingAuditRecovery(report.id), "the item is retained")
+        #expect(viewModel.auditRecoveryError != nil, "and the failure is reported")
+        #expect(viewModel.isRecovering(report.id) == false, "the in-flight mark is released")
+        #expect(try await audit.auditLog().count == 1, "nothing was appended")
+    }
+
+    @Test("Applied-but-unrecorded is a distinct state from an undecided report")
+    func appliedButUnrecordedIsDistinctFromUnapplied() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = ScriptedAuditStore(script: [true, false])
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let decided = try #require(viewModel.visibleReports.first)
+        let untouched = try #require(viewModel.visibleReports.first { $0.id != decided.id })
+
+        _ = await viewModel.decide(.remove, for: decided, reason: "Removed for harassment")
+
+        let storedDecided = try #require(try await store.report(id: decided.id))
+        let storedUntouched = try #require(try await store.report(id: untouched.id))
+
+        // Applied, and flagged as missing its record.
+        #expect(storedDecided.status == .removed)
+        #expect(viewModel.hasPendingAuditRecovery(decided.id))
+        // Undecided, and carrying no recovery.
+        #expect(storedUntouched.status == .pending)
+        #expect(viewModel.hasPendingAuditRecovery(untouched.id) == false)
+
+        // The F12 wording for the state resolves rather than showing its key, and says exactly what
+        // happened — never that the decision failed.
+        #expect(viewModel.auditRecoveryMessage.hasPrefix("The moderation decision was applied"))
+        #expect(viewModel.auditRecoveryMessage != "admin.moderation.auditRecovery")
+        #expect(viewModel.auditRecoveryRetryTitle != "admin.moderation.auditRecoveryRetry")
+        #expect(viewModel.auditRecoveryFailedTitle != "admin.moderation.auditRecoveryFailed")
+        #expect(viewModel.auditRecoveryQueueNoticeTitle().contains("1"))
+    }
+
+    @Test("A second recovery for the same report is refused while the first is in flight")
+    func duplicateRecoveryIsRefused() async throws {
+        let store = InMemoryModerationStore(seededWith: ContentReport.samples)
+        let audit = ScriptedAuditStore(script: [true, false, true])
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        let report = try #require(viewModel.visibleReports.first)
+        _ = await viewModel.decide(.remove, for: report, reason: "Removed for harassment")
+        #expect(viewModel.hasPendingAuditRecovery(report.id))
+
+        // Hold the first recovery's append in flight.
+        await audit.parkNextRecord()
+        let first = Task { await viewModel.retryAuditRecording(for: report.id) }
+
+        var spins = 0
+        while !viewModel.isRecovering(report.id) && spins < 10_000 {
+            await Task.yield()
+            spins += 1
+        }
+        #expect(viewModel.isRecovering(report.id), "the first recovery is in flight")
+
+        let second = await viewModel.retryAuditRecording(for: report.id)
+        #expect(second == false, "a duplicate recovery is refused while one is in flight")
+        #expect(viewModel.hasPendingAuditRecovery(report.id), "and it does not clear the item")
+        #expect(await audit.recordCallCount == 2, "the duplicate never reached the store")
+
+        // Safe even if the in-flight guard regressed: a release that arrives BEFORE the park is
+        // remembered, so the parked append cannot outlive the test.
+        await audit.release()
+        #expect(await first.value, "the first recovery still completes")
+        #expect(await audit.recordCallCount == 3, "exactly one append: the attempt, the failure, the record")
+        #expect(viewModel.isRecovering(report.id) == false, "the in-flight mark is released")
+        #expect(viewModel.hasPendingAuditRecovery(report.id) == false)
+    }
+
+    @Test("A second decision for the same report is refused while the first is in flight")
+    func secondDecisionIsRefusedWhileProcessing() async throws {
+        let report = ContentReport(
+            id: "r_parks",
+            kind: .comment,
+            contentTitle: "A reply",
+            contentPreview: "…",
+            reporterName: "Reporter",
+            reason: .harassment
+        )
+        let store = ParkingModerationStore(reports: [report])
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = ModerationQueueViewModel(
+            store: store, audit: audit, actorName: "Shahad Ashoor", actorRole: .admin
+        )
+        await viewModel.load()
+        #expect(viewModel.isProcessing(report.id) == false)
+
+        let first = Task { await viewModel.decide(.remove, for: report, reason: "Removed for harassment") }
+
+        // Bounded wait for the first call to mark the report in flight. Its `save` then parks.
+        var spins = 0
+        while !viewModel.isProcessing(report.id) && spins < 10_000 {
+            await Task.yield()
+            spins += 1
+        }
+        #expect(viewModel.isProcessing(report.id), "the first decision is in flight")
+
+        let second = await viewModel.decide(.remove, for: report, reason: "Removed for harassment")
+        #expect(second == false, "a second decision is refused while the first is in flight")
+        #expect(viewModel.validationMessage == AdminCopy.moderationAlreadyProcessing)
+
+        await store.release()
+        #expect(await first.value, "the first decision still completes")
+        #expect(viewModel.isProcessing(report.id) == false, "the in-flight state is released")
     }
 }
 
@@ -1088,7 +1629,7 @@ struct AuditLogViewModelTests {
         viewModel.actionFilter = .roleChanged
 
         let lines = viewModel.exportText.split(separator: "\n")
-        #expect(String(lines.first ?? "") == "Actor,Action,Detail,Timestamp")
+        #expect(String(lines.first ?? "") == "Actor,Action,Detail,Timestamp,Outcome,Correlation ID")
         #expect(lines.count == 2, "the header plus the one visible entry")
         #expect(viewModel.exportText.contains("Shahad Ashoor"))
         #expect(viewModel.exportText.contains("Omar Hassan: Student -> Tutor"))
@@ -1187,11 +1728,11 @@ struct AuditLogViewModelTests {
         #expect(viewModel.hasRedactedFields(redacted))
     }
 
-    @Test("The export keeps its four columns and is unchanged by redaction metadata")
+    @Test("The export keeps its column set and is unchanged by redaction metadata")
     func exportIsUnchangedByRedactedFields() async {
         // Redaction metadata is a MODEL capability here: it is deliberately NOT applied to the CSV,
-        // so the export still carries the entry's own `detail` and its column set is fixed. The
-        // policy for what an export should show is still undefined, so this asserts today's shape.
+        // so the export still carries the entry's own `detail`. The column set is fixed — the two
+        // lifecycle columns were added for K05, and this asserts the shape they produced.
         let viewModel = AuditLogViewModel(audit: InMemoryAIConfigurationStore(auditLog: [
             AuditEntry(id: "x", action: .roleChanged, actorName: "Shahad Ashoor",
                        detail: "Omar Hassan: Student -> Tutor", redactedFields: ["detail"]),
@@ -1199,7 +1740,7 @@ struct AuditLogViewModelTests {
         await viewModel.load()
 
         let lines = viewModel.exportText.split(separator: "\n")
-        #expect(String(lines.first ?? "") == "Actor,Action,Detail,Timestamp")
+        #expect(String(lines.first ?? "") == "Actor,Action,Detail,Timestamp,Outcome,Correlation ID")
         #expect(lines.count == 2, "the header plus the one visible entry")
         #expect(viewModel.exportText.contains("Omar Hassan: Student -> Tutor"))
     }
@@ -1212,6 +1753,112 @@ struct AuditLogViewModelTests {
         #expect(AdminCopy.auditLogRedacted == "Some fields redacted")
         #expect(AdminCopy.auditLogRedactedAccessibility != "admin.auditLog.redacted.a11y")
         #expect(!AdminCopy.auditLogRedactedAccessibility.isEmpty)
+    }
+
+    // MARK: Lifecycle metadata (K05)
+
+    @Test("An entry written before the outcome field existed still decodes, with no outcome")
+    func decodesLegacyJSONWithoutOutcome() throws {
+        // The exact shape the store wrote before the field existed: no `outcome`, no `correlationID`.
+        let entry = try decode("""
+        {
+          "id": "legacy",
+          "action": "moderationRemoved",
+          "actorName": "Shahad Ashoor",
+          "detail": "Old decision",
+          "createdAt": 771292800,
+          "redactedFields": []
+        }
+        """)
+
+        #expect(entry.outcome == nil, "a legacy entry carries no lifecycle state")
+        #expect(entry.correlationID == nil)
+        #expect(entry.action == .moderationRemoved, "and it still reads as the action it recorded")
+    }
+
+    @Test("A whole legacy trail — an array with no outcome keys — still loads")
+    func decodesLegacyTrailArray() throws {
+        let json = """
+        [{"id":"a","action":"roleChanged","actorName":"Admin","detail":"d","createdAt":771292800}]
+        """
+        let data = try #require(json.data(using: .utf8))
+        let trail = try JSONDecoder().decode([AuditEntry].self, from: data)
+
+        #expect(trail.count == 1)
+        #expect(trail.first?.outcome == nil)
+        #expect(trail.first?.correlationID == nil)
+    }
+
+    @Test("The lifecycle fields round-trip, and write no key at all when nil")
+    func outcomeAndCorrelationRoundTrip() throws {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+
+        let lifecycle = AuditEntry(
+            id: "l1", action: .moderationRemoved, actorName: "Admin", detail: "Removed",
+            outcome: .attempted, correlationID: "moderation-r1-remove-abc"
+        )
+        let back = try decoder.decode(AuditEntry.self, from: encoder.encode(lifecycle))
+        #expect(back == lifecycle)
+        #expect(back.outcome == .attempted)
+        #expect(back.correlationID == "moderation-r1-remove-abc")
+
+        let plain = AuditEntry(id: "p", action: .roleChanged, actorName: "Admin", detail: "Changed")
+        let json = try #require(String(data: encoder.encode(plain), encoding: .utf8))
+        #expect(json.contains("\"outcome\"") == false, "a nil outcome writes no key — the legacy shape")
+        #expect(json.contains("\"correlationID\"") == false)
+    }
+
+    @Test("The outcome filter narrows the trail, and offers only states that actually appear")
+    func outcomeFilterNarrows() async {
+        let viewModel = AuditLogViewModel(audit: InMemoryAIConfigurationStore(auditLog: [
+            AuditEntry(id: "a", action: .moderationRemoved, actorName: "Admin",
+                       detail: "d", outcome: .attempted, correlationID: "c1"),
+            AuditEntry(id: "p", action: .moderationRemoved, actorName: "Admin",
+                       detail: "d", outcome: .applied, correlationID: "c1"),
+            AuditEntry(id: "legacy", action: .roleChanged, actorName: "Admin", detail: "d"),
+        ]))
+        await viewModel.load()
+
+        #expect(viewModel.outcomes == [.attempted, .applied], "only the states present are offered")
+
+        viewModel.outcomeFilter = .attempted
+        #expect(viewModel.visibleEntries.count == 1)
+        #expect(viewModel.visibleEntries.first?.outcome == .attempted)
+        #expect(
+            viewModel.visibleEntries.contains { $0.outcome == .applied } == false,
+            "an unresolved attempt is never filtered in alongside the applied decision"
+        )
+    }
+
+    @Test("The CSV distinguishes attempted, failed and applied, and carries the correlation id")
+    func csvDistinguishesOutcomes() async {
+        let correlationID = "moderation-r1-remove-abc"
+        let viewModel = AuditLogViewModel(audit: InMemoryAIConfigurationStore(auditLog: [
+            AuditEntry(id: "a", action: .moderationRemoved, actorName: "Admin",
+                       detail: "Report: Remove - reason", outcome: .attempted, correlationID: correlationID),
+            AuditEntry(id: "f", action: .moderationRemoved, actorName: "Admin",
+                       detail: "Report: Remove - reason", outcome: .failed, correlationID: correlationID),
+            AuditEntry(id: "p", action: .moderationRemoved, actorName: "Admin",
+                       detail: "Report: Remove - reason", outcome: .applied, correlationID: correlationID),
+            AuditEntry(id: "legacy", action: .roleChanged, actorName: "Admin",
+                       detail: "Omar: Student -> Tutor"),
+        ]))
+        await viewModel.load()
+
+        let lines = viewModel.exportText.split(separator: "\n").map(String.init)
+        #expect(lines.first == "Actor,Action,Detail,Timestamp,Outcome,Correlation ID")
+        #expect(lines.count == 5, "the header plus four entries")
+
+        let csv = viewModel.exportText
+        #expect(csv.contains("\"\(AdminCopy.auditOutcome(.attempted))\""))
+        #expect(csv.contains("\"\(AdminCopy.auditOutcome(.failed))\""))
+        #expect(csv.contains("\"\(AdminCopy.auditOutcome(.applied))\""))
+        #expect(csv.contains("\"\(correlationID)\""), "the correlation id is exported")
+
+        // A legacy entry has neither, and its two trailing cells are empty rather than mislabelled.
+        let legacyLine = lines.first { $0.contains("Student -> Tutor") } ?? ""
+        #expect(legacyLine.hasSuffix(",\"\",\"\""), "no outcome and no correlation id")
     }
 }
 
@@ -1646,5 +2293,204 @@ struct AdminDashboardViewModelTests {
         #expect(viewModel.title == L10n.adminDashboardTitle.string)
         #expect(viewModel.openReportsTitle() == L10n.adminModerationOpenCount.string(0))
         #expect(viewModel.kpiDAU == "Active today", "the F12 Admin table resolves, not the raw key")
+    }
+}
+
+
+// MARK: - Test doubles for the moderation lifecycle (F12)
+
+/// A test-only `AIConfigurationStore` whose audit appends follow a SCRIPT.
+///
+/// `script` is consumed one flag per `record(...)` call — `true` appends, `false` throws
+/// `AdminError.storageFailed` — and the LAST flag repeats for any further call. So `[true, false]` means
+/// "record once, then fail for ever" and `[true, false, true]` means "fail the second record, then
+/// succeed". Reads (`auditLog`) never throw, so a test can always inspect what was actually written.
+///
+/// The next append can also be PARKED, so a test can hold one in flight without depending on timing.
+/// `release()` is safe when it arrives BEFORE the park — the pending release is remembered and the later
+/// `record` returns instead of parking — so a regressed guard makes a test FAIL rather than hang.
+private actor ScriptedAuditStore: AIConfigurationStore {
+
+    private var entries: [AuditEntry] = []
+    private let script: [Bool]
+    private var callIndex = 0
+
+    private var parksNextRecord = false
+    private var releaseWasRequested = false
+    private var parked: CheckedContinuation<Void, Never>?
+
+    init(script: [Bool] = [true]) {
+        self.script = script
+    }
+
+    func configuration() async throws -> AIConfiguration { .default }
+    func save(_ configuration: AIConfiguration) async throws {}
+
+    func auditLog() async throws -> [AuditEntry] {
+        entries.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// How many `record` calls have been received, so a test can assert that NONE was made.
+    var recordCallCount: Int { callIndex }
+
+    /// Arms the gate: the NEXT `record` parks until `release()`.
+    func parkNextRecord() {
+        parksNextRecord = true
+        releaseWasRequested = false
+    }
+
+    /// Resumes a parked `record`, or records the intent so a later one does not park.
+    func release() {
+        releaseWasRequested = true
+        parked?.resume()
+        parked = nil
+    }
+
+    func record(_ entry: AuditEntry) async throws {
+        if parksNextRecord {
+            parksNextRecord = false
+            if !releaseWasRequested {
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    if releaseWasRequested {
+                        continuation.resume()
+                    } else {
+                        parked = continuation
+                    }
+                }
+                parked = nil
+            }
+        }
+
+        let succeeds = callIndex < script.count ? script[callIndex] : (script.last ?? true)
+        callIndex += 1
+        guard succeeds else { throw AdminError.storageFailed }
+        entries.append(entry)
+    }
+}
+
+/// A test-only `ModerationStore` that COUNTS its `save` calls, so a test can prove that recovering an
+/// audit record never writes the report again. It never parks, so it cannot hang.
+private actor CountingModerationStore: ModerationStore {
+
+    private var reports: [ContentReport]
+    private(set) var saveCount = 0
+
+    init(reports: [ContentReport]) {
+        self.reports = reports
+    }
+
+    func reports() async throws -> [ContentReport] {
+        reports.sorted { $0.reportedAt > $1.reportedAt }
+    }
+
+    func report(id: String) async throws -> ContentReport? {
+        reports.first { $0.id == id }
+    }
+
+    func save(_ report: ContentReport) async throws {
+        saveCount += 1
+        if let index = reports.firstIndex(where: { $0.id == report.id }) {
+            reports[index] = report
+        } else {
+            reports.append(report)
+        }
+    }
+}
+
+/// A test-only `ModerationStore` whose `save` PARKS until the test releases it.
+///
+/// It exists so a decision can be held in flight — long enough to attempt a SECOND decision for the
+/// same report — without depending on timing. Everything except `save` behaves like the in-memory
+/// store.
+private actor ParkingModerationStore: ModerationStore {
+
+    private var reports: [ContentReport]
+    private var parked: CheckedContinuation<Void, Never>?
+    private var releaseWasRequested = false
+
+    init(reports: [ContentReport]) {
+        self.reports = reports
+    }
+
+    func reports() async throws -> [ContentReport] {
+        reports.sorted { $0.reportedAt > $1.reportedAt }
+    }
+
+    func report(id: String) async throws -> ContentReport? {
+        reports.first { $0.id == id }
+    }
+
+    func save(_ report: ContentReport) async throws {
+        if !releaseWasRequested {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                if releaseWasRequested {
+                    continuation.resume()
+                } else {
+                    parked = continuation
+                }
+            }
+            parked = nil
+        }
+        if let index = reports.firstIndex(where: { $0.id == report.id }) {
+            reports[index] = report
+        } else {
+            reports.append(report)
+        }
+    }
+
+    /// Releases a parked `save`.
+    ///
+    /// Safe when it arrives BEFORE the park: the release is remembered and the later `save` proceeds
+    /// instead of parking, so a regressed guard fails the test rather than hanging it.
+    func release() {
+        releaseWasRequested = true
+        parked?.resume()
+        parked = nil
+    }
+}
+
+
+// MARK: - Moderation audit lifecycle
+
+@Suite("Moderation audit lifecycle (F12)")
+struct ModerationAuditLifecycleTests {
+
+    @Test("Only `applied` claims the action happened, so an attempt cannot read as a decision")
+    func onlyAppliedClaimsApplied() {
+        #expect(AuditOutcome.applied.claimsApplied)
+        #expect(AuditOutcome.attempted.claimsApplied == false)
+        #expect(AuditOutcome.failed.claimsApplied == false)
+    }
+
+    @Test("Only `attempted` is unresolved — the one state that needs a retry")
+    func onlyAttemptedIsUnresolved() {
+        #expect(AuditOutcome.attempted.isUnresolved)
+        #expect(AuditOutcome.applied.isUnresolved == false)
+        #expect(AuditOutcome.failed.isUnresolved == false)
+    }
+
+    @Test("A legacy entry carries no outcome, and therefore claims nothing at all")
+    func legacyEntryCarriesNoOutcome() {
+        let legacy = AuditEntry(action: .moderationRemoved, actorName: "Admin", detail: "Old decision")
+
+        #expect(legacy.outcome == nil)
+        #expect(legacy.outcome?.claimsApplied == false, "no outcome must not read as applied")
+        #expect(legacy.outcome?.isUnresolved == false, "nor as an open attempt")
+        #expect(legacy.correlationID == nil)
+    }
+
+    @Test("The lifecycle wording resolves from the F12 table, and no two states read the same")
+    func lifecycleCopyResolves() {
+        let attempted = AdminCopy.auditOutcome(.attempted)
+        let applied = AdminCopy.auditOutcome(.applied)
+        let failed = AdminCopy.auditOutcome(.failed)
+
+        #expect(attempted != "admin.audit.outcome.attempted")
+        #expect(applied != "admin.audit.outcome.applied")
+        #expect(failed != "admin.audit.outcome.failed")
+        #expect(Set([attempted, applied, failed]).count == 3, "the three states are distinct in words")
+
+        #expect(AdminCopy.moderationAlreadyProcessing != "admin.moderation.alreadyProcessing")
+        #expect(AdminCopy.moderationProcessing != "admin.moderation.processing")
     }
 }

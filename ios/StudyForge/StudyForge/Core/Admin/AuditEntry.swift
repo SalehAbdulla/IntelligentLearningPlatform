@@ -75,6 +75,57 @@ enum AuditAction: String, Sendable, CaseIterable, Codable, Identifiable {
     }
 }
 
+/// Where ONE moderation lifecycle record stands.
+///
+/// WHY THIS IS OPTIONAL ON `AuditEntry`, AND WHY IT DID NOT ALWAYS EXIST
+/// --------------------------------------------------------------------
+/// The trail is append-only and already on disk. Every entry written before this field existed carries
+/// no outcome, and `nil` is the honest reading of it: the entry records an action that was taken, at a
+/// time when the app did not separate an ATTEMPT from its OUTCOME. The decoder treats a missing key as
+/// `nil` (see `AuditEntry.init(from:)`), so an older `audit-log.json` still loads, and a legacy entry
+/// keeps rendering exactly as it always has — as a historical completed action.
+///
+/// WHY A SEPARATE FIELD RATHER THAN A NEW `AuditAction`
+/// ---------------------------------------------------
+/// The action names WHAT was decided ("a report was removed"); the outcome says whether that decision
+/// actually landed. Splitting the two is what stops an attempt from ever being read as a completed
+/// action, and it needs no new action case and no new shared `L10n` key.
+///
+/// This type is deliberately copy-free: `AuditLogViewModel` and `AIAdminViewModel` render the wording
+/// from F12's own `AdminCopy` table, so nothing in `Core/` gains a dependency on a feature's strings.
+enum AuditOutcome: String, Sendable, CaseIterable, Codable, Identifiable {
+
+    /// The admin asked for the action. Whether it took effect is NOT yet known.
+    case attempted
+
+    /// The action was carried out and confirmed. The only outcome that claims an effect.
+    case applied
+
+    /// The action was refused, or its write failed. It did NOT take effect.
+    case failed
+
+    var id: String { rawValue }
+
+    /// Whether this record claims the action happened.
+    ///
+    /// Only `applied` does. This is the predicate that keeps an unanswered attempt from reading as a
+    /// completed decision anywhere in the app.
+    var claimsApplied: Bool { self == .applied }
+
+    /// Whether this record is an attempt whose outcome has not been recorded — the one state an admin
+    /// has to be able to see, because it is the state that needs a retry.
+    var isUnresolved: Bool { self == .attempted }
+
+    /// The glyph a row shows beside the outcome. Not localised, like `AuditAction.symbolName`.
+    var symbolName: String {
+        switch self {
+        case .attempted: "clock.arrow.circlepath"
+        case .applied: "checkmark.circle"
+        case .failed: "xmark.octagon"
+        }
+    }
+}
+
 /// One line of the trail.
 struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
 
@@ -97,13 +148,29 @@ struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
     /// means "nothing was redacted", which is why an ordinary entry renders exactly as it always has.
     var redactedFields: [String]
 
+    /// Where this entry stands, when it is part of a moderation lifecycle.
+    ///
+    /// `nil` for every entry that is not a lifecycle step — every action written before the field
+    /// existed, and every non-moderation action — which reads as a completed historical action.
+    var outcome: AuditOutcome?
+
+    /// The id that links the records of ONE lifecycle step group: the `attempted` entry and the
+    /// `applied`/`failed` entry that resolves it.
+    ///
+    /// A retry after a failure gets a NEW value, so two attempts on the same report stay
+    /// distinguishable, and the eventual `applied` record can never be suppressed by an earlier
+    /// attempt's identifier. `nil` for entries that are not a lifecycle step.
+    var correlationID: String?
+
     init(
         id: String = UUID().uuidString,
         action: AuditAction,
         actorName: String,
         detail: String,
         createdAt: Date = .now,
-        redactedFields: [String] = []
+        redactedFields: [String] = [],
+        outcome: AuditOutcome? = nil,
+        correlationID: String? = nil
     ) {
         self.id = id
         self.action = action
@@ -111,6 +178,8 @@ struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
         self.detail = detail
         self.createdAt = createdAt
         self.redactedFields = redactedFields
+        self.outcome = outcome
+        self.correlationID = correlationID
     }
 
     /// Decoded by hand, for one reason: a trail that is already on disk must still load.
@@ -122,7 +191,9 @@ struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
     /// makes a missing key mean "nothing redacted", which is exactly what every pre-existing entry
     /// means. Mirrors `StudyPlan.init(from:)`, which made the same choice for the same reason.
     ///
-    /// `encode(to:)` stays synthesised from `CodingKeys`, so the key is always written from now on.
+    /// `encode(to:)` stays synthesised from `CodingKeys`, so a non-optional field is always written.
+    /// The two lifecycle keys are OPTIONAL, and the synthesised encoder OMITS a nil one — which is
+    /// exactly what keeps the written shape of an ordinary entry identical to what it always was.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decode(String.self, forKey: .id)
@@ -131,12 +202,17 @@ struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
         self.detail = try container.decode(String.self, forKey: .detail)
         self.createdAt = try container.decode(Date.self, forKey: .createdAt)
         self.redactedFields = try container.decodeIfPresent([String].self, forKey: .redactedFields) ?? []
+        // Same reasoning as `redactedFields`, for the same reason: the key is OPTIONAL, and an entry
+        // written before the field existed has none — which must decode to `nil` rather than fail the
+        // load of the whole trail.
+        self.outcome = try container.decodeIfPresent(AuditOutcome.self, forKey: .outcome)
+        self.correlationID = try container.decodeIfPresent(String.self, forKey: .correlationID)
     }
 
     /// Declared rather than left to the compiler so the wire format is readable in one place
     /// here; a missing property would fail the build rather than fail silently at runtime.
     private enum CodingKeys: String, CodingKey {
-        case id, action, actorName, detail, createdAt, redactedFields
+        case id, action, actorName, detail, createdAt, redactedFields, outcome, correlationID
     }
 }
 

@@ -24,11 +24,12 @@ struct ModerationQueueView: View {
     /// The report whose detail sheet is open, by id so the sheet always reads the live row.
     @State private var selectedReportId: String?
 
-    init(store: any ModerationStore, audit: any AIConfigurationStore, actorName: String) {
+    init(store: any ModerationStore, audit: any AIConfigurationStore, actorName: String, actorRole: AppRole) {
         _viewModel = State(initialValue: ModerationQueueViewModel(
             store: store,
             audit: audit,
-            actorName: actorName
+            actorName: actorName,
+            actorRole: actorRole
         ))
     }
 
@@ -88,6 +89,22 @@ struct ModerationQueueView: View {
     @ViewBuilder
     private var list: some View {
         List {
+            // Outstanding audit records, so the work stays discoverable after the sheet is closed. The
+            // report itself remains in the list below, because `visibleReports` keeps a report with a
+            // pending recovery visible even though it is decided.
+            if viewModel.pendingAuditRecoveryCount > 0 {
+                Section {
+                    Label(
+                        viewModel.auditRecoveryQueueNoticeTitle(),
+                        systemImage: "exclamationmark.triangle.fill"
+                    )
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.warningText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+
             Section {
                 ForEach(viewModel.visibleReports) { report in
                     Button { selectedReportId = report.id } label: { row(report) }
@@ -204,16 +221,33 @@ struct ModerationReportDetailSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if let report {
-                    VStack(alignment: .leading, spacing: Spacing.s6) {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    // Shown whether or not the report itself could be read: the outstanding append is
+                    // about the AUDIT record, and hiding it behind a queue read failure would lose the
+                    // one route back to the retry.
+                    if viewModel.hasPendingAuditRecovery(reportId) {
+                        auditRecoveryPanel
+                    }
+
+                    if let report {
                         contentSection(report)
                         metaSection(report)
+                        feedback
                         decisionSection(report)
+                    } else {
+                        // The report was decided and the queue reloaded while the sheet was open. A blank
+                        // sheet with no explanation reads as a bug, so it says what happened — the same
+                        // shape as K03's "account gone" sentence.
+                        Text(viewModel.reportGoneTitle)
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(Layout.screenMargin)
-                    .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
-                    .frame(maxWidth: .infinity)
                 }
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
             .background(ColorTokens.surface)
             .navigationTitle(viewModel.detailTitle)
@@ -266,26 +300,119 @@ struct ModerationReportDetailSheet: View {
     }
 
 
+    /// The result of the last attempt, shown IN the sheet rather than behind it.
+    ///
+    /// A failed write sets `viewModel.error`, which the LIST also renders — but the list sits behind
+    /// this sheet, so without this the one failure the admin must see would be hidden by the very screen
+    /// they are working in. `validationMessage` is the refusal the model can raise instead of a write
+    /// (today, "not an administrator"), and it has the same problem.
+    @ViewBuilder
+    private var feedback: some View {
+        if let error = viewModel.error {
+            SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
+        }
+        if let validationMessage = viewModel.validationMessage {
+            Label(validationMessage, systemImage: "lock.fill")
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.warningText)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// The applied-but-unrecorded panel.
+    ///
+    /// It appears ONLY while this report has a pending audit recovery, and it REPLACES the generic error
+    /// affordance for that state: the decision DID land, so a "Try again" that re-ran anything would
+    /// misdescribe what happened. The single action here appends the missing record and nothing else, and
+    /// it stays available when that append fails.
+    private var auditRecoveryPanel: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Label(viewModel.auditRecoveryMessage, systemImage: "exclamationmark.triangle.fill")
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.warningText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+
+            if viewModel.auditRecoveryError != nil {
+                Text(viewModel.auditRecoveryFailedTitle)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Button {
+                Task { await viewModel.retryAuditRecording(for: reportId) }
+            } label: {
+                HStack(spacing: Spacing.s2) {
+                    if viewModel.isRecovering(reportId) {
+                        ProgressView()
+                        Text(viewModel.processingTitle)
+                    } else {
+                        Text(viewModel.auditRecoveryRetryTitle)
+                    }
+                }
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.isRecovering(reportId))
+            .accessibilityHint(viewModel.auditRecoveryMessage)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.warning.opacity(0.15), in: .rect(cornerRadius: Radius.l))
+    }
+
     @ViewBuilder
     private func decisionSection(_ report: ContentReport) -> some View {
         if report.isPending {
-            VStack(alignment: .leading, spacing: Spacing.s4) {
-                Text(viewModel.decideHeading)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textSecondary)
+            // The controls are offered only to an administrator. This is the affordance, not the guard:
+            // `ModerationQueueViewModel.decide` refuses the write for anyone else, and the authority is
+            // the server rule on `reports/{id}`. Hiding them keeps the screen honest about who may act.
+            if viewModel.canModerate {
+                VStack(alignment: .leading, spacing: Spacing.s4) {
+                    Text(viewModel.decideHeading)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textSecondary)
 
-                SFTextField(
-                    label: viewModel.reasonLabel,
-                    text: $reason,
-                    placeholder: viewModel.reasonPlaceholder,
-                    error: viewModel.reasonError,
-                    autocapitalization: .sentences,
-                    autocorrectionDisabled: false
-                )
+                    // A decision for this report is in flight. The controls are held so a double-tap
+                    // cannot start a second one, and the spinner says why they are inert rather than
+                    // leaving them looking merely broken.
+                    if viewModel.isProcessing(report.id) {
+                        HStack(spacing: Spacing.s2) {
+                            ProgressView()
+                            Text(viewModel.processingTitle)
+                                .font(.sfCallout)
+                                .foregroundStyle(ColorTokens.textSecondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
 
-                ForEach(ModerationDecision.allCases) { decision in
-                    decisionButton(decision, report: report)
+                    SFTextField(
+                        label: viewModel.reasonLabel,
+                        text: $reason,
+                        placeholder: viewModel.reasonPlaceholder,
+                        error: viewModel.reasonError,
+                        autocapitalization: .sentences,
+                        autocorrectionDisabled: false
+                    )
+
+                    ForEach(ModerationDecision.allCases) { decision in
+                        decisionButton(decision, report: report)
+                    }
                 }
+                // The whole panel, not just the buttons: the field is part of the action, so it must
+                // not be editable while the decision it belongs to is being recorded.
+                .disabled(viewModel.isProcessing(report.id))
+            } else {
+                Label(viewModel.notAuthorizedTitle, systemImage: "lock.fill")
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
             }
         } else {
             Label(viewModel.statusTitle(report), systemImage: "checkmark.seal")
@@ -297,7 +424,7 @@ struct ModerationReportDetailSheet: View {
 
     private func decisionButton(_ decision: ModerationDecision, report: ContentReport) -> some View {
         Button(role: decision.isDestructive ? .destructive : nil) {
-            viewModel.clearReasonError()
+            viewModel.clearActionFeedback()
             Task {
                 let didRecord = await viewModel.decide(decision, for: report, reason: reason)
                 if didRecord { onClose() }
@@ -328,7 +455,8 @@ struct ModerationReportDetailSheet: View {
         ModerationQueueView(
             store: InMemoryModerationStore(seededWith: ContentReport.samples),
             audit: InMemoryAIConfigurationStore(auditLog: AuditEntry.samples),
-            actorName: "Shahad Ashoor"
+            actorName: "Shahad Ashoor",
+            actorRole: .admin
         )
     }
 }

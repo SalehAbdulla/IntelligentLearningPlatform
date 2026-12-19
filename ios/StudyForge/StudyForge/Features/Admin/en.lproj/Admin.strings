@@ -33,3 +33,22 @@
 "admin.users.filteredEmptyTitle"    = "No accounts match";
 "admin.users.filteredEmptyBody"     = "Clear the search or filters to see the rest of the roster.";
 "admin.users.clearFilters"          = "Clear filters";
+
+/* K04/K05 — Moderation queue and decisions */
+"admin.moderation.notAuthorized"    = "Only an administrator can moderate reports.";
+"admin.moderation.reportGone"       = "That report is no longer available. Close this and reload the queue.";
+"admin.moderation.alreadyProcessing" = "That report is already being processed.";
+"admin.moderation.processing"       = "Recording…";
+
+/* K05/K08 — audit lifecycle wording (attempted / applied / failed) */
+"admin.audit.outcome.filter"        = "Outcome";
+"admin.audit.outcome.all"           = "All outcomes";
+"admin.audit.outcome.attempted"     = "Attempted — unresolved";
+"admin.audit.outcome.applied"       = "Applied";
+"admin.audit.outcome.failed"        = "Failed";
+
+/* K05 — applied-decision audit recovery */
+"admin.moderation.auditRecovery"        = "The moderation decision was applied, but its audit record could not be saved.";
+"admin.moderation.auditRecoveryRetry"   = "Retry Audit Recording";
+"admin.moderation.auditRecoveryFailed"  = "The audit record still could not be saved. Try again.";
+"admin.moderation.auditRecoveryQueueNotice" = "Moderation decisions still awaiting their audit record: %1$d";

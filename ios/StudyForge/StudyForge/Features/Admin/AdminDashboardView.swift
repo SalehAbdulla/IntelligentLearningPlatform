@@ -95,7 +95,8 @@ struct AdminDashboardView: View {
             ModerationQueueView(
                 store: container.moderation,
                 audit: container.aiConfigurations,
-                actorName: container.session?.displayName ?? ""
+                actorName: container.session?.displayName ?? "",
+                actorRole: container.session?.role ?? .student
             )
         } label: {
             HStack(spacing: Spacing.s3) {
@@ -200,7 +201,8 @@ struct AdminDashboardView: View {
                 ModerationQueueView(
                     store: container.moderation,
                     audit: container.aiConfigurations,
-                    actorName: container.session?.displayName ?? ""
+                    actorName: container.session?.displayName ?? "",
+                    actorRole: container.session?.role ?? .student
                 )
             } label: {
                 manageRow(viewModel.moderationTitle, "exclamationmark.bubble")

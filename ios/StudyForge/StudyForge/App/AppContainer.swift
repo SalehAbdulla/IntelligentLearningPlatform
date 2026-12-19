@@ -589,7 +589,8 @@ extension AppContainer {
             recentSearches: UserDefaultsRecentSearchStore(),
             aiConfigurations: FileAIConfigurationStore(),
             adminDirectory: FileAdminDirectoryStore(),
-            moderation: FileModerationStore(),
+            // F12: reports now come from the real `reports` collection (admin read/update per rules).
+            moderation: FirestoreModerationStore(),
             taxonomy: FileTaxonomyStore(),
             broadcasts: FileBroadcastStore(),
             // Real builds persist the entitlement on device. The gateway stays the simulated

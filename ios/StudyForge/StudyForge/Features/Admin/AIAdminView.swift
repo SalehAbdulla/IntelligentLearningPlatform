@@ -193,6 +193,16 @@ struct AIAdminView: View {
                 Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
+
+                // K05's lifecycle badge, for the same reason K08 shows it: a moderation attempt or
+                // failure must not look like a completed decision. Legacy entries carry no outcome and
+                // so render exactly as they always have.
+                if let outcome = viewModel.outcomeTitle(entry) {
+                    Label(outcome, systemImage: viewModel.outcomeSymbol(entry))
+                        .font(.sfCaption)
+                        .foregroundStyle(outcomeTint(entry))
+                        .accessibilityLabel(outcome)
+                }
             }
 
             Spacer(minLength: Spacing.s2)
@@ -201,6 +211,16 @@ struct AIAdminView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
         .accessibilityElement(children: .combine)
+    }
+
+    /// The lifecycle badge's colour, mirroring `AuditLogView`'s so the two surfaces agree.
+    private func outcomeTint(_ entry: AuditEntry) -> Color {
+        switch entry.outcome {
+        case .attempted: ColorTokens.warningText
+        case .applied:   ColorTokens.successText
+        case .failed:    ColorTokens.error
+        case .none:      ColorTokens.textTertiary
+        }
     }
 }
 

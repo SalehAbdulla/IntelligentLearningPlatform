@@ -10,8 +10,8 @@
 //  (M1) lane, and `L10nTests` + `tools/check-strings.py` require a case and a catalogue entry to move
 //  together or not at all — so one new string is an edit to a file outside the F12 lane. The codebase
 //  already has the answer for a screen's own copy: a feature table beside the feature, read through a
-//  small typed accessor (`Features/Summaries/SummaryCopy.swift` over `Summaries.strings`). F12's two
-//  new strings follow that pattern, which keeps every F12 change inside `Features/Admin/`.
+//  small typed accessor (`Features/Summaries/SummaryCopy.swift` over `Summaries.strings`). The strings
+//  F12 adds follow that pattern, which keeps every F12 change inside `Features/Admin/`.
 //
 //  A key that is missing from `Admin.strings` resolves to the key itself, so a typo shows up as
 //  `admin.kpi.dau` on screen rather than as blank text — the same failure mode, and the same test,
@@ -84,4 +84,59 @@ enum AdminCopy {
     static var filteredEmptyTitle: String { text("admin.users.filteredEmptyTitle") }
     static var filteredEmptyBody: String { text("admin.users.filteredEmptyBody") }
     static var clearFilters: String { text("admin.users.clearFilters") }
+
+    // MARK: K04/K05 — Moderation queue and decisions
+    //
+    // Both strings describe a state the admin did NOT cause and cannot fix from this screen, so they
+    // state the fact plainly rather than offering an action that would not work.
+
+    /// Shown when a decision is refused because the caller is not an administrator. The authority is
+    /// the server (`firestore.rules`); this is the client saying the same thing before offering a button.
+    static var moderationNotAuthorized: String { text("admin.moderation.notAuthorized") }
+
+    /// Shown when the report a detail sheet was opened for is no longer in the queue — removed, or gone
+    /// from a reload. A blank sheet with no explanation reads as a bug.
+    static var moderationReportGone: String { text("admin.moderation.reportGone") }
+
+    // MARK: K05 — Moderation lifecycle and audit outcomes
+    //
+    // `AuditOutcome` is deliberately copy-free because it lives in `Core/`, so the mapping from its
+    // cases to these keys lives here, with the rest of F12's own wording.
+
+    /// Shown while a decision for a report is already in flight, so a double-tap is explained rather
+    /// than silently ignored.
+    static var moderationAlreadyProcessing: String { text("admin.moderation.alreadyProcessing") }
+
+    /// Shown in place of the decision controls while this report's decision is being recorded.
+    static var moderationProcessing: String { text("admin.moderation.processing") }
+
+    /// The badge for one lifecycle record: attempted / applied / failed.
+    static func auditOutcome(_ outcome: AuditOutcome) -> String {
+        switch outcome {
+        case .attempted: text("admin.audit.outcome.attempted")
+        case .applied: text("admin.audit.outcome.applied")
+        case .failed: text("admin.audit.outcome.failed")
+        }
+    }
+
+    /// The K08 outcome filter's label, and its "any outcome" option.
+    static var auditOutcomeFilter: String { text("admin.audit.outcome.filter") }
+    static var auditOutcomeAll: String { text("admin.audit.outcome.all") }
+
+    // MARK: K05 — applied-decision audit recovery
+
+    /// The exact wording for a decision that was APPLIED but whose audit record could not be saved.
+    static var moderationAuditRecovery: String { text("admin.moderation.auditRecovery") }
+
+    /// The dedicated action, which appends only the missing record — never a generic "Try again".
+    static var moderationAuditRecoveryRetry: String { text("admin.moderation.auditRecoveryRetry") }
+
+    /// Shown when the recovery append itself fails, so the admin knows the action is still retryable.
+    static var moderationAuditRecoveryFailed: String { text("admin.moderation.auditRecoveryFailed") }
+
+    /// The queue-level count of outstanding records. Takes the count so the notice needs no second
+    /// plural form, and so it reads correctly for one outstanding record or several.
+    static func moderationAuditRecoveryQueueNotice(_ count: Int) -> String {
+        format("admin.moderation.auditRecoveryQueueNotice", count)
+    }
 }
