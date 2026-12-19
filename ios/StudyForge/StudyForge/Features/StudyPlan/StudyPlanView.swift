@@ -12,6 +12,7 @@ struct StudyPlanView: View {
 
     @State private var viewModel: StudyPlanViewModel
     @State private var isCreating = false
+    @State private var isPlanningDay = false
 
     /// The session whose detail sheet is open (G08).
     @State private var selectedSession: StudySession?
@@ -57,6 +58,11 @@ struct StudyPlanView: View {
         .sheet(item: $selectedSession) { session in
             StudySessionDetailView(viewModel: viewModel, sessionId: session.id)
         }
+        .sheet(isPresented: $isPlanningDay) {
+            StudyBlocksView(blocks: viewModel.blocks) { blocks in
+                Task { await viewModel.updateBlocks(blocks) }
+            }
+        }
         .task { await viewModel.load() }
     }
 
@@ -77,9 +83,8 @@ struct StudyPlanView: View {
                         .frame(minHeight: Layout.minTouchTarget)
                 }
 
-                // Both of these describe the week as a whole, so they sit under its heading and
-                // above the first day row: the window the sessions live in, then whether that
-                // window holds what the student asked for.
+                // The window the sessions live in — the week's own frame, directly under its
+                // heading, exactly as the design prints it.
                 if let window = viewModel.studyWindowTitle {
                     Text(window)
                         .font(.sfCallout)
@@ -87,9 +92,7 @@ struct StudyPlanView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                if let capacity = viewModel.capacityReadout {
-                    capacityCard(capacity)
-                }
+                planDayRow
 
                 if plan.sessions.isEmpty {
                     Text(viewModel.noSessionsTitle)
@@ -98,7 +101,7 @@ struct StudyPlanView: View {
                 }
 
                 // The next seven days, today first: one row per day, and "Free" where the student
-                // has nothing planned. A day WITH sessions is drawn exactly as it always was.
+                // has nothing planned.
                 ForEach(week.days) { day in
                     if day.isFree {
                         freeDay(day.date)
@@ -111,6 +114,12 @@ struct StudyPlanView: View {
                 // a day carried over from before today.
                 ForEach(week.remainingDays) { day in
                     daySection(day: day.date, sessions: day.sessions)
+                }
+
+                // The capacity card sits at the BOTTOM of the design: it is a verdict on the week
+                // the rows above have just shown, so it reads after them rather than before.
+                if let capacity = viewModel.capacityReadout {
+                    capacityCard(capacity)
                 }
             }
             .padding(Layout.screenMargin)
@@ -164,6 +173,32 @@ struct StudyPlanView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The dashed "Plan your day ›" entry, matching the wizard's — the Blocks screen is reachable
+    /// from both, which is what the design asks for.
+    private var planDayRow: some View {
+        Button {
+            isPlanningDay = true
+        } label: {
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: "calendar.day.timeline.left")
+                Text(L10n.planBlocksTitle.string)
+                    .font(.sfBodyEmph)
+                Spacer(minLength: Spacing.s2)
+                Image(systemName: "chevron.right")
+                    .font(.sfFootnote)
+            }
+            .foregroundStyle(ColorTokens.primary)
+            .padding(Spacing.s3)
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.m)
+                    .strokeBorder(ColorTokens.outline, style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
     /// A row for a day with nothing planned: the day, then the word the catalogue supplies.
     ///
     /// Same header style as `daySection`, so the seven rows read as one list. `Free` is not a button
@@ -184,80 +219,86 @@ struct StudyPlanView: View {
     }
 
     private func daySection(day: Date, sessions: [StudySession]) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
             Text(day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
 
-            VStack(spacing: Spacing.s2) {
+            // The design's compact dashed chips, wrapping — `SFChipFlow` breaks the line rather
+            // than clipping a long day.
+            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
                 ForEach(sessions) { session in
-                    sessionRow(session)
+                    sessionChip(session)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func sessionRow(_ session: StudySession) -> some View {
-        HStack(alignment: .top, spacing: Spacing.s3) {
-            // A per-subject colour block, deterministic so the same subject always looks the same.
-            RoundedRectangle(cornerRadius: Radius.s)
-                .fill(ColorTokens.Subject.color(for: session.subject))
-                .frame(width: Spacing.s1, height: Spacing.s10)
-
-            // The text area opens the detail sheet (G08). It is a Button rather than a tap gesture
-            // on the whole row so the quick-action Menu beside it stays independently tappable, and
-            // so VoiceOver announces it as the control it is.
-            Button { selectedSession = session } label: {
-                VStack(alignment: .leading, spacing: Spacing.s1) {
-                    Text(session.subject)
-                        .font(.sfBodyEmph)
-                        .foregroundStyle(ColorTokens.textPrimary)
-                        .strikethrough(session.status == .completed)
-
-                    Text("\(L10n.planMinutes.string(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))")
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textSecondary)
-
-                    if session.isInProgress {
-                        Text(viewModel.inProgressTitle)
-                            .font(.sfCaption)
-                            .foregroundStyle(ColorTokens.primary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(viewModel.sessionDetailTitle)
-
-            sessionAction(session)
-        }
-        .padding(Spacing.s3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
-        .opacity(session.status == .skipped ? 0.6 : 1)
-    }
-
+    /// "17:00 Algorithms" in a dashed capsule.
+    ///
+    /// TAP OPENS THE DETAIL SHEET, LONG-PRESS OPENS THE SESSION'S ACTIONS. That pairing is what
+    /// keeps the design's compact chip from costing the G08 sheet or the mark-done / skip menu: a
+    /// `Menu` with a `primaryAction` behaves exactly that way, and VoiceOver lists the menu's
+    /// actions for the chip. A finished or skipped session has no actions left, so its chip is a
+    /// plain button to the sheet.
     @ViewBuilder
-    private func sessionAction(_ session: StudySession) -> some View {
+    private func sessionChip(_ session: StudySession) -> some View {
+        let label = "\(clockText(for: session.scheduledAt)) \(session.subject)"
+
         if session.status == .pending {
             Menu {
                 Button(viewModel.markDoneTitle) { Task { await viewModel.markDone(session) } }
                 Button(viewModel.skipTitle, role: .destructive) { Task { await viewModel.skip(session) } }
             } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.sfBody)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                chipLabel(session, text: label)
+            } primaryAction: {
+                selectedSession = session
             }
-            .accessibilityLabel(session.subject)
+            .menuOrder(.fixed)
+            .accessibilityLabel(label)
+            .accessibilityHint(viewModel.sessionDetailTitle)
         } else {
-            Text(session.status == .completed ? viewModel.markDoneTitle : viewModel.skipTitle)
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textTertiary)
-                .frame(minHeight: Layout.minTouchTarget)
+            Button {
+                selectedSession = session
+            } label: {
+                chipLabel(session, text: label)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+            .accessibilityHint(viewModel.sessionDetailTitle)
+            .opacity(session.status == .skipped ? 0.6 : 1)
         }
+    }
+
+    private func chipLabel(_ session: StudySession, text: String) -> some View {
+        HStack(spacing: Spacing.s1) {
+            Text(text)
+                .font(.sfCaption)
+                .lineLimit(1)
+                .strikethrough(session.status == .completed)
+
+            if session.isInProgress {
+                Image(systemName: "play.circle.fill")
+                    .font(.sfCaption)
+            }
+        }
+        .foregroundStyle(ColorTokens.textPrimary)
+        .padding(.horizontal, Spacing.s3)
+        .padding(.vertical, Spacing.s2)
+        .frame(minHeight: Layout.minTouchTarget)
+        .overlay {
+            Capsule()
+                .strokeBorder(ColorTokens.outline, style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
+        }
+        .contentShape(.rect)
+    }
+
+    /// "17:00" — the 24-hour form the design prints, read through the same calendar the planner
+    /// used, so a chip cannot show a different hour from the one the session was placed at.
+    private func clockText(for date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return StudyBlock.clockText(minute: (parts.hour ?? 0) * 60 + (parts.minute ?? 0))
     }
 
     // MARK: Empty
