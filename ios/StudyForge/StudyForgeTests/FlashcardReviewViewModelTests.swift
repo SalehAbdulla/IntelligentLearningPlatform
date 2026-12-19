@@ -130,7 +130,7 @@ struct FlashcardReviewViewModelTests {
         #expect(rated?.sr.interval == 0)
     }
 
-    @Test("Hard increments the hard count without increasing accuracy")
+    @Test("Hard is counted separately and still counts as remembered")
     func hardRatingCountsSeparately() async {
         let viewModel = FlashcardReviewViewModel(
             deck: deck(cards: [card(id: "c1"), card(id: "c2")]),
@@ -142,7 +142,7 @@ struct FlashcardReviewViewModelTests {
         #expect(viewModel.reviewedCount == 1)
         #expect(viewModel.hardCount == 1)
         #expect(viewModel.correctCount == 0)
-        #expect(viewModel.accuracyPercent == 0)
+        #expect(viewModel.accuracyPercent == 100)
     }
 
     @Test("A failed save keeps the card available for retry")

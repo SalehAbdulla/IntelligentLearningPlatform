@@ -49,7 +49,7 @@ final class FlashcardReviewViewModel {
     }
 
     var accuracy: Double {
-        reviewedCount == 0 ? 0 : Double(correctCount) / Double(reviewedCount)
+        reviewedCount == 0 ? 0 : Double(correctCount + hardCount) / Double(reviewedCount)
     }
 
     var accuracyPercent: Int {
@@ -113,11 +113,11 @@ final class FlashcardReviewViewModel {
 
         var updatedDeck = deck
 
-       guard let index = updatedDeck.cards.firstIndex(where: { $0.id == card.id }) else {
-    pendingRating = nil
-    error = AppError.server(reference: "deck-card-not-found")
-    return
-}
+        guard let index = updatedDeck.cards.firstIndex(where: { $0.id == card.id }) else {
+            pendingRating = nil
+            error = AppError.server(reference: "deck-card-not-found")
+            return
+        }
 
         updatedDeck.cards[index].sr = SpacedRepetition.nextState(
             card.sr,
@@ -129,12 +129,6 @@ final class FlashcardReviewViewModel {
         do {
             try await store.add(updatedDeck)
 
-<<<<<<< HEAD
-        if currentIndex >= cards.count {
-            sessionDuration = max(0, clock().timeIntervalSince(sessionStartedAt))
-            phase = .summary
-=======
-            // Only update the session after persistence succeeds.
             deck = updatedDeck
             reviewedCount += 1
 
@@ -152,12 +146,11 @@ final class FlashcardReviewViewModel {
             currentIndex += 1
 
             if currentIndex >= cards.count {
+                sessionDuration = max(0, clock().timeIntervalSince(sessionStartedAt))
                 phase = .summary
             }
         } catch {
-            // Keep the same card visible so the student can retry.
             self.error = AppError.from(error)
->>>>>>> 3febea7c (Complete F04 flashcard review persistence and retry)
         }
     }
 
@@ -176,12 +169,9 @@ final class FlashcardReviewViewModel {
         reviewedCount = 0
         correctCount = 0
         hardCount = 0
-<<<<<<< HEAD
         sessionDuration = 0
         sessionStartedAt = clock()
-=======
         pendingRating = nil
->>>>>>> 3febea7c (Complete F04 flashcard review persistence and retry)
         error = nil
         phase = due.isEmpty ? .empty : .reviewing
     }

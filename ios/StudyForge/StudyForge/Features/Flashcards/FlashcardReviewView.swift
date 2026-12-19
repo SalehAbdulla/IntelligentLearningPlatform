@@ -12,6 +12,7 @@ struct FlashcardReviewView: View {
 
     @State private var viewModel: FlashcardReviewViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(deck: Deck, store: any DeckStore) {
         _viewModel = State(
