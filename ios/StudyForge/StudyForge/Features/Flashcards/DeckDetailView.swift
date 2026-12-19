@@ -13,6 +13,8 @@ struct DeckDetailView: View {
     @State private var viewModel: DeckDetailViewModel
     @State private var isStudying = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasAppeared = false
 
     private let store: any DeckStore
 
@@ -93,18 +95,29 @@ struct DeckDetailView: View {
             ? AnyLayout(VStackLayout(spacing: Spacing.s2))
             : AnyLayout(HStackLayout(spacing: Spacing.s2))
         return layout {
-            counter(viewModel.dueLabel, viewModel.dueCount)
-            counter(viewModel.newLabel, viewModel.newCount)
-            counter(viewModel.learningLabel, viewModel.learningCount)
-            counter(viewModel.masteredLabel, viewModel.masteredCount)
+            counter(viewModel.dueLabel, viewModel.dueCount, tint: ColorTokens.accent, valueColor: ColorTokens.accentText, systemImage: "clock.fill")
+            counter(viewModel.newLabel, viewModel.newCount, tint: ColorTokens.primary, valueColor: ColorTokens.primary, systemImage: "sparkles")
+            counter(viewModel.learningLabel, viewModel.learningCount, tint: ColorTokens.warning, valueColor: ColorTokens.warningText, systemImage: "arrow.triangle.2.circlepath")
+            counter(viewModel.masteredLabel, viewModel.masteredCount, tint: ColorTokens.success, valueColor: ColorTokens.successText, systemImage: "star.fill")
+        }
+        .onAppear {
+            withAnimation(Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion)) {
+                hasAppeared = true
+            }
         }
     }
 
-    private func counter(_ label: String, _ value: Int) -> some View {
+    private func counter(_ label: String, _ value: Int, tint: Color, valueColor: Color, systemImage: String) -> some View {
         VStack(spacing: Spacing.s1) {
-            Text("\(value)")
+            Image(systemName: systemImage)
+                .font(.sfCaption)
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            Text("\(hasAppeared ? value : 0)")
                 .font(.sfTitleS)
-                .foregroundStyle(ColorTokens.textPrimary)
+                .foregroundStyle(valueColor)
+                .monospacedDigit()
+                .contentTransition(.numericText())
             Text(label)
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textSecondary)
@@ -113,12 +126,15 @@ struct DeckDetailView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 64)
         .padding(.vertical, Spacing.s2)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .background(tint.opacity(0.12), in: .rect(cornerRadius: Radius.m))
         .overlay(
             RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
-                .strokeBorder(ColorTokens.outline)
+                .strokeBorder(tint.opacity(0.45))
         )
-        .accessibilityElement(children: .combine)
+        .animation(Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion), value: value)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue("\(value)")
     }
 
     private var cardList: some View {
@@ -128,12 +144,13 @@ struct DeckDetailView: View {
                 .foregroundStyle(ColorTokens.textPrimary)
 
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                ForEach(viewModel.cards) { card in
+                ForEach(Array(viewModel.cards.enumerated()), id: \.element.id) { index, card in
                     let isDue = card.sr.isDue()
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
                         Circle()
                             .fill(isDue ? ColorTokens.success : ColorTokens.outline)
                             .frame(width: 8, height: 8)
+                            .shadow(color: isDue ? ColorTokens.success.opacity(0.7) : .clear, radius: 4)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: Spacing.s1) {
                             Text(card.front)
@@ -149,9 +166,21 @@ struct DeckDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(Spacing.s3)
                     .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                    .overlay(alignment: .leading) {
+                        UnevenRoundedRectangle(topLeadingRadius: Radius.m, bottomLeadingRadius: Radius.m)
+                            .fill(isDue ? ColorTokens.success : ColorTokens.primary.opacity(0.5))
+                            .frame(width: 4)
+                    }
                     .overlay(
                         RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
                             .strokeBorder(ColorTokens.outline)
+                    )
+                    .opacity(hasAppeared ? 1 : 0)
+                    .offset(y: hasAppeared || reduceMotion ? 0 : 14)
+                    .animation(
+                        Motion.respecting(Motion.standard, reduceMotion: reduceMotion)
+                            .delay(reduceMotion ? 0 : Double(min(index, 12)) * 0.04),
+                        value: hasAppeared
                     )
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(isDue ? FlashcardCopy.cardDue : FlashcardCopy.cardNotDue)

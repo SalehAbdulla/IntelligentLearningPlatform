@@ -14,6 +14,8 @@ struct DeckListView: View {
     @State private var isCreating = false
     @State private var pendingDeletion: Deck?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasAppeared = false
 
     private let materialStore: any MaterialStore
     private let deckStore: any DeckStore
@@ -102,11 +104,18 @@ struct DeckListView: View {
                     .listRowSeparator(.hidden)
             }
 
-            ForEach(viewModel.decks) { deck in
+            ForEach(Array(viewModel.decks.enumerated()), id: \.element.id) { index, deck in
                 NavigationLink {
                     DeckDetailView(deckId: deck.id, store: deckStore)
                 } label: {
                     row(deck)
+                        .opacity(hasAppeared ? 1 : 0)
+                        .offset(y: hasAppeared || reduceMotion ? 0 : 16)
+                        .animation(
+                            Motion.respecting(Motion.standard, reduceMotion: reduceMotion)
+                                .delay(reduceMotion ? 0 : Double(min(index, 10)) * 0.05),
+                            value: hasAppeared
+                        )
                 }
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -126,11 +135,16 @@ struct DeckListView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .refreshable { await viewModel.load() }
+        .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.decks.map(\.id))
+        .onAppear {
+            hasAppeared = true
+        }
     }
 
     private func row(_ deck: Deck) -> some View {
         let due = deck.dueCount()
         let studied = DeckListViewModel.studiedFraction(deck)
+        let tint = ColorTokens.Subject.color(for: deck.id)
         return HStack(spacing: Spacing.s3) {
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(deck.title)
@@ -155,11 +169,18 @@ struct DeckListView: View {
 
             ZStack {
                 Circle()
-                    .stroke(ColorTokens.outline, lineWidth: 4)
+                    .fill(tint.opacity(0.12))
                 Circle()
-                    .trim(from: 0, to: studied)
-                    .stroke(ColorTokens.primary, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .stroke(tint.opacity(0.25), lineWidth: 4)
+                Circle()
+                    .trim(from: 0, to: hasAppeared ? studied : 0)
+                    .stroke(tint, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+                    .animation(
+                        Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion).delay(reduceMotion ? 0 : 0.2),
+                        value: hasAppeared
+                    )
+                    .animation(Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion), value: studied)
                 Text(studied.formatted(.percent.precision(.fractionLength(0))))
                     .font(.sfCaption.weight(.semibold))
                     .foregroundStyle(ColorTokens.textPrimary)
@@ -172,22 +193,34 @@ struct DeckListView: View {
         .padding(.vertical, Spacing.s3)
         .padding(.leading, Spacing.s4)
         .padding(.trailing, Spacing.s3)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .background {
+            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                .fill(ColorTokens.surfaceVariant)
+            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [tint.opacity(0.14), .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+        }
         .overlay(alignment: .leading) {
             UnevenRoundedRectangle(topLeadingRadius: Radius.l, bottomLeadingRadius: Radius.l)
-                .fill(due > 0 ? ColorTokens.primary : ColorTokens.outline)
-                .frame(width: 4)
+                .fill(tint)
+                .frame(width: 5)
         }
         .overlay(
             RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
-                .strokeBorder(ColorTokens.outline)
+                .strokeBorder(due > 0 ? tint.opacity(0.5) : ColorTokens.outline)
         )
         .accessibilityElement(children: .combine)
         .accessibilityValue(FlashcardCopy.studied(studied))
     }
 
     private func dueBadge(_ due: Int) -> some View {
-        Text(FlashcardCopy.due(due))
+        Label(FlashcardCopy.due(due), systemImage: due > 0 ? "flame.fill" : "checkmark")
+            .labelStyle(.titleAndIcon)
             .font(.sfCaption.weight(.semibold))
             .foregroundStyle(due > 0 ? ColorTokens.onAccent : ColorTokens.textSecondary)
             .padding(.horizontal, Spacing.s2)

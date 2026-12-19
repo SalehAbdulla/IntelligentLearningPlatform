@@ -1,9 +1,8 @@
-
 //
 //  FlashcardReviewView.swift
 //  StudyForge
 //
-//  E05ΓÇôE07 ΓÇö the review session: front, reveal, rate, then a session summary.
+//  E05–E07 — the review session: front, reveal, rate, then a session summary.
 //
 
 import SwiftUI
@@ -11,8 +10,12 @@ import SwiftUI
 struct FlashcardReviewView: View {
 
     @State private var viewModel: FlashcardReviewViewModel
+    @State private var hasCelebrated = false
+    @State private var showsStats = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var checkSize: CGFloat = 64
 
     init(deck: Deck, store: any DeckStore) {
         _viewModel = State(
@@ -22,17 +25,22 @@ struct FlashcardReviewView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            ZStack {
                 switch viewModel.phase {
                 case .reviewing:
                     reviewing
+                        .transition(.opacity)
                 case .summary:
                     summary
+                        .transition(.scale(scale: 0.96).combined(with: .opacity))
                 case .empty:
                     emptyState
+                        .transition(.opacity)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(ColorTokens.surface)
+            .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.phase)
             .navigationTitle(viewModel.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -41,6 +49,10 @@ struct FlashcardReviewView: View {
                         dismiss()
                     }
                 }
+            }
+            .sensoryFeedback(.selection, trigger: viewModel.isShowingAnswer)
+            .sensoryFeedback(.success, trigger: viewModel.phase) { _, newPhase in
+                newPhase == .summary
             }
         }
     }
@@ -52,29 +64,40 @@ struct FlashcardReviewView: View {
 
             ProgressView(
                 value: Double(viewModel.currentIndex),
-                total: Double(viewModel.cards.count)
+                total: Double(max(viewModel.cards.count, 1))
             )
             .tint(ColorTokens.primary)
+            .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.currentIndex)
 
             Text(viewModel.progress)
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .contentTransition(.numericText())
+                .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: viewModel.currentIndex)
 
             Spacer(minLength: 0)
 
             if let card = viewModel.currentCard {
                 cardView(card)
+                    .id(card.id)
+                    .transition(cardTransition)
             }
 
             Spacer(minLength: 0)
 
-            if viewModel.isShowingAnswer {
-                ratingButtons
-            } else {
-                Text(viewModel.tapToReveal)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
+            ZStack {
+                if viewModel.isShowingAnswer {
+                    ratingButtons
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else {
+                    Label(viewModel.tapToReveal, systemImage: "hand.tap")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+                        .transition(.opacity)
+                }
             }
+            .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.isShowingAnswer)
 
             if viewModel.isSaving {
                 ProgressView()
@@ -92,25 +115,79 @@ struct FlashcardReviewView: View {
                     },
                     recoverTitle: L10n.commonRetry.string
                 )
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .padding(Layout.screenMargin)
         .frame(maxWidth: Layout.maxContentWidth)
         .frame(maxWidth: .infinity)
+        .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.currentIndex)
+        .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: viewModel.error != nil)
+        .sensoryFeedback(.impact(weight: .light), trigger: viewModel.reviewedCount)
+    }
+
+    private var cardTransition: AnyTransition {
+        reduceMotion
+            ? .opacity
+            : .asymmetric(
+                insertion: .move(edge: .trailing).combined(with: .opacity),
+                removal: .move(edge: .leading).combined(with: .opacity)
+            )
     }
 
     private func cardView(_ card: Flashcard) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s4) {
+        let isShowingAnswer = viewModel.isShowingAnswer
+        return ZStack {
+            cardFace(
+                text: card.front,
+                tint: ColorTokens.primary,
+                systemImage: "questionmark.circle.fill",
+                citation: nil
+            )
+            .opacity(isShowingAnswer ? 0 : 1)
 
-            Text(viewModel.isShowingAnswer ? card.back : card.front)
+            cardFace(
+                text: card.back,
+                tint: ColorTokens.success,
+                systemImage: "lightbulb.fill",
+                citation: viewModel.citationLabel
+            )
+            .opacity(isShowingAnswer ? 1 : 0)
+            .rotation3DEffect(.degrees(reduceMotion ? 0 : 180), axis: (x: 0, y: 1, z: 0))
+        }
+        .rotation3DEffect(
+            .degrees(isShowingAnswer && !reduceMotion ? 180 : 0),
+            axis: (x: 0, y: 1, z: 0),
+            perspective: 0.5
+        )
+        .animation(Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion), value: isShowingAnswer)
+        .contentShape(.rect)
+        .onTapGesture {
+            if !viewModel.isShowingAnswer && !viewModel.isSaving {
+                viewModel.reveal()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isShowingAnswer ? card.back : card.front)
+        .accessibilityHint(isShowingAnswer ? "" : viewModel.tapToReveal)
+        .accessibilityAddTraits(isShowingAnswer ? [] : .isButton)
+    }
+
+    private func cardFace(text: String, tint: Color, systemImage: String, citation: String?) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            Image(systemName: systemImage)
+                .font(.sfTitleS)
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+
+            Text(text)
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if viewModel.isShowingAnswer,
-               let citation = viewModel.citationLabel {
+            if let citation {
                 HStack(spacing: Spacing.s2) {
                     Image(systemName: "quote.opening")
                         .font(.sfCaption)
@@ -131,27 +208,23 @@ struct FlashcardReviewView: View {
         }
         .frame(maxWidth: .infinity, minHeight: Spacing.s12 * 4)
         .padding(Spacing.s4)
-        .background(
-            ColorTokens.surfaceVariant,
-            in: .rect(cornerRadius: Radius.xl)
-        )
+        .background {
+            RoundedRectangle(cornerRadius: Radius.xl, style: .continuous)
+                .fill(ColorTokens.surfaceVariant)
+            RoundedRectangle(cornerRadius: Radius.xl, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [tint.opacity(0.18), .clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.xl)
-                .strokeBorder(ColorTokens.outline, lineWidth: 1)
+            RoundedRectangle(cornerRadius: Radius.xl, style: .continuous)
+                .strokeBorder(tint.opacity(0.55), lineWidth: 1.5)
         }
-        .contentShape(.rect)
-        .onTapGesture {
-            if !viewModel.isShowingAnswer && !viewModel.isSaving {
-                viewModel.reveal()
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(
-            viewModel.isShowingAnswer ? "" : viewModel.tapToReveal
-        )
-        .accessibilityAddTraits(
-            viewModel.isShowingAnswer ? [] : .isButton
-        )
+        .shadow(color: tint.opacity(0.25), radius: 16, y: 8)
     }
 
     private var ratingButtons: some View {
@@ -178,16 +251,35 @@ struct FlashcardReviewView: View {
         }
     }
 
+    private func ratingTint(_ rating: ReviewRating) -> Color {
+        switch rating {
+        case .again: ColorTokens.error
+        case .hard: ColorTokens.warning
+        case .good: ColorTokens.success
+        case .easy: ColorTokens.primary
+        }
+    }
+
+    private func ratingText(_ rating: ReviewRating) -> Color {
+        switch rating {
+        case .again: ColorTokens.error
+        case .hard: ColorTokens.warningText
+        case .good: ColorTokens.successText
+        case .easy: ColorTokens.primary
+        }
+    }
+
     private func ratingButton(_ rating: ReviewRating) -> some View {
-        Button {
+        let tint = ratingTint(rating)
+        return Button {
             Task {
                 await viewModel.rate(rating)
             }
         } label: {
             VStack(spacing: Spacing.s1) {
                 Text(viewModel.ratingTitle(rating))
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                    .font(.sfCaption.weight(.semibold))
+                    .foregroundStyle(ratingText(rating))
 
                 Text(viewModel.intervalLabel(for: rating))
                     .font(.sfFootnote)
@@ -196,15 +288,15 @@ struct FlashcardReviewView: View {
             .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
             .padding(.vertical, Spacing.s3)
             .background(
-                ColorTokens.surfaceVariant,
+                tint.opacity(0.14),
                 in: .rect(cornerRadius: Radius.m)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.m)
-                    .strokeBorder(ColorTokens.outline, lineWidth: 1)
+                    .strokeBorder(tint.opacity(0.6), lineWidth: 1)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RatingPressStyle(reduceMotion: reduceMotion))
         .disabled(viewModel.isSaving)
         .accessibilityLabel(viewModel.ratingTitle(rating))
         .accessibilityValue(viewModel.intervalLabel(for: rating))
@@ -212,13 +304,40 @@ struct FlashcardReviewView: View {
 
     // MARK: - Summary
 
-    private var summary: some View {
-        VStack(spacing: Spacing.s6) {
-            Spacer(minLength: 0)
+    private var accuracyTint: Color {
+        switch viewModel.accuracyPercent {
+        case 80...: ColorTokens.success
+        case 50..<80: ColorTokens.warning
+        default: ColorTokens.error
+        }
+    }
 
-            Image(systemName: "checkmark.circle.fill")
-                .font(.sfDisplayL)
-                .foregroundStyle(ColorTokens.successText)
+    private var accuracyText: Color {
+        switch viewModel.accuracyPercent {
+        case 80...: ColorTokens.successText
+        case 50..<80: ColorTokens.warningText
+        default: ColorTokens.error
+        }
+    }
+
+    private var summary: some View {
+        ScrollView {
+            VStack(spacing: Spacing.s6) {
+                ZStack {
+                    Circle()
+                        .fill(ColorTokens.success.opacity(0.18))
+                        .frame(width: checkSize * 1.6, height: checkSize * 1.6)
+                        .scaleEffect(hasCelebrated ? 1 : 0.6)
+
+                    Image(systemName: "checkmark")
+                        .font(.system(size: checkSize * 0.42, weight: .bold))
+                        .foregroundStyle(ColorTokens.onAccent)
+                        .frame(width: checkSize, height: checkSize)
+                        .background(ColorTokens.success, in: .circle)
+                        .scaleEffect(hasCelebrated ? 1 : 0.3)
+                        .symbolEffect(.bounce, value: hasCelebrated)
+                }
+                .padding(.top, Spacing.s12)
                 .accessibilityHidden(true)
 
                 Text(viewModel.sessionTitle)
@@ -231,75 +350,115 @@ struct FlashcardReviewView: View {
                     ? AnyLayout(VStackLayout(spacing: Spacing.s2))
                     : AnyLayout(HStackLayout(spacing: Spacing.s2))
                 layout {
-                    statTile(value: "\(viewModel.reviewedCount)", label: viewModel.reviewedLabel)
-                    statTile(value: "\(viewModel.accuracyPercent)%", label: viewModel.accuracyLabel)
-                    statTile(value: FlashcardCopy.duration(viewModel.sessionDuration), label: FlashcardCopy.sessionTime)
+                    statTile(
+                        value: "\(showsStats ? viewModel.reviewedCount : 0)",
+                        label: viewModel.reviewedLabel,
+                        tint: ColorTokens.primary,
+                        valueColor: ColorTokens.primary,
+                        order: 0
+                    )
+                    statTile(
+                        value: "\(showsStats ? viewModel.accuracyPercent : 0)%",
+                        label: viewModel.accuracyLabel,
+                        tint: accuracyTint,
+                        valueColor: accuracyText,
+                        order: 1
+                    )
+                    statTile(
+                        value: FlashcardCopy.duration(viewModel.sessionDuration),
+                        label: FlashcardCopy.sessionTime,
+                        tint: ColorTokens.secondary,
+                        valueColor: ColorTokens.secondaryText,
+                        order: 2
+                    )
                 }
 
                 if viewModel.hardCount > 0 {
                     Label(FlashcardCopy.hardNote(viewModel.hardCount), systemImage: "arrow.counterclockwise")
                         .font(.sfCallout.weight(.semibold))
-                        .foregroundStyle(ColorTokens.onPrimaryContainer)
+                        .foregroundStyle(ColorTokens.warningText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(Spacing.s4)
-                        .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
+                        .background(ColorTokens.warning.opacity(0.14), in: .rect(cornerRadius: Radius.m))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                                .strokeBorder(ColorTokens.warning.opacity(0.5))
+                        )
                         .fixedSize(horizontal: false, vertical: true)
+                        .opacity(showsStats ? 1 : 0)
+                        .offset(y: showsStats || reduceMotion ? 0 : 12)
                 }
 
-            VStack(spacing: Spacing.s2) {
-                statRow(
-                    viewModel.reviewedLabel,
-                    "\(viewModel.reviewedCount)"
-                )
+                VStack(spacing: Spacing.s2) {
+                    SFPrimaryButton(title: viewModel.keepGoingTitle) {
+                        restartCelebration()
+                        viewModel.keepGoing()
+                    }
 
-                statRow(
-                    viewModel.ratingTitle(.hard),
-                    "\(viewModel.hardCount)"
-                )
-
-                statRow(
-                    viewModel.accuracyLabel,
-                    "\(viewModel.accuracyPercent)%"
-                )
+                    Button(viewModel.doneTitle) {
+                        dismiss()
+                    }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                            .strokeBorder(ColorTokens.outline)
+                    )
+                    .contentShape(Rectangle())
+                }
+                .padding(.top, Spacing.s4)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Spacing.s4)
-            .background(
-                ColorTokens.surfaceVariant,
-                in: .rect(cornerRadius: Radius.l)
-            )
-
-            SFPrimaryButton(title: viewModel.doneTitle) {
-                dismiss()
-            }
-
-            Button(viewModel.keepGoingTitle) {
-                viewModel.keepGoing()
-            }
-            .font(.sfBodyEmph)
-            .foregroundStyle(ColorTokens.primary)
-            .frame(minHeight: Layout.minTouchTarget)
-
-            Spacer(minLength: 0)
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth)
+            .frame(maxWidth: .infinity)
         }
-        .padding(Layout.screenMargin)
-        .frame(maxWidth: Layout.maxContentWidth)
-        .frame(maxWidth: .infinity)
+        .onAppear {
+            withAnimation(Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion)) {
+                hasCelebrated = true
+            }
+            withAnimation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion).delay(reduceMotion ? 0 : 0.2)) {
+                showsStats = true
+            }
+        }
     }
 
-    private func statRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
+    private func restartCelebration() {
+        hasCelebrated = false
+        showsStats = false
+    }
 
-            Spacer(minLength: Spacing.s2)
-
+    private func statTile(value: String, label: String, tint: Color, valueColor: Color, order: Int) -> some View {
+        VStack(spacing: Spacing.s1) {
             Text(value)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
+                .font(.sfTitleM)
+                .foregroundStyle(valueColor)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            Text(label)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityElement(children: .combine)
+        .padding(.vertical, Spacing.s3)
+        .padding(.horizontal, Spacing.s2)
+        .frame(maxWidth: .infinity, minHeight: 72)
+        .background(tint.opacity(0.12), in: .rect(cornerRadius: Radius.m))
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                .strokeBorder(tint.opacity(0.45))
+        )
+        .opacity(showsStats ? 1 : 0)
+        .offset(y: showsStats || reduceMotion ? 0 : 16)
+        .animation(
+            Motion.respecting(Motion.standard, reduceMotion: reduceMotion)
+                .delay(reduceMotion ? 0 : Double(order) * 0.08),
+            value: showsStats
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
     }
 
     // MARK: - Empty
@@ -307,6 +466,12 @@ struct FlashcardReviewView: View {
     private var emptyState: some View {
         VStack(spacing: Spacing.s4) {
             Spacer(minLength: 0)
+
+            Image(systemName: "checkmark.seal.fill")
+                .font(.sfDisplayL)
+                .foregroundStyle(ColorTokens.success)
+                .symbolEffect(.bounce, value: hasCelebrated)
+                .accessibilityHidden(true)
 
             Text(viewModel.emptyTitle)
                 .font(.sfTitleM)
@@ -327,6 +492,21 @@ struct FlashcardReviewView: View {
         .padding(Layout.screenMargin)
         .frame(maxWidth: Layout.maxContentWidth)
         .frame(maxWidth: .infinity)
+        .onAppear {
+            hasCelebrated = true
+        }
+    }
+}
+
+private struct RatingPressStyle: ButtonStyle {
+
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.94 : 1))
+            .brightness(configuration.isPressed ? 0.06 : 0)
+            .animation(Motion.respecting(Motion.instant, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 
