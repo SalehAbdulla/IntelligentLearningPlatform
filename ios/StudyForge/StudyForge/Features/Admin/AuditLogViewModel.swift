@@ -86,6 +86,11 @@ final class AuditLogViewModel {
     var exportFileName: String { L10n.adminAuditLogExportFileName.string }
     var appendOnlyNote: String { L10n.adminAuditLogAppendOnly.string }
 
+    /// K08's redacted-fields indicator copy. F12's own table (`AdminCopy`), because the shared `L10n`
+    /// catalogue is the project level's lane.
+    var redactedIndicatorTitle: String { AdminCopy.auditLogRedacted }
+    var redactedIndicatorAccessibility: String { AdminCopy.auditLogRedactedAccessibility }
+
     /// "Action, Actor" for one row, so the list reads as a sentence.
     func entryTitle(_ entry: AuditEntry) -> String {
         L10n.adminAuditLogEntry.string(entry.action.title, entry.actorName)
