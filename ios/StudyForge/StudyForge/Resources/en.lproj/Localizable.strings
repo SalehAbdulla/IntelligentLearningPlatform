@@ -476,7 +476,7 @@
 "progress.hoursValue"     = "%d h";
 "progress.weeklyHeading"  = "This week's activity";
 "progress.goalHeading"    = "Weekly goal";
-"progress.goalCaption"    = "%d of %d hours";
+"progress.goalCaption"    = "%@ of %d hours";
 "progress.subjectsHeading" = "Subjects in progress";
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
 "progress.radarTitle"     = "Topic strength";
@@ -499,8 +499,12 @@
 "progress.noPlanData"     = "No plan data yet";
 "progress.noPlanBody"     = "Build a study plan and your progress appears here.";
 "progress.notAvailable"   = "Not available";
+"progress.notTracked"     = "Not tracked yet";
+"progress.durationHours"        = "%dh";
+"progress.durationMinutes"      = "%dm";
+"progress.durationHoursMinutes" = "%dh %dm";
 "progress.openStudyPlan"  = "Open study plan";
-"progress.subjectBreakdown" = "%d done, %d skipped, %d missed, %d upcoming";
+"progress.subjectBreakdown" = "%d done, %d skipped, %d missed, %d upcoming · %@ studied";
 "progress.studyBest"      = "Best";
 "progress.studyRecent"    = "Last 3";
 "progress.spacedBreakdown" = "%d overdue, %d today, %d in the next 7 days";

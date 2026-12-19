@@ -517,6 +517,15 @@ enum L10n: String, CaseIterable, Sendable {
     case progressCardsMasteredValue = "progress.cardsMasteredValue"
     case progressCardsDueValue  = "progress.cardsDueValue"
 
+    /// A study duration, stated to the minute: an exact number of hours ("2h"), under an hour
+    /// ("45m"), and both parts together ("1h 30m"). The unit words are copy, so they live in the
+    /// catalogue rather than in `StudyDuration`'s `String(format:)`.
+    case progressDurationHours        = "progress.durationHours"
+    case progressDurationMinutes      = "progress.durationMinutes"
+    case progressDurationHoursMinutes = "progress.durationHoursMinutes"
+    /// The stand-in a Study tools row shows when F07 holds no data for it at all.
+    case progressNotTracked           = "progress.notTracked"
+
     // The plan card: the ring, its four status counts, the adherence note and the no-plan state.
     case progressPlanDoneRing   = "progress.planDoneRing"
     case progressPlanDone       = "progress.planDone"
