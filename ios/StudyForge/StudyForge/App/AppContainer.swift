@@ -215,6 +215,15 @@ final class AppContainer {
     /// previewed and tested with `InMemorySubscriptionStore`.
     let subscriptions: any SubscriptionStore
 
+    /// The cards the student has saved for a SIMULATED payment (F13).
+    ///
+    /// LOCAL-FIRST for the same reason as `subscriptions`: `payments` and `subscriptions` are
+    /// Cloud-Function-write-only in `backend/firestore.rules`, so the on-device copy is what makes
+    /// the screen demonstrable before a project and a Tap account exist. Protocol-backed so a
+    /// preview or a test injects `InMemorySavedCardStore` and touches no disk — and so the store
+    /// that keeps a card can never be the one that keeps a pan: `SavedCard` has no field for one.
+    let savedCards: any SavedCardStore
+
     /// Whoever takes the money (F13). Protocol-backed so `SimulatedTapGateway` serves the
     /// demo and the tests while `TapPaymentsGateway` / `StoreKitGateway` remain the swap-in
     /// seam that docs/04 §6's App-Store-compliance argument depends on.
@@ -316,6 +325,8 @@ final class AppContainer {
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
         // simulated gateway, no disk, no network, no Firebase project.
         subscriptions: any SubscriptionStore = InMemorySubscriptionStore(),
+        // Defaulted like `subscriptions` above: a preview or a test gets in-memory cards, no disk.
+        savedCards: any SavedCardStore = InMemorySavedCardStore(),
         payments: (any PaymentGateway)? = nil,
         courses: any CourseStore = InMemoryCourseStore(),
         coach: any CoachStore = InMemoryCoachStore(),
@@ -349,6 +360,7 @@ final class AppContainer {
         self.taxonomy = taxonomy
         self.broadcasts = broadcasts
         self.subscriptions = subscriptions
+        self.savedCards = savedCards
         // Development stays on the deterministic simulator, so the demo and CI never depend on
         // a deployed function or a Tap account. Staging uses Tap; production uses StoreKit (a
         // real App Store release must). See `defaultGateway`.
@@ -596,6 +608,9 @@ extension AppContainer {
             // one until a Tap account exists; swapping it is the one-line change `payments:`
             // exists for.
             subscriptions: FileSubscriptionStore(),
+            // Saved cards persist on device too. Only the brand, the last four digits, the expiry
+            // and the holder's name ever reach this file — see `SavedCard`.
+            savedCards: FileSavedCardStore(),
             courses: FileCourseStore(),
             coach: FileCoachStore()
         )
