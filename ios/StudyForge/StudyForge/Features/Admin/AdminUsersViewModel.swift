@@ -32,12 +32,27 @@ final class AdminUsersViewModel {
     private let store: any AdminDirectoryStore
     private let audit: any AIConfigurationStore
 
+    /// The signed-in admin's id, so the screen refuses to act on the admin's OWN account.
+    ///
+    /// This is a consequence, not a nicety: demoting or suspending yourself is how the last admin
+    /// locks the platform out of its own admin area, and nothing in the app would put it back.
+    let actorId: String
+
     /// The signed-in admin's name, so the trail is attributable.
     let actorName: String
 
-    init(store: any AdminDirectoryStore, audit: any AIConfigurationStore, actorName: String) {
+    /// The trail, read alongside the roster so one account's own history can be shown (K03).
+    private(set) var auditEntries: [AuditEntry] = []
+
+    init(
+        store: any AdminDirectoryStore,
+        audit: any AIConfigurationStore,
+        actorId: String,
+        actorName: String
+    ) {
         self.store = store
         self.audit = audit
+        self.actorId = actorId
         self.actorName = actorName
     }
 
@@ -65,6 +80,26 @@ final class AdminUsersViewModel {
     /// One account by id, re-read so the detail sheet reflects a change the moment it is saved.
     func user(id: String) -> PlatformUser? { users.first { $0.id == id } }
 
+    /// Whether this account is the signed-in admin's own.
+    ///
+    /// Used by BOTH the action layer, which refuses to act on it, and the view, which does not offer
+    /// the controls — so the protection does not depend on the screen behaving.
+    func isSelf(_ user: PlatformUser) -> Bool {
+        !actorId.isEmpty && user.id == actorId
+    }
+
+    /// The trail entries that concern one account, newest first — K03's activity log.
+    ///
+    /// Every writer records the SUBJECT at the front of `detail` as "<name>: ..." (K03's role-change
+    /// and suspension lines both do), so an account's own history is the entries whose detail begins
+    /// with its display name. It matches on the recorded subject NAME, not on an id, because
+    /// `AuditEntry` carries no subject id and inventing one for entries already written would be a
+    /// claim the stored data cannot support.
+    func activityLog(for user: PlatformUser) -> [AuditEntry] {
+        let prefix = "\(user.displayName): "
+        return auditEntries.filter { $0.detail.hasPrefix(prefix) }
+    }
+
     // MARK: Copy
 
     var title: String { L10n.adminUsersTitle.string }
@@ -81,6 +116,23 @@ final class AdminUsersViewModel {
     var roleConfirmTitle: String { L10n.adminRoleConfirmTitle.string }
     var roleConfirmBody: String { L10n.adminRoleConfirmBody.string }
     var noMasteryTitle: String { L10n.adminNoMastery.string }
+
+    // MARK: Activity copy (K03)
+    //
+    // Reused from the K08 audit log rather than given new keys: the section IS the account's slice of
+    // that same trail, so naming it the same way is accurate rather than a shortcut.
+
+    var activityHeading: String { L10n.adminAuditLogTitle.string }
+    var activityEmptyTitle: String { L10n.adminAuditLogEmptyTitle.string }
+    var activityEmptyBody: String { L10n.adminAuditLogEmptyBody.string }
+
+    func activityEntryTitle(_ entry: AuditEntry) -> String {
+        L10n.adminAuditLogEntry.string(entry.action.title, entry.actorName)
+    }
+
+    func activityTimestampTitle(_ entry: AuditEntry) -> String {
+        entry.createdAt.formatted(date: .abbreviated, time: .shortened)
+    }
 
     func masteryTitle(_ user: PlatformUser) -> String {
         user.role == .student ? L10n.adminMasteryValue.string(user.masteryPercent) : noMasteryTitle
@@ -102,38 +154,53 @@ final class AdminUsersViewModel {
             state = accounts.isEmpty ? .empty : .loaded(accounts)
         } catch {
             state = .failed(AppError.from(error))
+            return
         }
+
+        // The trail is read separately: a failure here must not hide the roster, which is the
+        // screen's primary content.
+        auditEntries = (try? await audit.auditLog()) ?? []
     }
 
-    /// Changes an account's role and records it.
-    func setRole(_ role: AppRole, for user: PlatformUser) async {
+    /// Changes an account's role and records it. Refused for the admin's own account.
+    ///
+    /// Returns `true` only when the change was written. The refusal lives HERE, in the action layer,
+    /// rather than in the view, so no caller can route around it.
+    @discardableResult
+    func setRole(_ role: AppRole, for user: PlatformUser) async -> Bool {
+        guard !isSelf(user) else { return false }
         var updated = user
         updated.role = role
-        await persist(
+        return await persist(
             updated,
             action: .roleChanged,
             detail: "\(user.displayName): \(user.role.displayName) → \(role.displayName)"
         )
     }
 
-    /// Suspends or reactivates an account, and records it.
-    func toggleSuspension(_ user: PlatformUser) async {
+    /// Suspends or reactivates an account, and records it. Refused for the admin's own account.
+    @discardableResult
+    func toggleSuspension(_ user: PlatformUser) async -> Bool {
+        guard !isSelf(user) else { return false }
         var updated = user
         updated.status = user.isSuspended ? .active : .suspended
-        await persist(
+        return await persist(
             updated,
             action: .accountSuspended,
             detail: "\(user.displayName): \(updated.status.title)"
         )
     }
 
-    private func persist(_ user: PlatformUser, action: AuditAction, detail: String) async {
+    @discardableResult
+    private func persist(_ user: PlatformUser, action: AuditAction, detail: String) async -> Bool {
         do {
             try await store.save(user)
             try await audit.record(AuditEntry(action: action, actorName: actorName, detail: detail))
             await load()
+            return true
         } catch {
             self.error = AppError.from(error)
+            return false
         }
     }
 }
