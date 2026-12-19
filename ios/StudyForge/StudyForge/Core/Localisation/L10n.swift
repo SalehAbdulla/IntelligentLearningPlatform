@@ -485,6 +485,15 @@ enum L10n: String, CaseIterable, Sendable {
     case planWeekHeading     = "plan.weekHeading"
     /// The row a day with nothing planned gets on the week screen — one word, no sentence.
     case planWeekFree        = "plan.week.free"
+    /// The window the week is laid out inside, printed under the week heading: "Study window
+    /// 17:00 - 21:00". `%@` is a pre-formatted range — `AvailabilityWindow.rangeText`, or a single
+    /// start time for a plan written before the width existed, which has no end to name.
+    case planWeekStudyWindow = "plan.week.studyWindow"
+    /// The week screen's capacity card when the chosen availability holds every session it asked
+    /// for. The shortfall state reuses `plan.availabilityInsufficient.*` and the two duration
+    /// rows below, which existed and had no caller before this card.
+    case planWeekCapacityFitsTitle = "plan.week.capacityFits.title"
+    case planWeekCapacityFitsBody  = "plan.week.capacityFits.body"
     case planNoSessions      = "plan.noSessions"
     case planMinutes         = "plan.minutes"
 
