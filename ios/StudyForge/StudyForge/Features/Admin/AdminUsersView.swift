@@ -201,6 +201,7 @@ struct AdminUserDetailSheet: View {
                 if let user {
                     VStack(alignment: .leading, spacing: Spacing.s6) {
                         header(user)
+                        feedback
 
                         // An admin's own account gets no role or access controls: demoting or
                         // suspending yourself is how the last admin locks everyone out. The action
@@ -262,9 +263,48 @@ struct AdminUserDetailSheet: View {
             Text(viewModel.lastActiveTitle(user))
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textTertiary)
+            // The account's status, in words. The suspend control names the ACTION, not the state, so
+            // without this the admin has to infer "is this person suspended?" from a button label.
+            Label(
+                viewModel.statusTitle(user),
+                systemImage: user.isSuspended ? "pause.circle.fill" : "checkmark.circle.fill"
+            )
+            .font(.sfCaption)
+            .foregroundStyle(user.isSuspended ? ColorTokens.error : ColorTokens.successText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The result of the last action, shown IN the sheet rather than behind it.
+    ///
+    /// A failed write sets `viewModel.error`, which the LIST also renders — but the list sits behind
+    /// this sheet, so without this the one failure the admin must see would be hidden by the very
+    /// screen they are working in.
+    @ViewBuilder
+    private var feedback: some View {
+        if let error = viewModel.error {
+            SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
+        }
+        if let confirmation = viewModel.confirmation {
+            feedbackRow(confirmation, systemImage: "checkmark.circle.fill", tint: ColorTokens.successText)
+        }
+        if let validationMessage = viewModel.validationMessage {
+            feedbackRow(
+                validationMessage,
+                systemImage: "exclamationmark.triangle.fill",
+                tint: ColorTokens.warningText
+            )
+        }
+    }
+
+    private func feedbackRow(_ message: String, systemImage: String, tint: Color) -> some View {
+        Label(message, systemImage: systemImage)
+            .font(.sfCallout)
+            .foregroundStyle(tint)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
     }
 
     private func roleSection(_ user: PlatformUser) -> some View {

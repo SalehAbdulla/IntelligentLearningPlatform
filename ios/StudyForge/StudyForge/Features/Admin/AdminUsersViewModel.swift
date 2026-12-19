@@ -29,6 +29,19 @@ final class AdminUsersViewModel {
     private(set) var state: LoadState<[PlatformUser]> = .idle
     private(set) var error: AppError?
 
+    // MARK: Action feedback
+    //
+    // Two values, because they mean different things. `confirmation` is set when a change WAS applied;
+    // `validationMessage` is set when an action was understood and deliberately NOT applied — it would
+    // change nothing, or it would act on the admin's own account. A failed write goes to neither: it
+    // sets `error`, which is the one failure worth offering a retry for.
+
+    /// Shown after a change is applied, naming what changed.
+    private(set) var confirmation: String?
+
+    /// Why an action was refused before it was attempted.
+    private(set) var validationMessage: String?
+
     private let store: any AdminDirectoryStore
     private let audit: any AIConfigurationStore
 
@@ -146,6 +159,13 @@ final class AdminUsersViewModel {
 
     // MARK: Actions
 
+    /// Clears the action feedback, so a fresh attempt starts clean rather than showing the previous
+    /// result while the admin lines up the next one.
+    func clearActionFeedback() {
+        confirmation = nil
+        validationMessage = nil
+    }
+
     func load() async {
         state = .loading
         error = nil
@@ -153,7 +173,11 @@ final class AdminUsersViewModel {
             let accounts = try await store.users()
             state = accounts.isEmpty ? .empty : .loaded(accounts)
         } catch {
-            state = .failed(AppError.from(error))
+            let appError = AppError.from(error)
+            state = .failed(appError)
+            // Set BOTH. The screen renders `error`, and a roster read that FAILED must say so rather
+            // than fall through to the "no accounts" empty state, which is a different fact entirely.
+            self.error = appError
             return
         }
 
@@ -162,45 +186,119 @@ final class AdminUsersViewModel {
         auditEntries = (try? await audit.auditLog()) ?? []
     }
 
-    /// Changes an account's role and records it. Refused for the admin's own account.
+    /// Changes an account's role and records it.
     ///
-    /// Returns `true` only when the change was written. The refusal lives HERE, in the action layer,
-    /// rather than in the view, so no caller can route around it.
+    /// Every guard lives HERE, in the action layer, so no caller and no screen state can route around
+    /// them — the view hiding the controls is the affordance, not the protection:
+    ///  · the account is re-read from the store first, so a change is never applied to the row the
+    ///    sheet happened to open with, nor to an account that has since gone;
+    ///  · the admin's own account is refused;
+    ///  · a role the account already holds is refused, so the trail can never record a change that did
+    ///    not happen.
+    ///
+    /// - Returns: `true` only when the role was written AND the trail recorded it.
     @discardableResult
     func setRole(_ role: AppRole, for user: PlatformUser) async -> Bool {
-        guard !isSelf(user) else { return false }
-        var updated = user
+        clearActionFeedback()
+
+        guard let current = await currentAccount(for: user) else { return false }
+        guard !isSelf(current) else {
+            validationMessage = AdminCopy.selfActionRefused
+            return false
+        }
+        guard role != current.role else {
+            validationMessage = AdminCopy.roleUnchanged
+            return false
+        }
+
+        var updated = current
         updated.role = role
-        return await persist(
+
+        guard await persist(
             updated,
             action: .roleChanged,
-            detail: "\(user.displayName): \(user.role.displayName) → \(role.displayName)"
-        )
+            detail: "\(current.displayName): \(current.role.displayName) → \(role.displayName)"
+        ) else { return false }
+
+        confirmation = AdminCopy.roleChanged(current.displayName, role.displayName)
+        return true
     }
 
     /// Suspends or reactivates an account, and records it. Refused for the admin's own account.
+    ///
+    /// The suspension TOGGLE always changes something, so it carries no no-op guard — only the
+    /// exists-check and the self-check, which are the same two the role change uses.
     @discardableResult
     func toggleSuspension(_ user: PlatformUser) async -> Bool {
-        guard !isSelf(user) else { return false }
-        var updated = user
-        updated.status = user.isSuspended ? .active : .suspended
-        return await persist(
+        clearActionFeedback()
+
+        guard let current = await currentAccount(for: user) else { return false }
+        guard !isSelf(current) else {
+            validationMessage = AdminCopy.selfActionRefused
+            return false
+        }
+
+        var updated = current
+        updated.status = current.isSuspended ? .active : .suspended
+
+        guard await persist(
             updated,
             action: .accountSuspended,
-            detail: "\(user.displayName): \(updated.status.title)"
-        )
+            detail: "\(current.displayName): \(updated.status.title)"
+        ) else { return false }
+
+        confirmation = current.isSuspended
+            ? AdminCopy.accountReactivated(current.displayName)
+            : AdminCopy.accountSuspended(current.displayName)
+        return true
     }
 
+    /// Re-reads the account from the STORE, not from the loaded roster, so an action cannot be applied
+    /// to a stale row. Returns `nil` — after saying why — when the account has gone or the store could
+    /// not be read.
+    private func currentAccount(for user: PlatformUser) async -> PlatformUser? {
+        do {
+            guard let stored = try await store.user(id: user.id) else {
+                validationMessage = AdminCopy.accountGone
+                return nil
+            }
+            return stored
+        } catch {
+            self.error = AppError.from(error)
+            return nil
+        }
+    }
+
+    /// Writes the change, then records it.
+    ///
+    /// The two steps are reported APART on purpose. A failed save changes nothing, so the error is the
+    /// whole story. A failed audit write leaves a change nobody can trace, which K08's premise forbids,
+    /// so it is reported as a failure too — even though the account was written — and the roster is
+    /// reloaded either way, so the screen shows what is actually stored rather than the stale row.
+    ///
+    /// The error is set AFTER `load()`, because `load()` clears `error` at the top; setting it first
+    /// would have it wiped before the screen could show it.
     @discardableResult
     private func persist(_ user: PlatformUser, action: AuditAction, detail: String) async -> Bool {
         do {
             try await store.save(user)
-            try await audit.record(AuditEntry(action: action, actorName: actorName, detail: detail))
-            await load()
-            return true
         } catch {
-            self.error = AppError.from(error)
+            let appError = AppError.from(error)
+            await load()
+            self.error = appError
             return false
         }
+
+        do {
+            try await audit.record(AuditEntry(action: action, actorName: actorName, detail: detail))
+        } catch {
+            let appError = AppError.from(error)
+            await load()
+            self.error = appError
+            return false
+        }
+
+        await load()
+        return true
     }
 }

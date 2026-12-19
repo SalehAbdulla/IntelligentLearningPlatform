@@ -27,6 +27,12 @@ enum AdminCopy {
         Bundle.main.localizedString(forKey: key, value: nil, table: "Admin")
     }
 
+    /// The same lookup with arguments substituted, for the messages that name an account.
+    /// Positional specifiers (`%1$@`) are used in the table so a translation can reorder them.
+    static func format(_ key: String, _ arguments: any CVarArg...) -> String {
+        String(format: text(key), locale: .current, arguments: arguments)
+    }
+
     // MARK: K01 — Admin dashboard
 
     /// The daily-active KPI label. "Today" is the calendar day, not a rolling 24 hours.
@@ -40,4 +46,30 @@ enum AdminCopy {
     /// What the indicator means, for VoiceOver. The visible label is deliberately terse; this says
     /// why the marker is there.
     static var auditLogRedactedAccessibility: String { text("admin.auditLog.redacted.a11y") }
+
+    // MARK: K03 — User details and account management
+    //
+    // The two refusal messages are not decoration: they are the only explanation the admin gets for a
+    // control that did nothing, and a sensitive operation that silently no-ops reads as a broken app.
+
+    /// Shown when an admin points an action at their own account.
+    static var selfActionRefused: String { text("admin.users.selfAction") }
+
+    /// Shown when the account was removed between the sheet opening and the action.
+    static var accountGone: String { text("admin.users.accountGone") }
+
+    /// Shown when the chosen role is the one the account already holds.
+    static var roleUnchanged: String { text("admin.users.roleUnchanged") }
+
+    static func roleChanged(_ name: String, _ role: String) -> String {
+        format("admin.users.roleChanged", name, role)
+    }
+
+    static func accountSuspended(_ name: String) -> String {
+        format("admin.users.suspended", name)
+    }
+
+    static func accountReactivated(_ name: String) -> String {
+        format("admin.users.reactivated", name)
+    }
 }

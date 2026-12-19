@@ -552,6 +552,140 @@ struct AdminUsersViewModelTests {
         #expect(viewModel.users.count == PlatformUser.samples.count)
         #expect(viewModel.auditEntries.isEmpty)
     }
+
+    // MARK: Validation before writing (K03)
+
+    @Test("An action on an account that is no longer there is refused, and nothing is written")
+    func refusesWhenTheAccountHasGone() async throws {
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+
+        // The row a sheet opened with, for an account that has since gone: the id is not in the store,
+        // which is precisely what the action layer has to notice for itself.
+        let stale = PlatformUser(id: "ghost", displayName: "Gone",
+                                 email: "gone@studyforge.test", role: .student)
+
+        let didChange = await viewModel.setRole(.tutor, for: stale)
+
+        #expect(didChange == false)
+        #expect(viewModel.validationMessage == AdminCopy.accountGone)
+        #expect(try await audit.auditLog().isEmpty, "a refused action is not an action")
+        #expect(viewModel.error == nil, "a refusal is not a failure")
+    }
+
+    @Test("Setting the role an account already holds is refused, so the trail records no change")
+    func refusesARoleTheAccountAlreadyHas() async throws {
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+        let student = try #require(viewModel.users.first { $0.role == .student })
+
+        let didChange = await viewModel.setRole(.student, for: student)
+
+        #expect(didChange == false)
+        #expect(viewModel.validationMessage == AdminCopy.roleUnchanged)
+        #expect(try await audit.auditLog().isEmpty)
+    }
+
+    @Test("A successful role change announces itself and is recorded once")
+    func successfulRoleChangeAnnouncesItself() async throws {
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+        let student = try #require(viewModel.users.first { $0.role == .student })
+
+        let didChange = await viewModel.setRole(.tutor, for: student)
+
+        #expect(didChange)
+        #expect(viewModel.confirmation == AdminCopy.roleChanged(student.displayName, AppRole.tutor.displayName))
+        #expect(viewModel.validationMessage == nil)
+        #expect(try await audit.auditLog().count == 1)
+    }
+
+    @Test("Suspending announces itself and names the account")
+    func suspensionAnnouncesItself() async throws {
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+        let active = try #require(viewModel.users.first { !$0.isSuspended })
+
+        let didSuspend = await viewModel.toggleSuspension(active)
+
+        #expect(didSuspend)
+        #expect(viewModel.confirmation == AdminCopy.accountSuspended(active.displayName))
+        #expect(try await audit.auditLog().count == 1)
+    }
+
+    // MARK: Failure handling (K03)
+
+    @Test("A store that refuses is reported rather than swallowed, and nothing is recorded")
+    func storeFailureIsReported() async throws {
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+        let student = try #require(viewModel.users.first { $0.role == .student })
+        await store.forceFailure(.storageFailed)
+
+        let didChange = await viewModel.setRole(.tutor, for: student)
+
+        #expect(didChange == false)
+        #expect(viewModel.error != nil, "the failure reaches the screen instead of being swallowed")
+        #expect(try await audit.auditLog().isEmpty, "nothing is recorded for a change that did not happen")
+    }
+
+    @Test("A change that cannot be recorded is reported as a failure, not as a success")
+    func unrecordableChangeIsReported() async throws {
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+        let student = try #require(viewModel.users.first { $0.role == .student })
+        await audit.forceFailure(.storageFailed)
+
+        let didChange = await viewModel.setRole(.tutor, for: student)
+
+        // K08's premise is that an admin action is provably logged, so a change that CANNOT be logged
+        // is not reported as a completed one — even though the account itself was written.
+        #expect(didChange == false)
+        #expect(viewModel.error != nil)
+        #expect(try await store.user(id: student.id)?.role == .tutor, "the write itself did land")
+        #expect(viewModel.auditEntries.isEmpty, "and nothing could be read back from the trail")
+    }
+
+    @Test("A roster read that fails is reported, not shown as an empty platform")
+    func failedRosterReadIsReported() async {
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        await store.forceFailure(.storageFailed)
+        let viewModel = AdminUsersViewModel(
+            store: store,
+            audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self",
+            actorName: "Admin"
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.users.isEmpty)
+        #expect(viewModel.error != nil, "an empty roster and a failed read are different facts")
+    }
 }
 
 // MARK: - Moderation store

@@ -14,3 +14,11 @@
 /* K08 — Audit log */
 "admin.auditLog.redacted"           = "Some fields redacted";
 "admin.auditLog.redacted.a11y"      = "Some fields in this entry were redacted for privacy compliance.";
+
+/* K03 — User details and account management */
+"admin.users.selfAction"            = "You can't change your own account.";
+"admin.users.accountGone"           = "That account is no longer available. Close this and reload the list.";
+"admin.users.roleUnchanged"         = "That account already has this role.";
+"admin.users.roleChanged"           = "%1$@ is now a %2$@";
+"admin.users.suspended"             = "%@ has been suspended";
+"admin.users.reactivated"           = "%@ has been reactivated";
