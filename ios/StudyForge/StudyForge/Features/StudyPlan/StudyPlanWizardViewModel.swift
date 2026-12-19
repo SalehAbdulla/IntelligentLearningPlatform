@@ -272,11 +272,12 @@ final class StudyPlanWizardViewModel {
     /// "Part of the day (applies to Sat, Sun and Mon)".
     ///
     /// The day list is the SAME string the summary prints, so the heading and the summary cannot
-    /// describe different days; with no day selected it says "no days" rather than an empty pair of
-    /// brackets.
+    /// describe different days. With NO day selected the parenthetical used to read "(applies to no
+    /// days)" — true, but it only described the state and left the student to work out the fix, so
+    /// the heading now carries an instruction instead.
     var availabilityPartHeading: String {
-        let days = selectedDaysText.isEmpty ? L10n.planAvailabilityNoDays.string : selectedDaysText
-        return L10n.planAvailabilityPartHeading.string(days)
+        guard !selectedDaysText.isEmpty else { return L10n.planAvailabilityPartHeadingNoDays.string }
+        return L10n.planAvailabilityPartHeading.string(selectedDaysText)
     }
 
     func partTitle(_ part: AvailabilityPart) -> String {
@@ -297,11 +298,31 @@ final class StudyPlanWizardViewModel {
 
     var customHoursTitle: String { L10n.planAvailabilityCustomHours.string }
 
-    /// The custom option's supporting line: the window it would use, or — when the draft no longer
-    /// fits the grid — the reason it cannot be used, which is the same state that disables Continue.
+    /// Whether the custom draft window does not fit the grid.
+    ///
+    /// The DRAFT's own verdict, independent of which option is chosen: the pickers keep their numbers
+    /// after the student switches to a part of the day, so the two facts have to be separable.
+    var customWindowIsInvalid: Bool {
+        !AvailabilityWindow(startHour: customStartHour, hours: customHourCount).isValid
+    }
+
+    /// Whether the "those hours run past midnight" reason may be shown — only while Custom hours is
+    /// the SELECTED option.
+    ///
+    /// Gating on validity alone is what made the message contradict the screen: the draft numbers
+    /// stay behind after the student picks Evening, and a stale 22:00 + 6 h then reported an error
+    /// about a window that was not in force while the grid beside it showed Evening selected.
+    var showsCustomHoursInvalidMessage: Bool { isCustomHoursSelected && customWindowIsInvalid }
+
+    /// The custom option's supporting line: the window it would use, or — while Custom hours is
+    /// chosen and the draft no longer fits — the reason it cannot be used, which is the same state
+    /// that disables Continue.
     var customHoursDetail: String {
         let window = AvailabilityWindow(startHour: customStartHour, hours: customHourCount)
-        return window.isValid ? window.rangeText : L10n.planAvailabilityCustomInvalid.string
+        if showsCustomHoursInvalidMessage { return L10n.planAvailabilityCustomInvalid.string }
+        // Unselected and stale: an unselected option has no window in force, so the row says nothing
+        // rather than print a range the grid does not offer.
+        return window.isValid ? window.rangeText : ""
     }
 
     var customStartTitle: String { L10n.planAvailabilityCustomStart.string }
