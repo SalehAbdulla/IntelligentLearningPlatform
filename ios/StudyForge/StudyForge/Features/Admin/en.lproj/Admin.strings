@@ -1,0 +1,16 @@
+/*
+    F12 · Admin content management — feature-scoped copy.
+
+    Read by Features/Admin/AdminCopy.swift. A feature table rather than more cases in the shared
+    `L10n` enum for the same reason Features/Summaries holds `Summaries.strings`: the shared enum and
+    `Resources/en.lproj/Localizable.strings` have to be edited together (the localisation gate asserts
+    parity in both directions), so a screen's own copy belongs with the feature that owns it. That
+    keeps F12's additions inside the F12 lane.
+*/
+
+/* K01 — Admin dashboard */
+"admin.kpi.dau"                     = "Active today";
+
+/* K08 — Audit log */
+"admin.auditLog.redacted"           = "Some fields redacted";
+"admin.auditLog.redacted.a11y"      = "Some fields in this entry were redacted for privacy compliance.";
