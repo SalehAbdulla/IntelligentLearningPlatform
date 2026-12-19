@@ -49,7 +49,15 @@ final class PaymentViewModel {
 
     // MARK: Derived
 
-    var methods: [PaymentMethod] { PaymentMethod.allCases }
+    /// The methods L04 offers, in the enum's declarative order.
+    ///
+    /// KNET is deliberately NOT offered in this sprint's simulated flow: the order summary on L03
+    /// names card, BenefitPay and Apple Pay, and a fourth row on the next screen would contradict
+    /// the sentence the student just read. This filters the MENU, not the data model — the `knet`
+    /// case, `PaymentRecord`, every gateway, the backend and `methodName(_:)` still understand it,
+    /// so a stored KNET receipt (from Tap, or from a student's history) still renders and is still
+    /// labelled "KNET". Removing the case instead would break reading those records.
+    var methods: [PaymentMethod] { PaymentMethod.allCases.filter { $0 != .knet } }
 
     var isProcessing: Bool { if case .processing = phase { return true }; return false }
 
