@@ -24,10 +24,16 @@ struct AdminUsersView: View {
     /// The account whose detail sheet is open, by id so the sheet always reads the live row.
     @State private var selectedUserId: String?
 
-    init(store: any AdminDirectoryStore, audit: any AIConfigurationStore, actorName: String) {
+    init(
+        store: any AdminDirectoryStore,
+        audit: any AIConfigurationStore,
+        actorId: String,
+        actorName: String
+    ) {
         _viewModel = State(initialValue: AdminUsersViewModel(
             store: store,
             audit: audit,
+            actorId: actorId,
             actorName: actorName
         ))
     }
@@ -195,8 +201,16 @@ struct AdminUserDetailSheet: View {
                 if let user {
                     VStack(alignment: .leading, spacing: Spacing.s6) {
                         header(user)
-                        roleSection(user)
-                        accessSection(user)
+
+                        // An admin's own account gets no role or access controls: demoting or
+                        // suspending yourself is how the last admin locks everyone out. The action
+                        // layer refuses it as well, so this is the affordance, not the guard.
+                        if !viewModel.isSelf(user) {
+                            roleSection(user)
+                            accessSection(user)
+                        }
+
+                        activitySection(user)
                     }
                     .padding(Layout.screenMargin)
                     .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -295,6 +309,52 @@ struct AdminUserDetailSheet: View {
         }
         .buttonStyle(.plain)
     }
+
+    /// K03's activity log: the admin actions recorded against this account, newest first.
+    private func activitySection(_ user: PlatformUser) -> some View {
+        let entries = viewModel.activityLog(for: user)
+        return VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.activityHeading)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            if entries.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(viewModel.activityEmptyTitle)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                    Text(viewModel.activityEmptyBody)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                ForEach(entries) { entry in
+                    activityRow(entry)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func activityRow(_ entry: AuditEntry) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Text(viewModel.activityEntryTitle(entry))
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+            Text(entry.detail)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(viewModel.activityTimestampTitle(entry))
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textTertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s3)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .accessibilityElement(children: .combine)
+    }
 }
 
 // MARK: - Previews
@@ -304,6 +364,7 @@ struct AdminUserDetailSheet: View {
         AdminUsersView(
             store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
             audit: InMemoryAIConfigurationStore(),
+            actorId: "u_4",
             actorName: "Shahad Ashoor"
         )
     }
