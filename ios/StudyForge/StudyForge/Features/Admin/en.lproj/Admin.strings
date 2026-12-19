@@ -22,3 +22,14 @@
 "admin.users.roleChanged"           = "%1$@ is now a %2$@";
 "admin.users.suspended"             = "%@ has been suspended";
 "admin.users.reactivated"           = "%@ has been reactivated";
+
+/* K02 — Users list (search, filters, sort) */
+"admin.users.statusFilter"          = "Status";
+"admin.users.statusAll"             = "All statuses";
+"admin.users.sort"                  = "Sort";
+"admin.users.sortRecent"            = "Recent activity";
+"admin.users.sortName"              = "Name";
+"admin.users.sortRole"              = "Role";
+"admin.users.filteredEmptyTitle"    = "No accounts match";
+"admin.users.filteredEmptyBody"     = "Clear the search or filters to see the rest of the roster.";
+"admin.users.clearFilters"          = "Clear filters";

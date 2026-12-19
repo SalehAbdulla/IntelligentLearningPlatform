@@ -72,4 +72,16 @@ enum AdminCopy {
     static func accountReactivated(_ name: String) -> String {
         format("admin.users.reactivated", name)
     }
+
+    // MARK: K02 — Users list (search, filters, sort)
+
+    static var statusFilterLabel: String { text("admin.users.statusFilter") }
+    static var allStatusesTitle: String { text("admin.users.statusAll") }
+    static var sortLabel: String { text("admin.users.sort") }
+    static var sortRecent: String { text("admin.users.sortRecent") }
+    static var sortName: String { text("admin.users.sortName") }
+    static var sortRole: String { text("admin.users.sortRole") }
+    static var filteredEmptyTitle: String { text("admin.users.filteredEmptyTitle") }
+    static var filteredEmptyBody: String { text("admin.users.filteredEmptyBody") }
+    static var clearFilters: String { text("admin.users.clearFilters") }
 }

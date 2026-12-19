@@ -686,6 +686,149 @@ struct AdminUsersViewModelTests {
         #expect(viewModel.users.isEmpty)
         #expect(viewModel.error != nil, "an empty roster and a failed read are different facts")
     }
+
+    // MARK: List search, filters and sort (K02)
+
+    @Test("The status filter narrows the roster to the accounts in that state")
+    func statusFilterNarrowsToStatus() async throws {
+        let suspended = PlatformUser(id: "u_s", displayName: "Sam Suspended",
+                                     email: "sam@studyforge.test", role: .student, status: .suspended)
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples + [suspended]),
+            audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+        #expect(viewModel.visibleUsers.count == PlatformUser.samples.count + 1, "unfiltered")
+
+        viewModel.statusFilter = .suspended
+        #expect(viewModel.visibleUsers.map(\.id) == ["u_s"])
+
+        viewModel.statusFilter = .active
+        #expect(viewModel.visibleUsers.allSatisfy { $0.status == .active })
+        #expect(viewModel.visibleUsers.contains { $0.id == "u_s" } == false)
+    }
+
+    @Test("Search, role and status narrow together rather than overruling one another")
+    func searchAndFiltersCompose() async throws {
+        let suspendedStudent = PlatformUser(id: "u_ss", displayName: "Sara Suspended",
+                                            email: "ss@studyforge.test", role: .student, status: .suspended)
+        let suspendedTutor = PlatformUser(id: "u_st", displayName: "Sara Tutor",
+                                          email: "st@studyforge.test", role: .tutor, status: .suspended)
+        let activeStudent = PlatformUser(id: "u_as", displayName: "Sara Active",
+                                         email: "sa@studyforge.test", role: .student)
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: [suspendedStudent, suspendedTutor, activeStudent]),
+            audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+
+        // Each narrowing on its own leaves more than one match, so only the COMBINATION proves they
+        // compose rather than replace one another.
+        viewModel.query = "sara"
+        #expect(viewModel.visibleUsers.count == 3)
+        viewModel.roleFilter = .student
+        #expect(viewModel.visibleUsers.count == 2)
+        viewModel.statusFilter = .suspended
+        #expect(viewModel.visibleUsers.map(\.id) == ["u_ss"])
+        #expect(viewModel.hasActiveFilters)
+    }
+
+    @Test("Clearing the filters restores the roster, and deliberately leaves the sort alone")
+    func clearFiltersRestoresTheRoster() async throws {
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
+            audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+        viewModel.query = "zzzz"
+        viewModel.roleFilter = .tutor
+        viewModel.statusFilter = .suspended
+        viewModel.sort = .name
+        #expect(viewModel.isFilteredEmpty)
+
+        viewModel.clearFilters()
+
+        #expect(viewModel.query.isEmpty)
+        #expect(viewModel.roleFilter == nil)
+        #expect(viewModel.statusFilter == nil)
+        #expect(viewModel.visibleUsers.count == PlatformUser.samples.count)
+        #expect(viewModel.hasActiveFilters == false)
+        #expect(viewModel.sort == .name, "the sort is not a filter, so clearing the filters keeps it")
+    }
+
+    @Test("Sorting by name orders the roster alphabetically")
+    func sortsByName() async throws {
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
+            audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+        viewModel.sort = .name
+
+        let names = viewModel.visibleUsers.map(\.displayName)
+        // Compared with the SAME comparator the sort uses, so this proves the order is applied rather
+        // than pinning a locale's idea of alphabetical order.
+        let alphabetically = names.sorted {
+            $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
+        }
+        #expect(names == alphabetically)
+        #expect(names.count == PlatformUser.samples.count)
+    }
+
+    @Test("Sorting by role groups the roster in the enum's own order")
+    func sortsByRole() async throws {
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
+            audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+        viewModel.sort = .role
+
+        let order = AppRole.allCases
+        let indices = viewModel.visibleUsers.compactMap { order.firstIndex(of: $0.role) }
+        #expect(indices.count == PlatformUser.samples.count)
+        #expect(indices == indices.sorted(), "roles must not interleave once grouped")
+    }
+
+    @Test("The default order is the most recently active first, as the store returns")
+    func defaultSortIsRecentActivity() async throws {
+        let idle = PlatformUser(id: "u_old", displayName: "Idle", email: "idle@studyforge.test",
+                                role: .student, lastLoginAt: .now.addingTimeInterval(-86_400 * 30))
+        let fresh = PlatformUser(id: "u_fresh", displayName: "Fresh", email: "fresh@studyforge.test",
+                                 role: .student, lastLoginAt: .now.addingTimeInterval(-60))
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: [idle, fresh]),
+            audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+
+        #expect(viewModel.sort == .recentActivity, "the default keeps the screen's existing order")
+        #expect(viewModel.visibleUsers.map(\.id) == ["u_fresh", "u_old"])
+    }
+
+    @Test("Every K02 string resolves from the F12 table, not the raw key")
+    func k02CopyResolves() async {
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
+            audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self", actorName: "Admin"
+        )
+        await viewModel.load()
+
+        #expect(viewModel.filteredEmptyTitle == "No accounts match")
+        #expect(viewModel.clearFiltersTitle == "Clear filters")
+        #expect(viewModel.allStatusesTitle == "All statuses")
+        #expect(viewModel.statusFilterLabel != "admin.users.statusFilter", "resolved, not the key")
+        #expect(UserSort.name.title == "Name")
+        #expect(UserSort.recentActivity.title == "Recent activity")
+        #expect(viewModel.statusTitle(.suspended) == AccountStatus.suspended.title)
+    }
 }
 
 // MARK: - Moderation store

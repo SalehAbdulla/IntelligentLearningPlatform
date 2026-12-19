@@ -55,7 +55,8 @@ struct AdminUsersView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPlaceholder))
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { roleFilterMenu }
+            ToolbarItem(placement: .primaryAction) { sortMenu }
+            ToolbarItem(placement: .primaryAction) { filterMenu }
         }
         .task { await viewModel.load() }
         .sheet(isPresented: isShowingDetail) {
@@ -72,16 +73,42 @@ struct AdminUsersView: View {
         )
     }
 
-    private var roleFilterMenu: some View {
+    /// One menu for both filters. Two separate filter icons beside a sort icon and a search field is
+    /// three controls doing one job; role filtering is unchanged, and status filtering joins it.
+    private var filterMenu: some View {
         Menu {
-            Button(viewModel.allRolesTitle) { viewModel.roleFilter = nil }
-            ForEach(AppRole.allCases, id: \.self) { role in
-                Button(role.displayName) { viewModel.roleFilter = role }
+            Section(viewModel.roleLabel) {
+                Button(viewModel.allRolesTitle) { viewModel.roleFilter = nil }
+                ForEach(AppRole.allCases, id: \.self) { role in
+                    Button(role.displayName) { viewModel.roleFilter = role }
+                }
+            }
+            Section(viewModel.statusFilterLabel) {
+                Button(viewModel.allStatusesTitle) { viewModel.statusFilter = nil }
+                ForEach(AccountStatus.allCases) { status in
+                    Button(viewModel.statusTitle(status)) { viewModel.statusFilter = status }
+                }
             }
         } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
         }
-        .accessibilityLabel(viewModel.allRolesTitle)
+        .accessibilityLabel(
+            "\(viewModel.roleLabel): \(viewModel.roleMenuTitle()), "
+                + "\(viewModel.statusFilterLabel): \(viewModel.statusMenuTitle())"
+        )
+    }
+
+    /// Sorting is a browse aid, not a filter: every option orders on a field the account record
+    /// already carries, and the default is the order the store returns.
+    private var sortMenu: some View {
+        Menu {
+            ForEach(UserSort.allCases) { option in
+                Button(option.title) { viewModel.sort = option }
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+        }
+        .accessibilityLabel("\(viewModel.sortLabel): \(viewModel.sortMenuTitle())")
     }
 
     // MARK: List
@@ -89,7 +116,7 @@ struct AdminUsersView: View {
     @ViewBuilder
     private var list: some View {
         if viewModel.isFilteredEmpty {
-            emptyState
+            filteredEmptyState
         } else if viewModel.users.isEmpty {
             emptyState
         } else {
@@ -173,6 +200,31 @@ struct AdminUsersView: View {
         .padding(Layout.screenMargin)
         .accessibilityElement(children: .combine)
     }
+
+    /// "Nothing matches" is a different fact from "no accounts", and it is the one empty state that
+    /// needs a way OUT of it rather than the same copy as a fresh platform.
+    ///
+    /// Deliberately NOT combined into one accessibility element: the clear button has to stay a
+    /// reachable control, which `.combine` would swallow.
+    private var filteredEmptyState: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.filteredEmptyTitle)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textPrimary)
+            Text(viewModel.filteredEmptyBody)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if viewModel.hasActiveFilters {
+                Button(viewModel.clearFiltersTitle) { viewModel.clearFilters() }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Layout.screenMargin)
+    }
 }
 
 // MARK: - K03 detail
@@ -216,6 +268,16 @@ struct AdminUserDetailSheet: View {
                     .padding(Layout.screenMargin)
                     .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                     .frame(maxWidth: .infinity)
+                } else {
+                    // The account was removed, or the roster reloaded, while the sheet was open. A
+                    // blank sheet with no explanation reads as a bug, so it says what happened —
+                    // the same sentence K03's refusal uses.
+                    Text(viewModel.accountGoneTitle)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(Layout.screenMargin)
                 }
             }
             .background(ColorTokens.surface)

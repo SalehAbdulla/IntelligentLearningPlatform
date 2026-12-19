@@ -24,6 +24,13 @@ final class AdminUsersViewModel {
     var query = ""
     var roleFilter: AppRole?
 
+    /// The account-status filter (K02). `nil` means every status.
+    var statusFilter: AccountStatus?
+
+    /// How the roster is ordered (K02). Defaults to the order the store already returns, so the
+    /// screen behaves exactly as it did before the control existed unless the admin asks for more.
+    var sort: UserSort = .recentActivity
+
     // MARK: Derived state
 
     private(set) var state: LoadState<[PlatformUser]> = .idle
@@ -74,21 +81,65 @@ final class AdminUsersViewModel {
     var users: [PlatformUser] { state.value ?? [] }
     var isLoading: Bool { state.isLoading }
 
-    /// The accounts the current search and filter leave visible.
+    /// The accounts the current search, filters and sort leave visible.
+    ///
+    /// All three narrowings compose, and each matches on a field the account record actually carries —
+    /// name and email for the search, role and status for the filters. Nothing is matched on private
+    /// data, because the roster does not hold any.
     var visibleUsers: [PlatformUser] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return users.filter { user in
+        let filtered = users.filter { user in
             let matchesRole = roleFilter == nil || user.role == roleFilter
+            let matchesStatus = statusFilter == nil || user.status == statusFilter
             let matchesQuery = needle.isEmpty
                 || user.displayName.lowercased().contains(needle)
                 || user.email.lowercased().contains(needle)
-            return matchesRole && matchesQuery
+            return matchesRole && matchesStatus && matchesQuery
+        }
+        return sorted(filtered)
+    }
+
+    private func sorted(_ accounts: [PlatformUser]) -> [PlatformUser] {
+        switch sort {
+        case .recentActivity:
+            // The store already returns most-recently-active first. Re-applying it keeps the order
+            // predictable once a filter has shortened the list.
+            accounts.sorted { $0.lastLoginAt > $1.lastLoginAt }
+        case .name:
+            accounts.sorted {
+                $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
+            }
+        case .role:
+            // Grouped by role in the enum's own order — student first, which is where almost every
+            // account sits — and alphabetical inside a group so it reads as a list, not a jumble.
+            let order = AppRole.allCases
+            return accounts.sorted {
+                let left = order.firstIndex(of: $0.role) ?? 0
+                let right = order.firstIndex(of: $1.role) ?? 0
+                if left != right { return left < right }
+                return $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
+            }
         }
     }
 
-    /// True when there are accounts but the search hid them all — a different state from an empty
-    /// platform, and the one that needs different copy.
+    /// True when there are accounts but the search or filters hid them all — a different state from
+    /// an empty platform, and the one that needs different copy AND a way out of it.
     var isFilteredEmpty: Bool { !users.isEmpty && visibleUsers.isEmpty }
+
+    /// Whether anything is narrowing the roster, so the empty state only offers to clear what is set.
+    var hasActiveFilters: Bool {
+        roleFilter != nil
+            || statusFilter != nil
+            || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Resets the search and both filters. The sort is deliberately NOT reset: it is not a filter, so
+    /// clearing the filters should not silently reorder the list the admin just arranged.
+    func clearFilters() {
+        query = ""
+        roleFilter = nil
+        statusFilter = nil
+    }
 
     /// One account by id, re-read so the detail sheet reflects a change the moment it is saved.
     func user(id: String) -> PlatformUser? { users.first { $0.id == id } }
@@ -129,6 +180,23 @@ final class AdminUsersViewModel {
     var roleConfirmTitle: String { L10n.adminRoleConfirmTitle.string }
     var roleConfirmBody: String { L10n.adminRoleConfirmBody.string }
     var noMasteryTitle: String { L10n.adminNoMastery.string }
+
+    // MARK: K02 list copy (search, filters, sort)
+
+    var statusFilterLabel: String { AdminCopy.statusFilterLabel }
+    var allStatusesTitle: String { AdminCopy.allStatusesTitle }
+    var sortLabel: String { AdminCopy.sortLabel }
+    var filteredEmptyTitle: String { AdminCopy.filteredEmptyTitle }
+    var filteredEmptyBody: String { AdminCopy.filteredEmptyBody }
+    var clearFiltersTitle: String { AdminCopy.clearFilters }
+
+    /// The account-gone message, reused from K03: the sheet and the refusal say the same thing.
+    var accountGoneTitle: String { AdminCopy.accountGone }
+
+    func roleMenuTitle() -> String { roleFilter?.displayName ?? allRolesTitle }
+    func statusMenuTitle() -> String { statusFilter?.title ?? allStatusesTitle }
+    func sortMenuTitle() -> String { sort.title }
+    func statusTitle(_ status: AccountStatus) -> String { status.title }
 
     // MARK: Activity copy (K03)
     //
@@ -300,5 +368,27 @@ final class AdminUsersViewModel {
 
         await load()
         return true
+    }
+}
+
+/// How the K02 roster is ordered.
+///
+/// Every case sorts on a field the account record actually carries — nothing here is invented — and
+/// `recentActivity` is the order the store already returns, which is why it is the default: the
+/// screen behaves exactly as it did before this control existed until the admin picks otherwise.
+enum UserSort: String, Sendable, CaseIterable, Identifiable {
+
+    case recentActivity
+    case name
+    case role
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .recentActivity: AdminCopy.sortRecent
+        case .name: AdminCopy.sortName
+        case .role: AdminCopy.sortRole
+        }
     }
 }
