@@ -138,16 +138,65 @@ struct StudyPlanWizardView: View {
         }
     }
 
+    /// One day chip: the day's short name, with a tick when it is selected.
+    ///
+    /// WHY THIS CHIP IS DRAWN HERE RATHER THAN BY `SFChoiceChip`
+    /// --------------------------------------------------------
+    /// The design puts a tick on a selected day, and `SFChoiceChip` renders a title only. That
+    /// component is shared — the profile steps and the profile editor draw it for enrolled
+    /// courses — and neither of those chips carries a glyph, so a tick added to the component
+    /// would change two screens to serve one. Every value below is the component's own (caption
+    /// type, s2/s3 padding, capsule, container fill, 1/1.5 border, 44 pt target), so this chip
+    /// still looks like every other chip. When a second screen needs a leading glyph,
+    /// `leadingSymbol` moves into `SFChoiceChip` and this body collapses back to the one-line
+    /// call it replaces.
+    ///
+    /// THE TICK'S SLOT IS RESERVED IN BOTH STATES. A chip that grew when tapped would reflow the
+    /// row — `SFChipFlow` is a first-fit flow and would faithfully shove the other six days
+    /// sideways — so the glyph is laid out always and hidden with `.opacity(0)` when not selected.
+    ///
+    /// The spoken label stays the whole day name and the `.isSelected` trait still comes from the
+    /// button itself: the tick is decoration, and nothing about the state rests on seeing it.
     private func dayChip(_ weekday: Int) -> some View {
-        SFChoiceChip(
-            title: AvailabilityWeek.abbreviatedName(for: weekday),
-            isSelected: viewModel.isDaySelected(weekday)
-        ) {
+        let isSelected = viewModel.isDaySelected(weekday)
+
+        return Button {
             viewModel.toggleBlockedDay(weekday)
+        } label: {
+            HStack(spacing: Spacing.s1) {
+                Image(systemName: "checkmark")
+                    .font(.sfCaption)
+                    .opacity(isSelected ? 1 : 0)
+                    .accessibilityHidden(true)
+
+                Text(AvailabilityWeek.abbreviatedName(for: weekday))
+                    .font(.sfCaption)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(
+                isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textPrimary
+            )
+            .padding(.horizontal, Spacing.s3)
+            .padding(.vertical, Spacing.s2)
+            .background(
+                isSelected ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
+                in: .capsule
+            )
+            .overlay {
+                Capsule()
+                    .strokeBorder(
+                        isSelected ? ColorTokens.primary : ColorTokens.outline,
+                        lineWidth: isSelected ? 1.5 : 1
+                    )
+            }
+            .frame(minHeight: Layout.minTouchTarget)
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
         // The chip shows the short form the design draws; VoiceOver gets the whole day name. The
-        // selected state is already a trait on the component, so nothing is announced twice.
+        // selected state is a trait on the button, so nothing is announced twice.
         .accessibilityLabel(AvailabilityWeek.wideName(for: weekday))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: Part of the day
