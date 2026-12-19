@@ -68,6 +68,17 @@ final class AdminDashboardViewModel {
     var activeThisWeek: Int { accounts.filter { $0.isActive() }.count }
     var atRiskCount: Int { accounts.filter(\.isAtRisk).count }
 
+    /// Accounts whose last recorded activity was TODAY — K01's DAU (docs/03 §K).
+    ///
+    /// `lastLoginAt` is the account's real activity timestamp: account CREATION (`joinedAt`) is not
+    /// activity, so it is deliberately not used — a platform can sign up a hundred accounts in a day
+    /// and have nobody come back. The day boundary is passed in rather than read inside, so a test can
+    /// pin it and cannot flake across midnight.
+    func dailyActiveCount(now: Date = .now) -> Int {
+        let startOfDay = Calendar.current.startOfDay(for: now)
+        return accounts.filter { $0.lastLoginAt >= startOfDay }.count
+    }
+
     /// The governor's own counter and ceiling, read live rather than copied.
     var usedToday: Int { governor.usedToday }
     var aiLimit: Int { governor.limit }
@@ -93,6 +104,7 @@ final class AdminDashboardViewModel {
     var kpiActive: String { L10n.adminKpiActive.string }
     var kpiAtRisk: String { L10n.adminKpiAtRisk.string }
     var kpiAIToday: String { L10n.adminKpiAIToday.string }
+    var kpiDAU: String { AdminCopy.kpiDAU }
     var usersTitle: String { L10n.adminUsersTitle.string }
     var aiTitle: String { L10n.adminTitle.string }
     var moderationTitle: String { L10n.adminModerationTitle.string }
