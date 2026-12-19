@@ -346,7 +346,10 @@ struct ProfileView: View {
                             .accessibilityElement(children: .combine)
                     }
 
-                    if let plan = container.session?.plan.displayName, container.session?.role != .admin {
+                    // Plan chip is STUDENT-only (D36): the tutor is an approved provider, not a
+                    // customer, and an admin has no plan at all. `ProfileVisibility` owns the rule.
+                    if let plan = container.session?.plan.displayName,
+                       ProfileVisibility.showsPlanChip(for: container.session?.role) {
                         HStack(spacing: Spacing.s2) {
                             Image(systemName: "star.circle.fill")
                                 .font(.sfFootnote)
@@ -485,13 +488,18 @@ struct ProfileView: View {
                 systemImage: "bell"
             )
 
-            shortcutDivider
+            // Subscription is the STUDENT's paywall entry (D36): a tutor is an approved provider
+            // and an admin has no plan, so neither sees it. Notifications and Settings stay for
+            // every role. `ManageSubscriptionView` itself is untouched and still used by students.
+            if ProfileVisibility.showsSubscriptionRow(for: container.session?.role) {
+                shortcutDivider
 
-            shortcut(
-                ManageSubscriptionView(container: container),
-                title: L10n.subscriptionTitle.string,
-                systemImage: "creditcard"
-            )
+                shortcut(
+                    ManageSubscriptionView(container: container),
+                    title: L10n.subscriptionTitle.string,
+                    systemImage: "creditcard"
+                )
+            }
 
             shortcutDivider
 
@@ -735,8 +743,22 @@ private struct TeachingCard: View {
     }
 }
 
+#Preview("B06 Profile: tutor — AX3") {
+    NavigationStack {
+        ProfileView(container: .previewing(session: .demo(role: .tutor)))
+    }
+    .dynamicTypeSize(.accessibility3)
+}
+
 #Preview("B06 Profile: admin") {
     NavigationStack {
         ProfileView(container: .previewing(session: .demo(role: .admin)))
     }
+}
+
+#Preview("B06 Profile: admin — AX3") {
+    NavigationStack {
+        ProfileView(container: .previewing(session: .demo(role: .admin)))
+    }
+    .dynamicTypeSize(.accessibility3)
 }

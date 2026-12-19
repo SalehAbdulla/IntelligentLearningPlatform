@@ -1,0 +1,40 @@
+//
+//  ProfileVisibility.swift
+//  StudyForge
+//
+//  Which plan-related parts of B06 (Profile) a role sees.
+//
+//  WHY THIS IS A RULE AND NOT AN `if` IN THE VIEW
+//  -----------------------------------------------
+//  The tutor is an APPROVED PROVIDER, not a customer (docs/09 D36): roles are granted out of band
+//  (docs/09 Q13), nothing in the tutor studio reads the plan, there is no institution/tenant
+//  model, and the only plan effect is the per-device AI quota the studio does not spend. So the
+//  paywall entry (Subscription) and the plan chip are STUDENT-only. A plain `if role == .student`
+//  in `ProfileView` would be untestable without a UI test; this pure function is the rule the
+//  view reads and `ProfileVisibilityTests` pins it for all three roles.
+//
+
+import Foundation
+
+/// Plan / subscription visibility on the Profile screen, by role.
+enum ProfileVisibility {
+
+    /// The plan chip ("Plan: Pro") beside the role chip. Students only.
+    static func showsPlanChip(for role: AppRole?) -> Bool {
+        role == .student
+    }
+
+    /// The Subscription row in the shortcut card. Students only (the paywall is a student's).
+    static func showsSubscriptionRow(for role: AppRole?) -> Bool {
+        role == .student
+    }
+
+    /// Notifications and Settings are for every role.
+    static func showsNotificationsRow(for role: AppRole?) -> Bool { true }
+    static func showsSettingsRow(for role: AppRole?) -> Bool { true }
+
+    /// The "Teaching" card (active courses · students · pending reviews): staff only.
+    static func showsTeachingCard(for role: AppRole?) -> Bool {
+        role == .tutor || role == .admin
+    }
+}

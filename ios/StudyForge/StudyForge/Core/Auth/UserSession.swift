@@ -146,13 +146,17 @@ struct UserSession: Identifiable, Sendable, Equatable {
         case .tutor:
             // The demo tutor carries an honorific, which is the case the greeting must strip
             // ("Hello, Ali", not "Hello, Dr") — see `DisplayName`.
+            //
+            // A STAFF email and the `.free` plan (D36): a tutor is an approved provider, not a
+            // customer — the paywall and the plan chip are student-only, and the tutor's Profile no
+            // longer shows a plan. `free` is what a provisioned tutor claim would carry anyway.
             UserSession(
                 id: "uid_demo_tutor",
                 displayName: "Dr Ali Hassan",
                 role: .tutor,
-                plan: .pro,
+                plan: .free,
                 groupIds: [],
-                email: "202300540@student.polytechnic.bh",
+                email: "ali.hassan@polytechnic.bh",
                 isEmailVerified: true
             )
         case .admin:
@@ -160,9 +164,9 @@ struct UserSession: Identifiable, Sendable, Equatable {
                 id: "uid_demo_admin",
                 displayName: "Saleh Abdulla",
                 role: .admin,
-                plan: .pro,
+                plan: .free,
                 groupIds: [],
-                email: "202300540@student.polytechnic.bh",
+                email: "admin@polytechnic.bh",
                 isEmailVerified: true
             )
         }

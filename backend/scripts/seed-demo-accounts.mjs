@@ -86,7 +86,9 @@ const ACCOUNTS = [
     label: 'Tutor',
     email: 'tutor@studyforge.test',
     displayName: 'Dr Ali Hassan',
-    claims: { role: 'tutor', plan: 'pro', groupIds: [] },
+    // D36 (docs/09): a tutor is an approved provider, not a customer — no plan chip, no
+    // paywall. `free` is the claim a provisioned tutor carries; nothing in the studio reads it.
+    claims: { role: 'tutor', plan: 'free', groupIds: [] },
     why: 'the tutor studio (F11) — course list, roster, review queue, gradebook',
   },
   {
@@ -103,7 +105,8 @@ const ACCOUNTS = [
     label: 'Admin',
     email: 'admin@studyforge.test',
     displayName: 'StudyForge Admin',
-    claims: { role: 'admin', plan: 'pro', groupIds: [] },
+    // D36: an admin has no plan — the claim is `free`, and Profile shows no plan chip.
+    claims: { role: 'admin', plan: 'free', groupIds: [] },
     why: 'the admin area (F12) — moderation, taxonomy, users, broadcasts',
   },
 ];

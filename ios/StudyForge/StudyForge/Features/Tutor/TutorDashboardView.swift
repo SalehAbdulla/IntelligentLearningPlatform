@@ -503,7 +503,7 @@ private func tutorPreviewContainer(_ profile: DemoStaffProfile) -> AppContainer 
 @MainActor
 private func tutorPreviewContainer(named displayName: String) -> AppContainer {
     let session = UserSession(id: "uid_demo_tutor", displayName: displayName, role: .tutor,
-                              plan: .pro, groupIds: [], email: "202300540@student.polytechnic.bh",
+                              plan: .free, groupIds: [], email: "ali.hassan@polytechnic.bh",
                               isEmailVerified: true)
     let set = DemoStaffFixtures.set(for: .tutorBusy)
     return AppContainer.previewing(
