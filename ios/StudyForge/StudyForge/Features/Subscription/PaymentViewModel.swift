@@ -42,9 +42,27 @@ final class PaymentViewModel {
 
     private let gateway: any PaymentGateway
 
-    init(order: Order, gateway: any PaymentGateway) {
+    /// Where the student's saved cards live, read to resolve which card a Card payment uses.
+    ///
+    /// Injected like the gateway, and for the same reason: this type has to be constructible in a
+    /// test with no container, no disk and no Firebase project. Every read is scoped to
+    /// `order.uid`, which is why no uid parameter is needed — the order already names the account
+    /// the money comes from, and a card read for any other account would be a bug.
+    private let savedCards: any SavedCardStore
+
+    /// The card a Card payment would use, or `nil` when the student has saved none.
+    private(set) var defaultCard: SavedCard?
+
+    /// Whether `defaultCard` reflects a completed read.
+    ///
+    /// Kept apart from `defaultCard == nil` so the screen can tell "no card saved" from "not read
+    /// yet": the hint belongs to the first and must not flash during the second.
+    private(set) var hasLoadedCards = false
+
+    init(order: Order, gateway: any PaymentGateway, savedCards: any SavedCardStore) {
         self.order = order
         self.gateway = gateway
+        self.savedCards = savedCards
     }
 
     // MARK: Derived
@@ -60,6 +78,38 @@ final class PaymentViewModel {
     var methods: [PaymentMethod] { PaymentMethod.allCases.filter { $0 != .knet } }
 
     var isProcessing: Bool { if case .processing = phase { return true }; return false }
+
+    /// Whether the selected method cannot be charged without a saved card.
+    ///
+    /// Only Card: BenefitPay and Apple Pay hand the student off to their own flow, and the card
+    /// list has nothing to say about them.
+    var requiresSavedCard: Bool { method == .card }
+
+    /// Whether Pay can start. A Card payment needs a default card; the other methods do not.
+    ///
+    /// False until the card read completes, which is the safe direction: a button that starts
+    /// disabled cannot charge a card the app has not confirmed exists.
+    var canPay: Bool { !requiresSavedCard || defaultCard != nil }
+
+    /// The Card row's second line: "Visa •••• 4242 · default", or "Add a card" when none is saved.
+    ///
+    /// It names the DEFAULT card rather than the first one, because that is the card `pay()` would
+    /// use — the row and the button must not disagree about which card is behind the payment.
+    var cardRowSummary: String {
+        guard let defaultCard else { return L10n.savedCardsAdd.string }
+        let line = L10n.savedCardsCardLine.string(defaultCard.brand, defaultCard.last4)
+        return L10n.savedCardsDefaultLine.string(line)
+    }
+
+    /// The hint under Pay when a Card payment has no card to use.
+    ///
+    /// `nil` in every other state: no card selected, a card already saved, or a read that has not
+    /// finished — none of those is something the student has to fix.
+    var cardRequiredHint: String? {
+        requiresSavedCard && hasLoadedCards && defaultCard == nil
+            ? L10n.subscriptionCardRequiredHint.string
+            : nil
+    }
 
     var receipt: PaymentRecord? {
         if case .succeeded(let receipt, _) = phase { return receipt }
@@ -169,10 +219,26 @@ final class PaymentViewModel {
 
     // MARK: Actions
 
+    /// Reads the account's saved cards so the Card row can name the card a payment would use.
+    ///
+    /// A store failure is deliberately NOT surfaced as a screen error: the picker still works for
+    /// BenefitPay and Apple Pay, and a card list that could not be read must not look like a
+    /// declined payment. It leaves `defaultCard` nil, which disables Card — the safe direction,
+    /// because a disabled button charges nothing.
+    func loadSavedCards() async {
+        let cards = (try? await savedCards.cards(for: order.uid)) ?? []
+        defaultCard = SavedCardRules.normalised(cards).first(where: \.isDefault)
+        hasLoadedCards = true
+    }
+
     /// Requests the charge. On success the ENTITLEMENT comes back from the gateway, which
     /// is the only writer of it — this view model never decides that a plan is owned.
     func pay() async {
         guard !isProcessing else { return }
+        // A Card payment with no saved card has nothing to charge: refuse BEFORE the gateway is
+        // asked, so the screen cannot begin a payment the student has no card for. The button is
+        // disabled in this state too; this is the second lock, not the only one.
+        guard canPay else { return }
         error = nil
         phase = .processing
 
