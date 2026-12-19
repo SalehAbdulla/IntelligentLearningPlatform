@@ -130,7 +130,7 @@ struct FlashcardGenerateView: View {
             SFSegmentedField(
                 label: viewModel.cardTypeLabel,
                 selection: $viewModel.cardType,
-                options: CardType.allCases,
+                options: viewModel.cardTypeOptions,
                 title: { $0.title }
             )
 

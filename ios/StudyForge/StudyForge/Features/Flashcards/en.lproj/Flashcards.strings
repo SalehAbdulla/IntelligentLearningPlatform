@@ -16,3 +16,4 @@
 "flashcard.session.time"    = "Time";
 "flashcard.session.hard.one"   = "1 card rated Hard will come back sooner.";
 "flashcard.session.hard.other" = "%lld cards rated Hard will come back sooner.";
+"flashcard.reversed"        = "Reversed";

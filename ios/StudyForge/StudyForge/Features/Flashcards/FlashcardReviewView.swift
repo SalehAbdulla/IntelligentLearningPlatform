@@ -137,20 +137,23 @@ struct FlashcardReviewView: View {
 
     private func cardView(_ card: Flashcard) -> some View {
         let isShowingAnswer = viewModel.isShowingAnswer
+        let badge = viewModel.isReversed(card) ? FlashcardCopy.reversed : nil
         return ZStack {
             cardFace(
-                text: card.front,
+                text: promptText(card),
                 tint: ColorTokens.primary,
                 systemImage: "questionmark.circle.fill",
-                citation: nil
+                citation: nil,
+                badge: badge
             )
             .opacity(isShowingAnswer ? 0 : 1)
 
             cardFace(
-                text: card.back,
+                text: answerText(card),
                 tint: ColorTokens.success,
                 systemImage: "lightbulb.fill",
-                citation: viewModel.citationLabel
+                citation: viewModel.citationLabel,
+                badge: badge
             )
             .opacity(isShowingAnswer ? 1 : 0)
             .rotation3DEffect(.degrees(reduceMotion ? 0 : 180), axis: (x: 0, y: 1, z: 0))
@@ -168,17 +171,62 @@ struct FlashcardReviewView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isShowingAnswer ? card.back : card.front)
+        .accessibilityLabel(isShowingAnswer ? spokenAnswer(card) : viewModel.prompt(for: card))
         .accessibilityHint(isShowingAnswer ? "" : viewModel.tapToReveal)
         .accessibilityAddTraits(isShowingAnswer ? [] : .isButton)
     }
 
-    private func cardFace(text: String, tint: Color, systemImage: String, citation: String?) -> some View {
+    private func promptText(_ card: Flashcard) -> AttributedString {
+        if card.cardType == .cloze, let cloze = ClozeText(prompt: card.front) {
+            return clozeText(cloze, gap: ClozeText.blank, color: ColorTokens.primary)
+        }
+        return AttributedString(viewModel.prompt(for: card))
+    }
+
+    private func answerText(_ card: Flashcard) -> AttributedString {
+        if card.cardType == .cloze, let cloze = ClozeText(prompt: card.front) {
+            return clozeText(cloze, gap: card.back, color: ColorTokens.successText)
+        }
+        return AttributedString(viewModel.answer(for: card))
+    }
+
+    private func spokenAnswer(_ card: Flashcard) -> String {
+        if card.cardType == .cloze, let cloze = ClozeText(prompt: card.front) {
+            return cloze.filled(with: card.back)
+        }
+        return viewModel.answer(for: card)
+    }
+
+    private func clozeText(_ cloze: ClozeText, gap: String, color: Color) -> AttributedString {
+        var text = AttributedString(cloze.before)
+        var middle = AttributedString(gap)
+        middle.foregroundColor = color
+        middle.backgroundColor = color.opacity(0.16)
+        middle.font = .sfTitleM.weight(.bold)
+        text += middle
+        text += AttributedString(cloze.after)
+        return text
+    }
+
+    private func cardFace(text: AttributedString, tint: Color, systemImage: String, citation: String?, badge: String?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
-            Image(systemName: systemImage)
-                .font(.sfTitleS)
-                .foregroundStyle(tint)
-                .accessibilityHidden(true)
+            HStack {
+                Image(systemName: systemImage)
+                    .font(.sfTitleS)
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
+
+                Spacer(minLength: Spacing.s2)
+
+                if let badge {
+                    Label(badge, systemImage: "arrow.left.arrow.right")
+                        .font(.sfCaption.weight(.semibold))
+                        .foregroundStyle(ColorTokens.secondaryText)
+                        .padding(.horizontal, Spacing.s2)
+                        .padding(.vertical, Spacing.s1)
+                        .background(ColorTokens.secondary.opacity(0.16), in: .capsule)
+                }
+            }
 
             Text(text)
                 .font(.sfTitleM)

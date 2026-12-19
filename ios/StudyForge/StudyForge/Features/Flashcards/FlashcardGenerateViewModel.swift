@@ -101,6 +101,8 @@ final class FlashcardGenerateViewModel {
     var savedTitle: String { L10n.flashcardSavedTitle.string }
     var savedBody: String { L10n.flashcardSavedBody.string }
 
+    var cardTypeOptions: [CardType] { [.qa, .cloze, .reversible] }
+
     func difficultyTitle(_ difficulty: FlashcardDifficulty) -> String {
         switch difficulty {
         case .recall: L10n.flashcardDifficultyRecall.string

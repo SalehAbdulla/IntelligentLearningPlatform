@@ -75,6 +75,18 @@ final class FlashcardReviewViewModel {
     var emptyTitle: String { L10n.flashcardEmptyTitle.string }
     var emptyBody: String { L10n.flashcardEmptyBody.string }
 
+    func isReversed(_ card: Flashcard) -> Bool {
+        card.cardType == .reversible && card.sr.reps % 2 == 1
+    }
+
+    func prompt(for card: Flashcard) -> String {
+        isReversed(card) ? card.back : card.front
+    }
+
+    func answer(for card: Flashcard) -> String {
+        isReversed(card) ? card.front : card.back
+    }
+
     func ratingTitle(_ rating: ReviewRating) -> String {
         switch rating {
         case .again: L10n.flashcardRatingAgain.string
