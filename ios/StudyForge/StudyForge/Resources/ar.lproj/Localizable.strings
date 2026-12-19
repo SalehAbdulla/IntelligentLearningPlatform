@@ -419,6 +419,7 @@
 "plan.subjectPlaceholder" = "أضف مادة";
 "plan.addSubject"      = "إضافة";
 "plan.availabilityHeading" = "كم ساعة في الأسبوع؟";
+"plan.availabilityPartHeadingNoDays" = "جزء اليوم (اختر يومًا أولًا)";
 "plan.deadlineHeading" = "متى اختبارك القادم؟";
 "plan.examDatesHeading" = "متى اختباراتك؟";
 "plan.examDateLabel"    = "تاريخ الاختبار";
@@ -470,6 +471,10 @@
 "plan.inProgress"      = "قيد التقدّم";
 "plan.startNow"        = "ابدأ الآن";
 "plan.reschedule"      = "إعادة الجدولة";
+"plan.finishSession"   = "إنهاء الجلسة";
+"plan.sessionRunning"  = "%@ · %d دقيقة منقضية";
+"plan.sessionFinished" = "انتهت";
+"plan.sessionActual"   = "الفعلي";
 
 /* ── F06 تحذير التوفّر (docs/03 §G, G02) ─────────────────────────────────
  * يظهر في خطوة التوفّر عندما لا يكفي الوقت المختار لكل الجلسات المطلوبة.
