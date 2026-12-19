@@ -127,6 +127,7 @@ struct AdminDashboardView: View {
     private var kpiGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Spacing.s3) {
             kpi(viewModel.kpiUsers, "\(viewModel.accountCount)", "person.3")
+            kpi(viewModel.kpiDAU, "\(viewModel.dailyActiveCount())", "calendar")
             kpi(viewModel.kpiActive, "\(viewModel.activeThisWeek)", "clock.arrow.circlepath")
             kpi(viewModel.kpiAtRisk, "\(viewModel.atRiskCount)", "exclamationmark.triangle")
             kpi(viewModel.kpiAIToday, "\(viewModel.usedToday) / \(viewModel.aiLimit)", "bolt")
