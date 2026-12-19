@@ -29,12 +29,17 @@ final class AdminDashboardViewModel {
     private(set) var quizCount = 0
     private(set) var groupCount = 0
 
+    /// Reports still awaiting a decision — K01's reports-open banner. Read from the same moderation
+    /// queue K04 shows, so the banner and the queue agree about the number.
+    private(set) var openReportCount = 0
+
     private let directory: any AdminDirectoryStore
     private let materials: any MaterialStore
     private let summaries: any SummaryStore
     private let decks: any DeckStore
     private let quizzes: any QuizStore
     private let groups: any GroupStore
+    private let moderation: any ModerationStore
     private let governor: AICostGovernor
 
     init(
@@ -44,6 +49,7 @@ final class AdminDashboardViewModel {
         decks: any DeckStore,
         quizzes: any QuizStore,
         groups: any GroupStore,
+        moderation: any ModerationStore,
         governor: AICostGovernor
     ) {
         self.directory = directory
@@ -52,6 +58,7 @@ final class AdminDashboardViewModel {
         self.decks = decks
         self.quizzes = quizzes
         self.groups = groups
+        self.moderation = moderation
         self.governor = governor
     }
 
@@ -73,6 +80,11 @@ final class AdminDashboardViewModel {
     /// Whether anything needs the admin's attention.
     var needsAttention: Bool { atRiskCount > 0 || isQuotaNearlySpent }
 
+    /// Whether reports are waiting on a decision — K01's reports-open banner. It is a separate
+    /// banner from `needsAttention` because it has a destination (the K04 queue) and the other
+    /// warnings do not.
+    var hasOpenReports: Bool { openReportCount > 0 }
+
     // MARK: Copy
 
     var title: String { L10n.adminDashboardTitle.string }
@@ -90,6 +102,10 @@ final class AdminDashboardViewModel {
 
     func costUsedTitle(used: Int, limit: Int) -> String { L10n.adminCostUsed.string(used, limit) }
 
+    /// "%d awaiting review" — reused from the moderation queue's own open-count copy, so the banner
+    /// and the queue name the same number the same way rather than drifting apart.
+    func openReportsTitle() -> String { L10n.adminModerationOpenCount.string(openReportCount) }
+
     // MARK: Loading
 
     func load() async {
@@ -106,6 +122,12 @@ final class AdminDashboardViewModel {
             groupCount = try await groups.all().count
         } catch {
             self.error = AppError.from(error)
+            return
         }
+
+        // Read separately and tolerantly: the reports banner is one strip, and a failure to read the
+        // queue must not blank the numbers that ARE true. A queue that cannot be read shows no
+        // banner rather than a wrong one.
+        openReportCount = (try? await moderation.reports())?.filter(\.isPending).count ?? 0
     }
 }
