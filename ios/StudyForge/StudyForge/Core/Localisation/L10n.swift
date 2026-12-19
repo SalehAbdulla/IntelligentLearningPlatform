@@ -485,6 +485,35 @@ enum L10n: String, CaseIterable, Sendable {
     case planWeekHeading     = "plan.weekHeading"
     /// The row a day with nothing planned gets on the week screen — one word, no sentence.
     case planWeekFree        = "plan.week.free"
+    /// "Step 2 of 4. Tap the days, then choose when." — the line under the step bar.
+    case planAvailabilityStepHint = "plan.availabilityStepHint"
+    /// The conflict card's headline: "%d conflicts", and the singular the catalogue needs for 1.
+    case planConflictTitle    = "plan.conflict.title"
+    case planConflictTitleOne = "plan.conflict.titleOne"
+    /// "Tue 17:00-19:00 overlaps Algorithms. Move it or keep it anyway." — `%@` day+range, `%@`
+    /// the class block's title.
+    case planConflictLine     = "plan.conflict.line"
+    /// The Blocks screen ("Plan your day") — title, form labels and its own validation sentences.
+    case planBlocksTitle         = "plan.blocks.title"
+    case planBlocksAddBlock      = "plan.blocks.addBlock"
+    case planBlocksFrom          = "plan.blocks.from"
+    case planBlocksTo            = "plan.blocks.to"
+    case planBlocksSubject       = "plan.blocks.subject"
+    case planBlocksTask          = "plan.blocks.task"
+    case planBlocksKind          = "plan.blocks.kind"
+    case planBlocksKindStudy     = "plan.blocks.kind.study"
+    case planBlocksKindClass     = "plan.blocks.kind.class"
+    case planBlocksEmpty         = "plan.blocks.empty"
+    case planBlocksMissingSubject = "plan.blocks.missingSubject"
+    case planBlocksEndBeforeStart = "plan.blocks.endBeforeStart"
+    case planBlocksOutsideDay    = "plan.blocks.outsideDay"
+    case planBlocksTooShort      = "plan.blocks.tooShort"
+    case planBlocksOverlaps      = "plan.blocks.overlaps"
+    case planBlocksDeleteTitle   = "plan.blocks.delete.title"
+    case planBlocksDeleteBody    = "plan.blocks.delete.body"
+    /// The shortfall card's own explanation. It replaced the wizard's, which offered to
+    /// "continue with a partial plan" — an action the read-only week screen cannot offer.
+    case planShortfallBody   = "plan.shortfall.body"
     /// The window the week is laid out inside, printed under the week heading: "Study window
     /// 17:00 - 21:00". `%@` is a pre-formatted range — `AvailabilityWindow.rangeText`, or a single
     /// start time for a plan written before the width existed, which has no end to name.
