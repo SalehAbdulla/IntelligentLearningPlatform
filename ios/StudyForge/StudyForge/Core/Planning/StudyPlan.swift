@@ -310,13 +310,29 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
     /// on the new one.
     var startedAt: Date?
 
+    /// When the student finished the session, or `nil` while it has not been finished.
+    ///
+    /// Recorded by BOTH finish-line actions — `Finish session` and `Mark done` — because the two
+    /// answer the same question and differ only in whether the sheet stays open afterwards.
+    ///
+    /// OPTIONAL ON PURPOSE, and it is what keeps every saved plan loadable: a synthesised decoder
+    /// reads an absent Optional key as `nil` rather than throwing `keyNotFound`, so a
+    /// `study-plans.json` written before this field existed still loads and reads "not finished".
+    /// That is the honest reading — a session completed before the field existed has no recorded
+    /// finish time, and inventing one from `scheduledAt` would fabricate a measurement.
+    ///
+    /// The FINISH only. The length actually spent is derived in `actualMinutes` from the pair, so
+    /// the two can never disagree; a second duration field would be a second truth.
+    var completedAt: Date?
+
     init(
         id: String = UUID().uuidString,
         subject: String,
         estimatedMinutes: Int,
         scheduledAt: Date,
         status: StudySessionStatus = .pending,
-        startedAt: Date? = nil
+        startedAt: Date? = nil,
+        completedAt: Date? = nil
     ) {
         self.id = id
         self.subject = subject
@@ -324,10 +340,23 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
         self.scheduledAt = scheduledAt
         self.status = status
         self.startedAt = startedAt
+        self.completedAt = completedAt
     }
 
     /// Started but not yet finished — what the week view marks and the detail sheet headlines.
     var isInProgress: Bool { status == .pending && startedAt != nil }
+
+    /// How long the session actually took, in whole minutes.
+    ///
+    /// `nil` until the session has been BOTH started and finished: a session marked done without
+    /// ever being started has no measured length, and reporting `estimatedMinutes` here would pass
+    /// an estimate off as a measurement. A finish earlier than the start — only reachable through a
+    /// hand-edited file or a device clock that moved backwards — is rejected rather than turned
+    /// into a negative duration.
+    var actualMinutes: Int? {
+        guard let startedAt, let completedAt, completedAt >= startedAt else { return nil }
+        return Int((completedAt.timeIntervalSince(startedAt) / 60).rounded())
+    }
 }
 
 /// A generated plan.
