@@ -119,4 +119,21 @@ struct PaymentFlowViewModelTests {
         // Pro is unlimited on materials and groups.
         #expect(rows.contains { $0.value == L10n.subscriptionUnlimited.string })
     }
+
+    @Test("KNET is not offered in the method list")
+    func knetIsNotOffered() throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = PaymentViewModel(order: try makeOrder(), gateway: gateway)
+
+        // The order summary on L03 names these three, so L04 must not offer a fourth.
+        #expect(viewModel.methods == [.card, .benefitPay, .applePay])
+        #expect(viewModel.methods.contains(.knet) == false)
+
+        // …but the CASE survives, and still has its name: a stored KNET receipt from the gateway
+        // (or from a student's history) has to render, and deleting the case would break reading
+        // records the server still understands.
+        #expect(PaymentMethod.allCases.contains(.knet), "the case stays; only the menu omits it")
+        #expect(viewModel.methodName(.knet) == L10n.subscriptionMethodKnet.string)
+    }
 }
