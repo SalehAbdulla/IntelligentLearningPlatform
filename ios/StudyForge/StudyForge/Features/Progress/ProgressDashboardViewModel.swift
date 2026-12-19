@@ -106,12 +106,17 @@ final class ProgressDashboardViewModel {
     /// plan ring uses — so a subject's row and the ring above it cannot describe the same session
     /// two different ways. Composed through one key with four placeholders rather than four
     /// concatenated fragments, so a translator controls the punctuation and the word order.
+    /// "4 done, 1 skipped, 2 missed, 3 upcoming · 1h 30m studied". The same four buckets, and the
+    /// same bucketing rule, as the plan ring above — so the row explains the bar instead of leaving
+    /// the student to guess what the missing share was — followed by the time that subject has
+    /// actually banked, in the same minutes-accurate form as the hero.
     func subjectBreakdown(_ subject: SubjectProgress) -> String {
         L10n.progressSubjectBreakdown.string(
             subject.doneSessions,
             subject.skippedSessions,
             subject.missedSessions,
-            subject.upcomingSessions
+            subject.upcomingSessions,
+            studyTime(subject.minutesStudied)
         )
     }
 
@@ -230,18 +235,21 @@ final class ProgressDashboardViewModel {
     var noPlanDataTitle: String { L10n.progressNoPlanData.string }
     var noPlanBody: String { L10n.progressNoPlanBody.string }
     var notAvailableTitle: String { L10n.progressNotAvailable.string }
+    var notTrackedTitle: String { L10n.progressNotTracked.string }
     var openStudyPlanTitle: String { L10n.progressOpenStudyPlan.string }
 
     func masteryValue(_ percent: Int) -> String { L10n.progressMasteryValue.string(percent) }
     func streakValue(_ days: Int) -> String { L10n.progressStreakValue.string(days) }
-    func hoursValue(_ hours: Int) -> String { L10n.progressHoursValue.string(hours) }
 
-    /// Whole hours, rounded — a dashboard states "5 h", not "4 h 37 m".
-    func hours(fromMinutes minutes: Int) -> Int { Int((Double(minutes) / 60).rounded()) }
+    /// "0m", "45m", "2h", "1h 30m" — every study duration the dashboard prints.
+    ///
+    /// One function for all of them: the hero's "this week" figure, the weekly-goal caption and the
+    /// per-subject time, so the three cannot disagree about how a duration is worded.
+    func studyTime(_ minutes: Int) -> String { StudyDuration.text(fromMinutes: minutes) }
 
     func goalCaption(_ progress: ProgressSnapshot) -> String {
         guard let goal = progress.weeklyGoalHours else { return "" }
-        return L10n.progressGoalCaption.string(hours(fromMinutes: progress.minutesThisWeek), goal)
+        return L10n.progressGoalCaption.string(studyTime(progress.minutesThisWeek), goal)
     }
 
     func cardsValue(_ mastered: Int, _ total: Int) -> String {

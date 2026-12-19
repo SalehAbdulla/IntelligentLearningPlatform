@@ -225,16 +225,28 @@ enum ProgressCalculator {
     ///
     /// Topics are matched by their label (the model's `topic`), which is how `QuizTopicScore`
     /// already groups them — the same label the weakness radar and the quiz scorecard show.
+    ///
+    /// A RETAKEN QUESTION COUNTS ONCE, BY ITS LATEST ANSWER. A quiz can be sat more than once, so
+    /// the same `questionId` appears in more than one attempt; the most recent attempt's answer is
+    /// the one that counts. That is both the honest reading (the student's current understanding,
+    /// not an average of their first guess) and the safe one: building the map with
+    /// `uniqueKeysWithValues:` trapped on the second answer for a question
+    /// ("Fatal error: Duplicate values for key: …"), so a retake crashed the Progress tab instead
+    /// of updating it.
     static func topicMastery(_ quizzes: [Quiz]) -> [TopicMastery] {
         var correct: [String: Int] = [:]
         var total: [String: Int] = [:]
 
         for quiz in quizzes {
-            // A question only counts once it has actually been answered.
+            // A question only counts once it has actually been answered. Attempts are taken
+            // oldest-first so that `latest` — the value kept for a repeated key — is the newest
+            // answer; the closure ignores the earlier one rather than trapping on it.
             let answered = Dictionary(
-                uniqueKeysWithValues: quiz.attempts
+                quiz.attempts
+                    .sorted { $0.createdAt < $1.createdAt }
                     .flatMap(\.responses)
-                    .map { ($0.questionId, $0.isCorrect) }
+                    .map { ($0.questionId, $0.isCorrect) },
+                uniquingKeysWith: { _, latest in latest }
             )
             for question in quiz.questions {
                 guard let isCorrect = answered[question.id] else { continue }

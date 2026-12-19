@@ -485,13 +485,41 @@ extension AppContainer {
         // D24 keeps materials on the device. `-seedLibrary` fills it with sample materials so the
         // screen can be shown without importing anything by hand (DEBUG only, like the other
         // hatches: a shipping build must never fabricate content).
+        //
+        // `-seedStudyData` includes the same library, because a plan and a deck are only meaningful
+        // beside the material they were "generated" from.
         let materials: any MaterialStore = {
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-seedLibrary") {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("-seedLibrary") || arguments.contains("-seedStudyData") {
                 return InMemoryMaterialStore(seededWith: Material.samples)
             }
             #endif
             return FileMaterialStore()
+        }()
+
+        // `-seedStudyData`: a plan, a deck and a quiz, so F06 and F07 have something to show
+        // without the wizard, a generation call and three quiz sittings.
+        //
+        // Built HERE, above the `-seedDemo` branch below, because that branch returns early:
+        // when it was built further down, `-seedDemo -seedStudyData` silently discarded the seed
+        // and fell back to empty in-memory stores. One closure returning a tuple, mirroring the
+        // `materials` hatch above, and left nil in Release — `StudyDataSeed` is compiled out
+        // there, so the three stores keep their existing defaults.
+        let seeded: (decks: (any DeckStore)?, quizzes: (any QuizStore)?, plans: (any StudyPlanStore)?) = {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-seedStudyData") {
+                // One instant for all three fixtures, so a session that is "2 days ago" and a card
+                // that is "2 days overdue" cannot disagree by the microseconds between two `Date()`.
+                let seededAt = Date()
+                return (
+                    InMemoryDeckStore(seededWith: [StudyDataSeed.deck(now: seededAt)]),
+                    InMemoryQuizStore(seededWith: [StudyDataSeed.quiz(now: seededAt)]),
+                    InMemoryStudyPlanStore(seededWith: [StudyDataSeed.plan(now: seededAt)])
+                )
+            }
+            #endif
+            return (nil, nil, nil)
         }()
 
         // `-seedDemo` opens the app in the state the DEMO starts in: a verified student whose
@@ -510,7 +538,10 @@ extension AppContainer {
                 firebaseSource: source,
                 auth: MockAuthService(initialState: .signedIn(.preview), latency: .zero),
                 profile: MockProfileService(latency: .zero, seededProfile: .preview),
-                materials: InMemoryMaterialStore(seededWith: Material.samples)
+                materials: InMemoryMaterialStore(seededWith: Material.samples),
+                decks: seeded.decks ?? InMemoryDeckStore(),
+                quizzes: seeded.quizzes ?? InMemoryQuizStore(),
+                studyPlans: seeded.plans ?? InMemoryStudyPlanStore()
             )
         }
         #endif
@@ -572,9 +603,9 @@ extension AppContainer {
             materials: materials,
             media: CloudinaryMediaStorageService(),
             summaries: FileSummaryStore(),
-            decks: FileDeckStore(),
-            quizzes: FileQuizStore(),
-            studyPlans: ReminderSyncingStudyPlanStore(
+            decks: seeded.decks ?? FileDeckStore(),
+            quizzes: seeded.quizzes ?? FileQuizStore(),
+            studyPlans: seeded.plans ?? ReminderSyncingStudyPlanStore(
                 inner: FileStudyPlanStore(),
                 notifications: sharedNotificationStore,
                 authorizer: sharedNotificationAuthorizer,
