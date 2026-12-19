@@ -186,6 +186,13 @@ final class StudyPlanViewModel {
     var rescheduleTitle: String { L10n.planReschedule.string }
     var inProgressTitle: String { L10n.planInProgress.string }
 
+    /// The sheet's primary action once the session has been started, replacing `Start now`.
+    var finishSessionTitle: String { L10n.planFinishSession.string }
+
+    /// The two rows a FINISHED session adds: when it ended, and how long it actually took.
+    var finishedLabel: String { L10n.planSessionFinished.string }
+    var actualLabel: String { L10n.planSessionActual.string }
+
     func statusTitle(_ status: StudySessionStatus) -> String {
         switch status {
         case .pending: L10n.planStatusPending.string
@@ -195,6 +202,25 @@ final class StudyPlanViewModel {
     }
 
     func durationTitle(_ minutes: Int) -> String { L10n.planMinutes.string(minutes) }
+
+    /// The Status row's value — the SAME derivation the header badge uses.
+    ///
+    /// `session.status` alone is not enough: a started session is still `.pending`, so the row read
+    /// "Pending" while the badge beside it read "In progress". Both now come from `isInProgress`, so
+    /// the sheet cannot describe one session two ways.
+    func statusTitle(for session: StudySession) -> String {
+        session.isInProgress ? inProgressTitle : statusTitle(session.status)
+    }
+
+    /// Whole minutes since the session was started, or `nil` when it is not running.
+    ///
+    /// Read from the injected clock rather than `Date.now`, so a test can assert the figure instead
+    /// of approximating it. Floored at zero: a device clock that moved backwards must not print a
+    /// negative elapsed time.
+    func elapsedMinutes(_ session: StudySession) -> Int? {
+        guard session.isInProgress, let started = session.startedAt else { return nil }
+        return max(0, Int(now().timeIntervalSince(started) / 60))
+    }
 
     /// One session by id, re-read from the plan so the sheet reflects live state after an action.
     func session(id: String) -> StudySession? {
@@ -211,16 +237,35 @@ final class StudyPlanViewModel {
                 label: scheduledLabel,
                 value: session.scheduledAt.formatted(date: .abbreviated, time: .shortened)
             ),
-            DetailRow(id: "status", label: statusLabel, value: statusTitle(session.status)),
+            // The value comes from `statusTitle(for:)`, not from `status` — see that method.
+            DetailRow(id: "status", label: statusLabel, value: statusTitle(for: session)),
         ]
         if let started = session.startedAt {
+            rows.append(DetailRow(id: "started", label: startedLabel, value: startedValue(session, started)))
+        }
+        if let finished = session.completedAt {
             rows.append(DetailRow(
-                id: "started",
-                label: startedLabel,
-                value: started.formatted(date: .omitted, time: .shortened)
+                id: "finished",
+                label: finishedLabel,
+                value: finished.formatted(date: .omitted, time: .shortened)
             ))
         }
+        // Only when the pair was actually measured. A session marked done without ever being started
+        // has no actual length, and the estimate is already the row above.
+        if let actual = session.actualMinutes {
+            rows.append(DetailRow(id: "actual", label: actualLabel, value: durationTitle(actual)))
+        }
         return rows
+    }
+
+    /// The started row's value: the clock time, plus the elapsed minutes while it is still running.
+    ///
+    /// A finished or skipped session keeps the bare time: "elapsed" is a statement about a session
+    /// that has not ended, and once it has, the `actual` row carries the measured length instead.
+    private func startedValue(_ session: StudySession, _ started: Date) -> String {
+        let time = started.formatted(date: .omitted, time: .shortened)
+        guard let elapsed = elapsedMinutes(session) else { return time }
+        return L10n.planSessionRunning.string(time, elapsed)
     }
 
     // MARK: Actions
@@ -236,8 +281,34 @@ final class StudyPlanViewModel {
         }
     }
 
+    /// Marks a session done and records WHEN it was done, so the sheet can say "Finished 19:52"
+    /// and report the length it actually took. `Mark done` also closes the sheet; that is the view's
+    /// decision, and the write itself is identical to `finish`.
     func markDone(_ session: StudySession) async {
-        await setStatus(.completed, for: session)
+        await complete(session)
+    }
+
+    /// Ends a session that is under way — the sheet's primary action once `Start now` has run.
+    ///
+    /// Deliberately the same write as `markDone`: the two buttons answer the same question, and
+    /// differ only in whether the sheet stays open to show the result. `startedAt` is KEPT, because
+    /// the pair of timestamps is the only record of how long the session took.
+    func finish(_ session: StudySession) async {
+        await complete(session)
+    }
+
+    /// Records the finish: status done, plus the moment it happened.
+    ///
+    /// First finish wins, so a second tap cannot move the time — the same rule `start` follows for a
+    /// second start, and the reason `completedAt` is written only when it is `nil`.
+    private func complete(_ session: StudySession) async {
+        guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
+        plan.sessions[index].status = .completed
+        if plan.sessions[index].completedAt == nil {
+            plan.sessions[index].completedAt = now()
+        }
+        plan.updatedAt = now()
+        await persist(plan)
     }
 
     // MARK: Blocks (F06 "Plan your day")
@@ -270,7 +341,13 @@ final class StudyPlanViewModel {
     }
 
     func skip(_ session: StudySession) async {
-        await setStatus(.skipped, for: session)
+        guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
+        plan.sessions[index].status = .skipped
+        // No finish time: a skipped session was not finished, so one recorded earlier is cleared
+        // rather than left describing an ending that did not happen.
+        plan.sessions[index].completedAt = nil
+        plan.updatedAt = now()
+        await persist(plan)
     }
 
     /// Marks a session as begun.
@@ -281,8 +358,8 @@ final class StudyPlanViewModel {
     func start(_ session: StudySession) async {
         guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
         guard plan.sessions[index].startedAt == nil else { return }
-        plan.sessions[index].startedAt = .now
-        plan.updatedAt = .now
+        plan.sessions[index].startedAt = now()
+        plan.updatedAt = now()
         await persist(plan)
     }
 
@@ -298,7 +375,9 @@ final class StudyPlanViewModel {
             .date(byAdding: .day, value: 1, to: session.scheduledAt) ?? session.scheduledAt
         plan.sessions[index].status = .pending
         plan.sessions[index].startedAt = nil
-        plan.updatedAt = .now
+        // A session moved to another day has neither been started nor finished on the new one.
+        plan.sessions[index].completedAt = nil
+        plan.updatedAt = now()
         await persist(plan)
     }
 
@@ -412,15 +491,6 @@ final class StudyPlanViewModel {
         let aEnd = a.scheduledAt.addingTimeInterval(TimeInterval(a.estimatedMinutes) * 60)
         let bEnd = b.scheduledAt.addingTimeInterval(TimeInterval(b.estimatedMinutes) * 60)
         return a.scheduledAt < bEnd && b.scheduledAt < aEnd
-    }
-
-    private func setStatus(_ status: StudySessionStatus, for session: StudySession) async {
-        guard var plan else { return }
-        if let index = plan.sessions.firstIndex(where: { $0.id == session.id }) {
-            plan.sessions[index].status = status
-        }
-        plan.updatedAt = .now
-        await persist(plan)
     }
 
     private func persist(_ plan: StudyPlan) async {
