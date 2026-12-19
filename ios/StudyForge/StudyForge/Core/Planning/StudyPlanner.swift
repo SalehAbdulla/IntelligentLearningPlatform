@@ -109,45 +109,102 @@ enum StudyPlanner {
             sessionCount = requestedSessions
         }
 
-        var sessions: [StudySession] = []
-        sessions.reserveCapacity(sessionCount)
+        // F06 Blocks — the week's appointments resolved onto day offsets, and the sessions the
+        // study blocks already are. EMPTY BLOCKS MAKE ALL OF THIS INERT: no intervals, no fixed
+        // sessions, and `freeSlot` below then never moves a slot. That is what keeps the golden
+        // schedules byte-identical when a plan carries no blocks.
+        let booked = bookedTime(for: input, days: days, baseDay: baseDay)
+        var sessions: [StudySession] = booked.fixedSessions
+        sessions.reserveCapacity(booked.fixedSessions.count + sessionCount)
+
+        /// Minutes already claimed on one day (by offset) — by a block, and, when the plan names a
+        /// window, by the sessions placed above. A session never lands inside one of these ranges.
+        var claimed = booked.intervals
+
+        /// Only a WINDOWED plan gives its sessions cells to claim. A plan with no window keeps the
+        /// legacy arithmetic exactly: its subjects are laid out independently, which is what the
+        /// golden tests pin (`movingAnExamEarlierRepullsItsSessions`,
+        /// `movingAnExamLaterFreesTheOldDays`). Blocks are still avoided either way, because
+        /// `claimed` starts with them.
+        let claimsGeneratedCells = slotsPerDay != nil
+
+        /// The first slot at or after `slot` on `day` that holds a session without touching a
+        /// block or another session, or `nil` when the day has no such slot left.
+        func freeSlot(from slot: Int, day: Int, limit: Int) -> Int? {
+            var candidate = slot
+            while candidate < limit {
+                let start = startHour * 60 + candidate * sessionMinutes
+                let range = start..<(start + sessionMinutes)
+                if claimed[day, default: []].contains(where: { $0.overlaps(range) }) {
+                    candidate += 1
+                    continue
+                }
+                return candidate
+            }
+            return nil
+        }
 
         for index in 0..<sessionCount {
             let subject = input.subjects[index % subjectCount]
-
-            // `occurrence` is which session this is FOR THIS SUBJECT, counted from zero, rather
-            // than where it sits in the whole week. Spreading by the subject's own count is what
-            // lets each subject cover its horizon evenly: with the global index and two subjects,
-            // a four-day horizon puts every even index on days {0, 2} only, so two usable days
-            // before the exam would go unused. With no exam the horizon is the same `days` as
-            // before, so an ordinary plan is spread exactly as it always was.
-            let occurrence = index / subjectCount
             let horizon = subjectHorizons[subject] ?? Horizon(span: days, lastDay: nil)
 
             // The offsets this subject may actually use: every day of its horizon when nothing
-            // is blocked (identical to the old `occurrence % span` arithmetic), minus blocked
-            // weekdays when something is. No legal day → skip this occurrence rather than place
-            // a session where the student said they cannot study; the loop stays bounded by
-            // `sessionCount`, so scarcity can never spin.
+            // is blocked, minus blocked weekdays when something is. No legal day → skip this
+            // session rather than place it where the student said they cannot study; the loop
+            // stays bounded by `sessionCount`, so scarcity can never spin.
             let allowed = allowedDayOffsets(
                 span: horizon.span, blocked: blocked, baseDay: baseDay, calendar: .current
             )
             guard !allowed.isEmpty else { continue }
 
-            // F06 step 2 — a subject whose exam is near has FEWER allowed days than the plan does,
-            // so the plan-wide cap above would still let it stack past its window. Skip the
-            // occurrences its own days cannot hold: nothing has been placed for them, so every
-            // other session keeps the day and the slot it would have had. Guarded on `slotsPerDay`,
-            // so a plan with no window schedules exactly as it always has.
-            if let slotsPerDay, occurrence >= slotsPerDay * allowed.count { continue }
+            // THE CELL COMES FROM THE GLOBAL INDEX WHEN THE PLAN NAMES A WINDOW.
+            //
+            // This is the fix for two sessions sharing a start time. `occurrence` is counted per
+            // SUBJECT (`index / subjectCount`), so with subject rotation the first session of
+            // every subject computed the same (day, slot) and the week view drew them at the same
+            // minute — three subjects, three sessions at 17:40. Indexing the grid by `index` makes
+            // (day, slot) a bijection over the plan's sessions, so no two can claim one cell.
+            //
+            // A plan with NO window keeps `occurrence`, deliberately: its subjects are placed
+            // independently and the golden tests pin the resulting times exactly. The overlap
+            // cannot be fixed there without moving those times, which the brief forbids — so that
+            // path is left alone and the limitation is recorded in the PR instead.
+            let day: Int
+            let nominalSlot: Int
+            if claimsGeneratedCells {
+                day = allowed[index % allowed.count]
+                nominalSlot = index / allowed.count
+            } else if subjectCount == 1 {
+                // One subject: `index` and `occurrence` are the same number.
+                day = allowed[index % allowed.count]
+                nominalSlot = index / allowed.count
+            } else {
+                let occurrence = index / subjectCount
+                day = allowed[occurrence % allowed.count]
+                nominalSlot = occurrence / allowed.count
+            }
 
-            let day = allowed[occurrence % allowed.count]
-            let slot = occurrence / allowed.count
+            // No window means the day is as long as the day: the same unbounded arithmetic as
+            // before, bounded here only by midnight so a pathological input cannot spin.
+            let slotLimit = slotsPerDay ?? (StudyBlockRules.dayMinutes / sessionMinutes)
+            guard let slot = freeSlot(from: nominalSlot, day: day, limit: slotLimit) else { continue }
 
-            var date = Calendar.current
+            // Claimed before the session is drawn, so the next one steps past it.
+            if claimsGeneratedCells {
+                let claimedStart = startHour * 60 + slot * sessionMinutes
+                claimed[day, default: []].append(claimedStart..<(claimedStart + sessionMinutes))
+            }
+
+            // The day at the window's first hour, then the slot's offset in MINUTES. Adding
+            // minutes rather than passing `minute: slot * sessionMinutes` to
+            // `date(bySettingHour:minute:second:of:)` keeps this arithmetic honest on every
+            // Foundation: that call returns `nil` for a minute past 59 on swift-corelibs (so the
+            // `?? now` fallback used to fire on any slot after the first), while adding the
+            // offset is the same instant on Darwin, where it normalises.
+            let dayStart = Calendar.current
                 .date(byAdding: .day, value: day, to: baseDay)
-                .flatMap { Calendar.current.date(bySettingHour: startHour, minute: slot * sessionMinutes, second: 0, of: $0) }
-                ?? now
+                .flatMap { Calendar.current.date(bySettingHour: startHour, minute: 0, second: 0, of: $0) }
+            var date = dayStart?.addingTimeInterval(TimeInterval(slot * sessionMinutes * 60)) ?? now
 
             // Stacking slots on scarce days runs the clock past midnight (or the `?? now`
             // fallback fires), which would drop the session onto the NEXT day — with days
@@ -179,6 +236,73 @@ enum StudyPlanner {
         }
 
         return sessions
+    }
+
+    // MARK: Blocks (F06 "Plan your day")
+
+    /// The week's blocks, resolved onto day offsets: which minutes each day has already spoken
+    /// for, and the sessions the study blocks already are.
+    private struct BookedTime {
+
+        /// Minutes claimed on a day (keyed by its offset from `baseDay`), from every block — a
+        /// class and a study block both occupy their time.
+        var intervals: [Int: [Range<Int>]]
+
+        /// One session per study block that falls inside the plan's window. A class block
+        /// contributes none: busy time is never study time.
+        var fixedSessions: [StudySession]
+    }
+
+    /// Resolves `input.blocks` for the week starting at `baseDay`.
+    ///
+    /// A block is weekly geometry (`weekday` + minutes), so one block can land on more than one
+    /// date: a seven-day plan holds exactly one instance of each weekday, a shorter one may hold
+    /// none. Blocks outside the plan's window contribute nothing, which is what stops a study
+    /// block from adding a session after the deadline.
+    ///
+    /// A block is placed even on a weekday `blockedDays` rules out: the student typed that block
+    /// into that day themselves, and their explicit appointment outranks the general availability
+    /// answer given earlier in the wizard.
+    private static func bookedTime(
+        for input: StudyPlanInput,
+        days: Int,
+        baseDay: Date,
+        calendar: Calendar = .current
+    ) -> BookedTime {
+        guard !input.blocks.isEmpty else {
+            return BookedTime(intervals: [:], fixedSessions: [])
+        }
+
+        var intervals: [Int: [Range<Int>]] = [:]
+        var fixed: [StudySession] = []
+
+        for offset in 0..<days {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: baseDay) else { continue }
+            let weekday = calendar.component(.weekday, from: day)
+
+            for block in input.blocks where block.weekday == weekday {
+                intervals[offset, default: []].append(block.startMinute..<block.endMinute)
+
+                guard block.kind == .study,
+                      let date = calendar.date(
+                          bySettingHour: block.startMinute / 60,
+                          minute: block.startMinute % 60,
+                          second: 0,
+                          of: day
+                      )
+                else { continue }
+
+                fixed.append(
+                    StudySession(
+                        subject: block.title,
+                        estimatedMinutes: block.durationMinutes,
+                        scheduledAt: date
+                    )
+                )
+            }
+        }
+
+        return BookedTime(intervals: intervals, fixedSessions: fixed)
     }
 
     // MARK: Capacity (F06 week screen)
