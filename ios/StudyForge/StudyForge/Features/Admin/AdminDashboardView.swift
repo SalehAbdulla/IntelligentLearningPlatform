@@ -25,6 +25,7 @@ struct AdminDashboardView: View {
             decks: container.decks,
             quizzes: container.quizzes,
             groups: container.groups,
+            moderation: container.moderation,
             governor: container.ai.governor
         ))
     }
@@ -34,6 +35,10 @@ struct AdminDashboardView: View {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 if let error = viewModel.error {
                     SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
+                }
+
+                if viewModel.hasOpenReports {
+                    reportsBanner
                 }
 
                 if viewModel.needsAttention {
@@ -79,6 +84,42 @@ struct AdminDashboardView: View {
         .padding(Spacing.s4)
         .background(ColorTokens.warning.opacity(0.15), in: .rect(cornerRadius: Radius.l))
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Reports
+
+    /// K01's reports-open banner. It links to the moderation queue — a destination that already
+    /// exists — rather than raising an alert with nowhere to go.
+    private var reportsBanner: some View {
+        NavigationLink {
+            ModerationQueueView(
+                store: container.moderation,
+                audit: container.aiConfigurations,
+                actorName: container.session?.displayName ?? ""
+            )
+        } label: {
+            HStack(spacing: Spacing.s3) {
+                Image(systemName: "exclamationmark.bubble.fill")
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.warningText)
+                    .accessibilityHidden(true)
+                Text(viewModel.openReportsTitle())
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: Spacing.s2)
+                Image(systemName: "chevron.right")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.warning.opacity(0.15), in: .rect(cornerRadius: Radius.l))
+            .contentShape(.rect)
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: KPIs
@@ -136,6 +177,7 @@ struct AdminDashboardView: View {
                 AdminUsersView(
                     store: container.adminDirectory,
                     audit: container.aiConfigurations,
+                    actorId: container.session?.id ?? "",
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
