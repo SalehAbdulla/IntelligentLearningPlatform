@@ -99,25 +99,37 @@ final class AdminUsersViewModel {
         return sorted(filtered)
     }
 
+    /// The order the roster is shown in.
+    ///
+    /// Written with an explicit `return` in EVERY branch rather than leaning on Swift's switch
+    /// EXPRESSION form. The `.role` branch needs two statements (it reads the role order once), so
+    /// the body is not a switch expression at all — and a switch expression only works when every
+    /// branch is a single expression. With one branch returning explicitly and the others relying on
+    /// an implicit return, the other two returned nothing, which is the "missing return" the compiler
+    /// reported (and the cascade of parse errors that came with it).
+    ///
+    /// The two closures over more than one statement also name their parameters instead of using
+    /// `$0`/`$1`: a multi-statement closure gives the type checker nothing to infer the shorthand
+    /// arguments from, and naming them removes the question.
     private func sorted(_ accounts: [PlatformUser]) -> [PlatformUser] {
         switch sort {
         case .recentActivity:
             // The store already returns most-recently-active first. Re-applying it keeps the order
             // predictable once a filter has shortened the list.
-            accounts.sorted { $0.lastLoginAt > $1.lastLoginAt }
+            return accounts.sorted { $0.lastLoginAt > $1.lastLoginAt }
         case .name:
-            accounts.sorted {
-                $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
+            return accounts.sorted { first, second in
+                first.displayName.localizedCaseInsensitiveCompare(second.displayName) == .orderedAscending
             }
         case .role:
             // Grouped by role in the enum's own order — student first, which is where almost every
             // account sits — and alphabetical inside a group so it reads as a list, not a jumble.
             let order = AppRole.allCases
-            return accounts.sorted {
-                let left = order.firstIndex(of: $0.role) ?? 0
-                let right = order.firstIndex(of: $1.role) ?? 0
+            return accounts.sorted { first, second in
+                let left = order.firstIndex(of: first.role) ?? 0
+                let right = order.firstIndex(of: second.role) ?? 0
                 if left != right { return left < right }
-                return $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
+                return first.displayName.localizedCaseInsensitiveCompare(second.displayName) == .orderedAscending
             }
         }
     }
