@@ -115,6 +115,16 @@ struct AuditLogView: View {
                 Text(viewModel.timestampTitle(entry))
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
+
+                // K08's redacted-fields indicator, shown ONLY when the entry explicitly records
+                // redacted fields. An ordinary entry renders exactly as it did before, and no stored
+                // value is altered: the marker states THAT fields were redacted, not which.
+                if viewModel.hasRedactedFields(entry) {
+                    Label(viewModel.redactedIndicatorTitle, systemImage: "eye.slash")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .accessibilityLabel(viewModel.redactedIndicatorAccessibility)
+                }
             }
 
             Spacer(minLength: Spacing.s2)
