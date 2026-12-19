@@ -77,6 +77,20 @@ struct StudyPlanView: View {
                         .frame(minHeight: Layout.minTouchTarget)
                 }
 
+                // Both of these describe the week as a whole, so they sit under its heading and
+                // above the first day row: the window the sessions live in, then whether that
+                // window holds what the student asked for.
+                if let window = viewModel.studyWindowTitle {
+                    Text(window)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if let capacity = viewModel.capacityReadout {
+                    capacityCard(capacity)
+                }
+
                 if plan.sessions.isEmpty {
                     Text(viewModel.noSessionsTitle)
                         .font(.sfCallout)
@@ -103,6 +117,51 @@ struct StudyPlanView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    /// The week's capacity, as one card: green when the chosen availability holds every session
+    /// the plan asked for, amber when it does not.
+    ///
+    /// WHY A CARD AND NOT A LINE
+    /// -------------------------
+    /// The shortfall state has three facts to carry (what is wrong, what was asked for, what fits),
+    /// and a single sentence would have to drop one of them. The card is the same shape
+    /// `SFErrorBanner` uses for the same reason: a title, an explanation, and the figures beneath.
+    ///
+    /// COLOUR IS NOT THE ONLY SIGNAL — the icon, the title and the wording each say "fits" or
+    /// "does not" on their own, and the whole card is one VoiceOver element so it is read as one
+    /// statement rather than five fragments.
+    private func capacityCard(_ readout: StudyPlanViewModel.CapacityReadout) -> some View {
+        let tint = readout.fits ? ColorTokens.successText : ColorTokens.warningText
+
+        return VStack(alignment: .leading, spacing: Spacing.s2) {
+            Label {
+                Text(readout.title)
+                    .font(.sfBodyEmph)
+            } icon: {
+                Image(systemName: readout.fits ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+            }
+            .foregroundStyle(tint)
+
+            Text(readout.body)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ForEach(readout.figures, id: \.self) { figure in
+                Text(figure)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(tint.opacity(0.10), in: .rect(cornerRadius: Radius.m))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.m)
+                .strokeBorder(tint.opacity(0.35), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// A row for a day with nothing planned: the day, then the word the catalogue supplies.
