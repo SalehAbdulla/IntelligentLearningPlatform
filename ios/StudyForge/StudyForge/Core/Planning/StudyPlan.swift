@@ -137,6 +137,16 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
     /// field existed decodes to "no window" rather than to a silently invented one.
     var partHours: Int?
 
+    /// The blocks the student put in their own week (F06, Blocks canvas) — study appointments and,
+    /// with `kind == .class`, the classes the planner must work around.
+    ///
+    /// EMPTY MEANS "NO BLOCKS", and also, deliberately, "this plan was written before blocks
+    /// existed": the same reading `examDates`, `blockedDays` and `timeBlocks` each guarantee
+    /// through `init(from:)`. An empty list is also what keeps `StudyPlanner.schedule` producing
+    /// the schedule it has always produced — the golden tests compare exact times, so the block
+    /// path has to be inert when there is nothing in it.
+    var blocks: [StudyBlock]
+
     init(
         subjects: [String],
         weeklyHours: Int,
@@ -146,7 +156,8 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         blockedDays: [Int] = [],
         timeBlocks: [TimeSlot] = [],
         partStartHour: Int? = nil,
-        partHours: Int? = nil
+        partHours: Int? = nil,
+        blocks: [StudyBlock] = []
     ) {
         self.subjects = subjects
         self.weeklyHours = weeklyHours
@@ -157,6 +168,23 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         self.timeBlocks = Self.canonicalTimeBlocks(timeBlocks)
         self.partStartHour = Self.canonicalPartStartHour(partStartHour)
         self.partHours = Self.canonicalPartHours(partHours)
+        self.blocks = Self.canonicalBlocks(blocks)
+    }
+
+    /// Blocks in weekday-then-time order, with any block whose geometry a day cannot hold DROPPED.
+    ///
+    /// The form refuses such a block (`StudyBlockRules`), so this only fires on a hand-edited file
+    /// — and a block running past midnight would otherwise let the scheduler invent a session on
+    /// the next day. Dropping rather than trimming is the same decision `canonicalPartHours`
+    /// records: a value the day cannot hold must not silently become a different one.
+    private static func canonicalBlocks(_ blocks: [StudyBlock]) -> [StudyBlock] {
+        StudyBlock.sorted(blocks.filter { block in
+            (1...7).contains(block.weekday)
+                && block.startMinute >= 0
+                && block.startMinute < StudyBlockRules.dayMinutes
+                && block.durationMinutes >= StudyBlockRules.minimumMinutes
+                && block.startMinute + block.durationMinutes <= StudyBlockRules.dayMinutes
+        })
     }
 
     /// Sorted, unique and inside 1...7 — a `Set` would work for membership but its iteration
@@ -244,13 +272,18 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         self.partHours = Self.canonicalPartHours(
             try container.decodeIfPresent(Int.self, forKey: .partHours)
         )
+        // A plan written before blocks existed has no `blocks` key at all; `[]` is both "none
+        // entered" and "not stored yet", exactly as `examDates` above reads a missing key.
+        self.blocks = Self.canonicalBlocks(
+            try container.decodeIfPresent([StudyBlock].self, forKey: .blocks) ?? []
+        )
     }
 
     /// Declared rather than left to the compiler so the wire format is readable in one place
     /// here; a missing property would fail the build rather than fail silently at runtime.
     private enum CodingKeys: String, CodingKey {
         case subjects, weeklyHours, deadline, examDates, intensity, blockedDays, timeBlocks
-        case partStartHour, partHours
+        case partStartHour, partHours, blocks
     }
 }
 
