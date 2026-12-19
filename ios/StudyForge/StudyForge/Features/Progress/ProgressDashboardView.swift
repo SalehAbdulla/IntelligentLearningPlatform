@@ -140,7 +140,7 @@ struct ProgressDashboardView: View {
                 systemImage: "flame.fill"
             )
             stat(
-                value: viewModel.hoursValue(viewModel.hours(fromMinutes: snapshot.minutesThisWeek)),
+                value: viewModel.studyTime(snapshot.minutesThisWeek),
                 label: viewModel.hoursLabel,
                 caption: nil,
                 systemImage: "clock.fill"
@@ -582,6 +582,14 @@ struct ProgressDashboardView: View {
     /// One tool row. `value == nil` means "we hold no data for this", which is stated rather than
     /// left blank or filled with a zero.
     ///
+    /// THE NO-DATA STATE IS A CAPTION, NOT A FIGURE. It used to print "Not available" at the value's
+    /// own size, which at large type wrapped and hyphenated ("Not avail-able") in a trailing slot a
+    /// few characters wide — a broken-looking row, and a word that reads as a fault rather than as
+    /// "not yet". It is now a smaller secondary caption, kept to ONE line and scaled down rather
+    /// than wrapped, so it can never hyphenate. The row's height is unchanged: the label is
+    /// `sfCallout` and sets the HStack's height, and a `sfCaption` value is shorter than it — so
+    /// these rows line up exactly with the rows that do have a figure.
+    ///
     /// `detail` is an optional second line for a row whose headline figure has a breakdown behind
     /// it — today, the spaced-repetition schedule. `nil` leaves the row exactly as it was, so the
     /// rows with no data still read as one clean line.
@@ -594,9 +602,18 @@ struct ProgressDashboardView: View {
 
                 Spacer(minLength: Spacing.s2)
 
-                Text(value ?? viewModel.notAvailableTitle)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
+                if let value {
+                    Text(value)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                } else {
+                    Text(viewModel.notTrackedTitle)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .allowsTightening(true)
+                }
             }
 
             if let detail {
