@@ -39,6 +39,36 @@ struct ManageSubscriptionView: View {
 
                 planPanel
 
+                // A saved card belongs to one account (every store method is uid-scoped), so this
+                // row exists only for a signed-in session: there is no "empty uid" card list to
+                // show, and this screen must never read or write one.
+                if let session = container.session {
+                    NavigationLink {
+                        SavedCardsView(uid: session.id, store: container.savedCards)
+                    } label: {
+                        HStack(spacing: Spacing.s3) {
+                            // The saved-cards screen's own key, reused so the row and the screen
+                            // cannot disagree about what the place is called.
+                            Text(L10n.savedCardsTitle.string)
+                                .font(.sfBodyEmph)
+                                .foregroundStyle(ColorTokens.primary)
+                                .multilineTextAlignment(.leading)
+
+                            Spacer(minLength: Spacing.s2)
+
+                            Image(systemName: "chevron.right")
+                                .font(.sfFootnote)
+                                .foregroundStyle(ColorTokens.textSecondary)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(
+                            maxWidth: .infinity,
+                            minHeight: Layout.minTouchTarget,
+                            alignment: .leading
+                        )
+                    }
+                }
+
                 if viewModel.isPremium {
                     methodsPanel
                     historyPanel
