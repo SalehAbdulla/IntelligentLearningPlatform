@@ -89,18 +89,54 @@ struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
 
     let createdAt: Date
 
+    /// Field names this entry records as REDACTED, for privacy compliance (K08).
+    ///
+    /// The model only CARRIES the fact that a field was redacted. It never decides what to redact and
+    /// never edits `actorName` or `detail`, so this stays a record of what happened rather than a
+    /// transformation of it. An empty list — and a JSON document written before this field existed —
+    /// means "nothing was redacted", which is why an ordinary entry renders exactly as it always has.
+    var redactedFields: [String]
+
     init(
         id: String = UUID().uuidString,
         action: AuditAction,
         actorName: String,
         detail: String,
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        redactedFields: [String] = []
     ) {
         self.id = id
         self.action = action
         self.actorName = actorName
         self.detail = detail
         self.createdAt = createdAt
+        self.redactedFields = redactedFields
+    }
+
+    /// Decoded by hand, for one reason: a trail that is already on disk must still load.
+    ///
+    /// Swift's synthesised decoder treats a non-optional `Array` as a REQUIRED key, so every
+    /// `audit-log.json` written before `redactedFields` existed would throw `keyNotFound`.
+    /// `FileAIConfigurationStore.loadAudit()` maps ANY throw to `AdminError.storageFailed`, so the
+    /// whole trail would become unreadable rather than cost one optional field. `decodeIfPresent ?? []`
+    /// makes a missing key mean "nothing redacted", which is exactly what every pre-existing entry
+    /// means. Mirrors `StudyPlan.init(from:)`, which made the same choice for the same reason.
+    ///
+    /// `encode(to:)` stays synthesised from `CodingKeys`, so the key is always written from now on.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.action = try container.decode(AuditAction.self, forKey: .action)
+        self.actorName = try container.decode(String.self, forKey: .actorName)
+        self.detail = try container.decode(String.self, forKey: .detail)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+        self.redactedFields = try container.decodeIfPresent([String].self, forKey: .redactedFields) ?? []
+    }
+
+    /// Declared rather than left to the compiler so the wire format is readable in one place
+    /// here; a missing property would fail the build rather than fail silently at runtime.
+    private enum CodingKeys: String, CodingKey {
+        case id, action, actorName, detail, createdAt, redactedFields
     }
 }
 
