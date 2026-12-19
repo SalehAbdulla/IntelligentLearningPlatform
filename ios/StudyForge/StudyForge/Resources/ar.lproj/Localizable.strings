@@ -432,6 +432,9 @@
 "plan.markDone"        = "وضع علامة منجز";
 "plan.skip"            = "تخطي";
 "plan.weekHeading"     = "هذا الأسبوع";
+"plan.week.studyWindow"        = "نافذة الدراسة %@";
+"plan.week.capacityFits.title" = "يتّسع كل شيء";
+"plan.week.capacityFits.body"  = "تم تخطيط %@ من أصل %@ المطلوبة هذا الأسبوع.";
 "plan.noSessions"      = "لا توجد جلسات مجدولة";
 "plan.minutes"         = "%d دقيقة";
 "plan.sessionDetail"   = "جلسة";

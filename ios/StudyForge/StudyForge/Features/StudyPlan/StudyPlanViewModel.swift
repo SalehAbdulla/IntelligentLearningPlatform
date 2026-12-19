@@ -83,6 +83,93 @@ final class StudyPlanViewModel {
     /// The word a day with nothing planned shows on the week screen.
     var freeDayTitle: String { L10n.planWeekFree.string }
 
+    // MARK: Week summary (F06 — the study window and the capacity card)
+
+    /// "Study window 17:00 - 21:00" — the window this plan was laid out inside.
+    ///
+    /// Read from the plan's own input rather than from its sessions: `partStartHour` is where a
+    /// day may begin and `partHours` how wide the window is. A plan written before the wizard
+    /// asked for a part decodes to `nil`, and the planner starts such a plan at
+    /// `StudyPlanner.defaultPartStartHour` — naming that same value here is what keeps the line
+    /// and the schedule from disagreeing. A plan with no width has no end to name, so the line
+    /// prints the start alone: inventing four hours would claim a window the student never chose,
+    /// which is the whole reason the two fields are stored separately.
+    ///
+    /// `nil` when there is no plan to describe.
+    var studyWindowTitle: String? {
+        guard let input = plan?.input else { return nil }
+        let startHour = input.partStartHour ?? StudyPlanner.defaultPartStartHour
+
+        let range: String
+        if let hours = input.partHours {
+            // The wizard refuses an invalid window, so a pair that runs past midnight can only
+            // come from a hand-edited file: clamp the end to 24:00 rather than print "41:00".
+            let lastHour = WeeklyAvailabilityGrid.dayEndMinute / 60
+            let width = min(hours, lastHour - startHour)
+            range = AvailabilityWindow(startHour: startHour, hours: max(1, width)).rangeText
+        } else {
+            range = AvailabilityWindow.clockText(hour: startHour)
+        }
+        return L10n.planWeekStudyWindow.string(range)
+    }
+
+    /// The capacity card's copy and figures, built here so the view only draws it — the same split
+    /// the session sheet's detail rows use.
+    struct CapacityReadout: Equatable {
+
+        /// Whether the week holds the whole request: the card's icon, tint and wording.
+        let fits: Bool
+
+        let title: String
+        let body: String
+
+        /// "Requested: 12h" and "Schedulable: 4h" — the shortfall card's two figures. Empty when
+        /// everything fits, because there is no second figure to compare.
+        let figures: [String]
+    }
+
+    /// `nil` when the plan asks for nothing — no subjects, or no hours. A card headed "Everything
+    /// fits" over an empty request would claim more than the plan knows.
+    var capacityReadout: CapacityReadout? {
+        guard let input = plan?.input else { return nil }
+        let capacity = StudyPlanner.capacity(for: input, now: now())
+        guard capacity.requestedMinutes > 0 else { return nil }
+
+        let requested = durationText(capacity.requestedMinutes)
+        let schedulable = durationText(capacity.schedulableMinutes)
+
+        if capacity.fits {
+            return CapacityReadout(
+                fits: true,
+                title: L10n.planWeekCapacityFitsTitle.string,
+                body: L10n.planWeekCapacityFitsBody.string(schedulable, requested),
+                figures: []
+            )
+        }
+
+        // The shortfall state reuses the keys the catalogue already carried for it, unused until
+        // this card: title, explanation, and the two figures in the same order the card reads.
+        return CapacityReadout(
+            fits: false,
+            title: L10n.planAvailabilityInsufficientTitle.string,
+            body: L10n.planAvailabilityInsufficientBody.string,
+            figures: [
+                L10n.planRequestedDuration.string(requested),
+                L10n.planSchedulableDuration.string(schedulable),
+            ]
+        )
+    }
+
+    /// "9h" or "7h 30m" — one figure for the capacity card.
+    ///
+    /// A `Duration` unit format rather than a number plus a literal "h": the unit is a word, so it
+    /// belongs to the device's language, not to this file. `.narrow` is the compact form the
+    /// design draws, and it stays correct in Arabic.
+    private func durationText(_ minutes: Int) -> String {
+        Duration.seconds(minutes * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+    }
+
     var markDoneTitle: String { L10n.planMarkDone.string }
     var skipTitle: String { L10n.planSkip.string }
     var replanTitle: String { L10n.planReplan.string }

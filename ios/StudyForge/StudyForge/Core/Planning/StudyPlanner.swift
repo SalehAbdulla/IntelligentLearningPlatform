@@ -47,6 +47,13 @@ import Foundation
 
 enum StudyPlanner {
 
+    /// The hour a day's sessions begin at when the plan names no part of the day.
+    ///
+    /// Named once because two callers read it: the scheduler below, and the week screen's
+    /// "Study window" line, which has to name the same start for a plan written before the
+    /// wizard asked. A second literal `17` in the view model would be the copy that drifts.
+    static let defaultPartStartHour = 17
+
     /// Builds a week of sessions for `input`, anchored at `now`.
     ///
     /// Deterministic: the same `input` and `now` always yield the same sessions.
@@ -69,7 +76,7 @@ enum StudyPlanner {
         // or its custom start — arrives as `partStartHour`. A plan without one (every plan
         // written before this step existed, and every caller that never chose a part) keeps
         // 17:00, byte-for-byte as the planner has always placed it.
-        let startHour = input.partStartHour ?? 17
+        let startHour = input.partStartHour ?? Self.defaultPartStartHour
 
         let blocked = Set(input.blockedDays)
 
@@ -172,6 +179,100 @@ enum StudyPlanner {
         }
 
         return sessions
+    }
+
+    // MARK: Capacity (F06 week screen)
+
+    /// How much of the requested week the student's own availability can hold.
+    ///
+    /// Minutes, not hours: a session is 30, 45 or 60 minutes, so a quarter of an hour is a real
+    /// figure here and rounding it away would make a shortfall look like a fit.
+    struct Capacity: Equatable, Sendable {
+
+        /// What the student asked for, in whole sessions (see `capacity(for:now:)`).
+        let requestedMinutes: Int
+
+        /// What the chosen days and part of the day can place.
+        let schedulableMinutes: Int
+
+        /// Whether the week holds everything requested.
+        ///
+        /// A request of nothing does NOT fit: `capacity(for:now:)` reports 0/0 for a plan with no
+        /// subjects or no hours, and a card headed "Everything fits" over an empty plan would be
+        /// claiming more than it knows. The week screen hides the card in that case.
+        var fits: Bool { requestedMinutes > 0 && schedulableMinutes >= requestedMinutes }
+    }
+
+    /// The requested-vs-schedulable figures for `input`, without scheduling anything.
+    ///
+    /// WHY A SECOND ENTRY POINT AND NOT A WIDER `schedule`
+    /// ---------------------------------------------------
+    /// `schedule` is pinned by golden tests that compare exact session times
+    /// (`noWindowKeepsTheLegacySchedule`, `sessionsStayInsideTheChosenPart`, …). Returning a report
+    /// beside the sessions would rewrite every one of them to add a readout. This helper
+    /// recalculates ONLY the two caps `schedule` already applies — the plan-wide window cap and the
+    /// all-days-blocked refusal — and adds no placement rule of its own.
+    ///
+    /// WHAT "REQUESTED" MEANS
+    /// ----------------------
+    /// Both figures are in whole sessions: `weeklyHours × 60 ÷ sessionMinutes`, rounded down, and
+    /// then multiplied back out. That keeps the comparison honest. Eight hours at 45-minute
+    /// sessions is ten sessions, 450 minutes — reporting the unrounded 480 would call a plan short
+    /// by half an hour when it is exactly what the student's own intensity allows.
+    ///
+    /// WHAT IT DELIBERATELY DOES NOT MODEL
+    /// -----------------------------------
+    /// A subject's exam horizon. A near exam can leave that subject fewer days than the plan, and
+    /// `schedule` then skips occurrences — but that is exam pressure, visible on the calendar, not
+    /// a week too small for the request. Folding it in would tell a student their availability is
+    /// the problem when it is the exam that is close.
+    static func capacity(for input: StudyPlanInput, now: Date) -> Capacity {
+        let sessionMinutes = input.intensity.sessionMinutes
+
+        // Nothing to plan — the same guard that makes `schedule` return an empty list, and the
+        // state the week screen answers by not drawing the card at all.
+        guard !input.subjects.isEmpty, input.weeklyHours > 0 else {
+            return Capacity(requestedMinutes: 0, schedulableMinutes: 0)
+        }
+
+        let requestedSessions = max(1, input.weeklyHours * 60 / sessionMinutes)
+        let requestedMinutes = requestedSessions * sessionMinutes
+
+        // The same week `schedule` lays out: until the deadline, or seven days when there is none.
+        let end = input.deadline ?? now.addingTimeInterval(7 * 86_400)
+        let daySpan = Calendar.current.dateComponents([.day], from: now, to: end).day ?? 7
+        let days = max(1, daySpan)
+
+        let blocked = Set(input.blockedDays)
+
+        // All seven weekdays off is the one case `schedule` answers with `[]` outright, so it is
+        // answered the same way here — and answered FIRST, because the window branch below takes
+        // `max(1, …)` of the session count and would otherwise report a day of capacity on a week
+        // the student said they cannot study at all.
+        if (1...7).allSatisfy({ blocked.contains($0) }) {
+            return Capacity(requestedMinutes: requestedMinutes, schedulableMinutes: 0)
+        }
+
+        let schedulableSessions: Int
+        if let hours = input.partHours {
+            let slotsPerDay = max(1, hours * 60 / sessionMinutes)
+            let studyDays = allowedDayOffsets(
+                span: days,
+                blocked: blocked,
+                baseDay: Calendar.current.startOfDay(for: now),
+                calendar: .current
+            ).count
+            schedulableSessions = max(1, min(requestedSessions, slotsPerDay * studyDays))
+        } else {
+            // No window means no cap: the same pass-through `schedule` makes for a plan written
+            // before the wizard asked, so a legacy plan never reads as short.
+            schedulableSessions = requestedSessions
+        }
+
+        return Capacity(
+            requestedMinutes: requestedMinutes,
+            schedulableMinutes: schedulableSessions * sessionMinutes
+        )
     }
 
     // MARK: Exam horizons
