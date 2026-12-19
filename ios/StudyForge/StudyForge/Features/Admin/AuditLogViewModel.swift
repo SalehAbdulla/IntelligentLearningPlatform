@@ -95,6 +95,15 @@ final class AuditLogViewModel {
         entry.createdAt.formatted(date: .abbreviated, time: .shortened)
     }
 
+    // MARK: Redaction (K08)
+
+    /// Whether an entry records any redacted fields, so the view can show K08's indicator.
+    ///
+    /// This only REPORTS what the entry already carries. The view model does not decide what is
+    /// redacted and does not infer redaction from an entry's content, so an entry with no metadata
+    /// returns `false` and ordinary rows never show the indicator.
+    func hasRedactedFields(_ entry: AuditEntry) -> Bool { !entry.redactedFields.isEmpty }
+
     func actorMenuTitle() -> String { actorFilter ?? allActorsTitle }
     func actionMenuTitle() -> String { actionFilter?.title ?? allActionsTitle }
 
