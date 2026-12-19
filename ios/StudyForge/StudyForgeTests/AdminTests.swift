@@ -433,6 +433,7 @@ struct AdminUsersViewModelTests {
         #expect(AuditAction.roleChanged.title == L10n.adminAuditRoleChanged.string)
         #expect(AccountStatus.suspended.title == L10n.adminStatusSuspended.string)
     }
+}
 
 // MARK: - Moderation store
 
@@ -705,6 +706,106 @@ struct AuditLogViewModelTests {
         #expect(viewModel.allActorsTitle == L10n.adminAuditLogAllActors.string)
         #expect(viewModel.exportFileName == L10n.adminAuditLogExportFileName.string)
         #expect(viewModel.exportFileName.hasSuffix(".csv"))
+    }
+
+    // MARK: Redaction metadata (K08)
+
+    /// Decodes one raw JSON object exactly as `FileAIConfigurationStore` reads `audit-log.json`.
+    private func decode(_ json: String) throws -> AuditEntry {
+        try JSONDecoder().decode(AuditEntry.self, from: try #require(json.data(using: .utf8)))
+    }
+
+    @Test("An entry written before redactedFields existed still decodes, with nothing redacted")
+    func decodesLegacyJSONWithoutRedactedFields() throws {
+        // The exact shape the store wrote before this field existed: no `redactedFields` key at all.
+        // A synthesised decoder would throw `keyNotFound`, which the store maps to
+        // `AdminError.storageFailed`, so the whole trail would fail to load for the sake of a field
+        // no pre-existing entry ever had.
+        let entry = try decode("""
+        {
+          "id": "legacy",
+          "action": "roleChanged",
+          "actorName": "Shahad Ashoor",
+          "detail": "Omar Hassan: Student -> Tutor",
+          "createdAt": 771292800
+        }
+        """)
+
+        #expect(entry.redactedFields.isEmpty)
+        #expect(entry.action == .roleChanged)
+        #expect(entry.detail == "Omar Hassan: Student -> Tutor")
+    }
+
+    @Test("An entry that records redacted fields decodes them")
+    func decodesRedactedFields() throws {
+        let entry = try decode("""
+        {
+          "id": "r1",
+          "action": "moderationRemoved",
+          "actorName": "Admin",
+          "detail": "Removed for harassment",
+          "createdAt": 771292800,
+          "redactedFields": ["actorName", "detail"]
+        }
+        """)
+
+        #expect(entry.redactedFields == ["actorName", "detail"])
+    }
+
+    @Test("An entry round-trips through JSON with and without redacted fields")
+    func redactedFieldsRoundTrip() throws {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+
+        // An exactly-representable instant, so the equality assertion below cannot fail on a
+        // Double's JSON rendering rather than on the field under test.
+        let instant = Date(timeIntervalSinceReferenceDate: 771_292_800)
+
+        let plain = AuditEntry(id: "p", action: .broadcastSent, actorName: "Admin",
+                               detail: "Sent", createdAt: instant)
+        let redacted = AuditEntry(id: "r", action: .broadcastSent, actorName: "Admin",
+                                  detail: "Sent", createdAt: instant, redactedFields: ["detail"])
+
+        let plainBack = try decoder.decode(AuditEntry.self, from: encoder.encode(plain))
+        let redactedBack = try decoder.decode(AuditEntry.self, from: encoder.encode(redacted))
+
+        #expect(plainBack == plain)
+        #expect(plainBack.redactedFields.isEmpty)
+        #expect(redactedBack == redacted)
+        #expect(redactedBack.redactedFields == ["detail"])
+    }
+
+    @Test("The indicator helper is true only for entries carrying redacted-field metadata")
+    func indicatorHelperReflectsMetadataOnly() async throws {
+        let viewModel = AuditLogViewModel(audit: InMemoryAIConfigurationStore(auditLog: [
+            AuditEntry(id: "plain", action: .roleChanged, actorName: "Admin", detail: "No metadata"),
+            AuditEntry(id: "redacted", action: .roleChanged, actorName: "Admin",
+                       detail: "Carries metadata", redactedFields: ["detail"]),
+        ]))
+        await viewModel.load()
+
+        let plain = try #require(viewModel.entries.first { $0.id == "plain" })
+        let redacted = try #require(viewModel.entries.first { $0.id == "redacted" })
+
+        #expect(viewModel.hasRedactedFields(plain) == false)
+        #expect(viewModel.hasRedactedFields(redacted))
+    }
+
+    @Test("The export keeps its four columns and is unchanged by redaction metadata")
+    func exportIsUnchangedByRedactedFields() async {
+        // Redaction metadata is a MODEL capability here: it is deliberately NOT applied to the CSV,
+        // so the export still carries the entry's own `detail` and its column set is fixed. The
+        // policy for what an export should show is still undefined, so this asserts today's shape.
+        let viewModel = AuditLogViewModel(audit: InMemoryAIConfigurationStore(auditLog: [
+            AuditEntry(id: "x", action: .roleChanged, actorName: "Shahad Ashoor",
+                       detail: "Omar Hassan: Student -> Tutor", redactedFields: ["detail"]),
+        ]))
+        await viewModel.load()
+
+        let lines = viewModel.exportText.split(separator: "\n")
+        #expect(String(lines.first ?? "") == "Actor,Action,Detail,Timestamp")
+        #expect(lines.count == 2, "the header plus the one visible entry")
+        #expect(viewModel.exportText.contains("Omar Hassan: Student -> Tutor"))
     }
 }
 
@@ -1033,6 +1134,4 @@ struct BroadcastComposerViewModelTests {
         #expect(AudienceSegment.tutors.title == L10n.adminBroadcastAudienceTutors.string)
         #expect(AuditAction.broadcastSent.title == L10n.adminAuditBroadcastSent.string)
     }
-}
-
 }
