@@ -15,6 +15,8 @@ struct DeckDetailView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasAppeared = false
+    @State private var editingCard: Flashcard?
+    @State private var pendingCardDeletion: Flashcard?
 
     private let store: any DeckStore
 
@@ -57,7 +59,36 @@ struct DeckDetailView: View {
                 FlashcardReviewView(deck: deck, store: store)
             }
         }
+        .sheet(item: $editingCard) { card in
+            CardEditSheet(card: card) { front, back in
+                Task { await viewModel.updateCard(id: card.id, front: front, back: back) }
+            }
+        }
+        .confirmationDialog(
+            FlashcardCopy.deleteCardTitle,
+            isPresented: isConfirmingCardDeletion,
+            titleVisibility: .visible,
+            presenting: pendingCardDeletion
+        ) { card in
+            Button(FlashcardCopy.deleteCardConfirm, role: .destructive) {
+                Task { await viewModel.deleteCard(id: card.id) }
+            }
+            Button(L10n.commonCancel.string, role: .cancel) {}
+        } message: { _ in
+            Text(FlashcardCopy.deleteCardMessage)
+        }
         .task { await viewModel.load() }
+    }
+
+    private var isConfirmingCardDeletion: Binding<Bool> {
+        Binding(
+            get: { pendingCardDeletion != nil },
+            set: { isPresented in
+                if !isPresented {
+                    pendingCardDeletion = nil
+                }
+            }
+        )
     }
 
     private func content(_ deck: Deck) -> some View {
@@ -69,6 +100,11 @@ struct DeckDetailView: View {
                     .padding(.bottom, -Spacing.s3)
 
                 counters
+
+                if let error = viewModel.actionError {
+                    SFErrorBanner(error: error, onRecover: { viewModel.dismissActionError() }, recoverTitle: L10n.commonDone.string)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
 
                 SFPrimaryButton(
                     title: viewModel.studyNowTitle,
@@ -87,6 +123,8 @@ struct DeckDetailView: View {
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
+            .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: deck.cards.map(\.id))
+            .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: viewModel.actionError != nil)
         }
     }
 
@@ -162,6 +200,28 @@ struct DeckDetailView: View {
                                 .foregroundStyle(ColorTokens.textSecondary)
                                 .lineLimit(2)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Menu {
+                            Button {
+                                editingCard = card
+                            } label: {
+                                Label(FlashcardCopy.editAction, systemImage: "pencil")
+                            }
+                            Button(role: .destructive) {
+                                pendingCardDeletion = card
+                            } label: {
+                                Label(FlashcardCopy.deleteCardAction, systemImage: "trash")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                                .font(.sfTitleS)
+                                .foregroundStyle(ColorTokens.textSecondary)
+                                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                                .contentShape(.rect)
+                        }
+                        .disabled(viewModel.isUpdating)
+                        .accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(Spacing.s3)
@@ -184,6 +244,12 @@ struct DeckDetailView: View {
                     )
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(isDue ? FlashcardCopy.cardDue : FlashcardCopy.cardNotDue)
+                    .accessibilityAction(named: FlashcardCopy.editAction) {
+                        editingCard = card
+                    }
+                    .accessibilityAction(named: FlashcardCopy.deleteCardAction) {
+                        pendingCardDeletion = card
+                    }
                 }
             }
         }

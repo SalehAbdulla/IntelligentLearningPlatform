@@ -15,6 +15,8 @@ struct FlashcardGenerateView: View {
 
     @State private var viewModel: FlashcardGenerateViewModel
     @Environment(\.dismiss) private var dismiss
+    @State private var editingCard: Flashcard?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         initialMaterial: Material?,
@@ -176,21 +178,50 @@ struct FlashcardGenerateView: View {
                 .foregroundStyle(ColorTokens.textPrimary)
 
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                ForEach(Array(viewModel.cards.enumerated()), id: \.offset) { _, card in
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
-                        Text(card.front)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(card.back)
-                            .font(.sfCallout)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                            .lineLimit(2)
+                ForEach(viewModel.cards) { card in
+                    HStack(alignment: .top, spacing: Spacing.s2) {
+                        VStack(alignment: .leading, spacing: Spacing.s1) {
+                            Text(card.front)
+                                .font(.sfBodyEmph)
+                                .foregroundStyle(ColorTokens.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(card.back)
+                                .font(.sfCallout)
+                                .foregroundStyle(ColorTokens.textSecondary)
+                                .lineLimit(2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+
+                        Menu {
+                            Button {
+                                editingCard = card
+                            } label: {
+                                Label(FlashcardCopy.editAction, systemImage: "pencil")
+                            }
+                            Button(role: .destructive) {
+                                viewModel.removeCard(id: card.id)
+                            } label: {
+                                Label(FlashcardCopy.deleteCardAction, systemImage: "trash")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                                .font(.sfTitleS)
+                                .foregroundStyle(ColorTokens.textSecondary)
+                                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                                .contentShape(.rect)
+                        }
+                        .accessibilityLabel(FlashcardCopy.cardActions)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(Spacing.s3)
                     .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
-                    .accessibilityElement(children: .combine)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                }
+            }
+            .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.cards.map(\.id))
+            .sheet(item: $editingCard) { card in
+                CardEditSheet(card: card) { front, back in
+                    viewModel.updateCard(id: card.id, front: front, back: back)
                 }
             }
 

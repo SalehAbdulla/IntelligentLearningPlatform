@@ -34,6 +34,17 @@ enum FlashcardCopy {
     static var cardDue: String { text("deck.card.due") }
     static var cardNotDue: String { text("deck.card.notDue") }
     static var deckMissing: String { text("deck.missing") }
+    static var editAction: String { text("card.edit.action") }
+    static var deleteCardAction: String { text("card.delete.action") }
+    static var cardActions: String { text("card.actions") }
+    static var editTitle: String { text("card.edit.title") }
+    static var editFront: String { text("card.edit.front") }
+    static var editBack: String { text("card.edit.back") }
+    static var editSave: String { text("card.edit.save") }
+    static var editEmpty: String { text("card.edit.empty") }
+    static var deleteCardTitle: String { text("card.delete.title") }
+    static var deleteCardMessage: String { text("card.delete.message") }
+    static var deleteCardConfirm: String { text("card.delete.confirm") }
     static var reversed: String { text("flashcard.reversed") }
 
     static func generateCount(_ count: Int) -> String { format("flashcard.generateCount", count) }

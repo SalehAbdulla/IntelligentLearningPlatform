@@ -168,6 +168,19 @@ final class FlashcardGenerateViewModel {
         }
     }
 
+    func updateCard(id: String, front: String, back: String) {
+        let front = front.trimmingCharacters(in: .whitespacesAndNewlines)
+        let back = back.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !front.isEmpty, !back.isEmpty,
+              let index = cards.firstIndex(where: { $0.id == id }) else { return }
+        cards[index].front = front
+        cards[index].back = back
+    }
+
+    func removeCard(id: String) {
+        cards.removeAll { $0.id == id }
+    }
+
     func saveDeck() async {
         guard !cards.isEmpty, savedDeck == nil, !isSaving else { return }
         isSaving = true

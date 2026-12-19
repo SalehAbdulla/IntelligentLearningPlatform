@@ -16,4 +16,15 @@
 "flashcard.session.time"    = "Time";
 "flashcard.session.hard.one"   = "1 card rated Hard will come back sooner.";
 "flashcard.session.hard.other" = "%lld cards rated Hard will come back sooner.";
+"card.edit.action"          = "Edit";
+"card.delete.action"        = "Delete";
+"card.actions"              = "Card options";
+"card.edit.title"           = "Edit card";
+"card.edit.front"           = "Question";
+"card.edit.back"            = "Answer";
+"card.edit.save"            = "Save";
+"card.edit.empty"           = "Both sides need some text.";
+"card.delete.title"         = "Delete this card?";
+"card.delete.message"       = "Its review history will be removed too.";
+"card.delete.confirm"       = "Delete card";
 "flashcard.reversed"        = "Reversed";

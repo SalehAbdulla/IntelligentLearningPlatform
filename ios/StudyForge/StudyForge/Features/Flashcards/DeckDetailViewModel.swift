@@ -19,6 +19,8 @@ import Foundation
 final class DeckDetailViewModel {
 
     private(set) var state: LoadState<Deck> = .idle
+    private(set) var actionError: AppError?
+    private(set) var isUpdating = false
 
     private let deckId: String
     private let store: any DeckStore
@@ -50,6 +52,39 @@ final class DeckDetailViewModel {
     var masteredLabel: String { L10n.deckMasteredLabel.string }
 
     // MARK: Actions
+
+    func updateCard(id: String, front: String, back: String) async {
+        let front = front.trimmingCharacters(in: .whitespacesAndNewlines)
+        let back = back.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !front.isEmpty, !back.isEmpty,
+              var deck = deck, let index = deck.cards.firstIndex(where: { $0.id == id }) else { return }
+        deck.cards[index].front = front
+        deck.cards[index].back = back
+        await persist(deck)
+    }
+
+    func deleteCard(id: String) async {
+        guard var deck = deck, deck.cards.contains(where: { $0.id == id }) else { return }
+        deck.cards.removeAll { $0.id == id }
+        await persist(deck)
+    }
+
+    func dismissActionError() {
+        actionError = nil
+    }
+
+    private func persist(_ deck: Deck) async {
+        guard !isUpdating else { return }
+        isUpdating = true
+        defer { isUpdating = false }
+        do {
+            try await store.add(deck)
+            actionError = nil
+            state = .loaded(deck)
+        } catch {
+            actionError = AppError.from(error)
+        }
+    }
 
     func load() async {
         state = .loading
