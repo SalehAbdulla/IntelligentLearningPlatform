@@ -358,7 +358,9 @@ struct AdminUsersViewModelTests {
     private func model() -> (AdminUsersViewModel, InMemoryAdminDirectoryStore, InMemoryAIConfigurationStore) {
         let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
         let audit = InMemoryAIConfigurationStore()
-        let viewModel = AdminUsersViewModel(store: store, audit: audit, actorName: "Shahad Ashoor")
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Shahad Ashoor"
+        )
         return (viewModel, store, audit)
     }
 
@@ -367,6 +369,7 @@ struct AdminUsersViewModelTests {
         let viewModel = AdminUsersViewModel(
             store: InMemoryAdminDirectoryStore(),
             audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self",
             actorName: "Admin"
         )
         await viewModel.load()
@@ -432,6 +435,122 @@ struct AdminUsersViewModelTests {
         #expect(viewModel.suspendTitle == L10n.adminSuspend.string)
         #expect(AuditAction.roleChanged.title == L10n.adminAuditRoleChanged.string)
         #expect(AccountStatus.suspended.title == L10n.adminStatusSuspended.string)
+    }
+
+    // MARK: Self-action protection (K03)
+
+    @Test("An admin cannot change their own role, and nothing is written")
+    func cannotChangeOwnRole() async throws {
+        let me = PlatformUser(id: "admin_self", displayName: "Shahad Ashoor",
+                              email: "admin@studyforge.test", role: .admin)
+        let store = InMemoryAdminDirectoryStore(seededWith: [me])
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Shahad Ashoor"
+        )
+        await viewModel.load()
+
+        let didChange = await viewModel.setRole(.student, for: me)
+
+        #expect(didChange == false)
+        #expect(try await store.user(id: "admin_self")?.role == .admin, "the role is untouched")
+        #expect(try await audit.auditLog().isEmpty, "and nothing is recorded")
+    }
+
+    @Test("An admin cannot suspend their own account, and nothing is written")
+    func cannotSuspendSelf() async throws {
+        let me = PlatformUser(id: "admin_self", displayName: "Shahad Ashoor",
+                              email: "admin@studyforge.test", role: .admin)
+        let store = InMemoryAdminDirectoryStore(seededWith: [me])
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Shahad Ashoor"
+        )
+        await viewModel.load()
+
+        let didChange = await viewModel.toggleSuspension(me)
+
+        #expect(didChange == false)
+        #expect(try await store.user(id: "admin_self")?.isSuspended == false)
+        #expect(try await audit.auditLog().isEmpty)
+    }
+
+    @Test("Another account is still changeable, so the guard is not a blanket refusal")
+    func anotherAccountIsStillChangeable() async throws {
+        let me = PlatformUser(id: "admin_self", displayName: "Shahad Ashoor",
+                              email: "admin@studyforge.test", role: .admin)
+        let other = PlatformUser(id: "u_other", displayName: "Omar Hassan",
+                                 email: "omar@studyforge.test", role: .student)
+        let store = InMemoryAdminDirectoryStore(seededWith: [me, other])
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Shahad Ashoor"
+        )
+        await viewModel.load()
+
+        let didChange = await viewModel.setRole(.tutor, for: other)
+
+        #expect(didChange)
+        #expect(try await store.user(id: "u_other")?.role == .tutor)
+        #expect(try await audit.auditLog().count == 1)
+    }
+
+    // MARK: Activity log (K03)
+
+    @Test("The activity log shows only the entries recorded against that account")
+    func activityLogFiltersToTheSubject() async throws {
+        let audit = InMemoryAIConfigurationStore(auditLog: [
+            AuditEntry(id: "a1", action: .roleChanged, actorName: "Admin",
+                       detail: "Omar Hassan: Student → Tutor"),
+            AuditEntry(id: "a2", action: .accountSuspended, actorName: "Admin",
+                       detail: "Sara Ali: Suspended"),
+            AuditEntry(id: "a3", action: .roleChanged, actorName: "Admin",
+                       detail: "Omar Hassan: Tutor → Student"),
+        ])
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
+            audit: audit,
+            actorId: "admin_self",
+            actorName: "Admin"
+        )
+        await viewModel.load()
+
+        let omar = try #require(viewModel.users.first { $0.displayName == "Omar Hassan" })
+        let sara = try #require(viewModel.users.first { $0.displayName == "Sara Ali" })
+
+        #expect(viewModel.activityLog(for: omar).map(\.id) == ["a1", "a3"])
+        #expect(viewModel.activityLog(for: sara).map(\.id) == ["a2"])
+    }
+
+    @Test("An account with no recorded actions has an empty activity log")
+    func activityLogIsEmptyForAnUntouchedAccount() async throws {
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
+            audit: InMemoryAIConfigurationStore(),
+            actorId: "admin_self",
+            actorName: "Admin"
+        )
+        await viewModel.load()
+
+        let omar = try #require(viewModel.users.first { $0.displayName == "Omar Hassan" })
+        #expect(viewModel.activityLog(for: omar).isEmpty)
+    }
+
+    @Test("A trail read that fails leaves the roster usable rather than blanking it")
+    func trailFailureDoesNotBlankTheRoster() async {
+        let audit = InMemoryAIConfigurationStore()
+        await audit.forceFailure(.storageFailed)
+        let viewModel = AdminUsersViewModel(
+            store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
+            audit: audit,
+            actorId: "admin_self",
+            actorName: "Admin"
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.users.count == PlatformUser.samples.count)
+        #expect(viewModel.auditEntries.isEmpty)
     }
 }
 
@@ -1133,5 +1252,69 @@ struct BroadcastComposerViewModelTests {
         #expect(viewModel.sendButton == L10n.adminBroadcastSend.string)
         #expect(AudienceSegment.tutors.title == L10n.adminBroadcastAudienceTutors.string)
         #expect(AuditAction.broadcastSent.title == L10n.adminAuditBroadcastSent.string)
+    }
+}
+
+
+// MARK: - Admin dashboard
+
+@Suite("Admin dashboard (F12)")
+@MainActor
+struct AdminDashboardViewModelTests {
+
+    private func model(
+        moderation: InMemoryModerationStore = InMemoryModerationStore(),
+        directory: InMemoryAdminDirectoryStore = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+    ) -> AdminDashboardViewModel {
+        AdminDashboardViewModel(
+            directory: directory,
+            materials: InMemoryMaterialStore(),
+            summaries: InMemorySummaryStore(),
+            decks: InMemoryDeckStore(),
+            quizzes: InMemoryQuizStore(),
+            groups: InMemoryGroupStore(),
+            moderation: moderation,
+            governor: AICostGovernor()
+        )
+    }
+
+    @Test("The reports banner counts the PENDING reports, not every report")
+    func openReportCountCountsPendingOnly() async {
+        let viewModel = model(moderation: InMemoryModerationStore(seededWith: ContentReport.samples))
+        await viewModel.load()
+
+        let pending = ContentReport.samples.filter(\.isPending).count
+        #expect(viewModel.openReportCount == pending, "the decided sample is excluded")
+        #expect(viewModel.hasOpenReports == (pending > 0))
+    }
+
+    @Test("An empty queue shows no reports banner")
+    func emptyQueueHidesTheReportsBanner() async {
+        let viewModel = model()
+        await viewModel.load()
+
+        #expect(viewModel.openReportCount == 0)
+        #expect(viewModel.hasOpenReports == false)
+    }
+
+    @Test("A queue that cannot be read does not blank the numbers that are true")
+    func queueFailureDoesNotBlankTheDashboard() async {
+        let moderation = InMemoryModerationStore(seededWith: ContentReport.samples)
+        await moderation.forceFailure(.storageFailed)
+        let viewModel = model(moderation: moderation)
+
+        await viewModel.load()
+
+        #expect(viewModel.openReportCount == 0, "the banner simply does not show")
+        #expect(viewModel.accountCount == PlatformUser.samples.count, "the roster still loaded")
+        #expect(viewModel.error == nil, "and the dashboard is not reported as failed")
+    }
+
+    @Test("Every string comes from the catalogue")
+    func copyIsLocalised() async {
+        let viewModel = model()
+        await viewModel.load()
+        #expect(viewModel.title == L10n.adminDashboardTitle.string)
+        #expect(viewModel.openReportsTitle() == L10n.adminModerationOpenCount.string(0))
     }
 }
