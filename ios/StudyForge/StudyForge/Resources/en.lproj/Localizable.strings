@@ -435,6 +435,7 @@
 "plan.availabilityCustomDuration" = "Hours";
 "plan.availabilityCustomInvalid"  = "Those hours run past midnight. Pick an earlier start or fewer hours.";
 "plan.availabilityNoDays"         = "no days";
+"plan.availabilityPartHeadingNoDays" = "Part of the day (pick a day first)";
 "plan.availabilityDayJoiner"      = "%@ and %@";
 "plan.availabilitySummary"        = "%d days · %@ · about %d h a week";
 "plan.availabilitySummaryOne"     = "%d day · %@ · about %d h a week";
@@ -491,6 +492,10 @@
 "plan.inProgress"      = "In progress";
 "plan.startNow"        = "Start now";
 "plan.reschedule"      = "Reschedule";
+"plan.finishSession"   = "Finish session";
+"plan.sessionRunning"  = "%@ · %d min elapsed";
+"plan.sessionFinished" = "Finished";
+"plan.sessionActual"   = "Actual";
 
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
  * Shown on the wizard's availability step when the selected time cannot fit

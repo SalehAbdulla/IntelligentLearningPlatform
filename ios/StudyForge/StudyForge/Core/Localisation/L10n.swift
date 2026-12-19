@@ -461,6 +461,9 @@ enum L10n: String, CaseIterable, Sendable {
     case planAvailabilityCustomDuration = "plan.availabilityCustomDuration"
     case planAvailabilityCustomInvalid  = "plan.availabilityCustomInvalid"
     case planAvailabilityNoDays         = "plan.availabilityNoDays"
+    /// The heading while NO day is chosen: an instruction ("pick a day first") rather than the
+    /// parenthetical "(applies to no days)", which described the state without naming the fix.
+    case planAvailabilityPartHeadingNoDays = "plan.availabilityPartHeadingNoDays"
     case planAvailabilityDayJoiner      = "plan.availabilityDayJoiner"
     case planAvailabilitySummary        = "plan.availabilitySummary"
     case planAvailabilitySummaryOne     = "plan.availabilitySummaryOne"
@@ -538,6 +541,13 @@ enum L10n: String, CaseIterable, Sendable {
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"
     case planReschedule      = "plan.reschedule"
+    /// The primary action that REPLACES `Start now` once a session is under way, and the two rows a
+    /// finished session adds. `plan.sessionRunning` takes the clock time and the elapsed minutes
+    /// (`%@`, `%d`); `Finished` and `Actual` are labels whose values are the time and `plan.minutes`.
+    case planFinishSession   = "plan.finishSession"
+    case planSessionRunning  = "plan.sessionRunning"
+    case planSessionFinished = "plan.sessionFinished"
+    case planSessionActual   = "plan.sessionActual"
     // The availability warning shown on the wizard's availability step (F06) when the time the
     // student selected cannot fit every requested session. Adding the keys is M1's lane
     // (`Core/Localisation/` and `Resources/`); rendering them is M3's, in `Features/StudyPlan/`.
