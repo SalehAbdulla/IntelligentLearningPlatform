@@ -920,6 +920,9 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionMethodApplePay   = "subscription.methodApplePay"
     case subscriptionMethodKnet       = "subscription.methodKnet"
     case subscriptionRedirectNote     = "subscription.redirectNote"
+    /// The hint under the Pay button when Card is selected and no card is saved: a Card payment
+    /// has nothing to charge until one exists.
+    case subscriptionCardRequiredHint = "subscription.cardRequiredHint"
     case subscriptionPay              = "subscription.pay"
     case subscriptionSecureNote       = "subscription.secureNote"
     case subscriptionProcessing       = "subscription.processing"
@@ -954,6 +957,43 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionFreeBody         = "subscription.freeBody"
     case subscriptionHistory          = "subscription.history"
     case subscriptionNoHistory        = "subscription.noHistory"
+
+    // MARK: F13 saved cards ("Card details")
+    //
+    // The saved-card screen and its add-card sheet. `savedCards.cardLine` is "brand •••• last4";
+    // `savedCards.expiryValue` is the numeric "MM/YY" pattern, kept here so a translator owns the
+    // order of the two numbers. `savedCards.errorTestCard` is the one refusal the brief fixes
+    // word for word: this build charges nobody, so it accepts exactly one card.
+    case savedCardsTitle              = "savedCards.title"
+    case savedCardsAdd                = "savedCards.add"
+    case savedCardsSave               = "savedCards.save"
+    case savedCardsSecurityNote       = "savedCards.securityNote"
+    case savedCardsSimulatedNote      = "savedCards.simulatedNote"
+    case savedCardsEmptyTitle         = "savedCards.emptyTitle"
+    case savedCardsEmptyBody          = "savedCards.emptyBody"
+    case savedCardsSetDefault         = "savedCards.setDefault"
+    case savedCardsRemove             = "savedCards.remove"
+    case savedCardsActions            = "savedCards.actions"
+    case savedCardsCardLine           = "savedCards.cardLine"
+    /// "%@ · default" — the Card row's second line when a default card exists. Takes
+    /// `savedCards.cardLine` as its one argument, so "Visa •••• 4242" is spelled once.
+    case savedCardsDefaultLine        = "savedCards.defaultLine"
+    case savedCardsExpiryLine         = "savedCards.expiryLine"
+    case savedCardsExpiryValue        = "savedCards.expiryValue"
+    case savedCardsNumberLabel        = "savedCards.numberLabel"
+    case savedCardsNumberPlaceholder  = "savedCards.numberPlaceholder"
+    case savedCardsExpiryLabel        = "savedCards.expiryLabel"
+    case savedCardsExpiryPlaceholder  = "savedCards.expiryPlaceholder"
+    case savedCardsCVVLabel           = "savedCards.cvvLabel"
+    case savedCardsCVVPlaceholder     = "savedCards.cvvPlaceholder"
+    case savedCardsHolderLabel        = "savedCards.holderLabel"
+    case savedCardsHolderPlaceholder  = "savedCards.holderPlaceholder"
+    case savedCardsTestCardHint       = "savedCards.testCardHint"
+    case savedCardsErrorTestCard      = "savedCards.error.testCard"
+    case savedCardsErrorExpiry        = "savedCards.error.expiry"
+    case savedCardsErrorExpired       = "savedCards.error.expired"
+    case savedCardsErrorCVV           = "savedCards.error.cvv"
+    case savedCardsErrorHolder        = "savedCards.error.holder"
 
     // MARK: F11 Tutor content studio (J01–J10)
     case tutorDashboardTitle        = "tutor.dashboardTitle"

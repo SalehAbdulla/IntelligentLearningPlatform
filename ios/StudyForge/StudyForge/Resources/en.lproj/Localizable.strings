@@ -862,6 +862,7 @@
 "subscription.methodApplePay"     = "Apple Pay";
 "subscription.methodKnet"         = "KNET";
 "subscription.redirectNote"       = "You'll return to StudyForge automatically.";
+"subscription.cardRequiredHint"   = "Add a card first to pay with Card.";
 "subscription.pay"                = "Pay %@";
 "subscription.secureNote"         = "Card details are handled by the payment provider and never touch StudyForge.";
 "subscription.processing"         = "Processing payment…";
@@ -896,6 +897,43 @@
 "subscription.freeBody"           = "You're on the free plan. Upgrade for more AI generations and materials.";
 "subscription.history"            = "Billing history";
 "subscription.noHistory"          = "No payments yet";
+
+/* ── F13 saved cards ("Card details") ─────────────────────────────────────
+ * The saved-card list and its add-card sheet. Every line here is used by
+ * Features/Subscription/SavedCardsView.swift or SavedCardsViewModel.swift.
+ * `savedCards.error.testCard` is fixed wording: the build charges nobody, so
+ * it accepts exactly the one published test number and says so.
+ * `%@` in cardLine is the brand and then the last four digits; `%@` twice in
+ * expiryLine is the "12/28" value and the holder's name.
+ * ──────────────────────────────────────────────────────────────────────── */
+"savedCards.title"               = "Card details";
+"savedCards.add"                 = "Add a card";
+"savedCards.save"                = "Save card";
+"savedCards.securityNote"        = "Only the last 4 digits of a card are saved. The full number and the CVV are never saved.";
+"savedCards.simulatedNote"       = "Simulated payment. No money will be charged.";
+"savedCards.emptyTitle"          = "No cards saved";
+"savedCards.emptyBody"           = "Add the test card to see how a saved card appears here.";
+"savedCards.setDefault"          = "Set as default";
+"savedCards.remove"              = "Remove";
+"savedCards.actions"             = "Card actions";
+"savedCards.cardLine"            = "%@ •••• %@";
+"savedCards.defaultLine"         = "%@ · default";
+"savedCards.expiryLine"          = "Expires %@ · %@";
+"savedCards.expiryValue"         = "%02d/%02d";
+"savedCards.numberLabel"         = "Card number";
+"savedCards.numberPlaceholder"   = "4242 4242 4242 4242";
+"savedCards.expiryLabel"         = "Expiry";
+"savedCards.expiryPlaceholder"   = "MM/YY";
+"savedCards.cvvLabel"            = "CVV";
+"savedCards.cvvPlaceholder"      = "123";
+"savedCards.holderLabel"         = "Name on card";
+"savedCards.holderPlaceholder"   = "As printed on the card";
+"savedCards.testCardHint"        = "Only the test card 4242 4242 4242 4242 is accepted.";
+"savedCards.error.testCard"      = "Only the test card 4242 4242 4242 4242 is accepted in this simulated payment.";
+"savedCards.error.expiry"        = "Enter the expiry as MM/YY.";
+"savedCards.error.expired"       = "That card has expired. Use a date in the future.";
+"savedCards.error.cvv"           = "The CVV is the three digits on the back of the card.";
+"savedCards.error.holder"        = "Enter the name printed on the card.";
 
 
 /* ── F11 Tutor content studio (J01–J10) ──────────────────────────────────── */
