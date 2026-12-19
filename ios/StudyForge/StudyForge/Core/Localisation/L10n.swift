@@ -843,21 +843,52 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionRestore          = "subscription.restore"
     case subscriptionPerMonth         = "subscription.perMonth"
     case subscriptionCurrent          = "subscription.current"
+    /// The one primary action on both plan screens. Carries the plan's name, so the button
+    /// cannot disagree with the card that is highlighted above it.
+    case subscriptionContinueWith     = "subscription.continueWith"
+    /// L01's one-line description under each plan's name.
+    case subscriptionTaglineFree      = "subscription.taglineFree"
+    case subscriptionTaglinePlus      = "subscription.taglinePlus"
+    case subscriptionTaglinePro       = "subscription.taglinePro"
+    /// The monthly term's suffix, "BHD 2.900 **/ month**". Separate from `subscriptionPerMonth`
+    /// because the annual term shows "BHD 1.583 per month" and the two are not interchangeable.
+    case subscriptionPerMonthShort    = "subscription.perMonthShort"
+    /// L01's monthly term's second line: "or BHD 19.000 a year, save 45%".
+    case subscriptionOrAnnual         = "subscription.orAnnual"
     case subscriptionCompareTitle     = "subscription.compareTitle"
+    /// The footnote under L02's table, which explains the price row it omits and owns the
+    /// asterisk that `subscription.unlimitedMarked` carries.
+    case subscriptionCompareNote      = "subscription.compareNote"
+    /// L02's two status chips: what is checked today, and what is still a proposal.
+    case subscriptionChipAILimitOnly  = "subscription.chipAILimitOnly"
+    case subscriptionChipMembersProposed = "subscription.chipMembersProposed"
+    /// L02's per-tier "leaves out" cards. The title takes the plan's name; the bodies take the
+    /// catalogue's own numbers, so the sentence cannot drift from the table above it.
+    case subscriptionLeavesOutTitle   = "subscription.leavesOutTitle"
+    case subscriptionLeavesOutFree    = "subscription.leavesOutFree"
+    case subscriptionLeavesOutPlus    = "subscription.leavesOutPlus"
+    case subscriptionLeavesOutPro     = "subscription.leavesOutPro"
     case subscriptionFeatureAI        = "subscription.featureAI"
     case subscriptionFeatureMaterials = "subscription.featureMaterials"
     case subscriptionFeatureGroups    = "subscription.featureGroups"
+    case subscriptionFeatureMembers   = "subscription.featureMembers"
     case subscriptionUnlimited        = "subscription.unlimited"
-    case subscriptionChoose           = "subscription.choose"
+    /// "Unlimited*" — the same word, marked for the footnote that qualifies it. A separate key
+    /// rather than a `"*"` appended in code, so a language that marks footnotes differently
+    /// (before the word, or with its own glyph) can say so.
+    case subscriptionUnlimitedMarked  = "subscription.unlimitedMarked"
+    /// "Proposed: up to 15 members per group" — the fourth card row, and a PROPOSAL: the cap is
+    /// not enforced anywhere and has no server-side counterpart.
+    case subscriptionProposedMembers  = "subscription.proposedMembers"
     case subscriptionCheckoutTitle    = "subscription.checkoutTitle"
     case subscriptionPlanLabel        = "subscription.planLabel"
     case subscriptionTermLabel        = "subscription.termLabel"
     case subscriptionSubtotal         = "subscription.subtotal"
     case subscriptionDiscount         = "subscription.discount"
     case subscriptionVat              = "subscription.vat"
-    /// The footnote under the plan cards: the prices already contain the tax. Carries the rate,
-    /// so the sentence cannot disagree with the arithmetic in `Order.build`.
-    case subscriptionVatIncluded      = "subscription.vatIncluded"
+    /// The footer under the plan cards: the flow is simulated AND the prices already contain the
+    /// tax. Carries the rate, so the sentence cannot disagree with the arithmetic in `Order.build`.
+    case subscriptionSimulatedPayment = "subscription.simulatedPayment"
     case subscriptionTotal            = "subscription.total"
     case subscriptionPromoLabel       = "subscription.promoLabel"
     case subscriptionPromoPlaceholder = "subscription.promoPlaceholder"
