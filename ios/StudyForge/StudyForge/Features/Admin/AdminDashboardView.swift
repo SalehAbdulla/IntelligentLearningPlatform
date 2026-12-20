@@ -209,6 +209,15 @@ struct AdminDashboardView: View {
             }
 
             NavigationLink {
+                PaymentMonitorView(
+                    store: container.adminPayments,
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                manageRow(viewModel.paymentTitle, "creditcard")
+            }
+
+            NavigationLink {
                 TaxonomyManageView(
                     store: container.taxonomy,
                     audit: container.aiConfigurations,

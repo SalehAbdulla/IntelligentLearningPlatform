@@ -139,4 +139,50 @@ enum AdminCopy {
     static func moderationAuditRecoveryQueueNotice(_ count: Int) -> String {
         format("admin.moderation.auditRecoveryQueueNotice", count)
     }
+
+    // MARK: K01 — Payment monitoring
+    //
+    // `PaymentMonitorStatus` is deliberately copy-free because it lives in `Core/`, so the
+    // mapping from its cases to these keys lives here with the rest of F12's wording.
+
+    static var paymentMonitorTitle: String { text("admin.payment.title") }
+    static var paymentMonitorSearchPlaceholder: String { text("admin.payment.searchPlaceholder") }
+    static var paymentMonitorEmptyTitle: String { text("admin.payment.emptyTitle") }
+    static var paymentMonitorEmptyBody: String { text("admin.payment.emptyBody") }
+    static var paymentMonitorFilteredEmptyTitle: String { text("admin.payment.filteredEmptyTitle") }
+    static var paymentMonitorFilteredEmptyBody: String { text("admin.payment.filteredEmptyBody") }
+    static var paymentMonitorClearFilters: String { text("admin.payment.clearFilters") }
+    static var paymentMonitorStatusFilter: String { text("admin.payment.statusFilter") }
+    static var paymentMonitorAllStatuses: String { text("admin.payment.allStatuses") }
+    static var paymentMonitorDetailTitle: String { text("admin.payment.detailTitle") }
+    static var paymentMonitorAccountLabel: String { text("admin.payment.accountLabel") }
+    static var paymentMonitorPlanLabel: String { text("admin.payment.planLabel") }
+    static var paymentMonitorTermLabel: String { text("admin.payment.termLabel") }
+    static var paymentMonitorAmountLabel: String { text("admin.payment.amountLabel") }
+    static var paymentMonitorChargeLabel: String { text("admin.payment.chargeLabel") }
+    static var paymentMonitorCreatedLabel: String { text("admin.payment.createdLabel") }
+    static var paymentMonitorNotAuthorized: String { text("admin.payment.notAuthorized") }
+    static var paymentMonitorUnknown: String { text("admin.payment.unknown") }
+
+    /// Shown when the charge a detail sheet was opened for is no longer in the loaded list.
+    static var paymentMonitorGone: String { text("admin.payment.gone") }
+
+    /// The billing term, for a charge that stores one this build recognises.
+    static var paymentTermMonthly: String { text("admin.payment.term.monthly") }
+    static var paymentTermAnnual: String { text("admin.payment.term.annual") }
+
+    /// The status badge and filter option: Successful / Failed / Pending, plus Refunded.
+    static func paymentStatus(_ status: PaymentMonitorStatus) -> String {
+        switch status {
+        case .pending: text("admin.payment.status.pending")
+        case .succeeded: text("admin.payment.status.succeeded")
+        case .failed: text("admin.payment.status.failed")
+        case .refunded: text("admin.payment.status.refunded")
+        }
+    }
+
+    /// The pending-charge headline. Takes the count so the sentence needs no second plural form.
+    static func paymentMonitorPendingCount(_ count: Int) -> String {
+        format("admin.payment.pendingCount", count)
+    }
 }

@@ -52,3 +52,31 @@
 "admin.moderation.auditRecoveryRetry"   = "Retry Audit Recording";
 "admin.moderation.auditRecoveryFailed"  = "The audit record still could not be saved. Try again.";
 "admin.moderation.auditRecoveryQueueNotice" = "Moderation decisions still awaiting their audit record: %1$d";
+
+/* K01 — payment monitoring */
+"admin.payment.title"               = "Payment monitoring";
+"admin.payment.searchPlaceholder"   = "Search by account, plan or charge";
+"admin.payment.emptyTitle"          = "No payments yet";
+"admin.payment.emptyBody"           = "Charges appear here as soon as the payment webhook records one.";
+"admin.payment.filteredEmptyTitle"  = "No payments match";
+"admin.payment.filteredEmptyBody"   = "Clear the search or the filter to see every charge.";
+"admin.payment.clearFilters"        = "Clear filters";
+"admin.payment.statusFilter"        = "Status";
+"admin.payment.allStatuses"         = "All statuses";
+"admin.payment.detailTitle"         = "Payment";
+"admin.payment.accountLabel"        = "Account";
+"admin.payment.planLabel"           = "Plan";
+"admin.payment.termLabel"           = "Billing";
+"admin.payment.amountLabel"         = "Amount";
+"admin.payment.chargeLabel"         = "Charge reference";
+"admin.payment.createdLabel"        = "Recorded";
+"admin.payment.notAuthorized"       = "Only an administrator can view payments.";
+"admin.payment.unknown"             = "Unknown";
+"admin.payment.gone"                = "That charge is no longer in the list.";
+"admin.payment.term.monthly"        = "Monthly";
+"admin.payment.term.annual"         = "Annual";
+"admin.payment.status.pending"      = "Pending";
+"admin.payment.status.succeeded"    = "Successful";
+"admin.payment.status.failed"       = "Failed";
+"admin.payment.status.refunded"     = "Refunded";
+"admin.payment.pendingCount"        = "Charges still pending: %1$d";

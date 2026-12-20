@@ -2506,3 +2506,286 @@ struct ModerationAuditLifecycleTests {
         #expect(AdminCopy.moderationProcessing != "admin.moderation.processing")
     }
 }
+
+
+// MARK: - Payment monitoring (K01)
+
+@Suite("Payment monitor mapping (K01)")
+struct AdminPaymentMonitorMapperTests {
+
+    private func document(
+        uid: String = "u_1",
+        plan: String = "plus",
+        term: String = "monthly",
+        amountFils: Int = 1_900,
+        status: String = "CAPTURED",
+        createdAt: Double = 1_700_000_000
+    ) -> [String: Any] {
+        [
+            "uid": uid,
+            "plan": plan,
+            "term": term,
+            "amountFils": amountFils,
+            "currency": "BHD",
+            "status": status,
+            "tapChargeId": "ch_1",
+            "idempotencyKey": "k1",
+            "createdAt": createdAt,
+        ]
+    }
+
+    @Test("The server's status vocabulary maps onto the monitored one")
+    func statusVocabulary() {
+        #expect(PaymentMonitorStatus.fromStored("CAPTURED") == .succeeded)
+        #expect(PaymentMonitorStatus.fromStored("succeeded") == .succeeded)
+        #expect(PaymentMonitorStatus.fromStored("INITIATED") == .pending)
+        #expect(PaymentMonitorStatus.fromStored("pending") == .pending)
+        #expect(PaymentMonitorStatus.fromStored("refunded") == .refunded)
+        #expect(PaymentMonitorStatus.fromStored("DECLINED") == .failed)
+        #expect(
+            PaymentMonitorStatus.fromStored(nil) == .failed,
+            "a charge whose state cannot be read is never called successful"
+        )
+    }
+
+    @Test("Only `pending` is open, so only it is drawn as needing attention")
+    func onlyPendingIsOpen() {
+        #expect(PaymentMonitorStatus.pending.isOpen)
+        #expect(PaymentMonitorStatus.succeeded.isOpen == false)
+        #expect(PaymentMonitorStatus.failed.isOpen == false)
+        #expect(PaymentMonitorStatus.refunded.isOpen == false)
+    }
+
+    @Test("A captured charge decodes every field the monitor shows")
+    func decodesACapturedCharge() throws {
+        let payment = try #require(AdminPaymentMonitorMapper.payment(from: document(), id: "ch_1"))
+
+        #expect(payment.id == "ch_1")
+        #expect(payment.uid == "u_1")
+        #expect(payment.status == .succeeded)
+        #expect(payment.amountFils == 1_900)
+        #expect(payment.currency == "BHD")
+        #expect(payment.tapChargeId == "ch_1")
+        #expect(payment.plan == .plus)
+        #expect(payment.term == .monthly)
+    }
+
+    @Test("A charge with no owner is refused rather than shown with a blank account")
+    func refusesAMissingOwner() {
+        #expect(AdminPaymentMonitorMapper.payment(from: document(uid: ""), id: "ch_1") == nil)
+
+        var withoutUid = document()
+        withoutUid["uid"] = nil
+        #expect(AdminPaymentMonitorMapper.payment(from: withoutUid, id: "ch_1") == nil)
+    }
+
+    @Test("An unrecognised plan is kept verbatim rather than coerced into a real tier")
+    func keepsAnUnknownPlan() throws {
+        let payment = try #require(
+            AdminPaymentMonitorMapper.payment(from: document(plan: "enterprise"), id: "ch_1")
+        )
+        #expect(payment.plan == nil)
+        #expect(payment.planRaw == "enterprise")
+    }
+
+    @Test("A charge with no date reads as the epoch, never as freshly filed")
+    func undatedFallsBackToTheEpoch() throws {
+        var data = document(status: "INITIATED")
+        data["createdAt"] = nil
+        let payment = try #require(AdminPaymentMonitorMapper.payment(from: data, id: "ch_1"))
+        #expect(payment.createdAt == Date(timeIntervalSince1970: 0))
+    }
+
+    @Test("`paidAt` wins when the webhook has captured the charge")
+    func paidAtWins() throws {
+        var data = document(createdAt: 1_700_000_000)
+        data["paidAt"] = 1_700_000_500 as Double
+        let payment = try #require(AdminPaymentMonitorMapper.payment(from: data, id: "ch_1"))
+        #expect(payment.createdAt == Date(timeIntervalSince1970: 1_700_000_500))
+    }
+
+    @Test("The projection has no field a card number could occupy")
+    func carriesNoCardData() throws {
+        var data = document()
+        data["last4"] = "4242"
+        data["cardNumber"] = "4242424242424242"
+        data["cvv"] = "123"
+
+        let payment = try #require(AdminPaymentMonitorMapper.payment(from: data, id: "ch_1"))
+        // The monitor's model simply has nowhere to put them: the backend never writes card data,
+        // so a monitor that displayed it would be inventing it.
+        #expect(payment.amountFils == 1_900)
+        #expect(payment.status == .succeeded)
+    }
+}
+
+
+@Suite("Payment monitor screen (K01)")
+@MainActor
+struct PaymentMonitorViewModelTests {
+
+    private func payment(
+        id: String,
+        uid: String = "u_1",
+        status: PaymentMonitorStatus,
+        planRaw: String = "plus",
+        termRaw: String = "monthly",
+        amountFils: Int = 1_900,
+        daysAgo: Double = 0
+    ) -> MonitoredPayment {
+        MonitoredPayment(
+            id: id,
+            uid: uid,
+            planRaw: planRaw,
+            termRaw: termRaw,
+            amountFils: amountFils,
+            currency: "BHD",
+            status: status,
+            tapChargeId: "ch_\(id)",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000 - daysAgo * 86_400)
+        )
+    }
+
+    private func model(
+        _ payments: [MonitoredPayment],
+        actorRole: AppRole = .admin
+    ) -> (PaymentMonitorViewModel, InMemoryAdminPaymentMonitorStore) {
+        let store = InMemoryAdminPaymentMonitorStore(seededWith: payments)
+        return (PaymentMonitorViewModel(store: store, actorRole: actorRole), store)
+    }
+
+    @Test("An untouched platform shows the empty state rather than a fabricated charge")
+    func emptyByDefault() async {
+        let (viewModel, _) = model([])
+        await viewModel.load()
+
+        #expect(viewModel.payments.isEmpty)
+        #expect(viewModel.isFilteredEmpty == false, "an empty platform is not a filtered-empty one")
+        #expect(viewModel.error == nil)
+    }
+
+    @Test("The K01 statuses are counted, and pending is the headline")
+    func countsByStatus() async {
+        let (viewModel, _) = model([
+            payment(id: "a", status: .succeeded),
+            payment(id: "b", status: .failed),
+            payment(id: "c", status: .pending),
+            payment(id: "d", status: .pending),
+            payment(id: "e", status: .refunded),
+        ])
+        await viewModel.load()
+
+        #expect(viewModel.count(of: .succeeded) == 1)
+        #expect(viewModel.count(of: .failed) == 1)
+        #expect(viewModel.count(of: .pending) == 2)
+        #expect(viewModel.count(of: .refunded) == 1)
+        #expect(viewModel.pendingCount == 2)
+        #expect(viewModel.pendingCountTitle().contains("2"))
+    }
+
+    @Test("The status filter narrows the list while the counts keep describing the platform")
+    func statusFilter() async {
+        let (viewModel, _) = model([
+            payment(id: "a", status: .succeeded),
+            payment(id: "b", status: .pending),
+        ])
+        await viewModel.load()
+
+        viewModel.statusFilter = .pending
+        #expect(viewModel.visiblePayments.map(\.id) == ["b"])
+        #expect(viewModel.count(of: .succeeded) == 1, "the summary still counts the hidden charge")
+        #expect(viewModel.hasActiveFilters)
+
+        viewModel.clearFilters()
+        #expect(viewModel.visiblePayments.count == 2)
+    }
+
+    @Test("Search matches the account, the plan, the term and the charge reference")
+    func search() async {
+        let (viewModel, _) = model([
+            payment(id: "a", uid: "u_alpha", status: .succeeded),
+            payment(id: "b", uid: "u_beta", status: .succeeded, planRaw: "pro", termRaw: "annual"),
+        ])
+        await viewModel.load()
+
+        viewModel.query = "alpha"
+        #expect(viewModel.visiblePayments.map(\.id) == ["a"])
+
+        viewModel.query = "pro"
+        #expect(viewModel.visiblePayments.map(\.id) == ["b"])
+
+        viewModel.query = "annual"
+        #expect(viewModel.visiblePayments.map(\.id) == ["b"])
+
+        viewModel.query = "ch_b"
+        #expect(viewModel.visiblePayments.map(\.id) == ["b"])
+
+        viewModel.query = "zzz"
+        #expect(viewModel.visiblePayments.isEmpty)
+        #expect(viewModel.isFilteredEmpty)
+    }
+
+    @Test("Newest first, as the store returns them")
+    func newestFirst() async {
+        let (viewModel, _) = model([
+            payment(id: "old", status: .succeeded, daysAgo: 5),
+            payment(id: "new", status: .succeeded, daysAgo: 1),
+        ])
+        await viewModel.load()
+        #expect(viewModel.visiblePayments.map(\.id) == ["new", "old"])
+    }
+
+    @Test("A read that fails is reported, not shown as an empty platform")
+    func failedReadIsReported() async {
+        let (viewModel, store) = model([payment(id: "a", status: .succeeded)])
+        await store.forceFailure(.storageFailed)
+
+        await viewModel.load()
+
+        #expect(viewModel.error != nil, "a failed read must not fall through to the empty state")
+        #expect(viewModel.isLoading == false)
+    }
+
+    @Test("A non-admin is refused BEFORE any read, and never sees a charge")
+    func nonAdminIsRefused() async {
+        let (viewModel, _) = model([payment(id: "a", status: .succeeded)], actorRole: .student)
+
+        #expect(viewModel.canMonitor == false)
+        await viewModel.load()
+
+        #expect(viewModel.payments.isEmpty, "nothing was read")
+        #expect(viewModel.error == .notPermitted)
+    }
+
+    @Test("An unknown plan is shown as stored, never guessed at")
+    func unknownPlanIsShownVerbatim() async throws {
+        let (viewModel, _) = model([payment(id: "a", status: .succeeded, planRaw: "enterprise")])
+        await viewModel.load()
+
+        let row = try #require(viewModel.visiblePayments.first)
+        #expect(viewModel.planTitle(row) == "enterprise")
+    }
+
+    @Test("The amount is rendered by the one money formatter the receipts already use")
+    func amountUsesTheSharedFormatter() async throws {
+        let (viewModel, _) = model([payment(id: "a", status: .succeeded, amountFils: 1_900)])
+        await viewModel.load()
+
+        let row = try #require(viewModel.visiblePayments.first)
+        #expect(viewModel.amountTitle(row) == MoneyText.price(1_900))
+    }
+
+    @Test("Every K01 string comes from the F12 table, not the raw key")
+    func copyIsLocalised() async {
+        let (viewModel, _) = model([payment(id: "a", status: .succeeded)])
+        await viewModel.load()
+
+        #expect(viewModel.title == AdminCopy.paymentMonitorTitle)
+        #expect(viewModel.statusTitle(.pending) == "Pending")
+        #expect(viewModel.statusTitle(.succeeded) == "Successful")
+        #expect(viewModel.statusTitle(.failed) == "Failed")
+        #expect(viewModel.notAuthorizedTitle != "admin.payment.notAuthorized")
+    }
+}
+
+

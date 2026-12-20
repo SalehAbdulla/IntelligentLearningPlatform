@@ -199,6 +199,13 @@ final class AppContainer {
     /// tested with `InMemoryModerationStore`.
     let moderation: any ModerationStore
 
+    /// Every recorded payment (F12, K01), for the admin payment monitor.
+    ///
+    /// A LOCAL STAND-IN for the cohort-wide `payments` read that `firestore.rules` already grants an
+    /// admin: on device it is the real collection, so the monitor shows real charges. Protocol-backed so
+    /// a screen can be previewed and tested with `InMemoryAdminPaymentMonitorStore`.
+    let adminPayments: any AdminPaymentMonitorStore
+
     /// The platform taxonomy (F12, K06). LOCAL-FIRST, like the other admin stores, so the subjects and
     /// tags are curatable before a backend exists. Protocol-backed so screens can be previewed and
     /// tested with `InMemoryTaxonomyStore`.
@@ -311,6 +318,7 @@ final class AppContainer {
         aiConfigurations: any AIConfigurationStore = InMemoryAIConfigurationStore(),
         adminDirectory: any AdminDirectoryStore = InMemoryAdminDirectoryStore(),
         moderation: any ModerationStore = InMemoryModerationStore(),
+        adminPayments: any AdminPaymentMonitorStore = InMemoryAdminPaymentMonitorStore(),
         taxonomy: any TaxonomyStore = InMemoryTaxonomyStore(),
         broadcasts: any BroadcastStore = InMemoryBroadcastStore(),
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
@@ -346,6 +354,7 @@ final class AppContainer {
         self.aiConfigurations = aiConfigurations
         self.adminDirectory = adminDirectory
         self.moderation = moderation
+        self.adminPayments = adminPayments
         self.taxonomy = taxonomy
         self.broadcasts = broadcasts
         self.subscriptions = subscriptions
@@ -591,6 +600,8 @@ extension AppContainer {
             adminDirectory: FileAdminDirectoryStore(),
             // F12: reports now come from the real `reports` collection (admin read/update per rules).
             moderation: FirestoreModerationStore(),
+            // F12: and the payment monitor reads the real `payments` collection (admin read per rules).
+            adminPayments: FirestoreAdminPaymentMonitorStore(),
             taxonomy: FileTaxonomyStore(),
             broadcasts: FileBroadcastStore(),
             // Real builds persist the entitlement on device. The gateway stays the simulated

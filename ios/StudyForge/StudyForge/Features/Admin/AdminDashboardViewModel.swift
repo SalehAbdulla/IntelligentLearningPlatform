@@ -108,6 +108,9 @@ final class AdminDashboardViewModel {
     var usersTitle: String { L10n.adminUsersTitle.string }
     var aiTitle: String { L10n.adminTitle.string }
     var moderationTitle: String { L10n.adminModerationTitle.string }
+
+    /// The K01 payment monitor's row title — from F12's own table, like the rest of the admin copy.
+    var paymentTitle: String { AdminCopy.paymentMonitorTitle }
     var auditLogTitle: String { L10n.adminAuditLogTitle.string }
     var taxonomyTitle: String { L10n.adminTaxonomyTitle.string }
     var broadcastTitle: String { L10n.adminBroadcastTitle.string }
