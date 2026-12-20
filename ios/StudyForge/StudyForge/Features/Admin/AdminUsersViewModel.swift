@@ -287,7 +287,7 @@ final class AdminUsersViewModel {
         resetOutcomes[user.id] = nil
         failedResetIDs.remove(user.id)
 
-        guard actorRole == .admin else {
+        guard canManageAccounts else {
             validationMessage = supportRefusedNotAuthorized
             return false
         }
@@ -296,6 +296,7 @@ final class AdminUsersViewModel {
             validationMessage = supportRefusedSelf
             return false
         }
+
         guard !sendingResetForIDs.contains(current.id) else { return false }
         sendingResetForIDs.insert(current.id)
         defer { sendingResetForIDs.remove(current.id) }
@@ -353,6 +354,27 @@ final class AdminUsersViewModel {
     var supportRefusedSelf: String { AdminCopy.userSupportRefusedSelf }
     var supportRefusedNotAuthorized: String { AdminCopy.userSupportRefusedNotAuthorized }
 
+    // MARK: Authorization
+
+    /// Whether this session may read or change platform accounts.
+    ///
+    /// The AUTHORITY is the server: `firestore.rules` grants an admin the `users` read and update, read
+    /// from a custom claim the client cannot set. This is the client's own refusal, so an unauthorised
+    /// session never reaches the store at all — the view hiding its controls is the affordance, not the
+    /// protection, which is why the guard is repeated on every protected path below rather than trusted
+    /// at one entry point.
+    var canManageAccounts: Bool { actorRole == .admin }
+
+    /// The single refusal, so every path says the same thing rather than inventing its own wording.
+    @discardableResult
+    private func refuseUnlessAdmin() -> Bool {
+        guard canManageAccounts else {
+            validationMessage = AdminCopy.userSupportRefusedNotAuthorized
+            return false
+        }
+        return true
+    }
+
     // MARK: Actions
 
     /// Clears the action feedback, so a fresh attempt starts clean rather than showing the previous
@@ -363,6 +385,15 @@ final class AdminUsersViewModel {
     }
 
     func load() async {
+        // REFUSED BEFORE THE READ. A session that is not an administrator must not reach the roster
+        // store at all, so this is checked before `state` is even set to loading.
+        guard canManageAccounts else {
+            validationMessage = AdminCopy.userSupportRefusedNotAuthorized
+            state = .failed(.notPermitted)
+            error = .notPermitted
+            return
+        }
+
         state = .loading
         error = nil
         do {
@@ -396,6 +427,7 @@ final class AdminUsersViewModel {
     @discardableResult
     func setRole(_ role: AppRole, for user: PlatformUser) async -> Bool {
         clearActionFeedback()
+        guard refuseUnlessAdmin() else { return false }
 
         guard let current = await currentAccount(for: user) else { return false }
         guard !isSelf(current) else {
@@ -427,6 +459,7 @@ final class AdminUsersViewModel {
     @discardableResult
     func toggleSuspension(_ user: PlatformUser) async -> Bool {
         clearActionFeedback()
+        guard refuseUnlessAdmin() else { return false }
 
         guard let current = await currentAccount(for: user) else { return false }
         guard !isSelf(current) else {

@@ -359,7 +359,8 @@ struct AdminUsersViewModelTests {
         let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
         let audit = InMemoryAIConfigurationStore()
         let viewModel = AdminUsersViewModel(
-            store: store, audit: audit, actorId: "admin_self", actorName: "Shahad Ashoor"
+            store: store, audit: audit, actorId: "admin_self", actorName: "Shahad Ashoor",
+            actorRole: .admin
         )
         return (viewModel, store, audit)
     }
@@ -3251,6 +3252,120 @@ struct SecurityMonitorViewModelTests {
             AdminCopy.securityCoverageNotice.contains(".env"),
             "the limit names .env explicitly rather than leaving it implied"
         )
+    }
+}
+
+
+// MARK: - User management authorization (K03)
+
+@Suite("Admin user management authorization (K03)")
+@MainActor
+struct AdminUsersAuthorizationTests {
+
+    private func model(
+        actorRole: AppRole
+    ) -> (AdminUsersViewModel, InMemoryAdminDirectoryStore, InMemoryAIConfigurationStore) {
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store,
+            audit: audit,
+            actorId: "admin_self",
+            actorName: "Shahad Ashoor",
+            actorRole: actorRole
+        )
+        return (viewModel, store, audit)
+    }
+
+    @Test("An administrator may read the roster and manage accounts")
+    func adminIsPermitted() async {
+        let (viewModel, _, _) = model(actorRole: .admin)
+
+        #expect(viewModel.canManageAccounts)
+        await viewModel.load()
+
+        #expect(viewModel.users.isEmpty == false)
+        #expect(viewModel.error == nil)
+    }
+
+    @Test("A student is refused the roster read BEFORE the store is touched")
+    func studentReadIsRefusedBeforeStore() async {
+        let (viewModel, store, audit) = model(actorRole: .student)
+
+        #expect(viewModel.canManageAccounts == false)
+        await viewModel.load()
+
+        #expect(viewModel.users.isEmpty, "nothing was read")
+        #expect(viewModel.error == .notPermitted)
+        #expect(viewModel.validationMessage != nil, "the refusal is explained")
+        // The store still holds the seeded roster, proving the refusal happened on this side of it.
+        #expect(try! await store.users().isEmpty == false)
+        #expect(try! await audit.auditLog().isEmpty, "a refused read records nothing")
+    }
+
+    @Test("A tutor is refused the roster read too — only an administrator may")
+    func tutorReadIsRefused() async {
+        let (viewModel, _, _) = model(actorRole: .tutor)
+
+        #expect(viewModel.canManageAccounts == false)
+        await viewModel.load()
+
+        #expect(viewModel.users.isEmpty)
+        #expect(viewModel.error == .notPermitted)
+    }
+
+    @Test("A non-admin write is refused before the store, and nothing is written")
+    func nonAdminWriteIsRefusedBeforeStore() async throws {
+        let (viewModel, store, audit) = model(actorRole: .student)
+        let target = try #require(await store.user(id: "u_2"))
+        let originalRole = target.role
+        let originalStatus = target.status
+
+        let didChangeRole = await viewModel.setRole(.tutor, for: target)
+        let didSuspend = await viewModel.toggleSuspension(target)
+
+        #expect(didChangeRole == false)
+        #expect(didSuspend == false)
+        #expect(viewModel.validationMessage != nil, "the refusal is explained")
+
+        // The store is exactly as it was: no role change, no suspension, no audit line.
+        #expect(try await store.user(id: "u_2")?.role == originalRole)
+        #expect(try await store.user(id: "u_2")?.status == originalStatus)
+        #expect(try await audit.auditLog().isEmpty)
+    }
+
+    @Test("Self-account protection survives the authorization guard")
+    func selfProtectionSurvives() async throws {
+        let (viewModel, _, audit) = model(actorRole: .admin)
+        await viewModel.load()
+        let me = try #require(viewModel.users.first { $0.id == "admin_self" })
+
+        #expect(await viewModel.setRole(.student, for: me) == false)
+        #expect(await viewModel.toggleSuspension(me) == false)
+
+        #expect(viewModel.validationMessage == AdminCopy.selfActionRefused)
+        #expect(try await audit.auditLog().isEmpty)
+    }
+
+    @Test("An administrator can still suspend and restore an account")
+    func adminWritesStillWork() async throws {
+        let (viewModel, store, audit) = model(actorRole: .admin)
+        await viewModel.load()
+        let other = try #require(viewModel.users.first { $0.id == "u_2" })
+
+        #expect(await viewModel.toggleSuspension(other))
+
+        #expect(try await store.user(id: "u_2")?.status == .suspended)
+        #expect(try await audit.auditLog().count == 1, "the action is recorded")
+    }
+
+    @Test("The password-reset protections from the support actions still hold")
+    func resetProtectionsStillHold() async throws {
+        let (viewModel, store, _) = model(actorRole: .student)
+        let target = try #require(await store.user(id: "u_2"))
+
+        #expect(await viewModel.sendPasswordReset(for: target, using: MockAuthService(latency: .zero)) == false)
+        #expect(viewModel.validationMessage != nil)
     }
 }
 
