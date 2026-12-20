@@ -47,7 +47,9 @@ struct SignedInHomeView: View {
             materials: container.materials,
             decks: container.decks,
             quizzes: container.quizzes,
-            profile: container.profile
+            profile: container.profile,
+            // Home's plan copy records the automatic Done from the same activity seam.
+            activity: container.studyActivity
         ))
     }
 
@@ -164,7 +166,7 @@ struct SignedInHomeView: View {
             SFErrorBanner(error: error, onRecover: { Task { await homeViewModel.load() } })
         } else {
             NavigationLink {
-                StudyPlanView(store: container.studyPlans)
+                StudyPlanView(store: container.studyPlans, activity: container.studyActivity)
             } label: {
                 VStack(alignment: .leading, spacing: Spacing.s3) {
                     HStack(spacing: Spacing.s2) {
@@ -351,7 +353,7 @@ struct SignedInHomeView: View {
                 quickTile(L10n.quizTitle.string, systemImage: "checklist")
             }
             NavigationLink {
-                StudyPlanView(store: container.studyPlans)
+                StudyPlanView(store: container.studyPlans, activity: container.studyActivity)
             } label: {
                 quickTile(L10n.planTitle.string, systemImage: "calendar")
             }
