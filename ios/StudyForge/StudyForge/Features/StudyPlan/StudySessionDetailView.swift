@@ -91,14 +91,33 @@ struct StudySessionDetailView: View {
                             .padding(.vertical, Spacing.s1)
                             .background(ColorTokens.primaryContainer, in: .capsule)
                     }
+
+                    // Provenance, not a celebration: this finish came from study activity inside the
+                    // session's window, and the student deserves to know the app decided it. The view
+                    // model decides WHETHER it still applies (a finish, not a stale flag).
+                    if viewModel.showsRecordedAutomatically(for: session) {
+                        Text(viewModel.recordedAutomaticallyTitle)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .padding(.horizontal, Spacing.s2)
+                            .padding(.vertical, Spacing.s1)
+                            .background(ColorTokens.surfaceVariant, in: .capsule)
+                    }
                 }
                 // Subject, day and time in one announcement, so the sheet opens with the session
                 // itself rather than three disconnected fragments. The rows below carry the detail.
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(
-                    viewModel.badgeTitle(for: session)
-                        .map { "\(session.subject), \($0), \(scheduleText(session))" }
-                        ?? "\(session.subject), \(scheduleText(session))"
+                    [
+                        session.subject,
+                        viewModel.badgeTitle(for: session),
+                        viewModel.showsRecordedAutomatically(for: session)
+                            ? viewModel.recordedAutomaticallyTitle
+                            : nil,
+                        scheduleText(session),
+                    ]
+                    .compactMap { $0 }
+                    .joined(separator: ", ")
                 )
 
                 // Board 18 — the missed explanation, directly under the header where the student is
