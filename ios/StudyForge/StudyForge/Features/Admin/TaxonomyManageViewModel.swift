@@ -40,6 +40,12 @@ final class TaxonomyManageViewModel {
     private(set) var state: LoadState<[TaxonomyTerm]> = .idle
     private(set) var error: AppError?
 
+    /// Set when the primary operation SUCCEEDED but its audit line could not be written.
+    ///
+    /// A separate signal from `error` on purpose: the change the admin asked for did happen, so
+    /// reporting it as a failure would be wrong, and staying silent would leave an untraceable action.
+    private(set) var evidenceWarning: AppError?
+
     private let store: any TaxonomyStore
     private let audit: any AIConfigurationStore
 
@@ -73,6 +79,9 @@ final class TaxonomyManageViewModel {
     var title: String { L10n.adminTaxonomyTitle.string }
     var addPlaceholder: String { L10n.adminTaxonomyAddPlaceholder.string }
     var addButton: String { L10n.adminTaxonomyAdd.string }
+
+    /// The warning shown when the change landed but its audit line did not.
+    var evidenceWarningTitle: String { AdminCopy.evidenceWarningTitle }
     var editButton: String { L10n.adminTaxonomyEdit.string }
     var renameTitle: String { L10n.adminTaxonomyRename.string }
     var deleteTitle: String { L10n.adminTaxonomyDelete.string }
@@ -163,11 +172,15 @@ final class TaxonomyManageViewModel {
     func delete(_ term: TaxonomyTerm) async {
         do {
             try await store.remove(id: term.id)
-            await record(detail: "Deleted \(term.kind.title) '\(term.name)'")
-            await load()
         } catch {
             self.error = AppError.from(error)
+            return
         }
+
+        // The term IS gone. An audit failure from here on is reported as exactly that — never as a
+        // failed delete, which would invite the admin to repeat an operation that already succeeded.
+        await record(detail: "Deleted \(term.kind.title) '\(term.name)'", target: term.name)
+        await load()
     }
 
     /// Folds `source` into `target`: the counts add, the source disappears, the trail records it.
@@ -177,14 +190,23 @@ final class TaxonomyManageViewModel {
         do {
             try await store.save(survivor)
             try await store.remove(id: source.id)
-            await record(detail: "Merged \(source.kind.title) '\(source.name)' into '\(target.name)'")
-            await load()
         } catch {
             self.error = AppError.from(error)
+            return
         }
+
+        await record(
+            detail: "Merged \(source.kind.title) '\(source.name)' into '\(target.name)'",
+            target: target.name
+        )
+        await load()
     }
 
     /// Persists a new display order produced by the list. Only rows whose index changed are written.
+    ///
+    /// The writes stay best-effort ON PURPOSE: a reorder is a cosmetic arrangement, and failing the
+    /// whole gesture because one row could not be written would be worse than leaving one out of place.
+    /// That is a different thing from an audit failure, which is never swallowed — see `record`.
     func persistOrder(_ ordered: [TaxonomyTerm]) async {
         for (index, term) in ordered.enumerated() where term.sortIndex != index {
             var updated = term
@@ -220,8 +242,24 @@ final class TaxonomyManageViewModel {
         }
     }
 
-    private func record(detail: String) async {
-        try? await audit.record(AuditEntry(action: .taxonomyChanged, actorName: actorName, detail: detail))
+    /// Appends the trail line, and SURFACES a failure rather than swallowing it.
+    ///
+    /// `try?` used to sit here, and the cost was silent: the change persisted, the trail did not, and
+    /// nobody — not the admin, not a later auditor — was told. It is reported through
+    /// `evidenceWarning` rather than `error`, because the operation the admin asked for DID happen and
+    /// `error` would say otherwise.
+    ///
+    /// No retry is offered, deliberately: the entry is already lost, and re-recording it from here would
+    /// either duplicate a line that did land or invent one that never will. The honest state is a
+    /// warning naming what happened, which is what an admin needs to know.
+    private func record(detail: String, target: String?) async {
+        do {
+            try await audit.record(
+                AuditEntry(action: .taxonomyChanged, actorName: actorName, detail: detail, target: target)
+            )
+        } catch {
+            evidenceWarning = AppError.from(error)
+        }
     }
 }
 

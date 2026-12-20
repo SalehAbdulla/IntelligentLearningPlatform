@@ -126,6 +126,14 @@ enum AdminCopy {
     /// The label for an entry's structured target — the stable identifier it acted on.
     static var auditLogTargetLabel: String { text("admin.auditLog.target") }
 
+    // MARK: Shared — audit-failure evidence warning
+    //
+    // One sentence, used by every F12 surface that can complete its operation but fail to record it, so
+    // the same situation is never described two different ways.
+
+    /// Shown when the change succeeded but its audit line could not be written.
+    static var evidenceWarningTitle: String { text("admin.evidenceWarning") }
+
     // MARK: K05 — applied-decision audit recovery
 
     /// The exact wording for a decision that was APPLIED but whose audit record could not be saved.

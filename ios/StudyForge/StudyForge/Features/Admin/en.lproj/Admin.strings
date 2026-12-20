@@ -44,6 +44,9 @@
 "admin.audit.outcome.filter"        = "Outcome";
 "admin.audit.outcome.all"           = "All outcomes";
 "admin.auditLog.target"             = "Target";
+
+/* F12 — a change that landed but could not be recorded */
+"admin.evidenceWarning"             = "The change was saved, but its audit record could not be written. Nothing needs repeating — tell the platform owner so the trail can be reconciled.";
 "admin.audit.outcome.attempted"     = "Attempted — unresolved";
 "admin.audit.outcome.applied"       = "Applied";
 "admin.audit.outcome.failed"        = "Failed";

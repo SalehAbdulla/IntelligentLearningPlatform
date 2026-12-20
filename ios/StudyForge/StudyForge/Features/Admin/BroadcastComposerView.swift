@@ -45,6 +45,16 @@ struct BroadcastComposerView: View {
                     SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                 }
 
+                // The announcement was saved but its audit line was not. Shown as a warning rather than
+                // an error, so it cannot be mistaken for a failed send.
+                if viewModel.evidenceWarning != nil {
+                    Label(viewModel.evidenceWarningTitle, systemImage: "exclamationmark.triangle.fill")
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.warningText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+
                 audienceSection
                 composeSection
                 previewSection

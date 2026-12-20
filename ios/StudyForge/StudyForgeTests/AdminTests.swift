@@ -3370,7 +3370,169 @@ struct AdminUsersAuthorizationTests {
 }
 
 
-// MARK: - Structured audit targets (K08)
+// MARK: - Audit failure surfacing (K06/K09)
+
+@Suite("Admin audit failure surfacing (K06/K09)")
+@MainActor
+struct AdminAuditFailureTests {
+
+    // MARK: Taxonomy
+
+    private func taxonomy(
+        audit: InMemoryAIConfigurationStore = InMemoryAIConfigurationStore()
+    ) -> (TaxonomyManageViewModel, InMemoryTaxonomyStore, InMemoryAIConfigurationStore) {
+        let store = InMemoryTaxonomyStore(seededWith: TaxonomyTerm.samples)
+        let viewModel = TaxonomyManageViewModel(store: store, audit: audit, actorName: "Shahad Ashoor")
+        return (viewModel, store, audit)
+    }
+
+    @Test("Both operations succeeding records the line and warns about nothing")
+    func taxonomyHappyPath() async throws {
+        let (viewModel, _, audit) = taxonomy()
+        await viewModel.load()
+        let term = try #require(viewModel.visibleTerms.first)
+
+        await viewModel.delete(term)
+
+        #expect(viewModel.error == nil)
+        #expect(viewModel.evidenceWarning == nil)
+        #expect(try await audit.auditLog().count == 1)
+    }
+
+    @Test("A failing primary operation is an error, and nothing is recorded")
+    func taxonomyPrimaryFailure() async throws {
+        let (viewModel, store, audit) = taxonomy()
+        await viewModel.load()
+        let term = try #require(viewModel.visibleTerms.first)
+        await store.forceFailure(.storageFailed)
+
+        await viewModel.delete(term)
+
+        #expect(viewModel.error != nil, "the delete failed")
+        #expect(viewModel.evidenceWarning == nil, "and it is not also reported as an audit problem")
+        #expect(try await audit.auditLog().isEmpty, "nothing happened, so nothing is recorded")
+    }
+
+    @Test("An audit failure after a successful delete warns, and does NOT report the delete as failed")
+    func taxonomyAuditFailureAfterSuccess() async throws {
+        let audit = InMemoryAIConfigurationStore()
+        let (viewModel, store, _) = taxonomy(audit: audit)
+        await viewModel.load()
+        let term = try #require(viewModel.visibleTerms.first)
+        await audit.forceFailure(.storageFailed)
+
+        await viewModel.delete(term)
+
+        #expect(viewModel.error == nil, "the delete SUCCEEDED — reporting a failure would be a lie")
+        #expect(viewModel.evidenceWarning != nil, "but the missing record is surfaced")
+        // The term really is gone, which is why the warning must not invite a repeat.
+        #expect(try await store.terms().contains { $0.id == term.id } == false)
+    }
+
+    @Test("The warning copy says nothing needs repeating, and no retry is offered")
+    func taxonomyWarningCopyIsHonest() async {
+        let (viewModel, _, _) = taxonomy()
+        await viewModel.load()
+
+        #expect(viewModel.evidenceWarningTitle != "admin.evidenceWarning")
+        #expect(
+            viewModel.evidenceWarningTitle.contains("Nothing needs repeating"),
+            "the copy must not suggest re-running an operation that already landed"
+        )
+    }
+
+    @Test("Merging records the surviving term as the target, and a failed audit still warns")
+    func taxonomyMergeAuditFailure() async throws {
+        let audit = InMemoryAIConfigurationStore()
+        let (viewModel, store, _) = taxonomy(audit: audit)
+        await viewModel.load()
+        let source = try #require(viewModel.visibleTerms.first { $0.name == "Bio" })
+        let target = try #require(viewModel.visibleTerms.first { $0.name == "Biology" })
+
+        await viewModel.merge(source, into: target)
+        let recorded = try await audit.auditLog()
+        #expect(recorded.first?.target == "Biology", "the survivor is the stable target")
+
+        // Now the audit write fails: the merge still holds, and only the warning changes.
+        await audit.forceFailure(.storageFailed)
+        let another = try #require(viewModel.visibleTerms.first { $0.name != "Biology" })
+        await viewModel.merge(another, into: target)
+
+        #expect(viewModel.error == nil)
+        #expect(viewModel.evidenceWarning != nil)
+        #expect(try await store.terms().contains { $0.id == another.id } == false)
+    }
+
+    // MARK: Broadcast
+
+    private func composer(
+        audit: InMemoryAIConfigurationStore = InMemoryAIConfigurationStore()
+    ) -> (BroadcastComposerViewModel, InMemoryBroadcastStore, InMemoryAIConfigurationStore) {
+        let store = InMemoryBroadcastStore()
+        let directory = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let viewModel = BroadcastComposerViewModel(
+            store: store, audit: audit, directory: directory, actorName: "Shahad Ashoor"
+        )
+        return (viewModel, store, audit)
+    }
+
+    @Test("A send that succeeds on both writes confirms and warns about nothing")
+    func broadcastHappyPath() async throws {
+        let (viewModel, store, audit) = composer()
+        await viewModel.load()
+        viewModel.title = "Exam moved"
+        viewModel.message = "Now 2 November."
+
+        #expect(await viewModel.send())
+
+        #expect(viewModel.error == nil)
+        #expect(viewModel.evidenceWarning == nil)
+        #expect(viewModel.sentConfirmation == "Exam moved")
+        #expect(try await store.broadcasts().count == 1)
+        #expect(try await audit.auditLog().count == 1)
+    }
+
+    @Test("A failing primary write is an error, and nothing is recorded")
+    func broadcastPrimaryFailure() async throws {
+        let (viewModel, store, audit) = composer()
+        await viewModel.load()
+        viewModel.title = "Exam moved"
+        viewModel.message = "Now 2 November."
+        await store.forceFailure(.storageFailed)
+
+        #expect(await viewModel.send() == false)
+
+        #expect(viewModel.error != nil)
+        #expect(viewModel.evidenceWarning == nil)
+        #expect(try await audit.auditLog().isEmpty, "nothing was sent, so nothing is recorded")
+    }
+
+    @Test("An audit failure after a successful send warns, and the send is NOT reported as failed")
+    func broadcastAuditFailureAfterSuccess() async throws {
+        let audit = InMemoryAIConfigurationStore()
+        let (viewModel, store, _) = composer(audit: audit)
+        await viewModel.load()
+        viewModel.title = "Exam moved"
+        viewModel.message = "Now 2 November."
+        await audit.forceFailure(.storageFailed)
+
+        #expect(await viewModel.send(), "the announcement WAS saved — the send must report success")
+
+        #expect(viewModel.error == nil, "reporting a failed send would invite a duplicate broadcast")
+        #expect(viewModel.evidenceWarning != nil)
+        #expect(viewModel.sentConfirmation == "Exam moved")
+        #expect(try await store.broadcasts().count == 1)
+    }
+
+    @Test("The broadcast warning copy is the shared one, and says nothing needs repeating")
+    func broadcastWarningCopyIsHonest() async {
+        let (viewModel, _, _) = composer()
+        await viewModel.load()
+
+        #expect(viewModel.evidenceWarningTitle == AdminCopy.evidenceWarningTitle)
+        #expect(viewModel.evidenceWarningTitle != "admin.evidenceWarning")
+    }
+}
 
 @Suite("Audit entry targets (K08)")
 @MainActor
