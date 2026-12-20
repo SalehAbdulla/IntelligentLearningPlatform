@@ -27,14 +27,29 @@ final class StudyPlanViewModel {
     /// The feature is switched on at the composition root, not implied by a store being reachable.
     private let activity: any StudyActivitySource
 
+    /// The notification choices the sheet's "Reminders" list is derived from.
+    ///
+    /// WHY THIS IS INJECTED RATHER THAN READ HERE
+    /// ------------------------------------------
+    /// The reminder rules take this value, so the rows can only match what the scheduler does if
+    /// they are given the same one. The defaults are the ones a student who never opened the
+    /// notification settings has (reminders on, quiet hours off) — and the list is then EXACTLY the
+    /// three moments the rules produce. A caller that knows the student's real choices can pass
+    /// them; nothing in this view model invents a value. The store stays the authority: if the
+    /// student turns reminders off, the store schedules nothing and the next reconcile cancels what
+    /// was pending.
+    private let reminderPreferences: NotificationPreferences
+
     init(
         store: any StudyPlanStore,
         now: @escaping () -> Date = { .now },
-        activity: any StudyActivitySource = NoStudyActivitySource()
+        activity: any StudyActivitySource = NoStudyActivitySource(),
+        reminderPreferences: NotificationPreferences = .default
     ) {
         self.store = store
         self.now = now
         self.activity = activity
+        self.reminderPreferences = reminderPreferences
     }
 
     // MARK: Re-plan outcome (G09)
@@ -223,21 +238,83 @@ final class StudyPlanViewModel {
     var finishedLabel: String { L10n.planSessionFinished.string }
     var actualLabel: String { L10n.planSessionActual.string }
 
-    // Board 17 — the celebration. `minutesSpentTitle` takes the ALREADY-FORMATTED minutes
-    // ("25 min", from `plan.minutes`), so the unit stays one string in one place.
+    // MARK: Reminders the rules actually schedule (design match, board 15)
+
+    /// "Reminders" — the heading of the sheet's reminder list.
+    var remindersHeading: String { L10n.planRemindersHeading.string }
+
+    /// The note a RUNNING session carries. The app watches the session's window, so a forgotten
+    /// Mark done costs the student nothing — and saying so is the only way that is not a surprise.
+    var sessionActivityNote: String { L10n.planSessionActivityNote.string }
+
+    /// The reminders this session actually gets, as detail rows.
+    ///
+    /// `[]` whenever the rules schedule none — a completed or skipped session, a pending one whose
+    /// moment has passed, or reminders the student turned off — which is what makes the section
+    /// disappear instead of promising a banner that will never arrive. The list itself comes from
+    /// `ReminderSyncingStudyPlanStore.scheduledReminders`, which runs the SAME two rule functions
+    /// the reconciler runs: no arithmetic is repeated here, so the sheet and the scheduler cannot
+    /// drift apart.
+    func reminderRows(for session: StudySession) -> [DetailRow] {
+        guard let plan else { return [] }
+        return ReminderSyncingStudyPlanStore
+            .scheduledReminders(
+                for: session,
+                in: plan,
+                preferences: reminderPreferences,
+                now: now()
+            )
+            .map { reminder in
+                DetailRow(
+                    id: "reminder-\(reminder.kind.rawValue)",
+                    label: reminderLabel(reminder.kind),
+                    value: timeText(reminder.fireAt)
+                )
+            }
+    }
+
+    /// One reminder moment's label. The two session-end moments borrow the countdown's words on
+    /// purpose: it is the same banner, and a second copy of "Time is up" would be a second place to
+    /// fix a typo.
+    private func reminderLabel(
+        _ kind: ReminderSyncingStudyPlanStore.ScheduledReminder.Kind
+    ) -> String {
+        switch kind {
+        case .beforeStart: L10n.planRemindersBeforeStart.string
+        case .finalMinute: L10n.planCountdownFinalMinute.string
+        case .timeUp: L10n.planCountdownTimeUp.string
+        }
+    }
+
+    /// A clock time, formatted ONE way for the whole sheet: the `Ends` row, the missed sentence and
+    /// every reminder row go through here, so the same moment can never be printed two ways.
+    private func timeText(_ date: Date) -> String {
+        date.formatted(date: .omitted, time: .shortened)
+    }
+
+    // Board 17 — the celebration. The studied figure is a LABEL with the duration as its value, the
+    // same shape every other row uses ("Time studied … 25 min"), so the label lives here and the
+    // value is the catalogue's one duration string (`plan.minutes`).
     var completeTitle: String { L10n.planOutcomeCompleteTitle.string }
     var backToPlanTitle: String { L10n.planOutcomeBackToPlan.string }
-    func minutesSpentTitle(_ minutes: String) -> String {
-        L10n.planOutcomeMinutesSpent.string(minutes)
-    }
+    var timeStudiedLabel: String { L10n.planOutcomeTimeStudied.string }
 
     // Board 18 — the missed explanation. Its two buttons keep their own words here ("Try again",
     // "Skip this session") rather than reusing the generic action titles, because they are the
     // board's copy; the ACTIONS are the existing Reschedule and Skip.
     var missedSessionTitle: String { L10n.planOutcomeMissedTitle.string }
-    var missedSessionBody: String { L10n.planOutcomeMissedBody.string }
     var tryAgainTitle: String { L10n.planOutcomeTryAgain.string }
     var skipThisSessionTitle: String { L10n.planOutcomeSkipThisSession.string }
+
+    /// The missed explanation for a session: "<subject> ended at <time> and we found no study
+    /// activity."
+    ///
+    /// Both arguments are already on the session, and the time goes through `timeText` — the same
+    /// formatter the `Ends` row uses — so the sentence cannot quote a different time from the row
+    /// directly above it.
+    func missedSessionBody(for session: StudySession) -> String {
+        L10n.planOutcomeMissedBody.string(session.subject, timeText(session.end))
+    }
 
     /// The chip's words when the app, not the student, recorded the finish (stage 5a).
     var recordedAutomaticallyTitle: String { L10n.planRecordedAutomatically.string }
@@ -567,7 +644,7 @@ final class StudyPlanViewModel {
             DetailRow(
                 id: "ends",
                 label: endsLabel,
-                value: session.end.formatted(date: .omitted, time: .shortened)
+                value: timeText(session.end)
             ),
             // The value comes from `statusTitle(for:)`, not from `status` — see that method.
             DetailRow(id: "status", label: statusLabel, value: statusTitle(for: session)),
