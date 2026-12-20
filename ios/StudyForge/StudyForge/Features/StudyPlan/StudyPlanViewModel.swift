@@ -652,7 +652,12 @@ final class StudyPlanViewModel {
     /// ONE write for all changed sessions, through the same `persist` every other mutation uses, so
     /// the reminder decorator sees it exactly like a manual finish and drops the stale reminder.
     func reconcileActivity() async {
-        guard let plan, let recorded = await recordedPlan(in: plan) else { return }
+        // RE-READ immediately before applying the rule. Home and the plan screen each own a view model
+        // over the same store, so this one's `plan` can already be stale; reconciling a stale copy and
+        // writing it back would undo whatever the other screen saved in between. `all()` returns the
+        // most recently updated plan first, so `first` is the freshest truth available.
+        guard let plans = try? await store.all(), let current = plans.first else { return }
+        guard let recorded = await recordedPlan(in: current) else { return }
         await persist(recorded)
     }
 
