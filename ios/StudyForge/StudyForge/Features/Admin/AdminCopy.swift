@@ -200,6 +200,23 @@ enum AdminCopy {
     static var userSupportRefusedSelf: String { text("admin.users.support.refusedSelf") }
     static var userSupportRefusedNotAuthorized: String { text("admin.users.support.refusedNotAuthorized") }
 
+    // MARK: K01 — storage status
+
+    /// The card's label.
+    static var storageLabel: String { text("admin.storage.label") }
+
+    /// The honest unavailable value. Short, because it sits in a row of numbers.
+    static var storageUnavailableValue: String { text("admin.storage.unavailableValue") }
+
+    /// Why it is unavailable — the backend dependency, stated where the admin can read it.
+    static var storageUnavailableReason: String { text("admin.storage.unavailableReason") }
+
+    /// The measured form, `1.2 GB of 10 GB`. Takes the two already-formatted figures, so the wording
+    /// carries no arithmetic of its own and cannot disagree with the numbers beside it.
+    static func storageMeasured(_ used: String, _ quota: String) -> String {
+        format("admin.storage.measured", used, quota)
+    }
+
     // MARK: K02 — Account recovery support
 
     /// The AUDIT titles for the two recovery actions. `AuditEntry` is F12-owned but `L10n` is not, so

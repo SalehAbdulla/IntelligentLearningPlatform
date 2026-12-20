@@ -94,6 +94,12 @@
 "admin.users.support.refusedSelf"       = "You can't send a reset to your own account here.";
 "admin.users.support.refusedNotAuthorized" = "You do not have permission to act on this account.";
 
+/* K01 — storage status */
+"admin.storage.label"              = "Storage used";
+"admin.storage.unavailableValue"   = "Not measured";
+"admin.storage.unavailableReason"  = "Storage usage needs a backend aggregate. Material files stay on the device that imported them, so no client can total them — this card will show a real figure once a server reports one.";
+"admin.storage.measured"           = "%1$@ of %2$@";
+
 /* K02 — account recovery support */
 "admin.audit.action.recoveryActioned" = "Account recovery action";
 "admin.audit.action.recoveryRefused"  = "Account recovery refused";

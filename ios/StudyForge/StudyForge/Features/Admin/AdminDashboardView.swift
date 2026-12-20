@@ -46,6 +46,7 @@ struct AdminDashboardView: View {
                 }
 
                 kpiGrid
+                storageCard
                 contentSummary
                 manageLinks
             }
@@ -165,6 +166,56 @@ struct AdminDashboardView: View {
             SFDetailRow(row: DetailRow(id: "quizzes", label: L10n.quizTitle.string, value: "\(viewModel.quizCount)"))
             SFDetailRow(row: DetailRow(id: "groups", label: L10n.groupTitle.string, value: "\(viewModel.groupCount)"))
         }
+    }
+
+    // MARK: Storage
+
+    /// K01's storage card.
+    ///
+    /// It shows a REAL figure when a provider can produce one, and otherwise says plainly that nothing
+    /// has been measured and why. There is deliberately no estimated value, no percentage and no
+    /// progress bar in the unavailable state: an empty bar next to "0%" would read as a measurement of
+    /// zero, which is a different claim from "we cannot see this".
+    private var storageCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: viewModel.isStorageMeasured ? "internaldrive" : "internaldrive.badge.questionmark")
+                    .font(.sfSubhead)
+                    .foregroundStyle(viewModel.isStorageMeasured ? ColorTokens.primary : ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+                Text(viewModel.storageLabel)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                Spacer(minLength: Spacing.s2)
+                Text(viewModel.storageValueTitle)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(viewModel.isStorageMeasured ? ColorTokens.textPrimary : ColorTokens.textTertiary)
+            }
+            .accessibilityElement(children: .combine)
+
+            if let fraction = viewModel.storageFraction {
+                // A bar only when there is a real fraction behind it.
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(ColorTokens.outline)
+                        Capsule()
+                            .fill(fraction >= 1 ? ColorTokens.error : ColorTokens.primary)
+                            .frame(width: geometry.size.width * min(1, max(0, fraction)))
+                    }
+                }
+                .frame(height: Spacing.s2)
+                .accessibilityHidden(true)
+            } else if !viewModel.storageDetailTitle.isEmpty {
+                Text(viewModel.storageDetailTitle)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
     }
 
     // MARK: Manage

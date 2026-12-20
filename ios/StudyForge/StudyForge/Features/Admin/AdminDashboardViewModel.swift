@@ -33,6 +33,13 @@ final class AdminDashboardViewModel {
     /// queue K04 shows, so the banner and the queue agree about the number.
     private(set) var openReportCount = 0
 
+    /// The platform's storage position — K01's storage card.
+    ///
+    /// Held as a STATUS rather than a pair of numbers, because this build genuinely has neither: no
+    /// aggregate exists to read (see `PlatformStorageStatus` for the evidence). The card therefore
+    /// renders an unavailable state and names the dependency, instead of a figure nobody measured.
+    private(set) var storage: PlatformStorageStatus = .unavailable(reason: "")
+
     private let directory: any AdminDirectoryStore
     private let materials: any MaterialStore
     private let summaries: any SummaryStore
@@ -42,6 +49,10 @@ final class AdminDashboardViewModel {
     private let moderation: any ModerationStore
     private let governor: AICostGovernor
 
+    /// Where a real storage aggregate would come from. Defaulted to the provider that reports it cannot
+    /// be produced, so a caller that does not care about storage — most tests — need not supply one.
+    private let storageProvider: any StorageAggregateProvider
+
     init(
         directory: any AdminDirectoryStore,
         materials: any MaterialStore,
@@ -50,7 +61,8 @@ final class AdminDashboardViewModel {
         quizzes: any QuizStore,
         groups: any GroupStore,
         moderation: any ModerationStore,
-        governor: AICostGovernor
+        governor: AICostGovernor,
+        storageProvider: any StorageAggregateProvider = UnavailableStorageAggregateProvider()
     ) {
         self.directory = directory
         self.materials = materials
@@ -60,6 +72,7 @@ final class AdminDashboardViewModel {
         self.groups = groups
         self.moderation = moderation
         self.governor = governor
+        self.storageProvider = storageProvider
     }
 
     // MARK: Numbers
@@ -120,6 +133,39 @@ final class AdminDashboardViewModel {
 
     /// The K04 security monitor's row title.
     var securityTitle: String { AdminCopy.securityTitle }
+
+    // MARK: Storage card (K01)
+
+    var storageLabel: String { AdminCopy.storageLabel }
+
+    /// The value the card shows: a real measurement when one exists, and the honest label when it does
+    /// not. There is no third branch and no fallback number.
+    var storageValueTitle: String {
+        guard let used = storage.usedBytes, let quota = storage.quotaBytes else {
+            return AdminCopy.storageUnavailableValue
+        }
+        return AdminCopy.storageMeasured(Self.byteTitle(used), Self.byteTitle(quota))
+    }
+
+    /// The sentence under the card: the dependency when nothing is measured, empty otherwise — the
+    /// measured form is self-explanatory and does not need a caveat bolted to it.
+    var storageDetailTitle: String {
+        if case .unavailable(let reason) = storage { return reason }
+        return ""
+    }
+
+    /// Whether the card is showing a real figure, so the view can style it as measured or as a gap.
+    var isStorageMeasured: Bool { storage.isMeasured }
+
+    /// The fraction used, or `nil` — the view draws a bar only when there is something real to draw.
+    var storageFraction: Double? { storage.fraction }
+
+    /// Bytes as a short human figure, using `ByteCountFormatter` rather than hand-rolled arithmetic so
+    /// the unit and its rounding come from the platform. Only ever called with a value a provider
+    /// actually measured.
+    private static func byteTitle(_ bytes: Int) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
     var auditLogTitle: String { L10n.adminAuditLogTitle.string }
     var taxonomyTitle: String { L10n.adminTaxonomyTitle.string }
     var broadcastTitle: String { L10n.adminBroadcastTitle.string }
@@ -153,5 +199,9 @@ final class AdminDashboardViewModel {
         // queue must not blank the numbers that ARE true. A queue that cannot be read shows no
         // banner rather than a wrong one.
         openReportCount = (try? await moderation.reports())?.filter(\.isPending).count ?? 0
+
+        // Also separate, and for the same reason: the storage card reports its own state, and today
+        // that state is "not measurable from here". It is never a number this app invented.
+        storage = await storageProvider.storageStatus()
     }
 }

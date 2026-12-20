@@ -3255,6 +3255,107 @@ struct SecurityMonitorViewModelTests {
 }
 
 
+// MARK: - Storage status (K01)
+
+@Suite("Admin storage status (K01)")
+@MainActor
+struct PlatformStorageStatusTests {
+
+    @Test("An unavailable status carries a reason, and no numbers at all")
+    func unavailableHasNoNumbers() {
+        let status = PlatformStorageStatus.unavailable(reason: "needs a backend aggregate")
+
+        #expect(status.isMeasured == false)
+        #expect(status.usedBytes == nil)
+        #expect(status.quotaBytes == nil)
+        #expect(status.fraction == nil, "no percentage can be derived from nothing")
+    }
+
+    @Test("A measured status exposes its figures and the fraction between them")
+    func measuredDerivesTheFraction() {
+        let status = PlatformStorageStatus.measured(usedBytes: 1_000, quotaBytes: 4_000)
+
+        #expect(status.isMeasured)
+        #expect(status.usedBytes == 1_000)
+        #expect(status.quotaBytes == 4_000)
+        #expect(status.fraction == 0.25)
+    }
+
+    @Test("A zero allowance yields no fraction rather than dividing by it")
+    func zeroQuotaHasNoFraction() {
+        #expect(PlatformStorageStatus.measured(usedBytes: 10, quotaBytes: 0).fraction == nil)
+    }
+
+    @Test("The shipped provider reports unavailability, and invents nothing")
+    func shippedProviderIsHonest() async {
+        let status = await UnavailableStorageAggregateProvider().storageStatus()
+
+        guard case .unavailable(let reason) = status else {
+            Issue.record("the shipped provider must not report a measurement")
+            return
+        }
+        #expect(reason.isEmpty == false, "an unavailable status explains itself")
+        #expect(status.usedBytes == nil)
+    }
+
+    @Test("A dashboard with the shipped provider shows the unavailable card, with the dependency named")
+    func dashboardShowsUnavailableByDefault() async {
+        let (viewModel, _) = dashboard()
+        await viewModel.load()
+
+        #expect(viewModel.isStorageMeasured == false)
+        #expect(viewModel.storageValueTitle == AdminCopy.storageUnavailableValue)
+        #expect(viewModel.storageValueTitle != "0 B", "an unmeasured card never reads as zero")
+        #expect(viewModel.storageFraction == nil, "and draws no bar")
+        #expect(viewModel.storageDetailTitle.isEmpty == false)
+        #expect(viewModel.storageDetailTitle.contains("backend aggregate"))
+    }
+
+    @Test("A provider that really measured something is rendered as measured")
+    func measuredProviderRenders() async {
+        let provider = FixedStorageAggregateProvider(
+            status: .measured(usedBytes: 2_000_000_000, quotaBytes: 10_000_000_000)
+        )
+        let (viewModel, _) = dashboard(storage: provider)
+        await viewModel.load()
+
+        #expect(viewModel.isStorageMeasured)
+        #expect(viewModel.storageValueTitle.contains(" of "))
+        #expect(viewModel.storageValueTitle != AdminCopy.storageUnavailableValue)
+        #expect(viewModel.storageFraction == 0.2)
+        #expect(viewModel.storageDetailTitle.isEmpty, "a measured card needs no caveat")
+    }
+
+    @Test("Every storage string resolves from the F12 table, not the raw key")
+    func storageCopyResolves() {
+        #expect(AdminCopy.storageLabel != "admin.storage.label")
+        #expect(AdminCopy.storageUnavailableValue != "admin.storage.unavailableValue")
+        #expect(AdminCopy.storageUnavailableReason != "admin.storage.unavailableReason")
+        #expect(AdminCopy.storageMeasured("1 KB", "2 KB") == "1 KB of 2 KB")
+    }
+
+    // MARK: Helper
+
+    private func dashboard(
+        storage: (any StorageAggregateProvider)? = nil
+    ) -> (AdminDashboardViewModel, InMemoryAdminDirectoryStore) {
+        let directory = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let viewModel = AdminDashboardViewModel(
+            directory: directory,
+            materials: InMemoryMaterialStore(),
+            summaries: InMemorySummaryStore(),
+            decks: InMemoryDeckStore(),
+            quizzes: InMemoryQuizStore(),
+            groups: InMemoryGroupStore(),
+            moderation: InMemoryModerationStore(),
+            governor: AICostGovernor(),
+            storageProvider: storage ?? UnavailableStorageAggregateProvider()
+        )
+        return (viewModel, directory)
+    }
+}
+
+
 // MARK: - User detail support actions (K03)
 
 @Suite("Admin user support actions (K03)")
