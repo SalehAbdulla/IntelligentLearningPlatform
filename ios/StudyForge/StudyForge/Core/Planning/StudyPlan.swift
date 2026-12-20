@@ -333,6 +333,19 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
     /// the two can never disagree; a second duration field would be a second truth.
     var completedAt: Date?
 
+    /// `true` when the app recorded this session as Done from study activity rather than the student
+    /// tapping a finish. `nil` — the value every existing file decodes to — means "a person did it",
+    /// or "the session has not been finished at all".
+    ///
+    /// WHY OPTIONAL, AND WHY A FLAG AT ALL
+    /// ----------------------------------
+    /// Optional keeps every `study-plans.json` written before this field loadable (a synthesised
+    /// decoder reads an absent Optional key as `nil`, exactly as it does for `completedAt`) and keeps
+    /// the field from claiming anything about sessions it cannot know about. The flag exists for ONE
+    /// reason: the sheet must be able to say "recorded automatically" instead of implying the student
+    /// pressed Done. It records no content, only whether the finish came from the clock.
+    var recordedAutomatically: Bool?
+
     init(
         id: String = UUID().uuidString,
         subject: String,
@@ -340,7 +353,8 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
         scheduledAt: Date,
         status: StudySessionStatus = .pending,
         startedAt: Date? = nil,
-        completedAt: Date? = nil
+        completedAt: Date? = nil,
+        recordedAutomatically: Bool? = nil
     ) {
         self.id = id
         self.subject = subject
@@ -349,6 +363,7 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
         self.status = status
         self.startedAt = startedAt
         self.completedAt = completedAt
+        self.recordedAutomatically = recordedAutomatically
     }
 
     /// Started but not yet finished — what the week view marks and the detail sheet headlines.
