@@ -490,6 +490,10 @@
 "plan.status.completed" = "Done";
 "plan.status.skipped"   = "Skipped";
 "plan.status.missed"    = "Missed";
+"plan.countdown.leftOf"        = "left of %d min";
+"plan.countdown.finalMinute"   = "1 minute left";
+"plan.countdown.timeUp"        = "Time is up";
+"plan.countdown.accessibility" = "%@ left";
 "plan.started"         = "Started";
 "plan.inProgress"      = "In progress";
 "plan.startNow"        = "Start now";

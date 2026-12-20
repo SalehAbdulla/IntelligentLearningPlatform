@@ -543,6 +543,18 @@ enum L10n: String, CaseIterable, Sendable {
     /// never stored: `StudySession.derivedStatus(at:)` decides it, so one session cannot be "missed"
     /// on one screen and "not started" on another.
     case planStatusMissed    = "plan.status.missed"
+    /// The live countdown a RUNNING session shows (boards 15/16): the caption under the ring, its
+    /// final-minute and time-up states, and the ring's announcement.
+    ///
+    /// `%d` in `leftOf` is the session's PLANNED minutes — the whole length the plan gave it (board
+    /// 15: "left of 45 min" under a ring reading 38:12), never the minutes still to come. `%@` in
+    /// `accessibility` is a PRE-FORMATTED unit string ("12 minutes", from a `Duration`), never an
+    /// `Int` — `%d` there would be a runtime crash rather than a compile error, which is why
+    /// `check-strings.py` enforces the placeholder types.
+    case planCountdownLeftOf        = "plan.countdown.leftOf"
+    case planCountdownFinalMinute   = "plan.countdown.finalMinute"
+    case planCountdownTimeUp        = "plan.countdown.timeUp"
+    case planCountdownAccessibility = "plan.countdown.accessibility"
     case planStarted         = "plan.started"
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"
