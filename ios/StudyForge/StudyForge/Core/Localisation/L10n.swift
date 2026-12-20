@@ -579,6 +579,9 @@ enum L10n: String, CaseIterable, Sendable {
     case planOutcomeMissedBody       = "plan.outcome.missedBody"
     case planOutcomeTryAgain         = "plan.outcome.tryAgain"
     case planOutcomeSkipThisSession  = "plan.outcome.skipThisSession"
+    /// The chip a session carries when the app — not the student — recorded its finish from study
+    /// activity inside the session's own window (stage 5a). Provenance, not a celebration.
+    case planRecordedAutomatically   = "plan.recordedAutomatically"
     // The availability warning shown on the wizard's availability step (F06) when the time the
     // student selected cannot fit every requested session. Adding the keys is M1's lane
     // (`Core/Localisation/` and `Resources/`); rendering them is M3's, in `Features/StudyPlan/`.

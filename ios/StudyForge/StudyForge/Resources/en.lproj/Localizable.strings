@@ -509,6 +509,7 @@
 "plan.outcome.missedBody"       = "It ended without being started.";
 "plan.outcome.tryAgain"         = "Try again";
 "plan.outcome.skipThisSession"  = "Skip this session";
+"plan.recordedAutomatically"    = "Recorded automatically";
 
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
  * Shown on the wizard's availability step when the selected time cannot fit
