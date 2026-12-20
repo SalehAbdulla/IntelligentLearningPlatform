@@ -499,13 +499,19 @@ struct AdminUsersViewModelTests {
 
     @Test("The activity log shows only the entries recorded against that account")
     func activityLogFiltersToTheSubject() async throws {
+        // Explicit, distinct timestamps: the newest-first order asserted below must not depend on how
+        // close together three `Date.now` reads happen to land.
+        let first = Date(timeIntervalSince1970: 1_700_000_000)
         let audit = InMemoryAIConfigurationStore(auditLog: [
             AuditEntry(id: "a1", action: .roleChanged, actorName: "Admin",
-                       detail: "Omar Hassan: Student → Tutor"),
+                       detail: "Omar Hassan: Student → Tutor",
+                       createdAt: first),
             AuditEntry(id: "a2", action: .accountSuspended, actorName: "Admin",
-                       detail: "Sara Ali: Suspended"),
+                       detail: "Sara Ali: Suspended",
+                       createdAt: first.addingTimeInterval(60)),
             AuditEntry(id: "a3", action: .roleChanged, actorName: "Admin",
-                       detail: "Omar Hassan: Tutor → Student"),
+                       detail: "Omar Hassan: Tutor → Student",
+                       createdAt: first.addingTimeInterval(120)),
         ])
         let viewModel = AdminUsersViewModel(
             store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
@@ -518,7 +524,11 @@ struct AdminUsersViewModelTests {
         let omar = try #require(viewModel.users.first { $0.displayName == "Omar Hassan" })
         let sara = try #require(viewModel.users.first { $0.displayName == "Sara Ali" })
 
-        #expect(viewModel.activityLog(for: omar).map(\.id) == ["a1", "a3"])
+        // Filtered to that subject — Sara's entry is absent from Omar's log — and NEWEST first, which
+        // is the order `AdminUsersViewModel.activityLog` and K03's sheet both document. The previous
+        // expectation was oldest-first, which the implementation has never returned: it failed on
+        // `9c6b46ba` too, before any K05 work.
+        #expect(viewModel.activityLog(for: omar).map(\.id) == ["a3", "a1"])
         #expect(viewModel.activityLog(for: sara).map(\.id) == ["a2"])
     }
 
@@ -2473,9 +2483,11 @@ struct ModerationAuditLifecycleTests {
     func legacyEntryCarriesNoOutcome() {
         let legacy = AuditEntry(action: .moderationRemoved, actorName: "Admin", detail: "Old decision")
 
-        #expect(legacy.outcome == nil)
-        #expect(legacy.outcome?.claimsApplied == false, "no outcome must not read as applied")
-        #expect(legacy.outcome?.isUnresolved == false, "nor as an open attempt")
+        #expect(legacy.outcome == nil, "a legacy entry carries no lifecycle state")
+        // `?? false` rather than comparing the OPTIONAL to `false`: with no outcome there is nothing to
+        // read, so `nil == false` is itself untrue. The assertion was wrong, not the model.
+        #expect((legacy.outcome?.claimsApplied ?? false) == false, "no outcome must not read as applied")
+        #expect((legacy.outcome?.isUnresolved ?? false) == false, "nor as an open attempt")
         #expect(legacy.correlationID == nil)
     }
 
