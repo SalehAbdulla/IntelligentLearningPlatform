@@ -66,8 +66,8 @@ struct StudySessionDetailView: View {
                     .foregroundStyle(ColorTokens.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if session.isInProgress {
-                    Text(viewModel.inProgressTitle)
+                if let badge = viewModel.badgeTitle(for: session) {
+                    Text(badge)
                         .font(.sfCaption)
                         .foregroundStyle(ColorTokens.primary)
                         .padding(.horizontal, Spacing.s2)
@@ -79,9 +79,9 @@ struct StudySessionDetailView: View {
             // rather than three disconnected fragments. The rows below carry the finer detail.
             .accessibilityElement(children: .combine)
             .accessibilityLabel(
-                session.isInProgress
-                    ? "\(session.subject), \(viewModel.inProgressTitle), \(scheduleText(session))"
-                    : "\(session.subject), \(scheduleText(session))"
+                viewModel.badgeTitle(for: session)
+                    .map { "\(session.subject), \($0), \(scheduleText(session))" }
+                    ?? "\(session.subject), \(scheduleText(session))"
             )
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
@@ -95,15 +95,18 @@ struct StudySessionDetailView: View {
     }
 
     private func actions(_ session: StudySession) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s4) {
-            // ONE primary action at a time. A started session used to keep offering "Start now" beside
-            // its own "In progress" badge, which invited the student to start something already
-            // running; it now offers the only action left — finishing it.
-            if session.isInProgress {
+        let actions = viewModel.sessionActions(for: session)
+        // ONE primary action at a time. A started session used to keep offering "Start now" beside
+        // its own "In progress" badge, which invited the student to start something already
+        // running; it now offers the only action left — finishing it. A MISSED session has no
+        // primary action at all: the window it named has closed, so the honest choices are to move
+        // it (Reschedule) or to let it go (Skip), and those are the two secondary actions below.
+        return VStack(alignment: .leading, spacing: Spacing.s4) {
+            if actions.canFinish {
                 SFPrimaryButton(title: viewModel.finishSessionTitle) {
                     Task { await viewModel.finish(session) }
                 }
-            } else if session.status == .pending {
+            } else if actions.canStart {
                 SFPrimaryButton(title: viewModel.startNowTitle) {
                     Task { await viewModel.start(session) }
                 }
@@ -115,17 +118,23 @@ struct StudySessionDetailView: View {
             // elapsed minutes and the actual length are visible on the rows above — which is the
             // whole reason the finish time is recorded.
             HStack(spacing: Spacing.s5) {
-                actionButton(viewModel.markDoneTitle) {
-                    Task { await viewModel.markDone(session) }
-                    dismiss()
+                if actions.canMarkDone {
+                    actionButton(viewModel.markDoneTitle) {
+                        Task { await viewModel.markDone(session) }
+                        dismiss()
+                    }
                 }
-                actionButton(viewModel.rescheduleTitle) {
-                    Task { await viewModel.reschedule(session) }
-                    dismiss()
+                if actions.canReschedule {
+                    actionButton(viewModel.rescheduleTitle) {
+                        Task { await viewModel.reschedule(session) }
+                        dismiss()
+                    }
                 }
-                actionButton(viewModel.skipTitle, isDestructive: true) {
-                    Task { await viewModel.skip(session) }
-                    dismiss()
+                if actions.canSkip {
+                    actionButton(viewModel.skipTitle, isDestructive: true) {
+                        Task { await viewModel.skip(session) }
+                        dismiss()
+                    }
                 }
             }
         }
