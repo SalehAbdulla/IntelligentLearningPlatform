@@ -285,6 +285,52 @@ final class StudyPlanViewModel {
         )
     }
 
+    /// What one session looks like in the week list and on Home — decided once for both screens.
+    ///
+    /// WHY A VALUE AND NOT TWO VIEWS READING `session.status`
+    /// ------------------------------------------------------
+    /// That is exactly how the two screens drifted: the week chip and the Home row tested the raw
+    /// enum while the sheet derived from the clock, so one session could read "Not started" on one
+    /// screen and "Missed" in another. The rule lived in `StudySession.derivedStatus(at:)` all along;
+    /// this hands both surfaces the same answer.
+    ///
+    /// WHAT IS DELIBERATELY NOT HERE
+    /// -----------------------------
+    /// No fonts, spacing or symbol names. The chip and the row are drawn differently (and should
+    /// stay that way), so this carries only the facts they have to agree on: the status WORD, and
+    /// the three visual states that already existed (struck through, dimmed, play glyph) plus the one
+    /// new fact — whether the session is missed, which takes the distinct colour.
+    struct SessionChip: Equatable {
+
+        /// The status word — "Missed", "In progress", "Done", "Skipped" or "Not started".
+        let statusText: String
+
+        /// Completed: struck through, exactly as the chip and the row always did.
+        let isStruckThrough: Bool
+
+        /// Skipped: dimmed. A MISSED session is not dimmed — it carries a colour instead, so it reads
+        /// as something to notice rather than as something faded out.
+        let isDimmed: Bool
+
+        /// Under way: the week chip's play glyph. Home draws no glyph today, so it ignores this and
+        /// keeps its own look.
+        let showsPlayGlyph: Bool
+
+        /// Missed: the one state that takes a distinct colour.
+        let isMissed: Bool
+    }
+
+    func sessionChip(for session: StudySession) -> SessionChip {
+        let status = derivedStatus(for: session)
+        return SessionChip(
+            statusText: statusTitle(for: session),
+            isStruckThrough: status == .completed,
+            isDimmed: status == .skipped,
+            showsPlayGlyph: session.isInProgress,
+            isMissed: status == .missed
+        )
+    }
+
     /// Whole minutes since the session was started, or `nil` when it is not running.
     ///
     /// Read from the injected clock rather than `Date.now`, so a test can assert the figure instead
