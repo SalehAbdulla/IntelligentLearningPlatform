@@ -555,6 +555,17 @@ enum L10n: String, CaseIterable, Sendable {
     case planCountdownFinalMinute   = "plan.countdown.finalMinute"
     case planCountdownTimeUp        = "plan.countdown.timeUp"
     case planCountdownAccessibility = "plan.countdown.accessibility"
+
+    // MARK: F06 session-end notifications (stage 6)
+    // The two banners a RUNNING session owns: "1 minute left" at end − 60 s and "Time is up" at
+    // end. Their TITLE is the session's subject (the same choice the 30-minute reminder makes), so
+    // neither body interpolates anything — no placeholder, no argument, nothing that can crash.
+    //
+    // Distinct from `planCountdownFinalMinute` / `planCountdownTimeUp` above on purpose: those two
+    // are the sheet's ring captions, and a banner shown outside the app may say more than a caption
+    // under a countdown ("…Wrap up what you're doing") without the sheet having to.
+    case notificationSessionEndingBody = "notification.sessionEndingBody"
+    case notificationSessionTimeUpBody = "notification.sessionTimeUpBody"
     case planStarted         = "plan.started"
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"

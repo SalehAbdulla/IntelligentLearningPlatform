@@ -494,6 +494,8 @@
 "plan.countdown.finalMinute"   = "1 minute left";
 "plan.countdown.timeUp"        = "Time is up";
 "plan.countdown.accessibility" = "%@ left";
+"notification.sessionEndingBody" = "1 minute left. Wrap up what you're doing.";
+"notification.sessionTimeUpBody" = "Time is up. Mark the session done if you covered it.";
 "plan.started"         = "Started";
 "plan.inProgress"      = "In progress";
 "plan.startNow"        = "Start now";
