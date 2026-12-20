@@ -270,7 +270,12 @@ struct StudySessionReminderSyncTests {
         #expect(before == ["reminder-s1"])
         try await f.store.add(plan([session(id: "s1", minutesFromNow: 120, started: true)]))
         let after = try await pendingIDs(f)
-        #expect(after.isEmpty)
+        // THE REMINDER FAMILY ONLY. A started session has nothing left to be reminded about 30
+        // minutes earlier, but it now carries the two SESSION-END requests instead
+        // (`sessionend-…` at end − 60s and `sessiontimeup-…` at end), which the reconciliation
+        // schedules in the same pass — those are `StudySessionEndNotificationTests`' subject, and
+        // asserting on them here would make this case about two features at once.
+        #expect(after.filter { $0.hasPrefix(ReminderSyncingStudyPlanStore.idPrefix) }.isEmpty)
     }
 
     @Test("7. Rescheduling a session updates the fire time (same id, no duplicate)")
