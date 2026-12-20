@@ -256,7 +256,11 @@ struct StudyPlanView: View {
                 // The SAME rule the sheet's action set uses: a missed session offers Skip, never
                 // Mark done — "done" is not a synonym for missed, and the two surfaces must agree.
                 if actions.canMarkDone {
-                    Button(viewModel.markDoneTitle) { Task { await viewModel.markDone(session) } }
+                    // `celebrate: false`: clearing a row from the week list must not arm board 17,
+                    // which lives in the sheet and is not on screen to show it.
+                    Button(viewModel.markDoneTitle) {
+                        Task { await viewModel.markDone(session, celebrate: false) }
+                    }
                 }
                 Button(viewModel.skipTitle, role: .destructive) { Task { await viewModel.skip(session) } }
             } label: {
