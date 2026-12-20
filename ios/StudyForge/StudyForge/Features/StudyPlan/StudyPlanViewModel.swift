@@ -20,9 +20,21 @@ final class StudyPlanViewModel {
     /// the house rule: never assert on `Date.now` (CONTRIBUTING §7).
     private let now: () -> Date
 
-    init(store: any StudyPlanStore, now: @escaping () -> Date = { .now }) {
+    /// Where "did the student study inside this window?" comes from (stage 5a).
+    ///
+    /// Defaulted to `NoStudyActivitySource`, so EVERY existing call site — the week screen, Home,
+    /// previews and every test written before this stage — compiles and behaves exactly as before.
+    /// The feature is switched on at the composition root, not implied by a store being reachable.
+    private let activity: any StudyActivitySource
+
+    init(
+        store: any StudyPlanStore,
+        now: @escaping () -> Date = { .now },
+        activity: any StudyActivitySource = NoStudyActivitySource()
+    ) {
         self.store = store
         self.now = now
+        self.activity = activity
     }
 
     // MARK: Re-plan outcome (G09)
@@ -227,6 +239,9 @@ final class StudyPlanViewModel {
     var tryAgainTitle: String { L10n.planOutcomeTryAgain.string }
     var skipThisSessionTitle: String { L10n.planOutcomeSkipThisSession.string }
 
+    /// The chip's words when the app, not the student, recorded the finish (stage 5a).
+    var recordedAutomaticallyTitle: String { L10n.planRecordedAutomatically.string }
+
     func statusTitle(_ status: StudySessionStatus) -> String {
         switch status {
         case .pending: L10n.planStatusPending.string
@@ -387,6 +402,18 @@ final class StudyPlanViewModel {
             return .missed
         }
         return nil
+    }
+
+    /// Whether the sheet should show the "Recorded automatically" chip.
+    ///
+    /// TRUE ONLY FOR A FINISHED, AUTOMATICALLY RECORDED SESSION. The flag alone is not enough: it is a
+    /// fact about a FINISH, so it must never be shown on a session that is pending or skipped, nor on
+    /// one a person has since taken over (their finish clears it). Reading the LIVE session — the same
+    /// way `outcome(for:)` does — keeps a stale copy from claiming provenance the store no longer
+    /// holds.
+    func showsRecordedAutomatically(for session: StudySession) -> Bool {
+        let live = self.session(id: session.id) ?? session
+        return live.status == .completed && live.recordedAutomatically == true
     }
 
     /// Ends the celebration. The sheet calls this from "Back to my plan" and whenever it goes away, so
@@ -576,14 +603,91 @@ final class StudyPlanViewModel {
     // MARK: Actions
 
     /// Loads the most recently updated plan.
+    /// Loads the most recently updated plan — and records any session the student's activity has
+    /// already earned, BEFORE the first frame is published.
+    ///
+    /// WHY THE ORDER MATTERS
+    /// ---------------------
+    /// `state` is what the screens draw. Publishing `.loaded(storedPlan)` first and reconciling after
+    /// would flash "Missed" (or "Not started") on a session that is about to become Done, and the
+    /// student would watch the app change its mind. So the reconciliation runs on the freshly read
+    /// plan, the store is written, and only then is the state set: the first thing drawn is already
+    /// the recorded truth. A failed save keeps the app's existing error banner rather than claiming
+    /// success.
     func load() async {
         state = .loading
         do {
             let plans = try await store.all()
-            state = plans.first.map { .loaded($0) } ?? .empty
+            var plan = plans.first
+            if let recorded = await recordedPlan(in: plan) {
+                plan = recorded
+                await persist(recorded)
+                // `persist` publishes `.failed` on a rejected save; overwriting that with the
+                // un-recorded plan would hide the failure and draw a stale week.
+                if case .failed = state { return }
+            }
+            state = plan.map { .loaded($0) } ?? .empty
         } catch {
             state = .failed(AppError.from(error))
         }
+    }
+
+    // MARK: Automatic Done (stage 5a)
+
+    /// Records every session the student's own study activity has already earned.
+    ///
+    /// THE RULE, AND DELIBERATELY NARROW
+    /// ---------------------------------
+    /// - only a session whose planned END has passed and which is still `.pending` is a candidate;
+    /// - it becomes Done only when there is recorded activity inside [scheduledAt, end];
+    /// - activity before the start or after the end does not count;
+    /// - NO activity means nothing changes: a never-started session stays Missed, and a started one
+    ///   stays In progress (time up at most) — the app must not declare a session over that the
+    ///   student is still in, nor finish one they never began;
+    /// - `.completed` and `.skipped` are never touched, so a second call changes nothing.
+    ///
+    /// SILENT BY DESIGN: no `celebratedSessionId`, no haptic. Nobody pressed anything, so there is no
+    /// moment to celebrate — only a chip on the sheet that says where the finish came from.
+    ///
+    /// ONE write for all changed sessions, through the same `persist` every other mutation uses, so
+    /// the reminder decorator sees it exactly like a manual finish and drops the stale reminder.
+    func reconcileActivity() async {
+        guard let plan, let recorded = await recordedPlan(in: plan) else { return }
+        await persist(recorded)
+    }
+
+    /// The plan with the automatic-Done rule applied, or `nil` when nothing changes.
+    ///
+    /// `nil` rather than the unchanged plan is what makes the rule idempotent AND cheap: the caller
+    /// writes only when there is something to write.
+    private func recordedPlan(in plan: StudyPlan?) async -> StudyPlan? {
+        guard var plan else { return nil }
+        var changed = false
+
+        for index in plan.sessions.indices {
+            var session = plan.sessions[index]
+
+            // Candidates: pending and already ended. History is out of reach, and a session inside
+            // its own window is still the student's to finish.
+            guard session.status == .pending, session.end < now() else { continue }
+
+            let window = DateInterval(start: session.scheduledAt, end: session.end)
+            guard let latest = await activity.latestActivity(in: window) else { continue }
+
+            session.status = .completed
+            session.recordedAutomatically = true
+            // The finish time is the LAST thing the student actually did, clamped to the session's
+            // own window — never `now()`, which is only when the app happened to open. `startedAt` is
+            // left alone, so a started session keeps a measured `actualMinutes` and an unstarted one
+            // keeps `nil`, exactly as before.
+            session.completedAt = min(max(latest, window.start), window.end)
+            plan.sessions[index] = session
+            changed = true
+        }
+
+        guard changed else { return nil }
+        plan.updatedAt = now()
+        return plan
     }
 
     /// Marks a session done and records WHEN it was done, so the sheet can say "Finished 19:52"
@@ -620,6 +724,9 @@ final class StudyPlanViewModel {
         if plan.sessions[index].completedAt == nil {
             plan.sessions[index].completedAt = now()
         }
+        // A person pressing Mark done / Finish now OWNS this finish, so any provenance recorded
+        // earlier — the app deciding the session was done from activity — stops being true here.
+        plan.sessions[index].recordedAutomatically = nil
         plan.updatedAt = now()
         await persist(plan)
         // The celebration is claimed only after the store ACCEPTED the write — the same rule `replan`
@@ -663,8 +770,10 @@ final class StudyPlanViewModel {
         guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
         plan.sessions[index].status = .skipped
         // No finish time: a skipped session was not finished, so one recorded earlier is cleared
-        // rather than left describing an ending that did not happen.
+        // rather than left describing an ending that did not happen. The same goes for its
+        // provenance: "recorded automatically" cannot outlive the finish it described.
         plan.sessions[index].completedAt = nil
+        plan.sessions[index].recordedAutomatically = nil
         plan.updatedAt = now()
         await persist(plan)
     }
@@ -694,8 +803,10 @@ final class StudyPlanViewModel {
             .date(byAdding: .day, value: 1, to: session.scheduledAt) ?? session.scheduledAt
         plan.sessions[index].status = .pending
         plan.sessions[index].startedAt = nil
-        // A session moved to another day has neither been started nor finished on the new one.
+        // A session moved to another day has neither been started nor finished on the new one — and
+        // the provenance goes with the finish it described rather than riding along to the new day.
         plan.sessions[index].completedAt = nil
+        plan.sessions[index].recordedAutomatically = nil
         plan.updatedAt = now()
         await persist(plan)
     }
@@ -722,9 +833,11 @@ final class StudyPlanViewModel {
         guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
         plan.sessions[index].scheduledAt = nextOccurrence(of: session.scheduledAt, after: now())
         plan.sessions[index].status = .pending
-        // A session moved to a future day has neither been started nor finished on the new one.
+        // A session moved to a future day has neither been started nor finished on the new one — and
+        // the provenance goes with the finish it described rather than riding along to the new day.
         plan.sessions[index].startedAt = nil
         plan.sessions[index].completedAt = nil
+        plan.sessions[index].recordedAutomatically = nil
         plan.updatedAt = now()
         await persist(plan)
     }
