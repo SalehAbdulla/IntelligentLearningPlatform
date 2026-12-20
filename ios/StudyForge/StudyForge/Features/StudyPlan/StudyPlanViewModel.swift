@@ -186,6 +186,16 @@ final class StudyPlanViewModel {
     var rescheduleTitle: String { L10n.planReschedule.string }
     var inProgressTitle: String { L10n.planInProgress.string }
 
+    /// The Status row's value for a session whose end has passed without it ever being started.
+    ///
+    /// A computed COPY of a status, not a fourth `StudySessionStatus` case: "missed" is a fact about
+    /// the clock, so storing it would go stale the moment the app sat closed over the session's end,
+    /// and a stored case would fail to decode on any build that predates it. `derivedStatus` decides.
+    var missedTitle: String { L10n.planStatusMissed.string }
+
+    /// The `Ends` row's label — the planned finish the Scheduled row's start implies.
+    var endsLabel: String { L10n.planEnds.string }
+
     /// The sheet's primary action once the session has been started, replacing `Start now`.
     var finishSessionTitle: String { L10n.planFinishSession.string }
 
@@ -205,11 +215,74 @@ final class StudyPlanViewModel {
 
     /// The Status row's value — the SAME derivation the header badge uses.
     ///
-    /// `session.status` alone is not enough: a started session is still `.pending`, so the row read
-    /// "Pending" while the badge beside it read "In progress". Both now come from `isInProgress`, so
-    /// the sheet cannot describe one session two ways.
+    /// `session.status` alone is not enough for TWO reasons now. A started session is still
+    /// `.pending`, so the row read "Pending" while the badge beside it read "In progress"; and a
+    /// session whose planned end has passed without a start is `.pending` on disk yet MISSED in the
+    /// world. Both facts come from `derivedStatus` at the injected clock, so the sheet cannot
+    /// describe one session two ways and a test can stand at any moment.
     func statusTitle(for session: StudySession) -> String {
-        session.isInProgress ? inProgressTitle : statusTitle(session.status)
+        switch derivedStatus(for: session) {
+        case .completed: return statusTitle(.completed)
+        case .skipped: return statusTitle(.skipped)
+        case .missed: return missedTitle
+        // `.upcoming` is the state the clock has nothing more to say about: a session already begun
+        // is "In progress", and one that has not is still "Not started".
+        case .upcoming: return session.isInProgress ? inProgressTitle : statusTitle(.pending)
+        }
+    }
+
+    /// The session's display status at the injected clock.
+    ///
+    /// The ONE derivation the badge, the Status row and the action set read, so the three cannot
+    /// disagree about the same session. The rule itself lives on `StudySession`; this exists only to
+    /// supply the clock, which belongs to the view model (and is injectable, so tests pin time).
+    func derivedStatus(for session: StudySession) -> DerivedStudySessionStatus {
+        session.derivedStatus(at: now())
+    }
+
+    /// What the sheet's header badge says, or `nil` when it shows no badge.
+    ///
+    /// Only the two states the student needs to NOTICE carry a badge — a session under way, and one
+    /// they have missed. "Not started", "Done" and "Skipped" are the Status row's job already, and a
+    /// second copy beside the subject would be noise.
+    func badgeTitle(for session: StudySession) -> String? {
+        switch derivedStatus(for: session) {
+        case .upcoming: return session.isInProgress ? inProgressTitle : nil
+        case .missed: return missedTitle
+        case .completed, .skipped: return nil
+        }
+    }
+
+    /// What the sheet may offer for one session, as a value the view renders and a test can assert.
+    ///
+    /// WHY THIS IS A VALUE AND NOT FIVE BOOLEANS IN THE VIEW
+    /// -----------------------------------------------------
+    /// "A missed session offers Reschedule and Skip, never Start now or Mark done" is a RULE. A rule
+    /// that exists only inside `some View` cannot be asserted, and this sheet has already grown one
+    /// state that offered the wrong action (a started session still offering "Start now" beside its
+    /// own "In progress" badge). The view draws; this decides.
+    struct SessionActions: Equatable {
+        let canStart: Bool
+        let canFinish: Bool
+        let canMarkDone: Bool
+        let canReschedule: Bool
+        let canSkip: Bool
+    }
+
+    func sessionActions(for session: StudySession) -> SessionActions {
+        let status = derivedStatus(for: session)
+        return SessionActions(
+            // `Start now` is for a session that has not begun AND still can: a missed one is behind
+            // the student, and starting it would record a start for a window that has already closed.
+            canStart: session.status == .pending && !session.isInProgress && status != .missed,
+            canFinish: session.isInProgress,
+            // Mark done stays available for everything except a missed session, whose honest
+            // decisions are to move it (Reschedule) or let it go (Skip).
+            canMarkDone: status != .missed,
+            // Both recovery actions stay available in every state, exactly as they are today.
+            canReschedule: true,
+            canSkip: true
+        )
     }
 
     /// Whole minutes since the session was started, or `nil` when it is not running.
@@ -236,6 +309,13 @@ final class StudyPlanViewModel {
                 id: "scheduled",
                 label: scheduledLabel,
                 value: session.scheduledAt.formatted(date: .abbreviated, time: .shortened)
+            ),
+            // What the start plus the estimate comes to — the window a missed session has passed.
+            // Time only, like the Started and Finished rows; the date is already on the row above.
+            DetailRow(
+                id: "ends",
+                label: endsLabel,
+                value: session.end.formatted(date: .omitted, time: .shortened)
             ),
             // The value comes from `statusTitle(for:)`, not from `status` — see that method.
             DetailRow(id: "status", label: statusLabel, value: statusTitle(for: session)),
