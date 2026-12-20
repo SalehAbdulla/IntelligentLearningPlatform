@@ -133,12 +133,42 @@ struct StudySessionDetailView: View {
                 // returns nil for every other state, so this never draws an empty ring.
                 if session.isInProgress {
                     countdown(session)
+
+                    // Board 15's provenance note: the ring is a convenience, not the record. Shown
+                    // only here, because telling a student who has not started that we watch their
+                    // activity would describe a session that is not happening.
+                    Text(viewModel.sessionActivityNote)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(Spacing.s3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.s3) {
                     ForEach(viewModel.detailRows(for: session)) { row in
                         SFDetailRow(row: row)
                     }
+                }
+
+                // Board 15 — the reminders this session actually gets, from the SAME rules the
+                // reconciler applies. Empty (and therefore not drawn at all) for a finished or
+                // skipped session, or when every moment has passed: the sheet never promises a
+                // banner that will not arrive.
+                let reminders = viewModel.reminderRows(for: session)
+                if !reminders.isEmpty {
+                    VStack(alignment: .leading, spacing: Spacing.s3) {
+                        Text(viewModel.remindersHeading)
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .accessibilityAddTraits(.isHeader)
+
+                        ForEach(reminders) { row in
+                            SFDetailRow(row: row)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 actions(session)
@@ -182,12 +212,16 @@ struct StudySessionDetailView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 // No measurement, no line: a session marked done without a start has no length to
-                // report, and printing the estimate would pass a plan off as a fact.
+                // report, and printing the estimate would pass a plan off as a fact. The figure is a
+                // label with the duration as its VALUE — the same `SFDetailRow` shape the sheet's
+                // detail rows use, so the celebration reads as part of the sheet rather than as a
+                // sentence invented for it.
                 if let minutesText {
-                    Text(viewModel.minutesSpentTitle(minutesText))
-                        .font(.sfBody)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    SFDetailRow(row: DetailRow(
+                        id: "studied",
+                        label: viewModel.timeStudiedLabel,
+                        value: minutesText
+                    ))
                 }
             }
 
@@ -221,7 +255,7 @@ struct StudySessionDetailView: View {
                 .foregroundStyle(ColorTokens.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text(viewModel.missedSessionBody)
+            Text(viewModel.missedSessionBody(for: session))
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
