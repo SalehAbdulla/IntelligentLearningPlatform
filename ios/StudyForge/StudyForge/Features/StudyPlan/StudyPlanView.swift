@@ -18,10 +18,17 @@ struct StudyPlanView: View {
     @State private var selectedSession: StudySession?
 
     private let store: any StudyPlanStore
+    private let activity: any StudyActivitySource
 
-    init(store: any StudyPlanStore) {
+    @Environment(\.scenePhase) private var scenePhase
+
+    init(
+        store: any StudyPlanStore,
+        activity: any StudyActivitySource = NoStudyActivitySource()
+    ) {
         self.store = store
-        _viewModel = State(initialValue: StudyPlanViewModel(store: store))
+        self.activity = activity
+        _viewModel = State(initialValue: StudyPlanViewModel(store: store, activity: activity))
     }
 
     var body: some View {
@@ -64,6 +71,12 @@ struct StudyPlanView: View {
             }
         }
         .task { await viewModel.load() }
+        // Coming back to the app is the moment a session may have earned its automatic Done while
+        // the student was away: reconcile once, on activation, and only while this screen is up.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await viewModel.reconcileActivity() }
+        }
     }
 
     // MARK: Week
