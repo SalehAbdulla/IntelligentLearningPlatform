@@ -3255,3 +3255,136 @@ struct SecurityMonitorViewModelTests {
 }
 
 
+// MARK: - User detail support actions (K03)
+
+@Suite("Admin user support actions (K03)")
+@MainActor
+struct AdminUserSupportActionTests {
+
+    private func admin(
+        _ id: String,
+        name: String,
+        email: String
+    ) -> PlatformUser {
+        PlatformUser(id: id, displayName: name, email: email, role: .student)
+    }
+
+    private func model(
+        users: [PlatformUser],
+        actorId: String = "admin_self",
+        actorRole: AppRole = .admin
+    ) -> (AdminUsersViewModel, InMemoryAdminDirectoryStore, InMemoryAIConfigurationStore, MockAuthService) {
+        let store = InMemoryAdminDirectoryStore(seededWith: users)
+        let audit = InMemoryAIConfigurationStore()
+        let auth = MockAuthService(latency: .zero)
+        let viewModel = AdminUsersViewModel(
+            store: store,
+            audit: audit,
+            actorId: actorId,
+            actorName: "Shahad Ashoor",
+            actorRole: actorRole
+        )
+        return (viewModel, store, audit, auth)
+    }
+
+    @Test("An admin can send a reset link, and the action is audited")
+    func adminSendsReset() async throws {
+        let sara = admin("u_sara", name: "Sara Ali", email: "sara@studyforge.test")
+        let (viewModel, _, audit, auth) = model(users: [sara])
+        await viewModel.load()
+
+        #expect(await viewModel.sendPasswordReset(for: sara, using: auth))
+
+        #expect(viewModel.resetOutcome(for: sara) == AdminCopy.userSupportResetSent)
+        #expect(viewModel.resetOutcomeFailed(for: sara) == false)
+
+        let trail = try await audit.auditLog()
+        #expect(trail.count == 1)
+        #expect(trail.first?.action == .accountRecoveryActioned)
+        #expect(trail.first?.actorName == "Shahad Ashoor")
+        #expect(trail.first?.detail.contains("sara@studyforge.test") == true)
+    }
+
+    @Test("A failure from the provider is reported, and nothing is recorded as done")
+    func providerFailureIsReported() async throws {
+        let sara = admin("u_sara", name: "Sara Ali", email: "sara@studyforge.test")
+        let (viewModel, _, audit, auth) = model(users: [sara])
+        await viewModel.load()
+        auth.forceFailure(.tooManyRequests)
+
+        #expect(await viewModel.sendPasswordReset(for: sara, using: auth) == false)
+
+        #expect(viewModel.resetOutcome(for: sara) == AdminCopy.userSupportResetFailed)
+        #expect(viewModel.resetOutcomeFailed(for: sara))
+        #expect(viewModel.error != nil)
+        #expect(try await audit.auditLog().isEmpty, "a send that did not happen is not recorded as one")
+    }
+
+    @Test("An audit failure after a successful send is reported as a failure")
+    func auditFailureIsReported() async {
+        let sara = admin("u_sara", name: "Sara Ali", email: "sara@studyforge.test")
+        let (viewModel, _, audit, auth) = model(users: [sara])
+        await viewModel.load()
+        await audit.forceFailure(.storageFailed)
+
+        #expect(await viewModel.sendPasswordReset(for: sara, using: auth) == false)
+        #expect(viewModel.error != nil)
+    }
+
+    @Test("The admin's own account is refused, and no email is sent")
+    func selfAccountRefused() async throws {
+        let me = admin("admin_self", name: "Shahad Ashoor", email: "shahad@studyforge.test")
+        let (viewModel, _, audit, auth) = model(users: [me])
+        await viewModel.load()
+
+        #expect(await viewModel.sendPasswordReset(for: me, using: auth) == false)
+
+        #expect(viewModel.validationMessage == AdminCopy.userSupportRefusedSelf)
+        #expect(try await audit.auditLog().isEmpty)
+    }
+
+    @Test("A non-admin is refused before the provider is reached")
+    func nonAdminRefused() async throws {
+        let sara = admin("u_sara", name: "Sara Ali", email: "sara@studyforge.test")
+        let (viewModel, _, audit, auth) = model(users: [sara], actorRole: .student)
+        await viewModel.load()
+
+        #expect(await viewModel.sendPasswordReset(for: sara, using: auth) == false)
+
+        #expect(viewModel.validationMessage == AdminCopy.userSupportRefusedNotAuthorized)
+        #expect(try await audit.auditLog().isEmpty)
+    }
+
+    @Test("An account that is no longer there is refused rather than acted on")
+    func missingAccountRefused() async {
+        let sara = admin("u_sara", name: "Sara Ali", email: "sara@studyforge.test")
+        let gone = admin("u_gone", name: "Gone Away", email: "gone@studyforge.test")
+        let (viewModel, _, _, auth) = model(users: [sara])
+        await viewModel.load()
+
+        #expect(await viewModel.sendPasswordReset(for: gone, using: auth) == false)
+        #expect(viewModel.resetOutcome(for: gone) == nil)
+    }
+
+    @Test("An address that is not usable is refused rather than sent to")
+    func implausibleAddressRefused() async throws {
+        let broken = admin("u_broken", name: "No Address", email: "")
+        let (viewModel, _, audit, auth) = model(users: [broken])
+        await viewModel.load()
+
+        #expect(await viewModel.sendPasswordReset(for: broken, using: auth) == false)
+        #expect(try await audit.auditLog().isEmpty)
+    }
+
+    @Test("The support copy names the lost-inbox limit rather than implying a fix")
+    func scopeNoticeIsHonest() {
+        #expect(AdminCopy.userSupportScopeNotice != "admin.users.support.scope")
+        #expect(
+            AdminCopy.userSupportScopeNotice.contains("lost access to that inbox"),
+            "the limitation is stated, not glossed"
+        )
+        #expect(AdminCopy.userSupportSendReset != "admin.users.support.sendReset")
+    }
+}
+
+

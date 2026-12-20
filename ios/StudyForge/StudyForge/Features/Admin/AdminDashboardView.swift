@@ -180,7 +180,10 @@ struct AdminDashboardView: View {
                     store: container.adminDirectory,
                     audit: container.aiConfigurations,
                     actorId: container.session?.id ?? "",
-                    actorName: container.session?.displayName ?? ""
+                    actorName: container.session?.displayName ?? "",
+                    recovery: container.adminRecovery,
+                    auth: container.auth,
+                    actorRole: container.session?.role ?? .student
                 )
             } label: {
                 manageRow(viewModel.usersTitle, "person.3")

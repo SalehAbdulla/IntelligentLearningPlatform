@@ -81,6 +81,19 @@
 "admin.payment.status.refunded"     = "Refunded";
 "admin.payment.pendingCount"        = "Charges still pending: %1$d";
 
+/* K03 — user detail support actions */
+"admin.users.support.heading"           = "Support actions";
+"admin.users.support.scope"             = "A reset link goes to the address on the account. It cannot help someone who has lost access to that inbox — use Account recovery for that case.";
+"admin.users.support.openRecovery"      = "Open Account recovery";
+"admin.users.support.sendReset"         = "Send password reset email";
+"admin.users.support.sendingReset"      = "Sending…";
+"admin.users.support.resetConfirmTitle" = "Send a password reset email?";
+"admin.users.support.resetConfirmBody"  = "Firebase sends its own reset link to the address on the account. You will not see or set a password.";
+"admin.users.support.resetSent"         = "Password reset email sent.";
+"admin.users.support.resetFailed"       = "The reset email could not be sent.";
+"admin.users.support.refusedSelf"       = "You can't send a reset to your own account here.";
+"admin.users.support.refusedNotAuthorized" = "You do not have permission to act on this account.";
+
 /* K02 — account recovery support */
 "admin.audit.action.recoveryActioned" = "Account recovery action";
 "admin.audit.action.recoveryRefused"  = "Account recovery refused";

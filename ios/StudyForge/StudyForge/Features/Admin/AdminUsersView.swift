@@ -24,12 +24,36 @@ struct AdminUsersView: View {
     /// The account whose detail sheet is open, by id so the sheet always reads the live row.
     @State private var selectedUserId: String?
 
+    /// The Account Recovery console's dependencies (F12, K02), so the detail sheet's Support Actions
+    /// can open it.
+    ///
+    /// OPTIONAL and defaulted, deliberately: the console needs a case store, an audit trail and an auth
+    /// service, and a caller that has none of them — a preview, a test — gets NO Support Actions
+    /// section rather than a control that cannot work. The real path always supplies them
+    /// (`AdminDashboardView`).
+    private let recovery: (any AccountRecoveryStore)?
+    private let auth: (any AuthService)?
+
+    /// The audit trail and the signed-in role, handed to the console.
+    ///
+    /// `actorRole` defaults to `.student` — least privilege — so a caller that forgets to pass it gets
+    /// a section that is not offered, rather than a console that would act as an administrator.
+    private let audit: any AIConfigurationStore
+    private let actorRole: AppRole
+
     init(
         store: any AdminDirectoryStore,
         audit: any AIConfigurationStore,
         actorId: String,
-        actorName: String
+        actorName: String,
+        recovery: (any AccountRecoveryStore)? = nil,
+        auth: (any AuthService)? = nil,
+        actorRole: AppRole = .student
     ) {
+        self.recovery = recovery
+        self.auth = auth
+        self.audit = audit
+        self.actorRole = actorRole
         _viewModel = State(initialValue: AdminUsersViewModel(
             store: store,
             audit: audit,
@@ -61,7 +85,14 @@ struct AdminUsersView: View {
         .task { await viewModel.load() }
         .sheet(isPresented: isShowingDetail) {
             if let userId = selectedUserId {
-                AdminUserDetailSheet(viewModel: viewModel, userId: userId) { selectedUserId = nil }
+                AdminUserDetailSheet(
+                    viewModel: viewModel,
+                    userId: userId,
+                    recovery: recovery,
+                    auth: auth,
+                    audit: audit,
+                    actorRole: actorRole
+                ) { selectedUserId = nil }
             }
         }
     }
@@ -238,11 +269,22 @@ struct AdminUserDetailSheet: View {
 
     let viewModel: AdminUsersViewModel
     let userId: String
+
+    /// Handed through to Support Actions. `nil` hides that section — see `AdminUsersView`.
+    let recovery: (any AccountRecoveryStore)?
+    let auth: (any AuthService)?
+    let audit: any AIConfigurationStore
+    let actorRole: AppRole
+
     let onClose: () -> Void
 
     @State private var pendingRole: AppRole?
     @State private var isConfirmingRole = false
     @State private var isConfirmingSuspend = false
+
+    /// The confirmation gate for the reset email: nothing is sent until the admin has read what will
+    /// happen and named the action.
+    @State private var isConfirmingReset = false
 
     /// Re-read by id, so a saved change is reflected without reopening the sheet.
     private var user: PlatformUser? { viewModel.user(id: userId) }
@@ -263,6 +305,7 @@ struct AdminUserDetailSheet: View {
                             accessSection(user)
                         }
 
+                        supportActionsSection(user)
                         activitySection(user)
                     }
                     .padding(Layout.screenMargin)
@@ -310,6 +353,17 @@ struct AdminUserDetailSheet: View {
                 }
             } message: {
                 Text(viewModel.suspendConfirmBody)
+            }
+            .alert(viewModel.resetConfirmTitle, isPresented: $isConfirmingReset) {
+                Button(L10n.commonCancel.string, role: .cancel) {}
+                // The button NAMES the action rather than saying "OK", so the confirmation cannot be
+                // tapped without reading what it does — the same rule the suspend dialog follows.
+                Button(viewModel.sendResetTitle) {
+                    guard let user else { return }
+                    Task { await viewModel.sendPasswordReset(for: user) }
+                }
+            } message: {
+                Text(viewModel.resetConfirmBody)
             }
         }
     }
@@ -412,6 +466,79 @@ struct AdminUserDetailSheet: View {
         .buttonStyle(.plain)
     }
 
+    /// K03's Support Actions.
+    ///
+    /// Two things, and only two, because they are the only two this app can actually do:
+    ///  · a way into the K02 Account Recovery console — REUSED, not reimplemented;
+    ///  · a re-send of Firebase's own reset link to the address on the account.
+    ///
+    /// The section is offered only when the console's dependencies were supplied AND the caller is an
+    /// administrator, so it never presents a control the server would refuse. Nothing here reads, sets
+    /// or asks for a password, and the copy says plainly that a reset link does NOT reach a user who has
+    /// lost access to their inbox — that case belongs to the console, and to the dependency it documents.
+    @ViewBuilder
+    private func supportActionsSection(_ user: PlatformUser) -> some View {
+        if let recovery, let auth, actorRole == .admin, !viewModel.isSelf(user) {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                Text(viewModel.supportHeading)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+
+                Text(viewModel.supportScopeNotice)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                // REUSE: the existing recovery console, opened for this user.
+                NavigationLink {
+                    AccountRecoveryView(
+                        store: recovery,
+                        audit: audit,
+                        auth: auth,
+                        actorName: viewModel.actorName,
+                        actorRole: actorRole
+                    )
+                } label: {
+                    Text(viewModel.openRecoveryTitle)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    isConfirmingReset = true
+                } label: {
+                    HStack(spacing: Spacing.s2) {
+                        if viewModel.isSendingReset(for: user) {
+                            ProgressView()
+                            Text(viewModel.sendingResetTitle)
+                        } else {
+                            Text(viewModel.sendResetTitle)
+                        }
+                    }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isSendingReset(for: user))
+
+                if let outcome = viewModel.resetOutcome(for: user) {
+                    Label(outcome, systemImage: viewModel.resetOutcomeSymbol(for: user))
+                        .font(.sfCaption)
+                        .foregroundStyle(
+                            viewModel.resetOutcomeFailed(for: user)
+                                ? ColorTokens.error : ColorTokens.successText
+                        )
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .combine)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     /// K03's activity log: the admin actions recorded against this account, newest first.
     private func activitySection(_ user: PlatformUser) -> some View {
         let entries = viewModel.activityLog(for: user)
@@ -467,7 +594,10 @@ struct AdminUserDetailSheet: View {
             store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
             audit: InMemoryAIConfigurationStore(),
             actorId: "u_4",
-            actorName: "Shahad Ashoor"
+            actorName: "Shahad Ashoor",
+            recovery: InMemoryAccountRecoveryStore(),
+            auth: MockAuthService(latency: .zero),
+            actorRole: .admin
         )
     }
 }

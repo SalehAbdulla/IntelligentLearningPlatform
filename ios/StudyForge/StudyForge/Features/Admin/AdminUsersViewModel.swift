@@ -61,6 +61,13 @@ final class AdminUsersViewModel {
     /// The signed-in admin's name, so the trail is attributable.
     let actorName: String
 
+    /// The signed-in admin's role, so a support action can refuse a caller who is not an administrator.
+    ///
+    /// The AUTHORITY is the server: `firestore.rules` permits a `users/{uid}` update for an admin only,
+    /// read from a custom claim the client cannot set. This is the client's own refusal, so the UI never
+    /// offers an action the server would reject.
+    let actorRole: AppRole
+
     /// The trail, read alongside the roster so one account's own history can be shown (K03).
     private(set) var auditEntries: [AuditEntry] = []
 
@@ -68,12 +75,14 @@ final class AdminUsersViewModel {
         store: any AdminDirectoryStore,
         audit: any AIConfigurationStore,
         actorId: String,
-        actorName: String
+        actorName: String,
+        actorRole: AppRole = .admin
     ) {
         self.store = store
         self.audit = audit
         self.actorId = actorId
         self.actorName = actorName
+        self.actorRole = actorRole
     }
 
     // MARK: Derived
@@ -236,6 +245,113 @@ final class AdminUsersViewModel {
     }
 
     func statusTitle(_ user: PlatformUser) -> String { user.status.title }
+
+    /// The accounts with a reset email in flight, so a double-tap cannot send twice.
+    private(set) var sendingResetForIDs: Set<String> = []
+
+    /// The result of the last reset attempt, keyed by account id.
+    private(set) var resetOutcomes: [String: String] = [:]
+
+    /// The accounts whose last reset attempt FAILED, so the view can colour it.
+    private(set) var failedResetIDs: Set<String> = []
+
+    /// Whether a reset email for this account is in flight.
+    func isSendingReset(for user: PlatformUser) -> Bool { sendingResetForIDs.contains(user.id) }
+
+    func resetOutcome(for user: PlatformUser) -> String? { resetOutcomes[user.id] }
+    func resetOutcomeFailed(for user: PlatformUser) -> Bool { failedResetIDs.contains(user.id) }
+
+    func resetOutcomeSymbol(for user: PlatformUser) -> String {
+        failedResetIDs.contains(user.id) ? "xmark.circle" : "checkmark.circle.fill"
+    }
+
+    /// Sends Firebase's own password-reset link to the address ON THE ACCOUNT.
+    ///
+    /// WHAT THIS IS: the same flow `AccountRecoveryViewModel` uses, reached from the account it concerns
+    /// — not a second recovery system. WHAT IT IS NOT: a fix for lost EMAIL access. The link goes to the
+    /// inbox, so a user who cannot open that inbox gets nothing from it, and the support copy says so.
+    ///
+    /// Guards, in order, all before the provider is called:
+    ///  · the caller must be an administrator — the server enforces the same on `users/{uid}`;
+    ///  · the admin's OWN account is refused, matching the role and suspend guards;
+    ///  · one send per account at a time, so a double-tap cannot send two emails;
+    ///  · the account must still exist and carry a plausible address — a row re-read from the store, so
+    ///    the action never runs against the copy the sheet opened with.
+    ///
+    /// The primary operation here IS the email, so there is nothing to reconcile afterwards: it is
+    /// audited in the same call, and an audit failure is reported as a failure because nothing else
+    /// happened that the admin could see.
+    @discardableResult
+    func sendPasswordReset(for user: PlatformUser, using auth: any AuthService) async -> Bool {
+        clearActionFeedback()
+        resetOutcomes[user.id] = nil
+        failedResetIDs.remove(user.id)
+
+        guard actorRole == .admin else {
+            validationMessage = supportRefusedNotAuthorized
+            return false
+        }
+        guard let current = await currentAccount(for: user) else { return false }
+        guard !isSelf(current) else {
+            validationMessage = supportRefusedSelf
+            return false
+        }
+        guard !sendingResetForIDs.contains(current.id) else { return false }
+        sendingResetForIDs.insert(current.id)
+        defer { sendingResetForIDs.remove(current.id) }
+
+        guard AuthInput.isPlausibleEmail(current.email) else {
+            validationMessage = supportRefusedNotAuthorized
+            return false
+        }
+
+        do {
+            try await auth.sendPasswordReset(to: current.email)
+        } catch {
+            let appError = AppError.from(error)
+            resetOutcomes[current.id] = resetFailedTitle
+            failedResetIDs.insert(current.id)
+            self.error = appError
+            return false
+        }
+
+        do {
+            try await audit.record(AuditEntry(
+                action: .accountRecoveryActioned,
+                actorName: actorName,
+                detail: "\(current.displayName) <\(current.email)>: \(resetSentTitle)"
+            ))
+        } catch {
+            let appError = AppError.from(error)
+            await load()
+            self.error = appError
+            return false
+        }
+
+        resetOutcomes[current.id] = resetSentTitle
+        await load()
+        return true
+    }
+
+    // MARK: Support actions (K03)
+
+    /// The Support Actions section heading.
+    var supportHeading: String { AdminCopy.userSupportHeading }
+
+    /// States what this app can and cannot do, so a button is never mistaken for more than it is.
+    var supportScopeNotice: String { AdminCopy.userSupportScopeNotice }
+
+    /// The way into the reused K02 recovery console.
+    var openRecoveryTitle: String { AdminCopy.userSupportOpenRecovery }
+
+    var sendResetTitle: String { AdminCopy.userSupportSendReset }
+    var sendingResetTitle: String { AdminCopy.userSupportSendingReset }
+    var resetConfirmTitle: String { AdminCopy.userSupportResetConfirmTitle }
+    var resetConfirmBody: String { AdminCopy.userSupportResetConfirmBody }
+    var resetSentTitle: String { AdminCopy.userSupportResetSent }
+    var resetFailedTitle: String { AdminCopy.userSupportResetFailed }
+    var supportRefusedSelf: String { AdminCopy.userSupportRefusedSelf }
+    var supportRefusedNotAuthorized: String { AdminCopy.userSupportRefusedNotAuthorized }
 
     // MARK: Actions
 

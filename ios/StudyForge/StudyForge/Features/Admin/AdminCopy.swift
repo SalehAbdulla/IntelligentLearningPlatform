@@ -186,6 +186,20 @@ enum AdminCopy {
         format("admin.payment.pendingCount", count)
     }
 
+    // MARK: K03 — user detail support actions
+
+    static var userSupportHeading: String { text("admin.users.support.heading") }
+    static var userSupportScopeNotice: String { text("admin.users.support.scope") }
+    static var userSupportOpenRecovery: String { text("admin.users.support.openRecovery") }
+    static var userSupportSendReset: String { text("admin.users.support.sendReset") }
+    static var userSupportSendingReset: String { text("admin.users.support.sendingReset") }
+    static var userSupportResetConfirmTitle: String { text("admin.users.support.resetConfirmTitle") }
+    static var userSupportResetConfirmBody: String { text("admin.users.support.resetConfirmBody") }
+    static var userSupportResetSent: String { text("admin.users.support.resetSent") }
+    static var userSupportResetFailed: String { text("admin.users.support.resetFailed") }
+    static var userSupportRefusedSelf: String { text("admin.users.support.refusedSelf") }
+    static var userSupportRefusedNotAuthorized: String { text("admin.users.support.refusedNotAuthorized") }
+
     // MARK: K02 — Account recovery support
 
     /// The AUDIT titles for the two recovery actions. `AuditEntry` is F12-owned but `L10n` is not, so
