@@ -44,10 +44,27 @@ private struct FakeActivity: StudyActivitySource {
     }
 }
 
+/// A source whose answer can change between calls.
+///
+/// It exists for one case: the model loads when NOTHING had been recorded, another screen saves a
+/// newer plan, and only then does activity appear. A reconcile built on the model's stale copy would
+/// now record the session and overwrite that newer write — and this fake is what makes that race
+/// reproducible.
+private final class MutableActivity: StudyActivitySource, @unchecked Sendable {
+    var timestamps: [Date]
+
+    init(_ timestamps: [Date] = []) { self.timestamps = timestamps }
+
+    func latestActivity(in window: DateInterval) async -> Date? {
+        timestamps
+            .filter { $0 >= window.start && $0 <= window.end }
+            .max()
+    }
+}
+
 @Suite("F06 automatic Done")
 @MainActor
 struct StudyPlanAutoRecordTests {
-
     /// 2001-09-09 01:46:40 UTC — the session's start, so no expectation can drift.
     private let start = Date(timeIntervalSince1970: 1_000_000_000)
     private let minutes = 45
@@ -348,6 +365,52 @@ struct StudyPlanAutoRecordTests {
 
         #expect(staleModel.session(id: "s1")?.status == .pending)
         #expect(!staleModel.showsRecordedAutomatically(for: stale))
+    }
+
+    // MARK: The race
+
+    @Test("Reconciling re-reads the store, so another screen's newer write survives")
+    func reconcileReReadsTheStore() async {
+        let slot = start.addingTimeInterval(-3 * 24 * 60 * 60)
+        let input = StudyPlanInput(subjects: ["Databases"], weeklyHours: 8, intensity: .balanced)
+        let store = InMemoryStudyPlanStore(seededWith: [
+            StudyPlan(id: "p1", input: input, sessions: [session(scheduledAt: slot)]),
+        ])
+        let activity = MutableActivity()
+        let clock = TestClock(start)
+        let model = StudyPlanViewModel(store: store, now: { clock.now }, activity: activity)
+        await model.load()
+
+        // At load time nothing was recorded, so this model's copy still says "pending".
+        #expect(model.session(id: "s1")?.status == .pending)
+
+        // The OTHER screen (Home) skips the session and saves a newer version of the plan.
+        let skipped = StudyPlan(
+            id: "p1",
+            input: input,
+            sessions: [
+                StudySession(
+                    id: "s1",
+                    subject: "Databases",
+                    estimatedMinutes: minutes,
+                    scheduledAt: slot,
+                    status: .skipped
+                ),
+            ],
+            createdAt: start,
+            updatedAt: start.addingTimeInterval(60)
+        )
+        try? await store.add(skipped)
+
+        // Activity appears only now: a reconcile built on the STALE copy would record the session Done
+        // and overwrite the skip the student just made.
+        activity.timestamps = [slot.addingTimeInterval(10 * 60)]
+        await model.reconcileActivity()
+
+        let stored = try? await store.all()
+        #expect(stored?.first?.sessions.first?.status == .skipped, "the newer write must survive")
+        #expect(stored?.first?.sessions.first?.recordedAutomatically == nil)
+        #expect(stored?.first?.updatedAt == start.addingTimeInterval(60), "and nothing stale was written")
     }
 
     // MARK: The file format
