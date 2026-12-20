@@ -29,6 +29,11 @@ struct StudySessionDetailView: View {
     private let viewModel: StudyPlanViewModel
     private let sessionId: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The countdown ring's diameter, scaled by the student's text size so the clock inside it never
+    /// has to shrink into a fixed circle at an accessibility size. 104 pt at the default setting.
+    @ScaledMetric(relativeTo: .largeTitle) private var countdownRingSize: CGFloat = 104
 
     init(viewModel: StudyPlanViewModel, sessionId: String) {
         self.viewModel = viewModel
@@ -84,6 +89,12 @@ struct StudySessionDetailView: View {
                     ?? "\(session.subject), \(scheduleText(session))"
             )
 
+            // Boards 15 and 16 — the live ring, only while the session is under way. The function
+            // returns nil for every other state, so this never draws an empty ring.
+            if session.isInProgress {
+                countdown(session)
+            }
+
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 ForEach(viewModel.detailRows(for: session)) { row in
                     SFDetailRow(row: row)
@@ -91,6 +102,89 @@ struct StudySessionDetailView: View {
             }
 
             actions(session)
+        }
+    }
+
+    /// Boards 15 and 16 — the live ring for a session under way.
+    ///
+    /// WHY `TimelineView` AND NOT A TIMER
+    /// ----------------------------------
+    /// The figure is a pure function of the session and an instant, so there is nothing to keep in
+    /// memory and nothing to fire in the background: the timeline re-evaluates once a second WHILE THE
+    /// SHEET IS ON SCREEN and stops when it is not. No `Timer`, nothing to cancel, and no drift —
+    /// every tick recomputes from the stored timestamps rather than counting down a local variable.
+    ///
+    /// Only this block is wrapped, so the rest of the sheet does not redraw every second.
+    private func countdown(_ session: StudySession) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            if let countdown = viewModel.countdown(for: session, at: context.date) {
+                countdownRing(countdown)
+            }
+        }
+    }
+
+    private func countdownRing(_ countdown: StudyPlanViewModel.SessionCountdown) -> some View {
+        VStack(spacing: Spacing.s2) {
+            ZStack {
+                Circle()
+                    .stroke(ColorTokens.outline, lineWidth: 6)
+
+                Circle()
+                    .trim(from: 0, to: ringFraction(countdown))
+                    .stroke(ringColor(countdown), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    // One small step per second, so the ring follows the clock instead of spinning.
+                    // Reduce Motion gets NO animation: a per-second spring is exactly the motion that
+                    // setting exists to remove, and `Motion.respecting` would soften rather than
+                    // remove it (the same `reduceMotion ? nil : …` rule `GroupChatView` uses).
+                    .animation(reduceMotion ? nil : Motion.quick, value: countdown.remainingSeconds)
+
+                Text(countdown.clockText)
+                    // A real text style, so the clock scales with Dynamic Type; the ring grows with it
+                    // (`@ScaledMetric`), and `minimumScaleFactor` is the last resort before clipping.
+                    .font(.sfDisplayL)
+                    .monospacedDigit()
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(Spacing.s4)
+            }
+            .frame(width: countdownRingSize, height: countdownRingSize)
+
+            Text(viewModel.countdownCaption(countdown))
+                .font(.sfFootnote)
+                .foregroundStyle(captionColor(countdown))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        // ONE element for the whole ring, and it speaks MINUTES — see `countdownAccessibilityLabel`.
+        // The caption is deliberately not announced as well: VoiceOver would read the same fact twice.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(viewModel.countdownAccessibilityLabel(countdown))
+    }
+
+    /// The ring's trim: the remaining fraction, EXCEPT at time-up, where a full ring reads as
+    /// "closed" and an empty one would read as "nothing left to look at".
+    private func ringFraction(_ countdown: StudyPlanViewModel.SessionCountdown) -> Double {
+        countdown.phase == .timeUp ? 1 : countdown.fraction
+    }
+
+    /// Running = the app's primary; the final minute = amber; time up = red.
+    private func ringColor(_ countdown: StudyPlanViewModel.SessionCountdown) -> Color {
+        switch countdown.phase {
+        case .running: ColorTokens.primary
+        case .finalMinute: ColorTokens.warning
+        case .timeUp: ColorTokens.error
+        }
+    }
+
+    /// The caption's colour. Amber uses `warningText`, not `warning`: the fill token fails AA as
+    /// text, which is why the design system ships the pair.
+    private func captionColor(_ countdown: StudyPlanViewModel.SessionCountdown) -> Color {
+        switch countdown.phase {
+        case .running: ColorTokens.textSecondary
+        case .finalMinute: ColorTokens.warningText
+        case .timeUp: ColorTokens.error
         }
     }
 
