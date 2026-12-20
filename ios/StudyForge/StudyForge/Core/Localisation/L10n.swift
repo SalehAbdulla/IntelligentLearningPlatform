@@ -579,12 +579,12 @@ enum L10n: String, CaseIterable, Sendable {
     case planSessionActual   = "plan.sessionActual"
     /// Boards 17 and 18 — the celebration a finish earns, and the explanation a missed session gets.
     ///
-    /// `%@` in `minutesSpent` is the ALREADY-FORMATTED minutes from `plan.minutes` ("25 min") — a
-    /// pre-formatted string, never an `Int`, because a `%d` here would be a runtime crash rather than
-    /// a compile error. Nothing else in this block takes an argument: the outcome reports only what
-    /// the sheet knows, so there is no percentage or count to interpolate.
+    /// Board 17's studied figure is a LABEL plus the duration as its value (`planOutcomeTimeStudied`
+    /// + the same `plan.minutes` value every other duration uses), so this block no longer carries a
+    /// "%@ spent" template. The missed body takes TWO pre-formatted strings — the session's subject
+    /// and the end time from the same formatter the `Ends` row uses — never an `Int`, because a `%d`
+    /// here would be a runtime crash rather than a compile error.
     case planOutcomeCompleteTitle    = "plan.outcome.completeTitle"
-    case planOutcomeMinutesSpent     = "plan.outcome.minutesSpent"
     case planOutcomeBackToPlan       = "plan.outcome.backToPlan"
     case planOutcomeMissedTitle      = "plan.outcome.missedTitle"
     case planOutcomeMissedBody       = "plan.outcome.missedBody"
@@ -593,6 +593,23 @@ enum L10n: String, CaseIterable, Sendable {
     /// The chip a session carries when the app — not the student — recorded its finish from study
     /// activity inside the session's own window (stage 5a). Provenance, not a celebration.
     case planRecordedAutomatically   = "plan.recordedAutomatically"
+
+    // MARK: F06 session sheet — reminders, the running note, and the studied figure
+    /// The "Reminders" section on the session sheet: the moments the reminder rules would actually
+    /// schedule for THIS session, each with its real fire time.
+    ///
+    /// The two moment labels reuse the countdown keys (`plan.countdown.finalMinute` = "1 minute
+    /// left", `plan.countdown.timeUp` = "Time is up"), because a banner is the same moment whichever
+    /// screen names it — a second pair of strings would be a second place to fix a typo. Only the
+    /// reminder's own label is new, and it names the MOMENT rather than the lead, so the row reads
+    /// "Before start · 20:30" while the lead itself stays in `reminderLead`.
+    case planRemindersHeading        = "plan.reminders.heading"
+    case planRemindersBeforeStart    = "plan.reminders.beforeStart"
+    /// The note a RUNNING session carries: the app watches the session's window, so a student who
+    /// forgets to tap Mark done is still recorded.
+    case planSessionActivityNote     = "plan.sessionActivityNote"
+    /// Board 17's studied figure — the LABEL. The duration is the row's value.
+    case planOutcomeTimeStudied      = "plan.outcome.timeStudied"
     // The availability warning shown on the wizard's availability step (F06) when the time the
     // student selected cannot fit every requested session. Adding the keys is M1's lane
     // (`Core/Localisation/` and `Resources/`); rendering them is M3's, in `Features/StudyPlan/`.

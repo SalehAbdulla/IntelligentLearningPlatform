@@ -505,13 +505,16 @@
 "plan.sessionFinished" = "Finished";
 "plan.sessionActual"   = "Actual";
 "plan.outcome.completeTitle"    = "Session complete";
-"plan.outcome.minutesSpent"     = "%@ spent";
+"plan.outcome.timeStudied"      = "Time studied";
 "plan.outcome.backToPlan"       = "Back to my plan";
 "plan.outcome.missedTitle"      = "This session was missed";
-"plan.outcome.missedBody"       = "It ended without being started.";
+"plan.outcome.missedBody"       = "%@ ended at %@ and we found no study activity.";
 "plan.outcome.tryAgain"         = "Try again";
 "plan.outcome.skipThisSession"  = "Skip this session";
-"plan.recordedAutomatically"    = "Recorded automatically";
+"plan.recordedAutomatically"    = "Recorded automatically from your activity";
+"plan.reminders.heading"        = "Reminders";
+"plan.reminders.beforeStart"    = "Before start";
+"plan.sessionActivityNote"      = "Forget to tap Mark done? We check your study activity during the session and record it for you.";
 
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
  * Shown on the wizard's availability step when the selected time cannot fit
