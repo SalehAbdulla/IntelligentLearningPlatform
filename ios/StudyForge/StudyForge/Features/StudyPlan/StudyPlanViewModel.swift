@@ -39,6 +39,14 @@ final class StudyPlanViewModel {
 
     private(set) var lastReplanOutcome: ReplanOutcome?
 
+    /// The session this app run has just finished, or `nil` — board 17's trigger.
+    ///
+    /// SET ONLY BY A SUCCESSFUL `markDone`/`finish`, and CLEARED when the celebration is dismissed.
+    /// It is deliberately NOT derived from `status == .completed`: opening a session the student
+    /// finished last week must show the session, not throw it a party. One id is enough — one
+    /// celebration at a time, and it dies with the view model.
+    private(set) var celebratedSessionId: String?
+
     // MARK: Derived
 
     var plan: StudyPlan? { state.value }
@@ -203,6 +211,22 @@ final class StudyPlanViewModel {
     var finishedLabel: String { L10n.planSessionFinished.string }
     var actualLabel: String { L10n.planSessionActual.string }
 
+    // Board 17 — the celebration. `minutesSpentTitle` takes the ALREADY-FORMATTED minutes
+    // ("25 min", from `plan.minutes`), so the unit stays one string in one place.
+    var completeTitle: String { L10n.planOutcomeCompleteTitle.string }
+    var backToPlanTitle: String { L10n.planOutcomeBackToPlan.string }
+    func minutesSpentTitle(_ minutes: String) -> String {
+        L10n.planOutcomeMinutesSpent.string(minutes)
+    }
+
+    // Board 18 — the missed explanation. Its two buttons keep their own words here ("Try again",
+    // "Skip this session") rather than reusing the generic action titles, because they are the
+    // board's copy; the ACTIONS are the existing Reschedule and Skip.
+    var missedSessionTitle: String { L10n.planOutcomeMissedTitle.string }
+    var missedSessionBody: String { L10n.planOutcomeMissedBody.string }
+    var tryAgainTitle: String { L10n.planOutcomeTryAgain.string }
+    var skipThisSessionTitle: String { L10n.planOutcomeSkipThisSession.string }
+
     func statusTitle(_ status: StudySessionStatus) -> String {
         switch status {
         case .pending: L10n.planStatusPending.string
@@ -329,6 +353,46 @@ final class StudyPlanViewModel {
             showsPlayGlyph: session.isInProgress,
             isMissed: status == .missed
         )
+    }
+
+    // MARK: Outcome (boards 17 and 18)
+
+    /// What the sheet ADDS to a session's detail: the celebration a finish earns, or the explanation
+    /// a missed session gets. `nil` is the ordinary case, and stays ordinary.
+    enum SessionOutcome: Equatable {
+
+        /// Board 17 — finished in THIS app run.
+        ///
+        /// `minutesText` is the MEASURED length, or `nil` when the session was marked done without
+        /// ever being started: there is no measurement then, and the row is omitted rather than
+        /// filled with the estimate. No percentages, no quiz counts — an outcome counts only what
+        /// this sheet actually knows.
+        case celebration(minutesText: String?)
+
+        /// Board 18 — its planned end passed and it was never started.
+        case missed
+    }
+
+    func outcome(for session: StudySession) -> SessionOutcome? {
+        // The LIVE session, when the plan holds it: `actualMinutes` needs the `completedAt` the
+        // finish just wrote, and the caller may still be holding the copy it read before the write.
+        let live = self.session(id: session.id) ?? session
+
+        // Celebration first: a session finished in this run is never missed, and this order makes
+        // that explicit rather than incidental.
+        if live.id == celebratedSessionId {
+            return .celebration(minutesText: live.actualMinutes.map { durationTitle($0) })
+        }
+        if live.derivedStatus(at: now()) == .missed {
+            return .missed
+        }
+        return nil
+    }
+
+    /// Ends the celebration. The sheet calls this from "Back to my plan" and whenever it goes away, so
+    /// reopening a finished session cannot replay a party it has already had.
+    func dismissCelebration() {
+        celebratedSessionId = nil
     }
 
     /// Whole minutes since the session was started, or `nil` when it is not running.
@@ -523,10 +587,14 @@ final class StudyPlanViewModel {
     }
 
     /// Marks a session done and records WHEN it was done, so the sheet can say "Finished 19:52"
-    /// and report the length it actually took. `Mark done` also closes the sheet; that is the view's
-    /// decision, and the write itself is identical to `finish`.
-    func markDone(_ session: StudySession) async {
-        await complete(session)
+    /// and report the length it actually took. The write is identical to `finish`; whether the sheet
+    /// stays open is the view's decision.
+    ///
+    /// - Parameter celebrate: whether THIS call may raise board 17. The sheet leaves it `true`; the
+    ///   week chip's long-press menu passes `false`, because a student clearing a row while looking at
+    ///   a list is not opening a celebration — and the sheet is not even on screen to show one.
+    func markDone(_ session: StudySession, celebrate: Bool = true) async {
+        await complete(session, celebrate: celebrate)
     }
 
     /// Ends a session that is under way — the sheet's primary action once `Start now` has run.
@@ -542,7 +610,11 @@ final class StudyPlanViewModel {
     ///
     /// First finish wins, so a second tap cannot move the time — the same rule `start` follows for a
     /// second start, and the reason `completedAt` is written only when it is `nil`.
-    private func complete(_ session: StudySession) async {
+    ///
+    /// `celebrate` is the caller's promise that this finish should raise board 17. It is only honoured
+    /// once the store has accepted the write; a defaulted parameter keeps every existing call site —
+    /// and every existing test — compiling exactly as before.
+    private func complete(_ session: StudySession, celebrate: Bool = true) async {
         guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
         plan.sessions[index].status = .completed
         if plan.sessions[index].completedAt == nil {
@@ -550,6 +622,12 @@ final class StudyPlanViewModel {
         }
         plan.updatedAt = now()
         await persist(plan)
+        // The celebration is claimed only after the store ACCEPTED the write — the same rule `replan`
+        // follows for `.saved`. A write that failed must not be celebrated: the student would be
+        // congratulated for a session the app could not save.
+        if case .loaded = state, celebrate {
+            celebratedSessionId = session.id
+        }
     }
 
     // MARK: Blocks (F06 "Plan your day")
@@ -622,7 +700,55 @@ final class StudyPlanViewModel {
         await persist(plan)
     }
 
-    /// Re-plans the week WITHOUT erasing what the student already did (G09).
+    /// "Try again" on a MISSED session — board 18's primary action.
+    ///
+    /// WHY THIS IS NOT `reschedule`
+    /// ----------------------------
+    /// `reschedule` adds one day to the ORIGINAL time, which is right for a nudge and wrong here: a
+    /// session missed three days ago would move to two days ago and stay missed. This moves the
+    /// session to the earliest moment STRICTLY AFTER the injected clock that repeats the original
+    /// hour and minute — today if that slot is still ahead, otherwise tomorrow. Nothing else about the
+    /// session changes: same subject, same planned length.
+    ///
+    /// THE REMINDERS SEE IT EXACTLY AS THEY SEE A RESCHEDULE: the write goes through `persist`, and in
+    /// production that store is `ReminderSyncingStudyPlanStore`, whose `add` persists first and then
+    /// reconciles the pending `reminder-<id>` requests against the new `scheduledAt` (fire time =
+    /// start − 30 min, pending and not started, fire time in the future). Moving the session forward
+    /// therefore schedules a fresh reminder and drops the stale one under the same identifier.
+    ///
+    /// WHY NOT `Date.now`: the clock is injected, so a test can stand three days after a missed slot
+    /// and assert exactly where the session lands (house rule, CONTRIBUTING §7).
+    func tryAgain(_ session: StudySession) async {
+        guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
+        plan.sessions[index].scheduledAt = nextOccurrence(of: session.scheduledAt, after: now())
+        plan.sessions[index].status = .pending
+        // A session moved to a future day has neither been started nor finished on the new one.
+        plan.sessions[index].startedAt = nil
+        plan.sessions[index].completedAt = nil
+        plan.updatedAt = now()
+        await persist(plan)
+    }
+
+    /// The earliest moment STRICTLY AFTER `now` whose clock time is `time`'s hour and minute.
+    ///
+    /// Seconds are zeroed, because the planner's slots are on the minute and carrying a leftover 40
+    /// seconds would put the session at 01:46:40 — a time the grid never offers. "Still ahead" is
+    /// strict: a slot that is exactly `now` belongs to tomorrow, so the returned date can always be
+    /// counted down to.
+    func nextOccurrence(of time: Date, after now: Date) -> Date {
+        let calendar = Calendar.current
+        let parts = calendar.dateComponents([.hour, .minute], from: time)
+        guard let today = calendar.date(
+            bySettingHour: parts.hour ?? 0,
+            minute: parts.minute ?? 0,
+            second: 0,
+            of: now
+        ) else { return now }
+
+        return today > now
+            ? today
+            : calendar.date(byAdding: .day, value: 1, to: today) ?? today
+    }
     ///
     /// HISTORY-FREE PLANS KEEP THE PRE-G09 CONTRACT (Option A): when the stored plan has nothing
     /// to protect — no completed, no skipped, no in-progress session, only never-started
