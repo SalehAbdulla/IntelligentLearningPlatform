@@ -2982,7 +2982,11 @@ struct SystemMonitorViewModelTests {
         durationMs: Int = 1_500,
         usersActive: Int = 7
     ) -> RollupRun {
-        let finished = Date(timeIntervalSince1970: 1_700_000_000 - finishedHoursAgo * 3_600)
+        // Anchored to the same `Date.now` the view model compares against. A hardcoded epoch
+        // (1_700_000_000 is November 2023) made a supposedly recent run read as years stale, which is
+        // what failed this suite in CI. The margins are an hour against a 36-hour threshold and
+        // 48 hours against the same, so neither case can flake on a slow runner.
+        let finished = Date.now.addingTimeInterval(-finishedHoursAgo * 3_600)
         return RollupRun(from: [
             "status": status,
             "lastRunStartedAt": finished.timeIntervalSince1970 - 1.5,
