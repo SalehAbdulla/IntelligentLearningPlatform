@@ -533,10 +533,16 @@ enum L10n: String, CaseIterable, Sendable {
     case planSessionDetail   = "plan.sessionDetail"
     case planDuration        = "plan.duration"
     case planScheduledFor    = "plan.scheduledFor"
+    /// The planned finish, right under `Scheduled` — what the start plus the estimate comes to.
+    case planEnds            = "plan.ends"
     case planStatusLabel     = "plan.statusLabel"
     case planStatusPending   = "plan.status.pending"
     case planStatusCompleted = "plan.status.completed"
     case planStatusSkipped   = "plan.status.skipped"
+    /// The status of a session whose end has passed without it ever being started. A DERIVED state,
+    /// never stored: `StudySession.derivedStatus(at:)` decides it, so one session cannot be "missed"
+    /// on one screen and "not started" on another.
+    case planStatusMissed    = "plan.status.missed"
     case planStarted         = "plan.started"
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"
