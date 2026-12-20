@@ -356,4 +356,71 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
             .prefix(sessionEndLimit)
             .map { $0 }
     }
+
+    // MARK: What the sheet lists (display only)
+
+    /// One reminder the seam would schedule for a session, as the session sheet lists it.
+    struct ScheduledReminder: Equatable, Sendable {
+
+        /// Which of the three moments this is — the sheet maps it to a label, so the copy lives in
+        /// the catalogue and not in this type.
+        enum Kind: String, Equatable, Sendable {
+            /// The 30-minute reminder. Named after the moment it belongs to, not after an offset:
+            /// the offset is `reminderLead` and the row shows the resulting TIME.
+            case beforeStart
+            case finalMinute
+            case timeUp
+        }
+
+        let kind: Kind
+
+        /// The exact instant the banner fires.
+        let fireAt: Date
+    }
+
+    /// The reminders these rules would schedule for ONE session — the sheet's "Reminders" list.
+    ///
+    /// WHY IT CALLS THE TWO STATICS RATHER THAN RE-DERIVING THEM
+    /// --------------------------------------------------------
+    /// The sheet and the scheduler must not be able to disagree about a session's reminders, and
+    /// arithmetic copied into a view model is exactly how they drift. Both families are per-PLAN
+    /// functions (they filter, sort and cap at `limit`/`sessionEndLimit`), so the question "what
+    /// does THIS session get?" is asked by running them over a plan that holds only this session —
+    /// the same shape the reconciler sees, with the real preferences and the real clock. Nothing is
+    /// recomputed: a change to either rule changes this list in the same commit.
+    ///
+    /// The consequences are therefore the rules' own, not a second opinion:
+    /// • a pending session that has not started gets the 30-minute reminder, and nothing else;
+    /// • a STARTED session gets "1 minute left" and "Time is up", and loses the reminder;
+    /// • a completed or skipped session gets nothing (both families filter on `.pending`);
+    /// • a moment that is not strictly in the future is not listed, because it is not scheduled;
+    /// • quiet hours suppress the reminder but not the two session-end notifications;
+    /// • `studyReminders` off silences all three.
+    static func scheduledReminders(
+        for session: StudySession,
+        in plan: StudyPlan,
+        preferences: NotificationPreferences,
+        now: Date
+    ) -> [ScheduledReminder] {
+        let single = StudyPlan(
+            id: plan.id,
+            input: plan.input,
+            sessions: [session],
+            createdAt: plan.createdAt,
+            updatedAt: plan.updatedAt
+        )
+
+        let beforeStart = desiredRequests(for: single, preferences: preferences, now: now)
+            .map { ScheduledReminder(kind: .beforeStart, fireAt: $0.fireAt) }
+
+        let ending = sessionEndRequests(for: single, preferences: preferences, now: now)
+            .map { request in
+                ScheduledReminder(
+                    kind: request.id.hasPrefix(sessionEndPrefix) ? .finalMinute : .timeUp,
+                    fireAt: request.fireAt
+                )
+            }
+
+        return (beforeStart + ending).sorted { $0.fireAt < $1.fireAt }
+    }
 }
