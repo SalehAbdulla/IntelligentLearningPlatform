@@ -117,6 +117,9 @@ final class AdminDashboardViewModel {
 
     /// The K03 system monitor's row title.
     var systemTitle: String { AdminCopy.systemMonitorTitle }
+
+    /// The K04 security monitor's row title.
+    var securityTitle: String { AdminCopy.securityTitle }
     var auditLogTitle: String { L10n.adminAuditLogTitle.string }
     var taxonomyTitle: String { L10n.adminTaxonomyTitle.string }
     var broadcastTitle: String { L10n.adminBroadcastTitle.string }

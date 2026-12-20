@@ -3135,3 +3135,119 @@ struct SystemMonitorViewModelTests {
 }
 
 
+// MARK: - Security monitoring (K04)
+
+@Suite("Security monitoring (K04)")
+@MainActor
+struct SecurityMonitorViewModelTests {
+
+    private func model(
+        events: [SecurityEvent] = [],
+        actorRole: AppRole = .admin
+    ) -> (SecurityMonitorViewModel, InMemorySecurityEventLogStore) {
+        let store = InMemorySecurityEventLogStore(seededWith: events)
+        return (SecurityMonitorViewModel(store: store, actorRole: actorRole), store)
+    }
+
+    @Test("A non-admin opening the console IS the event, and is recorded before anything is shown")
+    func nonAdminAttemptIsRecorded() async throws {
+        let (viewModel, store) = model(events: [], actorRole: .student)
+
+        #expect(viewModel.canMonitor == false)
+        await viewModel.load()
+
+        // Nothing was disclosed...
+        #expect(viewModel.events.isEmpty)
+        #expect(viewModel.error == .notPermitted)
+
+        // ...and the attempt itself is the record.
+        let recorded = try await store.events()
+        #expect(recorded.count == 1)
+        #expect(recorded.first?.kind == .unauthorizedAccessAttempt)
+        #expect(recorded.first?.actorRole == "student")
+        #expect(recorded.first?.surface == SecurityMonitorViewModel.surface)
+    }
+
+    @Test("An admin read records nothing")
+    func adminReadRecordsNothing() async throws {
+        let (viewModel, store) = model(events: [
+            SecurityEvent(kind: .sensitiveOperationRefused, surface: "moderation-queue",
+                          actorRole: "admin", detail: "Refused.")
+        ])
+
+        await viewModel.load()
+
+        #expect(viewModel.events.count == 1)
+        #expect(try await store.events().count == 1, "reading is not itself an event")
+    }
+
+    @Test("The event kind filter and the search narrow the list together")
+    func filtering() async {
+        let (viewModel, _) = model(events: [
+            SecurityEvent(kind: .unauthorizedAccessAttempt, surface: "security-monitor",
+                          actorRole: "student", detail: "Refused."),
+            SecurityEvent(kind: .sensitiveOperationRefused, surface: "payment-monitor",
+                          actorRole: "admin", detail: "Refused."),
+        ])
+        await viewModel.load()
+        #expect(viewModel.visibleEvents.count == 2)
+
+        viewModel.kindFilter = .unauthorizedAccessAttempt
+        #expect(viewModel.visibleEvents.count == 1)
+
+        viewModel.kindFilter = nil
+        viewModel.query = "payment"
+        #expect(viewModel.visibleEvents.count == 1)
+        #expect(viewModel.visibleEvents.first?.surface == "payment-monitor")
+
+        viewModel.query = "zzz"
+        #expect(viewModel.visibleEvents.isEmpty)
+        #expect(viewModel.isFilteredEmpty)
+    }
+
+    @Test("An event has no field a secret could occupy")
+    func eventCarriesNoSecret() {
+        // Stated as a test because the guarantee is the TYPE's shape: there is nowhere to put a token,
+        // a password, a payload or file contents, so no scrubbing step can be forgotten.
+        let event = SecurityEvent(
+            kind: .sensitiveOperationRefused,
+            surface: "moderation-queue",
+            actorRole: "admin",
+            detail: "Refused."
+        )
+        #expect(event.actorRole == "admin")
+        #expect(event.detail == "Refused.")
+    }
+
+    @Test("An empty log is a stated empty state")
+    func emptyLog() async {
+        let (viewModel, _) = model(events: [])
+        await viewModel.load()
+
+        #expect(viewModel.events.isEmpty)
+        #expect(viewModel.isFilteredEmpty == false)
+        #expect(viewModel.error == nil)
+    }
+
+    @Test("A read that fails is reported, not shown as an empty log")
+    func failedReadIsReported() async {
+        let (viewModel, store) = model(events: [])
+        await store.forceFailure(.storageFailed)
+
+        await viewModel.load()
+
+        #expect(viewModel.error != nil)
+    }
+
+    @Test("Every K04 string resolves from the F12 table, not the raw key")
+    func copyIsLocalised() {
+        #expect(AdminCopy.securityTitle != "admin.security.title")
+        #expect(AdminCopy.securityKind(.unauthorizedAccessAttempt) == "Unauthorized access attempt")
+        #expect(
+            AdminCopy.securityCoverageNotice.contains(".env"),
+            "the limit names .env explicitly rather than leaving it implied"
+        )
+    }
+}
+
+

@@ -240,6 +240,15 @@ struct AdminDashboardView: View {
             }
 
             NavigationLink {
+                SecurityMonitorView(
+                    store: container.securityEvents,
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                manageRow(viewModel.securityTitle, "lock.shield")
+            }
+
+            NavigationLink {
                 TaxonomyManageView(
                     store: container.taxonomy,
                     audit: container.aiConfigurations,

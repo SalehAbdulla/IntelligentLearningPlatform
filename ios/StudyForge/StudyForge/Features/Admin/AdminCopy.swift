@@ -262,4 +262,28 @@ enum AdminCopy {
     static var systemErrorReferenceLabel: String { text("admin.system.referenceLabel") }
     static var systemMonitorLimitation: String { text("admin.system.limitation") }
     static var systemMonitorNotAuthorized: String { text("admin.system.notAuthorized") }
+
+    // MARK: K04 — Security monitoring
+
+    static var securityTitle: String { text("admin.security.title") }
+    static var securitySearchPlaceholder: String { text("admin.security.searchPlaceholder") }
+    static var securityEmptyTitle: String { text("admin.security.emptyTitle") }
+    static var securityEmptyBody: String { text("admin.security.emptyBody") }
+    static var securityFilteredEmptyTitle: String { text("admin.security.filteredEmptyTitle") }
+    static var securityClearFilters: String { text("admin.security.clearFilters") }
+    static var securityAllKinds: String { text("admin.security.allKinds") }
+    static var securityKindFilter: String { text("admin.security.kindFilter") }
+    static var securityNotAuthorized: String { text("admin.security.notAuthorized") }
+    static var securityCoverageNotice: String { text("admin.security.coverageNotice") }
+    static var securitySurfaceLabel: String { text("admin.security.surfaceLabel") }
+    static var securityRoleLabel: String { text("admin.security.roleLabel") }
+    static var securityUnauthorizedDetail: String { text("admin.security.unauthorizedDetail") }
+
+    /// The event kinds, from F12's own table because `SecurityEventKind` lives in `Core/`.
+    static func securityKind(_ kind: SecurityEventKind) -> String {
+        switch kind {
+        case .unauthorizedAccessAttempt: text("admin.security.kind.unauthorized")
+        case .sensitiveOperationRefused: text("admin.security.kind.refused")
+        }
+    }
 }

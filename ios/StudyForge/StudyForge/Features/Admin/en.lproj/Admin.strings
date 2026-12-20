@@ -137,3 +137,20 @@
 "admin.system.referenceLabel"          = "Reference";
 "admin.system.limitation"              = "Coverage: this log holds what the admin area observes, not every failure in the app. App-wide crash reporting and server-side error logs need infrastructure this project does not have yet.";
 "admin.system.notAuthorized"           = "Only an administrator can view system monitoring.";
+
+/* K04 — security monitoring */
+"admin.security.title"                 = "Security monitoring";
+"admin.security.searchPlaceholder"     = "Search by surface, role or detail";
+"admin.security.emptyTitle"            = "No security events recorded";
+"admin.security.emptyBody"             = "Refused access attempts and refused sensitive operations are recorded here.";
+"admin.security.filteredEmptyTitle"    = "No events match";
+"admin.security.clearFilters"          = "Clear filters";
+"admin.security.allKinds"              = "All events";
+"admin.security.kindFilter"            = "Event";
+"admin.security.notAuthorized"         = "Only an administrator can view security events.";
+"admin.security.coverageNotice"        = "Not monitored here: guard-rule denials (decided server-side and never reported to the app), sign-in failures (the Auth layer), and attempts to read sensitive files such as .env — the project has no runtime file-access monitoring, only the dev-time .gitignore and commit-time secret scan.";
+"admin.security.surfaceLabel"          = "Surface";
+"admin.security.roleLabel"             = "Role";
+"admin.security.unauthorizedDetail"    = "A session without the administrator role opened this console; access was refused.";
+"admin.security.kind.unauthorized"     = "Unauthorized access attempt";
+"admin.security.kind.refused"          = "Sensitive operation refused";

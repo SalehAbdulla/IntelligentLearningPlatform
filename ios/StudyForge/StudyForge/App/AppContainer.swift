@@ -219,6 +219,10 @@ final class AppContainer {
     /// covers rather than pretending to be app-wide crash reporting.
     let systemErrors: any SystemErrorLogStore
 
+    /// Security events the admin area can genuinely detect (F12, K04). Local-first; the coverage limit
+    /// is stated on the screen rather than implied.
+    let securityEvents: any SecurityEventLogStore
+
     /// The platform taxonomy (F12, K06). LOCAL-FIRST, like the other admin stores, so the subjects and
     /// tags are curatable before a backend exists. Protocol-backed so screens can be previewed and
     /// tested with `InMemoryTaxonomyStore`.
@@ -335,6 +339,7 @@ final class AppContainer {
         adminRecovery: any AccountRecoveryStore = InMemoryAccountRecoveryStore(),
         systemHealth: any SystemHealthStore = InMemorySystemHealthStore(),
         systemErrors: any SystemErrorLogStore = InMemorySystemErrorLogStore(),
+        securityEvents: any SecurityEventLogStore = InMemorySecurityEventLogStore(),
         taxonomy: any TaxonomyStore = InMemoryTaxonomyStore(),
         broadcasts: any BroadcastStore = InMemoryBroadcastStore(),
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
@@ -374,6 +379,7 @@ final class AppContainer {
         self.adminRecovery = adminRecovery
         self.systemHealth = systemHealth
         self.systemErrors = systemErrors
+        self.securityEvents = securityEvents
         self.taxonomy = taxonomy
         self.broadcasts = broadcasts
         self.subscriptions = subscriptions
@@ -624,6 +630,7 @@ extension AppContainer {
             adminRecovery: FileAccountRecoveryStore(),
             systemHealth: FirestoreSystemHealthStore(),
             systemErrors: FileSystemErrorLogStore(),
+            securityEvents: FileSecurityEventLogStore(),
             taxonomy: FileTaxonomyStore(),
             broadcasts: FileBroadcastStore(),
             // Real builds persist the entitlement on device. The gateway stays the simulated
