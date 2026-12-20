@@ -140,7 +140,7 @@ final class TaxonomyManageViewModel {
         let term = TaxonomyTerm(name: name, kind: kind, usageCount: 0, sortIndex: nextIndex)
 
         guard await save(term) else { return false }
-        await record(detail: "Added \(kind.title) '\(name)'")
+        await record(detail: "Added \(kind.title) '\(name)'", target: name)
         newName = ""
         formError = nil
         return true
@@ -163,7 +163,7 @@ final class TaxonomyManageViewModel {
         var updated = term
         updated.name = trimmed
         guard await save(updated) else { return false }
-        await record(detail: "Renamed \(term.kind.title) '\(term.name)' to '\(trimmed)'")
+        await record(detail: "Renamed \(term.kind.title) '\(term.name)' to '\(trimmed)'", target: trimmed)
         formError = nil
         return true
     }
