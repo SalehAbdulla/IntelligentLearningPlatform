@@ -218,6 +218,18 @@ struct AdminDashboardView: View {
             }
 
             NavigationLink {
+                AccountRecoveryView(
+                    store: container.adminRecovery,
+                    audit: container.aiConfigurations,
+                    auth: container.auth,
+                    actorName: container.session?.displayName ?? "",
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                manageRow(viewModel.recoveryTitle, "key.horizontal")
+            }
+
+            NavigationLink {
                 TaxonomyManageView(
                     store: container.taxonomy,
                     audit: container.aiConfigurations,

@@ -206,6 +206,11 @@ final class AppContainer {
     /// a screen can be previewed and tested with `InMemoryAdminPaymentMonitorStore`.
     let adminPayments: any AdminPaymentMonitorStore
 
+    /// Administrator-assisted account recovery requests (F12, K02). Local-first, like the other admin
+    /// stores, so the console is demonstrable without a backend. Protocol-backed so a screen can be
+    /// previewed and tested with `InMemoryAccountRecoveryStore`.
+    let adminRecovery: any AccountRecoveryStore
+
     /// The platform taxonomy (F12, K06). LOCAL-FIRST, like the other admin stores, so the subjects and
     /// tags are curatable before a backend exists. Protocol-backed so screens can be previewed and
     /// tested with `InMemoryTaxonomyStore`.
@@ -319,6 +324,7 @@ final class AppContainer {
         adminDirectory: any AdminDirectoryStore = InMemoryAdminDirectoryStore(),
         moderation: any ModerationStore = InMemoryModerationStore(),
         adminPayments: any AdminPaymentMonitorStore = InMemoryAdminPaymentMonitorStore(),
+        adminRecovery: any AccountRecoveryStore = InMemoryAccountRecoveryStore(),
         taxonomy: any TaxonomyStore = InMemoryTaxonomyStore(),
         broadcasts: any BroadcastStore = InMemoryBroadcastStore(),
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
@@ -355,6 +361,7 @@ final class AppContainer {
         self.adminDirectory = adminDirectory
         self.moderation = moderation
         self.adminPayments = adminPayments
+        self.adminRecovery = adminRecovery
         self.taxonomy = taxonomy
         self.broadcasts = broadcasts
         self.subscriptions = subscriptions
@@ -602,6 +609,7 @@ extension AppContainer {
             moderation: FirestoreModerationStore(),
             // F12: and the payment monitor reads the real `payments` collection (admin read per rules).
             adminPayments: FirestoreAdminPaymentMonitorStore(),
+            adminRecovery: FileAccountRecoveryStore(),
             taxonomy: FileTaxonomyStore(),
             broadcasts: FileBroadcastStore(),
             // Real builds persist the entitlement on device. The gateway stays the simulated

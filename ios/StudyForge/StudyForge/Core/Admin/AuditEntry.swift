@@ -46,6 +46,15 @@ enum AuditAction: String, Sendable, CaseIterable, Codable, Identifiable {
     /// An announcement was sent or scheduled (K09).
     case broadcastSent
 
+    /// An administrator carried out a supported account-recovery action (K02).
+    case accountRecoveryActioned
+
+    /// An administrator refused or could not complete a recovery request (K02).
+    ///
+    /// A refusal is recorded rather than dropped: "we were asked and could not help" is exactly the
+    /// fact an auditor needs, and it is the difference between a documented gap and a silent one.
+    case accountRecoveryRefused
+
     var id: String { rawValue }
 
     var title: String {
@@ -58,6 +67,11 @@ enum AuditAction: String, Sendable, CaseIterable, Codable, Identifiable {
         case .moderationEscalated: L10n.adminAuditModerationEscalated.string
         case .taxonomyChanged: L10n.adminAuditTaxonomyChanged.string
         case .broadcastSent: L10n.adminAuditBroadcastSent.string
+        // F12's own table for F12's own actions, deliberately: `L10n` and the shared `Localizable.strings`
+        // are the project level's lane and have to move together, so a new case there is an edit outside
+        // this feature. `AuditAction`'s other cases predate that boundary and keep their `L10n` keys.
+        case .accountRecoveryActioned: AdminCopy.auditActionRecoveryActioned
+        case .accountRecoveryRefused: AdminCopy.auditActionRecoveryRefused
         }
     }
 
@@ -71,6 +85,8 @@ enum AuditAction: String, Sendable, CaseIterable, Codable, Identifiable {
         case .moderationEscalated: "arrow.up.circle"
         case .taxonomyChanged: "tag"
         case .broadcastSent: "megaphone"
+        case .accountRecoveryActioned: "key.horizontal"
+        case .accountRecoveryRefused: "hand.raised"
         }
     }
 }

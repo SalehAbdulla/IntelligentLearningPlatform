@@ -2789,3 +2789,184 @@ struct PaymentMonitorViewModelTests {
 }
 
 
+// MARK: - Account recovery (K02)
+
+@Suite("Account recovery (K02)")
+@MainActor
+struct AccountRecoveryViewModelTests {
+
+    private func openCase() -> RecoveryCase {
+        RecoveryCase(
+            subjectName: "Sara Ali",
+            subjectEmail: "sara@studyforge.test",
+            kind: .forgotPassword
+        )
+    }
+
+    private func model(
+        cases: [RecoveryCase] = [],
+        actorRole: AppRole = .admin
+    ) -> (AccountRecoveryViewModel, InMemoryAccountRecoveryStore, InMemoryAIConfigurationStore) {
+        let store = InMemoryAccountRecoveryStore(seededWith: cases)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AccountRecoveryViewModel(
+            store: store,
+            audit: audit,
+            auth: MockAuthService(latency: .zero),
+            actorName: "Shahad Ashoor",
+            actorRole: actorRole
+        )
+        return (viewModel, store, audit)
+    }
+
+    @Test("A request needs a name and a plausible address before anything is written")
+    func formIsValidated() async throws {
+        let (viewModel, store, _) = model()
+        viewModel.draftName = "Sara Ali"
+        viewModel.draftEmail = "not-an-address"
+
+        #expect(await viewModel.openCase() == false)
+
+        #expect(viewModel.formError != nil)
+        #expect(try await store.cases().isEmpty, "nothing was written")
+    }
+
+    @Test("Opening a request records the case and clears the form")
+    func openingRecordsTheCase() async {
+        let (viewModel, _, _) = model()
+        viewModel.draftName = "Sara Ali"
+        viewModel.draftEmail = "sara@studyforge.test"
+        viewModel.draftKind = .lostEmailAccess
+        viewModel.draftNote = "Called the office"
+
+        #expect(await viewModel.openCase())
+
+        #expect(viewModel.cases.count == 1)
+        #expect(viewModel.cases.first?.kind == .lostEmailAccess)
+        #expect(viewModel.draftName.isEmpty)
+        #expect(viewModel.draftEmail.isEmpty)
+    }
+
+    @Test("An identity check moves the request out of awaiting verification")
+    func recordingAVerificationVerifies() async throws {
+        let (viewModel, _, _) = model(cases: [openCase()])
+        await viewModel.load()
+        let row = try #require(viewModel.cases.first)
+        #expect(row.status == .awaitingVerification)
+
+        #expect(await viewModel.record(.studentRecordMatched, for: row))
+
+        let updated = try #require(viewModel.cases.first)
+        #expect(updated.status == .verified)
+        #expect(updated.isIdentityVerified)
+    }
+
+    @Test("The reset link is refused until an identity check is recorded")
+    func resetRefusedBeforeVerification() async throws {
+        let (viewModel, _, audit) = model(cases: [openCase()])
+        await viewModel.load()
+        let row = try #require(viewModel.cases.first)
+
+        #expect(await viewModel.sendPasswordReset(for: row) == false)
+
+        #expect(viewModel.refusal != nil)
+        #expect(viewModel.cases.first?.status == .awaitingVerification, "the case is untouched")
+        #expect(try await audit.auditLog().isEmpty, "and nothing is recorded, because nothing happened")
+    }
+
+    @Test("A verified forgotten-password request sends Firebase's reset link, and is audited")
+    func resetIsSentAndAudited() async throws {
+        let (viewModel, _, audit) = model(cases: [openCase()])
+        await viewModel.load()
+        let row = try #require(viewModel.cases.first)
+        _ = await viewModel.record(.studentRecordMatched, for: row)
+
+        let verified = try #require(viewModel.cases.first)
+        #expect(await viewModel.sendPasswordReset(for: verified))
+
+        #expect(viewModel.cases.first?.status == .resolved)
+        let trail = try await audit.auditLog()
+        #expect(trail.count == 1)
+        #expect(trail.first?.action == .accountRecoveryActioned)
+        #expect(trail.first?.actorName == "Shahad Ashoor")
+        #expect(
+            trail.first?.detail.contains("Matched the institution's record") == true,
+            "the basis for the action is recorded with it"
+        )
+    }
+
+    @Test("Lost email access is refused with the reason, never attempted")
+    func lostEmailAccessIsBlocked() async throws {
+        let lost = RecoveryCase(
+            subjectName: "Omar Hassan",
+            subjectEmail: "omar@studyforge.test",
+            kind: .lostEmailAccess
+        )
+        let (viewModel, _, audit) = model(cases: [lost])
+        await viewModel.load()
+        let row = try #require(viewModel.cases.first)
+        _ = await viewModel.record(.secondaryChannelConfirmed, for: row)
+
+        let verified = try #require(viewModel.cases.first)
+        #expect(await viewModel.sendPasswordReset(for: verified) == false)
+
+        // The success path was never taken, so the provider was never asked: a resolved case and an
+        // ACTIONED line are what a send always leaves behind, and neither is present.
+        #expect(viewModel.refusal != nil, "the admin is told why")
+        #expect(viewModel.cases.first?.status == .blocked)
+        let trail = try await audit.auditLog()
+        #expect(trail.first?.action == .accountRecoveryRefused, "the refusal is recorded, not dropped")
+    }
+
+    @Test("A case can be closed as unrecoverable here, and that is recorded")
+    func unrecoverableIsRecorded() async throws {
+        let (viewModel, _, audit) = model(cases: [openCase()])
+        await viewModel.load()
+        let row = try #require(viewModel.cases.first)
+
+        #expect(await viewModel.markUnrecoverable(row))
+
+        #expect(viewModel.cases.first?.status == .blocked)
+        #expect(viewModel.cases.first?.resolvedAt != nil)
+        #expect(try await audit.auditLog().first?.action == .accountRecoveryRefused)
+    }
+
+    @Test("A non-admin is refused and reads nothing")
+    func nonAdminIsRefused() async {
+        let (viewModel, _, _) = model(cases: [openCase()], actorRole: .student)
+
+        #expect(viewModel.canRecover == false)
+        await viewModel.load()
+
+        #expect(viewModel.cases.isEmpty)
+        #expect(viewModel.error == .notPermitted)
+    }
+
+    @Test("A store that fails is reported, not shown as an empty queue")
+    func failedReadIsReported() async {
+        let store = InMemoryAccountRecoveryStore(seededWith: [openCase()])
+        await store.forceFailure(.storageFailed)
+        let viewModel = AccountRecoveryViewModel(
+            store: store,
+            audit: InMemoryAIConfigurationStore(),
+            auth: MockAuthService(latency: .zero),
+            actorName: "Shahad Ashoor",
+            actorRole: .admin
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.error != nil)
+    }
+
+    @Test("Every K02 string resolves from the F12 table, not the raw key")
+    func copyIsLocalised() {
+        #expect(AdminCopy.recoveryTitle != "admin.recovery.title")
+        #expect(AdminCopy.recoveryBlockedLostEmail != "admin.recovery.blockedLostEmail")
+        #expect(AdminCopy.recoveryStatus(.verified) == "Identity checked")
+        #expect(AdminCopy.recoveryKind(.lostEmailAccess) == "Lost email access")
+        #expect(AdminCopy.auditActionRecoveryRefused != "admin.audit.action.recoveryRefused")
+    }
+}
+
+

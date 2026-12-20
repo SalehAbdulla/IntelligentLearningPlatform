@@ -185,4 +185,59 @@ enum AdminCopy {
     static func paymentMonitorPendingCount(_ count: Int) -> String {
         format("admin.payment.pendingCount", count)
     }
+
+    // MARK: K02 — Account recovery support
+
+    /// The AUDIT titles for the two recovery actions. `AuditEntry` is F12-owned but `L10n` is not, so
+    /// F12's own actions take their wording from F12's own table.
+    static var auditActionRecoveryActioned: String { text("admin.audit.action.recoveryActioned") }
+    static var auditActionRecoveryRefused: String { text("admin.audit.action.recoveryRefused") }
+
+    static var recoveryTitle: String { text("admin.recovery.title") }
+    static var recoveryEmptyTitle: String { text("admin.recovery.emptyTitle") }
+    static var recoveryEmptyBody: String { text("admin.recovery.emptyBody") }
+    static var recoveryNewHeading: String { text("admin.recovery.newHeading") }
+    static var recoveryNamePlaceholder: String { text("admin.recovery.namePlaceholder") }
+    static var recoveryEmailPlaceholder: String { text("admin.recovery.emailPlaceholder") }
+    static var recoveryNotePlaceholder: String { text("admin.recovery.notePlaceholder") }
+    static var recoveryOpenAction: String { text("admin.recovery.openAction") }
+    static var recoveryVerifyHeading: String { text("admin.recovery.verifyHeading") }
+    static var recoveryChecklistNotice: String { text("admin.recovery.checklistNotice") }
+    static var recoveryNoPasswordNotice: String { text("admin.recovery.noPasswordNotice") }
+    static var recoveryActionHeading: String { text("admin.recovery.actionHeading") }
+    static var recoverySendResetAction: String { text("admin.recovery.sendReset") }
+    static var recoveryMarkBlockedAction: String { text("admin.recovery.markBlocked") }
+    static var recoverySubjectLabel: String { text("admin.recovery.subjectLabel") }
+    static var recoveryStatusLabel: String { text("admin.recovery.statusLabel") }
+    static var recoveryOpenedLabel: String { text("admin.recovery.openedLabel") }
+    static var recoveryNotAuthorized: String { text("admin.recovery.notAuthorized") }
+    static var recoveryResolved: String { text("admin.recovery.resolved") }
+    static var recoveryBlockedConfirmation: String { text("admin.recovery.blockedConfirmation") }
+    static var recoveryRefusedNotVerified: String { text("admin.recovery.refusedNotVerified") }
+    static var recoveryBlockedLostEmail: String { text("admin.recovery.blockedLostEmail") }
+    static var recoveryFormIncomplete: String { text("admin.recovery.formIncomplete") }
+
+    static func recoveryKind(_ kind: RecoveryRequestKind) -> String {
+        switch kind {
+        case .forgotPassword: text("admin.recovery.kind.forgotPassword")
+        case .lostEmailAccess: text("admin.recovery.kind.lostEmailAccess")
+        }
+    }
+
+    static func recoveryStatus(_ status: RecoveryCaseStatus) -> String {
+        switch status {
+        case .awaitingVerification: text("admin.recovery.status.awaitingVerification")
+        case .verified: text("admin.recovery.status.verified")
+        case .resolved: text("admin.recovery.status.resolved")
+        case .blocked: text("admin.recovery.status.blocked")
+        }
+    }
+
+    static func recoveryVerification(_ verification: RecoveryVerification) -> String {
+        switch verification {
+        case .studentRecordMatched: text("admin.recovery.check.studentRecord")
+        case .secondaryChannelConfirmed: text("admin.recovery.check.secondaryChannel")
+        case .inPersonOrVideoConfirmed: text("admin.recovery.check.inPerson")
+        }
+    }
 }
