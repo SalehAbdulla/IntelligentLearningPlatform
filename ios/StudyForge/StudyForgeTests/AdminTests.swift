@@ -3370,6 +3370,124 @@ struct AdminUsersAuthorizationTests {
 }
 
 
+// MARK: - Structured audit targets (K08)
+
+@Suite("Audit entry targets (K08)")
+@MainActor
+struct AuditTargetTests {
+
+    private func decode(_ json: String) throws -> AuditEntry {
+        try JSONDecoder().decode(AuditEntry.self, from: try #require(json.data(using: .utf8)))
+    }
+
+    @Test("An entry written before the target field existed still decodes, with no target")
+    func legacyEntryHasNoTarget() throws {
+        let entry = try decode("""
+        {
+          "id": "legacy",
+          "action": "roleChanged",
+          "actorName": "Shahad Ashoor",
+          "detail": "Omar Hassan: Student -> Tutor",
+          "createdAt": 771292800
+        }
+        """)
+
+        #expect(entry.target == nil, "a pre-target record simply has none — no migration rewrote it")
+        #expect(entry.action == .roleChanged)
+        #expect(entry.detail == "Omar Hassan: Student -> Tutor")
+    }
+
+    @Test("A whole legacy trail — an array with no target keys — still loads")
+    func legacyTrailLoads() throws {
+        let json = """
+        [{"id":"a","action":"roleChanged","actorName":"Admin","detail":"d","createdAt":771292800}]
+        """
+        let trail = try JSONDecoder().decode([AuditEntry].self, from: try #require(json.data(using: .utf8)))
+        #expect(trail.count == 1)
+        #expect(trail.first?.target == nil)
+    }
+
+    @Test("A target round-trips, and a nil target writes no key at all")
+    func targetRoundTrips() throws {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+
+        let targeted = AuditEntry(
+            id: "t1", action: .roleChanged, actorName: "Admin", detail: "Changed",
+            target: "u_2"
+        )
+        let back = try decoder.decode(AuditEntry.self, from: encoder.encode(targeted))
+        #expect(back == targeted)
+        #expect(back.target == "u_2")
+
+        let plain = AuditEntry(id: "p", action: .roleChanged, actorName: "Admin", detail: "Changed")
+        let json = try #require(String(data: encoder.encode(plain), encoding: .utf8))
+        #expect(json.contains("\"target\"") == false, "a nil target writes no key — the legacy shape")
+    }
+
+    @Test("The CSV carries a Target column, empty for an entry that has none")
+    func csvIncludesTarget() async {
+        let viewModel = AuditLogViewModel(audit: InMemoryAIConfigurationStore(auditLog: [
+            AuditEntry(id: "a", action: .roleChanged, actorName: "Admin",
+                       detail: "Omar: Student -> Tutor", target: "u_2"),
+            AuditEntry(id: "b", action: .aiConfigChanged, actorName: "Admin", detail: "Policy changed"),
+        ]))
+        await viewModel.load()
+
+        let lines = viewModel.exportText.split(separator: "\n").map(String.init)
+        #expect(lines.first == "Actor,Action,Target,Detail,Timestamp,Outcome,Correlation ID")
+        #expect(lines.count == 3)
+
+        #expect(viewModel.exportText.contains("\"u_2\""), "the stable identifier is exported")
+        // The entry with no target still exports its row, with an empty target cell rather than a
+        // fabricated one.
+        let plainLine = lines.first { $0.contains("Policy changed") } ?? ""
+        #expect(plainLine.contains("\"\",\"Policy changed\""), "an absent target is an empty cell")
+    }
+
+    @Test("Redaction metadata is untouched by the target field")
+    func redactionStillWorks() async throws {
+        let entry = AuditEntry(
+            id: "r", action: .roleChanged, actorName: "Admin", detail: "Changed",
+            redactedFields: ["detail"], target: "u_9"
+        )
+        let back = try JSONDecoder().decode(AuditEntry.self, from: JSONEncoder().encode(entry))
+
+        #expect(back.redactedFields == ["detail"], "redaction is preserved alongside the target")
+        #expect(back.target == "u_9")
+    }
+
+    @Test("A role change and a suspension record the account's stable id as their target")
+    func writersRecordTheAccountId() async throws {
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        let audit = InMemoryAIConfigurationStore()
+        let viewModel = AdminUsersViewModel(
+            store: store, audit: audit, actorId: "admin_self", actorName: "Admin", actorRole: .admin
+        )
+        await viewModel.load()
+        let other = try #require(viewModel.users.first { $0.id == "u_2" })
+
+        #expect(await viewModel.setRole(.tutor, for: other))
+        #expect(await viewModel.toggleSuspension(other))
+
+        let trail = try await audit.auditLog()
+        #expect(trail.count == 2)
+        #expect(
+            trail.allSatisfy { $0.target == "u_2" },
+            "both actions name the account by its id, not by its display name"
+        )
+    }
+
+    @Test("The target label resolves from the F12 table, not the raw key")
+    func targetCopyResolves() async {
+        let viewModel = AuditLogViewModel(audit: InMemoryAIConfigurationStore())
+        await viewModel.load()
+        #expect(viewModel.targetLabel == "Target")
+        #expect(viewModel.targetLabel != "admin.auditLog.target")
+    }
+}
+
+
 // MARK: - Storage status (K01)
 
 @Suite("Admin storage status (K01)")

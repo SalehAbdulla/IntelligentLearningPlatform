@@ -152,6 +152,12 @@ final class AuditLogViewModel {
     var outcomeFilterLabel: String { AdminCopy.auditOutcomeFilter }
     var allOutcomesTitle: String { AdminCopy.auditOutcomeAll }
 
+    /// The structured target, shown as its own labelled row rather than buried in the sentence — the
+    /// whole point of the field is that an auditor can read the identifier apart from the prose.
+    var targetLabel: String { AdminCopy.auditLogTargetLabel }
+
+    func targetTitle(_ entry: AuditEntry) -> String? { entry.target }
+
     func outcomeMenuTitle() -> String {
         outcomeFilter.map { AdminCopy.auditOutcome($0) } ?? allOutcomesTitle
     }
@@ -182,11 +188,13 @@ final class AuditLogViewModel {
         // attempt must not leave the screen looking like a completed decision. The CSV is what an
         // auditor reads, so it carries the same distinction the list does — and the correlation id is
         // what lets the two records of one attempt be read together.
-        var lines = ["Actor,Action,Detail,Timestamp,Outcome,Correlation ID"]
+        var lines = ["Actor,Action,Target,Detail,Timestamp,Outcome,Correlation ID"]
         for entry in visibleEntries {
             let fields = [
                 csvField(entry.actorName),
                 csvField(entry.action.title),
+                // The stable identifier an auditor filters on, empty when the writer had none to give.
+                csvField(entry.target ?? ""),
                 csvField(entry.detail),
                 csvField(formatter.string(from: entry.createdAt)),
                 csvField(entry.outcome.map { AdminCopy.auditOutcome($0) } ?? ""),

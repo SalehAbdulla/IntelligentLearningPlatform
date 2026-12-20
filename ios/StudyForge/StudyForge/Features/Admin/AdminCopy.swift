@@ -123,6 +123,9 @@ enum AdminCopy {
     static var auditOutcomeFilter: String { text("admin.audit.outcome.filter") }
     static var auditOutcomeAll: String { text("admin.audit.outcome.all") }
 
+    /// The label for an entry's structured target — the stable identifier it acted on.
+    static var auditLogTargetLabel: String { text("admin.auditLog.target") }
+
     // MARK: K05 — applied-decision audit recovery
 
     /// The exact wording for a decision that was APPLIED but whose audit record could not be saved.

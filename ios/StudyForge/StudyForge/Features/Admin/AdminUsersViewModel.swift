@@ -320,7 +320,8 @@ final class AdminUsersViewModel {
             try await audit.record(AuditEntry(
                 action: .accountRecoveryActioned,
                 actorName: actorName,
-                detail: "\(current.displayName) <\(current.email)>: \(resetSentTitle)"
+                detail: "\(current.displayName) <\(current.email)>: \(resetSentTitle)",
+                target: current.id
             ))
         } catch {
             let appError = AppError.from(error)
@@ -445,7 +446,8 @@ final class AdminUsersViewModel {
         guard await persist(
             updated,
             action: .roleChanged,
-            detail: "\(current.displayName): \(current.role.displayName) → \(role.displayName)"
+            detail: "\(current.displayName): \(current.role.displayName) → \(role.displayName)",
+            target: current.id
         ) else { return false }
 
         confirmation = AdminCopy.roleChanged(current.displayName, role.displayName)
@@ -473,7 +475,8 @@ final class AdminUsersViewModel {
         guard await persist(
             updated,
             action: .accountSuspended,
-            detail: "\(current.displayName): \(updated.status.title)"
+            detail: "\(current.displayName): \(updated.status.title)",
+            target: current.id
         ) else { return false }
 
         confirmation = current.isSuspended
@@ -508,7 +511,12 @@ final class AdminUsersViewModel {
     /// The error is set AFTER `load()`, because `load()` clears `error` at the top; setting it first
     /// would have it wiped before the screen could show it.
     @discardableResult
-    private func persist(_ user: PlatformUser, action: AuditAction, detail: String) async -> Bool {
+    private func persist(
+        _ user: PlatformUser,
+        action: AuditAction,
+        detail: String,
+        target: String?
+    ) async -> Bool {
         do {
             try await store.save(user)
         } catch {
@@ -519,7 +527,9 @@ final class AdminUsersViewModel {
         }
 
         do {
-            try await audit.record(AuditEntry(action: action, actorName: actorName, detail: detail))
+            try await audit.record(
+                AuditEntry(action: action, actorName: actorName, detail: detail, target: target)
+            )
         } catch {
             let appError = AppError.from(error)
             await load()

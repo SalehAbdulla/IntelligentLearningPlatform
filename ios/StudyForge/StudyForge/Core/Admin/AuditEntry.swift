@@ -178,6 +178,23 @@ struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
     /// attempt's identifier. `nil` for entries that are not a lifecycle step.
     var correlationID: String?
 
+    /// The STABLE identifier of the thing this entry acted on, when the writer has one to give.
+    ///
+    /// WHY A FIELD AND NOT JUST THE `detail` SENTENCE
+    /// ----------------------------------------------
+    /// `detail` is written for a person ("Sara Ali: Student → Tutor") and embeds a display NAME, which
+    /// is editable and not unique. An auditor asking "what happened to account `u_2`?" cannot filter on
+    /// a sentence, and a renamed account breaks the match entirely. This field carries the identifier —
+    /// a uid, a report id, a tag name — so the trail can be filtered and joined on something stable.
+    ///
+    /// WHAT IS DELIBERATELY NOT ALLOWED IN IT: nothing sensitive and nothing personal. A target is an
+    /// opaque handle (`u_2`, `reports/r_1`), never an email, a name, a token or a payload — the same
+    /// rule the rest of the trail follows, expressed as a field an auditor can rely on.
+    ///
+    /// `nil` when the writer has no stable identifier for the action — an AI-policy change, say, which
+    /// targets a setting rather than a record. It is never fabricated to fill the column.
+    var target: String?
+
     init(
         id: String = UUID().uuidString,
         action: AuditAction,
@@ -186,7 +203,8 @@ struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
         createdAt: Date = .now,
         redactedFields: [String] = [],
         outcome: AuditOutcome? = nil,
-        correlationID: String? = nil
+        correlationID: String? = nil,
+        target: String? = nil
     ) {
         self.id = id
         self.action = action
@@ -196,6 +214,7 @@ struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
         self.redactedFields = redactedFields
         self.outcome = outcome
         self.correlationID = correlationID
+        self.target = target
     }
 
     /// Decoded by hand, for one reason: a trail that is already on disk must still load.
@@ -223,12 +242,16 @@ struct AuditEntry: Identifiable, Equatable, Sendable, Codable {
         // load of the whole trail.
         self.outcome = try container.decodeIfPresent(AuditOutcome.self, forKey: .outcome)
         self.correlationID = try container.decodeIfPresent(String.self, forKey: .correlationID)
+        // And again for `target`: OPTIONAL, so every entry persisted before the field existed decodes to
+        // `nil` instead of failing the load of the whole trail. No migration rewrites those records —
+        // they simply have no target, which is the truth about them.
+        self.target = try container.decodeIfPresent(String.self, forKey: .target)
     }
 
     /// Declared rather than left to the compiler so the wire format is readable in one place
     /// here; a missing property would fail the build rather than fail silently at runtime.
     private enum CodingKeys: String, CodingKey {
-        case id, action, actorName, detail, createdAt, redactedFields, outcome, correlationID
+        case id, action, actorName, detail, createdAt, redactedFields, outcome, correlationID, target
     }
 }
 

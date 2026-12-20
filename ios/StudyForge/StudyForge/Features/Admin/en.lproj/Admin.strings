@@ -43,6 +43,7 @@
 /* K05/K08 — audit lifecycle wording (attempted / applied / failed) */
 "admin.audit.outcome.filter"        = "Outcome";
 "admin.audit.outcome.all"           = "All outcomes";
+"admin.auditLog.target"             = "Target";
 "admin.audit.outcome.attempted"     = "Attempted — unresolved";
 "admin.audit.outcome.applied"       = "Applied";
 "admin.audit.outcome.failed"        = "Failed";

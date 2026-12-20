@@ -131,6 +131,16 @@ struct AuditLogView: View {
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                // The structured target, on its own line so the stable identifier is readable apart
+                // from the prose. Absent — not blank — for an entry whose writer had none.
+                if let target = viewModel.targetTitle(entry) {
+                    Text("\(viewModel.targetLabel): \(target)")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .lineLimit(1)
+                }
+
                 Text(viewModel.timestampTitle(entry))
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
