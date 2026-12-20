@@ -40,8 +40,30 @@
 //  • Eligible = pending + not started + fire strictly in the future + study
 //    reminders enabled + fire outside quiet hours + within the per-plan cap of
 //    upcoming reminders (10, mirroring `NotificationReminderPlanner.limit`).
-//  • Cancellation is scoped to the `reminder-` identifier prefix, so an
-//    unrelated F14 notification is never cancelled by F06.
+//  • Cancellation is scoped to the identifier prefixes F06 owns (`reminder-`,
+//    `sessionend-`, `sessiontimeup-`), so an unrelated F14 notification is never
+//    cancelled by F06.
+//
+//  THE SESSION-END FAMILY (stage 6)
+//  --------------------------------
+//  A session the student has STARTED carries no 30-minute reminder — that moment
+//  has passed — and instead two notifications that belong to the study itself:
+//  "1 minute left" at `end - 60s`, and "Time is up" at `end`, where `end` is
+//  `StudySession.end` (scheduledAt + estimatedMinutes). They are derived from the
+//  SAME persisted plan inside the SAME reconciliation, which is what makes Finish,
+//  Mark done, Skip, Reschedule, Try again and the automatic Done remove them with
+//  no extra code: the next reconciliation simply no longer derives them.
+//
+//  TWO RULES THEY DO NOT SHARE WITH THE REMINDERS
+//  • Quiet hours do NOT apply. The student is studying right now, and silencing
+//    "Time is up" would remove the one moment the notification exists for.
+//  • Their ids carry their OWN prefixes (`sessionend-`, `sessiontimeup-`), so no
+//    diff can mistake one family's id for the other's, and the `reminder-` scheme
+//    the F14 inbox row shares stays exactly as it was.
+//  Everything else IS shared: permission is still only READ (never requested),
+//  `studyReminders` still gates the family as a whole, and a fire time that is
+//  not strictly in the future is still not scheduled — so an overdue end yields
+//  "Time is up" alone, or nothing at all when both moments have passed.
 //
 //  WHY NOT NotificationReminderPlanner (M1, UNTOUCHED)
 //  ---------------------------------------------------
@@ -72,6 +94,37 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
     /// Per-plan cap on upcoming reminders, mirroring `NotificationReminderPlanner.limit`
     /// so the banner queue and the inbox queue agree on which sessions are "the next ten".
     static let limit = 10
+
+    /// Identifier prefix of the "1 minute left" request (stage 6): `sessionend-<session.id>`.
+    ///
+    /// A prefix of its own, NOT `reminder-`, for two reasons: the `reminder-` string is the one
+    /// F14's inbox row shares (see `StudyReminderRequest.id`), and two families with one prefix
+    /// would make each other's ids look obsolete in the diff below.
+    static let sessionEndPrefix = "sessionend-"
+
+    /// Identifier prefix of the "Time is up" request (stage 6): `sessiontimeup-<session.id>`.
+    static let timeUpPrefix = "sessiontimeup-"
+
+    /// Every prefix THIS decorator owns, and therefore every id it is allowed to cancel.
+    ///
+    /// Before stage 6 this decision was `idPrefix` alone, written inline at the diff. A family
+    /// scheduled outside the managed set is never cancelled when its session ends — the leak this
+    /// constant exists to prevent — so the set is the single place that says what F06 may cancel.
+    /// The property that matters: the three prefixes are disjoint, so no id is ever
+    /// claimed by two families and no diff can cancel a request another family still desires.
+    static let managedPrefixes = [idPrefix, sessionEndPrefix, timeUpPrefix]
+
+    /// "1 minute left" fires this long before `StudySession.end`. Approved: exactly 60 seconds.
+    static let sessionEndLead: TimeInterval = 60
+
+    /// Per-plan cap on session-end requests.
+    ///
+    /// One in-progress session is the normal state and costs two requests. Four allows two
+    /// concurrent in-progress sessions (the realistic maximum: a student who started one session
+    /// and left it open while starting another), while keeping this family an order of magnitude
+    /// below the system's 64-pending-request ceiling. It is deliberately SEPARATE from `limit`:
+    /// widening the reminder cap must never widen this one, and vice versa.
+    static let sessionEndLimit = 4
 
     private let inner: any StudyPlanStore
     private let notifications: any NotificationStore
@@ -172,18 +225,34 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
 
             var desired: [StudyReminderRequest] = []
             if granted {
+                // One clock reading for the whole pass: two plans must not be judged against
+                // slightly different "now"s, and the two families must agree on it exactly.
+                let current = now()
                 for plan in plans {
                     desired.append(contentsOf: Self.desiredRequests(
                         for: plan,
                         preferences: preferences,
-                        now: now()
+                        now: current
+                    ))
+                    // Stage 6: the two notifications a STARTED session owns. Same plan, same pass,
+                    // so every write that changes the plan changes this set too — which is the
+                    // whole reason Finish / Mark done / Skip / Reschedule / the automatic Done
+                    // need no cancellation code of their own.
+                    desired.append(contentsOf: Self.sessionEndRequests(
+                        for: plan,
+                        preferences: preferences,
+                        now: current
                     ))
                 }
             }
 
             let desiredIDs = Set(desired.map(\.id))
             let pending = try await reminderScheduler.pendingIdentifiers()
-            let managed = pending.filter { $0.hasPrefix(Self.idPrefix) }   // scope: F06 reminders only
+            // Scope to the prefixes F06 OWNS — every family it schedules, not just the reminders.
+            // An id outside this set (F14's `quizDue-`, `groupActivity-`, …) is never cancelled.
+            let managed = pending.filter { id in
+                Self.managedPrefixes.contains { id.hasPrefix($0) }
+            }
             let obsolete = managed.filter { !desiredIDs.contains($0) }
             if !obsolete.isEmpty {
                 try await reminderScheduler.cancelPending(ids: obsolete)
@@ -227,6 +296,64 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
             }
             .sorted { $0.fireAt < $1.fireAt }
             .prefix(limit)
+            .map { $0 }
+    }
+
+    /// The two session-end notifications one plan implies (stage 6). Pure, like
+    /// `desiredRequests` above: the only time it sees is the `now` passed in.
+    ///
+    /// ONLY A SESSION IN PROGRESS QUALIFIES — `status == .pending` AND `startedAt != nil`, i.e.
+    /// exactly `StudySession.isInProgress`. A session that is pending but never started still gets
+    /// its 30-minute reminder from the other family and nothing from this one; a completed,
+    /// skipped, missed or automatically-recorded session is not in progress and gets neither. That
+    /// single condition is why no finish path needs its own cancellation: it stops matching, and
+    /// the diff in `performReconcile` cancels what is no longer desired.
+    ///
+    /// QUIET HOURS ARE DELIBERATELY NOT CONSULTED HERE. The reminders suppress on quiet hours
+    /// because a banner may arrive while the student is asleep; these two arrive during a session
+    /// the student started, and "Time is up" is the entire point of the session they are in. The
+    /// master `studyReminders` switch IS still honoured: a student who turned study notifications
+    /// off must not receive these either.
+    ///
+    /// A fire time that is not strictly in the future is skipped, one request at a time — so a
+    /// session whose `end - 60s` has passed but whose `end` is still ahead gets "Time is up" only,
+    /// and one that is already over gets nothing (the system is never handed an overdue request to
+    /// deliver as an immediate banner).
+    static func sessionEndRequests(
+        for plan: StudyPlan,
+        preferences: NotificationPreferences,
+        now: Date
+    ) -> [StudyReminderRequest] {
+        guard preferences.studyReminders else { return [] }
+        return plan.sessions
+            .filter { $0.isInProgress }
+            .flatMap { session -> [StudyReminderRequest] in
+                let end = session.end
+                var requests: [StudyReminderRequest] = []
+
+                let lastMinute = end.addingTimeInterval(-sessionEndLead)
+                if lastMinute > now {
+                    requests.append(StudyReminderRequest(
+                        id: sessionEndPrefix + session.id,
+                        title: session.subject,
+                        body: L10n.notificationSessionEndingBody.string,
+                        fireAt: lastMinute
+                    ))
+                }
+
+                if end > now {
+                    requests.append(StudyReminderRequest(
+                        id: timeUpPrefix + session.id,
+                        title: session.subject,
+                        body: L10n.notificationSessionTimeUpBody.string,
+                        fireAt: end
+                    ))
+                }
+
+                return requests
+            }
+            .sorted { $0.fireAt < $1.fireAt }
+            .prefix(sessionEndLimit)
             .map { $0 }
     }
 }
