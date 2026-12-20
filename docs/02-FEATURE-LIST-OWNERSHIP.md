@@ -269,6 +269,114 @@ This is the table that goes in the Design Document appendix. It lets a marker fo
 
 **Reading it as a checklist:** every feature maps to at least one screen, at least one collection, one document section and at least two rubric areas. A feature that maps to only one of those is under-specified.
 
+---
+
+## 9. Proposed additions after the Final Feature List — pending approval
+
+> **Status: PROPOSED, not agreed.** Everything in this section was written **after** the Final Feature
+> List was signed off. **Nothing in §4–§8 was changed**: those tables (master list, sub-tasks, testing
+> rotation, traceability) still describe the agreed features exactly as before, so they can still be
+> read as the frozen list. Every item below is marked **Proposed (added after the Final Feature List;
+> pending Dr Ghassan's approval)** and must not be presented as delivered or agreed until he approves
+> it. If an item is refused, it is deleted from this section; the "code required" lists name the files
+> the code lives in, so the corresponding commits can be reverted as a group.
+
+### 9.1 F06 · Study Plan Scheduling & Adaptive Re-planning (developer **M3**, tester **M5**)
+
+**Proposed (added after the Final Feature List; pending Dr Ghassan's approval)** — the §4 row above
+describes the wizard → calendar → reminder → re-plan flow and is unchanged. These behaviours were
+built on `feat/F06-plan-your-day` afterwards:
+
+- **Missed status, derived.** A session that was never started and whose end has passed reads
+  *Missed*. It is computed from the clock at read time and **never stored**, the same rule F07's
+  `derivedStatus` uses, so one session cannot be "missed" on one screen and "not started" on another.
+- **Planned "Ends" time.** The planned finish (`scheduledAt` + `estimatedMinutes`), derived rather
+  than stored, shown in the session sheet next to *Scheduled*.
+- **Live countdown ring.** A ring for a running session with a final-minute state and a time-up state,
+  driven by `TimelineView` — no background timer is scheduled.
+- **Finish celebration and Missed card.** Confetti on finish (a still image under Reduce Motion, one
+  haptic), and a Missed card whose **Try again** moves the session to the next occurrence of its own
+  time.
+- **Automatic Done.** If study activity is recorded **inside the session's window** — a quiz attempt,
+  the **student's own** AI coach message, a new summary, a flashcard deck update — the session is
+  recorded Done silently and the sheet shows a *Recorded automatically* chip. No activity means it
+  stays Missed. Only timestamps are read; no stems, answers, card fronts or coach text.
+- **Session-end notifications.** "1 minute left" (end − 60 s) and "Time is up" (at end) as local
+  notifications for a **started** session, through the existing F06 reminder seam. They carry their
+  own id prefixes, are derived from the saved plan like the 30-minute reminders (so Finish, Mark done,
+  Skip, Reschedule, Try again and the automatic Done remove them with no extra code), **F06 never
+  requests notification permission**, and quiet hours deliberately do not apply to these two.
+- **English only.** Every new string in this section is English only; `ar.lproj` was not extended.
+
+**Code required to implement** (files as they exist on `feat/F06-plan-your-day`):
+
+| File | What it carries |
+|---|---|
+| `Core/Planning/StudyPlan.swift` | `derivedStatus` (Missed), `end` (planned finish), `recordedAutomatically` (automatic-Done flag) |
+| `Core/Planning/StudyActivitySource.swift` | the read-only seam that answers "was there activity inside this window?" |
+| `Core/Planning/StoreStudyActivitySource.swift` | reads timestamps only, from the quiz, coach, summary and deck stores |
+| `Features/StudyPlan/StudyPlanViewModel.swift` | `reconcileActivity` (automatic Done), finish / skip / try-again paths |
+| `Features/StudyPlan/StudySessionDetailView.swift` | Ends row, countdown ring, *Recorded automatically* chip, the on-open reconcile |
+| `Features/StudyPlan/StudyPlanView.swift` | the scene-active reconcile trigger |
+| `Core/Planning/ReminderSyncingStudyPlanStore.swift` | the session-end notification family and prefix-scoped cancellation |
+| `App/AppContainer.swift` | wiring: shared store instances plus the `studyActivity` seam |
+
+### 9.2 F09 · Group Revision Spaces (developer **M4**, tester **M3**)
+
+**Proposed (added after the Final Feature List; pending Dr Ghassan's approval).** This is a
+**proposal for the feature owner (M4) to confirm** — it is not scheduled, not built, and the §4 row
+above is unchanged:
+
+- **A star rating for a group.** Members can rate a group with 1–5 stars. When a rating is allowed,
+  whether it can be changed, and how the average is shown are for the feature owner (M4) to decide;
+  none of that is specified here.
+- **A member limit per group.** A join is refused once the group is full, with the limit shown before
+  the student tries.
+  - **Proposed limits by plan: Free 5 · Plus 15 · Pro 30.**
+  - **NOT confirmed by the team.** Dr Ghassan asked how many students a group may hold; these three
+    numbers are a starting proposal for him to confirm or replace, and the plan names are the existing
+    F13 tiers.
+
+**Code required to implement** — described at the level of what must exist, because nothing is built
+yet. Only files that really exist are named:
+
+| What must exist | Where it would live |
+|---|---|
+| Group model fields for the rating and the member limit | `Core/Groups/StudyGroup.swift` (existing) |
+| A rule that **rejects a join above the limit**, and the rating write | `Core/Groups/GroupStore.swift` (existing), `Core/Groups/FileGroupStore.swift` and `Core/Groups/InMemoryGroupStore.swift` (existing) |
+| A rating UI (and the "group is full" state) | `Features/Groups/GroupDetailView.swift` with `GroupDetailViewModel.swift` (existing). A dedicated rating sheet does **not** exist yet — file name **to be decided by the owner** |
+| Tests | `ios/StudyForge/StudyForgeTests/` (existing directory). Test file name **to be decided by the owner** |
+
+The plan→limit mapping would also need the F13 entitlement, which exists in `Core/Payments/`; the
+owner should confirm the tier source before any of this is scheduled.
+
+### 9.3 F14 · Notifications & Reminders (developer **M1**, tester **M4**)
+
+**Proposed (added after the Final Feature List; pending Dr Ghassan's approval).** This is a
+**proposal for the feature owner (M1) to confirm**; the §4 row above is unchanged:
+
+- **Notification events for the study-session end** — "1 minute left" and "Time is up", raised for a
+  started study session. **F06 only schedules them through the existing reminder seam and never asks
+  for permission**; the permission flow and the copy stay F14's.
+- **A `UNUserNotificationCenterDelegate`** so a banner is shown while the app is in the foreground
+  (today the two session-end notifications are only seen when the app is backgrounded).
+- **Tap routing** from a session-end notification to that session's sheet, instead of only opening
+  the app.
+
+**Code required to implement** — only files that really exist are named:
+
+| What must exist | Where it would live |
+|---|---|
+| The dated schedule/cancel/query seam F06 already calls | `Core/Planning/StudyReminderScheduler.swift` (existing, F06) |
+| Immediate delivery and the inbox row the two views share | `Core/Notifications/NotificationScheduler.swift`, `Core/Notifications/StudyNotification.swift`, `Core/Notifications/NotificationStore.swift` with `FileNotificationStore.swift` (existing) |
+| Permission — already owned here, and **not** requested by F06 | `Core/Notifications/NotificationAuthorizer.swift` (existing) |
+| Inbox + preferences surface for the new event kinds | `Features/Notifications/NotificationsInboxView.swift` and `NotificationsInboxViewModel.swift`, `Features/Notifications/NotificationPreferencesView.swift` (existing) |
+| The delegate itself and the tap router | none exists yet — it belongs in `App/`; file name **to be decided by the owner** |
+
+Until the delegate exists, the two session-end notifications are delivered by iOS only while the app
+is not in the foreground, and the in-app final-minute and time-up states in the session sheet cover
+the foreground case.
+
 
 
 
