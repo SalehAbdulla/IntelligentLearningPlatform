@@ -35,6 +35,10 @@ struct StudySessionDetailView: View {
     /// has to shrink into a fixed circle at an accessibility size. 104 pt at the default setting.
     @ScaledMetric(relativeTo: .largeTitle) private var countdownRingSize: CGFloat = 104
 
+    /// Flips once when the celebration appears, so the haptic fires for that moment and not for a
+    /// redraw. Reset with the view, which is what the sheet does on every open.
+    @State private var celebrated = false
+
     init(viewModel: StudyPlanViewModel, sessionId: String) {
         self.viewModel = viewModel
         self.sessionId = sessionId
@@ -61,48 +65,165 @@ struct StudySessionDetailView: View {
                 }
             }
         }
+        // Whatever closes the sheet — "Back to my plan", the Close button, or Mark done's own
+        // dismissal — ends the celebration. Reopening a finished session must not replay it.
+        .onDisappear { viewModel.dismissCelebration() }
     }
 
+    @ViewBuilder
     private func content(_ session: StudySession) -> some View {
+        // Board 17 takes the whole sheet: a celebration with one way out is the point of it.
+        if case .celebration(let minutesText)? = viewModel.outcome(for: session) {
+            celebration(minutesText: minutesText)
+        } else {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Text(session.subject)
+                        .font(.sfTitleL)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let badge = viewModel.badgeTitle(for: session) {
+                        Text(badge)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.primary)
+                            .padding(.horizontal, Spacing.s2)
+                            .padding(.vertical, Spacing.s1)
+                            .background(ColorTokens.primaryContainer, in: .capsule)
+                    }
+                }
+                // Subject, day and time in one announcement, so the sheet opens with the session
+                // itself rather than three disconnected fragments. The rows below carry the detail.
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(
+                    viewModel.badgeTitle(for: session)
+                        .map { "\(session.subject), \($0), \(scheduleText(session))" }
+                        ?? "\(session.subject), \(scheduleText(session))"
+                )
+
+                // Board 18 — the missed explanation, directly under the header where the student is
+                // already looking, and carrying that state's only two decisions.
+                if viewModel.outcome(for: session) == .missed {
+                    missed(session)
+                }
+
+                // Boards 15 and 16 — the live ring, only while the session is under way. The function
+                // returns nil for every other state, so this never draws an empty ring.
+                if session.isInProgress {
+                    countdown(session)
+                }
+
+                VStack(alignment: .leading, spacing: Spacing.s3) {
+                    ForEach(viewModel.detailRows(for: session)) { row in
+                        SFDetailRow(row: row)
+                    }
+                }
+
+                actions(session)
+            }
+        }
+    }
+
+    // MARK: Board 17 — finished
+
+    /// The celebration a finish earns, drawn in the sheet the student finished in.
+    ///
+    /// Confetti is DECORATION and is announced to nobody: the glyph and the falling pieces are
+    /// hidden from accessibility, and the two things that carry meaning — the title and the measured
+    /// minutes — are ordinary text at real Dynamic Type sizes.
+    private func celebration(minutesText: String?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
+            ZStack {
+                if reduceMotion {
+                    // Reduce Motion: no falling pieces. The same confetti, held still, so the moment
+                    // still looks like the board rather than like a missing animation.
+                    StillConfetti()
+                } else {
+                    FallingConfetti()
+                }
+
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.sfDisplayL)
+                    .foregroundStyle(ColorTokens.successText)
+                    .padding(.top, Spacing.s6)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 190)
+            .clipped()
+            .accessibilityHidden(true)
+
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                Text(session.subject)
+                Text(viewModel.completeTitle)
                     .font(.sfTitleL)
                     .foregroundStyle(ColorTokens.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if let badge = viewModel.badgeTitle(for: session) {
-                    Text(badge)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.primary)
-                        .padding(.horizontal, Spacing.s2)
-                        .padding(.vertical, Spacing.s1)
-                        .background(ColorTokens.primaryContainer, in: .capsule)
+                // No measurement, no line: a session marked done without a start has no length to
+                // report, and printing the estimate would pass a plan off as a fact.
+                if let minutesText {
+                    Text(viewModel.minutesSpentTitle(minutesText))
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            // Subject, day and time in one announcement, so the sheet opens with the session itself
-            // rather than three disconnected fragments. The rows below carry the finer detail.
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(
-                viewModel.badgeTitle(for: session)
-                    .map { "\(session.subject), \($0), \(scheduleText(session))" }
-                    ?? "\(session.subject), \(scheduleText(session))"
-            )
 
-            // Boards 15 and 16 — the live ring, only while the session is under way. The function
-            // returns nil for every other state, so this never draws an empty ring.
-            if session.isInProgress {
-                countdown(session)
+            SFPrimaryButton(title: viewModel.backToPlanTitle) {
+                viewModel.dismissCelebration()
+                dismiss()
             }
+        }
+        // One haptic, once, through the app's one feedback call — the same `.sensoryFeedback` form
+        // `SummaryResultView` uses. The trigger flips on appear, so it fires for this celebration and
+        // not for a redraw.
+        .sensoryFeedback(.success, trigger: celebrated) { _, fired in fired }
+        .onAppear { celebrated = true }
+    }
+
+    // MARK: Board 18 — missed
+
+    /// What a missed session says, and the only two decisions it offers: move it to tomorrow (the
+    /// existing Reschedule flow), or let it go (the existing Skip).
+    private func missed(_ session: StudySession) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            // The board's sad face. SF Symbols has no sad face; `face.dashed` is the closest honest
+            // one — a face that did not happen — and it is decorative besides.
+            Image(systemName: "face.dashed")
+                .font(.sfDisplayL)
+                .foregroundStyle(ColorTokens.warningText)
+                .accessibilityHidden(true)
+
+            Text(viewModel.missedSessionTitle)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(viewModel.missedSessionBody)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
-                ForEach(viewModel.detailRows(for: session)) { row in
-                    SFDetailRow(row: row)
+                SFPrimaryButton(title: viewModel.tryAgainTitle) {
+                    // `tryAgain`, not `reschedule`: the session moves to the next occurrence of its own
+                    // slot, so a session missed days ago lands in the FUTURE instead of three days ago.
+                    Task { await viewModel.tryAgain(session) }
+                    dismiss()
+                }
+                actionButton(viewModel.skipThisSessionTitle, isDestructive: true) {
+                    Task { await viewModel.skip(session) }
+                    dismiss()
                 }
             }
-
-            actions(session)
+            .padding(.top, Spacing.s2)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        // A container, not one statement: the title, the line and the two buttons stay separately
+        // reachable.
+        .accessibilityElement(children: .contain)
     }
 
     /// Boards 15 and 16 — the live ring for a session under way.
@@ -190,11 +311,12 @@ struct StudySessionDetailView: View {
 
     private func actions(_ session: StudySession) -> some View {
         let actions = viewModel.sessionActions(for: session)
+        let outcome = viewModel.outcome(for: session)
         // ONE primary action at a time. A started session used to keep offering "Start now" beside
         // its own "In progress" badge, which invited the student to start something already
         // running; it now offers the only action left — finishing it. A MISSED session has no
         // primary action at all: the window it named has closed, so the honest choices are to move
-        // it (Reschedule) or to let it go (Skip), and those are the two secondary actions below.
+        // it (Reschedule) or to let it go (Skip).
         return VStack(alignment: .leading, spacing: Spacing.s4) {
             if actions.canFinish {
                 SFPrimaryButton(title: viewModel.finishSessionTitle) {
@@ -211,23 +333,31 @@ struct StudySessionDetailView: View {
             // deliberately do NOT close: the sheet stays open so the started/finished time, the
             // elapsed minutes and the actual length are visible on the rows above — which is the
             // whole reason the finish time is recorded.
-            HStack(spacing: Spacing.s5) {
-                if actions.canMarkDone {
-                    actionButton(viewModel.markDoneTitle) {
-                        Task { await viewModel.markDone(session) }
-                        dismiss()
+            //
+            // A missed session is the exception: board 18's card above already carries its two
+            // decisions ("Try again", "Skip this session"), and the same pair here would be the same
+            // choice twice. The RULE is unchanged — `sessionActions` still allows exactly those two.
+            if outcome != .missed {
+                HStack(spacing: Spacing.s5) {
+                    if actions.canMarkDone {
+                        actionButton(viewModel.markDoneTitle) {
+                            // Deliberately NO dismiss: the finish raises board 17, and the celebration
+                            // is what closes the sheet ("Back to my plan"). Closing here would throw
+                            // the moment away before the student saw it.
+                            Task { await viewModel.markDone(session) }
+                        }
                     }
-                }
-                if actions.canReschedule {
-                    actionButton(viewModel.rescheduleTitle) {
-                        Task { await viewModel.reschedule(session) }
-                        dismiss()
+                    if actions.canReschedule {
+                        actionButton(viewModel.rescheduleTitle) {
+                            Task { await viewModel.reschedule(session) }
+                            dismiss()
+                        }
                     }
-                }
-                if actions.canSkip {
-                    actionButton(viewModel.skipTitle, isDestructive: true) {
-                        Task { await viewModel.skip(session) }
-                        dismiss()
+                    if actions.canSkip {
+                        actionButton(viewModel.skipTitle, isDestructive: true) {
+                            Task { await viewModel.skip(session) }
+                            dismiss()
+                        }
                     }
                 }
             }
@@ -250,6 +380,90 @@ struct StudySessionDetailView: View {
     /// The session's day and time as one string, for the header's accessibility label.
     private func scheduleText(_ session: StudySession) -> String {
         session.scheduledAt.formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
+// MARK: - Confetti
+
+/// Board 17's falling confetti — a few dozen pieces, ONE pass of about three seconds, then still.
+///
+/// WHY NO LIBRARY AND NO LOOP
+/// --------------------------
+/// The celebration decorates a sheet the student is about to close, so it needs neither a dependency
+/// nor a forever-running animation: one pass, deterministic per index (no `randomElement()`, so two
+/// runs of the sheet look the same and nothing depends on the system RNG), and it is done — nothing
+/// to cancel, nothing left re-rendering.
+///
+/// Reduce Motion never reaches this view: the sheet draws `StillConfetti` instead.
+private struct FallingConfetti: View {
+
+    @State private var fallen = false
+
+    private static let count = 28
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                ForEach(0..<Self.count, id: \.self) { index in
+                    piece(index: index, height: geometry.size.height)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onAppear { fallen = true }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func piece(index: Int, height: CGFloat) -> some View {
+        // The spread is arithmetic, not random: an index times a prime, folded into the strip.
+        let spread = Double((index * 37) % Self.count) / Double(Self.count)   // 0…1
+        let drift = CGFloat((index % 5) - 2) * 18
+        let delay = Double((index * 13) % 7) * 0.07
+
+        return Capsule()
+            .fill(colour(for: index))
+            .frame(width: 6, height: 10)
+            .offset(
+                x: (spread - 0.5) * 300 + (fallen ? drift : 0),
+                y: fallen ? height + 24 : -24
+            )
+            .rotationEffect(.degrees(fallen ? Double((index * 53) % 360) : 0))
+            .animation(.easeIn(duration: 2.6).delay(delay), value: fallen)
+    }
+
+    private func colour(for index: Int) -> Color {
+        switch index % 4 {
+        case 0: ColorTokens.primary
+        case 1: ColorTokens.success
+        case 2: ColorTokens.warning
+        default: ColorTokens.textTertiary
+        }
+    }
+}
+
+/// The same confetti, held still — what Reduce Motion shows instead of the fall.
+///
+/// A fixed scatter rather than the falling pieces frozen mid-air: a still frame has to look designed,
+/// and the first frame of a fall is just a line of dots at the top.
+private struct StillConfetti: View {
+
+    private static let offsets: [(CGFloat, CGFloat)] = [
+        (-104, -34), (-66, -58), (-20, -72), (34, -64), (78, -40),
+        (-112, 18), (-58, 44), (8, 52), (62, 40), (108, 12),
+    ]
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<Self.offsets.count, id: \.self) { index in
+                Circle()
+                    .fill(index.isMultiple(of: 3) ? ColorTokens.warning : ColorTokens.primary)
+                    .frame(width: 7, height: 7)
+                    .offset(x: Self.offsets[index].0, y: Self.offsets[index].1)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
