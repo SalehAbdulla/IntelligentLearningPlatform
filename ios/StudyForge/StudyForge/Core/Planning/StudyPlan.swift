@@ -364,6 +364,20 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
         }
     }
 
+    /// The moment the session is planned to finish: `scheduledAt` plus the planned length.
+    ///
+    /// DERIVED, never stored. `scheduledAt` and `estimatedMinutes` are the two facts the planner
+    /// wrote; a third stored "end" could disagree with them, and every reader would then have to
+    /// decide which one to believe — the same reasoning `actualMinutes` records for the finish.
+    ///
+    /// `derivedStatus` above keeps computing its own end inline ON PURPOSE: that body is copied
+    /// verbatim from F07's `DerivedStudySessionStatus` so the two branches merge cleanly, and the
+    /// duplication is one expression rather than two rules. This property is the one the sheet's
+    /// `Ends` row reads.
+    var end: Date {
+        scheduledAt.addingTimeInterval(TimeInterval(estimatedMinutes) * 60)
+    }
+
     /// How long the session actually took, in whole minutes.
     ///
     /// `nil` until the session has been BOTH started and finished: a session marked done without
