@@ -566,6 +566,19 @@ enum L10n: String, CaseIterable, Sendable {
     case planSessionRunning  = "plan.sessionRunning"
     case planSessionFinished = "plan.sessionFinished"
     case planSessionActual   = "plan.sessionActual"
+    /// Boards 17 and 18 — the celebration a finish earns, and the explanation a missed session gets.
+    ///
+    /// `%@` in `minutesSpent` is the ALREADY-FORMATTED minutes from `plan.minutes` ("25 min") — a
+    /// pre-formatted string, never an `Int`, because a `%d` here would be a runtime crash rather than
+    /// a compile error. Nothing else in this block takes an argument: the outcome reports only what
+    /// the sheet knows, so there is no percentage or count to interpolate.
+    case planOutcomeCompleteTitle    = "plan.outcome.completeTitle"
+    case planOutcomeMinutesSpent     = "plan.outcome.minutesSpent"
+    case planOutcomeBackToPlan       = "plan.outcome.backToPlan"
+    case planOutcomeMissedTitle      = "plan.outcome.missedTitle"
+    case planOutcomeMissedBody       = "plan.outcome.missedBody"
+    case planOutcomeTryAgain         = "plan.outcome.tryAgain"
+    case planOutcomeSkipThisSession  = "plan.outcome.skipThisSession"
     // The availability warning shown on the wizard's availability step (F06) when the time the
     // student selected cannot fit every requested session. Adding the keys is M1's lane
     // (`Core/Localisation/` and `Resources/`); rendering them is M3's, in `Features/StudyPlan/`.

@@ -502,6 +502,13 @@
 "plan.sessionRunning"  = "%@ · %d min elapsed";
 "plan.sessionFinished" = "Finished";
 "plan.sessionActual"   = "Actual";
+"plan.outcome.completeTitle"    = "Session complete";
+"plan.outcome.minutesSpent"     = "%@ spent";
+"plan.outcome.backToPlan"       = "Back to my plan";
+"plan.outcome.missedTitle"      = "This session was missed";
+"plan.outcome.missedBody"       = "It ended without being started.";
+"plan.outcome.tryAgain"         = "Try again";
+"plan.outcome.skipThisSession"  = "Skip this session";
 
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
  * Shown on the wizard's availability step when the selected time cannot fit
