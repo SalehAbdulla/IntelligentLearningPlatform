@@ -68,6 +68,9 @@ struct StudySessionDetailView: View {
         // Whatever closes the sheet — "Back to my plan", the Close button, or Mark done's own
         // dismissal — ends the celebration. Reopening a finished session must not replay it.
         .onDisappear { viewModel.dismissCelebration() }
+        // Opening a session is a chance to record it: if its window has passed and the student's own
+        // activity covered it, the sheet should already show Done when it appears. One pass, no timer.
+        .task { await viewModel.reconcileActivity() }
     }
 
     @ViewBuilder
