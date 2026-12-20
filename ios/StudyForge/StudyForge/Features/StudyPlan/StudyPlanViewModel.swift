@@ -295,6 +295,121 @@ final class StudyPlanViewModel {
         return max(0, Int(now().timeIntervalSince(started) / 60))
     }
 
+    /// The live countdown a RUNNING session shows, or `nil` for every other state.
+    ///
+    /// WHY `now` IS A PARAMETER RATHER THAN THE INJECTED CLOCK
+    /// ------------------------------------------------------
+    /// The sheet redraws once a second, and each redraw carries the instant `TimelineView` supplies.
+    /// Reading the injected clock here instead would give the sheet two clocks — one to redraw on and
+    /// one to compute from — so the figure on screen could disagree with the tick that produced it.
+    /// Passing the instant in keeps this a PURE function of (session, instant): a test can assert any
+    /// second of the session without a timeline, and the only live clock is the one that asked.
+    ///
+    /// WHY IT COUNTS TO `session.end`
+    /// ------------------------------
+    /// The sheet already prints `Ends` from that same derived instant, so counting to a different one
+    /// (say `startedAt` plus the estimate) could show a ring and a row that disagree. A session that
+    /// was started late therefore has less time left — the truth the student is living in — and a
+    /// started session past its end is `timeUp`, never `missed` and never hidden, because the start
+    /// is a recorded fact.
+    struct SessionCountdown: Equatable {
+
+        /// What the ring and its caption say, derived from the same remaining seconds.
+        enum Phase: Equatable {
+            /// More than a minute to go.
+            case running
+            /// A minute or less, but not yet zero.
+            case finalMinute
+            /// The planned end has been reached or passed.
+            case timeUp
+        }
+
+        /// Seconds still to come, floored at zero: a device clock that moved backwards must not print
+        /// a negative countdown.
+        let remainingSeconds: Int
+
+        /// The session's planned length in seconds, so `fraction` has a denominator of its own.
+        let totalSeconds: Int
+
+        let phase: Phase
+
+        /// "5:00", "59:59", or "1:05:00" once an hour or more is left.
+        let clockText: String
+
+        /// How much of the planned window is left, 0…1 — the ring's trim.
+        ///
+        /// Zero when `totalSeconds` is zero: a session the planner cannot produce but a hand-edited
+        /// file can, so the division is guarded rather than assumed.
+        var fraction: Double {
+            guard totalSeconds > 0 else { return 0 }
+            return min(1, max(0, Double(remainingSeconds) / Double(totalSeconds)))
+        }
+
+        /// Whole minutes left, rounded UP: "2 minutes left" is true from 1:01 to 2:00, and rounding
+        /// down would tell a student with 61 seconds that they have one minute.
+        var minutesLeft: Int {
+            remainingSeconds == 0 ? 0 : Int((Double(remainingSeconds) / 60).rounded(.up))
+        }
+    }
+
+    func countdown(for session: StudySession, at now: Date) -> SessionCountdown? {
+        guard session.isInProgress else { return nil }
+
+        // Rounded UP, so the clock reaches 0:00 exactly at the end rather than up to a second early.
+        let remaining = max(0, Int(session.end.timeIntervalSince(now).rounded(.up)))
+        let phase: SessionCountdown.Phase =
+            remaining == 0 ? .timeUp : (remaining <= 60 ? .finalMinute : .running)
+
+        return SessionCountdown(
+            remainingSeconds: remaining,
+            totalSeconds: max(0, session.estimatedMinutes * 60),
+            phase: phase,
+            clockText: Self.clockText(remainingSeconds: remaining)
+        )
+    }
+
+    /// "5:00", "59:59", and "1:05:00" once an hour or more is left.
+    ///
+    /// Minutes are unpadded below an hour and padded at or above it, so "1:05:00" cannot be misread
+    /// as one hour and five minutes after a colon-less "105".
+    static func clockText(remainingSeconds: Int) -> String {
+        let seconds = max(0, remainingSeconds)
+        let hours = seconds / 3600
+        let minutes = (seconds % 3600) / 60
+        let secs = seconds % 60
+        return hours > 0
+            ? String(format: "%d:%02d:%02d", hours, minutes, secs)
+            : String(format: "%d:%02d", minutes, secs)
+    }
+
+    /// The caption under the ring.
+    ///
+    /// The running caption names the session's PLANNED length, not the time still to come: board 15
+    /// draws "38:12" inside the ring and "left of 45 min" under it, so the number under the ring is
+    /// the plan's own figure and does not change as the clock runs down. `minutesLeft` is for the
+    /// announcement, where "25 minutes" is the fact a student needs to hear.
+    func countdownCaption(_ countdown: SessionCountdown) -> String {
+        switch countdown.phase {
+        case .timeUp: return L10n.planCountdownTimeUp.string
+        case .finalMinute: return L10n.planCountdownFinalMinute.string
+        case .running: return L10n.planCountdownLeftOf.string(countdown.totalSeconds / 60)
+        }
+    }
+
+    /// The ring's ONE announcement: minutes, never seconds, so VoiceOver does not chatter once a
+    /// second at a student who is trying to concentrate.
+    ///
+    /// The unit is a `Duration` formatted by Foundation — not a bare "%d minutes" — so the word agrees
+    /// with the number ("1 minute", never "1 minutes") WITHOUT a plural key in the catalogue, which
+    /// this English-only change must not add: `tools/check-strings.py` requires every key in both
+    /// languages, and Arabic is deliberately untouched here.
+    func countdownAccessibilityLabel(_ countdown: SessionCountdown) -> String {
+        guard countdown.phase != .timeUp else { return L10n.planCountdownTimeUp.string }
+        let unit = Duration.seconds(countdown.minutesLeft * 60)
+            .formatted(.units(allowed: [.minutes], width: .wide))
+        return L10n.planCountdownAccessibility.string(unit)
+    }
+
     /// One session by id, re-read from the plan so the sheet reflects live state after an action.
     func session(id: String) -> StudySession? {
         plan?.sessions.first { $0.id == id }
