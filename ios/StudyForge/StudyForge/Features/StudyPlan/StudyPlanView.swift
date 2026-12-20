@@ -244,46 +244,56 @@ struct StudyPlanView: View {
     /// plain button to the sheet.
     @ViewBuilder
     private func sessionChip(_ session: StudySession) -> some View {
+        let chip = viewModel.sessionChip(for: session)
+        let actions = viewModel.sessionActions(for: session)
         let label = "\(clockText(for: session.scheduledAt)) \(session.subject)"
+        // The status word joins the chip's announcement: a missed session must not be just
+        // "17:00 Algorithms" to a student who cannot see the colour.
+        let spokenLabel = "\(label), \(chip.statusText)"
 
         if session.status == .pending {
             Menu {
-                Button(viewModel.markDoneTitle) { Task { await viewModel.markDone(session) } }
+                // The SAME rule the sheet's action set uses: a missed session offers Skip, never
+                // Mark done — "done" is not a synonym for missed, and the two surfaces must agree.
+                if actions.canMarkDone {
+                    Button(viewModel.markDoneTitle) { Task { await viewModel.markDone(session) } }
+                }
                 Button(viewModel.skipTitle, role: .destructive) { Task { await viewModel.skip(session) } }
             } label: {
-                chipLabel(session, text: label)
+                chipLabel(chip, text: label)
             } primaryAction: {
                 selectedSession = session
             }
             .menuOrder(.fixed)
-            .accessibilityLabel(label)
+            .accessibilityLabel(spokenLabel)
             .accessibilityHint(viewModel.sessionDetailTitle)
         } else {
             Button {
                 selectedSession = session
             } label: {
-                chipLabel(session, text: label)
+                chipLabel(chip, text: label)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(label)
+            .accessibilityLabel(spokenLabel)
             .accessibilityHint(viewModel.sessionDetailTitle)
-            .opacity(session.status == .skipped ? 0.6 : 1)
+            .opacity(chip.isDimmed ? 0.6 : 1)
         }
     }
 
-    private func chipLabel(_ session: StudySession, text: String) -> some View {
+    private func chipLabel(_ chip: StudyPlanViewModel.SessionChip, text: String) -> some View {
         HStack(spacing: Spacing.s1) {
             Text(text)
                 .font(.sfCaption)
                 .lineLimit(1)
-                .strikethrough(session.status == .completed)
+                .strikethrough(chip.isStruckThrough)
 
-            if session.isInProgress {
+            if chip.showsPlayGlyph {
                 Image(systemName: "play.circle.fill")
                     .font(.sfCaption)
             }
         }
-        .foregroundStyle(ColorTokens.textPrimary)
+        // A missed chip takes the amber TEXT token (AA-safe); every other state keeps today's colour.
+        .foregroundStyle(chip.isMissed ? ColorTokens.warningText : ColorTokens.textPrimary)
         .padding(.horizontal, Spacing.s3)
         .padding(.vertical, Spacing.s2)
         .frame(minHeight: Layout.minTouchTarget)
