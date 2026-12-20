@@ -38,9 +38,12 @@ final class StudentHomeViewModel {
         materials: any MaterialStore,
         decks: any DeckStore,
         quizzes: any QuizStore,
-        profile: any ProfileService
+        profile: any ProfileService,
+        // Forwarded to the plan view model so Home's copy can record an automatic Done too — the
+        // same seam, the same rule, one store. Defaulted so existing call sites are untouched.
+        activity: any StudyActivitySource = NoStudyActivitySource()
     ) {
-        self.planViewModel = StudyPlanViewModel(store: store)
+        self.planViewModel = StudyPlanViewModel(store: store, activity: activity)
         self.progressViewModel = ProgressDashboardViewModel(
             materials: materials,
             decks: decks,
