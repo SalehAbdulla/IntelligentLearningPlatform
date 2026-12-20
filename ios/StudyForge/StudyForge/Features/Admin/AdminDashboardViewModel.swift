@@ -114,6 +114,9 @@ final class AdminDashboardViewModel {
 
     /// The K02 account recovery console's row title.
     var recoveryTitle: String { AdminCopy.recoveryTitle }
+
+    /// The K03 system monitor's row title.
+    var systemTitle: String { AdminCopy.systemMonitorTitle }
     var auditLogTitle: String { L10n.adminAuditLogTitle.string }
     var taxonomyTitle: String { L10n.adminTaxonomyTitle.string }
     var broadcastTitle: String { L10n.adminBroadcastTitle.string }

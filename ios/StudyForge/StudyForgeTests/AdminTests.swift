@@ -2970,3 +2970,168 @@ struct AccountRecoveryViewModelTests {
 }
 
 
+// MARK: - System monitoring (K03)
+
+@Suite("System monitoring (K03)")
+@MainActor
+struct SystemMonitorViewModelTests {
+
+    private func run(
+        status: String = "ok",
+        finishedHoursAgo: Double = 1,
+        durationMs: Int = 1_500,
+        usersActive: Int = 7
+    ) -> RollupRun {
+        let finished = Date(timeIntervalSince1970: 1_700_000_000 - finishedHoursAgo * 3_600)
+        return RollupRun(from: [
+            "status": status,
+            "lastRunStartedAt": finished.timeIntervalSince1970 - 1.5,
+            "lastRunFinishedAt": finished.timeIntervalSince1970,
+            "durationMs": durationMs,
+            "usersActive": usersActive,
+        ])!
+    }
+
+    private func model(
+        run: RollupRun? = nil,
+        entries: [SystemErrorEntry] = [],
+        actorRole: AppRole = .admin
+    ) -> (SystemMonitorViewModel, InMemorySystemHealthStore, InMemorySystemErrorLogStore) {
+        let health = InMemorySystemHealthStore(seededWith: run)
+        let log = InMemorySystemErrorLogStore(seededWith: entries)
+        return (SystemMonitorViewModel(health: health, log: log, actorRole: actorRole), health, log)
+    }
+
+    @Test("The roll-up document decodes into the real fields")
+    func rollupDecodes() throws {
+        let decoded = try #require(RollupRun(from: [
+            "status": "ok",
+            "lastRunStartedAt": 1_700_000_000 as Double,
+            "lastRunFinishedAt": 1_700_000_010 as Double,
+            "durationMs": 10_000,
+            "usersActive": 42,
+        ]))
+
+        #expect(decoded.didSucceed)
+        #expect(decoded.durationMs == 10_000)
+        #expect(decoded.usersActive == 42)
+        #expect(decoded.finishedAt == Date(timeIntervalSince1970: 1_700_000_010))
+    }
+
+    @Test("A document with no status is not a run")
+    func rollupWithoutStatusIsRefused() {
+        #expect(RollupRun(from: ["durationMs": 5]) == nil)
+    }
+
+    @Test("A run that did not report ok is not called successful")
+    func nonOkIsNotSuccess() throws {
+        let decoded = try #require(RollupRun(from: ["status": "failed"]))
+        #expect(decoded.didSucceed == false)
+    }
+
+    @Test("An error entry keeps the app's own title and the reference, and nothing else")
+    func entryKeepsOnlySafeFields() {
+        let server = SystemErrorEntry.from(.server(reference: "admin-store-failed"), source: "moderation-queue")
+        #expect(server.code == AppError.server(reference: "admin-store-failed").title)
+        #expect(server.reference == "admin-store-failed")
+        #expect(server.source == "moderation-queue")
+
+        // A failure with no reference carries none — and there is no field for a payload to travel in.
+        let offline = SystemErrorEntry.from(.offline, source: "payment-monitor")
+        #expect(offline.reference == nil)
+        #expect(offline.code == AppError.offline.title)
+    }
+
+    @Test("A job that has never reported is surfaced, not hidden")
+    func neverRunNeedsAttention() async {
+        let (viewModel, _, _) = model(run: nil)
+        await viewModel.load()
+
+        #expect(viewModel.run == nil)
+        #expect(viewModel.needsAttention, "no run is something an operator must be able to see")
+        #expect(viewModel.error == nil, "an absent document is not a read failure")
+    }
+
+    @Test("A recent successful run needs no attention")
+    func recentSuccessIsFine() async {
+        let (viewModel, _, _) = model(run: run())
+        await viewModel.load()
+
+        #expect(viewModel.needsAttention == false)
+        #expect(viewModel.isStale() == false)
+    }
+
+    @Test("A run older than the threshold is stale, and one that failed needs attention")
+    func staleAndFailed() async {
+        let (stale, _, _) = model(run: run(finishedHoursAgo: 48))
+        await stale.load()
+        #expect(stale.isStale())
+        #expect(stale.needsAttention)
+
+        let (failed, _, _) = model(run: run(status: "error"))
+        await failed.load()
+        #expect(failed.run?.didSucceed == false)
+        #expect(failed.needsAttention)
+    }
+
+    @Test("The source filter narrows the log and offers only sources that appear")
+    func sourceFilter() async {
+        let (viewModel, _, _) = model(entries: [
+            SystemErrorEntry.from(.offline, source: "payment-monitor"),
+            SystemErrorEntry.from(.unknown, source: "moderation-queue"),
+            SystemErrorEntry.from(.unknown, source: "payment-monitor"),
+        ])
+        await viewModel.load()
+
+        #expect(viewModel.sources == ["moderation-queue", "payment-monitor"])
+        #expect(viewModel.visibleEntries.count == 3)
+
+        viewModel.sourceFilter = "payment-monitor"
+        #expect(viewModel.visibleEntries.count == 2)
+        #expect(viewModel.visibleEntries.allSatisfy { $0.source == "payment-monitor" })
+    }
+
+    @Test("An empty log is a stated empty state, not a blank screen")
+    func emptyLog() async {
+        let (viewModel, _, _) = model(entries: [])
+        await viewModel.load()
+
+        #expect(viewModel.entries.isEmpty)
+        #expect(viewModel.isFilteredEmpty == false)
+        #expect(viewModel.sources.isEmpty)
+    }
+
+    @Test("A non-admin is refused and reads nothing")
+    func nonAdminIsRefused() async {
+        let (viewModel, _, _) = model(run: run(), entries: [], actorRole: .student)
+
+        #expect(viewModel.canMonitor == false)
+        await viewModel.load()
+
+        #expect(viewModel.run == nil)
+        #expect(viewModel.entries.isEmpty)
+        #expect(viewModel.error == .notPermitted)
+    }
+
+    @Test("A read that fails is reported rather than shown as healthy")
+    func failedReadIsReported() async {
+        let (viewModel, health, _) = model(run: run())
+        await health.forceFailure(.storageFailed)
+
+        await viewModel.load()
+
+        #expect(viewModel.error != nil)
+    }
+
+    @Test("Every K03 string resolves from the F12 table, not the raw key")
+    func copyIsLocalised() async {
+        let (viewModel, _, _) = model(run: run(), entries: [])
+        await viewModel.load()
+
+        #expect(viewModel.title == AdminCopy.systemMonitorTitle)
+        #expect(AdminCopy.systemHealthNeverRun != "admin.system.neverRun")
+        #expect(AdminCopy.systemMonitorLimitation != "admin.system.limitation")
+    }
+}
+
+

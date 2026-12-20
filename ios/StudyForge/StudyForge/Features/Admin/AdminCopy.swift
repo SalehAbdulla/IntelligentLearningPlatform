@@ -240,4 +240,26 @@ enum AdminCopy {
         case .inPersonOrVideoConfirmed: text("admin.recovery.check.inPerson")
         }
     }
+
+    // MARK: K03 — System monitoring
+
+    static var systemMonitorTitle: String { text("admin.system.title") }
+    static var systemHealthHeading: String { text("admin.system.healthHeading") }
+    static var systemHealthRunLabel: String { text("admin.system.runLabel") }
+    static var systemHealthNeverRun: String { text("admin.system.neverRun") }
+    static var systemHealthStatusOk: String { text("admin.system.statusOk") }
+    static var systemHealthStatusFailed: String { text("admin.system.statusFailed") }
+    static var systemHealthStale: String { text("admin.system.stale") }
+    static var systemHealthStartedLabel: String { text("admin.system.startedLabel") }
+    static var systemHealthDurationLabel: String { text("admin.system.durationLabel") }
+    static var systemHealthUsersLabel: String { text("admin.system.usersLabel") }
+    static var systemErrorsHeading: String { text("admin.system.errorsHeading") }
+    static var systemErrorsEmptyTitle: String { text("admin.system.errorsEmptyTitle") }
+    static var systemErrorsEmptyBody: String { text("admin.system.errorsEmptyBody") }
+    static var systemErrorsFilterLabel: String { text("admin.system.filterLabel") }
+    static var systemErrorsAllSources: String { text("admin.system.allSources") }
+    static var systemErrorSourceLabel: String { text("admin.system.sourceLabel") }
+    static var systemErrorReferenceLabel: String { text("admin.system.referenceLabel") }
+    static var systemMonitorLimitation: String { text("admin.system.limitation") }
+    static var systemMonitorNotAuthorized: String { text("admin.system.notAuthorized") }
 }

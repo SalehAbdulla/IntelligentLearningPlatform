@@ -116,3 +116,24 @@
 "admin.recovery.check.studentRecord"   = "Matched the institution's record";
 "admin.recovery.check.secondaryChannel" = "Answered on a second channel";
 "admin.recovery.check.inPerson"        = "Seen in person or vouched for";
+
+/* K03 — system error monitoring */
+"admin.system.title"                   = "System monitoring";
+"admin.system.healthHeading"           = "Server jobs";
+"admin.system.runLabel"                = "Nightly roll-up";
+"admin.system.neverRun"                = "No run has been recorded. The scheduled job has not reported yet, so there is nothing to show.";
+"admin.system.statusOk"                = "Last run succeeded";
+"admin.system.statusFailed"            = "Last run did not succeed";
+"admin.system.stale"                   = "The last run was more than 36 hours ago — the schedule may have stopped.";
+"admin.system.startedLabel"            = "Started";
+"admin.system.durationLabel"           = "Took";
+"admin.system.usersLabel"              = "Accounts rolled up";
+"admin.system.errorsHeading"           = "Recorded errors";
+"admin.system.errorsEmptyTitle"        = "No errors recorded";
+"admin.system.errorsEmptyBody"         = "Failures this admin area catches are listed here.";
+"admin.system.filterLabel"             = "Source";
+"admin.system.allSources"              = "All sources";
+"admin.system.sourceLabel"             = "Source";
+"admin.system.referenceLabel"          = "Reference";
+"admin.system.limitation"              = "Coverage: this log holds what the admin area observes, not every failure in the app. App-wide crash reporting and server-side error logs need infrastructure this project does not have yet.";
+"admin.system.notAuthorized"           = "Only an administrator can view system monitoring.";

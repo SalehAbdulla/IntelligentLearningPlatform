@@ -211,6 +211,14 @@ final class AppContainer {
     /// previewed and tested with `InMemoryAccountRecoveryStore`.
     let adminRecovery: any AccountRecoveryStore
 
+    /// The platform's recorded system health (F12, K03): the nightly job's last run. Reads the real
+    /// `aiConfig/rollupStatus` document the deployed function writes.
+    let systemHealth: any SystemHealthStore
+
+    /// The admin area's own error log (F12, K03). Local-first, and deliberately named for what it
+    /// covers rather than pretending to be app-wide crash reporting.
+    let systemErrors: any SystemErrorLogStore
+
     /// The platform taxonomy (F12, K06). LOCAL-FIRST, like the other admin stores, so the subjects and
     /// tags are curatable before a backend exists. Protocol-backed so screens can be previewed and
     /// tested with `InMemoryTaxonomyStore`.
@@ -325,6 +333,8 @@ final class AppContainer {
         moderation: any ModerationStore = InMemoryModerationStore(),
         adminPayments: any AdminPaymentMonitorStore = InMemoryAdminPaymentMonitorStore(),
         adminRecovery: any AccountRecoveryStore = InMemoryAccountRecoveryStore(),
+        systemHealth: any SystemHealthStore = InMemorySystemHealthStore(),
+        systemErrors: any SystemErrorLogStore = InMemorySystemErrorLogStore(),
         taxonomy: any TaxonomyStore = InMemoryTaxonomyStore(),
         broadcasts: any BroadcastStore = InMemoryBroadcastStore(),
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
@@ -362,6 +372,8 @@ final class AppContainer {
         self.moderation = moderation
         self.adminPayments = adminPayments
         self.adminRecovery = adminRecovery
+        self.systemHealth = systemHealth
+        self.systemErrors = systemErrors
         self.taxonomy = taxonomy
         self.broadcasts = broadcasts
         self.subscriptions = subscriptions
@@ -610,6 +622,8 @@ extension AppContainer {
             // F12: and the payment monitor reads the real `payments` collection (admin read per rules).
             adminPayments: FirestoreAdminPaymentMonitorStore(),
             adminRecovery: FileAccountRecoveryStore(),
+            systemHealth: FirestoreSystemHealthStore(),
+            systemErrors: FileSystemErrorLogStore(),
             taxonomy: FileTaxonomyStore(),
             broadcasts: FileBroadcastStore(),
             // Real builds persist the entitlement on device. The gateway stays the simulated

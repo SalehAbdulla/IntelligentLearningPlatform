@@ -230,6 +230,16 @@ struct AdminDashboardView: View {
             }
 
             NavigationLink {
+                SystemMonitorView(
+                    health: container.systemHealth,
+                    log: container.systemErrors,
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                manageRow(viewModel.systemTitle, "waveform.path.ecg")
+            }
+
+            NavigationLink {
                 TaxonomyManageView(
                     store: container.taxonomy,
                     audit: container.aiConfigurations,
