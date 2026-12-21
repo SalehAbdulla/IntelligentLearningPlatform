@@ -206,6 +206,14 @@ final class GroupListViewModel {
         }
     }
 
+    /// Whether the signed-in student has anything unread in this group's chat.
+    ///
+    /// `name` is the display label the list already has; the uid, when the app knows it, is what the read
+    /// marker is matched on.
+    func hasUnreadChat(_ group: StudyGroup, for name: String) -> Bool {
+        group.hasUnreadChat(uid: meUid, named: name)
+    }
+
     func delete(_ group: StudyGroup) async {
         do {
             try await store.delete(id: group.id)

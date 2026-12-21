@@ -939,4 +939,121 @@ struct GroupExamCountdownTests {
     }
 }
 
+// MARK: - Unread chat
+
+@Suite("Group unread chat (F09)")
+struct GroupUnreadChatTests {
+
+    private let early = Date(timeIntervalSince1970: 1_000)
+    private let late = Date(timeIntervalSince1970: 2_000)
+
+    private func message(_ text: String, at moment: Date) -> GroupMessage {
+        GroupMessage(senderName: "Omar", text: text, sentAt: moment)
+    }
+
+    private func group(messages: [GroupMessage], markers: [GroupReadMarker] = []) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", messages: messages, readMarkers: markers)
+    }
+
+    @Test("A member who has never opened the chat has everything unread")
+    func noMarkerMeansAllUnread() {
+        let board = group(messages: [message("a", at: early), message("b", at: late)])
+
+        #expect(board.unreadMessageCount(uid: "uid_sara", named: "Sara Ali") == 2)
+        #expect(board.hasUnreadChat(uid: "uid_sara", named: "Sara Ali"))
+    }
+
+    @Test("A read marker clears only the messages that were already there")
+    func markerClearsWhatItCovers() {
+        let board = group(
+            messages: [message("a", at: early), message("b", at: late)],
+            markers: [GroupReadMarker(memberUid: "uid_sara", memberName: "Sara Ali", lastReadAt: early)]
+        )
+
+        #expect(board.unreadMessageCount(uid: "uid_sara", named: "Sara Ali") == 1,
+                "the message sent after she read is still unread")
+    }
+
+    @Test("A group with no messages has nothing unread, marker or not")
+    func emptyChatIsNeverUnread() {
+        #expect(group(messages: []).hasUnreadChat(uid: "uid_sara", named: "Sara Ali") == false)
+    }
+
+    @Test("Marking the chat read clears it, and does not add a second marker")
+    func markingReadIsIdempotent() {
+        var board = group(
+            messages: [message("a", at: early)],
+            markers: [GroupReadMarker(memberUid: "uid_sara", memberName: "Sara Ali", lastReadAt: early)]
+        )
+
+        board.markChatRead(uid: "uid_sara", named: "Sara Ali", at: late)
+        board.markChatRead(uid: "uid_sara", named: "Sara Ali", at: late)
+
+        #expect(board.readMarkers.count == 1, "one marker per person, however often they read")
+        #expect(board.readMarkers.first?.lastReadAt == late, "the marker moves forward")
+        #expect(board.hasUnreadChat(uid: "uid_sara", named: "Sara Ali") == false)
+    }
+
+    @Test("A legacy member with no uid gets one marker under their name, matched case-insensitively")
+    func legacyMarkerIsByName() {
+        var board = group(messages: [message("a", at: early)])
+
+        board.markChatRead(uid: nil, named: "Omar", at: late)
+        board.markChatRead(uid: nil, named: "  omar  ", at: late)
+
+        #expect(board.readMarkers.count == 1)
+        #expect(board.readMarkers.first?.memberUid == nil, "no uid is invented for a legacy member")
+        #expect(board.hasUnreadChat(uid: nil, named: "Omar") == false)
+    }
+
+    @Test("Two people with the same display name keep separate read positions when both have uids")
+    func namesakesDoNotShareAReadPosition() {
+        let board = group(
+            messages: [message("a", at: late)],
+            markers: [GroupReadMarker(memberUid: "uid_owner", memberName: "Omar", lastReadAt: early)]
+        )
+
+        #expect(board.unreadMessageCount(uid: "uid_owner", named: "Omar") == 1)
+        #expect(board.readMarker(uid: "uid_namesake", named: "Omar") == nil,
+                "the namesake has their own (absent) position, not the owner's")
+        #expect(board.unreadMessageCount(uid: "uid_namesake", named: "Omar") == 1)
+    }
+
+    @Test("Read markers survive a JSON round-trip")
+    func markersRoundTrip() throws {
+        let original = group(
+            messages: [message("a", at: early)],
+            markers: [GroupReadMarker(memberUid: "uid_sara", memberName: "Sara Ali", lastReadAt: late)]
+        )
+
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(StudyGroup.self, from: data)
+
+        #expect(decoded.readMarkers == original.readMarkers)
+    }
+
+    @Test("A group stored before read markers existed still decodes, with nothing read yet")
+    func legacyGroupHasNoMarkers() throws {
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [],
+          "messages": [ { "id": "m1", "senderName": "Omar", "text": "Anyone free at 6?", "sentAt": 0, "isSystem": false } ],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let board = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(board.readMarkers.isEmpty, "no read position is invented for an existing group")
+        #expect(board.messages.count == 1, "the messages that were already there are kept")
+        #expect(board.unreadMessageCount(uid: "uid_sara", named: "Sara Ali") == 1)
+    }
+}
+
 }

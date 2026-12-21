@@ -391,12 +391,35 @@ final class GroupDetailViewModel {
         }
     }
 
+    // MARK: Unread chat
+
+    /// Records that the signed-in student has now seen this group's chat.
+    ///
+    /// Called when the chat screen appears — the one moment the app genuinely knows the messages have been
+    /// looked at. It writes a read position, so the indicator is derived from real evidence rather than
+    /// being cleared on a timer or by opening the group.
+    func markChatRead(uid: String?, name: String) async {
+        await mutateKeepingOrder { $0.markChatRead(uid: uid, named: name) }
+    }
+
     // MARK: Mutation
 
     private func mutate(_ change: (inout StudyGroup) -> Void) async {
+        await mutate(change, bumpsUpdatedAt: true)
+    }
+
+    /// Applies a change and persists it WITHOUT moving the group's `updatedAt`.
+    ///
+    /// Reading the chat changes the group RECORD but not the group, and `updatedAt` is what orders the
+    /// list — bumping it would shuffle the student's groups every time they opened a chat.
+    private func mutateKeepingOrder(_ change: (inout StudyGroup) -> Void) async {
+        await mutate(change, bumpsUpdatedAt: false)
+    }
+
+    private func mutate(_ change: (inout StudyGroup) -> Void, bumpsUpdatedAt: Bool) async {
         guard var group else { return }
         change(&group)
-        group.updatedAt = .now
+        if bumpsUpdatedAt { group.updatedAt = .now }
         do {
             try await store.add(group)
             state = .loaded(group)

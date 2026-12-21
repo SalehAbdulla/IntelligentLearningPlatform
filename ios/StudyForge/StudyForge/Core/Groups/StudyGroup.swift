@@ -119,6 +119,30 @@ enum GroupResourceKind: String, Sendable, CaseIterable, Codable, Identifiable {
     }
 }
 
+/// How far one person has read the group chat.
+///
+/// Keyed by uid when the app knows it, with the display name kept only as the LABEL — and as the matching
+/// key for a legacy member who has no uid. It is the same identity rule `GroupMember` follows, so one
+/// person cannot accumulate two markers under two different names.
+struct GroupReadMarker: Identifiable, Equatable, Sendable, Codable {
+    let id: String
+    var memberUid: String?
+    var memberName: String
+    var lastReadAt: Date
+
+    init(
+        id: String = UUID().uuidString,
+        memberUid: String? = nil,
+        memberName: String,
+        lastReadAt: Date = .now
+    ) {
+        self.id = id
+        self.memberUid = memberUid
+        self.memberName = memberName
+        self.lastReadAt = lastReadAt
+    }
+}
+
 /// A resource pinned to the group board (I10).
 struct GroupResource: Identifiable, Equatable, Sendable, Codable {
     let id: String
@@ -181,6 +205,15 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
     var examTitle: String?
     var examAt: Date?
 
+    /// How far each member has read the chat.
+    ///
+    /// F09-owned unread state, deliberately NOT a field on a chat message or a chat screen: the messages
+    /// are this group's own records and the read position is a per-person fact about those records, so
+    /// the count can be derived honestly from both without any lane having to invent a number. One marker
+    /// per person, resolved by uid first and by name only for a legacy member — the same rule
+    /// `member(uid:named:)` uses, so a person cannot end up with two.
+    var readMarkers: [GroupReadMarker]
+
     let createdAt: Date
     var updatedAt: Date
 
@@ -195,6 +228,7 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         nextSessionAt: Date? = nil,
         examTitle: String? = nil,
         examAt: Date? = nil,
+        readMarkers: [GroupReadMarker] = [],
         createdAt: Date = .now,
         updatedAt: Date = .now
     ) {
@@ -208,8 +242,41 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         self.nextSessionAt = nextSessionAt
         self.examTitle = examTitle
         self.examAt = examAt
+        self.readMarkers = readMarkers
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+    }
+
+    /// Decodes a group, defaulting every field this lane ADDED so an older stored group still loads.
+    ///
+    /// WHY A HAND-WRITTEN DECODER
+    /// -------------------------
+    /// `FileGroupStore` reads the student's groups from one JSON file, and that file may have been
+    /// written by an earlier build: such a group has no `readMarkers` array, and a synthesized decoder
+    /// treats a missing non-optional key as a hard failure — which would lose EVERY group in the file,
+    /// not just the new field. Each added field is therefore decoded with `decodeIfPresent` and a safe
+    /// default, which is what makes adding a field backward compatible instead of a data-loss bug.
+    ///
+    /// Only `init(from:)` is hand-written: `encode(to:)` stays synthesized, so a group always writes its
+    /// full shape and nothing is silently dropped on save.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        // Derived from the name when absent, which is exactly what the initialiser would have produced
+        // for that name — so this repairs a record rather than inventing a value.
+        coverSeed = try container.decodeIfPresent(Int.self, forKey: .coverSeed) ?? Self.seed(for: name)
+        inviteCode = try container.decode(String.self, forKey: .inviteCode)
+        members = try container.decodeIfPresent([GroupMember].self, forKey: .members) ?? []
+        messages = try container.decodeIfPresent([GroupMessage].self, forKey: .messages) ?? []
+        resources = try container.decodeIfPresent([GroupResource].self, forKey: .resources) ?? []
+        nextSessionAt = try container.decodeIfPresent(Date.self, forKey: .nextSessionAt)
+        examTitle = try container.decodeIfPresent(String.self, forKey: .examTitle)
+        examAt = try container.decodeIfPresent(Date.self, forKey: .examAt)
+        readMarkers = try container.decodeIfPresent([GroupReadMarker].self, forKey: .readMarkers) ?? []
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
     }
 
     var memberCount: Int { members.count }
@@ -323,6 +390,53 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
 
     /// Whether an exam date is recorded at all.
     var hasExam: Bool { examAt != nil }
+
+    // MARK: Unread chat
+
+    /// This person's read marker, resolved by uid first and by name only against a uid-less marker.
+    func readMarker(uid: String?, named name: String) -> GroupReadMarker? {
+        if let uid, let byUid = readMarkers.first(where: { $0.memberUid == uid }) {
+            return byUid
+        }
+        let needle = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return nil }
+        return readMarkers.first { $0.memberUid == nil && $0.memberName.lowercased() == needle }
+    }
+
+    /// How many chat messages this person has NOT seen.
+    ///
+    /// Derived from real data on both sides: the messages are this group's own records, and the read
+    /// position is a stored timestamp. Someone with no marker has read nothing — which is exactly what a
+    /// brand-new member has done — so they see every message as unread rather than a fabricated count.
+    func unreadMessageCount(uid: String?, named name: String) -> Int {
+        guard let marker = readMarker(uid: uid, named: name) else { return messages.count }
+        return messages.filter { $0.sentAt > marker.lastReadAt }.count
+    }
+
+    /// Whether this person has anything unread in the chat.
+    func hasUnreadChat(uid: String?, named name: String) -> Bool {
+        unreadMessageCount(uid: uid, named: name) > 0
+    }
+
+    /// Records that this person has read the chat up to `moment`.
+    ///
+    /// Updates the ONE marker this person already has rather than appending a second, so a chat opened
+    /// fifty times leaves one row behind — and two people with the same display name do not share a
+    /// marker when both have uids.
+    mutating func markChatRead(uid: String?, named name: String, at moment: Date = .now) {
+        if let uid, let index = readMarkers.firstIndex(where: { $0.memberUid == uid }) {
+            readMarkers[index].lastReadAt = moment
+            return
+        }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let index = readMarkers.firstIndex(where: {
+            $0.memberUid == nil && $0.memberName.lowercased() == trimmed.lowercased()
+        }) {
+            readMarkers[index].lastReadAt = moment
+            return
+        }
+        readMarkers.append(GroupReadMarker(memberUid: uid, memberName: trimmed, lastReadAt: moment))
+    }
 
     /// Whether a resource is already pinned.
     func contains(resourceReferenceId referenceId: String, kind: GroupResourceKind) -> Bool {

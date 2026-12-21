@@ -135,13 +135,28 @@ struct GroupDetailView: View {
                 // to its own completion and then hands back.
                 HStack(spacing: Spacing.s3) {
                     NavigationLink {
+                        // Marking read happens when the chat actually APPEARS — the one moment the app
+                        // knows the messages were looked at. Doing it on the tap would clear the dot for
+                        // someone who navigated straight back, and doing it on the board's `.task` would
+                        // clear it before the chat was ever opened.
                         GroupChatView(groupId: group.id, store: store, me: me)
+                            .onAppear {
+                                Task { await viewModel.markChatRead(uid: meUid, name: me) }
+                            }
                     } label: {
-                        Label(viewModel.chatTitle, systemImage: "bubble.left.and.bubble.right")
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.primary)
-                            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
-                            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                        HStack(spacing: Spacing.s2) {
+                            Label(viewModel.chatTitle, systemImage: "bubble.left.and.bubble.right")
+                            if group.hasUnreadChat(uid: meUid, named: me) {
+                                Circle()
+                                    .fill(ColorTokens.error)
+                                    .frame(width: Spacing.s2, height: Spacing.s2)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
                     }
                     .buttonStyle(.plain)
 

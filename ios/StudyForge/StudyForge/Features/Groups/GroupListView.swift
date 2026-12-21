@@ -140,10 +140,21 @@ struct GroupListView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(group.name)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
+                HStack(spacing: Spacing.s2) {
+                    Text(group.name)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .lineLimit(2)
+
+                    // Unread chat, from this group's own read markers. Decorative: the row already names
+                    // the group, and the badge below carries the state the student needs to act on.
+                    if viewModel.hasUnreadChat(group, for: me) {
+                        Circle()
+                            .fill(ColorTokens.error)
+                            .frame(width: Spacing.s2, height: Spacing.s2)
+                            .accessibilityHidden(true)
+                    }
+                }
 
                 Text("\(viewModel.memberCount(group)) · \(viewModel.onlineCount(group))")
                     .font(.sfFootnote)
