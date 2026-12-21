@@ -100,24 +100,49 @@ final class ProgressDashboardViewModel {
 
     // MARK: Subject rows
 
-    /// "4 done, 1 skipped, 2 missed, 3 upcoming" for one subject.
+    /// "No sessions yet" — what a subject row prints in place of its bar and its percentage.
+    var noSessionsTitle: String { L10n.progressNoSessions.string }
+
+    /// The percentage a subject row prints, or `nil` when the plan gave that subject no sessions.
+    ///
+    /// `nil` RATHER THAN "0%", and the distinction is the whole point of the board's empty row: a
+    /// subject with sessions and none done IS 0% (a real answer about a real plan), while a subject
+    /// the planner never scheduled has no percentage at all — printing `0%` would claim it was
+    /// planned and neglected. The caller prints `noSessionsTitle` in the `nil` case.
+    func subjectPercentText(_ subject: SubjectProgress) -> String? {
+        guard subject.hasSessions else { return nil }
+        return L10n.progressMasteryValue.string(subject.percent)
+    }
+
+    /// "4 done, 1 skipped, 2 missed, 3 upcoming · 1h 30m studied" — or `nil` with no sessions.
     ///
     /// The four counts come from `SubjectProgress`, which buckets them with the same function the
     /// plan ring uses — so a subject's row and the ring above it cannot describe the same session
     /// two different ways. Composed through one key with four placeholders rather than four
     /// concatenated fragments, so a translator controls the punctuation and the word order.
-    /// "4 done, 1 skipped, 2 missed, 3 upcoming · 1h 30m studied". The same four buckets, and the
-    /// same bucketing rule, as the plan ring above — so the row explains the bar instead of leaving
-    /// the student to guess what the missing share was — followed by the time that subject has
-    /// actually banked, in the same minutes-accurate form as the hero.
-    func subjectBreakdown(_ subject: SubjectProgress) -> String {
-        L10n.progressSubjectBreakdown.string(
+    ///
+    /// `nil` when the subject has no sessions: there is nothing to break down, and a line of four
+    /// zeroes then a studied time would be four statements about sessions that do not exist.
+    func subjectBreakdown(_ subject: SubjectProgress) -> String? {
+        guard subject.hasSessions else { return nil }
+        return L10n.progressSubjectBreakdown.string(
             subject.doneSessions,
             subject.skippedSessions,
             subject.missedSessions,
             subject.upcomingSessions,
             studyTime(subject.minutesStudied)
         )
+    }
+
+    /// The one sentence an empty subject row speaks — "<subject>, no sessions yet" — or `nil` for a
+    /// row whose own children already read correctly together.
+    ///
+    /// Only the empty row needs a composed sentence: it has no percentage and no bar for a screen
+    /// reader to walk through, so without this VoiceOver would announce the subject name and then
+    /// the note as two unrelated fragments.
+    func subjectAccessibilityLabel(_ subject: SubjectProgress) -> String? {
+        guard !subject.hasSessions else { return nil }
+        return "\(subject.subject), \(noSessionsTitle)"
     }
 
     // MARK: Study tools
