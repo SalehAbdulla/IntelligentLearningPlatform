@@ -377,6 +377,74 @@ Until the delegate exists, the two session-end notifications are delivered by iO
 is not in the foreground, and the in-app final-minute and time-up states in the session sheet cover
 the foreground case.
 
+### 9.4 F13 · Subscription & Payments, two proposals (developer **M3**, tester **M1**)
+
+**Proposed (added after the Final Feature List; pending Dr Ghassan's approval).** The §4 row above
+describes the paywall → checkout → server-side verification → receipt flow and is unchanged. Neither
+item below was in the Final Feature List: the first is built as a draft, the second is not built.
+
+**9.4.1 Card details screen for saved test cards.**
+
+- **What it is.** A screen, reached from *Manage subscription*, that lists the cards saved for this
+  student, plus an add-card sheet that validates and saves one. One card is the default and checkout
+  preselects it; the Card row in the payment screen shows that card, and Pay stays disabled while
+  there is none. The list rules — at most one default, always one while the list is not empty, first
+  saved card becomes the default, removing the default promotes the next — live in `SavedCardRules`,
+  so the two screens cannot disagree about which card is the default.
+- **Sandbox/test card only.** `SavedCard` has **no field for a card number, a CVV or an encrypted
+  blob**, and it is not stored masked either: what is persisted is the brand, the **last four digits
+  only**, the expiry, the holder's name and the default flag. The full number and the CVV exist only
+  inside `AddCardDraft`, which is deliberately **not** `Codable`, so they cannot reach disk. The one
+  number this build accepts is a test card.
+- **Status.** Built as a **DRAFT in PR #205**, whose base is `feat/F13-price-vat`, not `develop`. It
+  was proposed **after** the Final Feature List, so it is **pending the tutor's approval** and **has
+  not been tested on a device**.
+- **If declined.** Revert the Card-details commits **as a group** — `48a769a8..4f6a2ec2`, 13 commits
+  on `feat/F13-design-match` — and delete this item. F01–F17 are otherwise unaffected: no other
+  feature reads `SavedCard` or `SavedCardStore`. The shared files inside that range are
+  `AppContainer.swift`, `L10n.swift` and `en.lproj/Localizable.strings`, and their hunks only provide
+  the saved-card store and its strings.
+
+**Code required to implement** (files as they exist on `feat/F13-design-match`):
+
+| File | What it carries |
+|---|---|
+| `Core/Payments/SavedCard.swift` (new) | the saved-card value, with no field for a number or CVV, and `SavedCardRules` |
+| `Core/Payments/SavedCardStore.swift` (new) | the store protocol |
+| `Core/Payments/FileSavedCardStore.swift` (new) | the per-user local file store, so the list survives a relaunch |
+| `Core/Payments/InMemorySavedCardStore.swift` (new) | the in-memory store the tests use |
+| `Features/Subscription/SavedCardsViewModel.swift` (new) | test-card validation, default selection, removal |
+| `Features/Subscription/SavedCardsView.swift` (new) | the Card details screen and the add-card sheet |
+| `Features/Subscription/PaymentViewModel.swift` (existing, changed) | the default card, the disabled Pay state, the Card row summary |
+| `Features/Subscription/PaymentView.swift` (existing, changed) | the Card row that opens Card details |
+| `Features/Subscription/ManageSubscriptionView.swift` (existing, changed) | the way into Card details for a signed-in student |
+| `App/AppContainer.swift` (shared, changed) | provides the saved-card store |
+| `Core/Localisation/L10n.swift`, `Resources/en.lproj/Localizable.strings` (existing, changed) | the new strings — English only, because this branch carries `en.lproj` only |
+
+**9.4.2 Receipt email after a payment.**
+
+- **What it is.** Once a payment succeeds, the student would receive the receipt by email, composed
+  from the payment the **server** has already verified — not from anything the app claims happened.
+- **Status.** **NOT built.** It needs a **server-side Cloud Function**, and deploying functions needs
+  the **Firebase Blaze plan** with a budget alert and spend cap (docs/04 §5). Whether the team takes
+  that plan is **the team leader's decision**, so nothing here is scheduled and no copy is written.
+- **Where the key lives.** The email-service API key must **never be in the repo**. It would be a
+  Cloud Function secret — the pattern `backend/functions/.env.example` already documents
+  (`firebase functions:secrets:set …`, "never commit real values").
+- **App side.** **Nothing** would be sent from the app until that decision is made: the iOS app has no
+  mail path today, and the existing functions already own the charge and the entitlement.
+- **If declined.** Nothing to revert — delete this item.
+
+**Code required to implement** — described at the level of what must exist, because nothing is built
+yet. Only files that really exist are named:
+
+| What must exist | Where it would live |
+|---|---|
+| The receipt sender: a Cloud Function that composes and sends the mail | `backend/functions/src/` (existing; the functions are exported from `index.ts`) |
+| The payment facts the receipt quotes | already server-side: `createCharge` and `tapWebhook` in `backend/functions/src/index.ts`, with the price and VAT decisions in `backend/functions/src/payments.ts` (both existing) |
+| The email-service API key | a Cloud Function secret (`firebase functions:secrets:set …`) — the pattern in `backend/functions/.env.example` (existing). Never in the repo, never in the app |
+| The app-side trigger | none until the plan decision is made; the app has no mail path today |
+
 
 
 
