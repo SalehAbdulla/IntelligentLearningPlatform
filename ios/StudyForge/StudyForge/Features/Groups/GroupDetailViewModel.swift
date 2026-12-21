@@ -337,6 +337,60 @@ final class GroupDetailViewModel {
         }
     }
 
+    // MARK: Exam countdown
+
+    /// The exam card's heading, its date label and the "not set" line.
+    ///
+    /// Reused from F06's plan keys — `plan.examDatesHeading`, `plan.examDateLabel` and
+    /// `plan.noDeadline` — because the shared catalogue has no `group.exam*` keys and adding them is
+    /// M1's lane (`Core/Localisation/`). M3's plan wizard took the same route for the same reason and
+    /// left a note asking M1 for the word "exam"; this is that same note, one lane over.
+    var examHeading: String { L10n.planExamDatesHeading.string }
+    var examDateLabel: String { L10n.planExamDateLabel.string }
+    var noExamTitle: String { L10n.planNoDeadline.string }
+
+    /// Where the exam stands, from its own date.
+    var examState: StudyGroup.ExamState { group?.examState() ?? .none }
+
+    /// How long until the exam, as a phrase — "in 3 days", "2 weeks ago".
+    ///
+    /// A `RelativeDateTimeFormatter` rather than a hand-built "%d days": the formatter pluralises and
+    /// localises every unit correctly, which a sentence assembled from a number and a noun cannot
+    /// without a catalogue key per phrasing. It is the same helper the next-session line uses, so the
+    /// two countdowns on this screen read the same way.
+    func examRelativeText() -> String? {
+        guard let examAt = group?.examAt else { return nil }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .full
+        return formatter.localizedString(for: examAt, relativeTo: .now)
+    }
+
+    /// The exam's title, or `nil` when the group has none recorded.
+    var examTitle: String? {
+        let trimmed = group?.examTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Sets or replaces the group's exam.
+    ///
+    /// A blank title is stored as `nil` rather than an empty string, so "no title" is one value and the
+    /// card cannot render a stray blank line.
+    func setExam(title: String, at date: Date) async {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        await mutate { group in
+            group.examTitle = trimmed.isEmpty ? nil : trimmed
+            group.examAt = date
+        }
+    }
+
+    /// Clears the exam. "No deadline" is a real state, not an error.
+    func clearExam() async {
+        await mutate { group in
+            group.examTitle = nil
+            group.examAt = nil
+        }
+    }
+
     // MARK: Mutation
 
     private func mutate(_ change: (inout StudyGroup) -> Void) async {

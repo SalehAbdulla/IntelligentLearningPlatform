@@ -833,4 +833,110 @@ struct GroupBoardResourceTests {
     }
 }
 
+// MARK: - Exam countdown
+
+@Suite("Group exam countdown (F09)")
+struct GroupExamCountdownTests {
+
+    private let calendar = Calendar(identifier: .gregorian)
+
+    /// A date at a chosen hour, built through the same calendar the assertion uses, so "whole calendar
+    /// days" is decided by the DATE and not by the clock the suite happens to run at.
+    private func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))
+            ?? Date(timeIntervalSince1970: 0)
+    }
+
+    private func group(examAt: Date?, title: String? = nil) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", examTitle: title, examAt: examAt)
+    }
+
+    @Test("A group with no exam date reports none")
+    func noExam() {
+        let board = group(examAt: nil)
+
+        #expect(board.examState(from: day(2026, 5, 1), calendar: calendar) == .none)
+        #expect(board.hasExam == false)
+    }
+
+    @Test("The exam is today when the date matches, whatever the time of day")
+    func today() {
+        let state = group(examAt: day(2026, 5, 1, hour: 9))
+            .examState(from: day(2026, 5, 1, hour: 23), calendar: calendar)
+
+        #expect(state == .today)
+        #expect(state.isAhead, "today has not gone yet")
+    }
+
+    @Test("An exam tomorrow is one day away even at 23:00 the night before")
+    func tomorrowIsOneDayAway() {
+        let state = group(examAt: day(2026, 5, 2, hour: 9))
+            .examState(from: day(2026, 5, 1, hour: 23), calendar: calendar)
+
+        #expect(state == .upcoming(days: 1), "whole calendar days, not elapsed hours")
+    }
+
+    @Test("A distant exam counts the whole days ahead")
+    func upcoming() {
+        let state = group(examAt: day(2026, 5, 11))
+            .examState(from: day(2026, 5, 1), calendar: calendar)
+
+        #expect(state == .upcoming(days: 10))
+        #expect(state.isAhead)
+    }
+
+    @Test("A passed exam reports how long ago it was, and never reads as ahead")
+    func passed() {
+        let state = group(examAt: day(2026, 4, 29))
+            .examState(from: day(2026, 5, 1), calendar: calendar)
+
+        #expect(state == .passed(days: 2))
+        #expect(state.isAhead == false)
+    }
+
+    @Test("The four states are distinguishable, and only the live ones count as ahead")
+    func statesAreDistinct() {
+        #expect(StudyGroup.ExamState.upcoming(days: 3).isAhead)
+        #expect(StudyGroup.ExamState.today.isAhead)
+        #expect(StudyGroup.ExamState.passed(days: 1).isAhead == false)
+        #expect(StudyGroup.ExamState.none.isAhead == false)
+        #expect(StudyGroup.ExamState.upcoming(days: 1) != StudyGroup.ExamState.passed(days: 1))
+    }
+
+    @Test("The exam date and title survive a JSON round-trip")
+    func examRoundTrips() throws {
+        let original = group(examAt: day(2026, 5, 11), title: "Databases final")
+
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(StudyGroup.self, from: data)
+
+        #expect(decoded.examAt == original.examAt)
+        #expect(decoded.examTitle == "Databases final")
+    }
+
+    @Test("A group stored before the exam fields existed still decodes, with no exam invented")
+    func legacyGroupHasNoExam() throws {
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [],
+          "messages": [],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let board = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(board.examAt == nil)
+        #expect(board.examTitle == nil)
+        #expect(board.hasExam == false)
+        #expect(board.examState(from: day(2026, 5, 1), calendar: calendar) == .none)
+    }
+}
+
 }

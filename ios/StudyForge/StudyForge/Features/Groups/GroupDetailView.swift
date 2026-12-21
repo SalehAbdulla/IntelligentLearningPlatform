@@ -30,6 +30,11 @@ struct GroupDetailView: View {
     @State private var availableQuizzes: [Quiz] = []
     @State private var isStartingQuiz = false
 
+    /// The exam editor: whether it is open, and the two values being edited.
+    @State private var isEditingExam = false
+    @State private var examTitleDraft = ""
+    @State private var examDateDraft = Date()
+
     private let store: any GroupStore
     private let materials: any MaterialStore
     private let quizzes: any QuizStore
@@ -102,6 +107,7 @@ struct GroupDetailView: View {
             await viewModel.observePresence()
         }
         .sheet(isPresented: $isPinning) { pinSheet }
+        .sheet(isPresented: $isEditingExam) { examSheet }
         .sheet(isPresented: $isStartingQuiz) {
             LiveQuizView(
                 group: viewModel.group,
@@ -122,6 +128,8 @@ struct GroupDetailView: View {
                 if let session = group.nextSessionAt {
                     nextSessionCard(session)
                 }
+
+                examCard(group)
 
                 // The two primaries I10 names. Chat is a push; the quiz is a sheet, because it runs
                 // to its own completion and then hands back.
@@ -385,6 +393,141 @@ struct GroupDetailView: View {
             .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: Exam countdown
+
+    /// The date the group is revising towards.
+    ///
+    /// Deliberately NOT the next-session card above it: a session is when this group meets, an exam is
+    /// what they are all aiming at, and a group can have either without the other. The countdown comes
+    /// from `StudyGroup.examState(from:)`, so the four cases — none, today, ahead, passed — are decided
+    /// in one place and the card only renders them.
+    private func examCard(_ group: StudyGroup) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            HStack(spacing: Spacing.s2) {
+                Text(viewModel.examHeading)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+
+                Spacer(minLength: Spacing.s2)
+
+                Button {
+                    beginEditingExam(group)
+                } label: {
+                    Image(systemName: group.hasExam ? "pencil" : "plus")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(viewModel.examHeading)
+            }
+
+            if let at = group.examAt {
+                if let title = viewModel.examTitle {
+                    Text(title)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                }
+
+                Text(at.formatted(date: .abbreviated, time: .omitted))
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+
+                // A passed exam keeps its line and reads "…ago" rather than vanishing, because "the
+                // exam has been and gone" is itself worth knowing.
+                if let relative = viewModel.examRelativeText() {
+                    Text(relative)
+                        .font(.sfFootnote)
+                        .foregroundStyle(
+                            viewModel.examState.isAhead ? ColorTokens.warningText : ColorTokens.textTertiary
+                        )
+                }
+            } else {
+                Text(viewModel.noExamTitle)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Exam sheet
+
+    private var examSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    SFTextField(
+                        label: viewModel.examHeading,
+                        text: $examTitleDraft,
+                        placeholder: "",
+                        submitLabel: .done,
+                        autocorrectionDisabled: false,
+                        onSubmit: {}
+                    )
+
+                    DatePicker(
+                        viewModel.examDateLabel,
+                        selection: $examDateDraft,
+                        displayedComponents: .date
+                    )
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .tint(ColorTokens.primary)
+
+                    SFPrimaryButton(title: L10n.commonDone.string) {
+                        Task { await saveExam() }
+                    }
+
+                    // Only offered when there IS an exam: a "delete" for something that does not exist
+                    // is a control that cannot do anything.
+                    if viewModel.group?.hasExam == true {
+                        Button(role: .destructive) {
+                            Task { await clearExam() }
+                        } label: {
+                            Text(L10n.commonDelete.string)
+                                .font(.sfBodyEmph)
+                                .foregroundStyle(ColorTokens.error)
+                                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .background(ColorTokens.surface)
+            .navigationTitle(viewModel.examHeading)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.commonCancel.string) { isEditingExam = false }
+                }
+            }
+        }
+    }
+
+    private func beginEditingExam(_ group: StudyGroup) {
+        examTitleDraft = group.examTitle ?? ""
+        examDateDraft = group.examAt ?? .now
+        isEditingExam = true
+    }
+
+    private func saveExam() async {
+        await viewModel.setExam(title: examTitleDraft, at: examDateDraft)
+        guard viewModel.error == nil else { return }
+        isEditingExam = false
+    }
+
+    private func clearExam() async {
+        await viewModel.clearExam()
+        isEditingExam = false
     }
 }
 

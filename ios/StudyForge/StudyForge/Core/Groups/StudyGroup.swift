@@ -167,6 +167,20 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
     /// The next live session, when the group has one. Drives I08's countdown.
     var nextSessionAt: Date?
 
+    /// The group's exam, when the cohort is revising towards one.
+    ///
+    /// A GROUP date, deliberately distinct from `nextSessionAt`: that one is when this group next
+    /// meets, this one is what they are all working towards. Two optional fields rather than one
+    /// overloaded date, because collapsing them would make "next session" and "exam" the same thing
+    /// the moment a group schedules a session on exam day.
+    ///
+    /// OPTIONAL on purpose, and that is the whole backward-compatibility story: `StudyGroup` is
+    /// `Codable` with a synthesized decoder, which uses `decodeIfPresent` for an optional property, so
+    /// a group stored before these fields existed still decodes with both `nil`. A non-optional field
+    /// would fail that decode and lose every existing group in `groups.json`.
+    var examTitle: String?
+    var examAt: Date?
+
     let createdAt: Date
     var updatedAt: Date
 
@@ -179,6 +193,8 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         messages: [GroupMessage] = [],
         resources: [GroupResource] = [],
         nextSessionAt: Date? = nil,
+        examTitle: String? = nil,
+        examAt: Date? = nil,
         createdAt: Date = .now,
         updatedAt: Date = .now
     ) {
@@ -190,6 +206,8 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         self.messages = messages
         self.resources = resources
         self.nextSessionAt = nextSessionAt
+        self.examTitle = examTitle
+        self.examAt = examAt
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -259,6 +277,52 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         guard let owner else { return false }
         return owner.uid == nil
     }
+
+    // MARK: Exam countdown
+
+    /// Where the group's exam stands, from its own date.
+    ///
+    /// FOUR STATES, not one number: "no exam set", "the exam is today", "it is N days away" and "it
+    /// has passed" need four different sentences, and a countdown that renders a passed exam as
+    /// "in -3 days" is the kind of thing a student notices at exactly the wrong moment. The
+    /// difference is in WHOLE CALENDAR DAYS, so an exam at 09:00 tomorrow is "1 day away" at 23:00
+    /// tonight rather than "0".
+    enum ExamState: Equatable {
+        /// No exam date is recorded.
+        case none
+        /// The exam is today.
+        case today
+        /// The exam is `days` whole calendar days ahead (always ≥ 1).
+        case upcoming(days: Int)
+        /// The exam was `days` whole calendar days ago (always ≥ 1).
+        case passed(days: Int)
+
+        /// Whether the group still has the exam ahead of it (today counts as ahead: it has not gone).
+        var isAhead: Bool {
+            switch self {
+            case .today, .upcoming: true
+            case .none, .passed: false
+            }
+        }
+    }
+
+    /// The exam's state, in whole calendar days from `now`.
+    ///
+    /// `now` and `calendar` are injected so a test can pin a date rather than depend on when the suite
+    /// runs — the same reason `CohortSnapshot.from(_:now:)` takes one.
+    func examState(from now: Date = .now, calendar: Calendar = .current) -> ExamState {
+        guard let examAt else { return .none }
+        let today = calendar.startOfDay(for: now)
+        let examDay = calendar.startOfDay(for: examAt)
+        guard let days = calendar.dateComponents([.day], from: today, to: examDay).day else {
+            return .none
+        }
+        if days == 0 { return .today }
+        return days > 0 ? .upcoming(days: days) : .passed(days: -days)
+    }
+
+    /// Whether an exam date is recorded at all.
+    var hasExam: Bool { examAt != nil }
 
     /// Whether a resource is already pinned.
     func contains(resourceReferenceId referenceId: String, kind: GroupResourceKind) -> Bool {
