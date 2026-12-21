@@ -318,6 +318,53 @@ struct ProgressDashboardViewModelTests {
         #expect(model().subjectBreakdown(subject) == "4 done, 1 skipped, 2 missed, 3 upcoming")
     }
 
+    @Test("A subject with no sessions says so instead of printing 0 percent")
+    func subjectWithoutSessionsSpeaks() {
+        let databases = SubjectProgress(
+            subject: "Databases",
+            completedSessions: 0,
+            totalSessions: 0,
+            minutesStudied: 0,
+            skippedSessions: 0,
+            missedSessions: 0,
+            upcomingSessions: 0
+        )
+        let viewModel = model()
+
+        #expect(databases.hasSessions == false, "the plan never gave this subject a session")
+        #expect(viewModel.subjectPercentText(databases) == nil, "never a 0% for a subject with no plan")
+        #expect(viewModel.subjectBreakdown(databases) == nil, "nothing to break down")
+        #expect(viewModel.noSessionsTitle == "No sessions yet")
+        #expect(viewModel.noSessionsTitle == L10n.progressNoSessions.string)
+        // The row is ONE element whose sentence names the subject, so VoiceOver does not read the
+        // name and the note as two unrelated fragments.
+        #expect(viewModel.subjectAccessibilityLabel(databases) == "Databases, no sessions yet",
+                "sounds like: Databases, no sessions yet")
+    }
+
+    @Test("One planned session still reads 0 percent and a breakdown: it is tracked, not empty")
+    func subjectWithSessionsKeepsZeroPercent() {
+        let maths = SubjectProgress(
+            subject: "Maths",
+            completedSessions: 0,
+            totalSessions: 1,
+            minutesStudied: 0,
+            skippedSessions: 0,
+            missedSessions: 0,
+            upcomingSessions: 1
+        )
+        let viewModel = model()
+
+        #expect(maths.hasSessions, "there IS a session, so the row is a real 0%")
+        #expect(viewModel.subjectPercentText(maths) == "0%", "a real zero about a real plan")
+        #expect(
+            viewModel.subjectBreakdown(maths)?.hasPrefix("0 done, 0 skipped, 0 missed, 1 upcoming") == true,
+            "the row still explains itself"
+        )
+        #expect(viewModel.subjectAccessibilityLabel(maths) == nil,
+                "a tracked row's own children already read correctly together")
+    }
+
     @Test("No quiz attempts reads 'Not available' for the best score and the last three")
     func noAttemptsIsNotAvailable() async {
         let viewModel = model()
