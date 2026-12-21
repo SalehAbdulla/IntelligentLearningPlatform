@@ -37,6 +37,11 @@ struct GroupListView: View {
     /// legacy name match. See the M3 handoff note in the F09 report.
     private let meUid: String?
 
+    /// The artefact stores the board pins from. Defaulted for the same reason as `meUid`, and read
+    /// only — the board records a reference and never writes to another feature's store.
+    private let decks: any DeckStore
+    private let summaries: any SummaryStore
+
     /// The provider is optional and defaulted so every existing call site — `SignedInHomeView`'s
     /// included — keeps compiling unchanged: without one, the view model builds
     /// `StoredPresenceProvider(store:)` from the store it is already given.
@@ -46,6 +51,8 @@ struct GroupListView: View {
         quizzes: any QuizStore,
         me: String,
         meUid: String? = nil,
+        decks: any DeckStore = InMemoryDeckStore(),
+        summaries: any SummaryStore = InMemorySummaryStore(),
         presence: (any PresenceProvider)? = nil
     ) {
         self.store = store
@@ -53,6 +60,8 @@ struct GroupListView: View {
         self.quizzes = quizzes
         self.me = me
         self.meUid = meUid
+        self.decks = decks
+        self.summaries = summaries
         _viewModel = State(initialValue: GroupListViewModel(
             store: store, meUid: meUid, presence: presence
         ))
@@ -99,7 +108,9 @@ struct GroupListView: View {
                         materials: materials,
                         quizzes: quizzes,
                         me: me,
-                        meUid: meUid
+                        meUid: meUid,
+                        decks: decks,
+                        summaries: summaries
                     )
                 } label: {
                     row(group)

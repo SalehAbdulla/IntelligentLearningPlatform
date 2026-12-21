@@ -33,6 +33,16 @@ final class GroupDetailViewModel {
     private let store: any GroupStore
     private let materials: any MaterialStore
 
+    /// The three other artefact stores the board can pin from.
+    ///
+    /// Read-only seams: F09 adds a REFERENCE to the group and never writes to another feature's store,
+    /// so M2's data stays M2's. They are defaulted so every existing construction — the board's own
+    /// initialiser, a test, a preview — keeps compiling; a caller that has the real stores passes them
+    /// and the pin sheet offers that kind.
+    private let decks: any DeckStore
+    private let summaries: any SummaryStore
+    private let quizzes: any QuizStore
+
     /// Where the member dots get their answer. Optional at the call site and defaulted from the store
     /// above, so an existing call site keeps the behaviour it had and a test — or a future realtime
     /// source — passes its own.
@@ -63,11 +73,17 @@ final class GroupDetailViewModel {
         groupId: String,
         store: any GroupStore,
         materials: any MaterialStore,
+        decks: any DeckStore = InMemoryDeckStore(),
+        summaries: any SummaryStore = InMemorySummaryStore(),
+        quizzes: any QuizStore = InMemoryQuizStore(),
         presence: (any PresenceProvider)? = nil
     ) {
         self.groupId = groupId
         self.store = store
         self.materials = materials
+        self.decks = decks
+        self.summaries = summaries
+        self.quizzes = quizzes
         // Resolved HERE rather than as a default argument, because a default value cannot reference
         // another parameter — and the store is the only thing the default provider needs.
         self.presence = presence ?? StoredPresenceProvider(store: store)
@@ -240,6 +256,85 @@ final class GroupDetailViewModel {
 
     func unpin(_ resource: GroupResource) async {
         await mutate { $0.resources.removeAll { $0.id == resource.id } }
+    }
+
+    // MARK: The board takes every kind of artefact, not only materials
+
+    /// Decks not already pinned here, for the pin picker.
+    ///
+    /// Same shape as `availableMaterials()`: a read through the store the app already keeps, filtered
+    /// by what is already on the board. Never a fabricated list — an unreadable store answers with an
+    /// empty one, which the sheet renders as "nothing to pin".
+    func availableDecks() async -> [Deck] {
+        guard let group else { return [] }
+        do {
+            return try await decks.all().filter {
+                !group.contains(resourceReferenceId: $0.id, kind: .deck)
+            }
+        } catch {
+            self.error = AppError.from(error)
+            return []
+        }
+    }
+
+    /// Summaries not already pinned here, for the pin picker.
+    func availableSummaries() async -> [Summary] {
+        guard let group else { return [] }
+        do {
+            return try await summaries.all().filter {
+                !group.contains(resourceReferenceId: $0.id, kind: .summary)
+            }
+        } catch {
+            self.error = AppError.from(error)
+            return []
+        }
+    }
+
+    /// Quizzes not already pinned here, for the pin picker.
+    func availableQuizzes() async -> [Quiz] {
+        guard let group else { return [] }
+        do {
+            return try await quizzes.all().filter {
+                !group.contains(resourceReferenceId: $0.id, kind: .quiz)
+            }
+        } catch {
+            self.error = AppError.from(error)
+            return []
+        }
+    }
+
+    /// Pins a deck, keeping the deck itself in the flashcard store.
+    func pin(_ deck: Deck, by me: String) async {
+        await pin(referenceId: deck.id, kind: .deck, title: deck.title, by: me)
+    }
+
+    /// Pins a summary, keeping the summary itself in the summary store.
+    func pin(_ summary: Summary, by me: String) async {
+        await pin(referenceId: summary.id, kind: .summary, title: summary.title, by: me)
+    }
+
+    /// Pins a quiz, keeping the quiz itself in the quiz store.
+    func pin(_ quiz: Quiz, by me: String) async {
+        await pin(referenceId: quiz.id, kind: .quiz, title: quiz.title, by: me)
+    }
+
+    /// The one place a resource is added.
+    ///
+    /// A new kind reaches this rather than growing its own copy of the rules, so duplicate prevention
+    /// and the `pinnedBy` stamp cannot be forgotten by one of them: the board records a REFERENCE, and
+    /// pinning the same deck twice is the same mistake as pinning the same material twice.
+    private func pin(
+        referenceId: String,
+        kind: GroupResourceKind,
+        title: String,
+        by me: String
+    ) async {
+        await mutate { group in
+            guard !group.contains(resourceReferenceId: referenceId, kind: kind) else { return }
+            group.resources.append(
+                GroupResource(kind: kind, referenceId: referenceId, title: title, pinnedBy: me)
+            )
+        }
     }
 
     // MARK: Mutation

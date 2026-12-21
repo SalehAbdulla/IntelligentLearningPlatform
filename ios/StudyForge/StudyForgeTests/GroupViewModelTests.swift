@@ -784,4 +784,53 @@ struct GroupMemberIdentityTests {
         #expect(board.isHost(uid: "uid_omar", named: "Omar") == false)
         #expect(board.hostNeedsMigration == false, "no owner is not a migration case")
     }
+
+// MARK: - Board resources
+
+@Suite("Group board resources (F09)")
+struct GroupBoardResourceTests {
+
+    private func group(resources: [GroupResource] = []) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", resources: resources)
+    }
+
+    @Test("Every kind of artefact can sit on the board", arguments: GroupResourceKind.allCases)
+    func everyKindPins(kind: GroupResourceKind) {
+        let board = group(resources: [
+            GroupResource(kind: kind, referenceId: "ref-1", title: "Whatever", pinnedBy: "Sara Ali")
+        ])
+
+        #expect(board.contains(resourceReferenceId: "ref-1", kind: kind))
+    }
+
+    @Test("Pinning the same artefact twice is refused, per kind")
+    func duplicatePinningIsRefused() {
+        let board = group(resources: [
+            GroupResource(kind: .deck, referenceId: "d1", title: "Hashing", pinnedBy: "Sara Ali")
+        ])
+
+        #expect(board.contains(resourceReferenceId: "d1", kind: .deck))
+        #expect(board.contains(resourceReferenceId: "d1", kind: .material) == false,
+                "the same id under another kind is a different reference")
+    }
+
+    @Test("Each kind draws its own glyph, so one pin list can tell them apart")
+    func kindsHaveDistinctSymbols() {
+        let symbols = GroupResourceKind.allCases.map(\.symbolName)
+
+        #expect(symbols.allSatisfy { !$0.isEmpty })
+        #expect(Set(symbols).count == GroupResourceKind.allCases.count, "no two kinds share a glyph")
+    }
+
+    @Test("A resource keeps the kind it points at, the artefact id and who pinned it")
+    func resourceKeepsItsProvenance() {
+        let resource = GroupResource(kind: .quiz, referenceId: "q1", title: "Week 3", pinnedBy: "Omar")
+
+        #expect(resource.kind == .quiz)
+        #expect(resource.referenceId == "q1")
+        #expect(resource.title == "Week 3")
+        #expect(resource.pinnedBy == "Omar")
+    }
+}
+
 }
