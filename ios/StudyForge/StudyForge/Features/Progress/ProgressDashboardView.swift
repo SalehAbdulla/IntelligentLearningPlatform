@@ -328,36 +328,68 @@ struct ProgressDashboardView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
             } else {
                 ForEach(snapshot.subjects) { subject in
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
-                        HStack {
-                            Text(subject.subject)
-                                .font(.sfCallout)
-                                .foregroundStyle(ColorTokens.textPrimary)
-                            Spacer(minLength: Spacing.s2)
-                            Text(viewModel.masteryValue(subject.percent))
-                                .font(.sfFootnote)
-                                .foregroundStyle(ColorTokens.textSecondary)
-                        }
-                        SFProgressBar(
-                            value: subject.fraction,
-                            label: subject.subject,
-                            tint: ColorTokens.Subject.color(for: subject.subject)
-                        )
-
-                        // "4 done, 1 skipped, 2 missed, 3 upcoming". The same four buckets, and the
-                        // same bucketing rule, as the plan ring above — so the row explains the bar
-                        // instead of leaving the student to guess what the missing share was.
-                        Text(viewModel.subjectBreakdown(subject))
-                            .font(.sfCaption)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    // Label and value read together with the bar, not as three separate stops.
-                    .accessibilityElement(children: .combine)
+                    subjectRow(subject)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// One subject row: its bar and percentage, or the board's "No sessions yet".
+    ///
+    /// The DECISION is not made here. `subjectPercentText` and `subjectBreakdown` return `nil` for a
+    /// subject the planner never scheduled, and the row prints the note instead — so "0% is a real
+    /// answer, no sessions is not" can be asserted in a test rather than eyeballed on a device.
+    @ViewBuilder
+    private func subjectRow(_ subject: SubjectProgress) -> some View {
+        let row = VStack(alignment: .leading, spacing: Spacing.s1) {
+            HStack {
+                Text(subject.subject)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                Spacer(minLength: Spacing.s2)
+                if let percentText = viewModel.subjectPercentText(subject) {
+                    Text(percentText)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+            }
+
+            if subject.hasSessions {
+                SFProgressBar(
+                    value: subject.fraction,
+                    label: subject.subject,
+                    tint: ColorTokens.Subject.color(for: subject.subject)
+                )
+
+                // "4 done, 1 skipped, 2 missed, 3 upcoming · 1h 30m studied". The same four buckets,
+                // and the same bucketing rule, as the plan ring above — so the row explains the bar
+                // instead of leaving the student to guess what the missing share was.
+                if let breakdown = viewModel.subjectBreakdown(subject) {
+                    Text(breakdown)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                // Board "Progress, empty": no bar and no percentage, because there is nothing to
+                // fill and a 0% would read as "planned, not done".
+                Text(viewModel.noSessionsTitle)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+
+        if let spoken = viewModel.subjectAccessibilityLabel(subject) {
+            // One element, one sentence: "<subject>, no sessions yet".
+            row
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(spoken))
+        } else {
+            // Label and value read together with the bar, not as three separate stops.
+            row.accessibilityElement(children: .combine)
+        }
     }
 
     // MARK: Plan card (the ring)
