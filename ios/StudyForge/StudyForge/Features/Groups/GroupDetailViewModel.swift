@@ -89,9 +89,17 @@ final class GroupDetailViewModel {
     var onlineCount: Int { members.filter { isOnline($0) }.count }
 
     /// Whether the signed-in student owns this group — and so hosts its quizzes.
-    func isHost(_ me: String) -> Bool {
-        group?.members.contains { $0.name == me && $0.isOwner } ?? false
+    ///
+    /// UID FIRST, because a display name is not a credential: two classmates can share one, and the
+    /// previous `{ $0.name == me && $0.isOwner }` handed the second one the owner's rights. The name
+    /// is used only for a LEGACY member with no recorded uid — the most a group created before uids
+    /// existed can prove — and `hostIdentityIsLegacy` reports when that weaker check is in force.
+    func isHost(uid: String?, name: String) -> Bool {
+        group?.isHost(uid: uid, named: name) ?? false
     }
+
+    /// Whether host rights here rest on a display name, because this group's owner has no uid.
+    var hostIdentityIsLegacy: Bool { group?.hostNeedsMigration ?? false }
 
     // MARK: Copy
 

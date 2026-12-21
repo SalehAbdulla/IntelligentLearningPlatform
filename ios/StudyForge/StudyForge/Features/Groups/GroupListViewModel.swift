@@ -40,6 +40,13 @@ final class GroupListViewModel {
 
     private let store: any GroupStore
 
+    /// The signed-in student's Firebase uid, when the app knows it.
+    ///
+    /// Optional on purpose: a preview, a test or an older session may have no uid, and the uid-less
+    /// path is the legacy name match rather than a made-up identifier. When it IS known, creating and
+    /// joining record it, so the member this student becomes is identifiable by uid from then on.
+    private let meUid: String?
+
     /// Where each row's online count comes from. Optional at the call site and defaulted from the store
     /// below, so an existing call site keeps the behaviour it had and a test — or a future realtime
     /// source — passes its own.
@@ -49,8 +56,9 @@ final class GroupListViewModel {
     /// renders as "0 online" — the same thing an all-offline group renders as.
     private(set) var onlineMemberIdsByGroup: [String: Set<String>] = [:]
 
-    init(store: any GroupStore, presence: (any PresenceProvider)? = nil) {
+    init(store: any GroupStore, meUid: String? = nil, presence: (any PresenceProvider)? = nil) {
         self.store = store
+        self.meUid = meUid
         // Resolved HERE rather than as a default argument, because a default value cannot reference
         // another parameter — and the store is the only thing the default provider needs.
         self.presence = presence ?? StoredPresenceProvider(store: store)
@@ -155,7 +163,7 @@ final class GroupListViewModel {
 
         let group = StudyGroup(
             name: trimmed,
-            members: [GroupMember(name: ownerName, isOwner: true, isOnline: true)]
+            members: [GroupMember(name: ownerName, isOwner: true, isOnline: true, uid: meUid)]
         )
 
         do {
@@ -184,11 +192,11 @@ final class GroupListViewModel {
                 joinError = L10n.groupJoinCodeInvalid.string
                 return
             }
-            guard !group.contains(memberNamed: me) else {
+            guard !group.contains(memberWithUid: meUid, named: me) else {
                 joinError = L10n.groupJoinAlreadyMember.string
                 return
             }
-            group.members.append(GroupMember(name: me, isOnline: true))
+            group.members.append(GroupMember(name: me, isOnline: true, uid: meUid))
             group.updatedAt = .now
             try await store.add(group)
             code = ""

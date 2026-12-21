@@ -29,6 +29,14 @@ struct GroupListView: View {
     private let quizzes: any QuizStore
     private let me: String
 
+    /// The signed-in student's Firebase uid, when the app knows it.
+    ///
+    /// Defaulted on purpose, and load-bearing: `GroupListView` is constructed by `SignedInHomeView`,
+    /// which this lane does not own, so the parameter has to be additive. A screen that has a real
+    /// session passes the uid and gets uid-based identity; one that does not falls back to the
+    /// legacy name match. See the M3 handoff note in the F09 report.
+    private let meUid: String?
+
     /// The provider is optional and defaulted so every existing call site — `SignedInHomeView`'s
     /// included — keeps compiling unchanged: without one, the view model builds
     /// `StoredPresenceProvider(store:)` from the store it is already given.
@@ -37,13 +45,17 @@ struct GroupListView: View {
         materials: any MaterialStore,
         quizzes: any QuizStore,
         me: String,
+        meUid: String? = nil,
         presence: (any PresenceProvider)? = nil
     ) {
         self.store = store
         self.materials = materials
         self.quizzes = quizzes
         self.me = me
-        _viewModel = State(initialValue: GroupListViewModel(store: store, presence: presence))
+        self.meUid = meUid
+        _viewModel = State(initialValue: GroupListViewModel(
+            store: store, meUid: meUid, presence: presence
+        ))
     }
 
     var body: some View {
@@ -86,7 +98,8 @@ struct GroupListView: View {
                         store: store,
                         materials: materials,
                         quizzes: quizzes,
-                        me: me
+                        me: me,
+                        meUid: meUid
                     )
                 } label: {
                     row(group)

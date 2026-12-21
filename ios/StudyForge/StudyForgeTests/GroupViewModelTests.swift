@@ -640,3 +640,148 @@ private final class SubscriptionSignallingPresenceProvider: PresenceProvider, @u
         }
     }
 }
+
+// MARK: - Member identity (uid)
+
+@Suite("Group member identity (F09)")
+struct GroupMemberIdentityTests {
+
+    private func group(members: [GroupMember]) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", members: members)
+    }
+
+    // MARK: Coding
+
+    @Test("A member round-trips through JSON with its uid")
+    func uidRoundTrips() throws {
+        let member = GroupMember(name: "Sara Ali", isOwner: true, isOnline: true, uid: "uid_sara")
+        let data = try JSONEncoder().encode(member)
+        let decoded = try JSONDecoder().decode(GroupMember.self, from: data)
+
+        #expect(decoded == member)
+        #expect(decoded.uid == "uid_sara")
+    }
+
+    @Test("A member stored before uids existed still decodes, with no uid invented for it")
+    func legacyMemberDecodes() throws {
+        let legacy = Data("""
+        { "id": "m1", "name": "Omar", "isOwner": false, "isOnline": true }
+        """.utf8)
+
+        let member = try JSONDecoder().decode(GroupMember.self, from: legacy)
+
+        #expect(member.name == "Omar")
+        #expect(member.isOnline)
+        #expect(member.uid == nil)
+    }
+
+    @Test("A group stored before uids existed still decodes, and reports that its host is a legacy one")
+    func legacyGroupDecodes() throws {
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [ { "id": "m1", "name": "Sara Ali", "isOwner": true, "isOnline": true } ],
+          "messages": [],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let group = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(group.owner?.name == "Sara Ali")
+        #expect(group.owner?.uid == nil, "a legacy owner keeps no uid")
+        #expect(group.hostNeedsMigration, "host rights here rest on a display name")
+    }
+
+    // MARK: Identity
+
+    @Test("A member is resolved by uid, and a namesake with a different uid is not that member")
+    func uidBeatsName() {
+        let board = group(members: [
+            GroupMember(id: "m1", name: "Omar", uid: "uid_omar"),
+            GroupMember(id: "m2", name: "Layla", uid: "uid_layla"),
+        ])
+
+        #expect(board.member(uid: "uid_omar", named: "Somebody Else")?.id == "m1", "the uid decides")
+        #expect(board.member(uid: "uid_stranger", named: "Omar") == nil, "another uid is not Omar")
+        #expect(board.member(uid: nil, named: "Omar") == nil, "an own-uid member is not matched by name")
+    }
+
+    @Test("A legacy member with no uid is still matched by name")
+    func legacyNameFallback() {
+        let board = group(members: [GroupMember(id: "m1", name: "Omar")])
+
+        #expect(board.member(uid: "uid_anyone", named: "Omar")?.id == "m1")
+        #expect(board.member(uid: nil, named: "omar")?.id == "m1", "matching ignores case")
+        #expect(board.member(uid: "uid_anyone", named: "Layla") == nil)
+    }
+
+    @Test("Duplicate detection uses the uid, so two classmates who share a name are two members")
+    func duplicateDetectionUsesUid() {
+        let board = group(members: [
+            GroupMember(name: "Omar", uid: "uid_a"),
+            GroupMember(name: "Omar", uid: "uid_b"),
+        ])
+
+        #expect(board.contains(memberWithUid: "uid_a", named: "Omar"))
+        #expect(board.contains(memberWithUid: "uid_b", named: "Omar"))
+        #expect(board.contains(memberWithUid: "uid_c", named: "Omar") == false)
+        #expect(board.contains(memberNamed: "Omar"), "the name path still matches, for legacy members")
+    }
+
+    // MARK: Host authorisation
+
+    @Test("The host is the owner resolved by uid, never by the name typed beside it")
+    func hostByUid() {
+        let board = group(members: [
+            GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara"),
+            GroupMember(name: "Omar", uid: "uid_omar"),
+        ])
+
+        #expect(board.isHost(uid: "uid_sara", named: "Whoever"))
+        #expect(board.isHost(uid: "uid_omar", named: "Sara Ali") == false,
+                "knowing the owner's name does not make Omar the host")
+        #expect(board.isHost(uid: "uid_nobody", named: "Sara Ali") == false)
+        #expect(board.isHost(uid: nil, named: "Sara Ali") == false,
+                "a uid-backed owner is not matched by name")
+    }
+
+    @Test("Two users with the same display name: only the owner's uid is host")
+    func sameDisplayName() {
+        let board = group(members: [
+            GroupMember(name: "Omar", isOwner: true, uid: "uid_owner"),
+            GroupMember(name: "Omar", uid: "uid_namesake"),
+        ])
+
+        #expect(board.isHost(uid: "uid_owner", named: "Omar"))
+        #expect(board.isHost(uid: "uid_namesake", named: "Omar") == false, "a namesake is not the host")
+    }
+
+    @Test("A missing uid fails safe, and a legacy group says its host rights rest on a name")
+    func missingUidFailsSafe() {
+        let legacy = group(members: [GroupMember(name: "Sara Ali", isOwner: true)])
+
+        #expect(legacy.isHost(uid: nil, named: "Sara Ali"), "the legacy name path still works")
+        #expect(legacy.isHost(uid: "uid_anyone", named: "Sara Ali"), "a uid-less owner falls back to the name")
+        #expect(legacy.isHost(uid: "uid_anyone", named: "Stranger") == false)
+        #expect(legacy.hostNeedsMigration)
+
+        let modern = group(members: [GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara")])
+        #expect(modern.isHost(uid: "uid_sara", named: "Sara Ali"))
+        #expect(modern.hostNeedsMigration == false, "a uid-backed owner needs no migration")
+        #expect(modern.isHost(uid: "uid_stranger", named: "Sara Ali") == false)
+    }
+
+    @Test("A group with no owner has no host")
+    func noOwnerNoHost() {
+        let board = group(members: [GroupMember(name: "Omar", uid: "uid_omar")])
+
+        #expect(board.isHost(uid: "uid_omar", named: "Omar") == false)
+        #expect(board.hostNeedsMigration == false, "no owner is not a migration case")
+    }
+}

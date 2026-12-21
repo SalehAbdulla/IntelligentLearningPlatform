@@ -23,6 +23,17 @@
 import Foundation
 
 /// A classmate in a group.
+///
+/// IDENTITY IS THE UID WHEN THERE IS ONE
+/// ------------------------------------
+/// `name` is a LABEL, not an identity: two classmates can be called "Omar", and a membership or host
+/// check that matches on the name hands the second one the first one's rights. `uid` is the Firebase
+/// Auth uid, and `StudyGroup` resolves "who am I here" by it first — see `StudyGroup.member(uid:named:)`.
+///
+/// It is OPTIONAL, and stays optional. A member recorded before this field existed has no uid anywhere
+/// in the app, and none may be invented: a fabricated uid would claim an identity the app cannot
+/// verify. Such a member is a LEGACY member, matched by name as it always was; `StudyGroup` keeps that
+/// fallback in exactly one place and `hostNeedsMigration` is how a screen can say so out loud.
 struct GroupMember: Identifiable, Equatable, Sendable, Codable {
     let id: String
     var name: String
@@ -35,11 +46,31 @@ struct GroupMember: Identifiable, Equatable, Sendable, Codable {
     /// `PresenceProvider`, whose default implementation reads this flag until a realtime feed replaces it.
     var isOnline: Bool
 
-    init(id: String = UUID().uuidString, name: String, isOwner: Bool = false, isOnline: Bool = false) {
+    /// The member's Firebase Auth uid, when the app knows it. `nil` for a legacy member.
+    ///
+    /// Never derived from `name` or from `id`: it is supplied by whoever genuinely knows the person's
+    /// uid, which today is the signed-in session.
+    var uid: String?
+
+    init(
+        id: String = UUID().uuidString,
+        name: String,
+        isOwner: Bool = false,
+        isOnline: Bool = false,
+        uid: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.isOwner = isOwner
         self.isOnline = isOnline
+        self.uid = uid
+    }
+
+    /// Whether this member IS the given uid. Strictly a uid comparison, and `false` whenever either
+    /// side is unknown, so a uid-less legacy member can never be mistaken for the signed-in student.
+    func matches(uid: String?) -> Bool {
+        guard let uid, let ownUid = self.uid else { return false }
+        return ownUid == uid
     }
 }
 
@@ -172,9 +203,61 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
 
     /// Whether a member with this name is already present — the duplicate-invite guard, matching
     /// `SharedFolder.contains(memberNamed:)`.
+    ///
+    /// Kept for LEGACY members (those with no uid). Where a uid is known, prefer
+    /// `contains(memberWithUid:named:)` — a name is not an identity and two classmates can share one.
     func contains(memberNamed name: String) -> Bool {
         let needle = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return members.contains { $0.name.lowercased() == needle }
+    }
+
+    /// Whether this person is already a member, resolved the same way `member(uid:named:)` resolves
+    /// them: by uid when the app knows one, otherwise by name against uid-less legacy members.
+    func contains(memberWithUid uid: String?, named name: String) -> Bool {
+        member(uid: uid, named: name) != nil
+    }
+
+    /// The member this person IS: uid first, and a name match only against a member with NO uid.
+    ///
+    /// THE RULE, IN ONE PLACE
+    /// ---------------------
+    ///   1. A member whose uid IS this uid — that member, whatever their name says.
+    ///   2. Otherwise, a member with no recorded uid whose name matches — the legacy fallback, which
+    ///      is all a group created before uids existed can offer.
+    ///   3. A member that HAS a uid, but a different one, never matches by name. That is the point: a
+    ///      different person who happens to be called "Omar" must not inherit Omar's rights.
+    ///   4. No match at all → `nil`, so a non-member is a non-member.
+    func member(uid: String?, named name: String) -> GroupMember? {
+        if let uid, let byUid = members.first(where: { $0.matches(uid: uid) }) {
+            return byUid
+        }
+        let needle = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return nil }
+        return members.first { $0.uid == nil && $0.name.lowercased() == needle }
+    }
+
+    /// The recorded owner, when one is flagged.
+    var owner: GroupMember? { members.first { $0.isOwner } }
+
+    /// The owner's uid, when the owner carries one.
+    var ownerUid: String? { owner?.uid }
+
+    /// Whether this person may host — the group's owner, resolved by uid.
+    ///
+    /// FAILS SAFE: no matching member means not the host, and a group whose owner is a legacy member
+    /// with no uid falls back to the name, which is exactly the weaker guarantee
+    /// `hostNeedsMigration` reports.
+    func isHost(uid: String?, named name: String) -> Bool {
+        member(uid: uid, named: name)?.isOwner ?? false
+    }
+
+    /// A group whose OWNER has no uid, so host rights rest on a display name.
+    ///
+    /// An explicit state rather than a silent fallback: a screen can say "this group predates stable
+    /// identity" instead of implying the check is as strong as a uid one.
+    var hostNeedsMigration: Bool {
+        guard let owner else { return false }
+        return owner.uid == nil
     }
 
     /// Whether a resource is already pinned.

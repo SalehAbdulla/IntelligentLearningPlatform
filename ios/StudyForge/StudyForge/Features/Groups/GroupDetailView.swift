@@ -30,17 +30,24 @@ struct GroupDetailView: View {
     private let quizzes: any QuizStore
     private let me: String
 
+    /// The signed-in student's Firebase uid, when the app knows it. Optional and defaulted so the
+    /// existing call site keeps compiling, and forwarded to the quiz so host identity can be resolved
+    /// by uid rather than by a display name two classmates could share.
+    private let meUid: String?
+
     init(
         groupId: String,
         store: any GroupStore,
         materials: any MaterialStore,
         quizzes: any QuizStore,
-        me: String
+        me: String,
+        meUid: String? = nil
     ) {
         self.store = store
         self.materials = materials
         self.quizzes = quizzes
         self.me = me
+        self.meUid = meUid
         _viewModel = State(initialValue: GroupDetailViewModel(
             groupId: groupId, store: store, materials: materials
         ))
@@ -75,6 +82,7 @@ struct GroupDetailView: View {
             LiveQuizView(
                 group: viewModel.group,
                 me: me,
+                meUid: meUid,
                 quizStore: quizzes
             )
         }

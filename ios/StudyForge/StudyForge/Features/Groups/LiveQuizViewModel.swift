@@ -43,17 +43,28 @@ final class LiveQuizViewModel {
     let me: String
     let isHost: Bool
 
+    /// Whether host rights here rest on a display name, because the group's owner has no uid.
+    let hostIdentityIsLegacy: Bool
+
     private let group: StudyGroup?
     private let quizStore: any QuizStore
     private let myPlayerId: String
 
-    init(group: StudyGroup?, me: String, quizStore: any QuizStore) {
+    /// - Parameter meUid: the signed-in student's Firebase uid, when the app knows it. Defaulted to
+    ///   `nil` so every existing call site keeps compiling and behaves as before, and supplied by the
+    ///   screens that have a real session.
+    init(group: StudyGroup?, me: String, meUid: String? = nil, quizStore: any QuizStore) {
         self.group = group
         self.me = me
         self.quizStore = quizStore
         self.groupName = group?.name ?? ""
-        self.isHost = group?.members.contains { $0.name == me && $0.isOwner } ?? true
-        self.myPlayerId = group?.members.first { $0.name == me }?.id ?? "me"
+        // FAILS SAFE. This used to be `?? true`, which made a caller with no group the host — a
+        // missing group is not a licence to start a quiz for one.
+        self.isHost = group?.isHost(uid: meUid, named: me) ?? false
+        self.hostIdentityIsLegacy = group?.hostNeedsMigration ?? false
+        // By uid when the app knows it, otherwise by name against a uid-less legacy member — the same
+        // resolution the board uses, so the lobby cannot disagree with the member list about who I am.
+        self.myPlayerId = group?.member(uid: meUid, named: me)?.id ?? "me"
     }
 
     // MARK: Derived
