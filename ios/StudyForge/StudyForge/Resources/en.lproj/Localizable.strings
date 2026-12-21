@@ -479,6 +479,7 @@
 "progress.goalCaption"    = "%@ of %d hours";
 "progress.subjectsHeading" = "Subjects in progress";
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
+"progress.noSessions"     = "No sessions yet";
 "progress.radarTitle"     = "Topic strength";
 "progress.radarEmpty"     = "Take a quiz to build your topic map.";
 "progress.weakTopicsHeading" = "Focus on these";
