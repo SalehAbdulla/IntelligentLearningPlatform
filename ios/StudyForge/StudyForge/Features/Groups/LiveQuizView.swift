@@ -26,8 +26,10 @@ struct LiveQuizView: View {
     /// Drives both clocks: the lobby filling in, and the per-question countdown.
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    init(group: StudyGroup?, me: String, quizStore: any QuizStore) {
-        _viewModel = State(initialValue: LiveQuizViewModel(group: group, me: me, quizStore: quizStore))
+    init(group: StudyGroup?, me: String, meUid: String? = nil, quizStore: any QuizStore) {
+        _viewModel = State(initialValue: LiveQuizViewModel(
+            group: group, me: me, meUid: meUid, quizStore: quizStore
+        ))
     }
 
     private var title: String {

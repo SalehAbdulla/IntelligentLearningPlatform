@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Synchronization
 import Testing
 @testable import StudyForge
 
@@ -87,14 +88,62 @@ struct GroupListViewModelTests {
     }
 
     @Test("Every string comes from the catalogue")
-    func copyIsLocalised() {
-        let viewModel = GroupListViewModel(store: InMemoryGroupStore())
-        let sample = group(members: [GroupMember(name: "Sara", isOnline: true)])
+    func copyIsLocalised() async throws {
+        // The count is the provider's answer now, so its snapshot has to be arranged and the list loaded
+        // before that string can be checked — a group built on its own no longer produces "1 online".
+        // What the test is FOR is unchanged: every string the screen shows comes from `L10n`.
+        let sara = GroupMember(id: "m1", name: "Sara")
+        let presence = FakePresenceProvider(onlineMemberIds: ["g1": ["m1"]])
+        let viewModel = GroupListViewModel(
+            store: InMemoryGroupStore(seededWith: [group(members: [sara])]), presence: presence
+        )
+
+        await viewModel.load()
+        let loaded = try #require(viewModel.groups.first)
 
         #expect(viewModel.title == L10n.groupTitle.string)
         #expect(viewModel.emptyTitle == L10n.groupEmptyTitle.string)
-        #expect(viewModel.memberCount(sample) == L10n.groupMemberCount.string(1))
-        #expect(viewModel.onlineCount(sample) == L10n.groupPresenceOnline.string(1))
+        #expect(viewModel.memberCount(loaded) == L10n.groupMemberCount.string(1))
+        #expect(viewModel.onlineCount(loaded) == L10n.groupPresenceOnline.string(1))
+    }
+
+    @Test("Each row's online count comes from the provider, not the stored flags")
+    func onlineCountComesFromTheProvider() async throws {
+        // Both members are flagged online in the store. The provider reports one of them, and disagrees
+        // in both directions: g1's member is flagged online and reported offline, g2's is reported online.
+        let sara = GroupMember(id: "m1", name: "Sara", isOnline: true)
+        let omar = GroupMember(id: "m2", name: "Omar", isOnline: true)
+        let store = InMemoryGroupStore(seededWith: [
+            group(id: "g1", code: "ABC123", members: [sara]),
+            group(id: "g2", code: "XYZ789", members: [omar]),
+        ])
+        let presence = FakePresenceProvider(onlineMemberIds: ["g1": [], "g2": ["m2"]])
+        let viewModel = GroupListViewModel(store: store, presence: presence)
+
+        await viewModel.load()
+
+        let first = try #require(viewModel.groups.first { $0.id == "g1" })
+        let second = try #require(viewModel.groups.first { $0.id == "g2" })
+        #expect(viewModel.onlineCount(first) == L10n.groupPresenceOnline.string(0))
+        #expect(viewModel.onlineCount(second) == L10n.groupPresenceOnline.string(1))
+    }
+
+    @Test("An id a row does not list cannot inflate its online count")
+    func onlineCountIgnoresIdsForMembersItDoesNotShow() async throws {
+        let sara = GroupMember(id: "m1", name: "Sara")
+        // "m9" has left the group: the provider still lists it, and the count must not follow it.
+        let presence = FakePresenceProvider(onlineMemberIds: ["g1": ["m1", "m9"]])
+        let viewModel = GroupListViewModel(
+            store: InMemoryGroupStore(seededWith: [group(members: [sara])]), presence: presence
+        )
+
+        await viewModel.load()
+
+        let loaded = try #require(viewModel.groups.first)
+        #expect(
+            viewModel.onlineCount(loaded) == L10n.groupPresenceOnline.string(1),
+            "only the members the row actually shows are counted"
+        )
     }
 }
 
@@ -155,6 +204,104 @@ struct GroupDetailViewModelTests {
 
         #expect(viewModel.isHost("Sara"))
         #expect(viewModel.isHost("Omar") == false)
+    }
+
+    // MARK: Presence
+
+    @Test("The board's presence comes from the provider, not the stored flags")
+    func presenceComesFromTheProvider() async {
+        // The stored flag says OFFLINE and the provider says online: the board must believe the provider.
+        let sara = GroupMember(id: "m1", name: "Sara", isOnline: false)
+        let presence = FakePresenceProvider(onlineMemberIds: ["g1": ["m1"]])
+        let (viewModel, provider) = await board(members: [sara], presence: presence)
+
+        await observeUntilFinished(viewModel, provider: provider, presence: presence)
+
+        #expect(viewModel.onlineMemberIds == ["m1"])
+        #expect(viewModel.isOnline(sara))
+    }
+
+    @Test("The online count is what the provider reports")
+    func onlineCountComesFromTheProvider() async {
+        // Both are flagged online in the store; the provider reports only one of them.
+        let sara = GroupMember(id: "m1", name: "Sara", isOnline: true)
+        let omar = GroupMember(id: "m2", name: "Omar", isOnline: true)
+        let presence = FakePresenceProvider(onlineMemberIds: ["g1": ["m1"]])
+        let (viewModel, provider) = await board(members: [sara, omar], presence: presence)
+
+        await observeUntilFinished(viewModel, provider: provider, presence: presence)
+
+        #expect(viewModel.onlineCount == 1)
+        #expect(viewModel.isOnline(sara))
+        #expect(viewModel.isOnline(omar) == false)
+    }
+
+    @Test("An id the board does not list cannot inflate its online count")
+    func onlineCountIgnoresIdsForMembersItDoesNotShow() async {
+        let sara = GroupMember(id: "m1", name: "Sara")
+        // "m9" has left the group: the provider still lists it, and the count must not follow it.
+        let presence = FakePresenceProvider(onlineMemberIds: ["g1": ["m1", "m9"]])
+        let (viewModel, provider) = await board(members: [sara], presence: presence)
+
+        await observeUntilFinished(viewModel, provider: provider, presence: presence)
+
+        #expect(viewModel.onlineMemberIds == ["m1", "m9"], "the provider's answer is reported as given")
+        #expect(viewModel.onlineCount == 1, "but only the members on screen are counted")
+    }
+
+    @Test("A presence update while the board is open changes what it shows")
+    func streamUpdatesChangeTheBoard() async {
+        let sara = GroupMember(id: "m1", name: "Sara")
+        let omar = GroupMember(id: "m2", name: "Omar")
+        let presence = FakePresenceProvider(onlineMemberIds: ["g1": []])
+        let (viewModel, provider) = await board(members: [sara, omar], presence: presence)
+
+        // Two updates AFTER the subscription exists, so they arrive as updates rather than as the
+        // snapshot the subscription started with — and the board must end on the second one.
+        await observeUntilFinished(
+            viewModel, provider: provider, presence: presence, updates: [["m1"], ["m2"]]
+        )
+
+        #expect(viewModel.isOnline(omar))
+        #expect(viewModel.isOnline(sara) == false, "the later update is the one on screen")
+    }
+
+    /// A board watching one group, with a provider the test drives.
+    private func board(
+        members: [GroupMember],
+        presence: FakePresenceProvider
+    ) async -> (GroupDetailViewModel, SubscriptionSignallingPresenceProvider) {
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(id: "g1", name: "Group", members: members)
+        ])
+        let provider = SubscriptionSignallingPresenceProvider(wrapping: presence)
+        let viewModel = GroupDetailViewModel(
+            groupId: "g1", store: store, materials: InMemoryMaterialStore(), presence: provider
+        )
+        await viewModel.load()
+        return (viewModel, provider)
+    }
+
+    /// Watches the board once, and returns only once everything it was sent has been applied.
+    ///
+    /// There is no sleep here and no timing assumption, which is the whole point of the order below:
+    /// `waitUntilSubscribed()` returns on a REAL signal from the provider, so every update below is
+    /// emitted after the subscription exists; `finishUpdates(in:)` ends the stream, which is what makes
+    /// `observePresence()` return; and because the board applies each value as it receives it, returning
+    /// from that call means every value sent before the finish is already in the view model.
+    private func observeUntilFinished(
+        _ viewModel: GroupDetailViewModel,
+        provider: SubscriptionSignallingPresenceProvider,
+        presence: FakePresenceProvider,
+        updates: [Set<String>] = []
+    ) async {
+        let watching = Task { await viewModel.observePresence() }
+        await provider.waitUntilSubscribed()
+        for update in updates {
+            presence.setOnline(update, in: "g1")
+        }
+        presence.finishUpdates(in: "g1")
+        await watching.value
     }
 }
 
@@ -343,4 +490,751 @@ struct LiveQuizViewModelTests {
         viewModel.start()
         #expect(viewModel.session == nil, "nothing to start without a quiz")
     }
+
+    // MARK: Disconnect and resync
+
+    @Test("A reconnect restores the score and leaves the session exactly as it was")
+    func resyncRestoresTheScore() async throws {
+        let viewModel = await model(seeded: [quiz()])
+        viewModel.start()
+
+        // One RIGHT answer and one WRONG one, then on to the third question without answering it. That
+        // gives the score something to be counted from (both kinds of record) and leaves `hasAnswered`
+        // false on a question that HAS answered siblings — which is only correct if the derivation reads
+        // the current question's record rather than any record at all.
+        viewModel.answer(0)
+        viewModel.advance()
+        viewModel.answer(1)
+        viewModel.advance()
+
+        let before = try #require(viewModel.session)
+        let myId = before.myPlayerId
+        let scoreBefore = try #require(before.myPlayer).score
+        let leaderboardBefore = before.leaderboard.map(\.id)
+        let answersBefore = before.answers
+
+        #expect(before.players.count >= 2, "the fixture really has a second player to compete with")
+        #expect(scoreBefore == 1, "one right answer of the two attempted")
+        #expect(before.myPlayer?.hasAnswered == false, "nothing has been answered on this question yet")
+
+        viewModel.playerDisconnected(playerId: myId)
+
+        #expect(viewModel.session?.myPlayer?.isDisconnected == true, "the player is marked as gone")
+        #expect(viewModel.session?.myPlayer?.score == scoreBefore, "a disconnect does not touch the score")
+
+        viewModel.playerRejoined(playerId: myId)
+
+        let after = try #require(viewModel.session)
+        #expect(after.myPlayer?.isDisconnected == false, "present again")
+        #expect(
+            after.myPlayer?.score == scoreBefore,
+            "the same score — re-derived, not reset, not doubled"
+        )
+        #expect(
+            after.myPlayer?.hasAnswered == false,
+            "no record for THIS question, so nothing carries over from the earlier ones"
+        )
+        #expect(after.leaderboard.map(\.id) == leaderboardBefore, "the order did not move")
+        #expect(after.answers == answersBefore, "the recorded answers are untouched")
+        #expect(after.phase == before.phase)
+        #expect(after.currentIndex == before.currentIndex)
+        #expect(after.secondsRemaining == before.secondsRemaining)
+        #expect(after == before, "and the session is the very value it was before the disconnect")
+    }
+
+    @Test("A player reconnecting mid-question keeps the answer they gave")
+    func resyncMidQuestionKeepsTheAnswer() async throws {
+        let viewModel = await model(seeded: [quiz()])
+        viewModel.start()
+        viewModel.answer(0)
+
+        let before = try #require(viewModel.session)
+        #expect(before.myPlayer?.hasAnswered == true)
+        #expect(before.phase == .revealed)
+
+        viewModel.playerDisconnected(playerId: before.myPlayerId)
+        viewModel.playerRejoined(playerId: before.myPlayerId)
+
+        let after = try #require(viewModel.session)
+        #expect(after.myPlayer?.isDisconnected == false)
+        #expect(after.myPlayer?.hasAnswered == true, "this is the question's own record being re-read")
+        #expect(after.selectedOption == before.selectedOption, "a revealed answer stays revealed")
+        #expect(after == before, "the session is exactly as it was")
+    }
+
+    @Test("An unknown player id is a no-op for both calls")
+    func disconnectAndRejoinIgnoreAnUnknownPlayer() async throws {
+        let viewModel = await model(seeded: [quiz()])
+        viewModel.start()
+        viewModel.answer(1)
+
+        let before = try #require(viewModel.session)
+
+        viewModel.playerDisconnected(playerId: "nobody-in-this-session")
+        viewModel.playerRejoined(playerId: "nobody-in-this-session")
+
+        // The whole session is compared, because "no-op" has to mean every field — not merely the one an
+        // unknown id could never have matched.
+        #expect(viewModel.session == before)
+    }
+}
+
+// MARK: - Test doubles
+
+/// A `PresenceProvider` that reports when a subscriber has taken out a stream.
+///
+/// The board takes its subscription inside a CHILD task of its own observation, and child tasks are not
+/// main-actor isolated — so "the observation was started" and "the provider has been asked for a stream"
+/// are two different moments, and no number of `Task.yield()`s on the test's main actor makes the second
+/// one certain. Ending a stream nobody has subscribed to yet would leave the observation waiting for
+/// ever, so a test that intends to end one has to be able to WAIT for the subscription instead of
+/// guessing at it.
+///
+/// That is the only thing this wrapper adds: every presence answer still comes from the
+/// `FakePresenceProvider` inside it, and the stream handed back is that provider's own.
+private final class SubscriptionSignallingPresenceProvider: PresenceProvider, @unchecked Sendable {
+
+    private struct State {
+        var hasSubscribed = false
+        var waiters: [CheckedContinuation<Void, Never>] = []
+    }
+
+    private let inner: any PresenceProvider
+    private let state = Mutex(State())
+
+    init(wrapping inner: any PresenceProvider) {
+        self.inner = inner
+    }
+
+    func onlineMemberIds(in groupId: String) async -> Set<String> {
+        await inner.onlineMemberIds(in: groupId)
+    }
+
+    func presenceChanges(in groupId: String) -> AsyncStream<Set<String>> {
+        // Subscribe to the inner provider FIRST, so that by the time a waiting test is woken the
+        // subscription really exists and ending the stream cannot miss it.
+        let stream = inner.presenceChanges(in: groupId)
+
+        let waiters: [CheckedContinuation<Void, Never>] = state.withLock { state in
+            state.hasSubscribed = true
+            let waiters = state.waiters
+            state.waiters = []
+            return waiters
+        }
+        for waiter in waiters { waiter.resume() }
+
+        return stream
+    }
+
+    /// Suspends until the screen under test has asked for a stream; returns at once after that.
+    func waitUntilSubscribed() async {
+        if state.withLock({ $0.hasSubscribed }) { return }
+
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let alreadySubscribed: Bool = state.withLock { state in
+                guard !state.hasSubscribed else { return true }
+                state.waiters.append(continuation)
+                return false
+            }
+            if alreadySubscribed { continuation.resume() }
+        }
+    }
+}
+
+// MARK: - Member identity (uid)
+
+@Suite("Group member identity (F09)")
+struct GroupMemberIdentityTests {
+
+    private func group(members: [GroupMember]) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", members: members)
+    }
+
+    // MARK: Coding
+
+    @Test("A member round-trips through JSON with its uid")
+    func uidRoundTrips() throws {
+        let member = GroupMember(name: "Sara Ali", isOwner: true, isOnline: true, uid: "uid_sara")
+        let data = try JSONEncoder().encode(member)
+        let decoded = try JSONDecoder().decode(GroupMember.self, from: data)
+
+        #expect(decoded == member)
+        #expect(decoded.uid == "uid_sara")
+    }
+
+    @Test("A member stored before uids existed still decodes, with no uid invented for it")
+    func legacyMemberDecodes() throws {
+        let legacy = Data("""
+        { "id": "m1", "name": "Omar", "isOwner": false, "isOnline": true }
+        """.utf8)
+
+        let member = try JSONDecoder().decode(GroupMember.self, from: legacy)
+
+        #expect(member.name == "Omar")
+        #expect(member.isOnline)
+        #expect(member.uid == nil)
+    }
+
+    @Test("A group stored before uids existed still decodes, and reports that its host is a legacy one")
+    func legacyGroupDecodes() throws {
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [ { "id": "m1", "name": "Sara Ali", "isOwner": true, "isOnline": true } ],
+          "messages": [],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let group = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(group.owner?.name == "Sara Ali")
+        #expect(group.owner?.uid == nil, "a legacy owner keeps no uid")
+        #expect(group.hostNeedsMigration, "host rights here rest on a display name")
+    }
+
+    // MARK: Identity
+
+    @Test("A member is resolved by uid, and a namesake with a different uid is not that member")
+    func uidBeatsName() {
+        let board = group(members: [
+            GroupMember(id: "m1", name: "Omar", uid: "uid_omar"),
+            GroupMember(id: "m2", name: "Layla", uid: "uid_layla"),
+        ])
+
+        #expect(board.member(uid: "uid_omar", named: "Somebody Else")?.id == "m1", "the uid decides")
+        #expect(board.member(uid: "uid_stranger", named: "Omar") == nil, "another uid is not Omar")
+        #expect(board.member(uid: nil, named: "Omar") == nil, "an own-uid member is not matched by name")
+    }
+
+    @Test("A legacy member with no uid is still matched by name")
+    func legacyNameFallback() {
+        let board = group(members: [GroupMember(id: "m1", name: "Omar")])
+
+        #expect(board.member(uid: "uid_anyone", named: "Omar")?.id == "m1")
+        #expect(board.member(uid: nil, named: "omar")?.id == "m1", "matching ignores case")
+        #expect(board.member(uid: "uid_anyone", named: "Layla") == nil)
+    }
+
+    @Test("Duplicate detection uses the uid, so two classmates who share a name are two members")
+    func duplicateDetectionUsesUid() {
+        let board = group(members: [
+            GroupMember(name: "Omar", uid: "uid_a"),
+            GroupMember(name: "Omar", uid: "uid_b"),
+        ])
+
+        #expect(board.contains(memberWithUid: "uid_a", named: "Omar"))
+        #expect(board.contains(memberWithUid: "uid_b", named: "Omar"))
+        #expect(board.contains(memberWithUid: "uid_c", named: "Omar") == false)
+        #expect(board.contains(memberNamed: "Omar"), "the name path still matches, for legacy members")
+    }
+
+    // MARK: Host authorisation
+
+    @Test("The host is the owner resolved by uid, never by the name typed beside it")
+    func hostByUid() {
+        let board = group(members: [
+            GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara"),
+            GroupMember(name: "Omar", uid: "uid_omar"),
+        ])
+
+        #expect(board.isHost(uid: "uid_sara", named: "Whoever"))
+        #expect(board.isHost(uid: "uid_omar", named: "Sara Ali") == false,
+                "knowing the owner's name does not make Omar the host")
+        #expect(board.isHost(uid: "uid_nobody", named: "Sara Ali") == false)
+        #expect(board.isHost(uid: nil, named: "Sara Ali") == false,
+                "a uid-backed owner is not matched by name")
+    }
+
+    @Test("Two users with the same display name: only the owner's uid is host")
+    func sameDisplayName() {
+        let board = group(members: [
+            GroupMember(name: "Omar", isOwner: true, uid: "uid_owner"),
+            GroupMember(name: "Omar", uid: "uid_namesake"),
+        ])
+
+        #expect(board.isHost(uid: "uid_owner", named: "Omar"))
+        #expect(board.isHost(uid: "uid_namesake", named: "Omar") == false, "a namesake is not the host")
+    }
+
+    @Test("A missing uid fails safe, and a legacy group says its host rights rest on a name")
+    func missingUidFailsSafe() {
+        let legacy = group(members: [GroupMember(name: "Sara Ali", isOwner: true)])
+
+        #expect(legacy.isHost(uid: nil, named: "Sara Ali"), "the legacy name path still works")
+        #expect(legacy.isHost(uid: "uid_anyone", named: "Sara Ali"), "a uid-less owner falls back to the name")
+        #expect(legacy.isHost(uid: "uid_anyone", named: "Stranger") == false)
+        #expect(legacy.hostNeedsMigration)
+
+        let modern = group(members: [GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara")])
+        #expect(modern.isHost(uid: "uid_sara", named: "Sara Ali"))
+        #expect(modern.hostNeedsMigration == false, "a uid-backed owner needs no migration")
+        #expect(modern.isHost(uid: "uid_stranger", named: "Sara Ali") == false)
+    }
+
+    @Test("A group with no owner has no host")
+    func noOwnerNoHost() {
+        let board = group(members: [GroupMember(name: "Omar", uid: "uid_omar")])
+
+        #expect(board.isHost(uid: "uid_omar", named: "Omar") == false)
+        #expect(board.hostNeedsMigration == false, "no owner is not a migration case")
+    }
+
+// MARK: - Board resources
+
+@Suite("Group board resources (F09)")
+struct GroupBoardResourceTests {
+
+    private func group(resources: [GroupResource] = []) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", resources: resources)
+    }
+
+    @Test("Every kind of artefact can sit on the board", arguments: GroupResourceKind.allCases)
+    func everyKindPins(kind: GroupResourceKind) {
+        let board = group(resources: [
+            GroupResource(kind: kind, referenceId: "ref-1", title: "Whatever", pinnedBy: "Sara Ali")
+        ])
+
+        #expect(board.contains(resourceReferenceId: "ref-1", kind: kind))
+    }
+
+    @Test("Pinning the same artefact twice is refused, per kind")
+    func duplicatePinningIsRefused() {
+        let board = group(resources: [
+            GroupResource(kind: .deck, referenceId: "d1", title: "Hashing", pinnedBy: "Sara Ali")
+        ])
+
+        #expect(board.contains(resourceReferenceId: "d1", kind: .deck))
+        #expect(board.contains(resourceReferenceId: "d1", kind: .material) == false,
+                "the same id under another kind is a different reference")
+    }
+
+    @Test("Each kind draws its own glyph, so one pin list can tell them apart")
+    func kindsHaveDistinctSymbols() {
+        let symbols = GroupResourceKind.allCases.map(\.symbolName)
+
+        #expect(symbols.allSatisfy { !$0.isEmpty })
+        #expect(Set(symbols).count == GroupResourceKind.allCases.count, "no two kinds share a glyph")
+    }
+
+    @Test("A resource keeps the kind it points at, the artefact id and who pinned it")
+    func resourceKeepsItsProvenance() {
+        let resource = GroupResource(kind: .quiz, referenceId: "q1", title: "Week 3", pinnedBy: "Omar")
+
+        #expect(resource.kind == .quiz)
+        #expect(resource.referenceId == "q1")
+        #expect(resource.title == "Week 3")
+        #expect(resource.pinnedBy == "Omar")
+    }
+}
+
+// MARK: - Exam countdown
+
+@Suite("Group exam countdown (F09)")
+struct GroupExamCountdownTests {
+
+    private let calendar = Calendar(identifier: .gregorian)
+
+    /// A date at a chosen hour, built through the same calendar the assertion uses, so "whole calendar
+    /// days" is decided by the DATE and not by the clock the suite happens to run at.
+    private func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))
+            ?? Date(timeIntervalSince1970: 0)
+    }
+
+    private func group(examAt: Date?, title: String? = nil) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", examTitle: title, examAt: examAt)
+    }
+
+    @Test("A group with no exam date reports none")
+    func noExam() {
+        let board = group(examAt: nil)
+
+        #expect(board.examState(from: day(2026, 5, 1), calendar: calendar) == .none)
+        #expect(board.hasExam == false)
+    }
+
+    @Test("The exam is today when the date matches, whatever the time of day")
+    func today() {
+        let state = group(examAt: day(2026, 5, 1, hour: 9))
+            .examState(from: day(2026, 5, 1, hour: 23), calendar: calendar)
+
+        #expect(state == .today)
+        #expect(state.isAhead, "today has not gone yet")
+    }
+
+    @Test("An exam tomorrow is one day away even at 23:00 the night before")
+    func tomorrowIsOneDayAway() {
+        let state = group(examAt: day(2026, 5, 2, hour: 9))
+            .examState(from: day(2026, 5, 1, hour: 23), calendar: calendar)
+
+        #expect(state == .upcoming(days: 1), "whole calendar days, not elapsed hours")
+    }
+
+    @Test("A distant exam counts the whole days ahead")
+    func upcoming() {
+        let state = group(examAt: day(2026, 5, 11))
+            .examState(from: day(2026, 5, 1), calendar: calendar)
+
+        #expect(state == .upcoming(days: 10))
+        #expect(state.isAhead)
+    }
+
+    @Test("A passed exam reports how long ago it was, and never reads as ahead")
+    func passed() {
+        let state = group(examAt: day(2026, 4, 29))
+            .examState(from: day(2026, 5, 1), calendar: calendar)
+
+        #expect(state == .passed(days: 2))
+        #expect(state.isAhead == false)
+    }
+
+    @Test("The four states are distinguishable, and only the live ones count as ahead")
+    func statesAreDistinct() {
+        #expect(StudyGroup.ExamState.upcoming(days: 3).isAhead)
+        #expect(StudyGroup.ExamState.today.isAhead)
+        #expect(StudyGroup.ExamState.passed(days: 1).isAhead == false)
+        #expect(StudyGroup.ExamState.none.isAhead == false)
+        #expect(StudyGroup.ExamState.upcoming(days: 1) != StudyGroup.ExamState.passed(days: 1))
+    }
+
+    @Test("The exam date and title survive a JSON round-trip")
+    func examRoundTrips() throws {
+        let original = group(examAt: day(2026, 5, 11), title: "Databases final")
+
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(StudyGroup.self, from: data)
+
+        #expect(decoded.examAt == original.examAt)
+        #expect(decoded.examTitle == "Databases final")
+    }
+
+    @Test("A group stored before the exam fields existed still decodes, with no exam invented")
+    func legacyGroupHasNoExam() throws {
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [],
+          "messages": [],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let board = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(board.examAt == nil)
+        #expect(board.examTitle == nil)
+        #expect(board.hasExam == false)
+        #expect(board.examState(from: day(2026, 5, 1), calendar: calendar) == .none)
+    }
+}
+
+// MARK: - Unread chat
+
+@Suite("Group unread chat (F09)")
+struct GroupUnreadChatTests {
+
+    private let early = Date(timeIntervalSince1970: 1_000)
+    private let late = Date(timeIntervalSince1970: 2_000)
+
+    private func message(_ text: String, at moment: Date) -> GroupMessage {
+        GroupMessage(senderName: "Omar", text: text, sentAt: moment)
+    }
+
+    private func group(messages: [GroupMessage], markers: [GroupReadMarker] = []) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", messages: messages, readMarkers: markers)
+    }
+
+    @Test("A member who has never opened the chat has everything unread")
+    func noMarkerMeansAllUnread() {
+        let board = group(messages: [message("a", at: early), message("b", at: late)])
+
+        #expect(board.unreadMessageCount(uid: "uid_sara", named: "Sara Ali") == 2)
+        #expect(board.hasUnreadChat(uid: "uid_sara", named: "Sara Ali"))
+    }
+
+    @Test("A read marker clears only the messages that were already there")
+    func markerClearsWhatItCovers() {
+        let board = group(
+            messages: [message("a", at: early), message("b", at: late)],
+            markers: [GroupReadMarker(memberUid: "uid_sara", memberName: "Sara Ali", lastReadAt: early)]
+        )
+
+        #expect(board.unreadMessageCount(uid: "uid_sara", named: "Sara Ali") == 1,
+                "the message sent after she read is still unread")
+    }
+
+    @Test("A group with no messages has nothing unread, marker or not")
+    func emptyChatIsNeverUnread() {
+        #expect(group(messages: []).hasUnreadChat(uid: "uid_sara", named: "Sara Ali") == false)
+    }
+
+    @Test("Marking the chat read clears it, and does not add a second marker")
+    func markingReadIsIdempotent() {
+        var board = group(
+            messages: [message("a", at: early)],
+            markers: [GroupReadMarker(memberUid: "uid_sara", memberName: "Sara Ali", lastReadAt: early)]
+        )
+
+        board.markChatRead(uid: "uid_sara", named: "Sara Ali", at: late)
+        board.markChatRead(uid: "uid_sara", named: "Sara Ali", at: late)
+
+        #expect(board.readMarkers.count == 1, "one marker per person, however often they read")
+        #expect(board.readMarkers.first?.lastReadAt == late, "the marker moves forward")
+        #expect(board.hasUnreadChat(uid: "uid_sara", named: "Sara Ali") == false)
+    }
+
+    @Test("A legacy member with no uid gets one marker under their name, matched case-insensitively")
+    func legacyMarkerIsByName() {
+        var board = group(messages: [message("a", at: early)])
+
+        board.markChatRead(uid: nil, named: "Omar", at: late)
+        board.markChatRead(uid: nil, named: "  omar  ", at: late)
+
+        #expect(board.readMarkers.count == 1)
+        #expect(board.readMarkers.first?.memberUid == nil, "no uid is invented for a legacy member")
+        #expect(board.hasUnreadChat(uid: nil, named: "Omar") == false)
+    }
+
+    @Test("Two people with the same display name keep separate read positions when both have uids")
+    func namesakesDoNotShareAReadPosition() {
+        let board = group(
+            messages: [message("a", at: late)],
+            markers: [GroupReadMarker(memberUid: "uid_owner", memberName: "Omar", lastReadAt: early)]
+        )
+
+        #expect(board.unreadMessageCount(uid: "uid_owner", named: "Omar") == 1)
+        #expect(board.readMarker(uid: "uid_namesake", named: "Omar") == nil,
+                "the namesake has their own (absent) position, not the owner's")
+        #expect(board.unreadMessageCount(uid: "uid_namesake", named: "Omar") == 1)
+    }
+
+    @Test("Read markers survive a JSON round-trip")
+    func markersRoundTrip() throws {
+        let original = group(
+            messages: [message("a", at: early)],
+            markers: [GroupReadMarker(memberUid: "uid_sara", memberName: "Sara Ali", lastReadAt: late)]
+        )
+
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(StudyGroup.self, from: data)
+
+        #expect(decoded.readMarkers == original.readMarkers)
+    }
+
+    @Test("A group stored before read markers existed still decodes, with nothing read yet")
+    func legacyGroupHasNoMarkers() throws {
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [],
+          "messages": [ { "id": "m1", "senderName": "Omar", "text": "Anyone free at 6?", "sentAt": 0, "isSystem": false } ],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let board = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(board.readMarkers.isEmpty, "no read position is invented for an existing group")
+        #expect(board.messages.count == 1, "the messages that were already there are kept")
+        #expect(board.unreadMessageCount(uid: "uid_sara", named: "Sara Ali") == 1)
+    }
+}
+
+// MARK: - Shared planner and revision streak
+
+@Suite("Group shared planner and streak (F09)")
+struct GroupPlannerTests {
+
+    private let calendar = Calendar(identifier: .gregorian)
+
+    private func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))
+            ?? Date(timeIntervalSince1970: 0)
+    }
+
+    private func task(
+        _ title: String,
+        completedOn: Date? = nil,
+        due: Date? = nil,
+        createdBy: String = "Sara Ali"
+    ) -> GroupTask {
+        GroupTask(
+            title: title,
+            dueAt: due,
+            isCompleted: completedOn != nil,
+            completedAt: completedOn,
+            createdByName: createdBy
+        )
+    }
+
+    private func group(tasks: [GroupTask]) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", tasks: tasks)
+    }
+
+    @Test("Open tasks come before completed ones, and the soonest due comes first")
+    func ordering() {
+        let board = group(tasks: [
+            task("Undated"),
+            task("Later", due: day(2026, 5, 20)),
+            task("Done", completedOn: day(2026, 5, 1)),
+            task("Sooner", due: day(2026, 5, 10)),
+        ])
+
+        #expect(board.orderedTasks.map(\.title) == ["Sooner", "Later", "Undated", "Done"],
+                "dated open work first, undated next, finished last")
+    }
+
+    @Test("Completing stamps the day, and reopening clears it")
+    func completionStampsAndClears() {
+        var item = task("Read chapter 4")
+        #expect(item.completedAt == nil)
+
+        item.setCompleted(true, at: day(2026, 5, 3))
+        #expect(item.isCompleted)
+        #expect(item.completedAt == day(2026, 5, 3))
+
+        item.setCompleted(false, at: day(2026, 5, 4))
+        #expect(item.isCompleted == false)
+        #expect(item.completedAt == nil, "a reopened task has no completion day")
+    }
+
+    @Test("Only an overdue, still-open task counts as overdue")
+    func overdue() {
+        let open = task("Open", due: day(2026, 5, 1))
+        #expect(open.isOverdue(at: day(2026, 5, 2)))
+        #expect(open.isOverdue(at: day(2026, 4, 30)) == false)
+
+        let closed = task("Closed", completedOn: day(2026, 5, 1), due: day(2026, 5, 1))
+        #expect(closed.isOverdue(at: day(2026, 5, 2)) == false, "finished work is not overdue")
+
+        #expect(task("Someday").isOverdue(at: day(2026, 5, 2)) == false)
+    }
+
+    @Test("Deleting needs to be the author or the group's owner")
+    func deletePermission() {
+        let board = StudyGroup(
+            id: "g1",
+            name: "Database revision",
+            members: [
+                GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara"),
+                GroupMember(name: "Omar", uid: "uid_omar"),
+            ],
+            tasks: [GroupTask(title: "By Omar", createdByUid: "uid_omar", createdByName: "Omar")]
+        )
+        let byOmar = board.tasks[0]
+
+        #expect(board.canDelete(byOmar, uid: "uid_omar", name: "Omar"), "the author may")
+        #expect(board.canDelete(byOmar, uid: "uid_sara", name: "Sara Ali"), "the owner may")
+        #expect(board.canDelete(byOmar, uid: "uid_nobody", name: "Layla") == false)
+    }
+
+    // MARK: Revision streak
+
+    @Test("A group that has never completed anything has no streak")
+    func noCompletionsNoStreak() {
+        #expect(group(tasks: [task("Open")]).revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 0)
+    }
+
+    @Test("Consecutive days count, and a streak earned yesterday is not lost this morning")
+    func consecutiveDays() {
+        let board = group(tasks: [
+            task("a", completedOn: day(2026, 5, 8)),
+            task("b", completedOn: day(2026, 5, 9)),
+            task("c", completedOn: day(2026, 5, 10)),
+        ])
+
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 3)
+        #expect(board.revisionStreakDays(from: day(2026, 5, 11), calendar: calendar) == 3,
+                "yesterday counts, so the streak survives until a day is missed")
+        #expect(board.revisionStreakDays(from: day(2026, 5, 12), calendar: calendar) == 0,
+                "two days with nothing ends it")
+    }
+
+    @Test("Several completions on one day count once")
+    func sameDayCountsOnce() {
+        let board = group(tasks: [
+            task("a", completedOn: day(2026, 5, 10, hour: 9)),
+            task("b", completedOn: day(2026, 5, 10, hour: 17)),
+        ])
+
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 1)
+    }
+
+    @Test("A gap in the middle stops the streak at the gap")
+    func gapEndsTheStreak() {
+        let board = group(tasks: [
+            task("old", completedOn: day(2026, 5, 1)),
+            task("yesterday", completedOn: day(2026, 5, 9)),
+            task("today", completedOn: day(2026, 5, 10)),
+        ])
+
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 2,
+                "the 1st is before the gap, so it is a different run")
+    }
+
+    @Test("Chat and presence are not revision: only completions feed the streak")
+    func chatIsNotRevision() {
+        let board = StudyGroup(
+            id: "g1",
+            name: "Database revision",
+            messages: [
+                GroupMessage(senderName: "Omar", text: "Anyone free?", sentAt: day(2026, 5, 10)),
+                GroupMessage(senderName: "Sara Ali", text: "Yes", sentAt: day(2026, 5, 10)),
+            ],
+            readMarkers: [
+                GroupReadMarker(memberUid: "uid_sara", memberName: "Sara Ali", lastReadAt: day(2026, 5, 10))
+            ]
+        )
+
+        #expect(board.revisionDays.isEmpty)
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 0)
+    }
+
+    @Test("Tasks survive a JSON round-trip, and a legacy group decodes with none")
+    func tasksRoundTripAndLegacyDecode() throws {
+        let original = group(tasks: [
+            task("Read chapter 4", completedOn: day(2026, 5, 3), due: day(2026, 5, 5))
+        ])
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(StudyGroup.self, from: data)
+
+        #expect(decoded.tasks == original.tasks)
+
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [],
+          "messages": [],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let board = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(board.tasks.isEmpty, "no task is invented for an existing group")
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 0)
+    }
+}
+
 }
