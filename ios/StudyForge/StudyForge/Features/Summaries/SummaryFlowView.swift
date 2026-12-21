@@ -67,7 +67,7 @@ struct SummaryFlowView: View {
         }
     }
 
-    // MARK: D01 — configure
+    // MARK: D01, configure
 
     private var config: some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
@@ -110,7 +110,7 @@ struct SummaryFlowView: View {
         }
     }
 
-    // MARK: D02 — generating
+    // MARK: D02, generating
 
     private var generating: some View {
         VStack(spacing: Spacing.s4) {
@@ -134,7 +134,7 @@ struct SummaryFlowView: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: D03 — result
+    // MARK: D03, result
 
     private var result: some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
@@ -191,19 +191,19 @@ struct SummaryFlowView: View {
         }
     }
 
-    /// The engine badge, confidence band and citation chip — the honesty layer that says where
+    /// The engine badge, confidence band and citation chip, the honesty layer that says where
     /// the material went and where each claim came from.
     private var metadata: some View {
         SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
             if let engine = viewModel.engineBadge {
-                chip(engine, fill: ColorTokens.accent, ink: ColorTokens.onAccent)
+                chip(engine, systemImage: "cpu", fill: ColorTokens.accent, ink: ColorTokens.onAccent)
             }
             if let confidence = viewModel.confidenceLabel {
-                chip(confidence, fill: ColorTokens.surfaceVariant, ink: ColorTokens.textPrimary)
+                chip(confidence, systemImage: "gauge.with.dots.needle.33percent", fill: ColorTokens.surfaceVariant, ink: ColorTokens.textPrimary)
             }
             if let citation = viewModel.citationLabel {
                 Button { showingProvenance = true } label: {
-                    chip(citation, fill: ColorTokens.primaryContainer, ink: ColorTokens.onPrimaryContainer)
+                    chip(citation, systemImage: "quote.opening", fill: ColorTokens.primaryContainer, ink: ColorTokens.onPrimaryContainer)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(viewModel.sourceTitle): \(citation)")
@@ -233,7 +233,7 @@ struct SummaryFlowView: View {
         .padding(.top, Spacing.s10)
     }
 
-    // MARK: D04-lite — provenance
+    // MARK: D04-lite, provenance
 
     private var provenanceSheet: some View {
         NavigationStack {
@@ -244,10 +244,10 @@ struct SummaryFlowView: View {
                         .foregroundStyle(ColorTokens.textPrimary)
 
                     if let citation = viewModel.citationLabel {
-                        chip(citation, fill: ColorTokens.primaryContainer, ink: ColorTokens.onPrimaryContainer)
+                        chip(citation, systemImage: "quote.opening", fill: ColorTokens.primaryContainer, ink: ColorTokens.onPrimaryContainer)
                     }
                     if let confidence = viewModel.confidenceLabel {
-                        chip(confidence, fill: ColorTokens.surfaceVariant, ink: ColorTokens.textPrimary)
+                        chip(confidence, systemImage: "gauge.with.dots.needle.33percent", fill: ColorTokens.surfaceVariant, ink: ColorTokens.textPrimary)
                     }
                 }
                 .padding(Layout.screenMargin)
@@ -279,14 +279,15 @@ struct SummaryFlowView: View {
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
     }
 
-    private func chip(_ text: String, fill: Color, ink: Color) -> some View {
-        Text(text)
+    private func chip(_ text: String, systemImage: String, fill: Color, ink: Color) -> some View {
+        Label(text, systemImage: systemImage)
             .font(.sfCaption)
             .lineLimit(1)
             .foregroundStyle(ink)
             .padding(.horizontal, Spacing.s3)
             .padding(.vertical, Spacing.s2)
             .background(fill, in: .capsule)
+            .accessibilityLabel(text)
     }
 }
 

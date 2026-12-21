@@ -2,14 +2,14 @@
 
 > Operational, tickable task list, one section per member. Derived from the allocation in [doc 10 §4](10-SPRINT-PLAN.md) and the ownership in [doc 02](02-FEATURE-LIST-OWNERSHIP.md). Every task below produces evidence a marker can **open**, because the Sprints component is assessed per person and the VIVA requires that every member can explain and demo any part.
 
-> **Ready-to-hand AI-agent handover.** One self-contained file per member — hand it whole
+> **Ready-to-hand AI-agent handover.** One self-contained file per member - hand it whole
 > to an AI coding agent: [M2 Mohammed](TODO-M2-mohammed.md) ·
 > [M3 Tasbeeh](TODO-M3-tasbeeh.md) · [M4 Shahad](TODO-M4-shahad.md) ·
 > [M5 Fatema](TODO-M5-fatema.md). Each sets the member's
 > git identity, requires a written plan before any code, enforces one commit per file and a
 > push on completion, and requires **at least two of that member's features** to carry a
 > real, tested, committed change. Each also pins an exact, **disjoint** file lane so four
-> agents can run at once without merge conflicts —
+> agents can run at once without merge conflicts -
 > [doc 14](14-COLLEAGUE-AI-AGENT-PROMPTS.md) has the lane map, and
 > `bash tools/check-lane.sh M2|M3|M4|M5` enforces it.
 
@@ -77,7 +77,7 @@
 **Tests:** F01, F04, F05, F11.
 
 - [ ] **Take ownership of your four features.** Read the code, make a real change in each, and commit it under your own name.
-- [ ] Own the **UI/UX and accessibility** story: run the VoiceOver, Dynamic Type (AX5), contrast and RTL passes and record the evidence (this is your contribution to the must-pass VIVA and to SDG 10).
+- [ ] Own the **UI/UX and accessibility** story: run the VoiceOver, Dynamic Type (AX5) and contrast passes and record the evidence (this is your contribution to the must-pass VIVA and to SDG 10).
 - [ ] Own the **Figma prototype**: the frames already carry your student ID (`Shahad_202305767`); extend and wire them, and produce the `.fig` export checkpoint.
 - [ ] Write and commit **test logs** for F01, F04, F05, F11 in `research/testing/`.
 - [ ] Coordinate the **sprint review recording** so every member is filmed demoing their own work.
@@ -88,13 +88,13 @@
 **Develops:** F16 (admin-moderated group chat), F17 (active recall space).
 **Tests:** F01, F05, F13.
 
-> **Joined 14 Oct 2026**, filling the brief's default fifth seat. Her two features were added with her and are **net-new**, so she authors them from her first commit — there is no "someone else wrote this" problem to work around, which is the whole point of this file.
+> **Joined 14 Oct 2026**, filling the brief's default fifth seat. Her two features were added with her and are **net-new**, so she authors them from her first commit - there is no "someone else wrote this" problem to work around, which is the whole point of this file.
 
 - [ ] **Take ownership of your two features.** Read the surrounding code first (F09's `GroupChatView`, F04's `SpacedRepetition`), write a plan, then build F17's queue and settings and F16's moderator model; commit under your own name.
 - [ ] Own the **spaced-repetition story**: be able to explain, out loud, how SM-2 computes the next interval and exactly where your Recall Space calls it. This is the F17 answer to the VIVA question *"what does this specific function do?"*.
 - [ ] Hand-write the parts that matter: the **due-today queue ordering** and the **daily-limit / learning-step state machine**.
 - [ ] Write and commit **test logs** for F01, F05, F13 in `research/testing/`.
-- [x] Figma groups **N** and **O** (frames 142–154) — **drawn by M1 and M3** on 24 Oct 2026 and named for them. Your part is the feature spec and the review, not the drawing.
+- [x] Figma groups **N** and **O** (frames 142–154) - **drawn by M1 and M3** on 24 Oct 2026 and named for them. Your part is the feature spec and the review, not the drawing.
 - [ ] Demo your own features at the sprint review.
 - [ ] Cheat sheet: `research/cheatsheets/fatema.md`.
 

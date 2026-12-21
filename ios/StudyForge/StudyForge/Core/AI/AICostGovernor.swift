@@ -2,13 +2,13 @@
 //  AICostGovernor.swift
 //  StudyForge
 //
-//  The **AI cost governor** — the mechanism that keeps StudyForge on a free tier.
+//  The **AI cost governor**, the mechanism that keeps StudyForge on a free tier.
 //
 //  TWO INDEPENDENT SAVINGS, AND WHY BOTH ARE NEEDED
 //  -----------------------------------------------
 //  1. **Only cloud calls spend budget.** Tier 0 runs on the device: it costs nothing
 //     and is therefore unlimited. Counting it would make the free plan look scarce
-//     while changing nothing about the actual bill — and would push users onto the
+//     while changing nothing about the actual bill, and would push users onto the
 //     metered tier for no reason.
 //
 //  2. **Identical input is never generated twice.** The cache key is the SHA-256 of
@@ -31,7 +31,7 @@ final class AICostGovernor {
 
     /// An admin override for the daily ceiling (F12, K07).
     ///
-    /// `nil` means "use the plan's own limit", which is the shipped behaviour — so an install with
+    /// `nil` means "use the plan's own limit", which is the shipped behaviour, so an install with
     /// no admin configuration counts exactly as it did before this existed.
     var limitOverride: Int?
 
@@ -102,7 +102,7 @@ final class AICostGovernor {
     /// per process: the same document would produce a different key on every launch,
     /// and the cache would never hit.
     ///
-    /// The dimensions that change output are folded in, so a short exam-ready Arabic
+    /// The dimensions that change output are folded in, so a short exam-ready summary
     /// summary never serves a long English bulleted one.
     static func cacheKey(
         text: String,
@@ -119,7 +119,7 @@ final class AICostGovernor {
     /// Used by the UI to warn before an expensive action.
     static func estimatedCostMicros(textLength: Int) -> Int {
         // Rough: the tier-1 free quota is limited by requests, not tokens, so the
-        // meaningful estimate is "one request" — kept as a hook for tier-2 pricing,
+        // meaningful estimate is "one request", kept as a hook for tier-2 pricing,
         // where tokens do cost money.
         textLength > 60_000 ? 2 : 1
     }

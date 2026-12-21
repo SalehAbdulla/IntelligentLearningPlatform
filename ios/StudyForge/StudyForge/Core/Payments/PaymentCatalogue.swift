@@ -2,7 +2,7 @@
 //  PaymentCatalogue.swift
 //  StudyForge
 //
-//  F13 — what each subscription tier costs and what it unlocks.
+//  F13, what each subscription tier costs and what it unlocks.
 //  (docs/02 F13; docs/03 §L L01–L02; docs/04 §6; docs/05 §2 `subscriptions`.)
 //
 //  WHY THE CATALOGUE IS CODE AND NOT A FIRESTORE DOCUMENT
@@ -45,7 +45,7 @@ enum BillingTerm: String, Sendable, Codable, CaseIterable, Identifiable {
 /// The currency the catalogue is priced in. A one-value namespace today, but naming it
 /// stops `"BHD"` and `1000` from being typed at four call sites.
 enum MoneyCurrency {
-    /// ISO 4217 code. Not localised — it is an identifier, like a UID.
+    /// ISO 4217 code. Not localised, it is an identifier, like a UID.
     static let bhd = "BHD"
 
     /// Fils per dinar. Bahrain uses three minor-unit digits, not two.
@@ -56,7 +56,7 @@ enum MoneyCurrency {
 enum PaymentCatalogue {
 
     /// Bahrain VAT. A single constant, because a rate typed at three sites is three
-    /// chances to disagree — and disagreement shows up as a receipt that does not add up.
+    /// chances to disagree, and disagreement shows up as a receipt that does not add up.
     static let vatPercent = 10
 
     /// The plans shown on the paywall, in display order (L01).
@@ -67,7 +67,7 @@ enum PaymentCatalogue {
 
     /// Price in fils for a plan and term, or `nil` when the combination is not sold.
     ///
-    /// Free has no annual term and never will — a paid annual price for a free plan is a
+    /// Free has no annual term and never will, a paid annual price for a free plan is a
     /// distinction without a difference, and modelling it as `0` would invent a checkout
     /// for something that costs nothing.
     static func priceInFils(_ plan: SubscriptionPlan, _ term: BillingTerm) -> Int? {
@@ -95,12 +95,13 @@ enum PaymentCatalogue {
         return Int((Double(twelveMonthly - annual) / Double(twelveMonthly) * 100).rounded())
     }
 
-    /// A fils amount as a human string with three decimals and the locale's grouping —
+    /// A fils amount as a human string with three decimals and the locale's grouping,
     /// `1 900` fils renders as `1.900`.
     ///
-    /// The currency CODE is deliberately not baked in here: L10n wraps this number, so
-    /// Arabic can render `د.ب 1.900` without a second formatter.
-    static func amountString(_ fils: Int, locale: Locale = .current) -> String {
+    /// The currency CODE is deliberately not baked in here: L10n wraps this number, so the
+    /// caller can decide where the code goes. The default is English because the app ships
+    /// English only.
+    static func amountString(_ fils: Int, locale: Locale = Locale(identifier: "en_US")) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.minimumFractionDigits = 3
@@ -138,7 +139,7 @@ extension SubscriptionPlan {
         }
     }
 
-    /// The plans strictly below this one (cheapest first) — the tiers a receipt's
+    /// The plans strictly below this one (cheapest first), the tiers a receipt's
     /// "unlocked features" delta is measured against (L08).
     var upgradedFrom: [SubscriptionPlan] {
         SubscriptionPlan.allCases.filter { $0.dailyAIGenerationLimit < dailyAIGenerationLimit }

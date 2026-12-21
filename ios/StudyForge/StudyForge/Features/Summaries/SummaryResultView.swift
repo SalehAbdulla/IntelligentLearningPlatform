@@ -45,7 +45,7 @@ struct SummaryResultView: View {
                     Button {
                         isShowingSource = true
                     } label: {
-                        Text(summary.source.chipTitle)
+                        Label(summary.source.chipTitle, systemImage: "doc.text.fill")
                             .font(.sfCaption.weight(.semibold))
                             .foregroundStyle(ColorTokens.onError)
                             .padding(.horizontal, Spacing.s3)

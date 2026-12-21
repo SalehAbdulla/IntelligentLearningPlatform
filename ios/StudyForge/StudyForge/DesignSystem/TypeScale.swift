@@ -2,8 +2,8 @@
 //  TypeScale.swift
 //  StudyForge
 //
-//  Type tokens. System font (SF Pro) so Dynamic Type and Arabic glyph shaping
-//  come for free — a deliberate accessibility decision, not a shortcut.
+//  Type tokens. System font (SF Pro) so Dynamic Type and glyph shaping come for
+//  free, a deliberate accessibility decision, not a shortcut.
 //  Scale and rules: docs/06-DESIGN-SYSTEM.md §1.2
 //
 
@@ -42,7 +42,7 @@ extension Font {
     static let sfSubhead  = Font.system(.subheadline, weight: .semibold)
     /// Metadata and timestamps.
     static let sfFootnote = Font.system(.footnote)
-    /// Chips and badges — never below this.
+    /// Chips and badges, never below this.
     static let sfCaption  = Font.system(.caption)
     /// OTP codes, invite codes and charge references.
     static let sfMono     = Font.system(.subheadline, design: .monospaced)
@@ -70,7 +70,7 @@ enum TypeProfile: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// Extra tracking. Note: Arabic must never be negatively tracked.
+    /// Extra tracking.
     var tracking: Double {
         switch self {
         case .standard: 0

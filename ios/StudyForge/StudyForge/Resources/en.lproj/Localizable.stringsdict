@@ -11,7 +11,7 @@
 	  the one place a student is staring at the screen waiting, so the error is both visible
 	  and badly timed.
 
-	  A `count == 1 ?` branch in Swift would fix English and be **wrong in Arabic**, which has
+	  A `count == 1 ?` branch in Swift would fix English and be **wrong for a language that has
 	  six plural categories rather than two. This file is the mechanism iOS provides for that:
 	  NSLocalizedString consults a .stringsdict in preference to .strings, and
 	  `String(format:)` resolves the `%#@…@` placeholder using the rule for the current

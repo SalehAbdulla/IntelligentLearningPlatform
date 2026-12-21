@@ -8,7 +8,7 @@
 //  -------------------------------------------
 //  SwiftUI cannot toggle secure entry on one control: you must swap `SecureField` for
 //  `TextField`. Swapping replaces the underlying UIKit view, which drops first-responder
-//  status — so naively toggling visibility dismisses the keyboard mid-typing and loses
+//  status, so naively toggling visibility dismisses the keyboard mid-typing and loses
 //  the caret. The toggle therefore re-asserts focus, which is the difference between a
 //  usable reveal button and an infuriating one.
 //
@@ -92,20 +92,9 @@ struct SFPasswordField: View {
             }
             .sfFieldBackground(hasError: hasError)
 
-            if hasError, let error {
-                Label {
-                    Text(error).font(.sfFootnote)
-                } icon: {
-                    Image(systemName: "exclamationmark.circle.fill")
-                }
-                .foregroundStyle(ColorTokens.error)
-                .accessibilityHidden(true)
-            } else if let hint {
-                Text(hint)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .accessibilityHidden(true)
-            }
+            // Feedback comes from the shared field chrome, so a password field and a text
+            // field cannot render the same error two different ways.
+            SFFieldFeedback(error: error, hint: hint)
         }
     }
 }

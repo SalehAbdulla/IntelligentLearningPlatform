@@ -2,7 +2,7 @@
 //  SFSlider.swift
 //  StudyForge
 //
-//  A labelled slider with a visible value — "Slider" in docs/06 §5's input inventory, used
+//  A labelled slider with a visible value, "Slider" in docs/06 §5's input inventory, used
 //  first by B03's weekly study time and again by F06's plan controls.
 //
 //  WHY THE VALUE IS ON SCREEN
@@ -20,8 +20,7 @@
 //  `11.999999` hours would be a rounding artefact of the control, not an answer.
 //
 //  The caller supplies the already-formatted readout, because plural forms are a language
-//  question (see `WeekHoursReadout`) and this type should not know that Arabic counts to
-//  two differently from English.
+//  question (see `WeekHoursReadout`) and this type should not own the wording.
 //
 
 import SwiftUI

@@ -2,7 +2,7 @@
 //  GlobalSearchView.swift
 //  StudyForge
 //
-//  M05 — `132_Global_Search_{M1}` (docs/03 §M, P0). One field across everything the student has
+//  M05, `132_Global_Search_{M1}` (docs/03 §M, P0). One field across everything the student has
 //  saved, with scope chips, result-type grouping and recent searches.
 //
 
@@ -84,6 +84,7 @@ struct GlobalSearchView: View {
             HStack(spacing: Spacing.s2) {
                 scopeChip(
                     title: viewModel.allScopeTitle,
+                    systemImage: "square.grid.2x2",
                     count: viewModel.results.count,
                     isSelected: viewModel.scope == nil
                 ) {
@@ -94,7 +95,7 @@ struct GlobalSearchView: View {
                     let count = viewModel.matchCount(for: kind)
                     // A kind with no hits is not offered: a chip that empties the screen is a trap.
                     if count > 0 {
-                        scopeChip(title: kind.title, count: count, isSelected: viewModel.scope == kind) {
+                        scopeChip(title: kind.title, systemImage: kind.symbolName, count: count, isSelected: viewModel.scope == kind) {
                             viewModel.scope = kind
                         }
                     }
@@ -106,12 +107,13 @@ struct GlobalSearchView: View {
 
     private func scopeChip(
         title: String,
+        systemImage: String,
         count: Int,
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Text("\(title) · \(count)")
+            Label("\(title) · \(count)", systemImage: systemImage)
                 .font(.sfCaption)
                 .foregroundStyle(isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textSecondary)
                 .padding(.horizontal, Spacing.s3)

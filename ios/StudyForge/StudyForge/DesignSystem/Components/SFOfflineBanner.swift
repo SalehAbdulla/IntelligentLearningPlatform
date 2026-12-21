@@ -2,12 +2,12 @@
 //  SFOfflineBanner.swift
 //  StudyForge
 //
-//  M06 — the offline banner (docs/03 §M, P0). The rubric names "error and feedback states" directly,
+//  M06, the offline banner (docs/03 §M, P0). The rubric names "error and feedback states" directly,
 //  and this is the one that applies to the whole app rather than to a screen.
 //
 //  WHY IT IS A BANNER AND NOT AN ERROR SCREEN
 //  ------------------------------------------
-//  StudyForge is local-first: with no connection, everything the student already has still works —
+//  StudyForge is local-first: with no connection, everything the student already has still works,
 //  their library, their decks, their plan. Blocking them with an error screen would be a lie about
 //  what the app can do. A slim banner that says "changes will sync when you're back" is the honest
 //  reading of the situation, and it is why `AppError.offline`'s own copy says the same thing.
@@ -33,13 +33,14 @@ struct SFOfflineBanner: View {
                 .accessibilityHidden(true)
 
             Text(message)
-                .font(.sfCaption)
+                .font(.sfFootnote)
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Layout.screenMargin)
-        .padding(.vertical, Spacing.s2)
+        .padding(.vertical, Spacing.s3)
+        .frame(minHeight: Layout.minTouchTarget)
         .foregroundStyle(ColorTokens.textPrimary)
         .background(ColorTokens.warning.opacity(0.18))
         .overlay(alignment: .bottom) {
@@ -63,7 +64,7 @@ final class OfflineMonitor {
     @ObservationIgnored private var monitor: NWPathMonitor?
     @ObservationIgnored private let queue = DispatchQueue(label: "com.studyforge.connectivity")
 
-    /// Starts watching. Idempotent — calling it twice does not install two monitors.
+    /// Starts watching. Idempotent, calling it twice does not install two monitors.
     func start() {
         guard monitor == nil else { return }
 

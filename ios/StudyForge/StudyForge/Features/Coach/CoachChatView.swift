@@ -2,7 +2,7 @@
 //  CoachChatView.swift
 //  StudyForge
 //
-//  H02 + H03 + H07 + H08 — `74_Coach_Chat_Conversation`, `75_Coach_ExplainLevel_Toggle`,
+//  H02 + H03 + H07 + H08, `74_Coach_Chat_Conversation`, `75_Coach_ExplainLevel_Toggle`,
 //  `79_Coach_RateResponse` and `80_Coach_OnDeviceUnavailable_Fallback` (docs/03 §H).
 //
 //  WHY H08 IS RENDERED IN PLACE
@@ -108,9 +108,11 @@ struct CoachChatView: View {
     private func coachFooter(_ message: CoachMessage) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             if !message.isGrounded {
-                Text(viewModel.ungroundedBadge)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.warningText)
+                SFBadge(
+                    title: viewModel.ungroundedBadge,
+                    systemImage: "exclamationmark.triangle.fill",
+                    tint: ColorTokens.warningText
+                )
             }
 
             if !message.citations.isEmpty {
@@ -125,7 +127,7 @@ struct CoachChatView: View {
                             Button {
                                 selectedCitation = citation
                             } label: {
-                                Text(citationLabel(citation))
+                                Label(citationLabel(citation), systemImage: "quote.opening")
                                     .font(.sfCaption)
                                     .foregroundStyle(ColorTokens.primary)
                                     .padding(.horizontal, Spacing.s3)
@@ -190,7 +192,7 @@ struct CoachChatView: View {
 
 // MARK: - H08 Graceful degradation
 
-/// Frame 80 — what the student sees when no engine could answer.
+/// Frame 80, what the student sees when no engine could answer.
 struct CoachUnavailableView: View {
 
     let container: AppContainer
@@ -238,7 +240,7 @@ struct CoachUnavailableView: View {
 
 // MARK: - H07 Feedback sheet
 
-/// Frame 79 — the rating sheet. Stars for the score, chips for the reason.
+/// Frame 79, the rating sheet. Stars for the score, chips for the reason.
 struct FeedbackSheetView: View {
 
     let onSubmit: (Int, [FeedbackReason], String?) -> Void

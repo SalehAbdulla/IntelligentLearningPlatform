@@ -7,10 +7,9 @@
 //  WHY A VERTICAL TIMELINE
 //  -----------------------
 //  The Figma frame draws the steps as a horizontal row of four numbered nodes. That works
-//  at 390 pt in English and breaks twice over in the two cases this app has to survive:
-//  Arabic (RTL) and large Dynamic Type. A vertical timeline with a connector rail is the
-//  standard adaptive answer — it reads correctly mirrored, and it simply grows taller
-//  instead of truncating.
+//  at 390 pt with default type and breaks under large Dynamic Type. A vertical timeline with
+//  a connector rail is the standard adaptive answer and simply grows taller instead of
+//  truncating.
 //
 //  Each step is one accessibility element reading "Step 2 of 4. Generate. Summaries,
 //  flashcards and quizzes." rather than four loose labels, so the ORDER survives being

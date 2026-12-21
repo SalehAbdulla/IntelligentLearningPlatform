@@ -37,9 +37,9 @@ NN_ScreenName_FirstName_StudentID
 | `{M2}` | Mohammed Almadhoon | `Mohammed_202401702` |
 | `{M3}` | Tasbeeh Saeed | `Tasbeeh_202305409` |
 | `{M4}` | Shahad Ashoor | `Shahad_202305767` |
-| `{M5}` | Fatema Ghareeb | — no frames (the F16/F17 frames are `{M1}` and `{M3}`) |
+| `{M5}` | Fatema Ghareeb | - no frames (the F16/F17 frames are `{M1}` and `{M3}`) |
 
-> **The suffix is the member who drew the frame, not the feature's owner.** Where a feature has more than one contributor the frames are split accordingly: F15 (co-owned M2 + M3) is `LF_73`–`LF_76` Mohammed / `LF_77`–`LF_78` Tasbeeh, and the whole F16/F17 set — the 13 screens `142`–`154`, their 13 dark variants and the 13 wireframes — is `…_Saleh_202300540` for F16 and `…_Tasbeeh_202305409` for F17. Both features remain M5's; she drew none of the frames.
+> **The suffix is the member who drew the frame, not the feature's owner.** Where a feature has more than one contributor the frames are split accordingly: F15 (co-owned M2 + M3) is `LF_73`–`LF_76` Mohammed / `LF_77`–`LF_78` Tasbeeh, and the whole F16/F17 set - the 13 screens `142`–`154`, their 13 dark variants and the 13 wireframes - is `…_Saleh_202300540` for F16 and `…_Tasbeeh_202305409` for F17. Both features remain M5's; she drew none of the frames.
 
 **Worked examples using the real roster**
 
@@ -55,7 +55,7 @@ NN_ScreenName_FirstName_StudentID
 150_RecallSpace_Session_Back_Rate_Tasbeeh_202305409
 ```
 
-Group headings later in this document use the `{M1}` handle for brevity, expand it using the table above before creating the frame in Figma. **Every one of the 154 frames must carry a real name and student ID**, because the brief states: *"all frames/screens must be clearly named by developer, such as Login_Ahmed_2022XXXXX."*
+Group headings later in this document use the `{M1}` handle for brevity, expand it using the table above before creating the frame in Figma. **Every one of the 153 frames must carry a real name and student ID**, because the brief states: *"all frames/screens must be clearly named by developer, such as Login_Ahmed_2022XXXXX."*
 
 
 **Figma file structure**, one **Page** per owner, so the file stays navigable and the marker can see authorship instantly:
@@ -70,7 +70,7 @@ Group headings later in this document use the `{M1}` handle for brevity, expand 
 | `5 · M3, Plan, Progress & Payments` | M3 | Groups G, L |
 | `6 · M2+M3, AI Companion` | M2, M3 | Group H (advanced feature) |
 | `7 · M4, Collaboration & Admin` | M4 | Groups I, K |
-| `8 · States & Prototype Wiring` | all | Error / empty / loading / success tokens, RTL proof, connection map |
+| `8 · States & Prototype Wiring` | all | Error / empty / loading / success tokens, connection map |
 
 **Build status, re-verified against the live file on 15 Oct 2026** by enumerating it through the Figma Plugin API (`getNodeByIdAsync` per page) rather than reading a page list off the canvas. **The file holds 7 pages**, not the 9 planned above:
 
@@ -79,29 +79,29 @@ Group headings later in this document use the `{M1}` handle for brevity, expand 
 | `0 · Cover & Legend` | `0:1` | 1 | Cover with the five-member team table, legend and page index |
 | `1 · Design System` | `1:2` | 2 | Design system, plus the glass-and-depth board |
 | `2 · Flow Overview` | `1:3` | **23** | Navigation map · flow-diagram header · **17 feature flows (F01–F17)** · **4 system diagrams** (core learning loop, RAG pipeline, system architecture, AI-router decision tree) |
-| `3 · Screens (all features)` | `1:4` | **119** | Every screen from every owner, on one page — see why below |
+| `3 · Light screens (archived, out of scope)` | `1:4` | **134** | Archived light-mode screens, retained for reference only. Dark is the production theme. |
 | `4 · States & Prototype Wiring` | `1:9` | 1 | The cross-cutting state set |
-| `5 · Low-Fi Wireframes` | `54:2` | **107** | 106 low-fidelity wireframes plus the page header, each with its numbered-callout legend panel |
-| `6 · Dark Mode Variants (P9-12)` | `83:2` | 106 | A dark-mode variant of every screen, for the P9-12 audit |
+| `5 · Low-Fi Wireframes` | `54:2` | **124** | 124 `LF_` wireframes plus the page header, each with its numbered-callout legend panel |
+| `6 · Screens (dark, default)` | `83:2` | **190** | The production screens. Dark mode is the only supported theme. |
 
 The page list earlier in this section is the **original 9-page plan**. It was consolidated to one page per prototype concern because **the Figma plugin API cannot create NAVIGATE links across pages**, so all screens must share a page for the prototype to work at all. Ownership is carried by the frame name and the cover table instead.
 
-**✅ Groups N and O are drawn (15 Oct 2026).** F16 and F17's **13 frames (142–154)** are on page `3 · Screens`, taking it from **106 to 119**, and `FLOW_F16` / `FLOW_F17` are on page `2 · Flow Overview`, taking the feature flows from **15 to 17**. All 13 screen frames are named to the brief's rule — `NN_ScreenName_Saleh_202300540` for F16 and `NN_ScreenName_Tasbeeh_202305409` for F17, i.e. **by the member who drew each frame**, while both features remain M5's — and the two flow diagrams follow the same 1080-wide numbered-step idiom as `FLOW_F01–F15`, each ending in its edge case. Both flow diagrams are exported at 2× into [`deliverables/design-document/mockups/figures/`](../deliverables/design-document/mockups/figures/) as `FLOW_F16_Moderated_Group_Chat_Saleh.png` and `FLOW_F17_Active_Recall_Space_Tasbeeh.png`.
+**✅ Groups N and O are drawn (15 Oct 2026).** F16 and F17's **13 frames (142–154)** are on page `3 · Screens`, taking it from **106 to 119**, and `FLOW_F16` / `FLOW_F17` are on page `2 · Flow Overview`, taking the feature flows from **15 to 17**. All 13 screen frames are named to the brief's rule - `NN_ScreenName_Saleh_202300540` for F16 and `NN_ScreenName_Tasbeeh_202305409` for F17, i.e. **by the member who drew each frame**, while both features remain M5's - and the two flow diagrams follow the same 1080-wide numbered-step idiom as `FLOW_F01–F15`, each ending in its edge case. Both flow diagrams are exported at 2× into [`deliverables/design-document/mockups/figures/`](../deliverables/design-document/mockups/figures/) as `FLOW_F16_Moderated_Group_Chat_Saleh.png` and `FLOW_F17_Active_Recall_Space_Tasbeeh.png`.
 
-> **Still to do for full consistency:** the low-fidelity gap recorded here on 15 October 2026 was **closed on 24 October 2026** — page `5 · Low-Fi Wireframes` now carries **130 wireframes**, adding LF_142–LF_154 for groups N and O and LF_155–LF_157 / LF_172–LF_179 for the reworked F13 subscription states. Every built screen now has a low-fidelity counterpart, and the **dark variants were extended the same day to 130** on page `6`, so P9-12 holds against the 123 built screens.
+> **Still to do for full consistency:** the low-fidelity gap recorded here on 15 October 2026 was **closed on 24 October 2026** for the screens that existed then - page `5 · Low-Fi Wireframes` gained LF_142–LF_154 for groups N and O and LF_155–LF_157 / LF_172–LF_179 for the reworked F13 subscription states. **Re-counted on 13 November 2026, because the roll-up in this paragraph had drifted:** page 5 holds **123 `LF_` frames**, not the 130 claimed here and not the 106 recorded in the table above; page `6` holds **190 dark screens** in 14 labelled feature blocks and page `3` holds **133 light screens** in 12, measured with `tools/figma-state-audit.js`. The consequence to be honest about: **"every built screen has a low-fidelity counterpart" is no longer true** - 124 wireframes against 191 dark screens means the wireframe pass is 67 screens behind, and the cover now says 124 rather than claiming 130.
 
 Two gaps found and closed during this audit, both of which would have cost marks under *"all main features of the app are designed and linked based on your feature list"*:
 
 - **F09 Group Revision Spaces had no screens at all.** Frames `88`–`94` are now built, matching the inventory in §3 Group I, and wired into a complete live-quiz chain (`88 → 89 → 90 → 92 → 93 → 94`).
 - **`57_Quiz_Submit_Confirm` was missing.** The F05 flow in `DESIGN-DOCUMENT.md` §9 step 4 requires a confirmation before submitting with questions unanswered, but no frame existed. It is now built and wired between `54_Quiz_Take_MCQ` and `58_Quiz_Results_Scorecard`.
 
-The P1 remainder (89 frames in this inventory) is retained as the plan but is deliberately out of scope for the build, per the cut-line protocol in [doc 01 §14](01-ROADMAP-PHASES-TODOLIST.md). **A correction, 28 October 2026:** this sentence used to say *"the exact list of unbuilt screen numbers is recorded in `deliverables/prototype/figma-link.txt` §9"* — **it is not there.** §9 holds the sharing-permission and `.fig`-export items and no screen numbers, so that cross-reference pointed at nothing. What the file actually supports is now measured and recorded in [`figma-audit.md` §Phase 5](../deliverables/prototype/figma-audit.md): **123 screens built**, and for M1's four groups (A, B, C, M) **every absent number is P1** — `19`–`23`, `32`, and `130`, `131`, `135`–`137`, `140`. Every one is a settings, state or preview variant rather than a happy path.
+The P1 remainder (88 frames in this inventory) is retained as the plan but is deliberately out of scope for the build, per the cut-line protocol in [doc 01 §14](01-ROADMAP-PHASES-TODOLIST.md). **A correction, 28 October 2026:** this sentence used to say *"the exact list of unbuilt screen numbers is recorded in `deliverables/prototype/figma-link.txt` §9"* - **it is not there.** §9 holds the sharing-permission and `.fig`-export items and no screen numbers, so that cross-reference pointed at nothing. What the file actually supports is now measured and recorded in [`figma-audit.md` §Phase 5](../deliverables/prototype/figma-audit.md): **123 screens built**, and for M1's four groups (A, B, C, M) **every absent number is P1** - `19`–`23`, `32`, and `130`, `131`, `135`–`137`, `140`. Every one is a settings, state or preview variant rather than a happy path.
 
 ---
 
 ## 2. Priority tiers and the realistic cut-line
 
-154 frames across 17 features is the full inventory. **At this component's 10% weight, that is far too much to build.** The realistic target is the **coverage floor** below.
+153 frames across 17 features is the full inventory. **At this component's 10% weight, that is far too much to build.** The realistic target is the **coverage floor** below.
 
 | Tier | Frames | Meaning | Commitment at 10% weight |
 |---|---|---|---|
@@ -134,7 +134,7 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 | A02 | `02_Onboarding_ValueProp_{M1}` | F01 | P0 | Slide 1 of 3. Headline "Upload anything.", **illustration**, **page dots**, **Skip** (text button), **Next** (primary). |
 | A03 | `03_Onboarding_HowItWorks_{M1}` | F01 | P0 | Slide 2 of 3. 4-step **pipeline diagram** (upload → generate → plan → practise) with numbered labels. |
 | A04 | `04_Onboarding_AIPrivacy_{M1}` | F01 | P0 | Slide 3 of 3. Explains where AI runs (on-device vs cloud), **privacy icon**, **Get Started** primary CTA. Trust-building screen. |
-| A05 | `05_SignUp_Email_{M1}` | F01 | P0 | **Email field**, **password field** with inline validation + **strength meter**, **Create account** primary, **Continue with Apple**, **ToS/Privacy** links. **"Continue with Apple" is NOT built, and deliberately.** App Store Guideline 4.8 requires Sign in with Apple only when another third-party login is offered, and this app has none: it is email/password only (`AuthService` has no OAuth path). The capability also needs a paid Apple Developer account this project does not have (docs/09 R22), so on the free team the button would be a dead control. The frame stays in the inventory and the behaviour is recorded here, exactly as A09's and A10's deviations are. |
+| A05 | `05_SignUp_Email_{M1}` | F01 | P0 | **Email field**, **password field** with inline validation + **strength meter**, **Create account** primary, **ToS/Privacy** links. The consent line is one text node with the two phrases underlined in the accent colour; since 14 Nov 2026 each phrase has a 44 pt target measured from the sentence's own type and opens its sheet as an overlay (`DARK_189` Terms, `DARK_190` Privacy), with `Close` on the scrim and the button. The checkbox beside it is a 44 pt instance of `B2 / Checkbox` that toggles between the checked and unchecked states on tap, so the consent row is interactive end to end. Before that the phrases were styled as links but were inert - a Figma reaction cannot be attached to a character range, so the targets sit over the sentence rather than in it - and the checkbox was a rectangle plus a "✓" glyph with no reaction. **"Continue with Apple" is not built, and deliberately** - and since 13 Nov 2026 the button is no longer drawn (D-6). App Store Guideline 4.8 requires Sign in with Apple only when another third-party login is offered, and this app has none: it is email/password only (`AuthService` has no OAuth path). The capability also needs a paid Apple Developer account this project does not have (docs/09 R22), so on the free team the button would be a dead control - **and that is exactly what it was.** Measured on 13 Nov 2026, it carried no reaction at all, on the one screen every new user sees. It was removed from the frame with `tools/figma-remove-apple.js` (D-6) and the legal line closed up to sit 28 px under the primary CTA, so the screen now has one clear action and nothing else. The behaviour is recorded here, exactly as A09's and A10's deviations are. |
 | A06 | `06_SignUp_OTP_Verify_{M1}` | F01 | P0 | **The address the link was sent to** (a mistyped address is the commonest reason a link never arrives), "check your inbox / spam" guidance, **I've verified, continue** primary which re-checks server-side, **resend timer** label, **sign out** for a wrong address. **Built as a verification *link*, not the 6-box OTP the frame shows**, Firebase email/password has no OTP, and a real code would need either phone auth (per-SMS cost) or Cloud Functions (Blaze). The screen's purpose is unchanged: prove the user controls the address. |
 | A07 | `07_Login_{M1}` | F01 | P0 | **Email/password fields**, **Forgot password?** link, **Face ID** biometric button, **Log in** primary, **inline error banner** for wrong credentials. **The "Face ID" button is NOT built, and deliberately.** It needs `LocalAuthentication` plus a considered decision about what is stored in the Keychain, so it is deferred to P1 and recorded here rather than shipped as a dead control, so the frame and the app cannot disagree. |
 | A08 | `08_ForgotPassword_Request_{M1}` | F01 | P0 | **Email input**, **Send reset link** primary, **success confirmation** state ("Check your inbox"). |
@@ -155,7 +155,7 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 | B08 | `18_Settings_Main_{M1}` | F14 | P1 | Grouped list rows: Account · Notifications · Accessibility · Language · AI & Data · Subscription · **Sign out** (destructive). |
 | B09 | `19_Settings_Notifications_{M1}` | F14 | P1 | **Per-type toggles** (study reminders, quiz due, group activity), **quiet-hours time pickers**, **Send a test reminder**, **Save**. **The test-reminder row fires one real local notification on demand**, resolving permission through the `NotificationAuthorizer` first and delivering through the `NotificationScheduler` seam, so notifications can be demonstrated and verified in the viva without waiting for a scheduled session (docs/11 §6). Before it landed the app could ask for permission and keep an inbox but never actually post a notification. |
 | B10 | `20_Settings_Accessibility_{M1}` | - | P1 | **Text-size stepper**, **dyslexia-friendly font toggle**, **reduce motion toggle**, **high-contrast toggle**, live preview card. |
-| B11 | `21_Settings_Language_RTL_{M1}` | - | P1 | **EN / AR segmented switch** with **instant RTL preview** panel. Evidence for SDG 10. |
+| B11 | `21_Settings_Language_{M1}` | - | P1 | **English selector**, **region**, **currency**, **week start**. The language control offers English only; the screen no longer previews a second layout direction. |
 | B12 | `22_Settings_AIDataPrivacy_{M1}` | F15 | P1 | **On-device vs cloud toggle**, **data-retention explainer**, **Delete my AI data** destructive button, **confirmation dialog**. |
 | B13 | `23_Settings_Subscription_{M1}` | F13 | P1 | **Current plan card**, **renewal date**, **Upgrade** / **Manage** / **Cancel** actions, billing-history link. |
 
@@ -239,7 +239,7 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 |---|---|---|---|---|
 | H01 | `73_Coach_Home_{M2}` | F15 | P0 | **Prompt-suggestion cards** ("Explain Chapter 4 simply", "Quiz me on lecture 3"), **library-scope chip** showing which materials are searchable, **ask bar**. |
 | H02 | `74_Coach_Chat_Conversation_{M2}` | F15 | P0 | **Message bubbles**, **citation chips** under AI answers, **streaming cursor**, **thumbs up/down**, **copy** and **save as note** actions. |
-| H03 | `75_Coach_ExplainLevel_Toggle_{M2}` | F15 | P0 | **Segmented control**: Explain like I'm 12 · Standard · Exam-level · In Arabic. Re-renders the same answer at a different depth. |
+| H03 | `75_Coach_ExplainLevel_Toggle_{M2}` | F15 | P0 | **Segmented control**: Explain like I'm 12 · Standard · Exam-level. Re-renders the same answer at a different depth. |
 | H04 | `76_Coach_Citation_SourceSheet_{M2}` | F15 | P0 | **Source sheet**: material title, page number, **highlighted snippet**, **relevance score**, **Open in viewer** button. The anti-hallucination guarantee, visible. |
 | H05 | `77_Coach_StudyPath_Recommended_{M3}` | F15 | P0 | **Step-by-step study path** (ordered cards: read → cards → quiz → review) generated from weakness data, each with estimated time and **Add all to plan** primary. |
 | H06 | `78_Coach_QuizMe_Voice_{M3}` | F15 | P2 | **Voice-mode quiz**: mic button with waveform, **live transcript**, **spoken feedback**. Accessibility + learning-style evidence. |
@@ -298,6 +298,11 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 | K08 | `116_Admin_AuditLog__{M4}` | F12 | P1 | **Filterable audit trail** (actor, action, target, timestamp), **export**, **redacted-fields indicator** for privacy compliance. |
 | K09 | `117_Admin_Broadcast_Notification__{M4}` | F12 | P1 | **Broadcast composer**: audience segment builder, title/body fields, **preview as push notification**, **schedule**, **Send with confirmation**. |
 
+**All nine of these are drawn, not planned.** Enumerated on the Dark page on 13 November 2026:
+`DARK_109`–`DARK_117` all exist at 390 × 844 and are filed in the F12 block, which is why this section is
+counted as 9 screens rather than the 5 the feature list assumed. That measurement is what closes P7-2's
+"4 Admin screens marked drawn" - the answer is that nine exist and every one has a row above.
+
 ### Group L, Subscription & Payments (Tap Payments) · owner **M3, Tasbeeh** · F13
 
 | ID | Frame | F | Tier | Purpose & key labelled elements |
@@ -328,9 +333,8 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 | M09 | `136_Toast_Success_Kit_{M1}` | - | P1 | **Component board**: saved, copied, invited, synced, generated, with undo variants where destructive. |
 | M10 | `137_Loading_Skeleton_Kit_{M1}` | - | P1 | **Shimmer skeleton components** for list, card, chart and reader layouts. |
 | M11 | `138_Accessibility_LargeText_Example_{M1}` | - | P1 | Same screen at **AX3 text size**, proving Dynamic Type layout integrity. Direct SDG 10 evidence. |
-| M12 | `139_RTL_Arabic_Example_{M1}` | - | P1 | Same screen mirrored in **Arabic RTL**, proving true bidirectional layout rather than a translated overlay. |
 | M13 | `140_Home_Dashboard_Group_{M1}` | F09 | P1 | **Group-member home variant**: upcoming group sessions, group activity feed, shared-folder shortcuts, group leaderboard position. |
-| M14 | `141_Logout_Confirm_{M1}` | F01 | P1 | **Confirmation dialog** with "keep offline copies?" option, preventing accidental data-loss surprises. |
+| M14 | `141_Logout_Confirm_{M1}` | F01 | P1 | **Confirmation dialog** with "keep offline copies?" option, preventing accidental data-loss surprises. The checkbox is an instance of `B2 / Checkbox` (`State=Checked`) since 14 Nov 2026 - before that it was a hand-drawn blue rectangle with no check layer, so it read as a solid blue square. |
 
 ### Group N, Admin-Moderated Group Chat · owner **M5, Fatema** · F16
 
@@ -338,9 +342,9 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 |---|---|---|---|---|
 | N01 | `142_GroupChat_Moderator_Presence_Banner_{M1}` | F16 | P0 | **Persistent moderator banner** across the top of the chat: the admin's avatar with a **shield badge**, "Moderated by <name> · always in this space", and the plain-language reason the moderator cannot be removed. This is the literal *"admin always there"* requirement made visible. |
 | N02 | `143_GroupChat_Message_Moderation_Menu_{M1}` | F16 | P0 | **Long-press action sheet** on any message: **Hide for everyone**, **Delete**, **Pin to board**, **Flag to admin**, each naming its own consequence. Rendered only for the moderator. |
-| N03 | `144_GroupChat_Hidden_Message_Placeholder_{M1}` | F16 | P0 | **Tombstone**: the message body is replaced by "Removed by a moderator", with the **reason** and a **who / when** line, so the room never silently loses history. |
+| N03 | `144_GroupChat_Hidden_Message_Placeholder_{M1}` | F16 | P0 | **Tombstone**: the message body is replaced by "Removed by a moderator", with the **reason** and a **who / when** line, so the room never silently loses history. Since 14 Nov 2026 every message bubble is an instance of `Message Bubble / Inbound` or `Message Bubble / Outbound`, so the time row and the read receipts are part of the component rather than loose text. |
 | N04 | `145_GroupChat_Moderation_Reason_Sheet_{M1}` | F16 | P1 | **Reason capture** before the action commits: a short reason list (spam / off-topic / unsafe / other) plus optional free text, and the **audit-log disclosure** that the action is recorded. |
-| N05 | `146_GroupChat_SlowMode_Muted_Notice_{M1}` | F16 | P1 | **Member-side notice**: "Slow mode is on — you can post again in 30 s", and the muted variant. Explains the restriction rather than failing silently. |
+| N05 | `146_GroupChat_SlowMode_Muted_Notice_{M1}` | F16 | P1 | **Member-side notice**: "Slow mode is on - you can post again in 30 s", and the muted variant. Explains the restriction rather than failing silently. Its bubbles are instances of the same two masters as `144`, so timestamps and read receipts match; the "Muted by Haetham · until 15:30" line sits inside the muted notice (it used to be the invisible label of a stray blue bar that was deleted on 14 Nov 2026). |
 | N06 | `147_GroupChat_Moderation_Audit_Entry_{M1}` | F16 | P1 | **The audit-log row** this action writes: moderator, target message, action, reason, timestamp. Append-only, so it can never be rewritten. |
 
 ### Group O, Active Recall Space (Anki-style) · owner **M5, Fatema** · F17
@@ -373,12 +377,12 @@ The *Purpose & key labelled elements* column is written to be **copy-pasted dire
 | J | Tutor Content Studio | M2 | F11 | 10 | 6 | 4 | 0 |
 | K | Admin Content Management | M4 | F12 | 9 | 4 | 5 | 0 |
 | L | Subscription & Payments | M3 | F13 | 10 | 7 | 3 | 0 |
-| M | System, Notifications & States | M1 | F14 | 14 | 5 | 9 | 0 |
+| M | System, Notifications & States | M1 | F14 | 13 | 5 | 8 | 0 |
 | N | Admin-Moderated Group Chat | M5 | F16 | 6 | 3 | 3 | 0 |
 | O | Active Recall Space (Anki-style) | M5 | F17 | 7 | 4 | 3 | 0 |
-| | | | **Total** | **154** | **96** | **57** | **1** |
+| | | | **Total** | **153** | **96** | **56** | **1** |
 
-Per-owner totals (**154** frames across **5** members, counted by who drew each frame): **M1, Saleh = 54** · **M2, Mohammed = 41** · **M3, Tasbeeh = 32** · **M4, Shahad = 27** · **M5, Fatema = 0** — she owns F16 and F17, and the 13 N/O frames were drawn by M1 and M3.
+Per-owner totals (**153** frames across **5** members, counted by who drew each frame): **M1, Saleh = 53** · **M2, Mohammed = 41** · **M3, Tasbeeh = 32** · **M4, Shahad = 27** · **M5, Fatema = 0** - she owns F16 and F17, and the 13 N/O frames were drawn by M1 and M3.
 
 Breakdown: M2's 41 = D(7) + E(9) + F(9) + J(10) + 6 of the 8 advanced-feature frames; M3's 25 = G(13) + L(10) + 2 of the 8 advanced-feature frames (the advanced feature is shared, so its frames split 6/2 to M2/M3). M5's 13 = N(6) + O(7), all authored by her and all new.
 
@@ -398,16 +402,64 @@ Frame count is *not* the fairness metric, see the weighting rationale in [doc 02
 |---|---|---|---|
 | **Home** | house | `15_Home_Dashboard_Student` | today's plan, streak, quick actions, notifications entry |
 | **Library** | books | `31_Library_Materials_List` | courses, materials, search, upload FAB, folders, bookmarks |
-| **Coach** | sparkles | `73_Coach_Home` | advanced AI companion (F15), study path |
-| **Practise** | brain | `42_Decks_List` | decks, quizzes, due cards, review sessions |
-| **Plan** | calendar | `65_StudyPlan_Calendar_Week` | calendar, sessions, progress, achievements |
+| **Study** | sparkles | `73_Coach_Home` | advanced AI companion (F15), study path |
+| **Progress** | chart | `69_Progress_Dashboard` | calendar, sessions, progress, achievements, weakness radar |
+| **Profile** | person | `16_Profile_View` | account, settings, availability, sign out |
 
-**Tutor tab bar (4 tabs):** Dashboard · Courses · Review Queue · Profile
-**Admin tab bar (4 tabs):** Overview · Users · Moderation · Settings
+**Measured off the file on 13 Nov 2026, because this table used to disagree with it.** The five labels
+above are the text on the bar, and their destinations were read from each tab's reaction:
+`Study → 73_Coach_Home`, `Progress → 69_Progress_Dashboard`, `Profile → 16_Profile_View`,
+`Library → 31_Library_Materials_List`. The earlier version of this table said **Coach · Practise · Plan**,
+which is not what any screen shows - `42_Decks_List` and `65_StudyPlan_Calendar_Week` are reached from
+the Study and Progress tabs respectively, not from tabs of their own.
+
+The bar is on **seven screens**: `15`, `16`, `24`, `31`, `42`, `69`, `70`. Each carries five 78 × 70 zones;
+the zone for the tab you are already on is inert by design (Figma rejects a NAVIGATE to the current frame).
+
+**There is no tutor tab bar and no admin tab bar in the file.** `DARK_99` (tutor home) and `DARK_109` (admin
+home) contain **0 tab icons and no bottom labels**; both navigate through cards. The four-tab bars this
+document used to describe - Dashboard · Courses · Review Queue · Profile, and Overview · Users ·
+Moderation · Settings - are an intention from the original plan and are **not built**, which matters
+because a draft chapter describes them. Either the two bars get drawn (8 screens need a home each) or the
+document says tutor and admin navigation is card-based; the second is one sentence and true.
+
 **Group variant:** adds a **Groups** entry in the Library tab plus `140_Home_Dashboard_Group`.
 
+**The eleven frames added after marker feedback (13 Nov 2026).** Listed here so the page counts above are
+auditable and so nobody has to guess what `180`–`188` are. Ten are 390 × 844; `188` is the declaration board.
+
+| NN | Frame | What it settles |
+|---|---|---|
+| 100 | `DARK_100_Tutor_Course_List_Mohammed_202401702` | the tutor's course list, which F11 was missing |
+| 108 | `DARK_108_Tutor_Gradebook_Export_Mohammed_202401702` | the rubric's "gradebook can be exported" claim, with column config and a date range |
+| 180 | `DARK_180_Group_Create_Shahad_202305767` | the "New group" button that had no screen behind it |
+| 181 | `DARK_181_GroupChat_ReportMessage_Fatema_202304804` | member-side reporting, four reasons, dismissible scrim |
+| 182 | `DARK_182_GroupChat_MessageActions_Fatema_202304804` | edit / delete / report a message, moderator mute, slow mode |
+| 183 | `DARK_183_Recall_SessionSummary_Fatema_202304804` | the end-of-session screen F17 lacked |
+| 184 | `DARK_184_AI_Disclaimer_Sheet_Saleh_202300540` | "AI can make mistakes", reached from the recall summary |
+| 185 | `DARK_185_ReportWrongContent_Sheet_Fatema_202304804` | the student-side entry the moderation queue never had |
+| 186 | `DARK_186_Delete_Confirm_Saleh_202300540` | the rubric's "nothing can be deleted" |
+| 187 | `DARK_187_Rename_Sheet_Saleh_202300540` | the rubric's "nothing can be renamed" |
+| 188 | `DARK_188_DesignOnly_Legend_Tasbeeh_202305409` | **1 180 × 1 620 declaration board** - 11 feature rows, built/partial per row, the design-only items, the Figma↔code paragraph and the page index. This is the frame that makes "not built, and declared" legible; if a reader looks at one frame besides the screens, it should be this one |
+
+Note that `188` is correctly not a phone screen, which is why the geometry audit reports it as one of the two
+frames that are not 390 × 844 (`172_Checkout_ExamBoost` at 390 × 980 is the other, and that one is a fault).
+
+**The two frames added on 14 Nov 2026.** They are the destinations behind the consent links on `DARK_05`, which
+did not exist before, so the two underlined phrases had nowhere to go.
+
+| NN | Frame | What it settles |
+|---|---|---|
+| 189 | `DARK_189_Terms_Sheet_Saleh_202300540` | the Terms of Service sheet behind the "Terms" link on Create your account |
+| 190 | `DARK_190_Privacy_Sheet_Saleh_202300540` | the Privacy Policy sheet behind the "Privacy Policy" link on the same line |
+
+`189` and `190` are **summaries for the prototype**, not reviewed legal text - `docs/20` §6 still flags the consent
+line as awaiting legal review, and the sheets say so on their first line. `tools/figma-signup-legal-links.js`
+creates them from the `DARK_184` sheet pattern and opens them as overlays, so `Close` returns to the form without
+adding a history entry for the back arrow to pop into.
+
 **Modal flows** (presented, not pushed, important for correct prototype wiring):
-`MaterialUploadFlow` · `Material_GenerateActionSheet` · `Flashcard_Review_Session` · `Quiz_Take` flow · `StudyPlan_Wizard` · `Checkout` flow · `Bookmark_Save_Sheet` · `Folder_Invite_Members`.
+`MaterialUploadFlow` · `Material_GenerateActionSheet` · `Flashcard_Review_Session` · `Quiz_Take` flow · `StudyPlan_Wizard` · `Checkout` flow · `Bookmark_Save_Sheet` · `Folder_Invite_Members` · **Terms and Privacy sheets** (`DARK_189`/`DARK_190`, overlays on `DARK_05`).
 
 ---
 

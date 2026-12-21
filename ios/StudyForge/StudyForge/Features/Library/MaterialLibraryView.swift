@@ -2,7 +2,7 @@
 //  MaterialLibraryView.swift
 //  StudyForge
 //
-//  C08 — `31_Library_Materials_List_{M1}` (docs/03 §C, P0). Everything the student has brought
+//  C08, `31_Library_Materials_List_{M1}` (docs/03 §C, P0). Everything the student has brought
 //  in, searchable, with the four states designed rather than improvised.
 //
 //  WHY IT TAKES A STORE RATHER THAN THE CONTAINER
@@ -20,7 +20,7 @@
 //  WHY IT ALSO CARRIES A BOOKMARK STORE
 //  ------------------------------------
 //  I17's save sheet is raised "from any screen", and the library is where a student is most likely
-//  to want it — a material they imported is exactly what they bookmark. The store is OPTIONAL so
+//  to want it, a material they imported is exactly what they bookmark. The store is OPTIONAL so
 //  nothing else about the library changes when F10 is not wired: with no store the save action is
 //  simply not offered, rather than shown inert.
 //
@@ -47,6 +47,11 @@ struct MaterialLibraryView: View {
 
     /// Kept because the import sheet needs it. The screen itself only ever asks the view model.
     private let store: any MaterialStore
+
+    /// Where an imported file is sent (D29). Passed through to the import sheet, which is the only
+    /// place that has the bytes.
+    private let media: any MediaStorageService
+
     private let summaryStore: any SummaryStore
     private let deckStore: any DeckStore
     private let router: AIRouter
@@ -57,6 +62,7 @@ struct MaterialLibraryView: View {
 
     init(
         store: any MaterialStore,
+        media: any MediaStorageService,
         summaryStore: any SummaryStore,
         deckStore: any DeckStore,
         router: AIRouter,
@@ -64,6 +70,7 @@ struct MaterialLibraryView: View {
         bookmarkStore: (any BookmarkStore)? = nil
     ) {
         self.store = store
+        self.media = media
         self.summaryStore = summaryStore
         self.deckStore = deckStore
         self.router = router
@@ -100,7 +107,7 @@ struct MaterialLibraryView: View {
             }
         }
         .sheet(isPresented: $isImporting) {
-            ImportMaterialView(store: store) {
+            ImportMaterialView(store: store, media: media) {
                 // Reloaded rather than appended: one path back from the store, so the new material
                 // is where it would be on the next launch too.
                 Task { await viewModel.load() }
@@ -125,7 +132,7 @@ struct MaterialLibraryView: View {
         }
         .sheet(item: $saveMaterial) { material in
             if let bookmarkStore {
-                // F10 — the "save from any screen" entry point, raised here because the library is
+                // F10, the "save from any screen" entry point, raised here because the library is
                 // where a material a student wants to keep is already in front of them.
                 BookmarkSaveSheet(
                     store: bookmarkStore,
@@ -143,7 +150,7 @@ struct MaterialLibraryView: View {
     private var library: some View {
         Group {
             if viewModel.hasNoMatches {
-                notice(title: viewModel.noMatchesTitle, body: viewModel.noMatchesBody)
+                notice(title: viewModel.noMatchesTitle, body: viewModel.noMatchesBody, systemImage: "magnifyingglass")
             } else {
                 List {
                     ForEach(viewModel.visibleMaterials) { material in
@@ -158,16 +165,23 @@ struct MaterialLibraryView: View {
         }
     }
 
-    /// The empty library — a state worth designing, because it is what every student sees first.
+    /// The empty library, a state worth designing, because it is what every student sees first.
     private var emptyState: some View {
-        notice(title: viewModel.emptyTitle, body: viewModel.emptyBody)
+        notice(title: viewModel.emptyTitle, body: viewModel.emptyBody, systemImage: "books.vertical")
     }
 
-    private func notice(title: String, body: String) -> some View {
+    private func notice(title: String, body: String, systemImage: String) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(title)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: systemImage)
+                    .font(.sfTitleM)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
+
+                Text(title)
+                    .font(.sfTitleM)
+                    .foregroundStyle(ColorTokens.textPrimary)
+            }
 
             Text(body)
                 .font(.sfCallout)
@@ -245,7 +259,7 @@ struct MaterialLibraryView: View {
         }
         .swipeActions(edge: .leading) {
             if bookmarkStore != nil {
-                // Offered only when a bookmark store is wired — see the note at the top of the file.
+                // Offered only when a bookmark store is wired, see the note at the top of the file.
                 Button {
                     saveMaterial = material
                 } label: {
@@ -259,10 +273,11 @@ struct MaterialLibraryView: View {
 
 // MARK: - Previews
 
-#Preview("C08 Library — with materials") {
+#Preview("C08 Library: with materials") {
     NavigationStack {
         MaterialLibraryView(
             store: InMemoryMaterialStore(seededWith: Material.samples),
+            media: InMemoryMediaStorageService(),
             summaryStore: InMemorySummaryStore(),
             deckStore: InMemoryDeckStore(),
             router: AIRouter.standard(governor: AICostGovernor())
@@ -270,10 +285,11 @@ struct MaterialLibraryView: View {
     }
 }
 
-#Preview("C08 Library — empty") {
+#Preview("C08 Library: empty") {
     NavigationStack {
         MaterialLibraryView(
             store: InMemoryMaterialStore(),
+            media: InMemoryMediaStorageService(),
             summaryStore: InMemorySummaryStore(),
             deckStore: InMemoryDeckStore(),
             router: AIRouter.standard(governor: AICostGovernor())

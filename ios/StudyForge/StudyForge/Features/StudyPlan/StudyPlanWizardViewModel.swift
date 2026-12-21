@@ -78,7 +78,14 @@ final class StudyPlanWizardViewModel {
 
     /// The earliest date the plan-level deadline may take: the start of today, local calendar.
     var deadlineMinimum: Date {
-        Calendar.current.startOfDay(for: now())
+        deadlineMinimum(at: now())
+    }
+
+    /// The same floor, derived from an EXPLICIT instant. `generate()` uses this form so the deadline
+    /// it validates and the schedule it builds are judged against one clock reading — see the
+    /// snapshot at the top of `generate()`.
+    private func deadlineMinimum(at instant: Date) -> Date {
+        Calendar.current.startOfDay(for: instant)
     }
 
     /// Whether the deadline may reach the planner. With the deadline switched off there is nothing
@@ -88,7 +95,15 @@ final class StudyPlanWizardViewModel {
     /// horizon to `max(1, …)` days, so the student gets a schedule that quietly ignores the date
     /// they entered rather than being told it is impossible.
     var deadlineIsValid: Bool {
-        !hasDeadline || deadline >= deadlineMinimum
+        // Short-circuit preserved: with the deadline switched off there is nothing to judge, so the
+        // clock is not read at all — exactly the behaviour before this correction.
+        !hasDeadline || deadlineIsValid(at: now())
+    }
+
+    /// The same rule, judged against an explicit instant — the form `generate()` uses. Behaviour is
+    /// identical for every other reader: `deadlineIsValid` simply passes the current instant in.
+    private func deadlineIsValid(at instant: Date) -> Bool {
+        !hasDeadline || deadline >= deadlineMinimum(at: instant)
     }
 
     // MARK: Copy
@@ -162,8 +177,14 @@ final class StudyPlanWizardViewModel {
     /// open disagreeing with each other.
     func setExamDate(enabled: Bool, for subject: String) {
         if enabled {
-            examDates[subject] = examDates[subject]
-                ?? (Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now)
+            // Seed ONLY when the row has no date yet, so re-enabling can never overwrite a date the
+            // student picked. The default is measured from the INJECTED clock — the same clock `init`
+            // uses for the plan-level deadline default — so the two "a week out" defaults on this
+            // step cannot disagree about which day today is.
+            if examDates[subject] == nil {
+                let clock = now()
+                examDates[subject] = Calendar.current.date(byAdding: .day, value: 7, to: clock) ?? clock
+            }
         } else {
             examDates[subject] = nil
         }
@@ -197,13 +218,22 @@ final class StudyPlanWizardViewModel {
     }
 
     func generate() async {
+        // ONE clock reading for the WHOLE generation. The deadline check below and the schedule at
+        // the bottom of this method must judge "today" against the same instant: reading the clock
+        // twice — once in the guard, once at the planner call — would let a student tapping Generate
+        // across midnight validate against one day and be scheduled onto the next. That is precisely
+        // the disagreement `deadlineMinimum` exists to prevent, so the guard takes the snapshot.
+        let clock = now()
+
         // `availabilityIsValid` is re-checked here as well as in `canContinue`, so nothing that
         // reaches the store can carry a week with no studyable day — a caller that skips the
         // availability step cannot bypass the rule.
-        // `deadlineIsValid` is re-checked here as well as in `canContinue`, so nothing that reaches
-        // the store can carry a deadline the wizard would not have let the student continue past —
-        // a caller that skips the deadline step cannot bypass the rule.
-        guard !isSaving, let weeklyHours, let intensity, !subjects.isEmpty, availabilityIsValid, deadlineIsValid else { return }
+        // `deadlineIsValid(at:)` is re-checked here as well as in `canContinue`, so nothing that
+        // reaches the store can carry a deadline the wizard would not have let the student continue
+        // past — a caller that skips the deadline step cannot bypass the rule. It is judged against
+        // `clock`, the same instant the plan is scheduled from.
+        guard !isSaving, let weeklyHours, let intensity, !subjects.isEmpty,
+              availabilityIsValid, deadlineIsValid(at: clock) else { return }
         isSaving = true
         defer { isSaving = false }
 
@@ -221,7 +251,7 @@ final class StudyPlanWizardViewModel {
             intensity: intensity,
             blockedDays: blockedDays
         )
-        let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: .now))
+        let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: clock))
 
         do {
             try await store.add(plan)

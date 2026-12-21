@@ -142,7 +142,6 @@ extension OutputLanguage {
     var optionTitle: String {
         switch self {
         case .english: L10n.summaryLanguageEnglish.string
-        case .arabic: L10n.summaryLanguageArabic.string
         }
     }
 }

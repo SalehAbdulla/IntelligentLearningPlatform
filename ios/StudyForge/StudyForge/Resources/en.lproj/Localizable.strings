@@ -1,5 +1,5 @@
 /* ===========================================================================
- *  Localizable.strings — English
+ *  Localizable.strings, English
  *  StudyForge
  *
  *  THE source of user-facing copy. No user-facing string may be hard-coded in a
@@ -81,8 +81,9 @@
 "auth.forgot.submit"         = "Send reset link";
 "auth.forgot.submitting"     = "Sending…";
 "auth.forgot.successTitle"   = "Check your inbox";
-"auth.forgot.successBody"    = "If an account exists for %@, a reset link is on its way. Open it to choose a new password — it expires in one hour.";
+"auth.forgot.successBody"    = "If an account exists for %@, a reset link is on its way. Open it to choose a new password. It expires in one hour.";
 "auth.forgot.backToLogin"    = "Back to log in";
+"auth.forgot.remembered"     = "Remembered it?";
 "auth.forgot.errorTitle"     = "We couldn't send the link";
 
 /* ── A02–A04 Onboarding ─────────────────────────────────────────────────── */
@@ -119,7 +120,7 @@
 "auth.verify.resend"         = "Resend email";
 "auth.verify.resendIn"       = "You can resend in %d seconds";
 "auth.verify.resendSent"     = "Sent. Check your inbox.";
-"auth.verify.checkNow"       = "I've verified — continue";
+"auth.verify.checkNow"       = "I've verified. Continue";
 "auth.verify.checking"       = "Checking…";
 "auth.verify.spamHint"       = "Not seeing it? Check your spam or junk folder.";
 "auth.verify.wrongAddress"   = "Wrong address? Sign out";
@@ -129,8 +130,13 @@
 /* ── Session / router ───────────────────────────────────────────────────── */
 "session.signedInAs"         = "Signed in as %@";
 "session.signOut"            = "Log out";
-"session.homePlaceholder.title"  = "You're signed in";
-"session.homePlaceholder.body"   = "Your %@ home screen arrives with the next sprint.";
+
+/* The student tab bar, short labels, because five of them share one bar. */
+"session.tab.home"           = "Home";
+"session.tab.library"        = "Library";
+"session.tab.study"          = "Study";
+"session.tab.progress"       = "Progress";
+"session.tab.profile"        = "Profile";
 
 /* ── Home placeholder: capability read-out ──────────────────────────────── */
 "home.capabilities.heading"  = "Your access";
@@ -147,7 +153,7 @@
 "home.available"             = "Available";
 "home.unavailable"           = "Not available";
 
-/* ── B01 Profile setup — academic (docs/03 §B, step 1 of 3) ─────────────── */
+/* ── B01 Profile setup, academic (docs/03 §B, step 1 of 3) ─────────────── */
 "profile.academic.title"                 = "Your studies";
 "profile.academic.subtitle"              = "This is how we file your material and shape your study plan. You can change it later.";
 "profile.academic.university"            = "University";
@@ -165,17 +171,17 @@
 "profile.academic.error.year"            = "Choose your year of study.";
 "profile.academic.error.courses"         = "Choose at least one course.";
 
-/* ── Profile wizard — shared across steps ──────────────────────────────── */
+/* ── Profile wizard, shared across steps ──────────────────────────────── */
 "profile.step"                           = "Step %d of %d";
 
-/* ── B02 Profile setup — learning style (docs/03 §B, step 2 of 3) ──────── */
+/* ── B02 Profile setup, learning style (docs/03 §B, step 2 of 3) ──────── */
 "profile.learningStyle.title"            = "How you learn best";
 "profile.learningStyle.subtitle"         = "Every summary, flashcard and explanation is shaped around this. You can change it later.";
 "profile.learningStyle.submitting"       = "Saving…";
 "profile.learningStyle.error"            = "Choose the style that suits you.";
 
 "profile.learningStyle.visual.title"      = "Visual";
-"profile.learningStyle.visual.preview"    = "Grouped points, comparisons and diagrams — structure you can picture.";
+"profile.learningStyle.visual.preview"    = "Grouped points, comparisons and diagrams: structure you can picture.";
 "profile.learningStyle.verbal.title"      = "Verbal";
 "profile.learningStyle.verbal.preview"    = "Explanations that read as if a classmate were talking you through it.";
 "profile.learningStyle.readWrite.title"   = "Read / write";
@@ -183,7 +189,7 @@
 "profile.learningStyle.kinesthetic.title" = "Kinesthetic";
 "profile.learningStyle.kinesthetic.preview" = "Worked examples and 'what if' questions, rather than abstract statements.";
 
-/* ── B03 Profile setup — study goals (docs/03 §B, step 3 of 3) ─────────── */
+/* ── B03 Profile setup, study goals (docs/03 §B, step 3 of 3) ─────────── */
 "profile.studyGoals.title"               = "Your study goals";
 "profile.studyGoals.subtitle"            = "This is how we decide how much material to plan for you each week.";
 "profile.studyGoals.submitting"          = "Saving…";
@@ -193,13 +199,13 @@
 "profile.studyGoals.gradeError"          = "Choose the grade you are aiming for.";
 
 /* Plural forms of the hours readout. English distinguishes two of the four categories; the
-   other two are defined so the catalogue stays symmetric with Arabic, which needs all four. */
+   all four are defined so every category the slider can reach has wording. */
 "profile.studyGoals.hours.one"           = "1 hour a week";
 "profile.studyGoals.hours.two"           = "2 hours a week";
 "profile.studyGoals.hours.few"           = "%d hours a week";
 "profile.studyGoals.hours.many"          = "%d hours a week";
 
-/* ── B04 Profile setup — complete (docs/03 §B, the confirmation screen) ──
+/* ── B04 Profile setup, complete (docs/03 §B, the confirmation screen) ──
    The summary labels read back the answers the wizard collected. */
 "profile.complete.title"                  = "You're all set";
 "profile.complete.subtitle"               = "Here's what we'll shape your study plan around. You can change any of it later.";
@@ -237,11 +243,11 @@
 "library.title"             = "Library";
 "library.searchPlaceholder" = "Search your materials";
 "library.emptyTitle"        = "Nothing here yet";
-"library.emptyBody"         = "Import a PDF, a photo, a scan or a link and it will live here — on your device, and available offline.";
+"library.emptyBody"         = "Import a PDF, a photo, a scan or a link and it will live here, on your device, and available offline.";
 "library.noMatchesTitle"    = "No matches";
 "library.noMatchesBody"     = "Try a different word or tag.";
 
-/* Where a material came from — one name per source. */
+/* Where a material came from, one name per source. */
 "material.source.pdf"    = "PDF";
 "material.source.image"  = "Photo";
 "material.source.scan"   = "Scan";
@@ -255,7 +261,7 @@
 "import.sourcePdf.title"    = "Choose a PDF";
 "import.sourcePdf.detail"   = "Its text is read on your device.";
 "import.nameLabel"          = "Title";
-"import.namePlaceholder"    = "Lecture 4 — Normalisation";
+"import.namePlaceholder"    = "Lecture 4: Normalisation";
 "import.textLabel"          = "The material";
 "import.textHint"           = "Everything stays on your device. Only what the AI generates is saved.";
 "import.tagsLabel"          = "Tags";
@@ -270,6 +276,7 @@
 "import.error.text"         = "Paste the material in first.";
 "import.error.unreadable"   = "That file couldn't be opened.";
 "import.error.noText"       = "We couldn't find any text in it.";
+"media.error.tooLarge"      = "That file is too big to upload. Try a smaller file, or import the text instead.";
 
 /* ── F03 AI Summary (docs/03 §D, D01–D07) ─────────────────────────────── */
 "summary.title"              = "Summarise material";
@@ -283,7 +290,6 @@
 "summary.style.cornell"      = "Cornell notes";
 "summary.languageLabel"      = "Language";
 "summary.language.english"   = "English";
-"summary.language.arabic"    = "العربية";
 "summary.focusLabel"         = "Focus topics";
 "summary.focusPlaceholder"   = "e.g. normalisation, indexes";
 "summary.generate"           = "Generate summary";
@@ -299,7 +305,7 @@
 "summary.source"             = "Source";
 "summary.confidence.high"    = "High confidence";
 "summary.confidence.medium"  = "Medium confidence";
-"summary.confidence.low"     = "Low confidence — review";
+"summary.confidence.low"     = "Low confidence. Review";
 "summary.engine.onDevice"    = "On-device · private";
 "summary.engine.firebaseAI"  = "Cloud (Firebase AI)";
 "summary.engine.cloudFunction" = "Cloud (server)";
@@ -450,7 +456,7 @@
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
  * Shown on the wizard's availability step when the selected time cannot fit
  * every requested session. The two duration rows take a pre-formatted string
- * (`%@`), so the caller decides the units; `%@` must stay `%@` in Arabic too. */
+ * (`%@`), so the caller decides the units; `%@` must stay `%@` in every entry. */
 "plan.availabilityInsufficient.title" = "Not enough study time";
 "plan.availabilityInsufficient.body"  = "Your availability doesn't fit every session. Edit it, or continue with a partial plan.";
 "plan.requestedDuration"   = "Requested: %@";
@@ -476,7 +482,7 @@
 "progress.radarTitle"     = "Topic strength";
 "progress.radarEmpty"     = "Take a quiz to build your topic map.";
 "progress.weakTopicsHeading" = "Focus on these";
-"progress.noWeakTopics"   = "No weak topics yet — take a quiz to find them.";
+"progress.noWeakTopics"   = "No weak topics yet. Take a quiz to find them.";
 "progress.masteryValue"   = "%d%%";
 "progress.streakValue"    = "%d";
 "progress.quizzesTaken"   = "Quizzes taken";
@@ -600,7 +606,7 @@
 "notification.kind.groupActivity" = "Group activity";
 "notification.kind.achievement"  = "Achievements";
 "notification.kind.system"       = "App notices";
-"notification.reminderBody"      = "%@ — %d min. Open your plan to start.";
+"notification.reminderBody"      = "%@, %d min. Open your plan to start.";
 "notification.quietHours"        = "Quiet hours";
 "notification.quietHoursCaption" = "Study reminders are held during these hours.";
 "notification.save"              = "Save";
@@ -615,7 +621,7 @@
 "notification.permissionNotNow"  = "Not now";
 "notification.permissionGranted" = "Reminders are on.";
 "notification.permissionDenied"  = "Reminders are off. You can turn them on later in Settings.";
-"notification.offlineBanner"     = "You're offline — changes will sync when you're back.";
+"notification.offlineBanner"     = "You're offline. Changes will sync when you're back.";
 
 /* ── M05 Global search (docs/03 §M) ───────────────────────────────────── */
 "search.title"          = "Search";
@@ -635,7 +641,7 @@
 "search.deckCount"      = "%d cards";
 "search.quizCount"      = "%d questions";
 
-/* ── F12 Admin — AI configuration (docs/03 §K, K07/K08) ───────────────── */
+/* ── F12 Admin, AI configuration (docs/03 §K, K07/K08) ───────────────── */
 "admin.title"                = "AI settings";
 "admin.policyLabel"          = "Engine policy";
 "admin.policy.onDeviceFirst" = "On-device first";
@@ -680,7 +686,7 @@
 "admin.suspendConfirm.body"  = "They will be signed out and unable to sign in until reactivated.";
 "admin.roleConfirm.title"    = "Change this role?";
 "admin.roleConfirm.body"     = "Their access changes immediately.";
-"admin.noMastery"            = "—";
+"admin.noMastery"            = "-";
 
 /* ── F12 Admin - audit log (K08) ────────────────────────────────────────── */
 "admin.auditLog.title"                = "Audit log";
@@ -951,9 +957,9 @@
 "tutor.rejectReasonPlaceholder"   = "What is wrong with this draft?";
 "tutor.rejectReasonRequired"      = "A reason is required to reject a draft";
 "tutor.editRequired"              = "Edit the draft before approving it";
-"tutor.approvedBanner"            = "Approved — students will see this";
+"tutor.approvedBanner"            = "Approved. Students will see this";
 "tutor.editedBanner"              = "Approved with your edits";
-"tutor.rejectedBanner"            = "Rejected — students will not see this";
+"tutor.rejectedBanner"            = "Rejected. Students will not see this";
 "tutor.publishedTextHeading"      = "What students will see";
 "tutor.announceTitle"             = "New announcement";
 "tutor.audienceLabel"             = "Audience";
@@ -997,7 +1003,6 @@
 "coach.levelSimply"               = "Explain simply";
 "coach.levelStandard"             = "Standard";
 "coach.levelExam"                 = "Exam level";
-"coach.levelArabic"               = "In Arabic";
 "coach.citationsLabel"            = "Sources";
 "coach.relevance"                 = "Relevance %d%%";
 "coach.ungroundedBadge"           = "Not in your materials";
@@ -1026,7 +1031,7 @@
 "coach.reasonNotHelpful"          = "Not helpful";
 "coach.feedbackCommentLabel"      = "Anything else? (optional)";
 "coach.feedbackSubmit"            = "Submit";
-"coach.feedbackThanks"            = "Thanks — that helps the coach improve.";
+"coach.feedbackThanks"            = "Thanks. That helps the coach improve.";
 "coach.unavailableTitle"          = "On-device AI isn't available";
 "coach.unavailableBody"           = "Apple Intelligence isn't available on this device or in the Simulator. You can use the cloud engine, or keep working offline.";
 "coach.useCloud"                  = "Use cloud engine";

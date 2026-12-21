@@ -2,13 +2,13 @@
 //  PaywallView.swift
 //  StudyForge
 //
-//  L01 — `118_Paywall_Plans_{M3}` (docs/03 §L, P0). Three plan cards in BHD, a monthly /
+//  L01, `118_Paywall_Plans_{M3}` (docs/03 §L, P0). Three plan cards in BHD, a monthly /
 //  annual toggle with the saving shown per plan, and the one primary action: continue to
 //  the order summary.
 //
 //  WHY THE TOGGLE RE-PRICES EVERY CARD
 //  -----------------------------------
-//  The annual price is not the monthly price times twelve with a footnote — it is a
+//  The annual price is not the monthly price times twelve with a footnote, it is a
 //  different number, and the "save %" badge beside it is computed from the two. Showing
 //  the wrong one next to a "save 17 %" badge is the fastest way to look untrustworthy, so
 //  the price, the per-month equivalent and the badge all move together with the toggle.
@@ -73,7 +73,7 @@ struct PaywallView: View {
                 onFinish: {
                     // Collapsing this binding pops checkout AND the payment screen pushed on
                     // top of it. The paywall stayed alive underneath, so its `task` will not
-                    // re-run — the entitlement is re-read explicitly instead.
+                    // re-run, the entitlement is re-read explicitly instead.
                     showingCheckout = false
                     Task { await viewModel.load() }
                 }
@@ -166,13 +166,20 @@ struct PaywallView: View {
                         .foregroundStyle(ColorTokens.textPrimary)
 
                     if viewModel.isCurrent(plan) {
-                        badge(viewModel.currentTitle, tint: ColorTokens.secondary)
+                        SFBadge(
+                            title: viewModel.currentTitle,
+                            systemImage: "checkmark.circle.fill",
+                            tint: ColorTokens.secondaryText
+                        )
                     }
 
                     Spacer(minLength: Spacing.s2)
 
                     if viewModel.isRecommended(plan) {
-                        badge(viewModel.recommendedTitle, tint: ColorTokens.primary)
+                        SFBadge(
+                            title: viewModel.recommendedTitle,
+                            systemImage: "star.fill"
+                        )
                     }
                 }
 
@@ -213,20 +220,11 @@ struct PaywallView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
-
-    private func badge(_ text: String, tint: Color) -> some View {
-        Text(text)
-            .font(.sfCaption)
-            .foregroundStyle(tint)
-            .padding(.horizontal, Spacing.s2)
-            .padding(.vertical, Spacing.s1)
-            .background(tint.opacity(0.14), in: Capsule())
-    }
 }
 
 // MARK: - Previews
 
-#Preview("L01 Paywall — free account") {
+#Preview("L01 Paywall: free account") {
     NavigationStack {
         PaywallView(container: .previewing())
     }

@@ -8,7 +8,7 @@
 //  -------------------------------------
 //  docs/03 §B names a "target-grade selector" and stops there: no grade vocabulary exists
 //  anywhere in this repository, so the scale below was chosen, not looked up. That is the
-//  same position the course catalogue was in, and it is handled the same way — the
+//  same position the course catalogue was in, and it is handled the same way, the
 //  placeholder is isolated in one file so that answering the question is an edit rather
 //  than a refactor (docs/09 Q12 asks for the institution's real bands).
 //
@@ -18,9 +18,9 @@
 //
 //  WHY THE LETTERS ARE NOT LOCALISED
 //  --------------------------------
-//  A grade letter is notation rather than prose, in the same way a numeral is: an Arabic
+//  A grade letter is notation rather than prose, in the same way a numeral is: a
 //  transcript writes A, B, C, D too. So the segment titles come from `displayName` instead
-//  of the catalogue. A scale made of WORDS would be translated — that is the one change
+//  of the catalogue. A scale made of WORDS would be translated, that is the one change
 //  Q12's answer would have to make here.
 //
 
@@ -72,7 +72,7 @@ enum TargetGrade: String, Sendable, CaseIterable, Identifiable {
     /// How high the student is aiming, 1 (a pass) to 4 (the top grade).
     ///
     /// This is what later features should read. F06's planner compares it to decide how
-    /// much revision to schedule, and that comparison must survive a change of scale —
+    /// much revision to schedule, and that comparison must survive a change of scale,
     /// which is exactly why it is a separate value from the stored letter.
     var ambition: Int {
         switch self {

@@ -2,7 +2,7 @@
 //  FlashcardReviewView.swift
 //  StudyForge
 //
-//  E05–E07 — the review session: front, reveal, rate, then a session summary. The view model
+//  E05–E07, the review session: front, reveal, rate, then a session summary. The view model
 //  explains why "Again" does not re-queue.
 //
 
@@ -82,18 +82,13 @@ struct FlashcardReviewView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if viewModel.isShowingAnswer, let citation = viewModel.citationLabel {
-                HStack(spacing: Spacing.s2) {
-                    Image(systemName: "quote.opening")
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.primary)
-                        .accessibilityHidden(true)
-                    Text(citation)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.onPrimaryContainer)
-                        .padding(.horizontal, Spacing.s2)
-                        .padding(.vertical, Spacing.s1)
-                        .background(ColorTokens.primaryContainer, in: .capsule)
-                }
+                Label(citation, systemImage: "quote.opening")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .padding(.horizontal, Spacing.s2)
+                    .padding(.vertical, Spacing.s1)
+                    .background(ColorTokens.primaryContainer, in: .capsule)
+                    .accessibilityLabel(citation)
             }
         }
         .frame(maxWidth: .infinity, minHeight: Spacing.s12 * 4)

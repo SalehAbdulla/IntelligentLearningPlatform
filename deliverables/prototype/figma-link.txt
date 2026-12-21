@@ -15,8 +15,13 @@ Link permission   : SET IN FIGMA, and VERIFIED 17 Oct 2026: Share -> "Anyone wit
                     token-free URL is the test that matters: a ?t= token is minted
                     per copy, so a token-bearing link can open a file whose link
                     sharing is off, and proves nothing about a marker's access.
-Starting frame    : 01_Splash_Logo_Saleh_202300540
-                    https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/StudyForge?node-id=1-64
+Starting frame    : DARK_01_Splash_Logo_Saleh_202300540   (page 6, the presentation theme)
+                    https://www.figma.com/design/uzTHnydXGeZSmImS5k2cLv/StudyForge?node-id=84-13
+                    CHANGED 13 Nov 2026, by decision (D-28): this used to point at the LIGHT
+                    splash (node-id=1-64) on page 3. Dark is now the base theme, because it
+                    carries the labelled feature blocks, the DARK_188 declaration board and
+                    the ten M-A…M-J flows. The Light page stays in the file as the
+                    all-features reference. See item 3 of the correction block at the end.
 
 Why none of these links carries a ?t= token
 -------------------------------------------
@@ -36,7 +41,7 @@ The seven pages, each directly reachable
   0 · Cover & Legend            ?node-id=0-1
   1 · Design System             ?node-id=1-2
   2 · Flow Overview             ?node-id=1-3
-  3 · Screens (all features)    ?node-id=1-4     <- the interactive prototype
+  3 · Light screens (archived, out of scope)    ?node-id=1-4     <- the interactive prototype
   4 · States & Prototype Wiring ?node-id=1-9
   5 · Low-Fi Wireframes         ?node-id=54-2
   6 · Dark Mode Variants        ?node-id=83-2
@@ -52,12 +57,19 @@ can see exactly what changed.
 2. The interactive file (.fig)
 ------------------------------
 Deliverable       : deliverables/prototype/StudyForge.fig
-Status            : DONE. RE-EXPORTED from the Figma desktop app on 24 Oct 2026, 02:01
-                    (meta.json records exported_at 2026-10-23T23:01:26Z). This revision
-                    carries every change made on 24 Oct: the 130 wireframes, the 130
-                    dark variants, the corrected cover counts, and the F16/F17
-                    attribution change.
-Size              : 1,830,424 bytes (1.8 MB)
+Status            : DONE. RE-EXPORTED from the Figma desktop app on 13 Nov 2026, 18:56
+                    (meta.json records exported_at 2026-11-13T15:56:19Z, file_name
+                    "StudyForge"). This revision carries every November change: the
+                    contrast and glyph sweeps, the twelve screens added this sprint,
+                    the corrected cover counts (134 / 124 / 191), the legend's corrected
+                    counts, and the nineteen re-pointed F16/F17 reactions.
+Size              : 2,304,601 bytes (2.3 MB); canvas.fig 2,285,468 bytes, up from
+                    1,737,338 on 28 Oct - a 31% growth that is the added screens and
+                    the 171 glyph vectors, and is itself a sanity check that this is not
+                    the old file renamed.
+Verify it yourself: `unzip -p StudyForge.fig meta.json` prints exported_at; the canvas
+size is `unzip -l StudyForge.fig | grep canvas`. Do not leave a copy in the repo root:
+tools/check-lane.sh reports a root .fig as out of lane for every member.
 Verified contents : canvas.fig (1,782,246 bytes), thumbnail.png (47,153 bytes), meta.json, images/
 Note              : the .fig is excluded from git by .gitignore
                     (deliverables/**/*.fig) because it is submitted through the
@@ -106,9 +118,9 @@ Page 1 - Design System             38 colour variables (Light + Dark modes),
 Page 2 - Flow Overview             global navigation map + 17 per-feature flow
                                    diagrams (F01-F15), each ending in the error
                                    or edge case the flow must survive
-Page 3 - Screens (all features)    123 high-fidelity screens, every feature
-                                   group A-O. This is the interactive prototype
-Page 4 - States & Prototype Wiring state/error/loading/success kits, RTL and
+Page 3 - Light screens (archived)  122 light-mode screens, retained for reference
+                                   only. Dark is the production theme.
+Page 4 - States & Prototype Wiring state/error/loading/success kits and
                                    accessibility proof
 Page 5 - Low-Fi Wireframes         131 nodes: LF_00_PageHeader_StudyForge plus 130
                                    low-fidelity wireframes, one per built screen, named
@@ -129,24 +141,25 @@ Page 5 - Low-Fi Wireframes         131 nodes: LF_00_PageHeader_StudyForge plus 1
                                    106 frames. Corrected in place rather than
                                    deleted, so a reader who saw the earlier
                                    revision can see exactly what changed.
-                                   The gap recorded here on 15-17 Oct 2026 — that
+                                   The gap recorded here on 15-17 Oct 2026 - that
                                    groups N and O (F16/F17, frames 142-154) had no
-                                   low-fidelity wireframe — was CLOSED on 24 October
+                                   low-fidelity wireframe - was CLOSED on 24 October
                                    2026. Page 5 now carries LF_142-LF_147 and
                                    LF_148-LF_154 (the 13 F16/F17 wireframes) and
                                    LF_155-LF_157 plus LF_172-LF_179 (the 11 F13
                                    subscription-state wireframes), taking the page
-                                   from 106 to 130 wireframes. Every built screen now
+                                   from 106 to 129 wireframes. Every built screen now
                                    has a low-fidelity counterpart.
-Page 6 - Dark Mode Variants        130 dark-mode variants, one per built screen, each a
-                                   clone of its light screen with the Dark mode of
-                                   the Color variable collection set explicitly and
-                                   the dark canvas gradient applied to the clone.
-                                   Closes P9-12. Page 3 is untouched, so the
-                                   prototype frames keep their audited names. The 11
+Page 6 - Screens (dark, default)   129 production screens, one per built screen,
+                                   each a clone of its light source frame with the Dark
+                                   mode of the Color variable collection set explicitly
+                                   and the dark canvas gradient applied. Dark is the
+                                   only supported theme; page 3 is archived. Closes
+                                   P9-12. Page 3 is untouched, so the prototype frames
+                                   keep their audited names. The 11
                                    F13 screens added in the 24 Oct 2026 rework
                                    (155-157, 172-179) were given their variants the
-                                   same day, so page 6 matches page 3's 123 screens.
+                                   same day, so page 6 matches page 3's 122 screens.
 
 Screens built (123), by group and owner
   A Onboarding & Auth           01-10      M1 Saleh
@@ -185,7 +198,7 @@ That was removed and replaced with real hotspots.
     46           flashcard front, the whole card is the flip target
     59           review list, tap to go back
     128          notification inbox, tap to dismiss
-    138, 139     accessibility and RTL proof frames
+    138          accessibility proof frame
   Named prototype flow start points : 16
 
 Navigation model implemented:
@@ -207,7 +220,7 @@ secondary screens that a user reaches only in a specific situation; each one is
 a named flow start point so it is directly reachable in the prototype player.
 No screen is a dead end.
 
-> **Not re-measured since the F13 rework (24 Oct 2026).** Page 3 now holds **123** screens:
+> **Not re-measured since the F13 rework (24 Oct 2026).** Page 3 now holds **122** screens:
 > the seven first-cut F13 screens were replaced by eleven new ones, a net +4. Their
 > reachability and their hotspot placement are **not** included in the 110-of-119 figure
 > above, and the reaction count in section 5 is likewise the 15 Oct measurement. Re-run
@@ -253,7 +266,7 @@ Every text node is token-bound and contrast was measured from rendered pixels,
 not estimated. Fill-only semantic colours (secondary, accent, warning) are never
 used as text; text-safe variants (secondaryText, accentText, warningText) are
 used instead, each clearing WCAG AA. Large-text proof is a built frame (138) and
-right-to-left Arabic proof is a built frame (139).
+accessibility proof is a built frame (138).
 
 9. Remaining manual steps before submission
 -------------------------------------------
@@ -263,7 +276,7 @@ right-to-left Arabic proof is a built frame (139).
       DONE 17 Oct 2026, verified against the token-free URL in section 1: with no
       ?t= token and no node-id, the file opens and every page loads. That is the
       test that matters, because a ?t= token is minted per copy and can open a
-      file whose link sharing is off — so a token-bearing link proves nothing
+      file whose link sharing is off - so a token-bearing link proves nothing
       about a marker's access.
       `tools/check-submission.sh` reads this box (pred_share), so it is the only
       evidence that counts for this item.
@@ -271,30 +284,30 @@ right-to-left Arabic proof is a built frame (139).
       (done 8 Oct 2026, 1.2 MB; **RE-EXPORTED 24 Oct 2026, 1,830,424 bytes**,
       verified as a real Figma export: canvas.fig + thumbnail.png + meta.json.
       The saved copy landed in the repository ROOT and was moved into
-      deliverables/prototype/ the same day — at the root it is NOT covered by the
+      deliverables/prototype/ the same day - at the root it is NOT covered by the
       `.gitignore` rule `deliverables/**/*.fig`, so it would have committed a
       1.8 MB binary to the repository)
-      **STALE 28 Oct 2026, and RE-EXPORTED THE SAME DAY — 1,785,516 bytes, written 28 Oct 15:00.**
+      **STALE 28 Oct 2026, and RE-EXPORTED THE SAME DAY - 1,785,516 bytes, written 28 Oct 15:00.**
       The live file had changed twice that day: (1) frame `172_Checkout_ExamBoost` (390 x 980,
       taller than the 844 device) had its overflow set to VERTICAL, so its bottom 136 px is
-      reachable in the prototype viewer — the P5-12 fix; and (2) the design-system page was
+      reachable in the prototype viewer - the P5-12 fix; and (2) the design-system page was
       componentised, 0 -> 17 named COMPONENT nodes converted in place with every position,
-      size, child, fill, effect and variable binding preserved — the P5-01 work. **Both are in
+      size, child, fill, effect and variable binding preserved - the P5-01 work. **Both are in
       the export above.**
       **STALE AGAIN SINCE THAT EXPORT:** the library was then extended from 17 to **25**
       components by promoting twelve elements out of the screens by cloning (list row, tab bar,
       nav bar, progress ring, flashcard, quiz option, stat tile, dialog), with the screens
-      themselves untouched — verified. **A further re-export is outstanding.** It landed in the
+      themselves untouched - verified. **A further re-export is outstanding.** It landed in the
       repository ROOT again and was moved here on
       28 Oct 2026: the same trap this section already records, and worth repeating because it
-      is now enforced — `tools/check-lane.sh` reports a root `StudyForge.fig` as **OUT OF LANE
+      is now enforced - `tools/check-lane.sh` reports a root `StudyForge.fig` as **OUT OF LANE
       for every member**, so it cannot be committed from there at all. No screen, frame size,
       frame name or link changed, so P9-06, P9-07, P9-08, P9-11 and P9-12 are unaffected. The
       two board figures in deliverables/design-document/figures/ are deliberately left as the
-      Design Document's dated snapshot — a component draws its name on the canvas, so
+      Design Document's dated snapshot - a component draws its name on the canvas, so
       regenerating them would only move the disagreement with the already-submitted PDF. See
       figma-audit.md section "Phase 5 re-measurement".
-  [x] Export the 130 wireframes and 17 flow diagrams at 2x PNG into
+  [x] Export the 129 wireframes and 17 flow diagrams at 2x PNG into
       deliverables/design-document/mockups/figures/ (re-exported 24 Oct 2026 by
       script through the Figma MCP server: 154 PNGs in that folder, 1720 x 1920
       px each, plus the navigation map, the states panel, the design system
@@ -305,18 +318,18 @@ right-to-left Arabic proof is a built frame (139).
       proofs in deliverables/prototype/dark-mode-proof/)
   [x] **Cover corrected, 16 Oct 2026.** The team table on page 0 listed FOUR
       members and omitted **M5 Fatema Ghareeb**; it now lists all five. The page
-      index below it was also wrong — it described an earlier by-member page
-      split (nine pages, "3 · M1 — Auth…", "7 · M4 — Collaboration…") that the
-      file does not have — and now matches the seven pages actually present.
+      index below it was also wrong - it described an earlier by-member page
+      split (nine pages, "3 · M1 - Auth…", "7 · M4 - Collaboration…") that the
+      file does not have - and now matches the seven pages actually present.
       Verified by screenshot after the edit.
   [ ] Usability test with 5 users and a SUS score (docs/01 P9-03/04)
-  [x] **Re-export StudyForge.fig — DONE 24 Oct 2026.** The 8 Oct copy predated page 6
+  [x] **Re-export StudyForge.fig - DONE 24 Oct 2026.** The 8 Oct copy predated page 6
       (the dark-mode variants), the cover correction, the 130-wireframe expansion
       and the F16/F17 attribution change. The file on disk now records
       `exported_at 2026-10-23T23:01:26Z`, so the `.fig` and the shared link show the
       same revision. Re-export it again after any further Figma change.
   [x] The Design Document PDF export (rebuilt 24 Oct 2026: `bash tools/build-pdf.sh`,
-      196 pages, 159 figures, 36 external links, 25.0 MB — rebuilt after the 130
+      196 pages, 159 figures, 36 external links, 25.0 MB - rebuilt after the 130
       wireframes were re-exported and the counts corrected)
 
 The audited numbers behind this document, with what was and was not measured, are
@@ -328,12 +341,88 @@ docs/01-ROADMAP-PHASES-TODOLIST.md section 14: 19-23, 32, 39, 40, 49, 50, 66,
 67, 71, 72, 79, 80, 87, 98, 100, 106-108, 113, 114, 116, 117, 119, 123, 127,
 130, 131, 135-137, 140. Every one is a secondary state, an empty state or a
 P1 variant, not a happy path, and every one of the 15 features built so far already
-has its happy path built and linked. Groups N and O — F16 (Admin-Moderated Group
-Chat) and F17 (Active Recall Space) — were drawn on 15 Oct 2026 as frames 142-154
+has its happy path built and linked. Groups N and O - F16 (Admin-Moderated Group
+Chat) and F17 (Active Recall Space) - were drawn on 15 Oct 2026 as frames 142-154
 and are exported as FLOW_F16_Moderated_Group_Chat_Fatema.png and
 FLOW_F17_Active_Recall_Space_Fatema.png. Their low-fidelity wireframes were added
 on 24 Oct 2026 as LF_142-LF_154, together with the eleven F13 subscription-state
 wireframes (LF_155-LF_157, LF_172-LF_179), so no built screen is now without a
 low-fidelity counterpart. What remains on the prototype side is the dark variant
 for those eleven F13 screens.
+
+CORRECTION AND CURRENT STATE, 13 Nov 2026
+-----------------------------------------
+Written after re-measuring the file read-only (tools/figma-state-audit.js, tools/figma-hig-audit.js,
+tools/figma-flow-walk.js), because three claims above are now out of date and one of them was mine.
+
+1. THE COUNTS ABOVE ARE THE 24 OCTOBER SNAPSHOT. Measured today:
+     page 3 · Screens (Light)            134 screens
+     page 5 · Low-Fi Wireframes          124 LF_ frames
+     page 6 · Dark Mode Variants         191 screens, 14 labelled feature blocks
+   The cover now carries those three numbers. "129 wireframes" and "130 dark variants" should not be
+   quoted again, and "no built screen is now without a low-fidelity counterpart" is RETIRED: 124
+   wireframes against 191 screens means the low-fi pass is 67 screens behind, which is a fact rather
+   than a defect to hide.
+
+2. THE .FIG IN THIS FOLDER IS STALE. deliverables/prototype/StudyForge.fig is the 28 Oct export and
+   predates every November change: the contrast and glyph sweeps, the new screens, the cover
+   correction, the legend's corrected counts. P6-4 stays OPEN until it is re-exported from the desktop
+   app; a `.fig` that disagrees with the shared link is worse than a dated one that says so.
+
+3. WHICH PAGE A MARKER SHOULD LAND ON - and the answer is not the one I expected.
+   The start frame above (?node-id=1-64) is `01_Splash_Logo` on page 3, the LIGHT page. I briefly
+   believed that page had no flow starting points, and that the documented link therefore opened a
+   dead prototype. That was wrong, and it is worth writing down because the check took one call:
+   the Light page has SEVENTEEN flows, and they are the better-named set:
+     "Start here · Splash → Auth (F01)" · "F01 · Password reset" · "Student core loop (F02–F07)" ·
+     "F02 · Courses list" · "F02 · State - upload error" · "F03 · Error - AI quota exceeded" ·
+     "AI Companion (F15)" · "F15 · Coach study path" · "F15 · Coach voice quiz" ·
+     "Group spaces (F09)" · "F11 · Tutor Studio" · "F12 · Admin" ·
+     "F14 · State - offline banner" · "F14 · Error - server retry" ·
+     "F03 · AI summary" · "F04 · Flashcards" · "F05 · Quiz"
+   The Dark page carries the ten canonical flows M-A … M-J plus SEVEN state flows named `Flow 1 … Flow 7`
+   that belong to the study-plan work in progress, and one more (`Flow 8` → `DARK_182`) created during
+   this sprint. So:
+
+     - Presenting from the LINK (Light, 17 named flows) is the best first impression: feature-shaped
+       flows with readable names, and it needs no explanation.
+     - Presenting from the DARK page is best for the labelled feature blocks and the `DARK_188`
+       declaration board, with the ten M-A … M-J flows as the spine. The eight `Flow N` starts should
+       be cleared before the freeze, because a flow list that mixes "M-C · Summary & quiz generators"
+       with "Flow 4" reads as unfinished.
+
+   Both pages were walked as graphs on 13 Nov 2026: every one of the ten named Dark flows resolves,
+   reaches 65–80 screens at depth 7–16, and has ZERO screens with no way onward. That is what a
+   playtest now has to confirm by hand (P6-2) rather than discover.
+
+4. NINETEEN REACTIONS WERE POINTING AT THE LIGHT TWINS. On the Dark page, the F16/F17 screens (142–154)
+   carried destinations on the Light page - e.g. `DARK_142`'s control pointed at the Light
+   `146_GroupChat_SlowMode_Muted`. The API stores that happily and Present mode does nothing with it, so
+   nineteen taps were inert. All nineteen were re-pointed at the Dark screen of the same number
+   (tools/figma-repoint-crosspage.js); cross-page destinations are now **0**. One destination remains
+   odd and is left for its owner: `DARK_70s` "Field card / Duration" points at `939:2` `F06-S1-DURATION`,
+   which is a study-plan state frame rather than a screen.
+
+5. THE LINK PERMISSION IS TEMPORARILY CAN-EDIT, AND SECTION 1 ABOVE IS NOT TRUE UNTIL IT IS RESTORED.
+   On 13 Nov 2026 the Share dialog listed only two people (Saleh, owner; Tasbeeh, can edit), so the other
+   three members could not open their own frames. Access was opened by setting the LINK to "Can edit".
+   That was the fastest unblock and it is not the end state:
+     - it is anonymous, so nobody can see who used it, and anyone holding that URL can edit the
+       submission file;
+     - section 1 of this document still says "Anyone with the link -> Can view", which is the permission
+       a marker should have;
+     - an open edit link must not be live while the .fig is exported (P6-4).
+   The order that leaves the file correct: invite Mohammed (`202401702`), Shahad (`202305767`) and Fatema
+   (`202304804`) individually as **Can edit**; have them accept; set the link back to **Can view**; then
+   re-run the anonymous check:
+     curl -s 'https://www.figma.com/api/oembed?url=https%3A%2F%2Fwww.figma.com%2Fdesign%2FuzTHnydXGeZSmImS5k2cLv'
+   It answers with the file title for any link-visible file, so a pass only proves visibility, not the
+   role - the role has to be read in the Share dialog. Until the downgrade happens, treat this section as
+   the record of a known, temporary exposure rather than an oversight.
+
+   RESOLVED, 13 Nov 2026 18:30. The link was returned to **Can view** by the owner, and the anonymous
+   request above was re-run immediately afterwards: it still resolves `{"title":"StudyForge",…}` with a
+   thumbnail, which is the important half - reverting the permission did **not** break the marker's access.
+   Section 1's claim is true again. The five members keep their individual **Can edit** invites, which is
+   where editing should live: auditable, and unaffected by the link setting.
 
