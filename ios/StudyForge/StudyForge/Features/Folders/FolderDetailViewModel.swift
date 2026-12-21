@@ -39,11 +39,37 @@ final class FolderDetailViewModel {
     /// never another member's — see `canAddItems`.
     private let me: String
 
-    init(folderId: String, folders: any FolderStore, materials: any MaterialStore, me: String) {
+    /// The signed-in student's Firebase uid, when the app knows it. See
+    /// `SharedFolder.role(forMemberUid:name:)` for how the two are combined.
+    private let meUid: String?
+
+    /// The classmate directory the invitation picker searches. Defaults to the provider that
+    /// offers nobody, so a build with no cohort query cannot invent classmates.
+    private let directory: any FolderMemberDirectory
+
+    /// Where a linked course's title comes from, so the detail header names the course the same way
+    /// the list row does.
+    private let courses: any FolderCourseProvider
+
+    /// The courses on offer, resolved once on load for the header's course line.
+    private(set) var courseOptions: [FolderCourse] = []
+
+    init(
+        folderId: String,
+        folders: any FolderStore,
+        materials: any MaterialStore,
+        me: String,
+        meUid: String? = nil,
+        directory: any FolderMemberDirectory = UnavailableFolderMemberDirectory(),
+        courses: any FolderCourseProvider = UnavailableFolderCourseProvider()
+    ) {
         self.folderId = folderId
         self.folders = folders
         self.materials = materials
         self.me = me
+        self.meUid = meUid
+        self.directory = directory
+        self.courses = courses
     }
 
     // MARK: Derived
@@ -78,11 +104,27 @@ final class FolderDetailViewModel {
     var members: [FolderMember] { state.value?.members ?? [] }
     var isLoading: Bool { state.isLoading }
 
+    /// The folder's activity, newest first, for the Activity tab.
+    ///
+    /// Read straight from the folder's own log — nothing is derived, re-ordered by anything but its
+    /// timestamps, or synthesised. A log-less (legacy) folder yields an empty list and the tab shows
+    /// its empty state rather than a made-up history.
+    var activity: [FolderActivityEvent] { folder?.activityNewestFirst ?? [] }
+
+    /// Whether there is anything to show in the Activity tab.
+    var hasActivity: Bool { !activity.isEmpty }
+
     /// Set when an action (adding an item, changing a permission) fails.
     ///
     /// Kept SEPARATE from `state` so a failed action does not blank out the folder that is already on
     /// screen — the student keeps the folder and sees the error above it.
     private(set) var error: AppError?
+
+    /// The signed-in student's role in this folder — the one answer the screen gates on.
+    ///
+    /// Resolved by uid where the app knows the student's uid, falling back to a name match only for
+    /// LEGACY members that carry no uid. See `SharedFolder.role(forMemberUid:name:)`.
+    var role: FolderRole { folder?.role(forMemberUid: meUid, name: me) ?? .none }
 
     /// Whether the SIGNED-IN student may add items to this folder.
     ///
@@ -90,7 +132,13 @@ final class FolderDetailViewModel {
     /// here can edit" — either of which let a Viewer or Commenter see a working "Add item". Owner and
     /// Editor may; Viewer, Commenter and a non-member may not. "Add item" is HIDDEN rather than
     /// disabled, for the same reason as before: a control the student can never use is worse than none.
-    var canAddItems: Bool { folder?.role(forMemberNamed: me).canAddItems ?? false }
+    var canAddItems: Bool { role.canAddItems }
+
+    /// Whether anyone may be invited to this folder at all.
+    ///
+    /// False for a folder whose visibility is owner-only, where "Add member" is hidden AND
+    /// `invite(_:permission:)` refuses — the same button-and-action agreement the Add-item gate has.
+    var canInvite: Bool { folder?.visibility.allowsInvitations ?? false }
 
     // MARK: Copy
 
@@ -104,6 +152,93 @@ final class FolderDetailViewModel {
     var memberNamePlaceholder: String { L10n.folderMemberNamePlaceholder.string }
     var permissionLabel: String { L10n.folderPermissionLabel.string }
     var ownerRoleTitle: String { L10n.folderRoleOwner.string }
+
+    // MARK: Copy — the Activity tab, the rename, and the course line
+    //
+    // Every string here REUSES an existing catalogue key, because the shared catalogue has no
+    // `folder.activityTab` / `folder.rename` / `folder.courseLabel` yet and adding keys is M1's lane
+    // (`Core/Localisation/`). Each reuse is the nearest honest fit and names the key M1 should add.
+
+    /// The Activity tab's label.
+    ///
+    /// `admin.auditHeading` ("Recent changes") rather than a bare "Activity": it is the catalogue's
+    /// own name for a list of recorded changes, and it promises no more than the log holds. M1
+    /// should add `folder.activityTab`.
+    var activityTabTitle: String { L10n.adminAuditHeading.string }
+
+    /// The Activity tab's empty state.
+    ///
+    /// `search.emptyTitle` ("Nothing found") is deliberately neutral: a folder created before the log
+    /// existed has nothing recorded, and the screen says exactly that rather than explaining a
+    /// failure. M1 should add `folder.activityEmpty`.
+    var activityEmptyTitle: String { L10n.search.emptyTitle.string }
+
+    /// What an activity row says the actor DID, in the catalogue's own words.
+    ///
+    /// One verb per kind, each borrowed from the control that performs the same action — "Add item",
+    /// "Delete", "Add member", "Rename" — so the log and the buttons use one vocabulary. M1 should
+    /// add `folder.activity.*` and these should point at them.
+    func activityActionTitle(_ kind: FolderActivityKind) -> String {
+        switch kind {
+        case .created: L10n.folderCreate.string
+        case .renamed: L10n.adminTaxonomyRename.string
+        case .itemAdded: L10n.folderAddItem.string
+        case .itemRemoved: L10n.commonDelete.string
+        case .memberInvited: L10n.folderAddMember.string
+        case .memberRemoved: L10n.commonDelete.string
+        case .permissionChanged: L10n.folderPermissionLabel.string
+        case .visibilityChanged: L10n.folderPermissionLabel.string
+        }
+    }
+
+    /// The rename action and its dialog title — "Rename" and "Rename '<name>'".
+    ///
+    /// Both reuse the taxonomy rename's copy, for the same reason as the list screen's. See
+    /// `FolderListViewModel.renameTitle`.
+    var renameTitle: String { L10n.adminTaxonomyRename.string }
+
+    func renameDialogTitle(for folder: SharedFolder) -> String {
+        L10n.adminTaxonomyRenameTitle.string(folder.name)
+    }
+
+    /// The missing-folder state's way back to the list.
+    var backToListTitle: String { L10n.commonBack.string }
+
+    /// The visibility row's label and its two option titles.
+    ///
+    /// Same reuse as the list screen's create sheet — `folder.permissionLabel` ("Permission") for the
+    /// row, "Owner" / "Members" for the answers the rules can enforce. M1 should add
+    /// `folder.visibility*`. See `FolderListViewModel.visibilityLabel`.
+    var visibilityLabel: String { L10n.folderPermissionLabel.string }
+
+    func visibilityTitle(_ visibility: FolderVisibility) -> String {
+        switch visibility {
+        case .shared: L10n.folderMembersTab.string
+        case .privateToOwner: L10n.folderRoleOwner.string
+        }
+    }
+
+    /// The header's linked-course row: the label, and the "unavailable" note.
+    ///
+    /// `profile.academic.courses` ("Enrolled courses") is the catalogue's name for a student's course
+    /// list; `folderNoItems` ("Nothing shared here yet.") is NOT reused here — the unavailable note
+    /// borrows `search.emptyTitle` ("Nothing found") instead, which is honest about a link the app
+    /// can no longer resolve. M1 should add `folder.courseLabel` / `folder.courseUnavailable`.
+    var courseLabel: String { L10n.profileAcademicCourses.string }
+    var courseUnavailableTitle: String { L10n.search.emptyTitle.string }
+
+    /// The title of the course this folder is linked to, or `nil` when it is not linked — or when the
+    /// link cannot be resolved, which `linkedCourseIsUnavailable` reports separately.
+    func linkedCourseTitle(for folder: SharedFolder) -> String? {
+        guard let id = folder.linkedCourseId else { return nil }
+        return courseOptions.first { $0.id == id }?.title
+    }
+
+    /// Whether the folder is linked to a course that can no longer be resolved.
+    func linkedCourseIsUnavailable(for folder: SharedFolder) -> Bool {
+        guard let id = folder.linkedCourseId else { return false }
+        return !courseOptions.contains { $0.id == id }
+    }
 
     /// The item-selection toggle, and the confirmation label beside it.
     ///
@@ -136,9 +271,13 @@ final class FolderDetailViewModel {
 
     /// The error the missing-folder state renders.
     ///
-    /// It reuses the folder store's own failure, which already carries a title, a message and a
-    /// "Try again", so the screen adds no copy of its own.
-    var missingFolderError: AppError { AppError.from(FolderError.storageFailed) }
+    /// A folder that no longer resolves was DELETED or is no longer accessible — from the client's
+    /// side the two are the same denial, and both are a permissions fact rather than a fault on our
+    /// side. So the state renders the catalogue's own `.notPermitted` copy ("You don't have access to
+    /// this") rather than the generic "Something went wrong on our side", which would blame the
+    /// backend for a folder the student (or a teammate) deleted. It carries no default recovery
+    /// action, which is why the screen supplies its own "Back" — the one useful thing to offer.
+    var missingFolderError: AppError { .notPermitted }
 
     func load() async {
         state = .loading
@@ -148,6 +287,12 @@ final class FolderDetailViewModel {
         // behind them. A failed read CLEARS the ids, so nothing is filtered and a transient failure
         // cannot make a folder look as though its items had gone — see `isAvailable`.
         libraryMaterialIds = (try? await materials.all()).map { Set($0.map(\.id)) }
+
+        // Resolved once. Only used for the header's course line, so a failure leaves it empty and the
+        // header simply shows no course rather than blocking the folder.
+        if courseOptions.isEmpty {
+            courseOptions = (try? await courses.linkedCourseOptions()) ?? []
+        }
 
         do {
             guard let folder = try await folders.folder(id: folderId) else {
@@ -184,6 +329,7 @@ final class FolderDetailViewModel {
             folder.items.append(
                 FolderItem(kind: .material, referenceId: material.id, title: material.title)
             )
+            folder.record(.itemAdded, actorName: me, actorUid: meUid, detail: material.title)
         }
     }
 
@@ -204,11 +350,23 @@ final class FolderDetailViewModel {
         guard canAddItems else { return }
         let ids = Set(items.map(\.id))
         guard !ids.isEmpty else { return }
-        await mutate { $0.items.removeAll { ids.contains($0.id) } }
+        // The detail names the item when exactly one goes, and stays silent for a multi-delete: a
+        // log line that listed a partial selection would be guessing which of them the student meant.
+        let detail = items.count == 1 ? items[0].title : nil
+        await mutate { folder in
+            folder.items.removeAll { ids.contains($0.id) }
+            folder.record(.itemRemoved, actorName: me, actorUid: meUid, detail: detail)
+        }
     }
 
     // MARK: Members
 
+    /// Adds a member by TYPED NAME. The legacy path, kept for a folder whose invitee is not in the
+    /// classmate directory (and for the fixtures the existing tests use).
+    ///
+    /// Such a member has NO uid — see `FolderMember` — and this method does not invent one. Where the
+    /// person can be chosen from the directory, `invite(_:permission:)` is the path that records a
+    /// real identity.
     func addMember(name: String, permission: FolderPermission) async {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -217,7 +375,32 @@ final class FolderDetailViewModel {
             return
         }
         memberError = nil
-        await mutate { $0.members.append(FolderMember(name: trimmed, permission: permission)) }
+        await mutate { folder in
+            folder.members.append(FolderMember(name: trimmed, permission: permission))
+            folder.record(.memberInvited, actorName: me, actorUid: meUid, detail: trimmed)
+        }
+    }
+
+    /// Invites classmates the picker selected, with one permission for all of them.
+    ///
+    /// Each invitation is written with the candidate's REAL uid, which is what makes the member
+    /// identifiable and what lets the mapper key a `folders/{id}/members/{uid}` document for them.
+    /// Anyone already in the folder is skipped, so a stale selection cannot produce a duplicate —
+    /// and the whole action carries the visibility gate, so a folder that is not shared refuses even
+    /// when a caller reaches this method directly.
+    func invite(_ candidates: [FolderMemberCandidate], permission: FolderPermission) async {
+        guard canInvite, !candidates.isEmpty else { return }
+        memberError = nil
+        await mutate { folder in
+            for candidate in candidates {
+                guard !folder.contains(memberWithUid: candidate.uid) else { continue }
+                guard !folder.contains(memberNamed: candidate.name) else { continue }
+                folder.members.append(
+                    FolderMember(name: candidate.name, permission: permission, uid: candidate.uid)
+                )
+                folder.record(.memberInvited, actorName: me, actorUid: meUid, detail: candidate.name)
+            }
+        }
     }
 
     func setPermission(_ permission: FolderPermission, for member: FolderMember) async {
@@ -225,13 +408,46 @@ final class FolderDetailViewModel {
         guard !member.isOwner else { return }
         await mutate { folder in
             guard let index = folder.members.firstIndex(where: { $0.id == member.id }) else { return }
+            guard folder.members[index].permission != permission else { return }
             folder.members[index].permission = permission
+            folder.record(.permissionChanged, actorName: me, actorUid: meUid, detail: member.name)
         }
     }
 
     func removeMember(_ member: FolderMember) async {
         guard !member.isOwner else { return }
-        await mutate { $0.members.removeAll { $0.id == member.id } }
+        await mutate { folder in
+            folder.members.removeAll { $0.id == member.id }
+            folder.record(.memberRemoved, actorName: me, actorUid: meUid, detail: member.name)
+        }
+    }
+
+    /// Changes the folder's visibility.
+    ///
+    /// Narrowing to owner-only deliberately does NOT evict the members already in the folder: they
+    /// are still members under the rules, so removing them would be a data change nobody asked for.
+    /// What it does change is whether NEW invitations are allowed — and that is the only thing the
+    /// visibility field was ever able to enforce (see `FolderVisibility`).
+    func setVisibility(_ visibility: FolderVisibility) async {
+        guard folder?.visibility != visibility else { return }
+        let title = visibilityTitle(visibility)
+        await mutate { folder in
+            folder.visibility = visibility
+            folder.record(.visibilityChanged, actorName: me, actorUid: meUid, detail: title)
+        }
+    }
+
+    /// Builds the classmate picker, seeded with who may NOT be invited.
+    ///
+    /// The exclusions are resolved HERE, from the folder's own members and the signed-in identity, so
+    /// the picker cannot offer the current user, the folder's owner, or anybody already in the folder.
+    func makeMemberPicker() -> FolderMemberPickerViewModel {
+        FolderMemberPickerViewModel(
+            directory: directory,
+            currentUserUid: meUid,
+            ownerUid: folder?.owner?.uid,
+            existingMembers: members
+        )
     }
 
     func clearMemberError() { memberError = nil }

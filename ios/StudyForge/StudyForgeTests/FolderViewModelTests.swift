@@ -445,3 +445,559 @@ struct FolderDetailViewModelTests {
         #expect(viewModel.permissionTitle(.edit) == L10n.folderPermissionEdit.string)
     }
 }
+
+// MARK: - The create sheet's choices
+
+@Suite("Folder create choices (F08)")
+@MainActor
+struct FolderCreateChoicesTests {
+
+    private func material(_ id: String, courseId: String) -> Material {
+        Material(id: id, title: "Lecture \(id)", courseId: courseId, source: .text, text: "body")
+    }
+
+    @Test("Creating a folder stores the colour, icon, visibility and course the sheet chose")
+    func createStoresTheChoices() async throws {
+        let store = InMemoryFolderStore()
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali", meUid: "uid_sara")
+
+        viewModel.name = "Databases"
+        viewModel.newFolderColor = .teal
+        viewModel.newFolderIcon = .flask
+        viewModel.newFolderVisibility = .privateToOwner
+        viewModel.newFolderCourseId = "cs201"
+
+        await viewModel.create(ownerName: "Sara Ali")
+
+        let folder = try #require(try await store.all().first)
+        #expect(folder.color == .teal)
+        #expect(folder.icon == .flask)
+        #expect(folder.visibility == .privateToOwner)
+        #expect(folder.linkedCourseId == "cs201")
+    }
+
+    @Test("The creator becomes the owner, identified by their uid as well as their name")
+    func createRecordsTheOwnerUid() async throws {
+        let store = InMemoryFolderStore()
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali", meUid: "uid_sara")
+        viewModel.name = "Databases"
+
+        await viewModel.create(ownerName: "Sara Ali")
+
+        let folder = try #require(try await store.all().first)
+        #expect(folder.owner?.uid == "uid_sara")
+        #expect(folder.owner?.isOwner == true)
+    }
+
+    @Test("Creating a folder records its FIRST activity entry — the creation itself")
+    func createRecordsActivity() async throws {
+        let store = InMemoryFolderStore()
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali", meUid: "uid_sara")
+        viewModel.name = "Databases"
+
+        await viewModel.create(ownerName: "Sara Ali")
+
+        let folder = try #require(try await store.all().first)
+        #expect(folder.activity.count == 1)
+        #expect(folder.activity.first?.kind == .created)
+        #expect(folder.activity.first?.actorName == "Sara Ali")
+        #expect(folder.activity.first?.actorUid == "uid_sara")
+    }
+
+    @Test("The create form returns to its defaults after a successful create")
+    func createResetsTheForm() async {
+        let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali")
+        viewModel.name = "Databases"
+        viewModel.newFolderColor = .rose
+
+        await viewModel.create(ownerName: "Sara Ali")
+
+        #expect(viewModel.name.isEmpty)
+        #expect(viewModel.newFolderColor == .default, "the next folder does not inherit this one's colour")
+    }
+
+    @Test("Course options come from the injected provider, and an unresolvable link reads as unavailable")
+    func courseOptionsLoad() async {
+        let library = InMemoryMaterialStore(seededWith: [material("a", courseId: "cs201")])
+        let viewModel = FolderListViewModel(
+            store: InMemoryFolderStore(),
+            me: "Sara Ali",
+            courses: LibraryFolderCourseProvider(materials: library)
+        )
+
+        await viewModel.loadCourseOptions()
+
+        #expect(viewModel.courseOptions.map(\.id) == ["cs201"])
+        #expect(viewModel.linkedCourseTitle(for: SharedFolder(name: "x", linkedCourseId: "cs201")) == "cs201")
+        #expect(viewModel.linkedCourseTitle(for: SharedFolder(name: "x")) == nil, "unlinked shows nothing")
+        #expect(viewModel.linkedCourseIsUnavailable(SharedFolder(name: "x", linkedCourseId: "gone")))
+    }
+}
+
+// MARK: - Rename, by identity
+
+@Suite("Folder rename (F08)")
+@MainActor
+struct FolderRenameTests {
+
+    private func folder() -> SharedFolder {
+        SharedFolder(id: "f1", name: "Database revision", members: [
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara"),
+            FolderMember(name: "Layla", permission: .view, uid: "uid_layla"),
+        ])
+    }
+
+    @Test("Renaming records the change, naming the actor by uid")
+    func renameRecordsActivity() async throws {
+        let store = InMemoryFolderStore(seededWith: [folder()])
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali", meUid: "uid_sara")
+        await viewModel.load()
+
+        await viewModel.rename(viewModel.folders[0], to: "Databases")
+
+        let stored = try #require(try await store.folder(id: "f1"))
+        #expect(stored.name == "Databases")
+        #expect(stored.activity.last?.kind == .renamed)
+        #expect(stored.activity.last?.actorUid == "uid_sara")
+        #expect(stored.activity.last?.detail == "Databases")
+    }
+
+    @Test("A rename that changes nothing is not recorded")
+    func noOpRenameIsNotRecorded() async throws {
+        let store = InMemoryFolderStore(seededWith: [folder()])
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali", meUid: "uid_sara")
+        await viewModel.load()
+
+        await viewModel.rename(viewModel.folders[0], to: "  Database revision  ")
+
+        #expect(try await store.folder(id: "f1")?.activity.isEmpty == true,
+                "nothing happened, so nothing is logged")
+    }
+
+    @Test("A viewer cannot rename, whether matched by uid or by name")
+    func viewerCannotRename() async throws {
+        let store = InMemoryFolderStore(seededWith: [folder()])
+        let viewModel = FolderListViewModel(store: store, me: "Layla", meUid: "uid_layla")
+        await viewModel.load()
+
+        await viewModel.rename(viewModel.folders[0], to: "Renamed by a viewer")
+
+        #expect(try await store.folder(id: "f1")?.name == "Database revision")
+    }
+
+    @Test("A namesake with a different uid cannot rename somebody else's folder")
+    func namesakeCannotRename() async throws {
+        let store = InMemoryFolderStore(seededWith: [folder()])
+        // The OWNER's name, but a different uid — exactly the case a name-based gate got wrong.
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali", meUid: "uid_someone_else")
+        await viewModel.load()
+
+        #expect(viewModel.canManage(viewModel.folders[0]) == false)
+        await viewModel.rename(viewModel.folders[0], to: "Renamed by a namesake")
+
+        #expect(try await store.folder(id: "f1")?.name == "Database revision")
+    }
+
+    @Test("The rename action and dialog read as Rename, naming the folder")
+    func renameCopy() {
+        let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali")
+        #expect(viewModel.renameTitle == L10n.adminTaxonomyRename.string)
+        #expect(
+            viewModel.renameDialogTitle(for: folder())
+                == L10n.adminTaxonomyRenameTitle.string("Database revision")
+        )
+    }
+}
+
+// MARK: - Detail: activity, visibility and identity
+
+@Suite("Folder detail activity and access (F08)")
+@MainActor
+struct FolderDetailAccessTests {
+
+    private func owner() -> FolderMember {
+        FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara")
+    }
+
+    private func model(
+        folder: SharedFolder,
+        materials: any MaterialStore = InMemoryMaterialStore(),
+        me: String = "Sara Ali",
+        meUid: String? = "uid_sara"
+    ) async -> (FolderDetailViewModel, InMemoryFolderStore) {
+        let store = InMemoryFolderStore(seededWith: [folder])
+        let viewModel = FolderDetailViewModel(
+            folderId: folder.id, folders: store, materials: materials, me: me, meUid: meUid
+        )
+        await viewModel.load()
+        return (viewModel, store)
+    }
+
+    @Test("Adding and removing an item is recorded in the folder's log")
+    func itemEvents() async throws {
+        let material = Material(title: "Lecture 4", source: .text, text: "body")
+        let (viewModel, store) = await model(
+            folder: SharedFolder(id: "f1", name: "x", members: [owner()]),
+            materials: InMemoryMaterialStore(seededWith: [material])
+        )
+
+        await viewModel.addMaterial(material)
+        let added = try #require(try await store.folder(id: "f1"))
+        #expect(added.activity.last?.kind == .itemAdded)
+        #expect(added.activity.last?.detail == "Lecture 4")
+
+        await viewModel.removeItems(viewModel.items)
+        let removed = try #require(try await store.folder(id: "f1"))
+        #expect(removed.activity.last?.kind == .itemRemoved)
+    }
+
+    @Test("Changing a permission and removing a member are each recorded")
+    func memberEvents() async throws {
+        let invited = FolderMember(name: "Omar", permission: .view, uid: "uid_omar")
+        let (viewModel, store) = await model(
+            folder: SharedFolder(id: "f1", name: "x", members: [owner(), invited])
+        )
+
+        await viewModel.setPermission(.edit, for: invited)
+        #expect(try await store.folder(id: "f1")?.activity.last?.kind == .permissionChanged)
+        #expect(try await store.folder(id: "f1")?.activity.last?.detail == "Omar")
+
+        await viewModel.removeMember(invited)
+        #expect(try await store.folder(id: "f1")?.activity.last?.kind == .memberRemoved)
+    }
+
+    @Test("A viewer cannot add items, even when another member here can edit")
+    func viewerCannotAddItemsBesideAnEditor() async throws {
+        let material = Material(title: "Lecture 4", source: .text, text: "body")
+        let shared = SharedFolder(id: "f1", name: "x", members: [
+            owner(),
+            FolderMember(name: "Omar", permission: .edit, uid: "uid_omar"),
+            FolderMember(name: "Layla", permission: .view, uid: "uid_layla"),
+        ])
+        let (viewModel, store) = await model(
+            folder: shared,
+            materials: InMemoryMaterialStore(seededWith: [material]),
+            me: "Layla",
+            meUid: "uid_layla"
+        )
+
+        #expect(viewModel.canAddItems == false, "another member CAN edit; that is not Layla's right")
+        await viewModel.addMaterial(material)
+        #expect(try await store.folder(id: "f1")?.items.isEmpty == true)
+    }
+
+    @Test("A namesake with a different uid cannot add items")
+    func namesakeCannotAddItems() async throws {
+        let material = Material(title: "Lecture 4", source: .text, text: "body")
+        let (viewModel, store) = await model(
+            folder: SharedFolder(id: "f1", name: "x", members: [owner()]),
+            materials: InMemoryMaterialStore(seededWith: [material]),
+            me: "Sara Ali",
+            meUid: "uid_someone_else"
+        )
+
+        #expect(viewModel.canAddItems == false)
+        await viewModel.addMaterial(material)
+        #expect(try await store.folder(id: "f1")?.items.isEmpty == true)
+    }
+
+    @Test("A session with no uid still resolves a legacy name-based membership")
+    func uidlessSessionFallsBackToName() async {
+        let (viewModel, _) = await model(
+            folder: SharedFolder(id: "f1", name: "x", members: [
+                FolderMember(name: "Sara Ali", permission: .edit, isOwner: true),
+            ]),
+            me: "Sara Ali",
+            meUid: nil
+        )
+        #expect(viewModel.canAddItems)
+    }
+}
+
+// MARK: - Visibility management
+
+@Suite("Folder visibility management (F08)")
+@MainActor
+struct FolderVisibilityTests {
+
+    private func folder() -> SharedFolder {
+        SharedFolder(id: "f1", name: "x", members: [
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara"),
+        ], visibility: .shared)
+    }
+
+    private func model() async -> (FolderDetailViewModel, InMemoryFolderStore) {
+        let store = InMemoryFolderStore(seededWith: [folder()])
+        let viewModel = FolderDetailViewModel(
+            folderId: "f1", folders: store, materials: InMemoryMaterialStore(),
+            me: "Sara Ali", meUid: "uid_sara"
+        )
+        await viewModel.load()
+        return (viewModel, store)
+    }
+
+    @Test("A visibility change is persisted and recorded")
+    func changeIsPersisted() async throws {
+        let (viewModel, store) = await model()
+
+        await viewModel.setVisibility(.privateToOwner)
+
+        let stored = try #require(try await store.folder(id: "f1"))
+        #expect(stored.visibility == .privateToOwner)
+        #expect(stored.activity.last?.kind == .visibilityChanged)
+        #expect(viewModel.folder?.visibility == .privateToOwner, "the screen shows what was STORED")
+    }
+
+    @Test("A setting that changes nothing is not recorded")
+    func noOpChangeIsNotRecorded() async throws {
+        let (viewModel, store) = await model()
+
+        await viewModel.setVisibility(.shared)
+
+        #expect(try await store.folder(id: "f1")?.activity.isEmpty == true)
+    }
+
+    @Test("A private folder takes no invitations — the ACTION refuses, not only the button")
+    func privateFolderRefusesInvitations() async throws {
+        let (viewModel, store) = await model()
+        await viewModel.setVisibility(.privateToOwner)
+        #expect(viewModel.canInvite == false)
+
+        await viewModel.invite(
+            [FolderMemberCandidate(uid: "uid_layla", name: "Layla")],
+            permission: .view
+        )
+
+        #expect(try await store.folder(id: "f1")?.members.count == 1, "nobody was invited")
+    }
+
+    @Test("A shared folder accepts invitations, and every invited member carries a real uid")
+    func sharedFolderAcceptsInvitations() async throws {
+        let (viewModel, store) = await model()
+        #expect(viewModel.canInvite)
+
+        await viewModel.invite([
+            FolderMemberCandidate(uid: "uid_layla", name: "Layla"),
+            FolderMemberCandidate(uid: "uid_noor", name: "Noor"),
+        ], permission: .comment)
+
+        let stored = try #require(try await store.folder(id: "f1"))
+        #expect(stored.members.count == 3)
+        #expect(stored.members.allSatisfy { $0.uid != nil }, "every member has a real uid")
+        #expect(stored.members.last?.permission == .comment, "the chosen permission is applied")
+        #expect(stored.activity.filter { $0.kind == .memberInvited }.count == 2, "both invitations logged")
+    }
+
+    @Test("Somebody already in the folder is skipped, so a stale selection cannot duplicate them")
+    func duplicateInvitationIsSkipped() async throws {
+        let (viewModel, store) = await model()
+
+        await viewModel.invite(
+            [FolderMemberCandidate(uid: "uid_sara", name: "Sara Ali")],
+            permission: .view
+        )
+
+        #expect(try await store.folder(id: "f1")?.members.count == 1, "the owner is already a member")
+    }
+}
+
+// MARK: - The missing-folder state
+
+@Suite("Folder missing state (F08)")
+@MainActor
+struct FolderMissingStateTests {
+
+    @Test("An id that resolves to nothing is reported as missing, not as a backend fault")
+    func missingFolder() async {
+        let viewModel = FolderDetailViewModel(
+            folderId: "gone", folders: InMemoryFolderStore(), materials: InMemoryMaterialStore(),
+            me: "Sara Ali", meUid: "uid_sara"
+        )
+        await viewModel.load()
+
+        #expect(viewModel.isMissing)
+        #expect(viewModel.folder == nil)
+        #expect(viewModel.isLoading == false)
+        #expect(viewModel.missingFolderError == .notPermitted)
+    }
+
+    @Test("A read FAILURE is kept distinct from a folder that is missing")
+    func failureIsNotMissing() async {
+        let store = InMemoryFolderStore()
+        await store.forceFailure(.storageFailed)
+        let viewModel = FolderDetailViewModel(
+            folderId: "f1", folders: store, materials: InMemoryMaterialStore(), me: "Sara Ali"
+        )
+        await viewModel.load()
+
+        #expect(viewModel.isMissing == false, "a failed read is NOT a missing folder")
+        #expect(viewModel.error != nil)
+    }
+
+    @Test("The state offers a way back to the list, in the catalogue's own words")
+    func offersTheWayBack() {
+        let viewModel = FolderDetailViewModel(
+            folderId: "gone", folders: InMemoryFolderStore(), materials: InMemoryMaterialStore(),
+            me: "Sara Ali"
+        )
+        #expect(viewModel.backToListTitle == L10n.commonBack.string)
+    }
+}
+
+// MARK: - The classmate picker
+
+@Suite("Folder member picker (F08)")
+@MainActor
+struct FolderMemberPickerTests {
+
+    private func picker(
+        directory: any FolderMemberDirectory = InMemoryFolderMemberDirectory(seededWith: [
+            FolderMemberCandidate(uid: "uid_layla", name: "Layla"),
+            FolderMemberCandidate(uid: "uid_noor", name: "Noor"),
+            FolderMemberCandidate(uid: "uid_omar", name: "Omar"),
+        ]),
+        members: [FolderMember] = [
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara"),
+        ]
+    ) -> FolderMemberPickerViewModel {
+        FolderMemberPickerViewModel(
+            directory: directory,
+            currentUserUid: "uid_sara",
+            ownerUid: "uid_sara",
+            existingMembers: members
+        )
+    }
+
+    @Test("A search lists the classmates; an empty query lists them all")
+    func search() async {
+        let picker = picker()
+
+        await picker.search()
+        #expect(picker.results.count == 3)
+
+        picker.query = "om"
+        await picker.search()
+        #expect(picker.results.map(\.uid) == ["uid_omar"])
+    }
+
+    @Test("Several classmates can be selected, and the selection keeps their names")
+    func multiSelect() async {
+        let picker = picker()
+        await picker.search()
+
+        picker.toggle(picker.results[0])
+        picker.toggle(picker.results[1])
+
+        #expect(picker.selectedCount == 2)
+        #expect(picker.canConfirm)
+        #expect(picker.selected.map(\.name).sorted() == ["Layla", "Noor"].sorted())
+
+        picker.toggle(picker.results[0])
+        #expect(picker.selectedCount == 1, "a second tap removes the classmate")
+    }
+
+    @Test("The current user, the owner and existing members are not offered")
+    func exclusions() async {
+        let picker = picker(members: [
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara"),
+            FolderMember(name: "Omar", permission: .view, uid: "uid_omar"),
+        ])
+        await picker.search()
+
+        let uids = picker.results.map(\.uid)
+        #expect(uids.contains("uid_sara") == false, "the current user, who is also the owner")
+        #expect(uids.contains("uid_omar") == false, "already a member")
+        #expect(uids.contains("uid_layla"))
+    }
+
+    @Test("A name-only member blocks a classmate of the same name, so the duplicate is not offered")
+    func legacyNameIsNotOfferedAgain() async {
+        let picker = picker(members: [
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara"),
+            FolderMember(name: "Layla", permission: .view),   // legacy: no uid
+        ])
+        await picker.search()
+
+        #expect(picker.results.map(\.name).contains("Layla") == false)
+        #expect(picker.isInviteable(FolderMemberCandidate(uid: "uid_layla", name: "Layla")) == false)
+    }
+
+    @Test("The picker's copy comes from the catalogue")
+    func copyIsLocalised() {
+        let picker = picker()
+        #expect(picker.title == L10n.tutorInviteStudent.string)
+        #expect(picker.searchPlaceholder == L10n.tutorRosterSearchPlaceholder.string)
+        #expect(picker.permissionLabel == L10n.folderPermissionLabel.string)
+    }
+
+    @Test("An empty directory reads as 'nothing to show'; a query with no match reads as 'nothing found'")
+    func emptyStates() async {
+        let empty = picker(directory: UnavailableFolderMemberDirectory())
+        await empty.search()
+        #expect(empty.isEmpty)
+        #expect(empty.isUnfilteredEmpty, "no query typed, and nothing to search")
+
+        let searching = picker()
+        await searching.search()
+        searching.query = "zzz"
+        await searching.search()
+        #expect(searching.isEmpty)
+        #expect(searching.isUnfilteredEmpty == false, "a query WAS typed")
+        #expect(searching.emptyTitle == L10n.tutorRosterNoMatch.string)
+    }
+
+    @Test("A search failure is an error state, not an empty one")
+    func failureState() async {
+        let directory = InMemoryFolderMemberDirectory()
+        await directory.forceFailure(.offline)
+        let picker = picker(directory: directory)
+
+        await picker.search()
+
+        #expect(picker.error == .offline)
+        #expect(picker.isEmpty == false, "'we could not ask' is not 'there is nobody'")
+    }
+}
+
+// MARK: - The row's avatar stack and last activity
+
+@Suite("Folder row extras (F08)")
+@MainActor
+struct FolderRowExtrasTests {
+
+    @Test("Avatars come from the real members, owner first, with duplicates removed")
+    func avatarsAreRealAndDeduplicated() {
+        let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali", meUid: "uid_sara")
+        let folder = SharedFolder(id: "f1", name: "x", members: [
+            FolderMember(name: "Omar", permission: .view, uid: "uid_omar"),
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara"),
+            FolderMember(name: "Omar", permission: .view, uid: "uid_omar"),   // the same person twice
+        ])
+
+        let avatars = viewModel.avatarMembers(for: folder)
+        #expect(avatars.count == 2, "the duplicate is dropped")
+        #expect(avatars.first?.isOwner == true, "the owner comes first")
+    }
+
+    @Test("Last activity comes from the log, and a folder with no log shows none")
+    func lastActivityIsHonest() {
+        let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali")
+
+        var withLog = SharedFolder(id: "f1", name: "x")
+        withLog.record(.created, actorName: "Sara", at: Date(timeIntervalSince1970: 1_000))
+        withLog.record(.renamed, actorName: "Sara", at: Date(timeIntervalSince1970: 2_000))
+        #expect(viewModel.lastActivity(for: withLog) == Date(timeIntervalSince1970: 2_000))
+
+        let noLog = SharedFolder(id: "f2", name: "y", createdAt: Date(timeIntervalSince1970: 9_000))
+        #expect(viewModel.lastActivity(for: noLog) == nil, "the creation date is not last activity")
+    }
+
+    @Test("The row's labels come from the catalogue")
+    func copyIsLocalised() {
+        let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali")
+        #expect(viewModel.lastActivityLabel == L10n.adminAuditHeading.string)
+        #expect(viewModel.colourLabel == L10n.tutorCoverColour.string)
+        #expect(viewModel.visibilityTitle(.shared) == L10n.folderMembersTab.string)
+        #expect(viewModel.visibilityTitle(.privateToOwner) == L10n.folderRoleOwner.string)
+    }
+}

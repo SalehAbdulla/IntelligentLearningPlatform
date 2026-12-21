@@ -28,14 +28,18 @@
 //  -----------------------------------------------------------
 //  docs/05 §2.4 files a member at `folders/{id}/members/{uid}`: the uid IS the document
 //  id, and `backend/firestore.rules` authorises a reader through
-//  `exists(folders/$(folderId)/members/$(uid()))`. `FolderMember` records no uid — it is
-//  created from a typed display name — so the only member whose uid this app can resolve
-//  is the owner, whose uid arrives as the explicit `ownerUid` parameter. This mapper
-//  therefore writes exactly that one member document and returns the rest, the name-only
-//  members, through `nameOnlyMembers(of:)`, so a caller keeps them locally instead of
-//  this mapper fabricating an id the rules would not honour. That is a known limitation
-//  of the approved schema for a name-only member, recorded for the F08 Firebase review;
-//  it is NOT worked around here (docs/23: no invented schema, no invented uid).
+//  `exists(folders/$(folderId)/members/$(uid()))`. So a member can only be written when
+//  its uid is KNOWN. Two sources of uid exist, and no third: the folder owner's, which
+//  arrives as the explicit `ownerUid` parameter, and a member's own `FolderMember.uid`,
+//  recorded when the person was chosen from the classmate picker (which is why that picker
+//  exists — a typed display name is not an identity).
+//
+//  A member added by typed display name still has no uid, and this mapper will not invent
+//  one: neither the model's UUID nor the name may stand in for an identity the rules would
+//  honour. Those members come back through `nameOnlyMembers(of:)` so a caller keeps them
+//  locally. That is a known limitation of the approved schema for a name-only member,
+//  recorded for the F08 Firebase review; it is NOT worked around here (docs/23: no invented
+//  schema, no invented uid).
 //
 //  ONE DOCUMENT PER THING, AND SUBCOLLECTIONS ARE READ SEPARATELY
 //  -------------------------------------------------------------
@@ -93,6 +97,23 @@ struct FolderFirestoreMapper {
     private static let createdAtField = "createdAt"
     private static let updatedAtField = "updatedAt"
 
+    /// The folder's accent colour — equal to `FolderColor.rawValue`. A named vocabulary rather
+    /// than a hex string, so a palette change repaints every folder instead of leaving a stale
+    /// colour baked into a document.
+    private static let colourField = "color"
+
+    /// The folder's icon — equal to `FolderIcon.rawValue` (an SF Symbol name).
+    private static let iconField = "icon"
+
+    /// The identifier of the course the folder is linked to. Written ONLY when a folder has a
+    /// link: an unlinked folder omits the key rather than storing a null, so "no course" and "a
+    /// course with an empty id" cannot be confused.
+    private static let linkedCourseIdField = "linkedCourseId"
+
+    /// Who the folder is for (`shared` / `private`) — equal to `FolderVisibility.rawValue`.
+    private static let visibilityField = "visibility"
+
+
     /// A member's permission (`view` / `comment` / `edit`) — the stored vocabulary
     /// from docs/05 §2.4, equal to `FolderPermission.rawValue`.
     private static let permissionField = "permission"
@@ -141,13 +162,25 @@ struct FolderFirestoreMapper {
     /// - Returns: a dictionary of plain Foundation types ready for
     ///   `Firestore.firestore().collection("folders").document(id).setData(_:)`.
     static func newFolderDocument(_ folder: SharedFolder, ownerUid: String) -> [String: Any] {
-        [
+        var document: [String: Any] = [
             nameField: folder.name,
             ownerUidField: ownerUid,
             memberUidsField: memberUids(of: folder, ownerUid: ownerUid),
+            colourField: folder.color.rawValue,
+            iconField: folder.icon.rawValue,
+            visibilityField: folder.visibility.rawValue,
             createdAtField: folder.createdAt.timeIntervalSince1970,
             updatedAtField: folder.updatedAt.timeIntervalSince1970,
         ]
+
+        // Written only when there IS a link. Omitting the key for an unlinked folder keeps "no
+        // course" unambiguous, and keeps the document's shape identical to what it was before
+        // this field existed — see `folder(from:)`, which treats an absent key as "no link".
+        if let courseId = folder.linkedCourseId, !courseId.isEmpty {
+            document[linkedCourseIdField] = courseId
+        }
+
+        return document
     }
 
     /// Decodes a `folders/{id}` document back into a `SharedFolder`.
@@ -176,6 +209,17 @@ struct FolderFirestoreMapper {
             name: name,
             members: [],   // folders/{id}/members — fetched separately
             items: [],     // folders/{id}/items — fetched separately
+            // ADDED FIELDS DECODE WITH DEFAULTS. A document written before `color`, `icon`,
+            // `linkedCourseId` or `visibility` existed simply has no such key, and defaulting it
+            // is what lets an older folder load instead of failing the whole read. An unknown
+            // value is treated the same way — it is not a reason to drop the folder.
+            color: (data[colourField] as? String).flatMap { FolderColor(rawValue: $0) } ?? .default,
+            icon: (data[iconField] as? String).flatMap { FolderIcon(rawValue: $0) } ?? .default,
+            linkedCourseId: (data[linkedCourseIdField] as? String).flatMap { $0.isEmpty ? nil : $0 },
+            visibility: (data[visibilityField] as? String).flatMap { FolderVisibility(rawValue: $0) } ?? .default,
+            // Activity is deliberately not read here: the log is local (see FolderActivity.swift)
+            // and there is no `folders/{id}/activity` in the approved schema to read from.
+            activity: [],
             createdAt: Date(timeIntervalSince1970: createdAtInterval),
             updatedAt: Date(timeIntervalSince1970: updatedAtInterval)
         )
@@ -247,7 +291,7 @@ struct FolderFirestoreMapper {
 
         let isOwner = data[isOwnerField] as? Bool ?? false
 
-        return FolderMember(id: uid, name: name, permission: permission, isOwner: isOwner)
+        return FolderMember(id: uid, name: name, permission: permission, isOwner: isOwner, uid: uid)
     }
 
     /// The member documents to write under `folders/{id}/members` for a **new** folder,
@@ -267,35 +311,52 @@ struct FolderFirestoreMapper {
         of folder: SharedFolder,
         ownerUid: String
     ) -> [String: [String: Any]] {
-        guard let owner = folder.owner else { return [:] }
-        return [ownerUid: memberDocument(owner, uid: ownerUid)]
+        var documents: [String: [String: Any]] = [:]
+
+        // The owner, keyed by the uid supplied by the caller — the folder document's own
+        // `ownerUid`, which is the value the rules compare against.
+        if let owner = folder.owner {
+            documents[ownerUid] = memberDocument(owner, uid: ownerUid)
+        }
+
+        // Every OTHER member whose uid the app actually knows. Before `FolderMember.uid` existed
+        // this set was always empty, which is why the writer used to be owner-only; a member
+        // invited through the picker now carries a real uid and is written here, keyed by it.
+        let ownerId = folder.owner?.id
+        for member in folder.members where member.id != ownerId {
+            guard let uid = member.uid, !uid.isEmpty else { continue }
+            documents[uid] = memberDocument(member, uid: uid)
+        }
+
+        return documents
     }
 
     /// The uids to write into a **new** folder document's `memberUids` array, sorted for a
     /// stable value.
     ///
-    /// It lists exactly the members whose Firebase uid this app can resolve, and today that
-    /// is the owner alone: every other member was added by display name and has no uid
-    /// (see `nameOnlyMembers(of:)`). So this is NOT "all the members of the folder" — a
-    /// folder with invited members still yields just `[ownerUid]` here.
+    /// It lists exactly the members whose Firebase uid this app can RESOLVE: the owner (whose uid
+    /// is the explicit `ownerUid`) plus any member carrying a `FolderMember.uid` of its own — which
+    /// today means someone invited through the classmate picker. A member added by typed display
+    /// name only still has no uid and is still not listed here (see `nameOnlyMembers(of:)`).
     ///
-    /// Because it is derived from the owner member and not from the document, it is only
-    /// safe for a brand-new document. On an update, `memberUids` must be read from the
-    /// stored document and preserved: replacing it with this value would erase every member
-    /// uid the app cannot represent.
+    /// Because it is derived from the owner member and the members' own uids, and not from the
+    /// document, it is only safe for a brand-new document. On an update, `memberUids` must be read
+    /// from the stored document and preserved: replacing it with this value would erase every
+    /// member uid the app cannot represent.
     static func memberUids(of folder: SharedFolder, ownerUid: String) -> [String] {
         memberDocuments(of: folder, ownerUid: ownerUid).keys.sorted()
     }
 
     /// The members the approved schema cannot store: those with no Firebase uid.
     ///
-    /// Every member except the owner was added by display name
-    /// (`FolderDetailViewModel.addMember`), and no uid is ever recorded for one. Because a
-    /// member document is keyed by uid, these members have no document to be written to,
-    /// and this mapper will not fabricate an id for them. They are returned so the caller
-    /// can preserve them locally and re-attach them once they have a real uid.
+    /// A member invited through the classmate picker carries a real uid and is written by
+    /// `memberDocuments(of:ownerUid:)`. A member added by TYPED DISPLAY NAME does not and cannot:
+    /// `folders/{id}/members/{uid}` is keyed by uid (docs/05 §2.4), and no uid may be fabricated to
+    /// place such a member — neither the model's own UUID nor the display name is an identity the
+    /// rules would honour. They are returned so the caller can preserve them locally and re-attach
+    /// them once they have a real uid.
     static func nameOnlyMembers(of folder: SharedFolder) -> [FolderMember] {
         let ownerId = folder.owner?.id
-        return folder.members.filter { $0.id != ownerId }
+        return folder.members.filter { $0.id != ownerId && ($0.uid?.isEmpty ?? true) }
     }
 }

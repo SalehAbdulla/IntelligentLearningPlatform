@@ -37,6 +37,10 @@ struct FolderFirestoreMapperTests {
     private func folder(
         name: String = "Database revision",
         members: [FolderMember]? = nil,
+        color: FolderColor = .default,
+        icon: FolderIcon = .default,
+        linkedCourseId: String? = nil,
+        visibility: FolderVisibility = .default,
         createdAt: Date = Date(timeIntervalSince1970: 1_700_000_000),
         updatedAt: Date = Date(timeIntervalSince1970: 1_700_000_500)
     ) -> SharedFolder {
@@ -44,6 +48,10 @@ struct FolderFirestoreMapperTests {
             id: "f1",
             name: name,
             members: members ?? [owner()],
+            color: color,
+            icon: icon,
+            linkedCourseId: linkedCourseId,
+            visibility: visibility,
             createdAt: createdAt,
             updatedAt: updatedAt
         )
@@ -61,12 +69,43 @@ struct FolderFirestoreMapperTests {
         #expect(data["createdAt"] as? Double == 1_700_000_000.0)
         #expect(data["updatedAt"] as? Double == 1_700_000_500.0)
 
-        // It is a CREATE payload, so it carries nothing else: the members and the items
-        // belong in their own subcollections, and any other key would be the beginning of
-        // an update API this mapper deliberately does not have.
-        #expect(Set(data.keys) == ["name", "ownerUid", "memberUids", "createdAt", "updatedAt"])
+        // It is a CREATE payload, so it carries nothing else: the members and the items belong in
+        // their own subcollections, and any other key would be the beginning of an update API this
+        // mapper deliberately does not have.
+        //
+        // `linkedCourseId` is absent here because this fixture is UNLINKED — it is written only when
+        // a folder has a course, so "no course" is an omitted key rather than a null.
+        #expect(Set(data.keys) == [
+            "name", "ownerUid", "memberUids", "color", "icon", "visibility", "createdAt", "updatedAt"
+        ])
         #expect(!data.keys.contains("members"), "members live in folders/{id}/members")
         #expect(!data.keys.contains("items"), "items live in folders/{id}/items")
+    }
+
+    @Test("A new folder document carries its colour, icon and visibility")
+    func newFolderDocumentCarriesAppearance() {
+        let shared = folder(
+            color: .rose,
+            icon: .brain,
+            linkedCourseId: "cs201",
+            visibility: .privateToOwner
+        )
+        let data = FolderFirestoreMapper.newFolderDocument(shared, ownerUid: ownerUid)
+
+        #expect(data["color"] as? String == "rose")
+        #expect(data["icon"] as? String == "brain")
+        #expect(data["visibility"] as? String == "private")
+        #expect(data["linkedCourseId"] as? String == "cs201")
+        #expect(Set(data.keys) == [
+            "name", "ownerUid", "memberUids", "color", "icon", "visibility", "linkedCourseId",
+            "createdAt", "updatedAt"
+        ])
+    }
+
+    @Test("An unlinked folder omits the course key rather than storing a null")
+    func unlinkedFolderOmitsTheCourseKey() {
+        let data = FolderFirestoreMapper.newFolderDocument(folder(), ownerUid: ownerUid)
+        #expect(data["linkedCourseId"] == nil)
     }
 
     @Test("A folder round-trips through its document, and members/items are subcollections")
@@ -265,5 +304,103 @@ struct FolderFirestoreMapperTests {
         // comparison is to well under a millisecond rather than to the bit.
         #expect(abs(decoded.createdAt.timeIntervalSince1970 - moment.timeIntervalSince1970) < 0.001)
         #expect(decoded.createdAt != Date(timeIntervalSince1970: 1_700_000_123), "seconds are not truncated")
+    }
+
+    // MARK: - The added fields, and documents written before them
+
+    @Test("Colour, icon, course and visibility round-trip through the folder document")
+    func addedFieldsRoundTrip() throws {
+        let shared = folder(
+            color: .lime,
+            icon: .bookmark,
+            linkedCourseId: "it8108",
+            visibility: .privateToOwner
+        )
+        let data = FolderFirestoreMapper.newFolderDocument(shared, ownerUid: ownerUid)
+
+        let decoded = try #require(FolderFirestoreMapper.folder(from: data, id: "f1"))
+
+        #expect(decoded.color == .lime)
+        #expect(decoded.icon == .bookmark)
+        #expect(decoded.linkedCourseId == "it8108")
+        #expect(decoded.visibility == .privateToOwner)
+    }
+
+    @Test("A document written before the added fields existed still decodes, with safe defaults")
+    func legacyDocumentDecodesWithDefaults() throws {
+        let legacy: [String: Any] = [
+            "name": "Databases",
+            "ownerUid": ownerUid,
+            "memberUids": [ownerUid],
+            "createdAt": 1.0,
+            "updatedAt": 2.0,
+        ]
+
+        let decoded = try #require(FolderFirestoreMapper.folder(from: legacy, id: "f1"))
+
+        #expect(decoded.name == "Databases")
+        #expect(decoded.color == .default)
+        #expect(decoded.icon == .default)
+        #expect(decoded.linkedCourseId == nil)
+        #expect(decoded.visibility == .default, "an existing folder keeps the access it already had")
+    }
+
+    @Test("A colour or icon this build does not know falls back to the default, not to a lost folder")
+    func unknownVocabularyValuesFallBack() throws {
+        let data: [String: Any] = [
+            "name": "Databases",
+            "color": "chartreuse",
+            "icon": "not.a.symbol",
+            "visibility": "public",
+            "createdAt": 1.0,
+            "updatedAt": 2.0,
+        ]
+
+        let decoded = try #require(FolderFirestoreMapper.folder(from: data, id: "f1"))
+        #expect(decoded.color == .default)
+        #expect(decoded.icon == .default)
+        #expect(decoded.visibility == .default)
+    }
+
+    // MARK: - Members that carry a uid
+
+    @Test("A member with a uid gets a document of its own, keyed by that uid")
+    func uidMembersAreWritten() {
+        let invited = FolderMember(name: "Layla", permission: .view, uid: "uid_layla")
+        let shared = folder(members: [owner(), invited])
+
+        let documents = FolderFirestoreMapper.memberDocuments(of: shared, ownerUid: ownerUid)
+
+        #expect(Set(documents.keys) == [ownerUid, "uid_layla"])
+        #expect(documents["uid_layla"]?["name"] as? String == "Layla")
+        #expect(documents["uid_layla"]?["permission"] as? String == "view")
+        #expect(documents["uid_layla"]?["isOwner"] as? Bool == false)
+
+        let uids = FolderFirestoreMapper.memberUids(of: shared, ownerUid: ownerUid)
+        #expect(uids == [ownerUid, "uid_layla"].sorted(), "both uids, sorted for a stable value")
+    }
+
+    @Test("A member without a uid is still name-only, and is never given an invented uid")
+    func uidlessMemberStaysNameOnly() {
+        let invited = FolderMember(name: "Omar", permission: .view)
+        let shared = folder(members: [owner(), invited])
+
+        #expect(FolderFirestoreMapper.nameOnlyMembers(of: shared).map(\.name) == ["Omar"])
+        #expect(
+            FolderFirestoreMapper.memberDocuments(of: shared, ownerUid: ownerUid).keys.sorted() == [ownerUid],
+            "the typed-name member writes no document"
+        )
+    }
+
+    @Test("A member decoded from its document carries the uid that keyed it")
+    func memberDecodeCarriesUid() throws {
+        let data = FolderFirestoreMapper.memberDocument(
+            FolderMember(name: "Layla", permission: .view),
+            uid: "uid_layla"
+        )
+        let decoded = try #require(FolderFirestoreMapper.member(from: data, uid: "uid_layla"))
+
+        #expect(decoded.uid == "uid_layla")
+        #expect(decoded.id == "uid_layla")
     }
 }
