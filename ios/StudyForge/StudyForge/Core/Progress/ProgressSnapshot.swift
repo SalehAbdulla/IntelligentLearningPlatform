@@ -67,6 +67,16 @@ struct SubjectProgress: Equatable, Sendable, Identifiable {
     }
 
     var percent: Int { Int((fraction * 100).rounded()) }
+
+    /// Whether the plan ever gave this subject a session to be a percentage of.
+    ///
+    /// `false` is the board's "Progress, empty" row: the student named the subject when they built
+    /// the plan, and the planner scheduled nothing for it. Such a row must NOT print `percent` —
+    /// `0%` means "planned but not done", which is a verdict on work that was never asked for — so
+    /// the presentation layer asks this first and says "No sessions yet" instead. The number stays
+    /// here (it is still 0) so callers that only care about counts keep working; the ban on
+    /// printing it lives in `ProgressDashboardViewModel`, where a test can assert it.
+    var hasSessions: Bool { totalSessions > 0 }
 }
 
 /// How well one quiz topic is known, 0…1. The weakness radar and the "focus on" cards read this —
