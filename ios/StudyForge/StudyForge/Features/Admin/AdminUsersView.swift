@@ -359,8 +359,8 @@ struct AdminUserDetailSheet: View {
                 // The button NAMES the action rather than saying "OK", so the confirmation cannot be
                 // tapped without reading what it does — the same rule the suspend dialog follows.
                 Button(viewModel.sendResetTitle) {
-                    guard let user else { return }
-                    Task { await viewModel.sendPasswordReset(for: user) }
+                    guard let user, let auth else { return }
+                    Task { await viewModel.sendPasswordReset(for: user, using: auth) }
                 }
             } message: {
                 Text(viewModel.resetConfirmBody)
