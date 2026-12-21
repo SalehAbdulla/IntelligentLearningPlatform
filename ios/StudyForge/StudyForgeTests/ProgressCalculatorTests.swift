@@ -225,4 +225,89 @@ struct ProgressCalculatorTests {
         #expect(maths?.percent == 25)
         #expect(maths?.minutesStudied == 45, "only DONE sessions contribute minutes")
     }
+
+    // MARK: Subjects with nothing scheduled (the board's "Progress, empty")
+
+    /// A plan naming `subjects`, holding exactly `sessions`.
+    ///
+    /// The separate helper exists because the empty-subject case is ABOUT the two lists disagreeing:
+    /// the input names subjects the planner gave no session.
+    private func plan(subjects: [String], sessions: [StudySession] = []) -> StudyPlan {
+        StudyPlan(
+            input: StudyPlanInput(subjects: subjects, weeklyHours: 4, intensity: .balanced),
+            sessions: sessions
+        )
+    }
+
+    @Test("A subject the plan never scheduled keeps its row, with no sessions to be a percentage of")
+    func emptySubjectKeepsItsRow() {
+        let subjects = ProgressCalculator.subjectProgress(
+            plan(subjects: ["Databases", "Maths"]),
+            now: now
+        )
+
+        #expect(subjects.map(\.subject) == ["Databases", "Maths"], "named subjects are not dropped")
+        for subject in subjects {
+            #expect(subject.hasSessions == false, "this is the board's empty row")
+            #expect(subject.totalSessions == 0)
+            #expect(subject.percent == 0, "the number is zero, but the row must not print it")
+            #expect(subject.minutesStudied == 0)
+        }
+
+        // The ring is untouched by this: a plan with no sessions still has no completion to report,
+        // so "No plan data yet" stays the ring's answer while the subject rows say "No sessions yet".
+        #expect(ProgressCalculator.planCompletion(plan(subjects: ["Databases"]), now: now) == nil)
+    }
+
+    @Test("One planned session is tracked, not empty: 0 of 1, and 0% is a real answer there")
+    func onePlannedSessionIsNotTheNoSessionsState() {
+        let subjects = ProgressCalculator.subjectProgress(
+            plan(
+                subjects: ["Maths"],
+                sessions: [session(.pending, at: now.addingTimeInterval(60 * 60))]
+            ),
+            now: now
+        )
+
+        let maths = subjects.first
+        #expect(maths?.hasSessions == true, "there IS a session, so the row is a real 0%")
+        #expect(maths?.totalSessions == 1)
+        #expect(maths?.doneSessions == 0)
+        #expect(maths?.upcomingSessions == 1)
+        #expect(maths?.percent == 0)
+        #expect(maths?.minutesStudied == 0)
+    }
+
+    @Test("Subjects with sessions keep their counts, and a session-only subject is still listed")
+    func trackedSubjectRowsAreUnchanged() {
+        let past = now.addingTimeInterval(-60 * 60 * 24)
+        let future = now.addingTimeInterval(60 * 60 * 24)
+
+        let subjects = ProgressCalculator.subjectProgress(
+            plan(
+                subjects: ["Maths"],
+                sessions: [
+                    session(.completed, at: past),
+                    session(.skipped, at: past),
+                    session(.pending, at: past),
+                    session(.pending, at: future),
+                    // A session naming a subject the input no longer lists. The row list is the
+                    // union, so this one does not vanish when the plan is edited.
+                    StudySession(subject: "Physics", estimatedMinutes: 60, scheduledAt: future),
+                ]
+            ),
+            now: now
+        )
+
+        #expect(subjects.map(\.subject) == ["Maths", "Physics"], "both, alphabetically")
+        let maths = subjects.first { $0.subject == "Maths" }
+        #expect(maths?.hasSessions == true)
+        #expect(maths?.doneSessions == 1)
+        #expect(maths?.skippedSessions == 1)
+        #expect(maths?.missedSessions == 1)
+        #expect(maths?.upcomingSessions == 1)
+        #expect(maths?.totalSessions == 4)
+        #expect(maths?.percent == 25)
+        #expect(maths?.minutesStudied == 45, "only DONE sessions contribute minutes")
+    }
 }
