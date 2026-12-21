@@ -119,6 +119,88 @@ enum GroupResourceKind: String, Sendable, CaseIterable, Codable, Identifiable {
     }
 }
 
+/// A shared revision task on the group's planner.
+///
+/// A GROUP task, not a personal one: it lives on `StudyGroup` beside the members and the board, and it is
+/// persisted by the same `GroupStore` write the chat and the pins use — so it is shared state by
+/// construction rather than a local list wearing a shared label.
+struct GroupTask: Identifiable, Equatable, Sendable, Codable {
+    let id: String
+    var title: String
+
+    /// The longer description, when the group wrote one. Empty is a real state.
+    var detail: String
+
+    /// When it is due, when a deadline was set. Optional: "someday" is a real answer.
+    var dueAt: Date?
+
+    /// Who is expected to do it. `nil` means "anybody in the group" — which is the honest reading of a
+    /// task nobody was assigned.
+    var assigneeUid: String?
+    var assigneeName: String?
+
+    var isCompleted: Bool
+
+    /// When it was completed, or `nil` while it is open.
+    ///
+    /// This is what the revision streak counts, so it is stamped by `toggleComplete` and never inferred:
+    /// a task that was never completed has no completion day.
+    var completedAt: Date?
+
+    var createdByUid: String?
+    var createdByName: String
+
+    let createdAt: Date
+    var updatedAt: Date
+
+    init(
+        id: String = UUID().uuidString,
+        title: String,
+        detail: String = "",
+        dueAt: Date? = nil,
+        assigneeUid: String? = nil,
+        assigneeName: String? = nil,
+        isCompleted: Bool = false,
+        completedAt: Date? = nil,
+        createdByUid: String? = nil,
+        createdByName: String,
+        createdAt: Date = .now,
+        updatedAt: Date = .now
+    ) {
+        self.id = id
+        self.title = title
+        self.detail = detail
+        self.dueAt = dueAt
+        self.assigneeUid = assigneeUid
+        self.assigneeName = assigneeName
+        self.isCompleted = isCompleted
+        self.completedAt = completedAt
+        self.createdByUid = createdByUid
+        self.createdByName = createdByName
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+
+    /// Whether it is past its due date and still open. `now` is injected so a test can pin the day.
+    func isOverdue(at now: Date = .now) -> Bool {
+        guard !isCompleted, let dueAt else { return false }
+        return dueAt < now
+    }
+
+    /// Whether anybody was given the task.
+    var isAssigned: Bool { assigneeUid != nil || (assigneeName?.isEmpty == false) }
+
+    /// Marks it done, stamping the day the streak will count, or reopens it and clears that stamp.
+    ///
+    /// Reopening CLEARS `completedAt` rather than keeping the old date: a task that is open again has not
+    /// been completed, and leaving a day behind would keep a streak alive on work that was taken back.
+    mutating func setCompleted(_ completed: Bool, at moment: Date = .now) {
+        isCompleted = completed
+        completedAt = completed ? moment : nil
+        updatedAt = moment
+    }
+}
+
 /// How far one person has read the group chat.
 ///
 /// Keyed by uid when the app knows it, with the display name kept only as the LABEL — and as the matching
@@ -214,6 +296,13 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
     /// `member(uid:named:)` uses, so a person cannot end up with two.
     var readMarkers: [GroupReadMarker]
 
+    /// The group's shared planner.
+    ///
+    /// Persisted with the group, like the board and the chat, so a task created on one screen is the same
+    /// task every screen reads. See `GroupTask` for why a completion date is the only revision evidence
+    /// the streak will accept.
+    var tasks: [GroupTask]
+
     let createdAt: Date
     var updatedAt: Date
 
@@ -229,6 +318,7 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         examTitle: String? = nil,
         examAt: Date? = nil,
         readMarkers: [GroupReadMarker] = [],
+        tasks: [GroupTask] = [],
         createdAt: Date = .now,
         updatedAt: Date = .now
     ) {
@@ -243,6 +333,7 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         self.examTitle = examTitle
         self.examAt = examAt
         self.readMarkers = readMarkers
+        self.tasks = tasks
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -275,6 +366,7 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         examTitle = try container.decodeIfPresent(String.self, forKey: .examTitle)
         examAt = try container.decodeIfPresent(Date.self, forKey: .examAt)
         readMarkers = try container.decodeIfPresent([GroupReadMarker].self, forKey: .readMarkers) ?? []
+        tasks = try container.decodeIfPresent([GroupTask].self, forKey: .tasks) ?? []
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
     }
@@ -436,6 +528,78 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
             return
         }
         readMarkers.append(GroupReadMarker(memberUid: uid, memberName: trimmed, lastReadAt: moment))
+    }
+
+    // MARK: Shared planner
+
+    /// Open tasks first — soonest due first, then oldest — followed by the completed ones, newest first.
+    ///
+    /// A meaningful order rather than insertion order: the planner exists to say what still needs doing, so
+    /// finished work sinks to the bottom instead of pushing the live work off the screen.
+    var orderedTasks: [GroupTask] {
+        let open = tasks
+            .filter { !$0.isCompleted }
+            .sorted { ($0.dueAt ?? .distantFuture, $0.createdAt) < ($1.dueAt ?? .distantFuture, $1.createdAt) }
+        let done = tasks
+            .filter(\.isCompleted)
+            .sorted { ($0.completedAt ?? $0.updatedAt) > ($1.completedAt ?? $1.updatedAt) }
+        return open + done
+    }
+
+    var openTasks: [GroupTask] { tasks.filter { !$0.isCompleted } }
+    var completedTasks: [GroupTask] { tasks.filter(\.isCompleted) }
+
+    /// Whether this person may DELETE `task`: the person who wrote it, or the group's owner.
+    ///
+    /// Completion is deliberately NOT gated this way — a shared planner that only its author could tick off
+    /// would be a personal list with extra steps. Adding and completing are open to any member; deleting
+    /// somebody else's task is not.
+    func canDelete(_ task: GroupTask, uid: String?, name: String) -> Bool {
+        if isHost(uid: uid, named: name) { return true }
+        if let uid, let creator = task.createdByUid { return creator == uid }
+        let needle = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return false }
+        return task.createdByUid == nil && task.createdByName.lowercased() == needle
+    }
+
+    // MARK: Revision streak
+
+    /// The days on which the group genuinely revised.
+    ///
+    /// REAL EVENTS ONLY: the days its shared tasks were completed. A chat message is something a group does
+    /// AROUND revising, not revising; a presence ping is neither. A completed focus session will add its day
+    /// here when that feature lands — nothing else will.
+    var revisionDays: [Date] { tasks.compactMap(\.completedAt) }
+
+    /// The group's revision streak: consecutive calendar days, ending today or yesterday, each with at least
+    /// one completed task.
+    ///
+    /// WHY TODAY **OR YESTERDAY**
+    /// -------------------------
+    /// A streak that insisted on TODAY would read zero every morning until somebody finished something —
+    /// punishing the group for the hour rather than for a missed day. Counting from today when there is
+    /// something today, and from yesterday otherwise, is the rule `ProgressCalculator.streak` already uses
+    /// for the personal streak.
+    ///
+    /// Several completions on one day count ONCE, which is what counting DAYS means.
+    func revisionStreakDays(from now: Date = .now, calendar: Calendar = .current) -> Int {
+        let days = Set(revisionDays.map { calendar.startOfDay(for: $0) })
+        guard !days.isEmpty else { return 0 }
+
+        var cursor = calendar.startOfDay(for: now)
+        if !days.contains(cursor) {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: cursor),
+                  days.contains(yesterday) else { return 0 }
+            cursor = yesterday
+        }
+
+        var streak = 0
+        while days.contains(cursor) {
+            streak += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
+            cursor = previous
+        }
+        return streak
     }
 
     /// Whether a resource is already pinned.

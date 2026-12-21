@@ -35,6 +35,10 @@ struct GroupDetailView: View {
     @State private var examTitleDraft = ""
     @State private var examDateDraft = Date()
 
+    /// The planner's "add a task" alert, and the title being typed into it.
+    @State private var isAddingTask = false
+    @State private var taskTitleDraft = ""
+
     private let store: any GroupStore
     private let materials: any MaterialStore
     private let quizzes: any QuizStore
@@ -108,6 +112,11 @@ struct GroupDetailView: View {
         }
         .sheet(isPresented: $isPinning) { pinSheet }
         .sheet(isPresented: $isEditingExam) { examSheet }
+        .alert(viewModel.plannerHeading, isPresented: $isAddingTask) {
+            TextField("", text: $taskTitleDraft)
+            Button(L10n.commonCancel.string, role: .cancel) { taskTitleDraft = "" }
+            Button(L10n.commonDone.string) { Task { await addTask() } }
+        }
         .sheet(isPresented: $isStartingQuiz) {
             LiveQuizView(
                 group: viewModel.group,
@@ -130,6 +139,8 @@ struct GroupDetailView: View {
                 }
 
                 examCard(group)
+
+                plannerSection(group)
 
                 // The two primaries I10 names. Chat is a push; the quiz is a sheet, because it runs
                 // to its own completion and then hands back.
@@ -543,6 +554,137 @@ struct GroupDetailView: View {
     private func clearExam() async {
         await viewModel.clearExam()
         isEditingExam = false
+    }
+
+    // MARK: Shared planner
+
+    /// The group's shared revision tasks, open first, with the revision streak beneath them.
+    private func plannerSection(_ group: StudyGroup) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            HStack {
+                Text(viewModel.plannerHeading)
+                    .font(.sfTitleS)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                Spacer(minLength: Spacing.s2)
+                Button {
+                    taskTitleDraft = ""
+                    isAddingTask = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(viewModel.plannerHeading)
+            }
+
+            if viewModel.hasTasks {
+                ForEach(viewModel.tasks) { task in
+                    taskRow(task)
+                }
+            } else {
+                Text(L10n.folderNoItems.string)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+
+            streakCard
+        }
+    }
+
+    private func taskRow(_ task: GroupTask) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
+            // Completing is open to every member: it is the point of a shared planner. Reopening clears the
+            // completion day, so the streak below cannot rest on work that was taken back.
+            Button {
+                Task { await viewModel.toggleTask(task) }
+            } label: {
+                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                    .font(.sfBody)
+                    .foregroundStyle(task.isCompleted ? ColorTokens.successText : ColorTokens.textTertiary)
+                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.commonDone.string)
+            .accessibilityAddTraits(task.isCompleted ? .isSelected : [])
+
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(task.title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .strikethrough(task.isCompleted)
+                    .lineLimit(2)
+
+                if !task.detail.isEmpty {
+                    Text(task.detail)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .lineLimit(3)
+                }
+
+                if let due = task.dueAt {
+                    Text(due.formatted(date: .abbreviated, time: .omitted))
+                        .font(.sfCaption)
+                        .foregroundStyle(task.isOverdue() ? ColorTokens.error : ColorTokens.textTertiary)
+                }
+            }
+
+            Spacer(minLength: Spacing.s2)
+
+            if viewModel.canDelete(task, uid: meUid, name: me) {
+                Button(role: .destructive) {
+                    Task { await viewModel.removeTask(task, uid: meUid, name: me) }
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.commonDelete.string)
+            }
+        }
+        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+    }
+
+    /// The group's revision streak — consecutive days with a completed shared task.
+    ///
+    /// Shown only when there IS a streak: "Day streak 0" reads as a telling-off, and the catalogue has no copy
+    /// for "nothing yet" (M1's lane).
+    @ViewBuilder
+    private var streakCard: some View {
+        let days = viewModel.revisionStreakDays()
+
+        if days > 0 {
+            HStack(spacing: Spacing.s3) {
+                Image(systemName: "flame.fill")
+                    .font(.sfTitleM)
+                    .foregroundStyle(ColorTokens.accentGold)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(viewModel.streakLabel)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                    Text(viewModel.streakValueTitle(days))
+                        .font(.sfTitleM)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                }
+
+                Spacer(minLength: Spacing.s2)
+            }
+            .padding(Spacing.s4)
+            .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func addTask() async {
+        await viewModel.addTask(title: taskTitleDraft, byUid: meUid, byName: me)
+        taskTitleDraft = ""
     }
 }
 

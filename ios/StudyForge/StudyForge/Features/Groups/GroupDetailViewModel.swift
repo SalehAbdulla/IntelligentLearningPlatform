@@ -402,6 +402,86 @@ final class GroupDetailViewModel {
         await mutateKeepingOrder { $0.markChatRead(uid: uid, named: name) }
     }
 
+    // MARK: Shared planner
+
+    /// The group's tasks, open first — see `StudyGroup.orderedTasks`.
+    var tasks: [GroupTask] { group?.orderedTasks ?? [] }
+    var openTaskCount: Int { group?.openTasks.count ?? 0 }
+    var completedTaskCount: Int { group?.completedTasks.count ?? 0 }
+    var hasTasks: Bool { !(group?.tasks.isEmpty ?? true) }
+
+    /// The planner's heading.
+    ///
+    /// Reused from F06's `plan.title` ("Study plan"): the catalogue has no `group.plan*` key — adding one is
+    /// M1's lane (`Core/Localisation/`) — and those words are literally right for a shared study plan. M1
+    /// should add the `group.`-scoped key and this should point at it.
+    var plannerHeading: String { L10n.planTitle.string }
+
+    /// The streak card's label and value.
+    ///
+    /// Reused from F07's `progress.streak` / `progress.streakValue` — the same words for the same idea, one
+    /// lane over, for the same missing-key reason as `plannerHeading`.
+    var streakLabel: String { L10n.progressStreak.string }
+    func streakValueTitle(_ days: Int) -> String { L10n.progressStreakValue.string(days) }
+
+    /// Adds a task to the group's planner.
+    ///
+    /// Any member may add: a planner only the owner could fill in would not be shared. The creator is
+    /// recorded so `canDelete(_:uid:name:)` can tell whose work it is.
+    func addTask(
+        title: String,
+        detail: String = "",
+        dueAt: Date? = nil,
+        byUid uid: String?,
+        byName name: String
+    ) async {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        await mutate { group in
+            group.tasks.append(
+                GroupTask(
+                    title: trimmed,
+                    detail: detail.trimmingCharacters(in: .whitespacesAndNewlines),
+                    dueAt: dueAt,
+                    createdByUid: uid,
+                    createdByName: name
+                )
+            )
+        }
+    }
+
+    /// Ticks a task off, or puts it back.
+    ///
+    /// Open to any member, deliberately: completing is the point of a shared planner, and gating it on the
+    /// author would make it a personal list with extra steps. Reopening CLEARS the completion day, so the
+    /// streak cannot rest on work that was taken back.
+    func toggleTask(_ task: GroupTask, at moment: Date = .now) async {
+        await mutate { group in
+            guard let index = group.tasks.firstIndex(where: { $0.id == task.id }) else { return }
+            group.tasks[index].setCompleted(!group.tasks[index].isCompleted, at: moment)
+        }
+    }
+
+    /// Removes a task, when the signed-in student wrote it or owns the group.
+    func removeTask(_ task: GroupTask, uid: String?, name: String) async {
+        guard group?.canDelete(task, uid: uid, name: name) == true else { return }
+        await mutate { group in
+            group.tasks.removeAll { $0.id == task.id }
+        }
+    }
+
+    /// Whether the signed-in student may delete this task.
+    func canDelete(_ task: GroupTask, uid: String?, name: String) -> Bool {
+        group?.canDelete(task, uid: uid, name: name) ?? false
+    }
+
+    /// The group's revision streak: consecutive days with a completed shared task.
+    ///
+    /// Derived from the planner's real completion days — never from chat, presence or a made-up number.
+    func revisionStreakDays(from now: Date = .now, calendar: Calendar = .current) -> Int {
+        group?.revisionStreakDays(from: now, calendar: calendar) ?? 0
+    }
+
     // MARK: Mutation
 
     private func mutate(_ change: (inout StudyGroup) -> Void) async {

@@ -1056,4 +1056,185 @@ struct GroupUnreadChatTests {
     }
 }
 
+// MARK: - Shared planner and revision streak
+
+@Suite("Group shared planner and streak (F09)")
+struct GroupPlannerTests {
+
+    private let calendar = Calendar(identifier: .gregorian)
+
+    private func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))
+            ?? Date(timeIntervalSince1970: 0)
+    }
+
+    private func task(
+        _ title: String,
+        completedOn: Date? = nil,
+        due: Date? = nil,
+        createdBy: String = "Sara Ali"
+    ) -> GroupTask {
+        GroupTask(
+            title: title,
+            dueAt: due,
+            isCompleted: completedOn != nil,
+            completedAt: completedOn,
+            createdByName: createdBy
+        )
+    }
+
+    private func group(tasks: [GroupTask]) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", tasks: tasks)
+    }
+
+    @Test("Open tasks come before completed ones, and the soonest due comes first")
+    func ordering() {
+        let board = group(tasks: [
+            task("Undated"),
+            task("Later", due: day(2026, 5, 20)),
+            task("Done", completedOn: day(2026, 5, 1)),
+            task("Sooner", due: day(2026, 5, 10)),
+        ])
+
+        #expect(board.orderedTasks.map(\.title) == ["Sooner", "Later", "Undated", "Done"],
+                "dated open work first, undated next, finished last")
+    }
+
+    @Test("Completing stamps the day, and reopening clears it")
+    func completionStampsAndClears() {
+        var item = task("Read chapter 4")
+        #expect(item.completedAt == nil)
+
+        item.setCompleted(true, at: day(2026, 5, 3))
+        #expect(item.isCompleted)
+        #expect(item.completedAt == day(2026, 5, 3))
+
+        item.setCompleted(false, at: day(2026, 5, 4))
+        #expect(item.isCompleted == false)
+        #expect(item.completedAt == nil, "a reopened task has no completion day")
+    }
+
+    @Test("Only an overdue, still-open task counts as overdue")
+    func overdue() {
+        let open = task("Open", due: day(2026, 5, 1))
+        #expect(open.isOverdue(at: day(2026, 5, 2)))
+        #expect(open.isOverdue(at: day(2026, 4, 30)) == false)
+
+        let closed = task("Closed", completedOn: day(2026, 5, 1), due: day(2026, 5, 1))
+        #expect(closed.isOverdue(at: day(2026, 5, 2)) == false, "finished work is not overdue")
+
+        #expect(task("Someday").isOverdue(at: day(2026, 5, 2)) == false)
+    }
+
+    @Test("Deleting needs to be the author or the group's owner")
+    func deletePermission() {
+        let board = StudyGroup(
+            id: "g1",
+            name: "Database revision",
+            members: [
+                GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara"),
+                GroupMember(name: "Omar", uid: "uid_omar"),
+            ],
+            tasks: [GroupTask(title: "By Omar", createdByUid: "uid_omar", createdByName: "Omar")]
+        )
+        let byOmar = board.tasks[0]
+
+        #expect(board.canDelete(byOmar, uid: "uid_omar", name: "Omar"), "the author may")
+        #expect(board.canDelete(byOmar, uid: "uid_sara", name: "Sara Ali"), "the owner may")
+        #expect(board.canDelete(byOmar, uid: "uid_nobody", name: "Layla") == false)
+    }
+
+    // MARK: Revision streak
+
+    @Test("A group that has never completed anything has no streak")
+    func noCompletionsNoStreak() {
+        #expect(group(tasks: [task("Open")]).revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 0)
+    }
+
+    @Test("Consecutive days count, and a streak earned yesterday is not lost this morning")
+    func consecutiveDays() {
+        let board = group(tasks: [
+            task("a", completedOn: day(2026, 5, 8)),
+            task("b", completedOn: day(2026, 5, 9)),
+            task("c", completedOn: day(2026, 5, 10)),
+        ])
+
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 3)
+        #expect(board.revisionStreakDays(from: day(2026, 5, 11), calendar: calendar) == 3,
+                "yesterday counts, so the streak survives until a day is missed")
+        #expect(board.revisionStreakDays(from: day(2026, 5, 12), calendar: calendar) == 0,
+                "two days with nothing ends it")
+    }
+
+    @Test("Several completions on one day count once")
+    func sameDayCountsOnce() {
+        let board = group(tasks: [
+            task("a", completedOn: day(2026, 5, 10, hour: 9)),
+            task("b", completedOn: day(2026, 5, 10, hour: 17)),
+        ])
+
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 1)
+    }
+
+    @Test("A gap in the middle stops the streak at the gap")
+    func gapEndsTheStreak() {
+        let board = group(tasks: [
+            task("old", completedOn: day(2026, 5, 1)),
+            task("yesterday", completedOn: day(2026, 5, 9)),
+            task("today", completedOn: day(2026, 5, 10)),
+        ])
+
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 2,
+                "the 1st is before the gap, so it is a different run")
+    }
+
+    @Test("Chat and presence are not revision: only completions feed the streak")
+    func chatIsNotRevision() {
+        let board = StudyGroup(
+            id: "g1",
+            name: "Database revision",
+            messages: [
+                GroupMessage(senderName: "Omar", text: "Anyone free?", sentAt: day(2026, 5, 10)),
+                GroupMessage(senderName: "Sara Ali", text: "Yes", sentAt: day(2026, 5, 10)),
+            ],
+            readMarkers: [
+                GroupReadMarker(memberUid: "uid_sara", memberName: "Sara Ali", lastReadAt: day(2026, 5, 10))
+            ]
+        )
+
+        #expect(board.revisionDays.isEmpty)
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 0)
+    }
+
+    @Test("Tasks survive a JSON round-trip, and a legacy group decodes with none")
+    func tasksRoundTripAndLegacyDecode() throws {
+        let original = group(tasks: [
+            task("Read chapter 4", completedOn: day(2026, 5, 3), due: day(2026, 5, 5))
+        ])
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(StudyGroup.self, from: data)
+
+        #expect(decoded.tasks == original.tasks)
+
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [],
+          "messages": [],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let board = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(board.tasks.isEmpty, "no task is invented for an existing group")
+        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 0)
+    }
+}
+
 }
