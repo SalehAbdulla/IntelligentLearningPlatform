@@ -375,6 +375,14 @@ enum ProgressCalculator {
     /// that names a subject and records how many sessions it was given — which is what makes a
     /// percentage meaningful rather than decorative.
     ///
+    /// EVERY subject the student named gets a row, including one the planner never scheduled. The
+    /// sessions alone would silently drop that subject, and the board's "Progress, empty" state is
+    /// exactly the student who has subjects and no sessions yet: dropping them would leave the
+    /// section saying "Create a study plan" to someone who already has one. Such a row comes back
+    /// with `totalSessions == 0` — `hasSessions` is the flag the row reads before printing a
+    /// percentage. Sessions can also name a subject the input no longer lists (a plan edited after
+    /// its sessions were written), so the row list is the UNION of both, never the input alone.
+    ///
     /// The four status counts are bucketed by `sessionBucket`, the same function the plan ring
     /// uses, so a subject's four numbers add up to that subject's total and mean the same things
     /// as the plan's four do.
@@ -382,7 +390,10 @@ enum ProgressCalculator {
         guard let plan else { return [] }
 
         let grouped = Dictionary(grouping: plan.sessions, by: \.subject)
-        return grouped.map { subject, sessions in
+        let named = Set(plan.input.subjects).union(grouped.keys)
+
+        return named.map { subject in
+            let sessions = grouped[subject] ?? []
             var done = 0
             var skipped = 0
             var missed = 0
