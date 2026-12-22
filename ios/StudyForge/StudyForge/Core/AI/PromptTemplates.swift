@@ -38,12 +38,27 @@ enum PromptTemplates {
     Never invent a citation.
     """
 
-    /// Instructions every session starts with.
-    static func instructions(for context: AIGenerationContext) -> String {
-        """
-        You are StudyForge, a study assistant for university students.
+    private static let persona = "You are StudyForge, a study assistant for university students."
 
-        \(groundingRule)
+    private static let flashcardRules = "Each card must be answerable from the material alone. Keep the back to one or two sentences."
+
+    private static let quizRules = """
+    Exactly one option must be correct. The explanation must justify the answer using the material.
+    Set the topic to a short label such as "third normal form". It is used to build a revision weakness map.
+    """
+
+    private static let studyPathRules = """
+    Build an ordered study path for that time. Put the weakest topic first. \
+    Each step must name one topic and estimate its minutes so the total fits the time available. \
+    Use only these activities: read, flashcards, quiz, review.
+    """
+
+    /// Instructions every session starts with.
+    static func instructions(for context: AIGenerationContext, templates: PromptTemplateSet = .standard) -> String {
+        """
+        \(templates.text(.persona, default: persona))
+
+        \(templates.text(.groundingRule, default: groundingRule))
 
         \(context.learningStyle.promptDirective)
 
@@ -96,7 +111,7 @@ enum PromptTemplates {
         """
     }
 
-    static func flashcards(_ request: FlashcardRequest) -> String {
+    static func flashcards(_ request: FlashcardRequest, templates: PromptTemplateSet = .standard) -> String {
         let difficultyGuidance = switch request.difficulty {
         case .recall: "Test direct recall of facts and definitions."
         case .understanding: "Test understanding: why something is true, or how two ideas relate."
@@ -115,13 +130,13 @@ enum PromptTemplates {
 
         \(difficultyGuidance)
         \(typeGuidance)
-        Each card must be answerable from the material alone. Keep the back to one or two sentences.
+        \(templates.text(.flashcardRules, default: flashcardRules))
 
         \(source(request.context))
         """
     }
 
-    static func quiz(_ request: QuizRequest) -> String {
+    static func quiz(_ request: QuizRequest, templates: PromptTemplateSet = .standard) -> String {
         let typeGuidance = switch request.questionType {
         case .multipleChoice: "All questions are multiple choice with exactly four options."
         case .trueFalse: "All questions are true/false, expressed as two options: \"True\" and \"False\"."
@@ -133,14 +148,13 @@ enum PromptTemplates {
         Create exactly \(request.questionCount) quiz questions from the material below.
 
         \(typeGuidance)
-        Exactly one option must be correct. The explanation must justify the answer using the material.
-        Set the topic to a short label such as "third normal form". It is used to build a revision weakness map.
+        \(templates.text(.quizRules, default: quizRules))
 
         \(source(request.context))
         """
     }
 
-    static func studyPath(_ request: StudyPathRequest) -> String {
+    static func studyPath(_ request: StudyPathRequest, templates: PromptTemplateSet = .standard) -> String {
         let weakest = request.weakTopics
             .sorted { $0.mastery < $1.mastery }
             .prefix(5)
@@ -150,9 +164,7 @@ enum PromptTemplates {
         return """
         A student has \(request.minutesAvailable) minutes and is weakest at: \(weakest.isEmpty ? "nothing recorded yet" : weakest).
 
-        Build an ordered study path for that time. Put the weakest topic first. \
-        Each step must name one topic and estimate its minutes so the total fits the time available. \
-        Use only these activities: read, flashcards, quiz, review.
+        \(templates.text(.studyPathRules, default: studyPathRules))
         """
     }
 }
