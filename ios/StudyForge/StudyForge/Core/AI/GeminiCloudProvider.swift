@@ -56,10 +56,16 @@ final class GeminiCloudProvider: AIProvider {
 
     private let configuration: AICloudConfiguration
     private let session: URLSession
+    private let templates: any PromptTemplateStore
 
-    init(configuration: AICloudConfiguration = .shared, session: URLSession = .shared) {
+    init(
+        configuration: AICloudConfiguration = .shared,
+        session: URLSession = .shared,
+        templates: any PromptTemplateStore = FirestorePromptTemplateStore.shared
+    ) {
         self.configuration = configuration
         self.session = session
+        self.templates = templates
     }
 
     /// Available exactly when a key is configured.
@@ -75,10 +81,11 @@ final class GeminiCloudProvider: AIProvider {
 
     func summarize(_ request: SummaryRequest) async throws -> AIGenerated<AISummary> {
         try validate(request.context)
+        let set = await templates.templates()
         let (payload, duration) = try await generate(
             SummaryPayload.self,
             schema: Self.summarySchema,
-            instructions: PromptTemplates.instructions(for: request.context),
+            instructions: PromptTemplates.instructions(for: request.context, templates: set),
             prompt: PromptTemplates.summarize(request)
         )
         return wrap(payload.summary, duration: duration, context: request.context)
@@ -86,32 +93,35 @@ final class GeminiCloudProvider: AIProvider {
 
     func makeFlashcards(_ request: FlashcardRequest) async throws -> AIGenerated<[AIFlashcard]> {
         try validate(request.context)
+        let set = await templates.templates()
         let (payload, duration) = try await generate(
             FlashcardsPayload.self,
             schema: Self.flashcardsSchema,
-            instructions: PromptTemplates.instructions(for: request.context),
-            prompt: PromptTemplates.flashcards(request)
+            instructions: PromptTemplates.instructions(for: request.context, templates: set),
+            prompt: PromptTemplates.flashcards(request, templates: set)
         )
         return wrap(payload.cards.map(\.card), duration: duration, context: request.context)
     }
 
     func makeQuiz(_ request: QuizRequest) async throws -> AIGenerated<[AIQuizQuestion]> {
         try validate(request.context)
+        let set = await templates.templates()
         let (payload, duration) = try await generate(
             QuizPayload.self,
             schema: Self.quizSchema,
-            instructions: PromptTemplates.instructions(for: request.context),
-            prompt: PromptTemplates.quiz(request)
+            instructions: PromptTemplates.instructions(for: request.context, templates: set),
+            prompt: PromptTemplates.quiz(request, templates: set)
         )
         return wrap(payload.questions.map(\.question), duration: duration, context: request.context)
     }
 
     func makeStudyPath(_ request: StudyPathRequest) async throws -> AIGenerated<[AIStudyStep]> {
+        let set = await templates.templates()
         let (payload, duration) = try await generate(
             StudyPathPayload.self,
             schema: Self.studyPathSchema,
             instructions: Self.studyPathInstructions(for: request),
-            prompt: PromptTemplates.studyPath(request)
+            prompt: PromptTemplates.studyPath(request, templates: set)
         )
         // No source document, so provenance is a plan reference rather than a page — the same
         // shape tier 0 returns, so the UI cannot tell the tiers apart by their provenance.
