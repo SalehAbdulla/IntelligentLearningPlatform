@@ -26,6 +26,12 @@ final class OnDeviceProvider: AIProvider {
 
     let tier: AITier = .onDevice
 
+    private let templates: any PromptTemplateStore
+
+    init(templates: any PromptTemplateStore = FirestorePromptTemplateStore.shared) {
+        self.templates = templates
+    }
+
     // MARK: - Availability
 
     var availability: AIAvailability {
@@ -60,9 +66,10 @@ final class OnDeviceProvider: AIProvider {
 
     func summarize(_ request: SummaryRequest) async throws -> AIGenerated<AISummary> {
         try validate(request.context)
+        let set = await templates.templates()
         let (value, duration) = try await respond(
             AISummary.self,
-            instructions: PromptTemplates.instructions(for: request.context),
+            instructions: PromptTemplates.instructions(for: request.context, templates: set),
             prompt: PromptTemplates.summarize(request)
         )
         return wrap(value, duration: duration, context: request.context)
@@ -70,20 +77,22 @@ final class OnDeviceProvider: AIProvider {
 
     func makeFlashcards(_ request: FlashcardRequest) async throws -> AIGenerated<[AIFlashcard]> {
         try validate(request.context)
+        let set = await templates.templates()
         let (value, duration) = try await respond(
             [AIFlashcard].self,
-            instructions: PromptTemplates.instructions(for: request.context),
-            prompt: PromptTemplates.flashcards(request)
+            instructions: PromptTemplates.instructions(for: request.context, templates: set),
+            prompt: PromptTemplates.flashcards(request, templates: set)
         )
         return wrap(value, duration: duration, context: request.context)
     }
 
     func makeQuiz(_ request: QuizRequest) async throws -> AIGenerated<[AIQuizQuestion]> {
         try validate(request.context)
+        let set = await templates.templates()
         let (value, duration) = try await respond(
             [AIQuizQuestion].self,
-            instructions: PromptTemplates.instructions(for: request.context),
-            prompt: PromptTemplates.quiz(request)
+            instructions: PromptTemplates.instructions(for: request.context, templates: set),
+            prompt: PromptTemplates.quiz(request, templates: set)
         )
         return wrap(value, duration: duration, context: request.context)
     }
@@ -100,7 +109,7 @@ final class OnDeviceProvider: AIProvider {
         let (value, duration) = try await respond(
             [AIStudyStep].self,
             instructions: instructions,
-            prompt: PromptTemplates.studyPath(request)
+            prompt: PromptTemplates.studyPath(request, templates: await templates.templates())
         )
         // No source document, so provenance is a plan reference rather than a page.
         return AIGenerated(
