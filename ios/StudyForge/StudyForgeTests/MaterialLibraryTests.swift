@@ -119,6 +119,36 @@ struct MaterialLibraryTests {
         #expect(viewModel.isEmpty)
     }
 
+    @Test("F02-f: the delete confirmation names the material, and offers Delete and Cancel")
+    func deleteConfirmationCopyNamesTheMaterial() {
+        let viewModel = MaterialLibraryViewModel(store: InMemoryMaterialStore())
+        let item = material(title: "Organic Chemistry Notes")
+
+        let title = viewModel.deleteConfirmTitle(for: item)
+        let message = viewModel.deleteConfirmMessage(for: item)
+
+        #expect(title.contains("Organic Chemistry Notes"))
+        #expect(message.contains("Organic Chemistry Notes"))
+        // The destructive choice is labelled Delete; the escape is Cancel.
+        #expect(viewModel.deleteConfirmAction == L10n.commonDelete.string)
+        #expect(viewModel.deleteConfirmCancel == L10n.commonCancel.string)
+    }
+
+    @Test("F02-f: deleting a confirmed material removes exactly that one and keeps the rest")
+    func deleteConfirmedRemovesOnlyThatMaterial() async {
+        let first = material(title: "Keep me")
+        let second = material(title: "Delete me")
+        let store = InMemoryMaterialStore(seededWith: [first, second])
+        let viewModel = MaterialLibraryViewModel(store: store)
+        await viewModel.load()
+        let target = try? viewModel.visibleMaterials.first { $0.id == second.id }
+
+        await viewModel.delete(try! #require(target))
+
+        #expect(viewModel.visibleMaterials.count == 1)
+        #expect(viewModel.visibleMaterials.first?.id == first.id)
+    }
+
     @Test("A store failure is reported rather than swallowed")
     func failureIsReported() async {
         let store = InMemoryMaterialStore()
