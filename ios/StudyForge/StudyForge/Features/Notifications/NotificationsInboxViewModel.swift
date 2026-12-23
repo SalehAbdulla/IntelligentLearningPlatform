@@ -122,6 +122,16 @@ final class NotificationsInboxViewModel {
 
     func unreadTitle(_ count: Int) -> String { L10n.notificationUnread.string(count) }
 
+    /// F14 / H-5 — the spoken value of one inbox row: the body, prefixed with "unread" while the
+    /// row is unread so a screen reader announces the state the unread dot shows visually.
+    /// Kept here rather than assembled in the view so the sentence is testable — the same rule
+    /// `MaterialLibraryViewModel.accessibilityLabel(for:)` follows.
+    func accessibilityValue(for notification: StudyNotification) -> String {
+        notification.isRead
+            ? notification.body
+            : "\(unreadTitle(1)). \(notification.body)"
+    }
+
     // MARK: Loading
 
     func load() async {
