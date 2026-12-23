@@ -1,0 +1,150 @@
+# Sprint 3 commits - Saleh Abdulla (202300540) - due 2026-12-19
+# branch feat/F02-firestore-data-layer, base 5a63e493 (first commit before 2026-12-14) .. 1cba77ee
+# 72 commits. Each is followed by its GitHub URL.
+# 0 further commits only touched this submission directory and are listed
+#   at the end, uncounted: refreshing the evidence must not change the number it reports.
+
+1cba77ee  2026-12-19  feat(profile): plan chip and Subscription row are student-only (D36); staff demo sessions
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1cba77ee
+9a0e616b  2026-12-19  fix(tutor): rebuild course editor, tidy tutor tabs (Profile · Studio · Courses · Review), new tab icons (UI only)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9a0e616b
+1ad53861  2026-12-19  feat(tutor): tutor gets a four-tab spine + raised Create button (D35); admin stays card-based
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1ad53861
+9d2d9c09  2026-12-18  fix(ui): tutor study-tools card (no chip row), allied admin tiles, one grouped Development card (UI only)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9d2d9c09
+f9638340  2026-12-18  fix(ui): tutor greeting strips honorifics; admin tiles/hero/usage polished; single chevrons
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f9638340
+3e2f1abe  2026-12-18  feat(ui): tutor studio + administration on the student Home's language (UI only, DEBUG demo data)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3e2f1abe
+2dd251bb  2026-12-18  fix(ui): hero pager is one whole page at a time; bottom backdrop solid above the circle
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2dd251bb
+7fc0ffa0  2026-12-18  fix(ui): one warm flame across Home and Progress; the demo hatch is one line from the card
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7fc0ffa0
+7b6483ef  2026-12-18  feat(debug): demo profiles for design review (DEBUG only)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7b6483ef
+d9247d1f  2026-12-18  test(ui): previews for the lowered bar and the streak strip
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d9247d1f
+d7d2b85d  2026-12-18  fix(ui): streak strip — 10 pt dots, "N-day streak" on the right, a one-sentence VoiceOver value
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d7d2b85d
+487275f9  2026-12-18  fix(ui): align the chip row and the carousel to the page margin; one SFSectionHeader
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/487275f9
+baf5fe61  2026-12-18  fix(ui): the bottom backdrop is full width and runs to the screen's bottom edge
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/baf5fe61
+b827b501  2026-12-18  fix(ui): lower the Study button — a 56 pt circle that rises 14 pt, in a 68 pt pill
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/b827b501
+14fc12a8  2026-12-18  feat(ui): simplify Home — 7-day streak strip, paged hero, chip row, one Due now row, Continue studying
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/14fc12a8
+f08245b9  2026-12-18  test(ui): a preview with a card edge on the pill's top, and refreshed AX3 note
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f08245b9
+8c1af230  2026-12-18  fix(ui): the streak chip — 16pt flame, 44pt tall like the bell, 16pt trailing padding
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8c1af230
+4c2c2421  2026-12-18  fix(ui): the bottom backdrop is bottom-aligned and opaque around the Study circle
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4c2c2421
+df1d2942  2026-12-18  fix(ui): the four regular tabs are centred in the pill, notch included
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/df1d2942
+6821bfdc  2026-12-18  fix(ui): the Study caption moves inside the circle; the pill returns to its old height
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6821bfdc
+7b481846  2026-12-18  test(ui): Home previews — at rest, scrolled, AX3, small phone; SFTabBar AX3 preview
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7b481846
+9e033b26  2026-12-18  fix(ui): nothing bleeds through the pill at rest — the fade is solid from just above the Study button
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9e033b26
+3b2b47f3  2026-12-18  fix(ui): the status-bar fade has no hard edge — one soft gradient, no solid slab
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3b2b47f3
+6392a0fe  2026-12-18  feat(ui): the Study circle sits in a real notch — the pill's hairline curves around it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6392a0fe
+c3183d8c  2026-12-18  feat(ui): Home previews — a scrolled status-bar state, a 3-session plan label
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c3183d8c
+96cd9a04  2026-12-18  feat(ui): a compact no-plan hero — calendar icon, one line, gradient "Build a study plan"
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/96cd9a04
+7c9beb94  2026-12-18  feat(ui): due tiles share one DueTile layout; shorter copy, no truncation
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7c9beb94
+89e54068  2026-12-18  feat(ui): tab bar — a permanent backdrop behind the bar, a Study caption, no bleed at rest
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/89e54068
+e8f04727  2026-12-18  feat(ui): Home header — two rows (greeting + bell, then date + streak), stacked at AX
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e8f04727
+e1bb7e4b  2026-12-18  feat(ui): a top scroll-edge treatment on every root, so content cannot collide with the clock
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e1bb7e4b
+5ce36746  2026-12-18  feat(ui): Home polish — staggered reveal, one-column grids at AX, streak/small previews
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5ce36746
+cb405887  2026-12-18  feat(ui): cleanup — capability card to Profile, collapsed DEBUG Development, flat quick actions
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/cb405887
+650b1c5c  2026-12-18  feat(ui): Home due tiles and quick actions — one layout each, equal heights
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/650b1c5c
+bddd4d23  2026-12-18  feat(ui): Home hero — blue→indigo wash, a 0/3 ring with a label, a gradient Start
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/bddd4d23
+d6c59a96  2026-12-18  feat(ui): Home header — greeting with the date, streak chip and bell on the right
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d6c59a96
+3ac8e705  2026-12-18  feat(ui): tab bar — frosted pill, blue→indigo Study button, even 4-tab spacing
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3ac8e705
+3bafbc6e  2026-12-18  fix(ui): stop the Study composer drawing its label twice
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3bafbc6e
+c1742051  2026-12-18  docs: record the UI pass (tab bar, Library, Study, Progress, Profile, Home)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c1742051
+05a201b6  2026-12-18  feat(ui): zoom from a library card to the reader; previews for the changed screens
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/05a201b6
+78e1ef58  2026-12-18  feat(ui): Home — streak invitation, plan chip to Profile, a bigger hero Start
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/78e1ef58
+23383274  2026-12-18  feat(ui): Profile — no duplicate stat tiles, edit by the name, plan chip, locked badges
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/23383274
+779ad179  2026-12-18  feat(ui): Progress — equal stat tiles, a ring goal, a designed empty card, no empty chart
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/779ad179
+5f86ab45  2026-12-18  feat(ui): rebuild the Study screen around a scope chip, example chips and a pinned composer
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5f86ab45
+638fe520  2026-12-18  feat(ui): rebuild the Library row as a material card; one title, one search, one menu
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/638fe520
+4bbdb2e6  2026-12-18  feat(ui): four regular tabs with a raised Study button and a fade behind the bar
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4bbdb2e6
+a761b1c4  2026-12-17  feat(F02): C09's library filter, for the two facets the library can answer
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a761b1c4
+10ec4490  2026-12-17  feat(F02): C06's "Generate now" opens the generators on what was just imported
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/10ec4490
+a53f006f  2026-12-17  feat(F02): bookmark the material from the reader
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a53f006f
+098facd8  2026-12-17  feat(F14): a tapped notification now lands on the screen it names
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/098facd8
+614b4e80  2026-12-16  feat(F02): a library row shows the page, not a generic glyph
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/614b4e80
+8da6e4c7  2026-12-16  feat(F02): paste a link, kept as a reference
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8da6e4c7
+7400b0d1  2026-12-16  feat(F01): say why a session ended, instead of guessing
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7400b0d1
+0bff7d1d  2026-12-16  feat(F01): logging out asks what happens to the device's copy
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0bff7d1d
+948c97c0  2026-12-16  feat(F14): a reminder you can see, and a screen that says when it rings
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/948c97c0
+1495a7b3  2026-12-16  feat(F01): one material shelf per account
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1495a7b3
+8c3ac19e  2026-12-16  test: commit the six suites the last five phases were proved with
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8c3ac19e
+5d7ba560  2026-12-16  docs(ui): record the UI pass and its screenshots as evidence
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5d7ba560
+48d7b98b  2026-12-16  feat(F01): a real screen for pending tutor approval
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/48d7b98b
+2c8087be  2026-12-16  feat(F14): deep links from the inbox, and a badge that cannot drift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2c8087be
+26432fac  2026-12-16  feat(F02): the material reader and its action sheet (C10/C11)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/26432fac
+c222a991  2026-12-16  feat(F02): photo import with on-device OCR, and a real success state
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c222a991
+879e6918  2026-12-16  feat(F02): the course library, phase 1 of the F01/F02/F14 end-to-end plan
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/879e6918
+5a89b433  2026-12-15  feat(ui): take the navigation bar off Home entirely
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5a89b433
+aa7b386c  2026-12-15  fix(ui): delete Home's index, and stop repeating the tab name in every header
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/aa7b386c
+0b43e2a2  2026-12-15  fix(demo): keep the account switcher, and give tests their own simulator
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0b43e2a2
+3cd7090f  2026-12-15  feat(ui): cap the tab bar's labels, and preview the hero's states
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3cd7090f
+aa86324b  2026-12-15  feat(ui): zoom transitions from Home's tiles, and an AX5 clipping fix
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/aa86324b
+bcca1d8a  2026-12-15  refactor(ui): one elevation ladder behind every card
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/bcca1d8a
+18dab0f3  2026-12-15  feat(ui): depth, press feedback and the Home hero
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/18dab0f3
+991322d9  2026-12-15  test(F01): wait for the verdict instead of sleeping through it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/991322d9
+5d28125a  2026-12-15  refactor(ui): draw B06 and G10 stats with one component
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5d28125a
+b060d706  2026-12-15  feat(ui): role-accurate shells and the five student roots
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/b060d706

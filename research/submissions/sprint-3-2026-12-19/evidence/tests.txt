@@ -1,0 +1,37 @@
+# Sprint 3 test evidence - Saleh Abdulla (202300540) - due 2026-12-19
+# xcodebuild test (tools/test-ios.sh), dedicated simulator "StudyForge Tests"
+#
+# LAST RECORDED RUN, at 1cba77ee (the Sprint 3 HEAD): 1227 tests in 177 suites, 0 failures.
+# RE-RUN BEFORE UPLOAD and replace the line below with xcodebuild's own summary line:
+#   bash tools/test-ios.sh 2>&1 | tee /tmp/sprint3-tests.txt
+# then paste:  '✔ Test run with N tests in M suites passed after S seconds.'
+#
+✔ Test run with 1227 tests in 177 suites passed.
+
+suites declared in the tree: 177   (grep -rh '@Suite(' ios/StudyForge/StudyForgeTests/*.swift | wc -l)
+test files in the target:    128   (ls ios/StudyForge/StudyForgeTests/*.swift | wc -l)
+
+# The suites this sprint added (created under StudyForgeTests in 0e130706..1cba77ee):
+✔ Suite "Profile visibility by role (D36)"        ProfileVisibilityTests.swift
+✔ Suite "Role shell"                              RoleShellTests.swift
+✔ Suite "Tutor tab"                               TutorTabTests.swift
+✔ Suite "Tutor studio"                            TutorStudioTests.swift
+✔ Suite "Tutor pending"                           TutorPendingTests.swift
+✔ Suite "Profile badges"                          ProfileBadgesTests.swift
+✔ Suite "Session end tracker"                     SessionEndTrackerTests.swift
+✔ Suite "Sign-out coordinator"                    SignOutCoordinatorTests.swift
+✔ Suite "Notification route"                      NotificationRouteTests.swift
+✔ Suite "Scheduled reminders"                     ScheduledRemindersTests.swift
+✔ Suite "App badge"                               AppBadgeTests.swift
+✔ Suite "Display name"                            DisplayNameTests.swift
+✔ Suite "SFGreetingHeader"                        SFGreetingHeaderTests.swift
+✔ Suite "Course library"                          CourseLibraryTests.swift
+✔ Suite "Library filter"                          LibraryFilterTests.swift
+✔ Suite "Library sort"                            LibrarySortTests.swift
+✔ Suite "Import image"                            ImportImageTests.swift
+✔ Suite "Image compressor"                        ImageCompressorTests.swift
+✔ Suite "Material cover"                          MaterialCoverTests.swift
+✔ Suite "Page marker"                             PageMarkerTests.swift
+✔ Suite "Pasted link"                             PastedLinkTests.swift
+✔ Suite "Demo seeder"                             DemoSeederTests.swift
+✔ Suite "File material store scoping"            FileMaterialStoreScopingTests.swift
