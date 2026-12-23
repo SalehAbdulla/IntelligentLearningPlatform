@@ -33,6 +33,11 @@ struct SFStreakWeekStrip: View {
     /// Pinned "today" so a preview can stand at a fixed day.
     var today: Date = .now
 
+    /// At accessibility sizes the seven dots and the streak label do not fit on one line — the
+    /// label truncated to "3-day…" at AX3 on the simulator — so the strip stacks: dots, then
+    /// the flame + count under them, with no scale-factor shrinking.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var calendar: Calendar { .current }
 
     /// The streak as a number: `nil`/0 reads as zero.
@@ -43,36 +48,53 @@ struct SFStreakWeekStrip: View {
     private var hasStreak: Bool { count > 0 }
 
     var body: some View {
-        HStack(spacing: Spacing.s2) {
-            // LEFT: the 7-day strip — the LOCALE's calendar week (`weeklyActivity` is the current
-            // week from `ProgressCalculator`), weekday letters + 10 pt dots, today ringed.
-            HStack(spacing: Spacing.s1) {
-                ForEach(activity) { day in
-                    dayDot(day)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    dots
+                    streakLabelView
                 }
-            }
-
-            Spacer(minLength: Spacing.s2)
-
-            // RIGHT: the flame + "N-day streak". Secondary colour at 0 (no streak yet — not a
-            // badge), warm accent when above 0.
-            HStack(spacing: Spacing.s1) {
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(hasStreak ? ColorTokens.accent : ColorTokens.textSecondary)
-                    .accessibilityHidden(true)
-
-                Text(L10n.homeStreakDays.string(count))
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(hasStreak ? ColorTokens.accentText : ColorTokens.textSecondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+            } else {
+                HStack(spacing: Spacing.s2) {
+                    // LEFT: the 7-day strip — the LOCALE's calendar week (`weeklyActivity` is the current
+                    // week from `ProgressCalculator`), weekday letters + 10 pt dots, today ringed.
+                    dots
+                    Spacer(minLength: Spacing.s2)
+                    streakLabelView
+                }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(accessibilityValue)
+    }
+
+    /// The seven weekday letters + 10 pt dots, today ringed.
+    private var dots: some View {
+        HStack(spacing: Spacing.s1) {
+            ForEach(activity) { day in
+                dayDot(day)
+            }
+        }
+    }
+
+    /// RIGHT: the flame + "N-day streak". Secondary colour at 0 (no streak yet — not a badge),
+    /// warm accent when above 0. At accessibility sizes it is stacked under the dots and must
+    /// wrap rather than shrink, so the lineLimit/scale-factor is only applied when not AX.
+    private var streakLabelView: some View {
+        HStack(spacing: Spacing.s1) {
+            Image(systemName: "flame.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(hasStreak ? ColorTokens.accent : ColorTokens.textSecondary)
+                .accessibilityHidden(true)
+
+            Text(L10n.homeStreakDays.string(count))
+                .font(.sfBodyEmph)
+                .foregroundStyle(hasStreak ? ColorTokens.accentText : ColorTokens.textSecondary)
+                .monospacedDigit()
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
+        }
     }
 
     private var isToday: (DailyActivity) -> Bool {
