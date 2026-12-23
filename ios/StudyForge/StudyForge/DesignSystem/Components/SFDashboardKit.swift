@@ -124,9 +124,14 @@ struct SFTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s1) {
             if let systemImage {
+                // A FIXED icon frame (24 × 24, top-leading): SF Symbols differ in height, so
+                // without it the tall glyph pushed its tile's number and label down by a few
+                // points and the three tiles' baselines did not line up (the "113" Students tile
+                // sat ~3 pt high). The frame makes every tile's number start at the same y.
                 Image(systemName: systemImage)
                     .font(.sfFootnote)
                     .foregroundStyle(tint ?? ColorTokens.primary)
+                    .frame(width: 24, height: 24, alignment: .topLeading)
                     .accessibilityHidden(true)
             }
 
@@ -287,8 +292,13 @@ struct SFGroupedRowLabel: View {
                 .foregroundStyle(ColorTokens.textTertiary)
                 .accessibilityHidden(true)
         }
+        // Same row metrics as `SFDetailGroupRow` (the Profile Teaching card / "Your Access"):
+        // 16 pt horizontal, 14 pt vertical, 52 pt minimum. The vertical padding is what keeps a
+        // two-line row (title + subtitle) off the card's edges; before it, the row was a bare
+        // `minHeight: 52` and the text touched the top and bottom.
         .padding(.horizontal, Spacing.s4)
-        .frame(minHeight: 52)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         .contentShape(.rect)
     }
 }
@@ -309,8 +319,11 @@ struct SFHScroll<Content: View>: View {
         }
         .contentMargins(.horizontal, Layout.screenMargin, for: .scrollContent)
         .scrollClipDisabled()
+        // The full-bleed cancel only — NO vertical padding. The old `.padding(.vertical, s1)`
+        // silently added 4 pt above and below every scroller, so a caller's designed 10 pt
+        // header-to-content / 24 pt section-to-section gap arrived as 14/28 and each caller had
+        // to subtract it back out. The gap is now exactly what the caller's stack says.
         .padding(.horizontal, -Layout.screenMargin)
-        .padding(.vertical, Spacing.s1)
     }
 }
 
