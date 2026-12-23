@@ -43,7 +43,8 @@ struct StudyWeekListTests {
         let projection = StudyWeekList.project(days: [], now: now, calendar: calendar)
 
         #expect(projection.days.count == StudyWeekList.dayCount)
-        #expect(projection.days.allSatisfy(\.isFree))
+        let everyRowIsFree = projection.days.allSatisfy { $0.isFree }
+        #expect(everyRowIsFree)
         #expect(projection.remainingDays.isEmpty)
         #expect(projection.days.map(\.date) == (0..<7).map { day($0) }, "today, then the six days after")
     }
@@ -133,7 +134,8 @@ struct StudyWeekListTests {
         )
 
         #expect(projection.days.count == 7)
-        #expect(projection.days.allSatisfy(\.isFree))
+        let everyRowIsFree = projection.days.allSatisfy { $0.isFree }
+        #expect(everyRowIsFree)
         #expect(projection.remainingDays.map(\.date) == [day(-1)], "history stays on screen")
     }
 }
