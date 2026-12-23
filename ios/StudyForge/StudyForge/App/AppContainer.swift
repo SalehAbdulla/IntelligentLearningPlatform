@@ -192,6 +192,12 @@ final class AppContainer {
     /// container rather than being a singleton so a preview or a test can hold its own.
     let notificationRoute: NotificationRoute
 
+    /// F14-b — the ONE unread count every bell reads (Home, tutor Studio, admin, the inbox).
+    ///
+    /// Shared through the container so the bell and the inbox cannot disagree: whichever screen
+    /// marks a row read refreshes this model and every other bell redraws from it.
+    @MainActor let notificationBadge: NotificationBadgeModel
+
     /// Can forget the signed-in account's on-device copies (F01's sign-out choice). `nil` when this
     /// build has nothing local per account — a Firestore library, a preview — so the sign-out
     /// dialogue does not offer to remove what was never there.
@@ -335,6 +341,7 @@ final class AppContainer {
         notificationScheduler: any NotificationScheduler = InMemoryNotificationScheduler(),
         studyReminders: any StudyReminderScheduler = InMemoryStudyReminderScheduler(),
         notificationRoute: NotificationRoute? = nil,
+        notificationBadge: NotificationBadgeModel? = nil,
         offlineCopies: (any OfflineCopyClearing)? = nil,
         materialCovers: (any MaterialCoverStore)? = nil,
         recentSearches: any RecentSearchStore = InMemoryRecentSearchStore(),
@@ -374,6 +381,7 @@ final class AppContainer {
         self.notificationScheduler = notificationScheduler
         self.studyReminders = studyReminders
         self.notificationRoute = notificationRoute ?? NotificationRoute()
+        self.notificationBadge = notificationBadge ?? NotificationBadgeModel(store: notifications)
         self.offlineCopies = offlineCopies
         self.materialCovers = materialCovers
         self.recentSearches = recentSearches
