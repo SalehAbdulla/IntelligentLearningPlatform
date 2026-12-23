@@ -221,6 +221,21 @@
       <figcaption>Student <b>Home at AX3</b> — after the truncation fixes, captured 23 Dec 2026.</figcaption>
     </figure>
   </div>
+
+  <div class="work">
+    <div>
+      <p>
+        The same AX3 pass on the <b>Tutor Studio</b> found the header clipping its greeting to "Good…"
+        and the avatar monogram to a dot: title, bell and avatar were sharing one line. Fixed in
+        <code>SFDashboardHeader</code> — at accessibility sizes it stacks the title over the trailing row
+        (and the monogram is capped to fit its 44 pt circle). Shown here after the fix.
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/ax3-tutor-studio.png" alt="Tutor Studio at AX3: the greeting wraps over two lines, the bell on its own row, the avatar monogram reads DA">
+      <figcaption>Tutor <b>Studio at AX3</b> — after the header stacking fix; captured 23 Dec 2026.</figcaption>
+    </figure>
+  </div>
 </section>
 
 <!-- ─────────────────────────── 3. WHAT BROKE ─────────────────────────── -->
@@ -268,9 +283,9 @@
         <td>Aliased the local-account commit to its owner in <code>.mailmap</code>; the non-Conventional subject is the one active <code>commit-hygiene-allowlist.txt</code> entry (neither could be reworded without a force-push).</td>
       </tr>
       <tr>
-        <td>At <b>AX3</b> the Home greeting clipped to "Good afternoon,…" and the streak to "3-day…"</td>
+        <td>At <b>AX3</b> the Home greeting clipped to "Good afternoon,…" and the streak to "3-day…"; the Tutor/Admin header clipped to "Good…" and the avatar monogram to a dot</td>
         <td>the AX3 simulator run</td>
-        <td>The greeting uses the stacked (wrapping) form when <code>dynamicTypeSize.isAccessibilitySize</code>; the streak strip stacks its dots over the label with no scale-factor shrink.</td>
+        <td>The greeting uses the stacked (wrapping) form when <code>dynamicTypeSize.isAccessibilitySize</code>; the streak strip stacks its dots over the label; <code>SFDashboardHeader</code> stacks its title over the trailing row and the monogram is capped to its circle.</td>
       </tr>
     </tbody>
   </table>
@@ -355,7 +370,7 @@
   <table>
     <thead><tr><th style="width:30%">Claim</th><th style="width:32%">File</th><th>Regenerate with</th></tr></thead>
     <tbody>
-      <tr><td>218 commits of work, each with its URL</td><td><code>evidence/commits.txt</code></td><td><code>python3 tools/build-sprint-evidence.py --sprint 4</code></td></tr>
+      <tr><td>219 commits of work, each with its URL</td><td><code>evidence/commits.txt</code></td><td><code>python3 tools/build-sprint-evidence.py --sprint 4</code></td></tr>
       <tr><td>66 files created, 81 modified, each with a blob URL</td><td><code>evidence/files-changed.txt</code></td><td>same command</td></tr>
       <tr><td>1324 tests in 191 suites</td><td><code>ios/README.md</code> (and <code>evidence/tests.txt</code>, owner to record)</td><td><code>bash tools/test-ios.sh</code></td></tr>
     </tbody>

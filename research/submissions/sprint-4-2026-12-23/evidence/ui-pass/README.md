@@ -41,6 +41,7 @@ the root; `-demoStaffProfile <name>` swaps in the offline staff fixture. All are
 | `tutor-studio.png` | The **new bell in the Tutor Studio header** beside the avatar — F14-b: the tutor shell had no bell before |
 | `admin-home.png` | The **new bell in the Admin header** beside the avatar (card-based shell) |
 | `ax3-home.png` | **Student Home at AX3** (largest accessibility Dynamic Type) — after the two truncation fixes (greeting stacks and wraps; streak strip stacks its label). Produced by `xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large` then launching `-seedDemo -seedRole student -tab home`. |
+| `ax3-tutor-studio.png` | **Tutor Studio at AX3** — after the header stacking fix: greeting wraps, bell on its own row, avatar monogram reads "DA". `-demoStaffProfile tutorBusy -tab studio` at AX3. |
 
 ## What these do NOT show, and why
 
