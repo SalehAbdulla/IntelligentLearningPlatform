@@ -134,7 +134,8 @@ as a bulk-doc risk — see §3's reasoning on `ios-native-polish`):
 | `feat/F06-session-reminders-granular` | M3 | 1 file (`StudySessionReminderSyncTests`) | ⬜ | ⬜ | pending |
 | `feat/F04-flashcards` | M2 | 18 files, Flashcards lane | **merged after reconciling a documented collision** | `--no-ff`, merged | ✅ **merged** |
 | `feat/F03-summary-firestore` | M2 | 27 files, Summaries lane | **merged after the same duplicate-collision fix** | `--no-ff`, merged | ✅ **merged** |
-| `feat/F09-group-revision-spaces` | M4 | 11 files, Groups lane | ⬜ | ⬜ | pending |
+| `feat/F09-group-revision-spaces` | M4 | 11 files, Groups lane | **auto-merged clean** (no conflicts) | `--no-ff`, merged | ✅ **merged** |
+| `feat/F06-session-reminders-granular` | M3 | 1 test file (`StudySessionReminderSyncTests`) | auto-merged clean | `--no-ff`, merged | ✅ **merged** |
 
 **Why the isolation test for `F06-reminder-reconciliation` needed a fix (worth recording).** M3's branch
 predates `tools/test-ios.sh`, so its own tree cannot run the suite; the merge landed into mine and the
