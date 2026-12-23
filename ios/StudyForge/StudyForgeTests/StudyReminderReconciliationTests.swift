@@ -115,12 +115,20 @@ struct StudyReminderReconciliationTests {
 
         // Six overlapping callbacks — the shape of a permission sheet closing while the scene becomes
         // active. Each must reach the reconciler; none may be dropped or doubled by the race.
-        await withTaskGroup(of: Void.self) { group in
+        //
+        // Launched as independent main-actor `Task`s and awaited together rather than
+        // `withTaskGroup`: the strict-concurrency region checker cannot type-check a `group.addTask`
+        // closure that captures the main-actor-bound `coordinator` + loop `event`
+        // ("pattern that the region-based isolation checker does not understand"). Six Tasks started
+        // before any is awaited is the same overlap — every handle suspends on the actor, so they
+        // queue on it exactly as the fan-out meant.
+        var handles: [Task<Void, Never>] = []
+        for _ in 0..<2 {
             for event in ReminderReconciliationEvent.allCases {
-                group.addTask { @MainActor in await coordinator.handle(event) }
-                group.addTask { @MainActor in await coordinator.handle(event) }
+                handles.append(Task { @MainActor in await coordinator.handle(event) })
             }
         }
+        for handle in handles { await handle.value }
 
         let calls = await spy.callCount
         #expect(calls == 6)
