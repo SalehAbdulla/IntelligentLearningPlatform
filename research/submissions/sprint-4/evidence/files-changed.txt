@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 65 created, 75 modified, against base 1cba77ee
+# 68 created, 77 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -132,8 +132,16 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-3-2026-12-19/report.js
   research/submissions/sprint-3-2026-12-19/sprint-3-contribution-saleh-abdulla-202300540.pdf
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-3-2026-12-19/sprint-3-contribution-saleh-abdulla-202300540.pdf
+  research/submissions/sprint-4/README.md
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-4/README.md
+  research/submissions/sprint-4/evidence/commits.txt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-4/evidence/commits.txt
+  research/submissions/sprint-4/evidence/files-changed.txt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-4/evidence/files-changed.txt
 
 MODIFIED
+  .mailmap
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/.mailmap
   docs/03-SCREEN-INVENTORY.md
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/docs/03-SCREEN-INVENTORY.md
   docs/09-RISKS-OPEN-QUESTIONS.md
@@ -284,3 +292,5 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/build-sprint-evidence.py
   tools/check-lane.sh
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/check-lane.sh
+  tools/commit-hygiene-allowlist.txt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/commit-hygiene-allowlist.txt

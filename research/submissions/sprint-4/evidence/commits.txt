@@ -1,9 +1,19 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. e6ad99c5
-# 197 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 1c30c79b
+# 202 commits. Each is followed by its GitHub URL.
 # 0 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+1c30c79b  2026-12-23  docs(24): record the commit-hygiene fixes for the merged F04 history
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1c30c79b
+73efbbd6  2026-12-23  chore(hygiene): exempt one already-merged F04 commit's subject
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/73efbbd6
+1375e221  2026-12-23  chore(mailmap): alias M2's local-account commit from the F04 merge
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1375e221
+e267d3dd  2026-12-23  docs(sprints): scaffold the Sprint 4 submission dir (evidence + README)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e267d3dd
+a5f685e7  2026-12-23  chore(tools): add the Sprint 4 range to the evidence builder
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a5f685e7
 e6ad99c5  2026-12-23  docs(24): record the F02 tail closed in code (F02-c/e/f)
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e6ad99c5
 95a5646e  2026-12-23  docs(ios): record the measured 1318 tests in 190 suites
