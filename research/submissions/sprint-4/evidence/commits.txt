@@ -1,0 +1,400 @@
+# Sprint 4 commits - Saleh Abdulla (202300540)
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. e6ad99c5
+# 197 commits. Each is followed by its GitHub URL.
+# 0 further commits only touched this submission directory and are listed
+#   at the end, uncounted: refreshing the evidence must not change the number it reports.
+
+e6ad99c5  2026-12-23  docs(24): record the F02 tail closed in code (F02-c/e/f)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e6ad99c5
+95a5646e  2026-12-23  docs(ios): record the measured 1318 tests in 190 suites
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/95a5646e
+b0e3cdc0  2026-12-23  docs(03): record F02-c — the reader resumes at the last-read page
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/b0e3cdc0
+860a15b5  2026-12-23  test(F02): cover the reading-position store and resume rule
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/860a15b5
+9eda4a5a  2026-12-23  feat(F02): give the container a reading-position store
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9eda4a5a
+d2ca180e  2026-12-23  feat(F02): resume the reader at the last-read page (F02-c)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d2ca180e
+6dd845d3  2026-12-23  feat(F02): add the reading-position store and resume rule (F02-c)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6dd845d3
+4a5114a3  2026-12-23  docs(ios): record the measured 1311 tests in 189 suites
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4a5114a3
+18d0f581  2026-12-23  docs(03): record F02-e — the library browse state survives a relaunch
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/18d0f581
+1d653aaa  2026-12-23  test(F02): cover the library browse-state round trip
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1d653aaa
+1f48d33d  2026-12-23  feat(F02): pass the browse state to the Home library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1f48d33d
+85d5589a  2026-12-23  feat(F02): pass the browse state to the staff Library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/85d5589a
+32366238  2026-12-23  feat(F02): pass the browse state to the student Library tab
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/32366238
+7c0fa21c  2026-12-23  feat(F02): give the container one shared library browse-state store
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7c0fa21c
+a231e421  2026-12-23  feat(F02): persist the library browse state across launches
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a231e421
+07e69a68  2026-12-23  feat(F02): restore and save the library search, sort and filter
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/07e69a68
+ab0cd2ab  2026-12-23  feat(F02): add the library browse-state persistence seam (F02-e)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ab0cd2ab
+e3c4b3d4  2026-12-23  docs(ios): record the measured 1307 tests in 188 suites
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e3c4b3d4
+a1b43d9c  2026-12-23  docs(03): record F02-f — a confirmed delete and the cloud-copy limit
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a1b43d9c
+2b3c1587  2026-12-23  test(F02): cover the delete confirmation and selective delete
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2b3c1587
+042627c5  2026-12-23  feat(F02): confirm before deleting a material (F02-f)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/042627c5
+78f9322a  2026-12-23  feat(F02): add the delete-confirmation copy to the library view model
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/78f9322a
+5e91b218  2026-12-23  feat(l10n): add the library delete-confirmation copy
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5e91b218
+3cf92d4e  2026-12-23  feat(F02): add the library delete-confirmation copy keys
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3cf92d4e
+1d9d3f0f  2026-12-23  docs(ios): record the measured 1305 tests in 188 suites after the notification merges
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1d9d3f0f
+89eb2fc9  2026-12-23  docs(24): record F09 and F06-granular merged, and the F14-a event planner
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/89eb2fc9
+6daedea6  2026-12-23  test(F14): cover quiz due, group activity and achievement events
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6daedea6
+3ca95839  2026-12-23  feat(F14): give the Home inbox the event stores
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3ca95839
+173b0931  2026-12-23  feat(F14): give the hub inbox the event stores
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/173b0931
+be7016dd  2026-12-23  feat(F14): pass the event stores into the inbox view
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/be7016dd
+201f4a87  2026-12-23  feat(F14): fold event notifications into the inbox on load
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/201f4a87
+80a2172b  2026-12-23  feat(l10n): add the notification event copy
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/80a2172b
+f1a8e333  2026-12-23  feat(F14): add the notification event copy keys
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f1a8e333
+599be868  2026-12-23  feat(F14): add the event planner for quiz due, group activity and achievements
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/599be868
+28a927d8  2026-12-23  docs(24): record the F03 summary merge
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/28a927d8
+158b0cf2  2026-12-23  test(F04): align the stale Hard-accuracy test with 797b20f6
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/158b0cf2
+3e17ef93  2026-12-23  docs(24): record the F04 merge and its reconciled duplicate-collision
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3e17ef93
+099f82ae  2026-12-23  test(F14): cover the three reminder-reconciliation callers
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/099f82ae
+635472df  2026-12-23  fix(F04): count a Hard rating toward session accuracy (its test expects 67%)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/635472df
+2cdab0ec  2026-12-23  fix(F04): restore statTile and dynamicTypeSize the review summary uses
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2cdab0ec
+9567998d  2026-12-23  feat(F14): give the hub's preferences row the reminder reconciler
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9567998d
+1a3da87d  2026-12-23  feat(F14): thread the reconciler through preferences to the primer
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1a3da87d
+510128e8  2026-12-23  feat(F14): reconcile reminders after a preference save or permission prompt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/510128e8
+823587b5  2026-12-23  feat(F14): pass the reminder reconciler into the permission primer
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/823587b5
+5e3afe2a  2026-12-23  feat(F14): dispatch permissionChanged after the permission resolves
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5e3afe2a
+15debbff  2026-12-23  feat(F14): reconcile reminders when the scene becomes active (F06-N4)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/15debbff
+90c7d699  2026-12-23  feat(F14): wire the reminder reconciliation coordinator on the container
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/90c7d699
+d80fc7b3  2026-12-23  feat(F14): add the no-op reminder reconciler default for container wiring
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d80fc7b3
+6ecd1039  2026-12-23  fix(F04): resolve the review conflict — keep M2's persistence/retry and the session timer
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6ecd1039
+cdeb1be1  2026-12-23  docs(24): record the F06-reminder-reconciliation merge and the Sprint 4 dependency set
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/cdeb1be1
+5d474682  2026-12-23  fix(F06): launch concurrent reconciles as main-actor Tasks to satisfy the region checker
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5d474682
+ebccee79  2026-12-23  docs(ios): record the measured 1238 tests in 179 suites
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ebccee79
+e932d7a0  2026-12-23  docs(03): record F14-b — inbox reachable from every shell, one shared badge
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e932d7a0
+8ce65a93  2026-12-23  test(F14): cover the shared badge model and inbox-to-bell agreement
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8ce65a93
+edd16c61  2026-12-23  feat(F14): add the notification bell to the Admin header
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/edd16c61
+4cce357f  2026-12-23  feat(F14): add the notification bell to the Tutor Studio header
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4cce357f
+16da0364  2026-12-23  feat(F14): Home bell reads the shared badge and passes it to the inbox
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/16da0364
+21ae79e1  2026-12-23  feat(F14): Profile bell opens the Notifications hub, not preferences alone
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/21ae79e1
+a762965e  2026-12-23  feat(F14): point the Settings Notifications row at the hub
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a762965e
+29dab585  2026-12-23  feat(F14): pass the shared badge model into the inbox
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/29dab585
+c9af0179  2026-12-23  feat(F14): refresh the shared badge after inbox reads and mark-all-read
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c9af0179
+8cf43284  2026-12-23  feat(F14): give the container one shared notification badge model
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8cf43284
+c929b265  2026-12-23  feat(F14): add the Notifications hub reaching inbox, preferences and scheduled reminders
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c929b265
+4cd421d5  2026-12-23  feat(F14): add the shared SFNotificationBell component
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4cd421d5
+2099ba87  2026-12-23  feat(F14): add one shared unread-badge model every bell reads
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2099ba87
+4aaffbf9  2026-12-23  docs(sprints): add the Sprint 3 submission pack (report, evidence, 11 screenshots, PDF)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4aaffbf9
+f7da8989  2026-12-23  test(F14): pin the Settings Subscription row as student-only (D36)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f7da8989
+a75a2f1a  2026-12-23  test(profile): pin the D36 plan and subscription visibility by role
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a75a2f1a
+36128ef0  2026-12-23  feat(l10n): add the root-title, development-card and staff-visibility copy
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/36128ef0
+7bff3468  2026-12-23  fix(tutor): rebuild the review queue on the shared rows
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7bff3468
+29c06700  2026-12-23  fix(tutor): align the studio dashboard with the shared rows
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/29c06700
+092e9dec  2026-12-23  fix(tutor): rebuild the courses list on the shared rows
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/092e9dec
+6328405c  2026-12-23  fix(progress): use the shared root title and spacing
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6328405c
+777306b8  2026-12-23  feat(profile): add the role-based plan and subscription visibility rule (D36)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/777306b8
+01f49b6f  2026-12-23  feat(profile): plan chip and Subscription row are student-only (D36); staff demo sessions
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/01f49b6f
+c5b8df17  2026-12-23  feat(F14): show the Settings Subscription row to students only (D36)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c5b8df17
+d19e9ead  2026-12-23  fix(library): use the shared root title and spacing
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d19e9ead
+f838f6d1  2026-12-23  fix(ui): keep the DEBUG development card to one line
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f838f6d1
+4511d475  2026-12-23  fix(admin): align the admin dashboard with the shared design-system rows
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4511d475
+9680b8e4  2026-12-23  feat(ui): add Layout.rootTopInset for root tab screens
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9680b8e4
+99fd94fc  2026-12-23  feat(ui): add sfRootScreenTitle — an accessible root title with no painted title
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/99fd94fc
+26f32f39  2026-12-23  feat(ui): add SFDetailGroupRow with grouped-card row metrics
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/26f32f39
+7ea5ec63  2026-12-23  fix(ui): align dashboard tile baselines and tighten row/scroll vertical padding
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7ea5ec63
+66e32bcc  2026-12-23  chore(tools): add the Sprint 3 range and due dates to the evidence builder
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/66e32bcc
+aa002feb  2026-12-23  docs(25): record Sprint 3 as submitted and Sprint 4 as the open row
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/aa002feb
+8ed27b4b  2026-12-23  docs(09): record D37 and the D36 staff-visibility clarifications
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8ed27b4b
+e2bfeb0d  2026-12-13  fix(F09): align group detail board with I10 design
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e2bfeb0d
+10cceb5b  2026-12-12  fix(F04): stop the deck detail opening as a black screen
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/10cceb5b
+5119e29c  2026-12-12  Complete F04 flashcard review persistence and retry
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5119e29c
+abbf9996  2026-12-09  feat(F04): sync decks to Firestore and match the deck screens to Figma
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/abbf9996
+3199457c  2026-12-08  test(F04): cover Hard counting, lapsed cards and blank AI cards
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3199457c
+1ab6aefb  2026-12-08  fix(F04): refresh the deck list after a new deck is created
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1ab6aefb
+2e2865db  2026-12-08  fix(F04): drop blank AI cards and report when none are usable
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2e2865db
+35517594  2026-12-08  fix(F04): count lapsed cards as learning instead of dropping them
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/35517594
+5fedbfe2  2026-12-08  feat(F04): show Hard on the session summary laid out like frame 48
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5fedbfe2
+797b20f6  2026-12-08  feat(F04): count Hard ratings separately from correct answers
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/797b20f6
+69464cf6  2026-12-05  fix(groups): show an error instead of a blank board when a group is not found
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/69464cf6
+ce7717fb  2026-12-04  test(F03): check the word and page limits of a material
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ce7717fb
+e4675ee6  2026-12-04  feat(F03): show the material size up front and its error under Generate
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e4675ee6
+69730f4f  2026-12-04  feat(F03): refuse materials that are too long and report their size
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/69730f4f
+db298835  2026-12-04  feat(F03): expose the material size copy through SummaryCopy
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/db298835
+3f89b232  2026-12-04  feat(F03): add the copy for material size limits
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3f89b232
+7115641d  2026-12-04  feat(F03): set word and page limits for a summarisable material
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7115641d
+49425494  2026-12-03  fix(F03): colour the whole library screen when it has no materials
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/49425494
+10830a0a  2026-12-02  test(F03): select a folder, save here, and refuse view-only folders
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/10830a0a
+9281fc32  2026-12-02  test(F03): reopen, re-save and delete saved summaries
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9281fc32
+55faf836  2026-12-02  test(F03): regenerate part or all without losing the draft or its saved identity
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/55faf836
+44a270cc  2026-12-02  fix(F03): tell VoiceOver when a generation is cancelled
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/44a270cc
+0d2b14b5  2026-12-02  feat(F03): load saved summaries on open and announce a finished summary
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0d2b14b5
+90654c37  2026-12-02  feat(F03): count finished generations so the screen can announce them
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/90654c37
+4db0555f  2026-12-02  feat(F03): confirm on the result which folder the summary went into
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4db0555f
+2f57428f  2026-12-02  feat(F03): rebuild the save-to-folder sheet to match frame 40
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2f57428f
+2c089440  2026-12-02  feat(F03): select a folder first and save the summary there on request
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2c089440
+1a942e2a  2026-12-02  fix(F03): scale the quota mark, add the back control and keep a draft on leave
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1a942e2a
+1daa2139  2026-12-02  feat(F03): add regenerate part and all to the edit sheet, with Save changes and Discard
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1daa2139
+20bf34f6  2026-12-02  feat(F03): lay out the result like frame 37 with delete and a disclaimer
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/20bf34f6
+5be64ec8  2026-12-02  feat(F03): show the chosen settings beside the engine badge while generating
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5be64ec8
+2118f84a  2026-12-02  feat(F03): show saved summaries on the configure screen and match its header to the design
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2118f84a
+f618efea  2026-12-02  feat(F03): list the saved summaries of a material
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f618efea
+22e2ce94  2026-12-02  fix(F03): give summary pickers 44pt targets and a menu at accessibility sizes
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/22e2ce94
+15f401b4  2026-12-02  feat(F03): reopen, delete and regenerate summaries without losing the draft
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/15f401b4
+7d663e1a  2026-12-02  feat(F03): rebuild a saved summary with its citation from the material
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7d663e1a
+506029d6  2026-12-02  feat(F03): describe regeneration, restore points and the settings line
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/506029d6
+55c71636  2026-12-02  feat(F03): expose the new summary copy through SummaryCopy
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/55c71636
+b0654dd2  2026-12-02  feat(F03): add the copy for saved, deleted and regenerated summaries
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/b0654dd2
+59aac8c8  2026-12-02  feat(F03): select the Firestore summary store in the live container
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/59aac8c8
+e2b58ec6  2026-12-02  test(F03): settle a summary write once, whichever side answers first
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e2b58ec6
+75ee8223  2026-12-02  test(F03): round-trip a summary through its Firestore document
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/75ee8223
+85b521ca  2026-12-02  feat(F03): store summaries in Firestore, scoped to the signed-in owner
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/85b521ca
+ce854892  2026-12-02  feat(F03): let a summary write settle offline instead of waiting forever
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ce854892
+151fe388  2026-12-02  feat(F03): map a summary to and from its Firestore document
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/151fe388
+50fc7059  2026-12-02  feat(F03): keep the AI-drafted label choice on a saved summary
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/50fc7059
+85fe828d  2026-12-02  test(F06): pin the bounded diagnostic history
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/85fe828d
+35d64336  2026-12-02  test(F06): pin concurrent events
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/35d64336
+08e9daa1  2026-12-02  test(F06): pin the dispatch order
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/08e9daa1
+6a8b652f  2026-12-02  test(F06): pin the closed event set
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6a8b652f
+566d6923  2026-12-02  test(F06): pin one reconciliation per event
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/566d6923
+1edd3b74  2026-12-02  test(F06): pin the scene-activation trigger
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1edd3b74
+2ba50ce6  2026-12-02  test(F06): pin the preference-change trigger
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2ba50ce6
+eff45721  2026-12-02  test(F06): pin the permission-change trigger
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/eff45721
+55e2035d  2026-12-02  test(F06): open the reminder reconciliation suite
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/55e2035d
+03d3579d  2026-12-02  feat(F06): conform the plan store to the reconciliation seam
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/03d3579d
+8a74cc8b  2026-12-02  feat(F06): add the reminder reconciliation seam
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8a74cc8b
+aa8beddd  2026-12-01  chore(lane): align the lane guard with the 1 Dec 2026 allocation
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/aa8beddd
+5ad23cb4  2026-11-09  fix(F09): take the stream and continuation from makeStream in the right order
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5ad23cb4
+80f0299a  2026-11-09  chore(F09): delete the satisfied reconnect TODO marker
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/80f0299a
+83dd14d3  2026-11-09  test(F09): cover disconnect and resync with identical scores
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/83dd14d3
+49deac9d  2026-11-09  feat(F09): expose disconnect and resync on the live quiz view model
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/49deac9d
+85ca6aa5  2026-11-09  feat(F09): re-derive a reconnecting player's state
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/85ca6aa5
+f4379310  2026-11-09  feat(F09): model a disconnected player in the live quiz
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f4379310
+9d9c08c1  2026-11-09  chore(F09): delete the satisfied presence TODO marker
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9d9c08c1
+6c586d0b  2026-11-09  test(F09): cover provider-backed presence on the board and the list
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6c586d0b
+2e8934d8  2026-11-09  test(F09): add a fake presence provider
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2e8934d8
+eccd850f  2026-11-09  feat(F09): pass the presence provider into the group list view
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/eccd850f
+4121b134  2026-11-09  feat(F09): inject presence into the group list view model
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4121b134
+8f7f2726  2026-11-09  feat(F09): drive the group board's presence from the provider
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8f7f2726
+ddbf3767  2026-11-09  feat(F09): inject presence into the group board view model
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ddbf3767
+a2656314  2026-11-09  feat(F09): add the stored-member presence provider
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a2656314
+4532941c  2026-11-09  feat(F09): add a PresenceProvider seam for member presence
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4532941c
+0743dfab  2026-11-07  fix(F06): make pendingIDs helper propagate scheduler errors
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0743dfab
+a2a9d50b  2026-11-07  refactor(F06): mark pendingIDs try-await in clockRewindKeepsSinglePending after rewind
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a2a9d50b
+5da81a0a  2026-11-07  refactor(F06): mark pendingIDs try-await in clockRewindKeepsSinglePending before rewind
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5da81a0a
+ac9bef8d  2026-11-07  refactor(F06): mark pendingIDs try-await in moreThanTenSessionsReplenishes replenished
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ac9bef8d
+3101c75f  2026-11-07  refactor(F06): mark pendingIDs try-await in moreThanTenSessionsReplenishes initial
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3101c75f
+f9d690b3  2026-11-07  refactor(F06): mark pendingIDs try-await in permissionChangeReconciles after restore
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f9d690b3
+212f15a2  2026-11-07  refactor(F06): mark pendingIDs try-await in permissionChangeReconciles while denied
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/212f15a2
+814ac301  2026-11-07  refactor(F06): mark pendingIDs try-await in permissionChangeReconciles before denial
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/814ac301
+9f77f273  2026-11-07  refactor(F06): mark pendingIDs try-await in preferenceChangeReconciles after re-enable
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9f77f273
+7460b6b9  2026-11-07  refactor(F06): mark pendingIDs try-await in preferenceChangeReconciles after disable
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7460b6b9
+84db09c0  2026-11-07  refactor(F06): mark pendingIDs try-await in preferenceChangeReconciles initial
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/84db09c0
+75b1b282  2026-11-07  refactor(F06): mark pendingIDs try-await in relaunchReconciliation
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/75b1b282
+68b257b8  2026-11-07  refactor(F06): mark pendingIDs try-await in multiplePlansDoNotCancelEachOther
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/68b257b8
+5e414b2c  2026-11-07  refactor(F06): mark pendingIDs try-await in otherNotificationTypesNeverCancelled
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5e414b2c
+012dd0bc  2026-11-07  refactor(F06): mark pendingIDs try-await in planDeletionCancelsReminders
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/012dd0bc
+3a503043  2026-11-07  refactor(F06): mark pendingIDs try-await in grantedPermissionSchedules
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3a503043
+3ccca69d  2026-11-07  refactor(F06): mark pendingIDs try-await in notDeterminedPermissionDoesNotPrompt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3ccca69d
+01f1fe8b  2026-11-07  refactor(F06): mark pendingIDs try-await in deniedPermissionCreatesNoRequests
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/01f1fe8b
+e46e4e97  2026-11-07  refactor(F06): mark pendingIDs try-await in quietHoursFireTimeSuppressed
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e46e4e97
+4dd9317b  2026-11-07  refactor(F06): mark pendingIDs try-await in remindersDisabledResultsInNoRequests
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4dd9317b
+186f50cb  2026-11-07  refactor(F06): mark pendingIDs try-await in repeatedSyncCreatesNoDuplicates
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/186f50cb
+7e3dcc27  2026-11-07  refactor(F06): mark pendingIDs try-await in replanPreservesHistoryAndProgressData
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7e3dcc27
+daea282d  2026-11-07  refactor(F06): mark pendingIDs try-await in replanCancelsReplacedReminders
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/daea282d
+60a64957  2026-11-07  refactor(F06): mark pendingIDs try-await in rescheduledSessionUpdatesReminderTime
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/60a64957
+049fa1ce  2026-11-07  refactor(F06): mark pendingIDs try-await in startedSessionCancelsReminder after
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/049fa1ce
+fbee376a  2026-11-07  refactor(F06): mark pendingIDs try-await in startedSessionCancelsReminder before
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/fbee376a
+937cb040  2026-11-07  refactor(F06): mark pendingIDs try-await in skippedSessionCancelsReminder
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/937cb040
+eac6a974  2026-11-07  refactor(F06): mark pendingIDs try-await in completedSessionCancelsReminder after
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/eac6a974
+d0336ece  2026-11-07  refactor(F06): mark pendingIDs try-await in completedSessionCancelsReminder before
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d0336ece
+7ef0e747  2026-11-07  refactor(F06): mark pendingIDs try-await in pastFireTimeRejected
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7ef0e747
+94bc7ed4  2026-11-07  refactor(F06): mark pendingIDs try-await in futurePendingSessionSchedulesOnce
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/94bc7ed4
+54a86e4a  2026-11-07  fix(F06): handle pendingIdentifiers throw in staleReconcileIsSuperseded
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/54a86e4a
+f17d7187  2026-11-07  fix(F06): handle pendingIdentifiers throw after fire-time advance
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f17d7187
+f0ea437e  2026-11-07  fix(F06): handle pendingIdentifiers throw after cancelPending
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f0ea437e
+f0358c95  2026-11-07  fix(F06): handle pendingIdentifiers throw after unknown-id cancel
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f0358c95
+85456070  2026-11-07  fix(F06): handle pendingIdentifiers throw after rejected past request
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/85456070
+a18319ea  2026-11-07  fix(F06): handle pendingIdentifiers throw after schedule replacement
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a18319ea
+f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersistenceSchedulesNothing
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
