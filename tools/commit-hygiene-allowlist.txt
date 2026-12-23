@@ -65,3 +65,13 @@
 #    4b5bd6dd161e  M2  feat/F03-AI-SUMMARY  subject "configure view" — not a Conventional Commit
 # ---------------------------------------------------------------------------
 
+
+# ---------------------------------------------------------------------------
+#  ACTIVE ENTRIES
+# ---------------------------------------------------------------------------
+#  5119e29c1ff8  M5  feat/F04-flashcards  an F04 commit made under M5's identity with the
+#    subject "Complete F04 flashcard review persistence and retry" — not a Conventional Commit.
+#    It came into Sprint 4's range via the F04 merge, is already merged history, and cannot be
+#    reworded without a force-push (docs/12 §5) — recorded here so check-commits.sh reads 0
+#    message failures on the branch. The commit's code was also fixed on merge (see docs/24 §4.2).
+5119e29c1ff8  M5  feat/F04-flashcards  non-conventional subject, already-merged history
