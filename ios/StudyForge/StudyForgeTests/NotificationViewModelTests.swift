@@ -8,9 +8,8 @@
 import Foundation
 import Testing
 @testable import StudyForge
-// TODO(M3 · F14): Add a test that quiet hours suppress a scheduled reminder, and that a
-// reminder outside quiet hours is delivered. Done when both cases have a test here and the
-// suite passes.
+// M3's TODO here (quiet hours suppress a reminder; one outside quiet hours is delivered) is
+// satisfied by the two cases in this suite below — the marker was removed with them.
 
 @Suite("Notifications inbox (F14)")
 @MainActor
@@ -80,6 +79,56 @@ struct NotificationsInboxViewModelTests {
         await viewModel.load()
 
         #expect(viewModel.isEmpty)
+    }
+
+    @Test("Quiet hours suppress a reminder — a session inside the window schedules nothing")
+    func quietHoursSuppressReminder() {
+        // Fixed calendar so the test stands at a known hour: 23:00 Monday.
+        var components = DateComponents()
+        components.year = 2026; components.month = 12; components.day = 21
+        components.hour = 23; components.minute = 0
+        let quietStart = Calendar.current.date(from: components)!
+        let session1 = quietStart.addingTimeInterval(30 * 60) // 23:30 — inside 22:00–07:00
+
+        let plan = StudyPlan(
+            id: "p1",
+            input: StudyPlanInput(subjects: ["Databases"], weeklyHours: 8, intensity: .balanced),
+            sessions: [
+                StudySession(id: "s1", subject: "Databases", estimatedMinutes: 45, scheduledAt: session1),
+            ]
+        )
+        let preferences = NotificationPreferences(quietHoursEnabled: true, quietStartHour: 22, quietEndHour: 7)
+
+        let reminders = NotificationReminderPlanner.reminders(
+            for: plan, preferences: preferences, now: quietStart
+        )
+
+        #expect(reminders.isEmpty)
+    }
+
+    @Test("A reminder outside quiet hours is still produced")
+    func outsideQuietHoursDelivers() {
+        var components = DateComponents()
+        components.year = 2026; components.month = 12; components.day = 21
+        components.hour = 10; components.minute = 0
+        let morning = Calendar.current.date(from: components)!
+        let session = morning.addingTimeInterval(60 * 60) // 11:00 — outside 22:00–07:00
+
+        let plan = StudyPlan(
+            id: "p1",
+            input: StudyPlanInput(subjects: ["Databases"], weeklyHours: 8, intensity: .balanced),
+            sessions: [
+                StudySession(id: "s1", subject: "Databases", estimatedMinutes: 45, scheduledAt: session),
+            ]
+        )
+        let preferences = NotificationPreferences(quietHoursEnabled: true, quietStartHour: 22, quietEndHour: 7)
+
+        let reminders = NotificationReminderPlanner.reminders(
+            for: plan, preferences: preferences, now: morning
+        )
+
+        #expect(reminders.count == 1)
+        #expect(reminders.first?.id == "reminder-s1")
     }
 
     @Test("The inbox groups by day, newest group first")
