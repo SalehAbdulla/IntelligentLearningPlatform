@@ -17,13 +17,20 @@ import SwiftUI
 struct SFDevelopmentCard: View {
     let container: AppContainer
 
+    /// Optional: when set, the card draws a "Switch account" row inside it (the demo account
+    /// switcher sheet). Profile passes this so the developer switcher lives in the Development
+    /// card like the other debug tools, instead of a separate row on the screen. DEBUG only by
+    /// the card's own `#if DEBUG` — nothing ships.
+    var onSwitchAccount: (() -> Void)? = nil
+
     @State private var isExpanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Preview-only: open the card expanded so a preview can show its content. Never set by the
     /// app (collapsed by default).
-    init(container: AppContainer, previewExpanded: Bool = false) {
+    init(container: AppContainer, previewExpanded: Bool = false, onSwitchAccount: (() -> Void)? = nil) {
         self.container = container
+        self.onSwitchAccount = onSwitchAccount
         _isExpanded = State(initialValue: previewExpanded)
     }
 
@@ -91,6 +98,14 @@ struct SFDevelopmentCard: View {
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.primary)
                     .frame(minHeight: Layout.minTouchTarget)
+
+                if let onSwitchAccount {
+                    Button("Switch account", action: onSwitchAccount)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                        .accessibilityLabel("Switch account, developer tool")
+                }
 
                 Divider()
 
