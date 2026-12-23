@@ -37,4 +37,11 @@ enum ProfileVisibility {
     static func showsTeachingCard(for role: AppRole?) -> Bool {
         role == .tutor || role == .admin
     }
+
+    /// D37: the "Plan" row in the "Your Access" capability read-out. Students only — a tutor is
+    /// an approved provider and an admin has no plan, so neither sees a plan anywhere in the UI.
+    /// The backend `plan` field is untouched; this is display only.
+    static func showsPlanRow(for role: AppRole?) -> Bool {
+        role == .student
+    }
 }
