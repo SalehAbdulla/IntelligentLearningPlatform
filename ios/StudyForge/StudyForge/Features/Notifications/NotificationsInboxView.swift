@@ -24,14 +24,22 @@ struct NotificationsInboxView: View {
         plans: any StudyPlanStore,
         destination: ((NotificationTarget) -> AnyView)? = nil,
         badge: (any AppBadgeWriting)? = nil,
-        sharedBadge: NotificationBadgeModel? = nil
+        sharedBadge: NotificationBadgeModel? = nil,
+        quizzes: (any QuizStore)? = nil,
+        groups: (any GroupStore)? = nil,
+        materials: (any MaterialStore)? = nil,
+        decks: (any DeckStore)? = nil
     ) {
         _viewModel = State(
             initialValue: NotificationsInboxViewModel(
                 store: store,
                 plans: plans,
                 badge: badge ?? SystemAppBadge(),
-                sharedBadge: sharedBadge
+                sharedBadge: sharedBadge,
+                quizzes: quizzes,
+                groups: groups,
+                materials: materials,
+                decks: decks
             )
         )
         self.destination = destination
