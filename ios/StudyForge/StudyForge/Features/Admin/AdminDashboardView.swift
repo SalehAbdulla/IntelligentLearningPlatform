@@ -341,7 +341,9 @@ struct AdminDashboardView: View {
     /// When the platform really is empty (loaded, no error, all five counts zero), the scroller is
     /// replaced by ONE flat row that says so — five zero cards are five ways of saying "nothing".
     private var usageSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
+        // Header to content: 10 pt. The `SFHScroll` inside used to add 4 pt of its own (8 + 4 =
+        // 12); with that gone the stack states the 10 pt directly.
+        VStack(alignment: .leading, spacing: 10) {
             SFSectionHeader(title: L10n.adminUsageHeading.string)
 
             if isUsageEmpty {
