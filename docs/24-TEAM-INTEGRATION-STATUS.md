@@ -122,6 +122,34 @@ for CI: syntax, permission matrix, docs gates, and the suite.
 guard no longer constrains those two members. `FEATURES` banners still print the ownership, so the record of
 who owns what survives, but enforcement for M1 and M3 is now a matter of agreement rather than a rule.
 
+### 4.2 The Sprint 4 notification-dependency set — merged 23 Dec 2026
+
+Merged into `feat/F02-firestore-data-layer` under the four-step protocol, for the minimal set F14
+notifications actually read from (M2's `F07-progress-and-achievements`, 569 commits, was **skipped**
+as a bulk-doc risk — see §3's reasoning on `ios-native-polish`):
+
+| Branch | Owner | Step 1 diff | Step 2 isolation | Step 3 merge | Verdict |
+|---|---|---|---|---|---|
+| `feat/F06-reminder-reconciliation` | M3 | 3 files, **in lane** (`Core/Planning/Reminder*`, `StudyReminderReconciliationTests`) | **8 tests green after one test fix** | `--no-ff` clean, merged | ✅ **merged** |
+| `feat/F06-session-reminders-granular` | M3 | 1 file (`StudySessionReminderSyncTests`) | ⬜ | ⬜ | pending |
+| `feat/F04-flashcards` | M2 | 18 files, Flashcards lane | ⬜ | ⬜ | pending |
+| `feat/F03-summary-firestore` | M2 | 27 files, Summaries lane | ⬜ | ⬜ | pending |
+| `feat/F09-group-revision-spaces` | M4 | 11 files, Groups lane | ⬜ | ⬜ | pending |
+
+**Why the isolation test for `F06-reminder-reconciliation` needed a fix (worth recording).** M3's branch
+predates `tools/test-ios.sh`, so its own tree cannot run the suite; the merge landed into mine and the
+8-test suite was run there. On the current toolchain the strict-concurrency region checker **could not
+type-check** `withTaskGroup { group.addTask { @MainActor in await coordinator.handle(event) } }` — a
+compiler limitation ("pattern that the region-based isolation checker does not understand"), not a logic
+defect. Fixed in `StudyReminderReconciliationTests` by launching the six overlapping reconciles as
+independent main-actor `Task`s and awaiting them (same overlap, no region-checker limitation).
+`ReminderReconciliation.swift` + `ReminderSyncingStudyPlanStore+Reconciling.swift` — the seam, the
+closed event set and the coordinator — merged **unchanged**.
+
+**The M1 handover is now unblocked:** `ReminderReconciliationCoordinator(reconciler: studyPlans)` plus
+the three `handle(...)` calls (`permissionChanged`, `preferencesChanged`, `sceneBecameActive`) that the
+`ReminderSyncingStudyPlanStore+Reconciling.swift` header prepared but did not apply — Phase 1.
+
 ## 5. What is *actually* left before the app is done
 
 Unchanged from [doc 21 §5A](21-FINAL-SPRINT-PLAN.md), with the integration work now in front of it:
