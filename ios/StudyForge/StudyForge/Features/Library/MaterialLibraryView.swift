@@ -41,6 +41,12 @@ struct MaterialLibraryView: View {
     @Namespace private var zoomNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// H-5 — at accessibility sizes the library row's title clipped to "Big-O cheat s…" / "Data
+    /// Structu…": the fixed-width tile, the `fixedSize` status chip and the menu squeezed the
+    /// text column to a third of the row. At AX sizes the row stacks instead (tile + title, the
+    /// subtitle, then the chip) so the title wraps in full.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// The material the student chose to summarise (F03), presented as a sheet.
     @State private var summaryMaterial: Material?
 
@@ -575,32 +581,55 @@ struct MaterialLibraryView: View {
         .sfElevation(.card, radius: Radius.l)
     }
 
-    /// The card's content: tile, title, one-line subtitle, status chip.
+    /// The card's content: tile, title, one-line subtitle, status chip. At accessibility sizes
+    /// the tile+title and the subtitle stack over the chip so the title is not squeezed.
     @ViewBuilder
     private func rowContent(_ material: Material) -> some View {
-        HStack(spacing: Spacing.s3) {
-            leadingTile(material)
-
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(material.title)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-
-                // One line, and only one: the tags when it has any, else the source type. The old
-                // row put a badge in this column and the tags beside it — both in one line — so the
-                // column could shrink to a character per line.
-                Text(subtitle(for: material))
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                HStack(alignment: .top, spacing: Spacing.s3) {
+                    leadingTile(material)
+                    Text(material.title)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                subtitleText(material)
+                statusChip(material)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: Spacing.s3) {
+                leadingTile(material)
 
-            statusChip(material)
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(material.title)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+
+                    // One line, and only one: the tags when it has any, else the source type. The old
+                    // row put a badge in this column and the tags beside it — both in one line — so the
+                    // column could shrink to a character per line.
+                    subtitleText(material)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                statusChip(material)
+            }
         }
+    }
+
+    /// The one-line subtitle: the tags when the material has any, else the source type.
+    @ViewBuilder
+    private func subtitleText(_ material: Material) -> some View {
+        Text(subtitle(for: material))
+            .font(.sfCaption)
+            .foregroundStyle(ColorTokens.textSecondary)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .truncationMode(.tail)
     }
 
     /// The single-line subtitle: "#databases #unix", or the type when there are no tags.
