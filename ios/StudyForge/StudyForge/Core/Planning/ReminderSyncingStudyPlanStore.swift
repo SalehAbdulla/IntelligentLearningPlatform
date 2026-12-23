@@ -112,7 +112,27 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
     /// constant exists to prevent — so the set is the single place that says what F06 may cancel.
     /// The property that matters: the three prefixes are disjoint, so no id is ever
     /// claimed by two families and no diff can cancel a request another family still desires.
-    static let managedPrefixes = [idPrefix, sessionEndPrefix, timeUpPrefix]
+    static let managedPrefixes = [
+        idPrefix, sessionEndPrefix, timeUpPrefix, examPrefix, projectPrefix
+    ]
+
+    /// Identifier prefix of the exam reminder: `examweek-<subject>-<day>`.
+    static let examPrefix = "examweek-"
+
+    /// Identifier prefix of the project reminder: `projectdue-<day>`.
+    static let projectPrefix = "projectdue-"
+
+    /// An exam is announced one week ahead.
+    static let examLeadDays = 7
+
+    /// The project deadline is announced three days ahead.
+    static let projectLeadDays = 3
+
+    /// The hour of the day a date reminder fires. An exam and a deadline are dates, not times.
+    static let dateReminderHour = 9
+
+    /// Per-plan cap on exam and project reminders, so this family cannot crowd out the sessions.
+    static let dateLimit = 10
 
     /// "1 minute left" fires this long before `StudySession.end`. Approved: exactly 60 seconds.
     static let sessionEndLead: TimeInterval = 60
@@ -243,6 +263,12 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
                         preferences: preferences,
                         now: current
                     ))
+                    // Exams (one week before) and the project deadline (three days before).
+                    desired.append(contentsOf: Self.dateRequests(
+                        for: plan,
+                        preferences: preferences,
+                        now: current
+                    ))
                 }
             }
 
@@ -355,6 +381,73 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
             .sorted { $0.fireAt < $1.fireAt }
             .prefix(sessionEndLimit)
             .map { $0 }
+    }
+
+    // MARK: Exam and project dates
+
+    /// When a date reminder fires: `daysBefore` days ahead of `date`, at `dateReminderHour`.
+    /// If that hour is inside quiet hours it moves to the end of them, on the same day.
+    /// The week screen calls this too, so the time it prints is the time that is scheduled.
+    static func dateReminderFire(
+        for date: Date,
+        daysBefore: Int,
+        preferences: NotificationPreferences,
+        calendar: Calendar = .current
+    ) -> Date? {
+        let dueDay = calendar.startOfDay(for: date)
+        guard let day = calendar.date(byAdding: .day, value: -daysBefore, to: dueDay) else {
+            return nil
+        }
+        let hour = preferences.isQuiet(hour: dateReminderHour)
+            ? preferences.quietEndHour
+            : dateReminderHour
+        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day)
+    }
+
+    /// The exam and project reminders one plan implies. A moment that has already passed is not
+    /// scheduled. The ids carry the day, so the same exam in two plans is one reminder.
+    static func dateRequests(
+        for plan: StudyPlan,
+        preferences: NotificationPreferences,
+        now: Date
+    ) -> [StudyReminderRequest] {
+        guard preferences.studyReminders else { return [] }
+
+        var requests = plan.input.examDates.compactMap { exam -> StudyReminderRequest? in
+            guard let fireAt = dateReminderFire(
+                for: exam.date, daysBefore: examLeadDays, preferences: preferences
+            ), fireAt > now else { return nil }
+            return StudyReminderRequest(
+                id: examPrefix + exam.subject + "-" + dayKey(exam.date),
+                title: exam.subject,
+                body: L10n.notificationExamWeekBody.string(dayText(exam.date)),
+                fireAt: fireAt
+            )
+        }
+
+        if let deadline = plan.input.deadline,
+           let fireAt = dateReminderFire(
+               for: deadline, daysBefore: projectLeadDays, preferences: preferences
+           ),
+           fireAt > now {
+            requests.append(StudyReminderRequest(
+                id: projectPrefix + dayKey(deadline),
+                title: L10n.notificationProjectDueTitle.string,
+                body: L10n.notificationProjectDueBody.string(dayText(deadline)),
+                fireAt: fireAt
+            ))
+        }
+
+        return Array(requests.sorted { $0.fireAt < $1.fireAt }.prefix(dateLimit))
+    }
+
+    private static func dayKey(_ date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
+    }
+
+    private static func dayText(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
     }
 
     // MARK: What the sheet lists (display only)
