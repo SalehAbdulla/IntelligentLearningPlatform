@@ -48,6 +48,19 @@ struct ProfileVisibilityTests {
         #expect(ProfileVisibility.showsTeachingCard(for: .admin))
     }
 
+    @Test("D37 — the Plan row in 'Your Access' is a student's; tutor and admin see none")
+    func planRowIsStudentOnly() {
+        #expect(ProfileVisibility.showsPlanRow(for: .student))
+        #expect(!ProfileVisibility.showsPlanRow(for: .tutor))
+        #expect(!ProfileVisibility.showsPlanRow(for: .admin))
+        #expect(!ProfileVisibility.showsPlanRow(for: nil))
+        // The rule agrees with the chip and the Subscription row for every role.
+        for role in AppRole.allCases {
+            #expect(ProfileVisibility.showsPlanRow(for: role)
+                    == ProfileVisibility.showsPlanChip(for: role))
+        }
+    }
+
     @Test("The demo tutor and admin sessions are staff accounts on the free plan")
     func demoStaffSessions() {
         let tutor = UserSession.demo(role: .tutor)
