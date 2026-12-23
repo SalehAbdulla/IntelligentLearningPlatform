@@ -536,6 +536,11 @@ struct StudyPlanWizardView: View {
                     displayedComponents: .date
                 )
                 .font(.sfBody)
+
+                Text(L10n.planDatesProjectHint.string)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if !viewModel.subjects.isEmpty {
@@ -548,19 +553,18 @@ struct StudyPlanWizardView: View {
 
     /// One exam-date row per subject the student entered on step 1.
     ///
-    /// The copy is entirely reused: `plan.subjectsHeading` asks "What are you studying?", and every
-    /// control is labelled with the subject itself, so this adds no localisation key. That is not
-    /// laziness — `Core/Localisation/` sits in M1's OWNED_DIRS, so editing `L10n.swift` would put
-    /// this commit outside M3's lane. If the team wants the word "exam" spelled out per row, M1
-    /// adds a key and this becomes a one-line swap.
-    ///
     /// Each row is optional because "this course has no exam yet" is a real answer. Forcing a date
     /// onto every subject would make the planner squeeze horizons the student never set.
     private var perSubjectExamDates: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
-            Text(viewModel.subjectsHeading)
+            Text(L10n.planDatesExamHeading.string)
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.textSecondary)
+
+            Text(L10n.planDatesExamHint.string)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             ForEach(viewModel.subjects, id: \.self) { subject in
                 examDateRow(subject)
