@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 66 created, 78 modified, against base 1cba77ee
+# 66 created, 79 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -288,6 +288,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/SummaryFirestoreMapperTests.swift
   tools/build-sprint-evidence.py
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/build-sprint-evidence.py
+  tools/capture-screenshot.sh
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/capture-screenshot.sh
   tools/check-lane.sh
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/tools/check-lane.sh
   tools/commit-hygiene-allowlist.txt
