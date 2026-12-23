@@ -11,6 +11,12 @@ enum SummaryGlass {
     static let blobTeal = Color(hex: 0x30B0C7, opacity: 0.24)
 }
 
+enum SummaryInk {
+    static let onPrimary = Color(light: 0xFFFFFF, dark: 0x0B1220)
+    static let onSuccess = ColorTokens.onAccent
+    static let onWarning = ColorTokens.onAccent
+}
+
 extension View {
     func summaryGlass(cornerRadius: CGFloat = Radius.m, strong: Bool = false) -> some View {
         background(
@@ -63,6 +69,7 @@ struct SummaryOptionPicker<Option: Hashable>: View {
     let optionTitle: (Option) -> String
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -70,38 +77,92 @@ struct SummaryOptionPicker<Option: Hashable>: View {
                 .font(.sfFootnote.weight(.semibold))
                 .foregroundStyle(ColorTokens.textSecondary)
 
-            HStack(spacing: 0) {
-                ForEach(options, id: \.self) { option in
-                    let isSelected = option == selection
-                    Button {
-                        withAnimation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion)) {
-                            selection = option
-                        }
-                    } label: {
-                        Text(optionTitle(option))
-                            .font(isSelected ? Font.sfFootnote.weight(.semibold) : Font.sfFootnote)
-                            .foregroundStyle(isSelected ? ColorTokens.textPrimary : ColorTokens.textSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background {
-                                if isSelected {
-                                    RoundedRectangle(cornerRadius: Radius.s, style: .continuous)
-                                        .fill(SummaryGlass.fill)
-                                        .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
-                                }
-                            }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
+            if dynamicTypeSize.isAccessibilitySize {
+                menu
+            } else {
+                segments
             }
-            .padding(Spacing.s1)
-            .summaryGlass(cornerRadius: 10)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+    }
+
+    private var menu: some View {
+        Picker(title, selection: $selection) {
+            ForEach(options, id: \.self) { option in
+                Text(optionTitle(option)).tag(option)
+            }
+        }
+        .pickerStyle(.menu)
+        .tint(ColorTokens.primary)
+        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+        .padding(.horizontal, Spacing.s3)
+        .summaryGlass(cornerRadius: 10)
+    }
+
+    private var segments: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.self) { option in
+                let isSelected = option == selection
+                Button {
+                    withAnimation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion)) {
+                        selection = option
+                    }
+                } label: {
+                    Text(optionTitle(option))
+                        .font(isSelected ? Font.sfFootnote.weight(.semibold) : Font.sfFootnote)
+                        .foregroundStyle(isSelected ? ColorTokens.textPrimary : ColorTokens.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                        .background {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: Radius.s, style: .continuous)
+                                    .fill(SummaryGlass.fill)
+                                    .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(Spacing.s1)
+        .summaryGlass(cornerRadius: 10)
+    }
+}
+
+struct SummaryPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.sfBodyEmph)
+            .foregroundStyle(SummaryInk.onPrimary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Spacing.s4)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                    .fill(ColorTokens.primary)
+            )
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.7 : (isEnabled ? 1 : 0.45))
+    }
+}
+
+struct SummaryDestructiveButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.sfBodyEmph)
+            .foregroundStyle(ColorTokens.error)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Spacing.s4)
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+            .background(Color.clear.summaryGlass(strong: true))
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 
@@ -112,6 +173,8 @@ struct SummarySecondaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.sfSubhead)
             .foregroundStyle(ColorTokens.textSecondary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Spacing.s3)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background {
                 if outlined {

@@ -1,70 +1,124 @@
-//
-//  SummaryFirestoreMapper.swift
-//  StudyForge
-//
-//  `summaries/{id}` ⇄ `Summary` — the second collection of the D34 pattern.
-//
-//  WHY SUMMARIES ARE THE RIGHT SECOND COLLECTION
-//  ---------------------------------------------
-//  The sign-up screen makes one promise about the cloud: *only summaries sync*. Materials stay on the
-//  device that imported them unless the student opts into storage, but a summary the student chose to
-//  keep is the thing they expect to find on their iPad after generating it on their phone. `summaries`
-//  is also the one AI collection whose rules already exist owner-scoped
-//  (`backend/firestore.rules` §"AI artefacts"), so this is a store the server will accept today.
-//
-//  WHY THE PROVENANCE IS FLATTENED
-//  -------------------------------
-//  `AIProvenance` is a value object with three fields. Writing it as a nested map would be tidier in
-//  Swift and worse everywhere else: the security rule cannot cheaply assert on a nested key, an index
-//  on `provenance.materialId` is a second schema to maintain, and "which summaries came from this
-//  material" is a query the material viewer will want. So `materialId`, `pageNumbers` and `confidence`
-//  are top-level fields, and the domain type is rebuilt on read.
-//
-//  WHY NO FIREBASE IMPORT
-//  ----------------------
-//  Same reason as `MaterialFirestoreMapper`: the test target links no Firebase product (docs/04 §8,
-//  D23), so a mapper that touched `Timestamp` could not be tested at all. Dates are
-//  `timeIntervalSince1970` Doubles, which also survive a round trip through the Admin SDK.
-//
-
 import Foundation
 
-/// Field names for `summaries/{id}`.
-///
-/// A namespace rather than scattered literals, so the store, the rules tests and these tests all
-/// assert against one spelling. Every name matches docs/05 §3.
-enum SummaryDocumentLayout {
+enum SummaryFirestoreMapper {
 
     static let collection = "summaries"
+    static let ownerUidField = "ownerUid"
+    static let materialIdField = "materialId"
 
-    static let ownerUid = "ownerUid"
-    static let title = "title"
+    static func document(_ summary: Summary, ownerUid: String, updatedAt: Date = .now) -> [String: Any] {
+        var document: [String: Any] = [:]
+        document[ownerUidField] = ownerUid
+        document[materialIdField] = summary.materialId
+        document["title"] = summary.title
+        document["length"] = summary.length.rawValue
+        document["style"] = summary.style.rawValue
+        document["language"] = summary.language.rawValue
+        document["tldr"] = summary.tldr
+        document["keyPoints"] = summary.keyPoints
+        document["glossary"] = glossaryDocuments(summary.glossary)
+        document["provenance"] = provenanceDocument(summary.provenance)
+        document["tier"] = summary.tier.rawValue
+        document["showsAIDraftLabel"] = summary.showsAIDraftLabel
+        document["createdAt"] = summary.createdAt.timeIntervalSince1970
+        document["updatedAt"] = updatedAt.timeIntervalSince1970
+        return document
+    }
 
-    /// The settings the summary was produced with, so a re-open can restate them honestly.
-    static let length = "length"
-    static let style = "style"
-    static let language = "language"
+    static func summary(from data: [String: Any], id: String) -> Summary? {
+        guard
+            let title = data["title"] as? String,
+            let lengthRaw = data["length"] as? String,
+            let length = SummaryLength(rawValue: lengthRaw),
+            let styleRaw = data["style"] as? String,
+            let style = SummaryStyle(rawValue: styleRaw),
+            let tldr = data["tldr"] as? String,
+            let keyPoints = data["keyPoints"] as? [String],
+            let provenance = provenance(from: data["provenance"]),
+            let tierRaw = data["tier"] as? String,
+            let tier = AITier(rawValue: tierRaw),
+            let createdAt = seconds(data["createdAt"])
+        else { return nil }
 
-    static let tldr = "tldr"
-    static let keyPoints = "keyPoints"
+        let languageRaw = data["language"] as? String ?? ""
+        let showsAIDraftLabel = data["showsAIDraftLabel"] as? Bool ?? true
 
-    /// An array of maps: `[{ term, definition }]`. Two parallel arrays would let a term and its
-    /// definition drift out of step after a reorder, which is the one thing a glossary must not do.
-    static let glossary = "glossary"
-    static let glossaryTerm = "term"
-    static let glossaryDefinition = "definition"
+        return Summary(
+            id: id,
+            title: title,
+            length: length,
+            style: style,
+            language: OutputLanguage(rawValue: languageRaw) ?? .english,
+            tldr: tldr,
+            keyPoints: keyPoints,
+            glossary: glossary(from: data["glossary"]),
+            provenance: provenance,
+            tier: tier,
+            showsAIDraftLabel: showsAIDraftLabel,
+            createdAt: Date(timeIntervalSince1970: createdAt)
+        )
+    }
 
-    /// Flattened `AIProvenance`. See the file header.
-    static let materialId = "materialId"
-    static let pageNumbers = "pageNumbers"
-    static let confidence = "confidence"
+    static func ownerUid(in data: [String: Any]) -> String? {
+        data[ownerUidField] as? String
+    }
 
-    static let tier = "tier"
-    static let createdAt = "createdAt"
+    private static func glossaryDocuments(_ glossary: [SummaryTerm]) -> [[String: Any]] {
+        var entries: [[String: Any]] = []
+        for item in glossary {
+            entries.append(["term": item.term, "definition": item.definition])
+        }
+        return entries
+    }
+
+    private static func provenanceDocument(_ provenance: AIProvenance) -> [String: Any] {
+        var document: [String: Any] = [:]
+        document["materialId"] = provenance.materialId
+        document["pageNumbers"] = provenance.pageNumbers
+        document["confidence"] = provenance.confidence.rawValue
+        return document
+    }
+
+    private static func provenance(from value: Any?) -> AIProvenance? {
+        guard
+            let document = value as? [String: Any],
+            let materialId = document["materialId"] as? String,
+            let confidenceRaw = document["confidence"] as? String,
+            let confidence = AIConfidence(rawValue: confidenceRaw)
+        else { return nil }
+        return AIProvenance(materialId: materialId, pageNumbers: pages(document["pageNumbers"]), confidence: confidence)
+    }
+
+    private static func glossary(from value: Any?) -> [SummaryTerm] {
+        guard let entries = value as? [[String: Any]] else { return [] }
+        var terms: [SummaryTerm] = []
+        for entry in entries {
+            guard let term = entry["term"] as? String, let definition = entry["definition"] as? String else { continue }
+            terms.append(SummaryTerm(term: term, definition: definition))
+        }
+        return terms
+    }
+
+    private static func pages(_ value: Any?) -> [Int] {
+        guard let list = value as? [Any] else { return [] }
+        var pages: [Int] = []
+        for item in list {
+            if let page = item as? Int {
+                pages.append(page)
+            } else if let number = item as? NSNumber {
+                pages.append(number.intValue)
+            }
+        }
+        return pages
+    }
+
+    private static func seconds(_ value: Any?) -> Double? {
+        if let seconds = value as? Double {
+            return seconds
+        }
+        if let number = value as? NSNumber {
+            return number.doubleValue
+        }
+        return nil
+    }
 }
-
-/// The mapping between a `Summary` and its Firestore document.
-///
-/// An empty enum because it is a namespace: every member lives in
-/// `SummaryFirestoreMapper+Mapping.swift`, and nothing here is ever instantiated.
-enum SummaryFirestoreMapper {}

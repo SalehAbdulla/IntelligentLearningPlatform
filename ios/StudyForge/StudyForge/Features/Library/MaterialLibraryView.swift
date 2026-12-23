@@ -164,6 +164,7 @@ struct MaterialLibraryView: View {
                 library
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ColorTokens.surface)
         // The tab bar already names the screen ("Library"), so the large nav title is gone. The
         // bar keeps its leading/trailing actions (overflow · filter · "+") and stays named for

@@ -1,236 +1,120 @@
-//
-//  SummaryFirestoreMapperTests.swift
-//  StudyForgeTests
-//
-//  The `summaries/{id}` field layout, proved without a Firebase project, an emulator or the SDK.
-//
-//  WHY THESE ASSERTIONS MATTER
-//  ---------------------------
-//  This mapper is the whole of the "only summaries sync" promise: if a field name here disagrees with
-//  the document the store writes, the summary still saves and still opens on the device that wrote it,
-//  and appears EMPTY on the second device - which is the exact failure a student would report as "sync
-//  is broken" with no error message anywhere. So the tests assert the round trip, the fields
-//  `firestore.rules` requires on create (`ownerUid`, `materialId` via the citation), every default,
-//  and the two deliberately conservative fallbacks (confidence, tier).
-//
-
 import Foundation
 import Testing
 @testable import StudyForge
 
-@Suite("Summary Firestore mapper")
+@Suite("Summary Firestore mapping (F03 · B2)")
 struct SummaryFirestoreMapperTests {
 
-    private let ownerUid = "uid_saleh"
+    private let createdAt = Date(timeIntervalSince1970: 1_764_000_000)
 
-    private func summary(
-        id: String = "s1",
-        title: String = "Normalisation, short",
-        length: SummaryLength = .standard,
-        style: SummaryStyle = .bullets,
-        language: OutputLanguage = .english,
-        tldr: String = "Normalisation removes redundancy to stop update anomalies.",
-        keyPoints: [String] = ["1NF removes repeating groups.", "3NF removes transitive dependencies."],
-        glossary: [SummaryTerm] = [SummaryTerm(term: "1NF", definition: "Atomic columns only.")],
-        materialId: String = "m1",
-        pageNumbers: [Int] = [12, 13, 14],
-        confidence: AIConfidence = .high,
-        tier: AITier = .onDevice,
-        createdAt: Date = Date(timeIntervalSince1970: 1_764_100_000)
-    ) -> Summary {
+    private func summary(showsAIDraftLabel: Bool = true) -> Summary {
         Summary(
-            id: id,
-            title: title,
-            length: length,
-            style: style,
-            language: language,
-            tldr: tldr,
-            keyPoints: keyPoints,
-            glossary: glossary,
-            provenance: AIProvenance(
-                materialId: materialId,
-                pageNumbers: pageNumbers,
-                confidence: confidence
-            ),
-            tier: tier,
+            id: "summary-1",
+            title: "Trees: Summary",
+            length: .examReady,
+            style: .cornell,
+            language: .english,
+            tldr: "A tree is a hierarchy with one root.",
+            keyPoints: ["Root, parent, child, leaf", "Binary tree: at most two children"],
+            glossary: [SummaryTerm(term: "Leaf", definition: "A node with no children.")],
+            provenance: AIProvenance(materialId: "material-7", pageNumbers: [12, 14], confidence: .medium),
+            tier: .firebaseAI,
+            showsAIDraftLabel: showsAIDraftLabel,
             createdAt: createdAt
         )
     }
 
-    // MARK: - Round trip
-
-    @Test("A summary survives encode then decode unchanged")
+    @Test("A summary survives the trip to a document and back unchanged")
     func roundTrip() throws {
-        let original = summary()
-        let document = SummaryFirestoreMapper.document(for: original, ownerUid: ownerUid)
+        let original = summary(showsAIDraftLabel: false)
 
-        let restored = try #require(
-            SummaryFirestoreMapper.summary(id: original.id, document: document)
-        )
+        let document = SummaryFirestoreMapper.document(original, ownerUid: "uid-1")
+        let decoded = try #require(SummaryFirestoreMapper.summary(from: document, id: original.id))
 
-        #expect(restored == original)
-        // The citation is what the result screen shows; a lost page number is a broken promise that
-        // "every claim is traceable to the source".
-        #expect(restored.provenance.citationLabel == "pp.12–14")
-        #expect(restored.materialId == "m1")
+        #expect(decoded == original)
     }
 
-    @Test("An empty glossary and no page numbers still round-trip")
-    func emptyCollections() throws {
-        let original = summary(glossary: [], pageNumbers: [])
-        let document = SummaryFirestoreMapper.document(for: original, ownerUid: ownerUid)
-        let restored = try #require(
-            SummaryFirestoreMapper.summary(id: original.id, document: document)
-        )
+    @Test("The document carries the owner and the material for the owner-only rules")
+    func documentCarriesOwnerAndMaterial() {
+        let document = SummaryFirestoreMapper.document(summary(), ownerUid: "uid-1")
 
-        #expect(restored.glossary.isEmpty)
-        #expect(restored.provenance.pageNumbers.isEmpty)
-        #expect(restored.provenance.citationLabel == "source")
+        #expect(document[SummaryFirestoreMapper.ownerUidField] as? String == "uid-1")
+        #expect(document[SummaryFirestoreMapper.materialIdField] as? String == "material-7")
+        #expect(SummaryFirestoreMapper.ownerUid(in: document) == "uid-1")
+        #expect(document["createdAt"] as? Double == createdAt.timeIntervalSince1970)
     }
 
-    // MARK: - What the rules require
+    @Test("Every field is a plain Foundation value, never a Firebase type")
+    func fieldsArePlainValues() {
+        let document = SummaryFirestoreMapper.document(summary(), ownerUid: "uid-1")
+        let provenance = document["provenance"] as? [String: Any]
 
-    @Test("The document carries the ownerUid the rules check on create")
-    func ownerUidIsWritten() {
-        let document = SummaryFirestoreMapper.document(for: summary(), ownerUid: ownerUid)
-        #expect(document["ownerUid"] as? String == ownerUid)
+        #expect(document["keyPoints"] as? [String] == ["Root, parent, child, leaf", "Binary tree: at most two children"])
+        #expect(provenance?["pageNumbers"] as? [Int] == [12, 14])
+        #expect(provenance?["confidence"] as? String == "medium")
+        #expect(document["tier"] as? String == AITier.firebaseAI.rawValue)
     }
 
-    @Test("Every field the mapper reads is one the mapper writes")
-    func fieldNamesAgree() {
-        // Written from one side only, this catches a rename that breaks reads on the OTHER device
-        // while every test on this device still passes.
-        let document = SummaryFirestoreMapper.document(for: summary(), ownerUid: ownerUid)
+    @Test("A document missing a required field is refused rather than half-read")
+    func missingFieldIsRefused() {
+        var document = SummaryFirestoreMapper.document(summary(), ownerUid: "uid-1")
+        document["tldr"] = nil
 
-        let written = Set(document.keys)
-        let required = Set([
-            SummaryDocumentLayout.ownerUid,
-            SummaryDocumentLayout.title,
-            SummaryDocumentLayout.length,
-            SummaryDocumentLayout.style,
-            SummaryDocumentLayout.language,
-            SummaryDocumentLayout.tldr,
-            SummaryDocumentLayout.keyPoints,
-            SummaryDocumentLayout.glossary,
-            SummaryDocumentLayout.materialId,
-            SummaryDocumentLayout.pageNumbers,
-            SummaryDocumentLayout.confidence,
-            SummaryDocumentLayout.tier,
-            SummaryDocumentLayout.createdAt,
-        ])
-
-        #expect(written == required)
+        #expect(SummaryFirestoreMapper.summary(from: document, id: "summary-1") == nil)
     }
 
-    @Test("Dates are written as epoch seconds, not as a nested timestamp")
-    func datesAreDoubles() {
-        let moment = Date(timeIntervalSince1970: 1_764_100_000)
-        let document = SummaryFirestoreMapper.document(for: summary(createdAt: moment), ownerUid: ownerUid)
-        #expect(document[SummaryDocumentLayout.createdAt] as? Double == 1_764_100_000)
+    @Test("An unknown tier or length is refused")
+    func unknownEnumIsRefused() {
+        var badTier = SummaryFirestoreMapper.document(summary(), ownerUid: "uid-1")
+        badTier["tier"] = "quantum"
+        var badLength = SummaryFirestoreMapper.document(summary(), ownerUid: "uid-1")
+        badLength["length"] = "epic"
+
+        #expect(SummaryFirestoreMapper.summary(from: badTier, id: "summary-1") == nil)
+        #expect(SummaryFirestoreMapper.summary(from: badLength, id: "summary-1") == nil)
     }
 
-    @Test("Enums are written as their raw values, so the Admin SDK can read them")
-    func enumsAreRawValues() {
-        let document = SummaryFirestoreMapper.document(
-            for: summary(length: .examReady, style: .cornell, tier: .firebaseAI),
-            ownerUid: ownerUid
-        )
-        #expect(document[SummaryDocumentLayout.length] as? String == "examReady")
-        #expect(document[SummaryDocumentLayout.style] as? String == "cornell")
-        #expect(document[SummaryDocumentLayout.tier] as? String == "firebase-ai")
+    @Test("An older document without the label flag or language still opens")
+    func olderDocumentStillDecodes() throws {
+        var document = SummaryFirestoreMapper.document(summary(showsAIDraftLabel: false), ownerUid: "uid-1")
+        document["showsAIDraftLabel"] = nil
+        document["language"] = "arabic"
+        document["glossary"] = nil
+
+        let decoded = try #require(SummaryFirestoreMapper.summary(from: document, id: "summary-1"))
+
+        #expect(decoded.showsAIDraftLabel)
+        #expect(decoded.language == .english)
+        #expect(decoded.glossary.isEmpty)
     }
 
-    // MARK: - Decode robustness
+    @Test("Numbers that come back boxed are still read")
+    func boxedNumbersAreRead() throws {
+        var document = SummaryFirestoreMapper.document(summary(), ownerUid: "uid-1")
+        document["createdAt"] = NSNumber(value: createdAt.timeIntervalSince1970)
+        document["provenance"] = [
+            "materialId": "material-7",
+            "pageNumbers": [NSNumber(value: 3)],
+            "confidence": "high",
+        ] as [String: Any]
 
-    @Test("A document with no title, no citation or no date is not a summary")
-    func malformedDocumentsAreRejected() {
-        let complete = SummaryFirestoreMapper.document(for: summary(), ownerUid: ownerUid)
+        let decoded = try #require(SummaryFirestoreMapper.summary(from: document, id: "summary-1"))
 
-        var noTitle = complete
-        noTitle.removeValue(forKey: SummaryDocumentLayout.title)
-        #expect(SummaryFirestoreMapper.summary(id: "x", document: noTitle) == nil)
-
-        // No materialId means no citation, and a summary that cannot cite is not shown.
-        var noMaterial = complete
-        noMaterial.removeValue(forKey: SummaryDocumentLayout.materialId)
-        #expect(SummaryFirestoreMapper.summary(id: "x", document: noMaterial) == nil)
-
-        var noDate = complete
-        noDate.removeValue(forKey: SummaryDocumentLayout.createdAt)
-        #expect(SummaryFirestoreMapper.summary(id: "x", document: noDate) == nil)
-
-        #expect(SummaryFirestoreMapper.summary(id: "x", document: [:]) == nil)
+        #expect(decoded.createdAt == createdAt)
+        #expect(decoded.provenance.pageNumbers == [3])
+        #expect(decoded.provenance.confidence == .high)
     }
 
-    @Test("An unknown confidence reads as low, so it is flagged for review rather than trusted")
-    func unknownConfidenceIsConservative() throws {
-        var document = SummaryFirestoreMapper.document(for: summary(), ownerUid: ownerUid)
-        document[SummaryDocumentLayout.confidence] = "very-sure-honestly"
+    @Test("A saved file from before the label flag existed still decodes")
+    func legacyFileDecodes() throws {
+        let encoded = try JSONEncoder().encode(summary(showsAIDraftLabel: false))
+        var object = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object["showsAIDraftLabel"] = nil
+        let legacy = try JSONSerialization.data(withJSONObject: object)
 
-        let restored = try #require(SummaryFirestoreMapper.summary(id: "s1", document: document))
-        #expect(restored.provenance.confidence == .low)
-        #expect(restored.provenance.confidence.isReviewRecommended)
-    }
+        let decoded = try JSONDecoder().decode(Summary.self, from: legacy)
 
-    @Test("An unlabelled tier reads as on-device, never as cloud")
-    func unknownTierIsPrivate() throws {
-        var document = SummaryFirestoreMapper.document(for: summary(), ownerUid: ownerUid)
-        document.removeValue(forKey: SummaryDocumentLayout.tier)
-
-        let restored = try #require(SummaryFirestoreMapper.summary(id: "s1", document: document))
-        #expect(restored.tier == .onDevice)
-    }
-
-    @Test("An older document missing the settings still decodes with documented defaults")
-    func missingSettingsUseDefaults() throws {
-        var document = SummaryFirestoreMapper.document(for: summary(), ownerUid: ownerUid)
-        document.removeValue(forKey: SummaryDocumentLayout.length)
-        document.removeValue(forKey: SummaryDocumentLayout.style)
-        document.removeValue(forKey: SummaryDocumentLayout.language)
-        document.removeValue(forKey: SummaryDocumentLayout.keyPoints)
-        document.removeValue(forKey: SummaryDocumentLayout.glossary)
-        document.removeValue(forKey: SummaryDocumentLayout.pageNumbers)
-
-        let restored = try #require(SummaryFirestoreMapper.summary(id: "s1", document: document))
-        #expect(restored.length == .standard)
-        #expect(restored.style == .bullets)
-        #expect(restored.language == .english)
-        #expect(restored.keyPoints.isEmpty)
-        #expect(restored.glossary.isEmpty)
-        #expect(restored.provenance.pageNumbers.isEmpty)
-    }
-
-    @Test("A glossary keeps term and definition paired, in order")
-    func glossaryKeepsOrder() throws {
-        let terms = [
-            SummaryTerm(term: "1NF", definition: "Atomic columns only."),
-            SummaryTerm(term: "2NF", definition: "No partial dependency on a composite key."),
-            SummaryTerm(term: "3NF", definition: "No transitive dependency."),
-        ]
-        let document = SummaryFirestoreMapper.document(
-            for: summary(glossary: terms),
-            ownerUid: ownerUid
-        )
-        let restored = try #require(SummaryFirestoreMapper.summary(id: "s1", document: document))
-
-        #expect(restored.glossary == terms)
-    }
-
-    @Test("A glossary entry with no definition keeps its term instead of vanishing")
-    func glossaryEntryWithoutDefinitionSurvives() throws {
-        var document = SummaryFirestoreMapper.document(
-            for: summary(glossary: [SummaryTerm(term: "BCNF", definition: "Every determinant is a key.")]),
-            ownerUid: ownerUid
-        )
-        document[SummaryDocumentLayout.glossary] = [
-            [SummaryDocumentLayout.glossaryTerm: "BCNF"],
-            [SummaryDocumentLayout.glossaryTerm: "4NF", SummaryDocumentLayout.glossaryDefinition: "No multivalued dependency."],
-            [SummaryDocumentLayout.glossaryDefinition: "no term, so not a glossary entry"],
-        ]
-
-        let restored = try #require(SummaryFirestoreMapper.summary(id: "s1", document: document))
-        #expect(restored.glossary.count == 2)
-        #expect(restored.glossary.first == SummaryTerm(term: "BCNF", definition: ""))
-        #expect(restored.glossary.last?.term == "4NF")
+        #expect(decoded.showsAIDraftLabel)
+        #expect(decoded.title == "Trees: Summary")
     }
 }
