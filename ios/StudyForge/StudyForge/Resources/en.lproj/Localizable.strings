@@ -477,6 +477,8 @@
 "library.inCloud"            = "In the cloud";
 "library.onDevice"           = "On this device";
 "library.download"           = "Download";
+"library.deleteConfirm.title"   = "Delete “%@”?";
+"library.deleteConfirm.message" = "“%@” will be removed from your library. This cannot be undone.";
 "library.inCloud.a11y"       = "a copy is stored in the cloud";
 
 /* ── F04 Decks (docs/03 §E, E01/E04) ─────────────────────────────────── */
