@@ -267,7 +267,11 @@ struct SignedInHomeView: View {
                 store: container.notifications,
                 plans: container.studyPlans,
                 destination: { AnyView(NotificationTargetView(target: $0, container: container)) },
-                sharedBadge: container.notificationBadge
+                sharedBadge: container.notificationBadge,
+                quizzes: container.quizzes,
+                groups: container.groups,
+                materials: container.materials,
+                decks: container.decks
             )
         } label: {
             Image(systemName: "bell")
