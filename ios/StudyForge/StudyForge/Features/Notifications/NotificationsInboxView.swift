@@ -144,9 +144,7 @@ struct NotificationsInboxView: View {
         .opacity(notification.isRead ? 0.6 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(notification.title)
-        .accessibilityValue(
-            notification.isRead ? notification.body : "\(viewModel.unreadTitle(1)). \(notification.body)"
-        )
+        .accessibilityValue(viewModel.accessibilityValue(for: notification))
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 Task { await viewModel.delete(notification) }
