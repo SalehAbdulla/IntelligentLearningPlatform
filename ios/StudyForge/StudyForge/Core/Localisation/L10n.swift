@@ -556,6 +556,66 @@ enum L10n: String, CaseIterable, Sendable {
     case progressToolActiveRecall   = "progress.toolActiveRecall"
     case progressToolSummaries      = "progress.toolSummaries"
 
+    // MARK: F07 Achievements (G12)
+    // The badge grid: its title, its empty state, and the caveat that a streak badge can lock again.
+    case achievementsTitle          = "progress.achievements.title"
+    case achievementsEmpty          = "progress.achievements.empty"
+    case achievementsStreakNote     = "progress.achievements.streakNote"
+
+    // The streak card at the top of the grid, and the "N of M earned" line over the badges.
+    case achievementsBadgesHeading  = "progress.achievements.badgesHeading"
+    case achievementsEarnedCount    = "progress.achievements.earnedCount"
+    case achievementsStreakProgress = "progress.achievements.streakProgress"
+    case achievementsStreakAllEarned = "progress.achievements.streakAllEarned"
+
+    // A badge card's status, in WORDS as well as in colour and in glyph — status is never colour alone.
+    case achievementsEarned         = "progress.achievements.earned"
+    case achievementsLocked         = "progress.achievements.locked"
+    case achievementsProgressValue  = "progress.achievements.progressValue"
+
+    // The six approved badges, in catalogue order. `Achievement` stores these as typed keys, so a
+    // badge cannot print a raw key even if a translation is missing.
+    case achievementsStreak7Title   = "progress.achievements.streak7.title"
+    case achievementsStreak7Detail  = "progress.achievements.streak7.detail"
+    case achievementsStreak30Title  = "progress.achievements.streak30.title"
+    case achievementsStreak30Detail = "progress.achievements.streak30.detail"
+    case achievementsMastery75Title = "progress.achievements.mastery75.title"
+    case achievementsMastery75Detail = "progress.achievements.mastery75.detail"
+    case achievementsMastery90Title = "progress.achievements.mastery90.title"
+    case achievementsMastery90Detail = "progress.achievements.mastery90.detail"
+    case achievementsCards50Title   = "progress.achievements.cards50.title"
+    case achievementsCards50Detail  = "progress.achievements.cards50.detail"
+    case achievementsCards250Title  = "progress.achievements.cards250.title"
+    case achievementsCards250Detail = "progress.achievements.cards250.detail"
+
+    // MARK: F07 Export report (G13)
+    case progressExportTitle        = "progress.export.title"
+    case progressExportPeriod       = "progress.export.period"
+    case progressExportMinutes      = "progress.export.minutes"
+    case progressExportActiveDays   = "progress.export.activeDays"
+    /// The plan figure. Named "Plan completion", never "mastery": it is done / total sessions.
+    case progressExportPlanCompletion = "progress.export.planCompletion"
+    case progressExportPlanCompletionValue = "progress.export.planCompletionValue"
+    case progressExportRangeLabel   = "progress.export.rangeLabel"
+    case progressExportDays         = "progress.export.days"
+    case progressExportIncludePlan  = "progress.export.includePlan"
+    case progressExportIncludeQuizzes = "progress.export.includeQuizzes"
+    case progressExportIncludeCards = "progress.export.includeCards"
+    case progressExportShare        = "progress.export.share"
+
+    // The subject-details screen's two date rows.
+    case progressSubjectNextSession = "progress.subjectNextSession"
+    case progressSubjectLastCompleted = "progress.subjectLastCompleted"
+
+    // The subject-details screen's headline, time row and adherence note.
+    case progressSubjectDoneOfTotal = "progress.subjectDoneOfTotal"
+    case progressSubjectTimeStudied = "progress.subjectTimeStudied"
+    case progressSubjectAdherenceNote = "progress.subjectAdherenceNote"
+
+    // The two rows at the foot of the Plan tab that open the screens above.
+    case progressOpenAchievements   = "progress.openAchievements"
+    case progressOpenExport         = "progress.openExport"
+
     // MARK: F08 Shared folders
     case folderTitle              = "folder.title"
     case folderNewFolder          = "folder.newFolder"
