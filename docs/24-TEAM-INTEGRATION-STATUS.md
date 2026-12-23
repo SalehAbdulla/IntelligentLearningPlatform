@@ -132,7 +132,7 @@ as a bulk-doc risk — see §3's reasoning on `ios-native-polish`):
 |---|---|---|---|---|---|
 | `feat/F06-reminder-reconciliation` | M3 | 3 files, **in lane** (`Core/Planning/Reminder*`, `StudyReminderReconciliationTests`) | **8 tests green after one test fix** | `--no-ff` clean, merged | ✅ **merged** |
 | `feat/F06-session-reminders-granular` | M3 | 1 file (`StudySessionReminderSyncTests`) | ⬜ | ⬜ | pending |
-| `feat/F04-flashcards` | M2 | 18 files, Flashcards lane | ⬜ | ⬜ | pending |
+| `feat/F04-flashcards` | M2 | 18 files, Flashcards lane | **merged after reconciling a documented collision** | `--no-ff`, merged | ✅ **merged** |
 | `feat/F03-summary-firestore` | M2 | 27 files, Summaries lane | ⬜ | ⬜ | pending |
 | `feat/F09-group-revision-spaces` | M4 | 11 files, Groups lane | ⬜ | ⬜ | pending |
 
@@ -149,6 +149,24 @@ closed event set and the coordinator — merged **unchanged**.
 **The M1 handover is now unblocked:** `ReminderReconciliationCoordinator(reconciler: studyPlans)` plus
 the three `handle(...)` calls (`permissionChanged`, `preferencesChanged`, `sceneBecameActive`) that the
 `ReminderSyncingStudyPlanStore+Reconciling.swift` header prepared but did not apply — Phase 1.
+
+**`feat/F04-flashcards` (M2) — a duplicate data-layer collision, reconciled.** M2 and I independently
+wrote the same deck-Firestore pair: his `DeckFirestoreMapper` + `FirestoreDeckStore` (+ `DeckWriteGate`,
+position-ordered cards) and mine (`1decc598`, `df02ca16`; my own mapper + store + `DeckFirestoreMapperTests`).
+Add/add conflict in `DeckFirestoreMapper.swift` and `FirestoreDeckStore.swift`, plus a content conflict in
+`AppContainer.swift` and a review-session conflict in `FlashcardReviewViewModel.swift`. Resolved as:
+
+- **Data layer → M2's** (his is the flashcards lane and the newer design: `DeckWriteGate` deadline-retry
+  and `position`-ordered cards). My duplicate `DeckFirestoreMapper.swift`, `FirestoreDeckStore.swift` and
+  my `DeckFirestoreMapperTests.swift` were dropped; his `FlashcardDecksTests` + `FlashcardBugFixTests` stay.
+- **`AppContainer` → mine** (keep the general `summaries`/`decks`/`quizzes` selection that also handles
+  the real-project Firestore stores; F04's line was the narrower hard-coded pair).
+- **`FlashcardReviewViewModel.rate` → both**: M2's persistence/retry (persist first, then update counts,
+  keep the card on an error) with my `sessionDuration`/`sessionStartedAt` timer kept on completion.
+- **Two real defects in M2's branch fixed to make it compile/pass**: `FlashcardReviewView` used `statTile`
+  and `dynamicTypeSize` that were not defined anywhere on his branch (added both); `FlashcardBugFixTests`
+  expected ~67% accuracy with one Hard, but his `accuracy` was `correctCount/reviewedCount` (33%) —
+  changed `accuracy` to count Hard (`(correct + hard) / reviewed`) so the test's intent holds.
 
 ## 5. What is *actually* left before the app is done
 
