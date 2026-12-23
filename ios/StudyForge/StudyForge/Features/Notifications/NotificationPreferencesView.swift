@@ -22,16 +22,23 @@ struct NotificationPreferencesView: View {
 
     private let authorizer: any NotificationAuthorizer
 
+    /// F14-c / F06-N4 — passed to the VM so a save or a permission prompt re-reconciles the
+    /// reminders, and forwarded to the permission primer it presents.
+    private let reconciler: ReminderReconciliationCoordinator?
+
     init(
         store: any NotificationStore,
         authorizer: any NotificationAuthorizer,
-        scheduler: any NotificationScheduler = InMemoryNotificationScheduler()
+        scheduler: any NotificationScheduler = InMemoryNotificationScheduler(),
+        reconciler: ReminderReconciliationCoordinator? = nil
     ) {
         self.authorizer = authorizer
+        self.reconciler = reconciler
         _viewModel = State(initialValue: NotificationPreferencesViewModel(
             store: store,
             authorizer: authorizer,
-            scheduler: scheduler
+            scheduler: scheduler,
+            reconciler: reconciler
         ))
     }
 
@@ -67,7 +74,10 @@ struct NotificationPreferencesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
         .sheet(isPresented: $isPriming) {
-            NotificationPermissionView(authorizer: authorizer) { isPriming = false }
+            NotificationPermissionView(
+                authorizer: authorizer,
+                reconciler: reconciler
+            ) { isPriming = false }
         }
     }
 
