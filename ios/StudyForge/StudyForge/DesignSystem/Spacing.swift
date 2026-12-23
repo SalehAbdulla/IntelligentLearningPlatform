@@ -53,6 +53,13 @@ enum Layout {
     /// Minimum tappable area. Apple's guidance, and a WCAG target-size requirement.
     static let minTouchTarget: CGFloat = 44
 
+    /// The top inset of every ROOT tab screen's first content element, once the large nav title is
+    /// gone (the tab bar already names the screen). One constant so Library, Progress, Profile,
+    /// Courses and Review all start their first element the same ~12 pt below the status-bar fade
+    /// (`SFScrollEdgeTop`). It is a floor, not a replacement for the system's top safe area: the
+    /// scroll view still starts below the clock, this is the breathing room under the fade.
+    static let rootTopInset: CGFloat = Spacing.s3
+
     /// Height of a form field's box, and the reference every field is measured against.
     ///
     /// `minHeight`, not `height`: the box must still grow at accessibility type sizes, so this
