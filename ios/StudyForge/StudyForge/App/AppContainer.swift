@@ -198,6 +198,15 @@ final class AppContainer {
     /// marks a row read refreshes this model and every other bell redraws from it.
     @MainActor let notificationBadge: NotificationBadgeModel
 
+    /// F14-c / F06-N4 — the lifecycle hook that re-reconciles reminders when permission, the
+    /// preferences or the scene change, with no plan write (docs/24 §4.2).
+    ///
+    /// M3's `ReminderReconciliationCoordinator` was handed over with the three calls prepared and
+    /// not applied, because the hook points live in F14 / app-lifecycle files. This is the ONE
+    /// instance those calls share; it lives on the container so the authorizer, the Preferences
+    /// screen and the scene observer all reach the same coordinator.
+    @MainActor let reminderReconciler: ReminderReconciliationCoordinator
+
     /// Can forget the signed-in account's on-device copies (F01's sign-out choice). `nil` when this
     /// build has nothing local per account — a Firestore library, a preview — so the sign-out
     /// dialogue does not offer to remove what was never there.
@@ -342,6 +351,7 @@ final class AppContainer {
         studyReminders: any StudyReminderScheduler = InMemoryStudyReminderScheduler(),
         notificationRoute: NotificationRoute? = nil,
         notificationBadge: NotificationBadgeModel? = nil,
+        reminderReconciler: ReminderReconciliationCoordinator? = nil,
         offlineCopies: (any OfflineCopyClearing)? = nil,
         materialCovers: (any MaterialCoverStore)? = nil,
         recentSearches: any RecentSearchStore = InMemoryRecentSearchStore(),
@@ -382,6 +392,8 @@ final class AppContainer {
         self.studyReminders = studyReminders
         self.notificationRoute = notificationRoute ?? NotificationRoute()
         self.notificationBadge = notificationBadge ?? NotificationBadgeModel(store: notifications)
+        self.reminderReconciler = reminderReconciler
+            ?? ReminderReconciliationCoordinator(reconciler: NoopReminderReconciler())
         self.offlineCopies = offlineCopies
         self.materialCovers = materialCovers
         self.recentSearches = recentSearches
@@ -773,6 +785,19 @@ extension AppContainer {
         // student on this device must not see the first one's pages.
         let materialCovers = FileMaterialCoverStore(ownerId: { auth.currentSession()?.id })
 
+        // F14-c / F06-N4: one coordinator over the SAME plan store the app writes through, so the
+        // three lifecycle hooks (permission change, preferences change, scene active) and the
+        // container's reminder screen all reconcile through it.
+        let studyPlans: any StudyPlanStore = ReminderSyncingStudyPlanStore(
+            inner: planStorage,
+            notifications: sharedNotificationStore,
+            authorizer: sharedNotificationAuthorizer,
+            reminderScheduler: studyReminderScheduler
+        )
+        let reminderReconciler = ReminderReconciliationCoordinator(
+            reconciler: studyPlans as? any ReminderReconciling ?? NoopReminderReconciler()
+        )
+
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -783,12 +808,7 @@ extension AppContainer {
             summaries: summaries,
             decks: decks,
             quizzes: quizzes,
-            studyPlans: ReminderSyncingStudyPlanStore(
-                inner: planStorage,
-                notifications: sharedNotificationStore,
-                authorizer: sharedNotificationAuthorizer,
-                reminderScheduler: studyReminderScheduler
-            ),
+            studyPlans: studyPlans,
             folders: folders,
             bookmarks: FirestoreBookmarkStore(auth: auth),
             groups: groups,
@@ -796,6 +816,7 @@ extension AppContainer {
             notificationAuthorizer: sharedNotificationAuthorizer,
             notificationScheduler: SystemNotificationScheduler(),
             studyReminders: studyReminderScheduler,
+            reminderReconciler: reminderReconciler,
             // The local library, when it is the file-backed one: it is the only store that keeps
             // anything per account to remove. The covers are a second store with the same job, so
             // "remove my copies" has to clear both — a library-only clear would leave the pages.
