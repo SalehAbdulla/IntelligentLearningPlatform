@@ -38,6 +38,9 @@ struct TutorCoursesView: View {
     @State private var filter: Filter = .active
     @State private var searchText = ""
 
+    /// Reduce Motion: the segment switch is a cross-fade instead of a spring (`Motion.respecting`).
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     /// The courses the current segment asks for, narrowed by the search field on name or code.
     private var shown: [Course] {
         let base = filter == .active ? viewModel.activeCourses : viewModel.archivedCourses
@@ -55,38 +58,61 @@ struct TutorCoursesView: View {
                     SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                 }
 
-                Picker("", selection: $filter) {
-                    ForEach(Filter.allCases) { option in
-                        Text(option.title).tag(option)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityLabel(L10n.tutorCoursesFilterAccessibility.string)
+                segmentedFilter
 
                 content
             }
             .padding(.horizontal, Layout.screenMargin)
-            .padding(.top, Spacing.s3)
+            .padding(.top, Layout.rootTopInset)
             .padding(.bottom, Spacing.s6)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .background(ColorTokens.surface)
-        .navigationTitle(L10n.tabCourses.string)
-        .navigationBarTitleDisplayMode(.large)
+        // The tab bar already names this screen ("Courses") — no large title. There is no "+"
+        // toolbar action any more (the centre Create button opens the editor, D35, and the empty
+        // state keeps its in-content "Create course" button); the bar keeps the name for
+        // VoiceOver and the first content element (the Active/Archived control) starts
+        // `Layout.rootTopInset` below the fade with no empty band above it.
+        .sfRootScreenTitle(L10n.tabCourses.string)
         .searchable(text: $searchText, prompt: L10n.tutorCoursesSearchPrompt.string)
-        .toolbar {
-            // Same create sheet as the centre button — a second, more findable affordance in
-            // the Courses header, next to the title.
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(action: onCreate) {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel(L10n.tutorCoursesAdd.string)
-            }
-        }
         .sfTopScrollEdge()
         .task { await viewModel.load() }
+    }
+
+    // MARK: Filter segment
+
+    /// Active / Archived, styled like the Review filter chips instead of the system's neutral
+    /// grey segmented control: the selected segment carries `primaryContainer` with
+    /// `onPrimaryContainer` text (the same blue tint the Review chips use), the unselected one
+    /// `surfaceVariant` with secondary text. Two equal-width capsule buttons in an HStack, each
+    /// 44 pt tall. `accessibilityLabel` keeps the "Filter courses" name.
+    private var segmentedFilter: some View {
+        HStack(spacing: Spacing.s2) {
+            ForEach(Filter.allCases) { option in
+                let selected = filter == option
+                Button {
+                    withAnimation(Motion.respecting(Motion.snappy, reduceMotion: reduceMotion)) {
+                        filter = option
+                    }
+                } label: {
+                    Text(option.title)
+                        .font(.sfFootnote.weight(.semibold))
+                        .foregroundStyle(selected ? ColorTokens.onPrimaryContainer : ColorTokens.textSecondary)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: Layout.minTouchTarget)
+                        .background(selected ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant, in: .capsule)
+                        .sfHairline(radius: Radius.full)
+                        .animation(Motion.respecting(Motion.snappy, reduceMotion: reduceMotion), value: selected)
+                }
+                .buttonStyle(.sfPress)
+                .accessibilityLabel(option.title)
+                .accessibilityAddTraits(selected ? [.isButton, .isSelected] : [.isButton])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.tutorCoursesFilterAccessibility.string)
     }
 
     // MARK: Content
@@ -208,24 +234,39 @@ struct TutorCoursesView: View {
                     .minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
 
-                // "48 students · 2 published" plus the joining mode ONLY when it isn't the
-                // default (Open), as a small icon + word.
-                HStack(spacing: Spacing.s1) {
-                    Text("\(viewModel.enrolmentLabel(course)) · \(viewModel.materialLabel(course))")
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textTertiary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                    if course.enrolmentMode != .open {
+                // The metadata line — "48 students · 2 published" — is INFO ONLY: no joining
+                // mode mixed into it any more. Wraps rather than truncating: no lineLimit, no
+                // scale-down, so at AX3 it takes the lines it needs and the row grows.
+                Text("\(viewModel.enrolmentLabel(course)) · \(viewModel.materialLabel(course))")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+
+                // The course's joining mode, as its OWN element when it isn't the default
+                // (Open): a COMPACT caption badge (24-26 pt tall, NOT a 44 pt tap target — it is
+                // not interactive; the row is the single tap target). textSecondary on
+                // surfaceVariant with a hairline for readable contrast, icon + text, and ONE
+                // combined VoiceOver label: "Joining: Join code".
+                if course.enrolmentMode != .open {
+                    HStack(spacing: Spacing.s1) {
                         Image(systemName: course.enrolmentMode.symbolName)
                             .font(.sfCaption)
-                            .foregroundStyle(ColorTokens.textTertiary)
+                            .foregroundStyle(ColorTokens.textSecondary)
                             .accessibilityHidden(true)
                         Text(viewModel.enrolmentModeName(course.enrolmentMode))
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textTertiary)
-                            .lineLimit(1)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.textSecondary)
                     }
+                    .padding(.horizontal, Spacing.s2)
+                    .frame(minHeight: 26)
+                    .background(ColorTokens.surfaceVariant, in: .capsule)
+                    .sfHairline(radius: Radius.full)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(
+                        "\(L10n.tutorEnrolmentModeLabel.string): \(viewModel.enrolmentModeName(course.enrolmentMode))"
+                    )
                 }
 
                 if course.isArchived {
