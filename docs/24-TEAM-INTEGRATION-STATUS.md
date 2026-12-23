@@ -169,6 +169,20 @@ Add/add conflict in `DeckFirestoreMapper.swift` and `FirestoreDeckStore.swift`, 
   expected ~67% accuracy with one Hard, but his `accuracy` was `correctCount/reviewedCount` (33%) —
   changed `accuracy` to count Hard (`(correct + hard) / reviewed`) so the test's intent holds.
 
+### 4.3 The F02 library tail — closed in code (23 Dec 2026)
+
+After the notification merges, three F02 gaps from the Sprint 4 goal were closed, each with tests:
+
+| Task | What landed | Tests |
+|---|---|---|
+| **F02-f** — confirmed delete | a `confirmationDialog` names the material; delete is two taps (was one tap in the row menu) | `MaterialLibraryTests`, 2 |
+| **F02-e** — browse state survives relaunch | `LibraryBrowseStateStoring` restores query/sort/filter on `load()`; an invalid stored sort falls back to default | `LibraryBrowseStateTests`, 4 |
+| **F02-c** — reader resumes | `ReadingPositionStoring` remembers the `[page N]` per material; resumed via `scrollPosition(id:)`; a stale page falls back to the top | `ReadingPositionTests`, 7 |
+
+F02-a (download the cloud copy), F02-b (generate-now → the F03/F04/F05 generators) and F02-d (import
+success/failure) were already built and tested (`LibraryFilterTests`, `SummarySavedFlowTests`,
+`FlashcardGenerateViewModelTests`, `QuizGenerateViewModelTests`, `ImportMaterialTests`).
+
 ## 5. What is *actually* left before the app is done
 
 Unchanged from [doc 21 §5A](21-FINAL-SPRINT-PLAN.md), with the integration work now in front of it:
