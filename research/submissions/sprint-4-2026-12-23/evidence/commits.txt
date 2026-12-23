@@ -1,9 +1,13 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. d53e70b3
-# 222 commits. Each is followed by its GitHub URL.
-# 20 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. acf1a468
+# 224 commits. Each is followed by its GitHub URL.
+# 22 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+3c2d8892  2026-12-23  test(F03): give the timeout test a workable margin under load
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3c2d8892
+b1c71ac5  2026-12-23  test(H-5): pin that Motion.respecting honours Reduce Motion
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/b1c71ac5
 895022dd  2026-12-23  docs(24): record that the Firestore rules are deployed and match (H-2)
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/895022dd
 b270e067  2026-12-23  docs(24): record the dashboard-header AX3 truncation fix (H-5)
@@ -450,6 +454,8 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+acf1a468  2026-12-23  docs(sprints): add the in-person crib and cold-start evidence
+7cbab09a  2026-12-23  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
 d53e70b3  2026-12-23  docs(sprints): record the fresh Sprint 4 test run (1324/191 at 41a65e42)
 41a65e42  2026-12-23  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
 66240b6a  2026-12-23  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
