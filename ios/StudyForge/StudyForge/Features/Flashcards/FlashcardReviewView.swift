@@ -12,6 +12,9 @@ struct FlashcardReviewView: View {
 
     @State private var viewModel: FlashcardReviewViewModel
     @Environment(\.dismiss) private var dismiss
+    /// Dynamic Type size, so the summary's three tiles stack at accessibility sizes rather than
+    /// squeezing one line.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(deck: Deck, store: any DeckStore) {
         _viewModel = State(
@@ -284,6 +287,28 @@ struct FlashcardReviewView: View {
         .padding(Layout.screenMargin)
         .frame(maxWidth: Layout.maxContentWidth)
         .frame(maxWidth: .infinity)
+    }
+
+    /// One of the summary's three headline tiles (reviewed · accuracy · session time) — a value
+    /// over its label, in the primary container so the summary reads as one result rather than a
+    /// table of rows. `statRow` below stays for the per-rating breakdown.
+    private func statTile(value: String, label: String) -> some View {
+        VStack(spacing: Spacing.s1) {
+            Text(value)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .monospacedDigit()
+
+            Text(label)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(Spacing.s3)
+        .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
+        .accessibilityElement(children: .combine)
     }
 
     private func statRow(_ label: String, _ value: String) -> some View {
