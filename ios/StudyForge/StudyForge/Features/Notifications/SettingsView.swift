@@ -28,6 +28,13 @@ struct SettingsView: View {
 
     let container: AppContainer
 
+    /// Whether the B13 Subscription row is drawn — the same rule as the Profile's row
+    /// (`ProfileVisibility.showsSubscriptionRow`, D36: students only). Named here so
+    /// `SettingsVisibilityTests` can pin THIS screen's gate, not just the shared helper.
+    static func showsSubscriptionRow(for role: AppRole?) -> Bool {
+        ProfileVisibility.showsSubscriptionRow(for: role)
+    }
+
     var body: some View {
         List {
             Section(L10n.notificationSettingsAccount.string) {
@@ -61,11 +68,17 @@ struct SettingsView: View {
 
             // B13, the subscription row (F13). It leads to the SAME screen L10 defines, so
             // there is one place where plan, renewal and cancellation are described.
-            Section {
-                NavigationLink {
-                    ManageSubscriptionView(container: container)
-                } label: {
-                    Label(L10n.subscriptionTitle.string, systemImage: "creditcard")
+            //
+            // D36: the Subscription row is the STUDENT's paywall entry. A tutor is an approved
+            // provider and an admin has no plan, so for them the section is not drawn at all —
+            // this was the one remaining path to the paywall from the staff Profile.
+            if Self.showsSubscriptionRow(for: container.session?.role) {
+                Section {
+                    NavigationLink {
+                        ManageSubscriptionView(container: container)
+                    } label: {
+                        Label(L10n.subscriptionTitle.string, systemImage: "creditcard")
+                    }
                 }
             }
         }
