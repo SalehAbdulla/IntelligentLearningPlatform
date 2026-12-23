@@ -37,6 +37,9 @@ SPRINTS = {
     # Sprint 2 closed on 13 Dec 2026 (last bookkeeping commit 5a63e493); Sprint 3's range starts
     # after it. No in-person assessment for Sprint 3 - graded on the Moodle document only.
     3: {"dir": "research/submissions/sprint-3-2026-12-19/evidence", "since": "2026-12-14"},
+    # Sprint 3 closed on 19 Dec 2026 (its HEAD 1cba77ee); Sprint 4's range starts the day after.
+    # The due date is TBC (docs/goal - submission date not yet announced), so SPRINT_DUE has none.
+    4: {"dir": "research/submissions/sprint-4/evidence", "since": "2026-12-20"},
 }
 
 # The date a sprint's submission is due, shown in the evidence header so a reader can tell which
