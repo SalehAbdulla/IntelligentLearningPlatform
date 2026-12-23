@@ -185,6 +185,20 @@ final class MaterialLibraryViewModel {
     var noMatchesTitle: String { L10n.libraryNoMatchesTitle.string }
     var noMatchesBody: String { L10n.libraryNoMatchesBody.string }
 
+    /// F02-f — the delete confirmation's title and message, kept here so the copy is testable
+    /// (the view builds the dialog from these rather than string literals).
+    func deleteConfirmTitle(for material: Material) -> String {
+        L10n.libraryDeleteConfirmTitle.string(material.title)
+    }
+
+    func deleteConfirmMessage(for material: Material) -> String {
+        L10n.libraryDeleteConfirmMessage.string(material.title)
+    }
+
+    /// The confirmation button's title and the cancel it pairs with.
+    var deleteConfirmAction: String { L10n.commonDelete.string }
+    var deleteConfirmCancel: String { L10n.commonCancel.string }
+
     /// How many visible materials have a cloud copy.
     ///
     /// Computed from the same array the list draws, so the count cannot disagree with the badges
