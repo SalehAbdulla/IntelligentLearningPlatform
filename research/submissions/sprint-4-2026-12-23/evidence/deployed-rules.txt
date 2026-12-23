@@ -1,10 +1,5 @@
 check-deployed-rules.js - studyforge-it8108
-  deployed  : 2026-12-03T08:58:41.801620Z
+  deployed  : 2026-12-23T13:46:54.870196Z
   local file: backend/firestore.rules
 
-VERDICT: DRIFT - deployed and repo rules differ at line 105
-  deployed: // ─────────────────────────── users & profile ──────────────────────
-  repo    : // Bounds on the text a user may write into their own record.
-
-A stale deployment denies writes the app legitimately makes, and the failure looks
-like an app bug. Fix: `cd backend && npm test && firebase deploy --only firestore:rules`.
+VERDICT: deployed rules match the repo

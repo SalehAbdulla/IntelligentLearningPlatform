@@ -20,9 +20,9 @@
 |---|---|
 | `report.html` / `report.css` / `report.js` | copy the Sprint 3 ones as the template, rewrite §2 for Sprint 4 |
 | `assets/` screenshots | capture from the final build (`tools/capture-screenshot.sh`, see Sprint 3's `evidence/ui-pass/README.md`) |
-| `evidence/tests.txt` | `bash tools/test-ios.sh` → last measured **1318 tests in 190 suites** |
+| `evidence/tests.txt` | the measured run: **1324 tests in 191 suites** |
 | `evidence/firestore-read.txt` | `node scripts/verify-writes.mjs` (needs the service account key) |
-| `evidence/deployed-rules.txt` | `node tools/check-deployed-rules.js` — **currently DRIFT**; fix: `cd backend && npm test && firebase deploy --only firestore:rules` |
+| `evidence/deployed-rules.txt` | `node tools/check-deployed-rules.js` → **match** (rules deployed 2026-12-23) |
 | PDF | `bash tools/build-sprint-pdf.sh sprint-4` |
 | Pack check | `bash tools/check-sprint-pack.sh 4` → *uploadable* |
 
@@ -48,7 +48,7 @@ pack check enforces):
       (`check-sprint-pack.sh` will tell you the file-count line if that number moved too)
 - [ ] `bash tools/build-sprint-pdf.sh sprint-4` — rebuild the PDF (it must be newer than the report)
 - [ ] `bash tools/test-ios.sh` green at HEAD; paste the summary into `evidence/tests.txt`
-- [ ] `cd backend && npm test && firebase deploy --only firestore:rules`; regenerate `deployed-rules.txt` (must say *match*)
+- [x] rules deployed (2026-12-23) — `deployed-rules.txt` says *match*; re-check before upload
 - [ ] the docs/26 §6 human test (erased simulator ×2, then as the demo) + screenshots
 - [ ] `bash tools/check-sprint-pack.sh 4` → **uploadable**
 - [ ] `git status` clean and the branch pushed (the evidence URLs must resolve on the pushed branch)

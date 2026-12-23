@@ -314,9 +314,11 @@
   </table>
 
   <p>
-    <b>Deployed Firestore rules still drift</b> (<code>node tools/check-deployed-rules.js</code>): the deployed
-    copy is stale relative to <code>backend/firestore.rules</code>. Fix: <code>cd backend &amp;&amp; npm test
-    &amp;&amp; firebase deploy --only firestore:rules</code> — owner credentials. This is recorded, not hidden.
+    <b>The Firestore rules are deployed and match the repo</b> (<code>node tools/check-deployed-rules.js</code>
+    → *deployed rules match the repo*, deployed 2026-12-23; the previous DRIFT at line 105 is closed). It was
+    done after the 111-rule-tests suite passed in the emulator (<code>npm test</code>): <code>firebase deploy
+    --only firestore:rules</code> → "rules file firestore.rules compiled successfully", "released rules".
+    Recorded in <code>evidence/deployed-rules.txt</code>.
   </p>
 
   <div class="work">
