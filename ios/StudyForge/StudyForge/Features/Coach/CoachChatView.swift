@@ -23,6 +23,10 @@ struct CoachChatView: View {
     @State private var initialQuestion: String?
     @State private var selectedCitation: Citation?
     @State private var isRating = false
+    @FocusState private var isComposerFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let bottomID = "coach-bottom"
 
     init(container: AppContainer, thread: CoachThread?, initialQuestion: String?) {
         self.container = container
@@ -36,32 +40,51 @@ struct CoachChatView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s5) {
-                if let error = viewModel.error {
-                    SFErrorBanner(error: error)
-                }
-
-                if viewModel.isUnavailable {
-                    CoachUnavailableView(container: container)
-                }
-
-                ForEach(viewModel.messages) { message in
-                    bubble(message)
-                }
-
-                if viewModel.isThinking {
-                    HStack(spacing: Spacing.s2) {
-                        ProgressView()
-                        Text(viewModel.thinkingTitle)
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textSecondary)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s5) {
+                    if let error = viewModel.error {
+                        SFErrorBanner(error: error)
+                            .transition(.move(edge: .top).combined(with: .opacity))
                     }
+
+                    if viewModel.isUnavailable {
+                        CoachUnavailableView(container: container)
+                            .transition(.scale(scale: 0.96).combined(with: .opacity))
+                    }
+
+                    if viewModel.isEmpty && !viewModel.isThinking {
+                        emptyState
+                    }
+
+                    ForEach(viewModel.messages) { message in
+                        bubble(message)
+                            .transition(messageTransition(message))
+                    }
+
+                    if viewModel.isThinking {
+                        TypingIndicator(label: viewModel.thinkingTitle)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
+
+                    Color.clear
+                        .frame(height: 1)
+                        .id(bottomID)
                 }
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.messages.count)
+                .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.isThinking)
+                .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: viewModel.isUnavailable)
             }
-            .padding(Layout.screenMargin)
-            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: viewModel.messages.count) { _, _ in
+                scrollToBottom(proxy)
+            }
+            .onChange(of: viewModel.isThinking) { _, _ in
+                scrollToBottom(proxy)
+            }
         }
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
@@ -70,38 +93,124 @@ struct CoachChatView: View {
         .task { await viewModel.startIfNeeded(question: initialQuestion) }
         .sheet(item: $selectedCitation) { citation in
             CitationSheetView(citation: citation)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $isRating) {
             FeedbackSheetView { stars, reasons, comment in
                 Task { await viewModel.rate(stars: stars, reasons: reasons, comment: comment) }
             }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sensoryFeedback(.success, trigger: viewModel.messages.count) { old, new in
+            new > old && viewModel.messages.last?.role == .coach
         }
         .onChange(of: viewModel.level) { _, _ in
             Task { await viewModel.reask() }
         }
     }
 
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        withAnimation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion)) {
+            proxy.scrollTo(bottomID, anchor: .bottom)
+        }
+    }
+
+    private func messageTransition(_ message: CoachMessage) -> AnyTransition {
+        reduceMotion
+            ? .opacity
+            : .move(edge: message.role == .student ? .trailing : .leading).combined(with: .opacity)
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: Spacing.s3) {
+            Image(systemName: "sparkles")
+                .font(.sfDisplayL)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            Text(L10n.coachEmptyTitle.string)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .multilineTextAlignment(.center)
+
+            Text(L10n.coachEmptyBody.string)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Spacing.s10)
+        .accessibilityElement(children: .combine)
+    }
+
     // MARK: Message bubble (H02)
 
     @ViewBuilder
     private func bubble(_ message: CoachMessage) -> some View {
-        VStack(alignment: message.role == .student ? .trailing : .leading, spacing: Spacing.s2) {
-            Text(message.text)
-                .font(.sfBody)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: message.role == .student ? .trailing : .leading)
-                .padding(Spacing.s4)
-                .background(
-                    message.role == .student ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
-                    in: .rect(cornerRadius: Radius.l)
-                )
-
-            if message.role == .coach {
-                coachFooter(message)
+        if message.role == .student {
+            HStack {
+                Spacer(minLength: Spacing.s10)
+                Text(message.text)
+                    .font(.sfBody)
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, Spacing.s4)
+                    .padding(.vertical, Spacing.s3)
+                    .background(
+                        ColorTokens.primary,
+                        in: UnevenRoundedRectangle(
+                            topLeadingRadius: Radius.l,
+                            bottomLeadingRadius: Radius.l,
+                            bottomTrailingRadius: Spacing.s1,
+                            topTrailingRadius: Radius.l
+                        )
+                    )
             }
+        } else {
+            HStack(alignment: .top, spacing: Spacing.s2) {
+                Image(systemName: message.isGrounded ? "sparkles" : "exclamationmark.triangle.fill")
+                    .font(.sfFootnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(message.isGrounded ? ColorTokens.secondary : ColorTokens.warning, in: .circle)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Text(message.text)
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(Spacing.s4)
+                        .background(
+                            ColorTokens.surfaceVariant,
+                            in: UnevenRoundedRectangle(
+                                topLeadingRadius: Spacing.s1,
+                                bottomLeadingRadius: Radius.l,
+                                bottomTrailingRadius: Radius.l,
+                                topTrailingRadius: Radius.l
+                            )
+                        )
+                        .overlay(
+                            UnevenRoundedRectangle(
+                                topLeadingRadius: Spacing.s1,
+                                bottomLeadingRadius: Radius.l,
+                                bottomTrailingRadius: Radius.l,
+                                topTrailingRadius: Radius.l
+                            )
+                            .strokeBorder(message.isGrounded ? ColorTokens.outline : ColorTokens.warning.opacity(0.6))
+                        )
+
+                    coachFooter(message)
+                }
+            }
+            .padding(.trailing, Spacing.s6)
         }
-        .frame(maxWidth: .infinity, alignment: message.role == .student ? .trailing : .leading)
     }
 
     @ViewBuilder
@@ -117,40 +226,82 @@ struct CoachChatView: View {
 
             if !message.citations.isEmpty {
                 Text(viewModel.citationsLabel)
-                    .font(.sfCaption)
+                    .font(.sfCaption.weight(.semibold))
                     .foregroundStyle(ColorTokens.textSecondary)
 
                 // Citation chips (H02 → H04).
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Spacing.s2) {
-                        ForEach(message.citations) { citation in
+                        ForEach(Array(message.citations.enumerated()), id: \.element.id) { index, citation in
                             Button {
                                 selectedCitation = citation
                             } label: {
-                                Label(citationLabel(citation), systemImage: "quote.opening")
-                                    .font(.sfCaption)
-                                    .foregroundStyle(ColorTokens.primary)
-                                    .padding(.horizontal, Spacing.s3)
-                                    .padding(.vertical, Spacing.s2)
-                                    .background(ColorTokens.primaryContainer, in: Capsule())
+                                HStack(spacing: Spacing.s1) {
+                                    Text("\(index + 1)")
+                                        .font(.sfCaption.weight(.bold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 18, height: 18)
+                                        .background(relevanceTint(citation), in: .circle)
+                                    Text(citationLabel(citation))
+                                        .font(.sfCaption)
+                                        .foregroundStyle(ColorTokens.onPrimaryContainer)
+                                        .lineLimit(1)
+                                }
+                                .padding(.leading, Spacing.s1)
+                                .padding(.trailing, Spacing.s3)
+                                .padding(.vertical, Spacing.s1)
+                                .frame(minHeight: 32)
+                                .background(ColorTokens.primaryContainer, in: Capsule())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(CoachPressStyle(reduceMotion: reduceMotion))
+                            .accessibilityLabel(citationLabel(citation))
+                            .accessibilityValue(viewModel.relevanceLabel(citation))
                         }
                     }
                 }
             }
 
-            Button(viewModel.helpfulTitle) {
-                viewModel.ratingMessage = message
-                isRating = true
+            HStack(spacing: Spacing.s3) {
+                if let engine = viewModel.engineLabel(message) {
+                    Label(engine, systemImage: "cpu")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                }
+
+                Spacer(minLength: 0)
+
+                if viewModel.hasRated(message) {
+                    Label(viewModel.thanksTitle, systemImage: "checkmark.circle.fill")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.successText)
+                        .transition(.opacity)
+                } else {
+                    Button {
+                        viewModel.ratingMessage = message
+                        isRating = true
+                    } label: {
+                        Label(viewModel.helpfulTitle, systemImage: "hand.thumbsup")
+                            .font(.sfCaption.weight(.semibold))
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(minHeight: Layout.minTouchTarget)
+                    }
+                    .buttonStyle(CoachPressStyle(reduceMotion: reduceMotion))
+                }
             }
-            .font(.sfFootnote)
-            .foregroundStyle(ColorTokens.primary)
+            .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: viewModel.hasRated(message))
         }
     }
 
     private func citationLabel(_ citation: Citation) -> String {
         [citation.materialTitle, citation.pageLabel].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func relevanceTint(_ citation: Citation) -> Color {
+        switch citation.score {
+        case 0.7...: ColorTokens.success
+        case 0.4..<0.7: ColorTokens.warning
+        default: ColorTokens.textTertiary
+        }
     }
 
     // MARK: Composer (H03)
@@ -165,28 +316,87 @@ struct CoachChatView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .disabled(viewModel.isThinking)
 
-            HStack(alignment: .bottom, spacing: Spacing.s3) {
-                SFTextField(
-                    label: viewModel.title,
-                    text: $viewModel.draft,
-                    placeholder: viewModel.placeholder,
-                    submitLabel: .send,
-                    autocorrectionDisabled: false,
-                    onSubmit: { Task { await viewModel.send() } }
-                )
+            HStack(alignment: .bottom, spacing: Spacing.s2) {
+                TextField(viewModel.placeholder, text: $viewModel.draft, axis: .vertical)
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(1...5)
+                    .submitLabel(.send)
+                    .focused($isComposerFocused)
+                    .onSubmit { Task { await viewModel.send() } }
+                    .padding(.horizontal, Spacing.s4)
+                    .padding(.vertical, Spacing.s3)
+                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.xl))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.xl, style: .continuous)
+                            .strokeBorder(isComposerFocused ? ColorTokens.primary : ColorTokens.outline, lineWidth: isComposerFocused ? 1.5 : 1)
+                    )
+                    .accessibilityLabel(viewModel.title)
 
-                Button(viewModel.sendTitle) {
+                Button {
                     Task { await viewModel.send() }
+                } label: {
+                    Image(systemName: viewModel.isThinking ? "ellipsis" : "arrow.up")
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background(viewModel.canSend ? ColorTokens.primary : ColorTokens.textTertiary, in: .circle)
+                        .contentTransition(.symbolEffect(.replace))
                 }
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget)
+                .buttonStyle(CoachPressStyle(reduceMotion: reduceMotion))
                 .disabled(!viewModel.canSend)
+                .accessibilityLabel(viewModel.sendTitle)
             }
+            .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: isComposerFocused)
+            .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: viewModel.canSend)
         }
-        .padding(Layout.screenMargin)
+        .padding(.horizontal, Layout.screenMargin)
+        .padding(.vertical, Spacing.s3)
         .background(.bar)
+    }
+}
+
+private struct TypingIndicator: View {
+
+    let label: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Spacing.s2) {
+            Image(systemName: "sparkles")
+                .font(.sfFootnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(ColorTokens.secondary, in: .circle)
+                .accessibilityHidden(true)
+
+            HStack(spacing: Spacing.s3) {
+                TimelineView(.animation(minimumInterval: 0.15, paused: reduceMotion)) { context in
+                    let phase = Int(context.date.timeIntervalSinceReferenceDate / 0.3) % 3
+                    HStack(spacing: 4) {
+                        ForEach(0..<3, id: \.self) { dot in
+                            Circle()
+                                .fill(ColorTokens.primary)
+                                .frame(width: 7, height: 7)
+                                .opacity(reduceMotion || dot == phase ? 1 : 0.35)
+                                .scaleEffect(reduceMotion || dot != phase ? 1 : 1.25)
+                        }
+                    }
+                }
+                .accessibilityHidden(true)
+
+                Text(label)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+            .padding(.horizontal, Spacing.s4)
+            .padding(.vertical, Spacing.s3)
+            .background(ColorTokens.surfaceVariant, in: Capsule())
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -204,19 +414,37 @@ struct CoachUnavailableView: View {
     var body: some View {
         if !dismissed {
             VStack(alignment: .leading, spacing: Spacing.s4) {
-                Label(L10n.coachUnavailableTitle.string, systemImage: "cpu")
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.warningText)
+                HStack(spacing: Spacing.s3) {
+                    Image(systemName: "cpu")
+                        .font(.sfTitleS)
+                        .foregroundStyle(ColorTokens.warningText)
+                        .frame(width: 44, height: 44)
+                        .background(ColorTokens.warning.opacity(0.18), in: .circle)
+                        .accessibilityHidden(true)
+
+                    Text(L10n.coachUnavailableTitle.string)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
                 Text(L10n.coachUnavailableBody.string)
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(L10n.coachCloudPrivacyNote.string)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Label {
+                    Text(L10n.coachCloudPrivacyNote.string)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "lock.shield.fill")
+                        .foregroundStyle(ColorTokens.successText)
+                }
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .padding(Spacing.s3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(ColorTokens.success.opacity(0.1), in: .rect(cornerRadius: Radius.m))
 
                 // The admin's routing policy is the DEFAULT, applied at launch; this is the
                 // student asking for the cloud for the rest of the session because the on-device
@@ -229,11 +457,15 @@ struct CoachUnavailableView: View {
                 Button(L10n.coachContinueOffline.string) { dismissed = true }
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.primary)
-                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)
             .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                    .strokeBorder(ColorTokens.warning.opacity(0.5))
+            )
         }
     }
 }
@@ -250,24 +482,27 @@ struct FeedbackSheetView: View {
     @State private var comment = ""
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s5) {
-                    VStack(alignment: .leading, spacing: Spacing.s2) {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    VStack(alignment: .leading, spacing: Spacing.s3) {
                         Text(L10n.coachFeedbackHelpful.string)
                             .font(.sfSubhead)
                             .foregroundStyle(ColorTokens.textSecondary)
 
-                        HStack(spacing: Spacing.s2) {
+                        HStack(spacing: Spacing.s1) {
                             ForEach(1...5, id: \.self) { value in
                                 Button {
                                     stars = value
                                 } label: {
                                     Image(systemName: value <= stars ? "star.fill" : "star")
-                                        .font(.sfTitleS)
-                                        .foregroundStyle(ColorTokens.accentGold)
+                                        .font(.sfTitleM)
+                                        .foregroundStyle(value <= stars ? ColorTokens.accentGold : ColorTokens.textTertiary)
+                                        .scaleEffect(value == stars && !reduceMotion ? 1.15 : 1)
+                                        .symbolEffect(.bounce, value: stars == value)
                                         .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
                                 }
                                 .buttonStyle(.plain)
@@ -275,18 +510,23 @@ struct FeedbackSheetView: View {
                                 .accessibilityAddTraits(value == stars ? [.isButton, .isSelected] : .isButton)
                             }
                         }
+                        .animation(Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion), value: stars)
+                        .sensoryFeedback(.selection, trigger: stars)
                     }
 
-                    VStack(alignment: .leading, spacing: Spacing.s2) {
-                        Text(L10n.coachFeedbackReasons.string)
-                            .font(.sfSubhead)
-                            .foregroundStyle(ColorTokens.textSecondary)
+                    if stars < 5 {
+                        VStack(alignment: .leading, spacing: Spacing.s3) {
+                            Text(L10n.coachFeedbackReasons.string)
+                                .font(.sfSubhead)
+                                .foregroundStyle(ColorTokens.textSecondary)
 
-                        ForEach(FeedbackReason.allCases) { reason in
-                            Toggle(reasonName(reason), isOn: binding(for: reason))
-                                .font(.sfCallout)
-                                .tint(ColorTokens.primary)
+                            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
+                                ForEach(FeedbackReason.allCases) { reason in
+                                    reasonChip(reason)
+                                }
+                            }
                         }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
 
                     SFTextField(
@@ -296,25 +536,45 @@ struct FeedbackSheetView: View {
                     )
 
                     SFPrimaryButton(title: L10n.coachFeedbackSubmit.string) {
-                        onSubmit(stars, Array(reasons), comment.isEmpty ? nil : comment)
+                        onSubmit(stars, stars < 5 ? Array(reasons) : [], comment.isEmpty ? nil : comment)
                         dismiss()
                     }
                 }
                 .padding(Layout.screenMargin)
+                .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: stars < 5)
             }
             .background(ColorTokens.surface)
             .navigationTitle(L10n.coachFeedbackTitle.string)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.commonCancel.string) { dismiss() }
+                }
+            }
         }
     }
 
-    private func binding(for reason: FeedbackReason) -> Binding<Bool> {
-        Binding(
-            get: { reasons.contains(reason) },
-            set: { isOn in
-                if isOn { reasons.insert(reason) } else { reasons.remove(reason) }
+    private func reasonChip(_ reason: FeedbackReason) -> some View {
+        let isOn = reasons.contains(reason)
+        return Button {
+            if isOn {
+                reasons.remove(reason)
+            } else {
+                reasons.insert(reason)
             }
-        )
+        } label: {
+            Label(reasonName(reason), systemImage: reason.symbolName)
+                .font(.sfCallout.weight(isOn ? .semibold : .regular))
+                .foregroundStyle(isOn ? ColorTokens.onPrimaryContainer : ColorTokens.textPrimary)
+                .padding(.horizontal, Spacing.s3)
+                .padding(.vertical, Spacing.s2)
+                .frame(minHeight: Layout.minTouchTarget)
+                .background(isOn ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant, in: Capsule())
+                .overlay(Capsule().strokeBorder(isOn ? ColorTokens.primary : ColorTokens.outline))
+        }
+        .buttonStyle(CoachPressStyle(reduceMotion: reduceMotion))
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+        .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: isOn)
     }
 
     private func reasonName(_ reason: FeedbackReason) -> String {

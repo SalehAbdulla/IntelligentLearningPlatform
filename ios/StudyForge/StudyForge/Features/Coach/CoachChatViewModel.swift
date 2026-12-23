@@ -28,6 +28,7 @@ final class CoachChatViewModel {
     var ratingMessage: CoachMessage?
 
     private(set) var didRate = false
+    private(set) var ratedMessageIds: Set<String> = []
 
     private let uid: String
     private let service: CoachService
@@ -68,6 +69,10 @@ final class CoachChatViewModel {
         case .standard: L10n.coachLevelStandard.string
         case .examLevel: L10n.coachLevelExam.string
         }
+    }
+
+    func hasRated(_ message: CoachMessage) -> Bool {
+        ratedMessageIds.contains(message.id)
     }
 
     func relevanceLabel(_ citation: Citation) -> String {
@@ -150,6 +155,7 @@ final class CoachChatViewModel {
 
         try? await store.record(feedback)
         didRate = true
+        ratedMessageIds.insert(message.id)
         ratingMessage = nil
     }
 
