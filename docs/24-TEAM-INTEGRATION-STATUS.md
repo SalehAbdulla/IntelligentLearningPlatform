@@ -188,6 +188,15 @@ F02-a (download the cloud copy), F02-b (generate-now → the F03/F04/F05 generat
 success/failure) were already built and tested (`LibraryFilterTests`, `SummarySavedFlowTests`,
 `FlashcardGenerateViewModelTests`, `QuizGenerateViewModelTests`, `ImportMaterialTests`).
 
+**H-5 — the AX3 simulator run found two real truncations (23 Dec 2026).** Setting Dynamic Type to AX3
+(`xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large`) on the iPhone 17 sim
+showed the Home greeting clipped to "Good afternoon,…" and the streak to "3-day…". Cause: the header
+still passed `combinesLines: true` at accessibility sizes, and `SFStreakWeekStrip` kept seven letters
+and the label on one line. Fixed: the greeting uses the stacked form when
+`dynamicTypeSize.isAccessibilitySize`, and the strip stacks its dots over the label with no
+scale-factor shrink. 1324/191 still green; an AX3 Home figure (`assets/ax3-home.png`) is in the
+Sprint 4 report.
+
 ### 4.4 The Sprint 4 submission pack — `uploadable` (23 Dec 2026)
 
 `bash tools/check-sprint-pack.sh 4` → **sprint 4 is uploadable** (18 ✓, 0 ✗). What is in
