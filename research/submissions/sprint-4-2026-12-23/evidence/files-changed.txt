@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 67 created, 81 modified, against base 1cba77ee
+# 67 created, 83 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -182,10 +182,14 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFDetailRow.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFScrollEdgeTop.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFScrollEdgeTop.swift
+  ios/StudyForge/StudyForge/DesignSystem/Components/SFStatRow.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFStatRow.swift
   ios/StudyForge/StudyForge/DesignSystem/Spacing.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Spacing.swift
   ios/StudyForge/StudyForge/Features/Admin/AdminDashboardView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Admin/AdminDashboardView.swift
+  ios/StudyForge/StudyForge/Features/Coach/CoachHomeView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Coach/CoachHomeView.swift
   ios/StudyForge/StudyForge/Features/Flashcards/DeckDetailView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Flashcards/DeckDetailView.swift
   ios/StudyForge/StudyForge/Features/Flashcards/DeckListView.swift

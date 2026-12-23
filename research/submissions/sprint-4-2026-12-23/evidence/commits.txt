@@ -1,9 +1,15 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. acf1a468
-# 224 commits. Each is followed by its GitHub URL.
-# 22 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 1bdec099
+# 227 commits. Each is followed by its GitHub URL.
+# 24 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+1bdec099  2026-12-23  fix(a11y): inline the Study title and wrap the scope chip at AX sizes (H-5)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1bdec099
+c318aa7f  2026-12-23  fix(a11y): stack the stat row tiles at AX sizes so labels read in full (H-5)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c318aa7f
+586233f3  2026-12-23  fix(a11y): stack the library row at AX sizes so the title does not clip (H-5)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/586233f3
 3c2d8892  2026-12-23  test(F03): give the timeout test a workable margin under load
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3c2d8892
 b1c71ac5  2026-12-23  test(H-5): pin that Motion.respecting honours Reduce Motion
@@ -454,6 +460,8 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+6cab6f58  2026-12-23  docs(sprints): sync the file count at HEAD
+fecad0c8  2026-12-23  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
 acf1a468  2026-12-23  docs(sprints): add the in-person crib and cold-start evidence
 7cbab09a  2026-12-23  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
 d53e70b3  2026-12-23  docs(sprints): record the fresh Sprint 4 test run (1324/191 at 41a65e42)

@@ -236,6 +236,48 @@
       <figcaption>Tutor <b>Studio at AX3</b> — after the header stacking fix; captured 23 Dec 2026.</figcaption>
     </figure>
   </div>
+
+  <div class="work">
+    <div>
+      <p>
+        <b>Library at AX3.</b> The title clipped to "Big-O cheat s…" (the tile, the
+        <code>fixedSize</code> chip and the menu squeezed the text to a third) — at AX sizes the row
+        now stacks so the title wraps in full.
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/ax3-library.png" alt="Library at AX3: the material title wraps over three lines (Big-O cheat sheet) instead of clipping">
+      <figcaption>Library <b>at AX3</b> — the title wraps; captured 23 Dec 2026.</figcaption>
+    </figure>
+  </div>
+
+  <div class="work">
+    <div>
+      <p>
+        <b>Progress at AX3.</b> The three tiles wrapped mid-word ("Mas-tery", "strea-k") — the shared
+        <code>SFStatRow</code> now stacks one tile per line so the labels read in full.
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/ax3-progress.png" alt="Progress at AX3: the three stat tiles stacked, labels Mastery, Day streak, This week in full">
+      <figcaption>Progress <b>at AX3</b> — the stat tiles stack, labels read in full; captured 23 Dec 2026.</figcaption>
+    </figure>
+  </div>
+
+  <div class="work">
+    <div>
+      <p>
+        <b>Study at AX3.</b> The large navigation title clipped to "Study comp…" (iOS shrinks a large title
+        only so far) and the scope chip to "3 materia…". The screen now uses the inline title bar at
+        accessibility sizes and the chip wraps ("3 materials · 28 pages", a rounded rectangle rather than
+        a capsule).
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/ax3-study.png" alt="Study at AX3: the inline title Study companion and the scope chip reading 3 materials · 28 pages">
+      <figcaption>Study <b>at AX3</b> — inline title + wrapped scope chip; captured 23 Dec 2026.</figcaption>
+    </figure>
+  </div>
 </section>
 
 <!-- ─────────────────────────── 3. WHAT BROKE ─────────────────────────── -->
@@ -283,9 +325,9 @@
         <td>Aliased the local-account commit to its owner in <code>.mailmap</code>; the non-Conventional subject is the one active <code>commit-hygiene-allowlist.txt</code> entry (neither could be reworded without a force-push).</td>
       </tr>
       <tr>
-        <td>At <b>AX3</b> the Home greeting clipped to "Good afternoon,…" and the streak to "3-day…"; the Tutor/Admin header clipped to "Good…" and the avatar monogram to a dot</td>
-        <td>the AX3 simulator run</td>
-        <td>The greeting uses the stacked (wrapping) form when <code>dynamicTypeSize.isAccessibilitySize</code>; the streak strip stacks its dots over the label; <code>SFDashboardHeader</code> stacks its title over the trailing row and the monogram is capped to its circle.</td>
+        <td>At <b>AX3</b>: Home greeting clipped to "Good afternoon,…", streak to "3-day…"; the Tutor/Admin header to "Good…" and the avatar monogram to a dot; the library title to "Big-O cheat s…"; the Progress stat labels to "Mas-tery"/"strea-k"; the Study large title to "Study comp…" and the scope chip to "3 materia…"</td>
+        <td>the AX3 simulator run (OCR-verified)</td>
+        <td>Each screen stacks or wraps at <code>dynamicTypeSize.isAccessibilitySize</code>: the greeting uses the stacked form; the streak strip and <code>SFStatRow</code> stack their parts; <code>SFDashboardHeader</code> stacks its title over the trailing row and the monogram is capped to its circle; the library row stacks (title wraps, subtitle is no longer one-line); the Study title bar goes inline and the scope chip wraps.</td>
       </tr>
     </tbody>
   </table>
@@ -372,8 +414,8 @@
   <table>
     <thead><tr><th style="width:30%">Claim</th><th style="width:32%">File</th><th>Regenerate with</th></tr></thead>
     <tbody>
-      <tr><td>224 commits of work, each with its URL</td><td><code>evidence/commits.txt</code></td><td><code>python3 tools/build-sprint-evidence.py --sprint 4</code></td></tr>
-      <tr><td>67 files created, 81 modified, each with a blob URL</td><td><code>evidence/files-changed.txt</code></td><td>same command</td></tr>
+      <tr><td>227 commits of work, each with its URL</td><td><code>evidence/commits.txt</code></td><td><code>python3 tools/build-sprint-evidence.py --sprint 4</code></td></tr>
+      <tr><td>67 files created, 83 modified, each with a blob URL</td><td><code>evidence/files-changed.txt</code></td><td>same command</td></tr>
       <tr><td>1324 tests in 191 suites</td><td><code>ios/README.md</code> (and <code>evidence/tests.txt</code>, owner to record)</td><td><code>bash tools/test-ios.sh</code></td></tr>
     </tbody>
   </table>

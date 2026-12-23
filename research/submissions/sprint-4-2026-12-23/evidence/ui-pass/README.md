@@ -42,6 +42,9 @@ the root; `-demoStaffProfile <name>` swaps in the offline staff fixture. All are
 | `admin-home.png` | The **new bell in the Admin header** beside the avatar (card-based shell) |
 | `ax3-home.png` | **Student Home at AX3** (largest accessibility Dynamic Type) — after the two truncation fixes (greeting stacks and wraps; streak strip stacks its label). Produced by `xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large` then launching `-seedDemo -seedRole student -tab home`. |
 | `ax3-tutor-studio.png` | **Tutor Studio at AX3** — after the header stacking fix: greeting wraps, bell on its own row, avatar monogram reads "DA". `-demoStaffProfile tutorBusy -tab studio` at AX3. |
+| `ax3-library.png` | **Library at AX3** — the title wraps over three lines ("Big-O cheat sheet") after the row stacks; `-seedDemo -seedRole student -tab library` at AX3. |
+| `ax3-progress.png` | **Progress at AX3** — the three stat tiles stack, labels read "Mastery · Day streak · This week" in full (`SFStatRow` stacks at AX); `-tab progress`. |
+| `ax3-study.png` | **Study at AX3** — the inline title "Study companion" and the wrapped scope chip "3 materials · 28 pages"; `-tab study`. |
 
 ## What these do NOT show, and why
 
