@@ -88,14 +88,20 @@ final class MaterialLibraryViewModel {
     /// Covers already read, so a row does not re-hit the disk on every redraw.
     private(set) var coversById: [String: Data] = [:]
 
+    /// F02-e — where the search text, sort and filter are kept between launches. Optional so a
+    /// preview or a test that does not care gets no persistence and no `UserDefaults` touch.
+    private let browseState: (any LibraryBrowseStateStoring)?
+
     init(
         store: any MaterialStore,
         media: (any MediaStorageService)? = nil,
-        covers: (any MaterialCoverStore)? = nil
+        covers: (any MaterialCoverStore)? = nil,
+        browseState: (any LibraryBrowseStateStoring)? = nil
     ) {
         self.store = store
         self.media = media
         self.covers = covers
+        self.browseState = browseState
     }
 
     // MARK: Derived
@@ -220,7 +226,30 @@ final class MaterialLibraryViewModel {
 
     // MARK: Actions
 
+    /// F02-e — restores the search text, sort and filter a previous launch left, so the library
+    /// comes back the way the student left it. Safe to call more than once (load calls it too).
+    func restoreBrowseState() {
+        guard let saved = browseState?.load() else { return }
+        query = saved.query
+        if let restoredSort = Sort(rawValue: saved.sortRaw) { sort = restoredSort }
+        filter = MaterialFilter(
+            source: saved.sourceRaw.flatMap(MaterialSource.init(rawValue:)),
+            tag: saved.tag
+        )
+    }
+
+    /// F02-e — writes the current search text, sort and filter, so the next launch restores them.
+    func saveBrowseState() {
+        browseState?.save(LibraryBrowseState(
+            query: query,
+            sortRaw: sort.rawValue,
+            sourceRaw: filter.source?.rawValue,
+            tag: filter.tag
+        ))
+    }
+
     func load() async {
+        restoreBrowseState()
         state = .loading
         do {
             let materials = try await store.all()
