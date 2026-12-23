@@ -133,7 +133,7 @@ as a bulk-doc risk — see §3's reasoning on `ios-native-polish`):
 | `feat/F06-reminder-reconciliation` | M3 | 3 files, **in lane** (`Core/Planning/Reminder*`, `StudyReminderReconciliationTests`) | **8 tests green after one test fix** | `--no-ff` clean, merged | ✅ **merged** |
 | `feat/F06-session-reminders-granular` | M3 | 1 file (`StudySessionReminderSyncTests`) | ⬜ | ⬜ | pending |
 | `feat/F04-flashcards` | M2 | 18 files, Flashcards lane | **merged after reconciling a documented collision** | `--no-ff`, merged | ✅ **merged** |
-| `feat/F03-summary-firestore` | M2 | 27 files, Summaries lane | ⬜ | ⬜ | pending |
+| `feat/F03-summary-firestore` | M2 | 27 files, Summaries lane | **merged after the same duplicate-collision fix** | `--no-ff`, merged | ✅ **merged** |
 | `feat/F09-group-revision-spaces` | M4 | 11 files, Groups lane | ⬜ | ⬜ | pending |
 
 **Why the isolation test for `F06-reminder-reconciliation` needed a fix (worth recording).** M3's branch
