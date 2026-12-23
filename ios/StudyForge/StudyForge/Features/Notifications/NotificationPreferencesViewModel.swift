@@ -47,14 +47,21 @@ final class NotificationPreferencesViewModel {
     private let authorizer: any NotificationAuthorizer
     private let scheduler: any NotificationScheduler
 
+    /// F14-c / F06-N4 — the shared lifecycle hook: saving preferences dispatches
+    /// `preferencesChanged`, and a permission asked for on this screen dispatches
+    /// `permissionChanged`, so the reminders re-reconcile with no plan write.
+    private let reconciler: ReminderReconciliationCoordinator?
+
     init(
         store: any NotificationStore,
         authorizer: any NotificationAuthorizer = InMemoryNotificationAuthorizer(),
-        scheduler: any NotificationScheduler = InMemoryNotificationScheduler()
+        scheduler: any NotificationScheduler = InMemoryNotificationScheduler(),
+        reconciler: ReminderReconciliationCoordinator? = nil
     ) {
         self.store = store
         self.authorizer = authorizer
         self.scheduler = scheduler
+        self.reconciler = reconciler
     }
 
     // MARK: Derived
@@ -137,6 +144,9 @@ final class NotificationPreferencesViewModel {
         do {
             try await store.savePreferences(preferences)
             didSave = true
+            // F14-c / F06-N4: quiet hours or a per-type toggle changed — re-reconcile the reminders
+            // without waiting for the next plan write (M3's handover: `preferencesChanged`).
+            await reconciler?.handle(.preferencesChanged)
         } catch {
             self.error = AppError.from(error)
         }
@@ -156,6 +166,9 @@ final class NotificationPreferencesViewModel {
         var status = await authorizer.currentStatus()
         if status == .notDetermined {
             status = await authorizer.requestAuthorization()
+            // F14-c / F06-N4: this screen asked for permission; re-reconcile so a grant takes
+            // effect without a plan write (the same handover event M02 dispatches).
+            await reconciler?.handle(.permissionChanged)
         }
 
         guard status.allowsDelivery else {
