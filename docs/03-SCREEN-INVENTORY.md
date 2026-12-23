@@ -372,10 +372,26 @@ app can render — the work behind them is delivery, not layout:
   student who cancelled a session and still got a banner has nowhere to look. It reads the system's own
   pending requests (`StudyReminderScheduler.pendingRequests()`) rather than a mirrored array, filters
   to what is still ahead, and cancels through the same seam the plan store writes through.
-- **Not built:** a tap on a banner routes nowhere specific. `NotificationTarget` is stored and the
-  inbox honours it, but the tab roots navigate through view-local `NavigationLink`s with no shared
-  path for an outside tap to append to; a `didReceive` posting a target nobody observes would look
-  implemented and route nothing.
+**F14-b — the inbox is reachable from every shell (23 Dec 2026).** Before this, only the student
+Home's bell opened the inbox. The Profile's "Notifications" shortcut and the Settings row were both
+*labelled* `notification.inboxTitle` but opened `NotificationPreferencesView`, and the tutor and admin
+shells had no bell at all — so a tutor could change notification settings but could never open the
+inbox. Three changes close it:
+
+- **`NotificationsHubView`** — one screen reaching **Inbox**, **Preferences** and **Scheduled
+  reminders**, and the destination Profile's bell row and Settings' Notifications row now point at.
+- **The bell on every shell** — `SFNotificationBell` (44 pt target, `SFToolbarBadge` with the unread
+  count, VoiceOver value = the count) is now in the Home greeting row, the Tutor **Studio** header and
+  the **Admin** header via `SFDashboardHeader.trailing`, so all three roles reach the hub.
+- **One unread count** — `NotificationBadgeModel` (on `AppContainer`) is the single `unread` value
+  Home's bell, the tutor/admin bells and the inbox's mark-read / mark-all-read write through, so the
+  badge cannot disagree with the inbox after a row is read. It also mirrors the count to the app icon
+  (the `AppBadge` source). Tests: `NotificationBadgeModelTests` (6).
+
+**Not built:** a tap on a banner routes nowhere specific. `NotificationTarget` is stored and the
+inbox honours it, but the tab roots navigate through view-local `NavigationLink`s with no shared
+path for an outside tap to append to; a `didReceive` posting a target nobody observes would look
+implemented and route nothing.
 | M05 | `132_Global_Search_{M1}` | - | P0 | **Unified search** across materials, summaries, decks, quizzes, folders, bookmarks; **scope chips**, **recent searches**, **result-type tabs**. |
 | M06 | `133_Error_NoInternet_OfflineBanner_{M1}` | F14 | P0 | **Offline banner** + queue indicator ("3 changes will sync"), cached-content badge. Explicitly required by the rubric's *error & feedback states*. |
 | M07 | `134_Error_Server_Retry_{M1}` | - | P0 | **Server error state** with plain-language explanation, **Retry** primary, **reference id** for support. |
