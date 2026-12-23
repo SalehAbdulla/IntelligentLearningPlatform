@@ -199,6 +199,15 @@ a monogram that scaled past its 44 pt circle. Fixed: the greeting uses the stack
 the title over the trailing row and the monogram is capped to the circle (plus an AX3 preview added).
 1324/191 still green; AX3 Home + AX3 Tutor Studio figures are in the Sprint 4 report (`assets/ax3-*.png`).
 
+**The same AX3 pass on the other roots found three more.** Library title clipped to "Big-O cheat s…"
+(the tile, `fixedSize` chip and menu squeezed the text to a third); Progress tiles wrapped mid-word
+("Mas-tery", "strea-k") with the caption clipped; Study's large title to "Study comp…" and its scope
+chip to "3 materia…". Fixed: the library row stacks at AX sizes (`MaterialLibraryView`), the shared
+`SFStatRow` stacks one tile per line, and `CoachHomeView` uses the inline title bar at AX sizes with
+the chip wrapping (rounded rect, not a capsule). Verified by OCR of the re-captured AX3 screens:
+"Mastery / Day streak / This week", "Big-O cheat sheet", "Study companion", "3 materials · 28 pages".
+1326/192 green; 4 more AX3 figures in the report (9 total).
+
 ### 4.4 The Sprint 4 submission pack — `uploadable` (23 Dec 2026)
 
 `bash tools/check-sprint-pack.sh 4` → **sprint 4 is uploadable** (18 ✓, 0 ✗). What is in
