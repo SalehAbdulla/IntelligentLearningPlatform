@@ -23,6 +23,12 @@ struct CoachHomeView: View {
     /// Bottom clearance of the floating tab bar, so the composer is not hidden behind it.
     @Environment(\.floatingBarClearance) private var floatingBarClearance
 
+    /// H-5 — at AX3 the large navigation title "Study companion" truncated to "Study comp…"
+    /// (iOS draws a large title on one line and shrinks it only so far). Switching to the inline
+    /// bar at accessibility sizes — Apple's own guidance — lets the title sit in the bar and the
+    /// content keep the height.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     init(container: AppContainer) {
         self.container = container
         _viewModel = State(initialValue: CoachHomeViewModel(
@@ -52,7 +58,8 @@ struct CoachHomeView: View {
         // long intro paragraph and the "Your study path" heading + its screen are gone — the
         // path is a suggestion chip now, so there is no duplicate card.
         .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.large)
+        // Inline at accessibility sizes: the large title truncated to "Study comp…" at AX3.
+        .navigationBarTitleDisplayMode(dynamicTypeSize.isAccessibilitySize ? .inline : .large)
         .task { await viewModel.load() }
         #if DEBUG
         // Seeding or clearing demo data re-runs the coach's own load (see DemoDataCenter).
@@ -107,7 +114,9 @@ struct CoachHomeView: View {
                 Text(viewModel.scopeChipTitle)
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(1)
+                    // At AX sizes the chip title wraps rather than clipping "3 materia…".
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Image(systemName: "chevron.forward")
                     .font(.sfCaption)
@@ -115,9 +124,17 @@ struct CoachHomeView: View {
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, Spacing.s3)
+            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.s2 : 0)
             .frame(minHeight: Layout.minTouchTarget)
-            .background(ColorTokens.surfaceVariant, in: .capsule)
-            .sfHairline(radius: Radius.full)
+            // A capsule only fits one line; at AX sizes the title wraps, so the chip becomes a
+            // rounded rectangle there.
+            .background(
+                ColorTokens.surfaceVariant,
+                in: dynamicTypeSize.isAccessibilitySize
+                    ? AnyShape(RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+                    : AnyShape(Capsule())
+            )
+            .sfHairline(radius: dynamicTypeSize.isAccessibilitySize ? Radius.m : Radius.full)
         }
         .buttonStyle(.sfPress)
         .accessibilityLabel(viewModel.scopeLabel)
