@@ -125,7 +125,7 @@ struct SystemStudyReminderScheduler: StudyReminderScheduler {
     }
 
     func pendingIdentifiers() async throws -> [String] {
-        try await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
+        await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
     }
 }
 
