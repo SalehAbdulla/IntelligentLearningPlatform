@@ -21,7 +21,26 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
 NAME="${1:-}"
 CAPTION="${2:-}"
-SPRINT_DIR="research/submissions/sprint-1-2026-12-05"
+
+# The current sprint's submission directory is the HIGHEST sprint number that exists, found by
+# glob (the same rule build-sprint-pdf.sh uses), so a new sprint needs no edit here and an old
+# one cannot be captured into by mistake. An optional SPRINT=<n> overrides it for an older sprint.
+if [[ -n "${SPRINT:-}" ]]; then
+  matches=(research/submissions/sprint-"$SPRINT"-*)
+else
+  matches=()
+  for d in research/submissions/sprint-*-*/; do
+    [[ -d "$d/assets" ]] && matches+=("${d%/}")
+  done
+  # sort by the sprint number (sprint-10 after sprint-9), then take the last
+  IFS=$'\n' matches=($(for m in "${matches[@]}"; do printf '%s\\t%s\\n' "$(basename "$m" | sed 's/^sprint-\\([0-9]*\\).*/\\1/')" "$m"; done | sort -n -k1,1 | cut -f2))
+fi
+
+if (( ${#matches[@]} == 0 )); then
+  printf 'FAIL: no sprint submission directory with an assets/ folder (research/submissions/sprint-*-*/assets)\\n' >&2
+  exit 1
+fi
+SPRINT_DIR="${matches[${#matches[@]}-1]}"
 
 if [[ -z "$NAME" ]]; then
   printf 'usage: bash tools/capture-screenshot.sh <name> ["caption"]\n' >&2
