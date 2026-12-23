@@ -215,6 +215,10 @@ final class AppContainer {
     /// C08's cover images. `nil` in previews and tests, which then show the type icon.
     let materialCovers: (any MaterialCoverStore)?
 
+    /// F02-c — the last page read in each material, so the reader reopens where the student left
+    /// it. Protocol-backed so previews/tests never touch `UserDefaults`.
+    let readingPosition: any ReadingPositionStoring
+
     /// The student's recent search queries (M05). Small and local, behind a protocol so the
     /// recent-searches rule is testable without touching the real `UserDefaults`.
     let recentSearches: any RecentSearchStore
@@ -359,6 +363,7 @@ final class AppContainer {
         reminderReconciler: ReminderReconciliationCoordinator? = nil,
         offlineCopies: (any OfflineCopyClearing)? = nil,
         materialCovers: (any MaterialCoverStore)? = nil,
+        readingPosition: any ReadingPositionStoring = InMemoryReadingPositionStore(),
         recentSearches: any RecentSearchStore = InMemoryRecentSearchStore(),
         libraryBrowseState: any LibraryBrowseStateStoring = InMemoryLibraryBrowseStateStore(),
         aiConfigurations: any AIConfigurationStore = InMemoryAIConfigurationStore(),
@@ -402,6 +407,7 @@ final class AppContainer {
             ?? ReminderReconciliationCoordinator(reconciler: NoopReminderReconciler())
         self.offlineCopies = offlineCopies
         self.materialCovers = materialCovers
+        self.readingPosition = readingPosition
         self.recentSearches = recentSearches
         self.libraryBrowseState = libraryBrowseState
         self.aiConfigurations = aiConfigurations
@@ -832,6 +838,7 @@ extension AppContainer {
                 materialCovers
             ].compactMap { $0 }),
             materialCovers: materialCovers,
+            readingPosition: UserDefaultsReadingPositionStore(),
             recentSearches: UserDefaultsRecentSearchStore(),
             libraryBrowseState: UserDefaultsLibraryBrowseStateStore(),
             aiConfigurations: FileAIConfigurationStore(),
