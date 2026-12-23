@@ -94,6 +94,45 @@ struct SFStatusBarFade: View {
     }
 }
 
+// MARK: - Root screen title (no large title)
+
+extension View {
+
+    /// Gives a ROOT tab screen its name for VoiceOver (and the back-button label of anything it
+    /// pushes) WITHOUT drawing a visible title in the navigation bar.
+    ///
+    /// WHY: the tab bar already names the screen (Library · Progress · Profile · Courses ·
+    /// Review), so a large title is the same word twice and costs the first screen of content.
+    /// But an empty `.navigationTitle("")` would leave the screen unnamed to VoiceOver and give
+    /// pushed screens a blank back label — so the title IS set (`navigationTitle(name)`, inline)
+    /// and the bar's centre slot is overridden with an empty, accessibility-hidden view: the
+    /// title stays as the bar's accessible name, it is simply not painted. Toolbar items on the
+    /// leading/trailing edges are untouched.
+    func sfRootScreenTitle(_ name: String) -> some View {
+        self
+            .navigationTitle(name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Color.clear
+                        .frame(width: 0, height: 0)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+
+    /// The same, for a root screen that has NO toolbar actions: the navigation bar itself is
+    /// hidden so the first content element sits directly under the status-bar fade (no empty
+    /// 44 pt band where the large title used to be). The name is still set with
+    /// `navigationTitle(name)` so a pushed screen's back button and VoiceOver keep the label.
+    func sfRootScreenTitleHidden(_ name: String) -> some View {
+        self
+            .navigationTitle(name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
 // MARK: - Previews
 
 /// A scrolled state: the ScrollView is scrolled down to row 12 on appear, so the content sits
