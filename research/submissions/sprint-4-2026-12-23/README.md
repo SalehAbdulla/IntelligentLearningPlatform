@@ -49,6 +49,25 @@ pack check enforces):
 - [ ] `bash tools/build-sprint-pdf.sh sprint-4` — rebuild the PDF (it must be newer than the report)
 - [ ] `bash tools/test-ios.sh` green at HEAD; paste the summary into `evidence/tests.txt`
 - [x] rules deployed (2026-12-23) — `deployed-rules.txt` says *match*; re-check before upload
+- [x] branch pushed (2026-12-23) — evidence URLs resolve (commit URL returned 200)
 - [ ] the docs/26 §6 human test (erased simulator ×2, then as the demo) + screenshots
 - [ ] `bash tools/check-sprint-pack.sh 4` → **uploadable**
 - [ ] `git status` clean and the branch pushed (the evidence URLs must resolve on the pushed branch)
+
+## Device pass — what was scripted, what is still human (23 Dec 2026)
+
+**Scripted on the iPhone 17 simulator (iPhone 17, iOS 27.0):**
+
+- **Erased-simulator cold start (H-3, the part a script can do).** `simctl erase` → install → launch with
+  no flags: the app came up on the **onboarding** screen (slide 2), no hang, no crash; then the
+  **sign-in** screen ("Welcome back") rendered. Captured as `assets/cold-start-onboarding.png` and
+  `assets/cold-start-signin.png`. Real sign-in (email verification) is a human step.
+- **AX3 pass (H-5).** Dynamic Type AX3 (`simctl ui … content_size accessibility-extra-extra-extra-large`)
+  found and fixed real truncations on Home and on the dashboard header; `assets/ax3-home.png` and
+  `assets/ax3-tutor-studio.png` are the after-state (report §2.5).
+- **Reduce Motion (H-5).** Not settable via `simctl ui`; pinned in code instead — `Motion.respecting`
+  swaps any animation for the quick cross-fade when Reduce Motion is on (`MotionTests`, 2 cases).
+
+**Still human (docs/26 §6, ~120 min):** the whole core loop **twice** from an erased simulator
+(real sign-in → import → generate → review → sign out), an **aeroplane-mode** pass, the **demo run**,
+and a screenshot per screen the launch hatches cannot reach (the hub/inbox need a tap).
