@@ -12,6 +12,7 @@ struct DeckDetailView: View {
 
     @State private var viewModel: DeckDetailViewModel
     @State private var isStudying = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let store: any DeckStore
 
@@ -21,20 +22,32 @@ struct DeckDetailView: View {
     }
 
     var body: some View {
-        Group {
-            if viewModel.isLoading {
+        // Every state draws a view. A `Group` with no child applies none of its modifiers, so
+        // before this switch covered `.idle` the screen rendered nothing, its `.task` never ran,
+        // and the push landed on a black page that never loaded.
+        ZStack {
+            switch viewModel.state {
+            case .idle, .loading:
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error = viewModel.error {
+            case .failed(let error):
                 SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                     .padding(Layout.screenMargin)
-            } else if let deck = viewModel.deck {
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            case .empty:
+                Text(FlashcardCopy.deckMissing)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .padding(Layout.screenMargin)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            case .loaded(let deck):
                 content(deck)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.deck?.title ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .sheet(isPresented: $isStudying, onDismiss: {
             Task { await viewModel.load() }
         }) {
@@ -48,6 +61,11 @@ struct DeckDetailView: View {
     private func content(_ deck: Deck) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
+                Text(FlashcardCopy.cardCount(deck.cards.count))
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .padding(.bottom, -Spacing.s3)
+
                 counters
 
                 SFPrimaryButton(
@@ -71,7 +89,10 @@ struct DeckDetailView: View {
     }
 
     private var counters: some View {
-        HStack(spacing: Spacing.s2) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Spacing.s2))
+            : AnyLayout(HStackLayout(spacing: Spacing.s2))
+        return layout {
             counter(viewModel.dueLabel, viewModel.dueCount)
             counter(viewModel.newLabel, viewModel.newCount)
             counter(viewModel.learningLabel, viewModel.learningCount)
@@ -87,10 +108,16 @@ struct DeckDetailView: View {
             Text(label)
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.s3)
+        .frame(maxWidth: .infinity, minHeight: 64)
+        .padding(.vertical, Spacing.s2)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                .strokeBorder(ColorTokens.outline)
+        )
         .accessibilityElement(children: .combine)
     }
 
@@ -101,20 +128,33 @@ struct DeckDetailView: View {
                 .foregroundStyle(ColorTokens.textPrimary)
 
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                ForEach(Array(viewModel.cards.enumerated()), id: \.offset) { _, card in
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
-                        Text(card.front)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(card.back)
-                            .font(.sfCallout)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                            .lineLimit(2)
+                ForEach(viewModel.cards) { card in
+                    let isDue = card.sr.isDue()
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
+                        Circle()
+                            .fill(isDue ? ColorTokens.success : ColorTokens.outline)
+                            .frame(width: 8, height: 8)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: Spacing.s1) {
+                            Text(card.front)
+                                .font(.sfBodyEmph)
+                                .foregroundStyle(ColorTokens.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(card.back)
+                                .font(.sfCallout)
+                                .foregroundStyle(ColorTokens.textSecondary)
+                                .lineLimit(2)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(Spacing.s3)
                     .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                            .strokeBorder(ColorTokens.outline)
+                    )
+                    .accessibilityElement(children: .combine)
+                    .accessibilityValue(isDue ? FlashcardCopy.cardDue : FlashcardCopy.cardNotDue)
                 }
             }
         }
