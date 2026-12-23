@@ -351,7 +351,7 @@ final class StudyPlanWizardViewModel {
     /// `nil` when there is nothing selectable to describe (no day, or a window that does not fit),
     /// so the screen shows no figure at all rather than a misleading zero.
     var availabilitySummary: String? {
-        guard let window = chosenWindow, !selectedDays.isEmpty else { return nil }
+        guard chosenWindow != nil, !selectedDays.isEmpty else { return nil }
         let days = selectedDays.count
         let hours = weeklyHours
         let name = selectedWindowTitle
