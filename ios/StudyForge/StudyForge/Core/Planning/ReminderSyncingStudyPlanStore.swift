@@ -292,6 +292,113 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
         }
     }
 
+    // MARK: Calendar items
+
+    /// Identifier prefix of calendar reminders. NOT part of `managedPrefixes`: a plan
+    /// reconciliation does not know the calendar, so it must never cancel these.
+    static let calendarPrefix = "calendar-"
+
+    /// Cap on calendar reminders, so the calendar cannot crowd out the study sessions.
+    static let calendarLimit = 20
+
+    /// How many coming lessons of a weekly class are scheduled.
+    static let calendarOccurrences = 4
+
+    /// The student's notification choices, so the calendar prints what will really happen.
+    func calendarPreferences() async -> NotificationPreferences {
+        (try? await notifications.preferences()) ?? .default
+    }
+
+    /// Brings the pending calendar reminders in line with `items`. Runs on the same chain as the
+    /// plan reconciliation, never requests permission and never throws.
+    func syncCalendarReminders(for items: [CalendarItem]) async {
+        let task = chainLock.withLock { () -> Task<Void, Never> in
+            let previous = reconcileChain
+            let next = Task { [self] in
+                await previous?.value
+                await performCalendarSync(items)
+            }
+            reconcileChain = next
+            return next
+        }
+        await task.value
+    }
+
+    private func performCalendarSync(_ items: [CalendarItem]) async {
+        do {
+            let preferences = try await notifications.preferences()
+            let granted = await authorizer.currentStatus().allowsDelivery
+            let desired = granted
+                ? Self.calendarRequests(for: items, preferences: preferences, now: now())
+                : []
+
+            let desiredIDs = Set(desired.map(\.id))
+            let obsolete = try await reminderScheduler.pendingIdentifiers()
+                .filter { $0.hasPrefix(Self.calendarPrefix) && !desiredIDs.contains($0) }
+            if !obsolete.isEmpty {
+                try await reminderScheduler.cancelPending(ids: obsolete)
+            }
+            for request in desired {
+                try await reminderScheduler.schedule(request)
+            }
+        } catch {
+            // The item is already saved; the next sync retries.
+        }
+    }
+
+    /// When one occurrence of an item is announced. `nil` when quiet hours suppress it.
+    static func calendarFire(
+        for occurrence: Date,
+        kind: CalendarItem.Kind,
+        preferences: NotificationPreferences,
+        calendar: Calendar = .current
+    ) -> Date? {
+        if let days = kind.reminderLeadDays {
+            return dateReminderFire(
+                for: occurrence, daysBefore: days, preferences: preferences, calendar: calendar
+            )
+        }
+        let fireAt = occurrence.addingTimeInterval(-CalendarItem.startLead)
+        guard !preferences.isQuiet(hour: calendar.component(.hour, from: fireAt)) else { return nil }
+        return fireAt
+    }
+
+    /// The reminders the calendar items imply. Pure: the only time it sees is `now`.
+    static func calendarRequests(
+        for items: [CalendarItem],
+        preferences: NotificationPreferences,
+        now: Date
+    ) -> [StudyReminderRequest] {
+        guard preferences.studyReminders else { return [] }
+
+        let requests = items.flatMap { item -> [StudyReminderRequest] in
+            item.occurrences(from: now, count: calendarOccurrences).compactMap { occurrence -> StudyReminderRequest? in
+                guard let fireAt = calendarFire(
+                    for: occurrence, kind: item.kind, preferences: preferences
+                ), fireAt > now else { return nil }
+                let suffix = item.repeatsWeekly ? "-" + dayKey(occurrence) : ""
+                return StudyReminderRequest(
+                    id: calendarPrefix + item.id + suffix,
+                    title: item.title,
+                    body: calendarBody(for: item.kind, at: occurrence),
+                    fireAt: fireAt
+                )
+            }
+        }
+
+        return Array(requests.sorted { $0.fireAt < $1.fireAt }.prefix(calendarLimit))
+    }
+
+    private static func calendarBody(for kind: CalendarItem.Kind, at date: Date) -> String {
+        switch kind {
+        case .exam: L10n.notificationExamWeekBody.string(dayText(date))
+        case .project: L10n.notificationProjectDueBody.string(dayText(date))
+        case .assignment: L10n.calendarNotificationAssignment.string(dayText(date))
+        case .classSession, .other:
+            L10n.calendarNotificationStarts.string(date.formatted(date: .omitted, time: .shortened))
+        }
+    }
+
     // MARK: Desired-set computation (pure)
 
     /// The reminders one plan implies under the approved rules. Pure: the only
