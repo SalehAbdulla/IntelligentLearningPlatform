@@ -110,6 +110,16 @@ struct TutorDashboardView: View {
     private var header: some View {
         SFDashboardHeader(
             title: "\(Greeting.phrase(for: Calendar.current.component(.hour, from: .now))) \(firstName)",
+            trailing: {
+                // F14-b: the tutor's Studio header gets the same bell the student Home carries, so
+                // a tutor can reach the Notifications hub (inbox · preferences · scheduled) from
+                // the shell rather than nowhere. The 44 pt target and the shared unread badge are
+                // the same component the student bell uses.
+                SFNotificationBell(
+                    destination: AnyView(NotificationsHubView(container: container)),
+                    badge: container.notificationBadge
+                )
+            },
             avatar: (name: container.session?.displayName ?? "", action: onProfile)
         )
     }
