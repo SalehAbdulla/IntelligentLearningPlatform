@@ -31,8 +31,14 @@ final class NotificationPermissionViewModel {
 
     private let authorizer: any NotificationAuthorizer
 
-    init(authorizer: any NotificationAuthorizer) {
+    /// F14-c / F06-N4 — after the permission is resolved, re-reconcile the reminders through the
+    /// shared coordinator, with no plan write (M3's handover: `permissionChanged`). Optional so a
+    /// preview or a test that has no plan store can still build the VM.
+    private let reconciler: ReminderReconciliationCoordinator?
+
+    init(authorizer: any NotificationAuthorizer, reconciler: ReminderReconciliationCoordinator? = nil) {
         self.authorizer = authorizer
+        self.reconciler = reconciler
     }
 
     // MARK: Derived
@@ -75,5 +81,9 @@ final class NotificationPermissionViewModel {
         isRequesting = true
         defer { isRequesting = false }
         status = await authorizer.requestAuthorization()
+        // F14-c / F06-N4: permission was just granted or denied — re-reconcile the reminders so a
+        // grant schedules the plan's pending sessions and a denial cancels nothing it should keep,
+        // without waiting for the next plan read.
+        await reconciler?.handle(.permissionChanged)
     }
 }
