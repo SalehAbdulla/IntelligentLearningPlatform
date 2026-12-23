@@ -45,9 +45,15 @@ the root; `-demoStaffProfile <name>` swaps in the offline staff fixture. All are
 | `ax3-library.png` | **Library at AX3** — the title wraps over three lines ("Big-O cheat sheet") after the row stacks; `-seedDemo -seedRole student -tab library` at AX3. |
 | `ax3-progress.png` | **Progress at AX3** — the three stat tiles stack, labels read "Mastery · Day streak · This week" in full (`SFStatRow` stacks at AX); `-tab progress`. |
 | `ax3-study.png` | **Study at AX3** — the inline title "Study companion" and the wrapped scope chip "3 materials · 28 pages"; `-tab study`. |
+| `student-library.png`, `student-study.png`, `student-progress.png` | The rest of the student roots at standard size (23 Dec 2026) |
+| `tutor-courses.png`, `tutor-review.png`, `tutor-profile.png` | The tutor's other tabs — **tutor-profile** shows no Plan chip and no Subscription row (D36) |
+| `reduce-motion-home.png` | Home with **Reduce Motion on** (`simctl spawn <udid> defaults write com.apple.Accessibility ReduceMotionEnabled -bool true`): all content renders, animations dropped |
+| `cold-start-onboarding.png`, `cold-start-signin.png` | Erased-simulator cold start: onboarding then the sign-in screen |
 
 ## What these do NOT show, and why
 
-- The Notifications **hub** and **inbox** screens themselves need a tap to reach; the environment has
-  no tap automation, so the figures stop at the bells that open the hub.
-- Dynamic Type at AX3 — the previews in code cover it; the report says so.
+- The Notifications **hub** and **inbox** screens need a tap to reach; the environment has no tap
+  automation, so the figures stop at the bells that open the hub.
+- Only the launch-hatch-reachable screens are here.
+- The standard-size pass covers the shells; **AX3** covers Home, Tutor Studio, Library, Progress and
+  Study. iPhone SE is covered by code previews only.
