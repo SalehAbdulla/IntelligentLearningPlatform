@@ -37,6 +37,14 @@ final class NotificationsInboxViewModel {
     private let store: any NotificationStore
     private let plans: any StudyPlanStore
 
+    /// F14-a — the stores the event planner reads (a quiz not taken, a group session, the
+    /// streak's inputs). Optional so a test that only exercises plan reminders can leave them
+    /// out and get no event rows; the app passes all four from the container.
+    private let quizzes: (any QuizStore)?
+    private let groups: (any GroupStore)?
+    private let materials: (any MaterialStore)?
+    private let decks: (any DeckStore)?
+
     /// Mirrors the unread count onto the app icon.
     private let badge: any AppBadgeWriting
 
@@ -49,12 +57,20 @@ final class NotificationsInboxViewModel {
         store: any NotificationStore,
         plans: any StudyPlanStore,
         badge: any AppBadgeWriting = NoAppBadge(),
-        sharedBadge: NotificationBadgeModel? = nil
+        sharedBadge: NotificationBadgeModel? = nil,
+        quizzes: (any QuizStore)? = nil,
+        groups: (any GroupStore)? = nil,
+        materials: (any MaterialStore)? = nil,
+        decks: (any DeckStore)? = nil
     ) {
         self.store = store
         self.plans = plans
         self.badge = badge
         self.sharedBadge = sharedBadge
+        self.quizzes = quizzes
+        self.groups = groups
+        self.materials = materials
+        self.decks = decks
     }
 
     // MARK: Derived
@@ -113,6 +129,7 @@ final class NotificationsInboxViewModel {
         error = nil
         do {
             await syncPlanReminders()
+            await syncEvents()
             let all = try await store.all()
             state = all.isEmpty ? .empty : .loaded(all)
             await syncBadge()
@@ -137,6 +154,40 @@ final class NotificationsInboxViewModel {
         guard let preferences = try? await store.preferences() else { return }
         for reminder in NotificationReminderPlanner.reminders(for: plan, preferences: preferences) {
             try? await store.add(reminder)
+        }
+    }
+
+    /// F14-a — folds the EVENT notifications (quiz due, group activity, achievement) into the
+    /// inbox from the stores' current state. Same idempotence as `syncPlanReminders`: each
+    /// event's id is derived from the thing it is about, so a re-open replaces rather than
+    /// duplicates. Only runs when the app passed the event stores, so a test with just a plan
+    /// store produces no event rows.
+    private func syncEvents() async {
+        guard let quizzes, let groups else { return }
+        guard let preferences = try? await store.preferences() else { return }
+
+        let quizList = (try? await quizzes.all()) ?? []
+        let groupList = (try? await groups.all()) ?? []
+
+        // The streak the achievement event reads, computed the same way the Progress dashboard
+        // does so the two cannot disagree.
+        var materialList: [Material] = []
+        if let materials, let read = try? await materials.all() { materialList = read }
+        var deckList: [Deck] = []
+        if let decks, let read = try? await decks.all() { deckList = read }
+        let plan = try? await plans.all().first
+        let streak = ProgressCalculator.snapshot(
+            ProgressInput(materials: materialList, decks: deckList, quizzes: quizList, plan: plan, now: .now)
+        ).streakDays
+
+        let events = NotificationEventPlanner.events(
+            quizzes: quizList,
+            groups: groupList,
+            streakDays: streak,
+            preferences: preferences
+        )
+        for event in events {
+            try? await store.add(event)
         }
     }
 
