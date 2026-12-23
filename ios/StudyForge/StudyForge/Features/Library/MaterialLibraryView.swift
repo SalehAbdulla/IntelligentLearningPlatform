@@ -165,10 +165,11 @@ struct MaterialLibraryView: View {
             }
         }
         .background(ColorTokens.surface)
-        // One large title per screen (step 7): the Library tab's name appears once, large, and
-        // collapses to inline on scroll. The duplicate in-screen title is gone.
-        .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.large)
+        // The tab bar already names the screen ("Library"), so the large nav title is gone. The
+        // bar keeps its leading/trailing actions (overflow · filter · "+") and stays named for
+        // VoiceOver via `sfRootScreenTitle` (inline, centre slot cleared). The first content
+        // element — the search field — starts `Layout.rootTopInset` below the fade.
+        .sfRootScreenTitle(viewModel.title)
         // The ONLY search: `.searchable` is the system search field. The old toolbar magnifier
         // duplicated it and opened a separate screen; that screen is still reachable from the
         // menu below, but the field above is what "search your library" means.
@@ -389,7 +390,7 @@ struct MaterialLibraryView: View {
                             }
                         }
                         .padding(.horizontal, Layout.screenMargin)
-                        .padding(.top, Spacing.s2)
+                        .padding(.top, Layout.rootTopInset)
                         .padding(.bottom, Spacing.s6)
                         .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                         .frame(maxWidth: .infinity)
