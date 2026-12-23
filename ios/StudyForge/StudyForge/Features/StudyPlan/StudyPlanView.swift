@@ -14,6 +14,7 @@ struct StudyPlanView: View {
     @State private var isCreating = false
     @State private var isPlanningDay = false
     @State private var showsReplanDone = false
+    @State private var showsCalendar = false
 
     /// The session whose detail sheet is open (G08).
     @State private var selectedSession: StudySession?
@@ -50,6 +51,13 @@ struct StudyPlanView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showsCalendar = true
+                } label: {
+                    Label(L10n.calendarTitle.string, systemImage: "calendar")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     isCreating = true
@@ -57,6 +65,9 @@ struct StudyPlanView: View {
                     Label(viewModel.newPlanTitle, systemImage: "plus")
                 }
             }
+        }
+        .navigationDestination(isPresented: $showsCalendar) {
+            CalendarView(planStore: store)
         }
         .sheet(isPresented: $isCreating) {
             StudyPlanWizardView(store: store) {
