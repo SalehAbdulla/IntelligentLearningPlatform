@@ -115,9 +115,14 @@ struct ProfileView: View {
                 shortcutList
 
                 #if DEBUG
-                developerSwitcherRow
+                // The developer account switcher now lives INSIDE the Development card, with the
+                // other debug tools, rather than a separate row on the screen. DEBUG-only, like
+                // the sheet itself: nothing ships.
+                SFDevelopmentCard(container: container, onSwitchAccount: {
+                    showsAccountSwitcher = true
+                })
 
-                // Step 5: the capability read-out ("Your access" card) moved here from Home — a
+                // Step 5: the capability read-out ("Your Access" card) moved here from Home — a
                 // DEBUG-only row on the account screen, where "what the ID token actually
                 // granted" belongs. Collapsed by default.
                 claimsCard
@@ -125,13 +130,19 @@ struct ProfileView: View {
 
                 signOutRow
             }
-            .padding(Layout.screenMargin)
+            // No large title now: the avatar block is the screen's first element and starts
+            // `Layout.rootTopInset` below the status-bar fade.
+            .padding(.horizontal, Layout.screenMargin)
+            .padding(.top, Layout.rootTopInset)
+            .padding(.bottom, Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
         .background(ColorTokens.surface)
-        .navigationTitle(L10n.tabProfile.string)
-        .navigationBarTitleDisplayMode(.large)
+        // The tab bar already names this screen ("Profile") — no large title. The bar is hidden
+        // (Profile has no toolbar actions), so the avatar block is the first thing under the
+        // fade; the name stays set for VoiceOver and for a pushed screen's back button.
+        .sfRootScreenTitleHidden(L10n.tabProfile.string)
         .task { await progressViewModel.load() }
         #if DEBUG
         // Seeding or clearing demo data re-runs the profile's progress load (see DemoDataCenter).
@@ -229,7 +240,7 @@ struct ProfileView: View {
     /// momentum — and behind Settings, which made two destructive doors to the same room. One
     /// door, on the screen a student visits to look at their own account, behind a confirmation.
     private var signOutRow: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
+        VStack(alignment: .leading, spacing: Self.headerToContent) {
             SFSectionHeader(title: L10n.sessionSignOutSectionHeading.string)
 
             SFDestructiveRow(
@@ -239,8 +250,11 @@ struct ProfileView: View {
                 isConfirmingSignOut = true
             }
         }
-        .padding(.top, Spacing.s2)
     }
+
+    /// The gap from a section header to its content on Profile: 10 pt (the card rhythm the
+    /// brief asks for). Section to section is the root `VStack`'s `Spacing.s6` (24 pt).
+    private static let headerToContent: CGFloat = 10
 
     private func signOut(_ copies: SignOutCoordinator.OfflineCopies) {
         isSigningOut = true
@@ -377,7 +391,7 @@ struct ProfileView: View {
     }
 
     private func section(_ heading: String, rows: [DetailRow], systemImage: String) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
+        VStack(alignment: .leading, spacing: Self.headerToContent) {
             // One section-header component for every role (title case, no uppercase transform) —
             // the same `SFSectionHeader` the dashboards and the other tabs use.
             SFSectionHeader(title: heading)
@@ -403,7 +417,7 @@ struct ProfileView: View {
         let all = ProfileBadges.all(from: progressViewModel.snapshot)
         let earnedCount = all.filter(\.earned).count
 
-        VStack(alignment: .leading, spacing: Spacing.s3) {
+        VStack(alignment: .leading, spacing: Self.headerToContent) {
             SFSectionHeader(title: L10n.profileBadgesHeading.string) {
                 Text(L10n.profileBadgesEarned.string(earnedCount, ProfileBadges.allCount))
                     .font(.sfFootnote)
@@ -575,7 +589,12 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: Spacing.s2) {
                 if let session = container.session {
                     claimsRow(L10n.homeRoleLabel.string, session.role.displayName)
-                    claimsRow(L10n.homePlanLabel.string, session.plan.displayName)
+                    // D37: the Plan row is STUDENT-only — a tutor is an approved provider and an
+                    // admin has no plan, so neither sees a plan anywhere in the UI. The backend
+                    // `plan` field is untouched; this is display only.
+                    if ProfileVisibility.showsPlanRow(for: session.role) {
+                        claimsRow(L10n.homePlanLabel.string, session.plan.displayName)
+                    }
                     claimsRow(
                         L10n.homeTutorStudioLabel.string,
                         session.isTutor ? L10n.homeAvailable.string : L10n.homeUnavailable.string
@@ -608,45 +627,6 @@ struct ProfileView: View {
         .accessibilityValue(value)
     }
 
-    /// "Switch account" — the developer switcher, as a row.
-    ///
-    /// It used to be a key in Home's navigation bar. Home no longer has a bar, and a demo still
-    /// has to reach the seeded accounts without typing a password, so the affordance moved to the
-    /// one screen that is ABOUT the account. Nothing ships: both this row and the sheet behind it
-    /// are compiled out of Release.
-    private var developerSwitcherRow: some View {
-        Button {
-            showsAccountSwitcher = true
-        } label: {
-            HStack(spacing: Spacing.s3) {
-                Image(systemName: "key")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .frame(width: 30, height: 30)
-                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.s))
-                    .accessibilityHidden(true)
-
-                Text("Switch account")
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-
-                Spacer(minLength: Spacing.s2)
-
-                Text("Developer")
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textTertiary)
-
-                Image(systemName: "chevron.forward")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.sfPressSilent)
-        .accessibilityLabel("Switch account, developer tool")
-    }
     #endif
 }
 
@@ -674,21 +654,25 @@ private struct TeachingCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
+        VStack(alignment: .leading, spacing: 10) {
             SFSectionHeader(title: L10n.profileTeachingHeading.string)
 
             SFGroupedCard {
-                SFDetailRow(row: DetailRow(id: "courses",
-                                           label: L10n.tutorKpiCourses.string,
-                                           value: loaded ? "\(model.activeCourses.count)" : "—"))
-                SFGroupedDivider()
-                SFDetailRow(row: DetailRow(id: "students",
-                                           label: L10n.tutorKpiStudents.string,
-                                           value: loaded ? "\(model.cohort.students)" : "—"))
-                SFGroupedDivider()
-                SFDetailRow(row: DetailRow(id: "pending",
-                                           label: L10n.tutorKpiPending.string,
-                                           value: loaded ? "\(model.pendingReviewCount)" : "—"))
+                // `SFDetailGroupRow`, not the bare `SFDetailRow`: the bare row has no padding and
+                // the rows sat flush against the card's edges. This is the grouped card's own row
+                // (16 pt horizontal, 14 pt vertical, 52 pt min, monospaced digits) with a divider
+                // inset to the start of the text.
+                SFDetailGroupRow(row: DetailRow(id: "courses",
+                                                label: L10n.tutorKpiCourses.string,
+                                                value: loaded ? "\(model.activeCourses.count)" : "—"))
+                SFDetailGroupDivider()
+                SFDetailGroupRow(row: DetailRow(id: "students",
+                                                label: L10n.tutorKpiStudents.string,
+                                                value: loaded ? "\(model.cohort.students)" : "—"))
+                SFDetailGroupDivider()
+                SFDetailGroupRow(row: DetailRow(id: "pending",
+                                                label: L10n.tutorKpiPending.string,
+                                                value: loaded ? "\(model.pendingReviewCount)" : "—"))
             }
         }
         .task {
