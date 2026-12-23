@@ -142,6 +142,46 @@
     does not have.
   </p>
 
+  <div class="work">
+    <div>
+      <p>
+        The <b>bell</b> at the top-right of the Home greeting row is the one shared
+        <code>SFNotificationBell</code> (F14-b); tapping it opens the Notifications hub. Captured 23 Dec
+        2026 from the working-tree build on the iPhone 17 simulator.
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/student-home.png" alt="Student Home: the bell at the top-right of the greeting row, and the five-tab spine">
+      <figcaption>Student <b>Home</b> — the bell (top-right) opens the Notifications hub; captured 23 Dec 2026.</figcaption>
+    </figure>
+  </div>
+
+  <div class="work">
+    <div>
+      <p>
+        The tutor shell had <b>no bell at all</b> before this sprint. The same <code>SFNotificationBell</code>
+        now sits in the Tutor <b>Studio</b> header beside the avatar, via <code>SFDashboardHeader.trailing</code>.
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/tutor-studio.png" alt="Tutor Studio: the new bell beside the avatar in the header, over the four-tab spine">
+      <figcaption>Tutor <b>Studio</b> — the new bell beside the avatar; captured 23 Dec 2026.</figcaption>
+    </figure>
+  </div>
+
+  <div class="work">
+    <div>
+      <p>
+        The admin shell is card-based with no tab bar — the same bell is in its header, so the admin reaches
+        the hub too.
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/admin-home.png" alt="Admin dashboard: the new bell in the header beside the avatar">
+      <figcaption><b>Admin</b> dashboard — the same bell in the header; captured 23 Dec 2026.</figcaption>
+    </figure>
+  </div>
+
   <h3>2.4 The F02 library tail</h3>
 
   <ul>
@@ -235,6 +275,19 @@
     copy is stale relative to <code>backend/firestore.rules</code>. Fix: <code>cd backend &amp;&amp; npm test
     &amp;&amp; firebase deploy --only firestore:rules</code> — owner credentials. This is recorded, not hidden.
   </p>
+
+  <div class="work">
+    <div>
+      <p>
+        The student <b>Profile</b> keeps the student-only <b>Plan: Free</b> chip (D36) and the badge strip;
+        the Notifications row (the hub link) sits further down the scroll.
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/student-profile.png" alt="Student Profile: the student-only Plan chip, the badge strip, the Your Studies card">
+      <figcaption>Student <b>Profile</b> — the student-only Plan chip (D36) and badge strip; captured 23 Dec 2026.</figcaption>
+    </figure>
+  </div>
 </section>
 
 <!-- ─────────────────────────── 5. CUTS ─────────────────────────── -->
