@@ -106,6 +106,8 @@ struct StudyPlanView: View {
 
                 weekSummary(plan)
 
+                upcomingDatesCard
+
                 Text(L10n.planReplanExplain.string)
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
@@ -158,6 +160,43 @@ struct StudyPlanView: View {
             Button(L10n.commonDone.string, role: .cancel) {}
         } message: {
             Text(L10n.planReplanDoneBody.string)
+        }
+    }
+
+    /// Exams and the project deadline, each with the moment its reminder fires.
+    @ViewBuilder
+    private var upcomingDatesCard: some View {
+        let dates = viewModel.upcomingDates
+        if !dates.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                Text(viewModel.upcomingDatesHeading)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(dates) { item in
+                    HStack(alignment: .top, spacing: Spacing.s3) {
+                        Image(systemName: item.isProject ? "folder.fill" : "graduationcap.fill")
+                            .foregroundStyle(ColorTokens.primary)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: Spacing.s1) {
+                            Text(item.title)
+                                .font(.sfBodyEmph)
+                                .foregroundStyle(ColorTokens.textPrimary)
+                            Text(item.whenText)
+                                .font(.sfFootnote)
+                                .foregroundStyle(ColorTokens.textSecondary)
+                            Text(item.reminderText)
+                                .font(.sfFootnote)
+                                .foregroundStyle(ColorTokens.successText)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(Spacing.s4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
         }
     }
 
