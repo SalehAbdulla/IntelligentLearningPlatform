@@ -40,14 +40,21 @@ final class NotificationsInboxViewModel {
     /// Mirrors the unread count onto the app icon.
     private let badge: any AppBadgeWriting
 
+    /// The ONE shared unread count every bell reads (F14-b). When present, `syncBadge()` refreshes
+    /// it after every state change, so Home's bell, the tutor's and the admin's bells drop to the
+    /// new number the moment a row is read here — the bell never disagrees with the inbox.
+    private let sharedBadge: NotificationBadgeModel?
+
     init(
         store: any NotificationStore,
         plans: any StudyPlanStore,
-        badge: any AppBadgeWriting = NoAppBadge()
+        badge: any AppBadgeWriting = NoAppBadge(),
+        sharedBadge: NotificationBadgeModel? = nil
     ) {
         self.store = store
         self.plans = plans
         self.badge = badge
+        self.sharedBadge = sharedBadge
     }
 
     // MARK: Derived
@@ -120,6 +127,7 @@ final class NotificationsInboxViewModel {
     /// drift: reading a row, marking all read and deleting all end up here.
     private func syncBadge() async {
         await badge.setBadge(unreadCount)
+        await sharedBadge?.refresh()
     }
 
     /// Folds the plan's reminders into the inbox. Idempotent, because a reminder's id is derived from
