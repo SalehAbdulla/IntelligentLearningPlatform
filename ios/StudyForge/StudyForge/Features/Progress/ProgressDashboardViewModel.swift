@@ -26,19 +26,37 @@ final class ProgressDashboardViewModel {
     private let studyPlans: any StudyPlanStore
     private let profile: any ProfileService
 
+    /// The ONE clock the Progress screen reads.
+    ///
+    /// Injected rather than read inline so the snapshot, the export report and the "next session"
+    /// rows all describe the same moment, and so a test can pin that moment. This is the only place
+    /// in F07 that asks the device what time it is.
+    private let clock: () -> Date
+
+    /// The calendar every date on this screen is computed with — again, one value, injected.
+    let calendar: Calendar
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
         quizzes: any QuizStore,
         studyPlans: any StudyPlanStore,
-        profile: any ProfileService
+        profile: any ProfileService,
+        clock: @escaping () -> Date = { Date() },
+        calendar: Calendar = .current
     ) {
         self.materials = materials
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
         self.profile = profile
+        self.clock = clock
+        self.calendar = calendar
     }
+
+    /// Now, from the injected clock. Used by the export report, which must print the same period the
+    /// snapshot was built for.
+    var currentDate: Date { clock() }
 
     // MARK: Derived
 
@@ -302,7 +320,7 @@ final class ProgressDashboardViewModel {
                     quizzes: try await quizzes,
                     plan: try await plans.first,
                     weeklyGoalHours: stored?.weeklyStudyGoalHours,
-                    now: .now
+                    now: clock()
                 )
             )
             state = .loaded(snapshot)
