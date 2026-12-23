@@ -33,9 +33,16 @@ struct MaterialDetailView: View {
 
     @State private var showingBookmarkSheet = false
 
+    /// F02-c — the page the reader is scrolled to (a `[page N]` number), for "reopen where I left
+    /// off". `nil` until the view has appeared and read the stored position.
+    @State private var visiblePage: Int?
+
     /// The text split where the extractor marked a page. An import with no pages comes back as one
     /// segment with `page == nil`, which is exactly what it is.
     private var segments: [(page: Int?, body: String)] { PageMarker.parse(material.text) }
+
+    /// The page numbers this material actually has (no `nil`, which is an unpaged import).
+    private var pageNumbers: [Int] { segments.compactMap(\.page) }
 
     var body: some View {
         ScrollView {
@@ -46,6 +53,19 @@ struct MaterialDetailView: View {
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
+        }
+        // F02-c: resume at the page the student last read, and remember whichever page they are
+        // scrolled to. The page is a `[page N]` number, not a pixel offset, so it survives a
+        // different screen width or text size (see ReadingPositionStore).
+        .scrollPosition(id: $visiblePage)
+        .onAppear {
+            visiblePage = ReadingPosition.resumePage(
+                stored: container.readingPosition.page(for: material.id),
+                availablePages: pageNumbers
+            ) ?? pageNumbers.first
+        }
+        .onChange(of: visiblePage) { _, page in
+            if let page { container.readingPosition.record(page: page, for: material.id) }
         }
         .background(ColorTokens.surface)
         .navigationTitle(material.title)
@@ -164,9 +184,14 @@ struct MaterialDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // F02-c: the page number is the scroll target's identity, so `scrollPosition(id:)`
+                // resumes/records a PAGE rather than a pixel offset. An unpaged segment is not a
+                // resume target (`PageMarker.parse` gives `page: nil` for an unpaged import).
+                .id(segment.page)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .scrollTargetLayout()
         .padding(Spacing.s4)
         .sfElevation(.card)
     }
