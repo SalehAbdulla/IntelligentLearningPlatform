@@ -247,6 +247,85 @@ final class StudyPlanViewModel {
     /// Mark done costs the student nothing — and saying so is the only way that is not a surprise.
     var sessionActivityNote: String { L10n.planSessionActivityNote.string }
 
+    /// One row of the week screen's "Exams and project" card.
+    struct UpcomingDate: Identifiable, Equatable {
+        let id: String
+        let title: String
+        /// The day and how far away it is.
+        let whenText: String
+        /// When the reminder fires, or why there is none.
+        let reminderText: String
+        let isProject: Bool
+    }
+
+    var upcomingDatesHeading: String { L10n.planDatesHeading.string }
+
+    /// The plan's exam dates and project deadline from today on, soonest first.
+    var upcomingDates: [UpcomingDate] {
+        guard let plan else { return [] }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now())
+
+        var entries = plan.input.examDates.map { exam in
+            (
+                id: "exam-" + exam.subject,
+                title: L10n.planDatesExam.string(exam.subject),
+                date: exam.date,
+                isProject: false
+            )
+        }
+        if let deadline = plan.input.deadline {
+            entries.append((
+                id: "project",
+                title: L10n.planDatesProject.string,
+                date: deadline,
+                isProject: true
+            ))
+        }
+
+        return entries
+            .filter { calendar.startOfDay(for: $0.date) >= today }
+            .sorted { $0.date < $1.date }
+            .map { entry in
+                let day = calendar.startOfDay(for: entry.date)
+                let distance = calendar.dateComponents([.day], from: today, to: day).day ?? 0
+                return UpcomingDate(
+                    id: entry.id,
+                    title: entry.title,
+                    whenText: L10n.planDatesWhen.string(
+                        entry.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)),
+                        distanceText(distance)
+                    ),
+                    reminderText: dateReminderText(for: entry.date, isProject: entry.isProject),
+                    isProject: entry.isProject
+                )
+            }
+    }
+
+    private func distanceText(_ days: Int) -> String {
+        switch days {
+        case 0: L10n.planDatesToday.string
+        case 1: L10n.planDatesTomorrow.string
+        default: L10n.planDatesInDays.string(days)
+        }
+    }
+
+    private func dateReminderText(for date: Date, isProject: Bool) -> String {
+        guard reminderPreferences.studyReminders else { return L10n.planDatesRemindersOff.string }
+        let lead = isProject
+            ? ReminderSyncingStudyPlanStore.projectLeadDays
+            : ReminderSyncingStudyPlanStore.examLeadDays
+        guard let fireAt = ReminderSyncingStudyPlanStore.dateReminderFire(
+            for: date, daysBefore: lead, preferences: reminderPreferences
+        ), fireAt > now() else { return L10n.planDatesReminderPassed.string }
+        let when = fireAt.formatted(
+            .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()
+        )
+        return isProject
+            ? L10n.planDatesProjectReminder.string(when)
+            : L10n.planDatesExamReminder.string(when)
+    }
+
     /// The reminders this session actually gets, as detail rows.
     ///
     /// `[]` whenever the rules schedule none — a completed or skipped session, a pending one whose
