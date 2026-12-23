@@ -129,6 +129,7 @@ struct SignedInShellView: View {
                     materialDestination: { AnyView(MaterialDetailView(container: container, material: $0)) },
                     generateDestination: { AnyView(MaterialActionsSheet(container: container, material: $0)) },
                     covers: container.materialCovers,
+                    browseState: container.libraryBrowseState,
                     ownerName: container.session?.displayName ?? ""
                 )
             }
