@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 69 created, 78 modified, against base 1cba77ee
+# 66 created, 78 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -134,12 +134,6 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-3-2026-12-19/report.js
   research/submissions/sprint-3-2026-12-19/sprint-3-contribution-saleh-abdulla-202300540.pdf
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-3-2026-12-19/sprint-3-contribution-saleh-abdulla-202300540.pdf
-  research/submissions/sprint-4/README.md
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-4/README.md
-  research/submissions/sprint-4/evidence/commits.txt
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-4/evidence/commits.txt
-  research/submissions/sprint-4/evidence/files-changed.txt
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/research/submissions/sprint-4/evidence/files-changed.txt
 
 MODIFIED
   .mailmap
