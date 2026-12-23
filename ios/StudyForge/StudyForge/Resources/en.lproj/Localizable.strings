@@ -450,6 +450,12 @@
 "plan.intensity.intensive" = "Intensive";
 "plan.generate"        = "Generate plan";
 "plan.replan"          = "Re-plan";
+"plan.replan.explain" = "Re-plan gives missed and upcoming sessions new times. Done and skipped sessions stay.";
+"plan.replan.doneTitle" = "Week re-planned";
+"plan.replan.doneBody" = "Your unfinished sessions have new times. Done and skipped sessions stayed as they were.";
+"plan.week.progress" = "%1$d of %2$d sessions done";
+"plan.week.startsAt" = "Sessions start at %@";
+"plan.row.detail" = "%1$@ · %2$d min";
 "plan.markDone"        = "Mark done";
 "plan.skip"            = "Skip";
 "plan.weekHeading"     = "Your week";
@@ -509,7 +515,7 @@
 "plan.outcome.backToPlan"       = "Back to my plan";
 "plan.outcome.missedTitle"      = "This session was missed";
 "plan.outcome.missedBody"       = "%@ ended at %@ and we found no study activity.";
-"plan.outcome.tryAgain"         = "Try again";
+"plan.outcome.tryAgain"         = "Reschedule";
 "plan.outcome.skipThisSession"  = "Skip this session";
 "plan.recordedAutomatically"    = "Recorded automatically from your activity";
 "plan.reminders.heading"        = "Reminders";
