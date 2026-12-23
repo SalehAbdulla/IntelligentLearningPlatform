@@ -1127,3 +1127,35 @@
 "plan.dates.examHeading"       = "Exam dates";
 "plan.dates.examHint"          = "We remind you 1 week before each exam.";
 "plan.dates.projectHint"       = "We remind you 3 days before the project is due.";
+
+/* F06 calendar */
+"calendar.title"                     = "Calendar";
+"calendar.add"                       = "Add to calendar";
+"calendar.previousMonth"             = "Previous month";
+"calendar.nextMonth"                 = "Next month";
+"calendar.filter.all"                = "All";
+"calendar.section.classes"           = "Classes";
+"calendar.section.exams"             = "Exams";
+"calendar.section.assignments"       = "Assignments";
+"calendar.section.projects"          = "Projects";
+"calendar.section.other"             = "Other tasks";
+"calendar.type.class"                = "Class";
+"calendar.type.exam"                 = "Exam";
+"calendar.type.assignment"           = "Assignment";
+"calendar.type.project"              = "Project";
+"calendar.type.other"                = "Other task";
+"calendar.hint.start"                = "Reminds 30 min before";
+"calendar.hint.exam"                 = "Reminds 1 week before";
+"calendar.hint.assignment"           = "Reminds 1 day before";
+"calendar.hint.project"              = "Reminds 3 days before";
+"calendar.empty"                     = "Nothing here yet";
+"calendar.fromPlan"                  = "From your study plan";
+"calendar.field.type"                = "Type";
+"calendar.field.title"               = "Title";
+"calendar.field.course"              = "Course (optional)";
+"calendar.field.date"                = "Date and time";
+"calendar.weekly"                    = "Repeats every week";
+"calendar.save"                      = "Save";
+"calendar.reminderAt"                = "Reminder: %@";
+"calendar.notification.starts"       = "Starts at %@.";
+"calendar.notification.assignment"   = "Your assignment is due tomorrow, on %@.";
