@@ -440,8 +440,8 @@ struct StudyPlannerTests {
             input(
                 subjects: ["Maths"],
                 weeklyHours: 28,
-                intensity: .balanced,
                 examDates: [CourseExam(subject: "Maths", date: exam(in: 2))],
+                intensity: .balanced,
                 partStartHour: AvailabilityPart.evening.startHour,
                 partHours: AvailabilityPart.evening.hours
             ),
@@ -470,8 +470,8 @@ struct StudyPlannerTests {
             input(
                 subjects: ["Maths"],
                 weeklyHours: 14,
-                intensity: .balanced,
                 examDates: [CourseExam(subject: "Maths", date: exam(in: 1))],
+                intensity: .balanced,
                 partStartHour: 22,
                 partHours: 2
             ),
