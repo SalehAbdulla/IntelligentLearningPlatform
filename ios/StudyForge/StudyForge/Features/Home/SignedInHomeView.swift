@@ -40,11 +40,9 @@ struct SignedInHomeView: View {
     /// B05's data: today's plan, the streak and the due-cards count (F07).
     @State private var homeViewModel: StudentHomeViewModel
 
-    /// Unread notifications, for the bell's badge.
-    ///
-    /// `nil` until the store answers, so the bell is never badged with an invented zero — the same
-    /// rule the streak pill and the due tiles follow.
-    @State private var unreadNotifications: Int?
+    /// Unread notifications for the bell's badge — read from the ONE shared model (F14-b), so the
+    /// bell cannot disagree with the inbox after a row is marked read there.
+    private var unreadNotifications: Int? { container.notificationBadge.unread }
 
     /// One route for the Home's pushed destinations (decks, quizzes, the plan, the library). One
     /// binding rather than four `isPresented` flags so two controls can never fight over the same
@@ -189,9 +187,7 @@ struct SignedInHomeView: View {
             // view model. In a release build there is no demo center to watch.
             .task(id: demoReloadToken) {
                 await homeViewModel.load()
-                unreadNotifications = (try? await container.notifications.all())?
-                    .filter { !$0.isRead }
-                    .count
+                await container.notificationBadge.refresh()
                 // Step 3: the "Continue studying" carousel reads the recent materials directly
                 // from the container's store (the store already sorts newest-first). Empty → the
                 // section hides itself.
@@ -270,7 +266,8 @@ struct SignedInHomeView: View {
             NotificationsInboxView(
                 store: container.notifications,
                 plans: container.studyPlans,
-                destination: { AnyView(NotificationTargetView(target: $0, container: container)) }
+                destination: { AnyView(NotificationTargetView(target: $0, container: container)) },
+                sharedBadge: container.notificationBadge
             )
         } label: {
             Image(systemName: "bell")
