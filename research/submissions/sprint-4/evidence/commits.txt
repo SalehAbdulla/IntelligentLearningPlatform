@@ -1,9 +1,19 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 1c30c79b
-# 202 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 3b607471
+# 207 commits. Each is followed by its GitHub URL.
 # 0 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+3b607471  2026-12-23  docs(ios): record the measured 1322 tests in 191 suites
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3b607471
+c2889144  2026-12-23  test(F14): pin the notification surfaces' VoiceOver values (H-5)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c2889144
+10483550  2026-12-23  feat(F14): use the view model's accessibility value for an inbox row
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/10483550
+28d0e3c1  2026-12-23  feat(F14): make the inbox row's spoken value testable (H-5)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/28d0e3c1
+feaa6223  2026-12-23  docs(sprints): refresh Sprint 4 evidence at the final HEAD
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/feaa6223
 1c30c79b  2026-12-23  docs(24): record the commit-hygiene fixes for the merged F04 history
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1c30c79b
 73efbbd6  2026-12-23  chore(hygiene): exempt one already-merged F04 commit's subject
