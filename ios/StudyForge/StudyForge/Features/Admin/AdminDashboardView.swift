@@ -114,6 +114,14 @@ struct AdminDashboardView: View {
         SFDashboardHeader(
             title: L10n.adminDashboardTitle.string,
             subtitle: L10n.adminOverviewSubtitle.string,
+            trailing: {
+                // F14-b: the admin's header gets the same bell — the admin shell is card-based with
+                // no tab bar, so this is the only route into the Notifications hub from here.
+                SFNotificationBell(
+                    destination: AnyView(NotificationsHubView(container: container)),
+                    badge: container.notificationBadge
+                )
+            },
             avatar: (name: container.session?.displayName ?? "", action: { showProfile = true })
         )
     }
