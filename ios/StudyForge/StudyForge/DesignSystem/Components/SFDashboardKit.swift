@@ -103,6 +103,11 @@ struct SFDashboardHeader<Trailing: View>: View {
         Text(SFMonogram.initials(from: name))
             .font(.sfFootnote.weight(.semibold))
             .foregroundStyle(ColorTokens.onPrimaryContainer)
+            // The circle is a fixed 44 pt; at AX sizes the initials scaled past it and clipped to
+            // a dot ("…"), so the monogram is capped at the default size. It is decorative
+            // (`accessibilityHidden`), and the avatar button carries its own VoiceOver label.
+            .dynamicTypeSize(...DynamicTypeSize.large)
+            .lineLimit(1)
             .frame(width: 44, height: 44)
             .background(ColorTokens.primaryContainer, in: .circle)
             .overlay { Circle().strokeBorder(ColorTokens.hairline, lineWidth: 1) }
