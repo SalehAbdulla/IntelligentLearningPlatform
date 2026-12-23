@@ -96,6 +96,11 @@ struct TutorDashboardView: View {
         .task { await viewModel.load() }
     }
 
+    /// The gap from a section header to its content on Studio: 10 pt (the card rhythm the
+    /// brief asks for). Section to section is 24 pt (`Spacing.s6`). `SFHScroll` now adds no
+    /// vertical padding of its own, so these are the real, uncompensated gaps.
+    private static let headerToContent: CGFloat = 10
+
     /// The screen's one header: greeting + first name, and the trailing avatar button.
     ///
     /// The avatar is a plain `Button` (setting `destination = .profile`) rather than a
@@ -152,7 +157,9 @@ struct TutorDashboardView: View {
 
             if !viewModel.courses.isEmpty {
                 dashboardRow(gapAbove: Spacing.s6) { coursesSectionHeader }
-                dashboardRow(gapAbove: Spacing.s2) { coursesCarousel }
+                // `SFHScroll` no longer adds a hidden 4 pt, so the gap is exactly what the
+                // row says: 10 pt header to content.
+                dashboardRow(gapAbove: Self.headerToContent) { coursesCarousel }
             }
 
             // The full course list (with the archive swipe) lives in the Courses tab now; Studio
@@ -163,6 +170,8 @@ struct TutorDashboardView: View {
             // with no courses (next steps) and "Study tools" when there are courses (the same
             // rows, no longer a "getting started" claim).
             if !studyTools.isEmpty {
+                // Exactly the 24 pt section-to-section gap (`Spacing.s6`); `SFHScroll` above
+                // adds nothing of its own any more.
                 dashboardRow(gapAbove: Spacing.s6) { studyToolsCard }
             }
 
@@ -434,17 +443,19 @@ struct TutorDashboardView: View {
 
     /// The Library / Study / Progress destinations as ONE grouped card of rows — the chip row
     /// that used to sit above it repeated the same three destinations and is gone. The section
-    /// title is "Get started" with no courses (these are the next steps) and "Study tools" once
+    /// title is "Get Started" with no courses (these are the next steps) and "Study Tools" once
     /// the tutor has courses (the same rows, no longer a getting-started claim).
     private var studyToolsCard: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
+        VStack(alignment: .leading, spacing: Self.headerToContent) {
             SFSectionHeader(title: viewModel.courses.isEmpty
                             ? L10n.tutorGetStartedHeading.string
                             : L10n.tutorStudyToolsHeading.string)
 
             SFGroupedCard {
                 ForEach(Array(studyTools.enumerated()), id: \.element) { index, tool in
-                    if index > 0 { SFGroupedDivider() }
+                    // The 16 pt leading inset hairline, same as the Profile Teaching card
+                    // (`SFDetailGroupDivider`) rather than the 56 pt icon-row divider.
+                    if index > 0 { SFDetailGroupDivider() }
                     // A Button, not a NavigationLink(value:): inside a List a link row gets the
                     // system's own disclosure chevron on top of the row's own, so the row showed
                     // two ">"s. The Button sets `toolDestination` and one destination below
