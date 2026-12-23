@@ -40,6 +40,13 @@
 
 ## Before uploading (owner)
 
+Any commit bumps the counts, so after the last commit do this **refresh order** (it is the loop the
+pack check enforces):
+
+- [ ] `python3 tools/build-sprint-evidence.py --sprint 4` — regenerates `evidence/commits.txt` + `files-changed.txt`
+- [ ] `python3 tools/sync-report-counts.py --sprint 4` — writes the commit count into `report.html`
+      (`check-sprint-pack.sh` will tell you the file-count line if that number moved too)
+- [ ] `bash tools/build-sprint-pdf.sh sprint-4` — rebuild the PDF (it must be newer than the report)
 - [ ] `bash tools/test-ios.sh` green at HEAD; paste the summary into `evidence/tests.txt`
 - [ ] `cd backend && npm test && firebase deploy --only firestore:rules`; regenerate `deployed-rules.txt` (must say *match*)
 - [ ] the docs/26 §6 human test (erased simulator ×2, then as the demo) + screenshots
