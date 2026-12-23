@@ -19,15 +19,15 @@ the work explained must match the work submitted. The required document contents
 [`26-SPRINT-EXECUTION-AND-HUMAN-TEST.md`](26-SPRINT-EXECUTION-AND-HUMAN-TEST.md) §8. Two dates are known:
 **Sprint 1 due Sat 5 Dec 2026 23:59**, **Sprint 2 due Sat 12 Dec 2026 23:59**.
 
-| | **Sprint 1** | **Sprint 2** | Sprint 3 | Sprint 4 |
+| | **Sprint 1** | **Sprint 2** | **Sprint 3** | Sprint 4 |
 |---|---|---|---|---|
-| Due | **Sat 5 Dec 2026, 23:59** | **Sat 12 Dec 2026, 23:59** | TBC | TBC |
-| Directory | `research/submissions/sprint-1-2026-12-05/` | `research/submissions/sprint-2-2026-12-12/` | — | — |
-| PDF | ✅ **built, 12 pages** — `bash tools/build-sprint-pdf.sh sprint-1` | ⬜ scaffold (README lists what to fill) | ⬜ | ⬜ |
-| Evidence | ✅ commits, tests, Firestore read, deployed rules | ⬜ | ⬜ | ⬜ |
-| Screenshots | ✅ 4 captured (`assets/`) | ⬜ | ⬜ | ⬜ |
-| In-person assessment | ⬜ rehearse the two features you will defend | ⬜ | ⬜ | ⬜ |
-| Moodle upload | ⬜ | ⬜ | ⬜ | ⬜ |
+| Due | **Sat 5 Dec 2026, 23:59** | **Sat 12 Dec 2026, 23:59** | **Sat 19 Dec 2026, 23:59 — Moodle only** (no in-person; break 20–26 Dec) | TBC |
+| Directory | `research/submissions/sprint-1-2026-12-05/` | `research/submissions/sprint-2-2026-12-12/` | `research/submissions/sprint-3-2026-12-19/` | — |
+| PDF | ✅ **built, 12 pages** — `bash tools/build-sprint-pdf.sh sprint-1` | ✅ built, 10 pages | ✅ **built, 24 pages, 26 figures** — `bash tools/build-sprint-pdf.sh sprint-3`; pack check **uploadable** | ⬜ |
+| Evidence | ✅ commits, tests, Firestore read, deployed rules | ✅ commits, files, tests, Firestore read, deployed rules | ✅ **72 commits / 90 created / 53 modified** (`--sprint 3`), tests (last recorded 1227/177), Firestore read, deployed rules (**DRIFT** noted) | ⬜ |
+| Screenshots | ✅ 4 captured (`assets/`) | ✅ 6 (`assets/`) | ✅ **11 captured 19 Dec 2026** (`assets/` — 5 student roots, tutor Studio/Courses/Review/Profile, Course editor, Admin; per-screen commits listed under each in §2; `evidence/ui-pass/`) | ⬜ |
+| In-person assessment | ⬜ rehearse the two features you will defend | ✅ done | n/a — **no in-person for Sprint 3**; may be asked in Sprint 4 | ⬜ |
+| Moodle upload | ⬜ | ✅ uploaded | ⬜ **pending** — must be uploaded before Sat 19 Dec 23:59 | ⬜ |
 
 **Sprint 1 content (what I personally did, 29 Nov – 5 Dec):** cloud media (D29), the Firestore data
 layer and `materials` (D34), four production defects found and fixed, the deployed-rules guard, and
