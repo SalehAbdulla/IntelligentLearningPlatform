@@ -48,8 +48,12 @@ final class FlashcardReviewViewModel {
         L10n.flashcardProgress.string(currentIndex + 1, cards.count)
     }
 
+    /// How much of the session was recalled, Hard included: a Hard rating is a correct answer
+    /// that was difficult (see `FlashcardReviewViewModel.rate`), so it counts toward accuracy
+    /// while `correctCount` stays the "Good/Easy" tally `FlashcardBugFixTests` asserts separately
+    /// ("Hard raises the Hard count and not the correct count" → 67%).
     var accuracy: Double {
-        reviewedCount == 0 ? 0 : Double(correctCount) / Double(reviewedCount)
+        reviewedCount == 0 ? 0 : Double(correctCount + hardCount) / Double(reviewedCount)
     }
 
     var accuracyPercent: Int {
