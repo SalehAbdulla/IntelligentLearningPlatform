@@ -284,7 +284,7 @@
 "profile.tutorPending.progress"     = "See what your studying is adding up to.";
 
 /* ── Home placeholder: capability read-out ──────────────────────────────── */
-"home.capabilities.heading"  = "Your access";
+"home.capabilities.heading"  = "Your Access";
 "home.role.label"            = "Role";
 "home.plan.label"            = "Plan";
 "session.role.student"       = "Student";
@@ -385,9 +385,9 @@
 "profile.view.title"           = "Your profile";
 "profile.tutorPending.title"   = "Tutor access pending";
 "profile.tutorPending.body"    = "Your institution reviews tutor requests. Until it's approved you have full student access, and nothing else changes.";
-"profile.view.studiesHeading"  = "Your studies";
+"profile.view.studiesHeading"  = "Your Studies";
 "profile.teachingHeading"      = "Teaching";
-"profile.view.planHeading"     = "Your study plan";
+"profile.view.planHeading"     = "Your Study Plan";
 "profile.view.progressTitle"   = "Progress and badges";
 "profile.view.progressBody"    = "Mastery, streaks and badges arrive with progress tracking.";
 
@@ -1083,7 +1083,7 @@
 "tutor.kpiPending"                = "Pending reviews";
 "tutor.kpiToReview"               = "To review";
 "tutor.courseOpen"                = "Open";
-"tutor.getStartedHeading"         = "Get started";
+"tutor.getStartedHeading"         = "Get Started";
 "tutor.section.details"           = "Details";
 "tutor.section.term"              = "Term";
 "tutor.discard.title"             = "Discard changes?";
@@ -1098,7 +1098,7 @@
 "tutor.colour.cyan"               = "Cyan cover";
 "tutor.colour.lime"               = "Lime cover";
 "tutor.colour.slate"              = "Slate cover";
-"tutor.studyToolsHeading"         = "Study tools";
+"tutor.studyToolsHeading"         = "Study Tools";
 "tutor.tool.librarySubtitle"      = "Upload and organise material";
 "tutor.tool.studySubtitle"        = "Try the study coach";
 "tutor.tool.progressSubtitle"     = "See how students are doing";
@@ -1113,7 +1113,7 @@
 "tutor.allReviewed.title"         = "All reviewed";
 "tutor.reviewAll"                 = "All";
 "tutor.filterHidItems"            = "No items match this filter. Clear it to see everything waiting.";
-"tutor.recentCoursesHeading"      = "Recent courses";
+"tutor.recentCoursesHeading"      = "Recent Courses";
 "tutor.courseEnds"                = "Ends %@";
 "tutor.courses.add"               = "New course";
 "tutor.review.bulkConfirmLow"     = "Approve %d items, including %d low confidence?";
