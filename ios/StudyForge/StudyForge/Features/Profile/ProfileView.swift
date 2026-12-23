@@ -492,12 +492,12 @@ struct ProfileView: View {
         VStack(spacing: 0) {
             // Edit profile moved to a button beside the name in the header (step 5), so it is not
             // listed here twice.
+            // F14-b: the bell opens the Notifications hub (inbox · preferences · scheduled
+            // reminders), NOT preferences alone. Before, this shortcut was labelled "Notifications"
+            // but opened the preferences screen — so there was no inbox door outside Home and the
+            // label named a screen it did not open.
             shortcut(
-                NotificationPreferencesView(
-                    store: container.notifications,
-                    authorizer: container.notificationAuthorizer,
-                    scheduler: container.notificationScheduler
-                ),
+                NotificationsHubView(container: container),
                 title: L10n.notificationInboxTitle.string,
                 systemImage: "bell"
             )
