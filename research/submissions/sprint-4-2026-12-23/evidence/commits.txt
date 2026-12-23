@@ -1,9 +1,11 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. ea26b16a
-# 217 commits. Each is followed by its GitHub URL.
-# 13 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 4d742c84
+# 218 commits. Each is followed by its GitHub URL.
+# 14 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+4d742c84  2026-12-23  docs(24): record the AX3 truncation defect and its fix (H-5)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4d742c84
 ea26b16a  2026-12-23  fix(a11y): stack the streak strip at AX sizes so its label does not truncate (H-5)
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ea26b16a
 05e86cbb  2026-12-23  fix(a11y): do not use the one-line greeting at AX sizes — it truncated (H-5)
@@ -440,6 +442,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+a19ef0ca  2026-12-23  docs(sprints): add the AX3 Home figure, the truncation fix note and the ui-pass row
 c200eb1d  2026-12-23  docs(sprints): record the Sprint 4 refresh order before upload
 5400c2c0  2026-12-23  docs(sprints): sync the file count in the Sprint 4 report
 68f997f3  2026-12-23  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
