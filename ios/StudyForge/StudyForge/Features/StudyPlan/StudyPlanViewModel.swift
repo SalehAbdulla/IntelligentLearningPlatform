@@ -143,7 +143,7 @@ final class StudyPlanViewModel {
             let width = min(hours, lastHour - startHour)
             range = AvailabilityWindow(startHour: startHour, hours: max(1, width)).rangeText
         } else {
-            range = AvailabilityWindow.clockText(hour: startHour)
+            return L10n.planWeekStartsAt.string(AvailabilityWindow.clockText(hour: startHour))
         }
         return L10n.planWeekStudyWindow.string(range)
     }
@@ -981,7 +981,7 @@ final class StudyPlanViewModel {
         // after the store accepted the write.
         if preserved.isEmpty {
             let clock = now()
-            plan.sessions = StudyPlanner.schedule(plan.input, now: clock)
+            plan.sessions = StudyPlanner.schedule(plan.input, now: planningDate(for: plan.input, now: clock))
             plan.updatedAt = clock
             lastReplanOutcome = nil
             await persist(plan)
@@ -1005,7 +1005,7 @@ final class StudyPlanViewModel {
 
         let clock = now()
         var eligible = candidates(
-            from: StudyPlanner.schedule(plan.input, now: clock),
+            from: StudyPlanner.schedule(plan.input, now: planningDate(for: plan.input, now: clock)),
             avoiding: preserved
         )
 
@@ -1017,7 +1017,7 @@ final class StudyPlanViewModel {
             var expanded = plan.input
             expanded.weeklyHours = (requiredPool * minutes + 59) / 60   // ceil to whole hours
             eligible = candidates(
-                from: StudyPlanner.schedule(expanded, now: clock),
+                from: StudyPlanner.schedule(expanded, now: planningDate(for: plan.input, now: clock)),
                 avoiding: preserved
             )
         }
@@ -1037,6 +1037,18 @@ final class StudyPlanViewModel {
         lastReplanOutcome = nil
         await persist(plan)
         if case .loaded = state { lastReplanOutcome = .saved }
+    }
+
+    /// Re-plan must never place a session in the past. If today's start time has already gone,
+    /// the new week begins tomorrow.
+    private func planningDate(for input: StudyPlanInput, now: Date) -> Date {
+        let calendar = Calendar.current
+        let startHour = input.partStartHour ?? StudyPlanner.defaultPartStartHour
+        guard let firstSlot = calendar.date(bySettingHour: startHour, minute: 0, second: 0, of: now),
+              firstSlot <= now,
+              let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+        else { return now }
+        return tomorrow
     }
 
     /// Fresh candidates that do not collide with preserved history.
