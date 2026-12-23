@@ -44,8 +44,22 @@ final class CoachHomeViewModel {
     /// than showing "0".
     var scopeLabel: String {
         materials.isEmpty
-            ? L10n.coachScopeAll.string
-            : L10n.coachScopeAll.string + " · \(materials.count)"
+            ? L10n.coachScopeLabel.string + " · " + L10n.coachScopeAll.string
+            : L10n.coachScopeLabel.string + " · " + L10n.coachScopeAll.string + " · \(materials.count)"
+    }
+
+    func preview(_ thread: CoachThread) -> String? {
+        guard let answer = thread.latestAnswer else { return nil }
+        let text = answer.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    func updatedLabel(_ thread: CoachThread, now: Date = .now) -> String {
+        RelativeDateTimeFormatter().localizedString(for: thread.updatedAt, relativeTo: now)
+    }
+
+    func sourceCount(_ thread: CoachThread) -> Int? {
+        thread.latestAnswer.map { Set($0.citations.map(\.materialId)).count }
     }
 
     var suggestions: [String] {
@@ -66,6 +80,7 @@ final class CoachHomeViewModel {
     var emptyBody: String { L10n.coachEmptyBody.string }
     var newThreadTitle: String { L10n.coachNewThread.string }
     var pathTitle: String { L10n.coachPathTitle.string }
+    var pathSubtitle: String { L10n.coachPathSubtitle.string }
 
     // MARK: Actions
 
