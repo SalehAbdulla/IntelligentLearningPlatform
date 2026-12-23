@@ -692,4 +692,87 @@ struct StudySessionReminderSyncTests {
         #expect(SystemStudyReminderScheduler.fireInterval(fireAt: fixedNow, now: fixedNow) == nil)
         #expect(SystemStudyReminderScheduler.fireInterval(fireAt: fixedNow - 30, now: fixedNow) == nil)
     }
+
+    // MARK: 29–33 — exam and project dates
+
+    private func datedPlan(examInDays: Int?, deadlineInDays: Int?) -> StudyPlan {
+        let exams: [CourseExam] = examInDays.map {
+            [CourseExam(subject: "Databases", date: day($0))]
+        } ?? []
+        return StudyPlan(
+            id: "plan-dates",
+            input: StudyPlanInput(
+                subjects: ["Databases"],
+                weeklyHours: 8,
+                deadline: deadlineInDays.map { day($0) },
+                examDates: exams,
+                intensity: .balanced
+            ),
+            sessions: [],
+            createdAt: fixedNow,
+            updatedAt: fixedNow
+        )
+    }
+
+    private func day(_ offset: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: offset, to: fixedNow) ?? fixedNow
+    }
+
+    private func nineOClock(_ offset: Int) -> Date {
+        Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: day(offset)) ?? fixedNow
+    }
+
+    @Test("29. An exam is announced one week ahead, at 9:00")
+    func examReminderIsOneWeekAhead() {
+        let requests = ReminderSyncingStudyPlanStore.dateRequests(
+            for: datedPlan(examInDays: 12, deadlineInDays: nil),
+            preferences: .default,
+            now: fixedNow
+        )
+        #expect(requests.map(\.fireAt) == [nineOClock(5)])
+        #expect(requests.first?.id.hasPrefix(ReminderSyncingStudyPlanStore.examPrefix) == true)
+    }
+
+    @Test("30. The project deadline is announced three days ahead, at 9:00")
+    func projectReminderIsThreeDaysAhead() {
+        let requests = ReminderSyncingStudyPlanStore.dateRequests(
+            for: datedPlan(examInDays: nil, deadlineInDays: 8),
+            preferences: .default,
+            now: fixedNow
+        )
+        #expect(requests.map(\.fireAt) == [nineOClock(5)])
+        #expect(requests.first?.id.hasPrefix(ReminderSyncingStudyPlanStore.projectPrefix) == true)
+    }
+
+    @Test("31. A reminder whose moment has passed is not scheduled")
+    func passedDateReminderIsNotScheduled() {
+        let requests = ReminderSyncingStudyPlanStore.dateRequests(
+            for: datedPlan(examInDays: 2, deadlineInDays: 1),
+            preferences: .default,
+            now: fixedNow
+        )
+        #expect(requests.isEmpty)
+    }
+
+    @Test("32. Study reminders off silences exam and project reminders")
+    func studyRemindersOffSilencesDates() {
+        var preferences = NotificationPreferences.default
+        preferences.studyReminders = false
+        let requests = ReminderSyncingStudyPlanStore.dateRequests(
+            for: datedPlan(examInDays: 12, deadlineInDays: 8),
+            preferences: preferences,
+            now: fixedNow
+        )
+        #expect(requests.isEmpty)
+    }
+
+    @Test("33. Saving a plan schedules both, and deleting it cancels both")
+    func dateRemindersFollowThePlan() async throws {
+        let f = makeFixture()
+        try await f.store.add(datedPlan(examInDays: 12, deadlineInDays: 8))
+        #expect(try await pendingIDs(f).count == 2)
+
+        try await f.store.delete(id: "plan-dates")
+        #expect(try await pendingIDs(f).isEmpty)
+    }
 }
