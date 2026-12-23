@@ -50,17 +50,32 @@ struct SFStatRow: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// H-5 — at accessibility sizes three tiles side by side are too narrow: the labels wrapped
+    /// mid-word ("Mas-tery", "strea-k") and the caption clipped (seen at AX3 on Progress). The
+    /// row stacks one tile per line there so the text reads in full.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         // Step 4: every tile takes the TALLEST tile's height, so a caption on one ("0 of 0")
         // does not make its neighbours shorter. `maxHeight: .infinity` inside a top-aligned
         // HStack equalises them; `fixedSize(vertical:)` stops the HStack from collapsing.
-        HStack(alignment: .top, spacing: Spacing.s3) {
-            ForEach(stats) { stat in
-                tile(stat)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // At accessibility sizes the tiles stack vertically instead of being squeezed into thirds.
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                ForEach(stats) { stat in
+                    tile(stat)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
+        } else {
+            HStack(alignment: .top, spacing: Spacing.s3) {
+                ForEach(stats) { stat in
+                    tile(stat)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func tile(_ stat: Stat) -> some View {
