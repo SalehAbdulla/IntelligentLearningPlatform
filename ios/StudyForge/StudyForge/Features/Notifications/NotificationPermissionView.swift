@@ -18,8 +18,15 @@ struct NotificationPermissionView: View {
     /// Called when the student dismisses the primer, whatever they chose.
     private let onDismiss: () -> Void
 
-    init(authorizer: any NotificationAuthorizer, onDismiss: @escaping () -> Void) {
-        _viewModel = State(initialValue: NotificationPermissionViewModel(authorizer: authorizer))
+    init(
+        authorizer: any NotificationAuthorizer,
+        reconciler: ReminderReconciliationCoordinator? = nil,
+        onDismiss: @escaping () -> Void
+    ) {
+        _viewModel = State(initialValue: NotificationPermissionViewModel(
+            authorizer: authorizer,
+            reconciler: reconciler
+        ))
         self.onDismiss = onDismiss
     }
 
