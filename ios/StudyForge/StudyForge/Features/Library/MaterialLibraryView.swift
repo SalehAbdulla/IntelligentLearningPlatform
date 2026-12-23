@@ -53,6 +53,11 @@ struct MaterialLibraryView: View {
     /// The material C06's "Generate now" handed back after an import, shown as C11's action sheet.
     @State private var generateMaterial: Material?
 
+    /// F02-f — the material whose delete was chosen from the row menu and is waiting for the
+    /// student to confirm. Delete is destructive and irreversible, so it is two taps: the menu
+    /// arms this, the confirmation dialog commits or cancels it.
+    @State private var pendingDelete: Material?
+
     /// C09's filter sheet. The filter itself lives on the view model (it narrows the list), so
     /// this is only whether the sheet is up.
     @State private var isFiltering = false
@@ -265,6 +270,26 @@ struct MaterialLibraryView: View {
                     itemTitle: material.title
                 )
             }
+        }
+        // F02-f — a delete is destructive and cannot be undone, so the row menu only ARMS it;
+        // this dialog commits or cancels. `presenting:` keeps the title naming the material so
+        // the student confirms the right one.
+        .confirmationDialog(
+            pendingDelete.map { viewModel.deleteConfirmTitle(for: $0) } ?? "",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingDelete
+        ) { material in
+            Button(viewModel.deleteConfirmAction, role: .destructive) {
+                Task { await viewModel.delete(material) }
+                pendingDelete = nil
+            }
+            Button(viewModel.deleteConfirmCancel, role: .cancel) { pendingDelete = nil }
+        } message: { material in
+            Text(viewModel.deleteConfirmMessage(for: material))
         }
         .task { await viewModel.load() }
         #if DEBUG
@@ -641,7 +666,8 @@ struct MaterialLibraryView: View {
             Divider()
 
             Button(role: .destructive) {
-                Task { await viewModel.delete(material) }
+                // F02-f: arm the confirmation, do not delete here — the dialog commits it.
+                pendingDelete = material
             } label: {
                 Label(L10n.commonDelete.string, systemImage: "trash")
             }
