@@ -31,6 +31,9 @@ struct RootView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// F14-c / F06-N4 — watched so returning to the foreground re-reconciles the reminders.
+    @Environment(\.scenePhase) private var scenePhase
+
     /// Watches connectivity so M06's banner can appear and disappear. Started once, from the view's
     /// lifetime, because this view lives for as long as the app does.
     @State private var offline = OfflineMonitor()
@@ -118,6 +121,13 @@ struct RootView: View {
         }
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: offline.isOffline)
         .task { offline.start() }
+        // F14-c / F06-N4: returning to the foreground re-reconciles the plan's pending reminders,
+        // so a session added or moved on another device (or a quiet-hours change applied elsewhere)
+        // is reflected with no plan write here. M3's handover: `sceneBecameActive`.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await container.reminderReconciler.handle(.sceneBecameActive) }
+        }
         // A hard swap between two full-screen branches reads as a glitch, so the change is
         // cross-faded. Reduce Motion shortens it rather than removing it, keeping the
         // branch change legible without animating.
