@@ -34,7 +34,14 @@ SPRINTS = {
     1: {"dir": "research/submissions/sprint-1-2026-12-05/evidence", "since": None},
     # The commit that closed Sprint 1. Sprint 2's range starts after it.
     2: {"dir": "research/submissions/sprint-2-2026-12-12/evidence", "since": "2026-12-06"},
+    # Sprint 2 closed on 13 Dec 2026 (last bookkeeping commit 5a63e493); Sprint 3's range starts
+    # after it. No in-person assessment for Sprint 3 - graded on the Moodle document only.
+    3: {"dir": "research/submissions/sprint-3-2026-12-19/evidence", "since": "2026-12-14"},
 }
+
+# The date a sprint's submission is due, shown in the evidence header so a reader can tell which
+# sprint a file belongs to without opening its directory.
+SPRINT_DUE = {1: "2026-12-05", 2: "2026-12-12", 3: "2026-12-19"}
 
 
 def run(*args):
@@ -101,8 +108,10 @@ def main():
             contribution.append(row)
 
     label = f"Sprint {args.sprint}"
+    due = SPRINT_DUE.get(args.sprint, "")
+    due_note = f" - due {due}" if due else ""
     lines = [
-        f"# {label} commits - Saleh Abdulla (202300540)",
+        f"# {label} commits - Saleh Abdulla (202300540){due_note}",
         f"# branch {BRANCH}, base {base[:8]} ({anchor}) .. {head[:8]}",
         f"# {len(contribution)} commits. Each is followed by its GitHub URL.",
         f"# {len(bookkeeping)} further commits only touched this submission directory and are listed",
