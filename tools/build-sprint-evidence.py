@@ -39,7 +39,7 @@ SPRINTS = {
     3: {"dir": "research/submissions/sprint-3-2026-12-19/evidence", "since": "2026-12-14"},
     # Sprint 3 closed on 19 Dec 2026 (its HEAD 1cba77ee); Sprint 4's range starts the day after.
     # The due date is TBC (docs/goal - submission date not yet announced), so SPRINT_DUE has none.
-    4: {"dir": "research/submissions/sprint-4/evidence", "since": "2026-12-20"},
+    4: {"dir": "research/submissions/sprint-4-2026-12-23/evidence", "since": "2026-12-20"},
 }
 
 # The date a sprint's submission is due, shown in the evidence header so a reader can tell which

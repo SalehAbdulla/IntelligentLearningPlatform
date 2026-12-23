@@ -1,9 +1,11 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. e5916c8c
-# 210 commits. Each is followed by its GitHub URL.
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 7dcd908f
+# 211 commits. Each is followed by its GitHub URL.
 # 0 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+7dcd908f  2026-12-23  docs(sprints): refresh Sprint 4 evidence at HEAD
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7dcd908f
 e5916c8c  2026-12-23  docs(ios): record the measured 1324 tests in 191 suites
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e5916c8c
 3b79f413  2026-12-23  test(F14): cover quiet-hours suppression in the inbox suite; retire the stale TODO

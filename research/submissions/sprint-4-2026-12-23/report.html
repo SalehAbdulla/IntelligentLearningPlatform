@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudyForge, Sprint 4 Contribution, Saleh Abdulla 202300540</title>
+<meta name="author" content="Saleh Abdulla (202300540)">
+<meta name="description" content="Individual contribution report, Sprint 4, IT8108 Intelligent Learning Platform">
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+
+<!-- ─────────────────────────── COVER ─────────────────────────── -->
+<section class="cover">
+  <div>
+    <p class="cover__eyebrow">IT8108 · Intelligent Learning Platform · Sprint 4 Submission</p>
+    <h1>StudyForge<br>Sprint 4 contribution</h1>
+    <h2>Notifications end-to-end across every shell, an event for every real notification, and the library tail closed — after integrating four teammates' branches and settling two duplicate data-layer collisions</h2>
+
+    <p class="small" style="margin-top:.4rem">
+      Repository:
+      <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform">github.com/SalehAbdulla/IntelligentLearningPlatform</a>
+    </p>
+
+    <dl>
+      <dt>Student</dt><dd>Saleh Abdulla</dd>
+      <dt>Student ID</dt><dd>202300540</dd>
+      <dt>Group</dt><dd>Group 3, StudyForge</dd>
+      <dt>Sprint</dt><dd><b>Sprint 4 of 4</b> · the last sprint</dd>
+      <dt>Role</dt><dd>M1: data, auth and admin lead</dd>
+      <dt>Features</dt><dd>F01 authentication · F02 material library · F14 notifications · shared UI / shells</dd>
+      <dt>Branch</dt><dd><code>feat/F02-firestore-data-layer</code></dd>
+      <dt>Submission</dt><dd><b>Due date TBC</b> — in-person assessment (per docs/26)</dd>
+      <dt>Report built</dt><dd data-generated-date>building</dd>
+    </dl>
+  </div>
+
+  <div class="cover__foot">
+    Every claim here is reproducible from the repository, and the command or the file that proves it is named
+    beside it. Section 3 lists what broke; section 5 lists what I did <i>not</i> finish, with its cost.
+  </div>
+</section>
+
+<!-- ─────────────────────────── 1. GOALS ─────────────────────────── -->
+<section class="newpage">
+  <h2>1. Goals I set for this sprint, and where each one stands</h2>
+
+  <p>
+    Sprint 4 was the last sprint. Its two themes were hardening — and finishing the two features still on my
+    plate: <b>F14 notifications end-to-end</b> and the <b>F02 library tail</b>. The plan was written in
+    <code>research/sprints/sprint-4/goal.md</code>; the integration reality below is in <code>docs/24</code> §4.2–4.3.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th style="width:32%">Goal</th><th style="width:11%">Status</th><th>Where it landed</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>1.</b> H-1 — commit the uncommitted Sprint 3 tail before any Sprint 4 work</td>
+        <td><b>done</b></td>
+        <td>21 files, one per commit (docs 09/25, design-system, five roots, tutor/admin views, l10n, tests, Sprint 3 pack). Suite re-measured at <b>1232/178</b> before the sprint touched anything.</td>
+      </tr>
+      <tr>
+        <td><b>2.</b> Merge the notification-dependency set from teammates under doc 24 §4</td>
+        <td><b>done</b></td>
+        <td>Five branches, each reviewed + tested in isolation then <code>--no-ff</code>: <code>F06-reminder-reconciliation</code> (M3), <code>F06-session-reminders-granular</code> (M3), <code>F04-flashcards</code> (M2), <code>F03-summary-firestore</code> (M2), <code>F09-group-revision-spaces</code> (M4). <code>F07-progress-and-achievements</code> (569 commits) skipped as a bulk-doc risk.</td>
+      </tr>
+      <tr>
+        <td><b>3.</b> F14-c — apply M3's prepared M1 handover (the three reconciliation hooks)</td>
+        <td><b>done</b></td>
+        <td><code>ReminderReconciliationCoordinator</code> on <code>AppContainer</code>; permission change, preferences change and scene-active each dispatch the event. <code>ReminderReconciliationWiringTests</code> (6).</td>
+      </tr>
+      <tr>
+        <td><b>4.</b> F14-b — the inbox reachable from every shell, one shared unread badge</td>
+        <td><b>done</b></td>
+        <td><code>NotificationBadgeModel</code> (one unread count on the container), <code>NotificationsHubView</code>, <code>SFNotificationBell</code>; bell now in Home, Tutor Studio and Admin headers. <code>NotificationBadgeModelTests</code> (6).</td>
+      </tr>
+      <tr>
+        <td><b>5.</b> F14-a — a notification for every real event the app actually has</td>
+        <td><b>done</b></td>
+        <td><code>NotificationEventPlanner</code>: quiz due, group activity (next 24 h), 7-day streak achievement — each with the right <code>NotificationTarget</code>. <code>NotificationEventPlannerTests</code> (9). Tutor review-decision + server push priced as cut (need a backend function).</td>
+      </tr>
+      <tr>
+        <td><b>6.</b> F02 tail — confirmed delete, browse state survives relaunch, reader resumes</td>
+        <td><b>done</b></td>
+        <td>F02-f (delete confirmation dialog), F02-e (<code>LibraryBrowseStateStoring</code>), F02-c (<code>ReadingPositionStoring</code>). F02-a/b/d were already built and tested. Tests: 2 + 4 + 7.</td>
+      </tr>
+      <tr>
+        <td><b>7.</b> H-5 — accessibility: VoiceOver values testable, labels from the catalogue</td>
+        <td><b>done (code)</b></td>
+        <td><code>NotificationsInboxViewModel.accessibilityValue(for:)</code> + <code>NotificationAccessibilityTests</code> (4). The device AX3 pass remains.</td>
+      </tr>
+      <tr>
+        <td><b>8.</b> H-2 — deploy the Firestore rules; push the branch</td>
+        <td><b>owner</b></td>
+        <td>Left to the owner: <code>firebase deploy --only firestore:rules</code> needs credentials; <code>git push</code> is the owner's. The evidence URLs resolve once pushed.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ─────────────────────────── 2. FEATURES ─────────────────────────── -->
+<section>
+  <h2>2. The features and screens I worked on, and what each does now</h2>
+
+  <h3>2.1 F14 — notifications end-to-end, reachable from every shell</h3>
+
+  <p>
+    Before this sprint the app could ask for permission, keep an inbox and fire study reminders — but the
+    inbox had <b>one door</b> (the bell on the student Home), the Profile and Settings rows were labelled
+    "Notifications" but opened <i>preferences</i>, the tutor and admin shells had <b>no bell at all</b>, and
+    the unread count was a per-screen copy that went stale the moment a row was read elsewhere.
+  </p>
+
+  <ul>
+    <li><b>One shared unread count</b> — <code>NotificationBadgeModel</code> (on <code>AppContainer</code>) is the single <code>unread</code> value Home's bell, the tutor's and admin's bells and the inbox read and write through; marking a row read in the inbox refreshes it, and it mirrors to the app icon.
+    <li><b>The Notifications hub</b> — <code>NotificationsHubView</code> reaches the inbox, preferences and the scheduled-reminders list from one screen; Profile's bell row and Settings' row now open it.
+    <li><b>The bell on every shell</b> — <code>SFNotificationBell</code> (44 pt target, <code>SFToolbarBadge</code>, VoiceOver value = count) is in Home's greeting row, the Tutor Studio header and the Admin header via <code>SFDashboardHeader.trailing</code>.
+  </ul>
+
+  <h3>2.2 F14-c — the reminder-reconciliation hooks (M3's blocked M1 handover)</h3>
+
+  <p>
+    M3's <code>ReminderReconciliationCoordinator</code> arrived with the connector seam, the closed event
+    set (<code>permissionChanged</code>, <code>preferencesChanged</code>, <code>sceneBecameActive</code>) and
+    the store conformance — and a header stating the three <b>hook calls</b> were M1's to apply and sat
+    unapplied. This sprint applied them: the coordinator over the live <code>ReminderSyncingStudyPlanStore</code>
+    on the container, dispatched after the permission resolves, after a preference save, and when the scene
+    becomes active. Tests: <code>ReminderReconciliationWiringTests</code> (6), including "a failed save
+    dispatches nothing".
+  </p>
+
+  <h3>2.3 F14-a — a notification for every real event the app actually has</h3>
+
+  <p>
+    <code>NotificationEventPlanner</code> is a pure function over the stores' current state: an unattempted
+    quiz → <code>quizDue</code> (<code>.quiz</code>); a group session inside the next 24 hours →
+    <code>groupActivity</code> (<code>.group</code>); a 7-day multiple of the streak → <code>achievement</code>
+    (<code>.progress</code>). Ids are derived from the thing they are about, so a re-sync replaces rather than
+    duplicates. It is folded into <code>NotificationsInboxViewModel.load()</code> alongside the plan reminders.
+    <b>Tutor review-decision and server push are priced as cut</b> — both need a backend function this build
+    does not have.
+  </p>
+
+  <h3>2.4 The F02 library tail</h3>
+
+  <ul>
+    <li><b>F02-f — confirmed delete.</b> The row's "..." menu used to delete on a single tap. It now arms a <code>confirmationDialog</code> that names the material and offers Delete (destructive) / Cancel. The cloud copy is <b>not</b> deleted on the host — the preset is unsigned and upload-only (D29) — stated, not implied.
+    <li><b>F02-e — browse state survives relaunch.</b> <code>LibraryBrowseStateStoring</code> keeps the search text, sort and filter between launches, restored on <code>load()</code>; an unrecognised stored sort falls back to the default rather than crashing.
+    <li><b>F02-c — the reader resumes.</b> <code>ReadingPositionStoring</code> remembers the <code>[page N]</code> per material; the reader reopens there via <code>scrollPosition(id:)</code>; a stale page falls back to the top.
+  </ul>
+
+  <h3>2.5 Accessibility (H-5, code side)</h3>
+
+  <p>
+    The inbox row's spoken value was an inline expression in the view; it is now
+    <code>NotificationsInboxViewModel.accessibilityValue(for:)</code> so the sentence — "unread" + body for an
+    unread row, body alone for a read one — is pinned by <code>NotificationAccessibilityTests</code> (4). The
+    device AX3 / 44 pt / Reduce Motion pass remains for the in-person run.
+  </p>
+</section>
+
+<!-- ─────────────────────────── 3. WHAT BROKE ─────────────────────────── -->
+<section class="newpage">
+  <h2>3. What broke, and what fixed it</h2>
+
+  <p>
+    The sprint was an integration sprint as much as a feature sprint. The hard problems were the seams
+    between my branch and four teammates' work, not the new code.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th style="width:22%">What broke</th><th style="width:14%">Who found it</th><th>What fixed it</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>M3's reminder-reconciliation coordinator had no caller — nothing reconciled except on the next plan read</td>
+        <td>M3's own handover header ("BLOCKED — DEPENDENCY (M1)")</td>
+        <td>The three hook calls applied on the container, the permission path, the preferences save and the scene observer.</td>
+      </tr>
+      <tr>
+        <td>A test in M3's <code>StudyReminderReconciliationTests</code> would not compile: the strict-concurrency region checker could not type-check <code>withTaskGroup { group.addTask { @MainActor in … } }</code></td>
+        <td>the build</td>
+        <td>Launched the six overlapping reconciles as independent main-actor <code>Task</code>s and awaited them (same overlap, no checker limitation).</td>
+      </tr>
+      <tr>
+        <td><b>F04 duplicated my deck data layer.</b> M2 and I each wrote a <code>DeckFirestoreMapper</code> + <code>FirestoreDeckStore</code> — add/add conflict in both files and in <code>AppContainer</code></td>
+        <td>the merge</td>
+        <td>Took M2's (his lane, newer: <code>DeckWriteGate</code>, position-ordered cards), deleted my duplicates, kept my general <code>AppContainer</code> selection, merged the review logic.</td>
+      </tr>
+      <tr>
+        <td>Two real defects in M2's F04 branch: <code>FlashcardReviewView</code> used <code>statTile</code>/<code>dynamicTypeSize</code> defined nowhere; one accuracy test expected 67% while its code gave 33%</td>
+        <td>the build / the suite</td>
+        <td>Added <code>statTile</code> + the environment; made <code>accuracy</code> count Hard; aligned the stale sibling test to 797b20f6's intent.</td>
+      </tr>
+      <tr>
+        <td><b>F03 duplicated my summary data layer</b> the same way (<code>SummaryFirestoreMapper</code>, <code>FirestoreSummaryStore</code>, tests)</td>
+        <td>the merge</td>
+        <td>Took M2's; dropped my orphaned <code>SummaryFirestoreMapper+Mapping.swift</code>; kept my <code>AppContainer</code> wiring.</td>
+      </tr>
+      <tr>
+        <td>Two teammate commits in the merged history failed the commit-hygiene check (one wrong local-account identity, one non-Conventional subject)</td>
+        <td><code>check-commits.sh</code></td>
+        <td>Aliased the local-account commit to its owner in <code>.mailmap</code>; the non-Conventional subject is the one active <code>commit-hygiene-allowlist.txt</code> entry (neither could be reworded without a force-push).</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ─────────────────────────── 4. THE APP ─────────────────────────── -->
+<section>
+  <h2>4. The app, and how to verify it without my hands</h2>
+
+  <p>
+    The full unit suite is the primary evidence, and every number below was measured this sprint rather than
+    copied. <b>1318 tests in 190 suites</b> after the merges; <b>1324 tests in 191 suites</b> at the final HEAD
+    (the a11y + quiet-hours cases added after the last count rolled were re-measured and written to
+    <code>ios/README.md</code>).
+  </p>
+
+  <table>
+    <thead><tr><th style="width:34%">Measurement</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Full suite at final HEAD</td><td><b>1324 tests, 191 suites, 0 failures</b> — <code>bash tools/test-ios.sh</code></td></tr>
+      <tr><td>String catalogue</td><td><code>python3 tools/check-strings.py</code> → all checks passed (1131 keys)</td></tr>
+      <tr><td>Design tokens</td><td><code>bash tools/check-tokens.sh</code> → 27 colour tokens agree</td></tr>
+      <tr><td>Commit hygiene, sprint range</td><td><code>bash tools/check-commits.sh --range 1cba77ee..HEAD</code> → <b>log OK</b></td></tr>
+      <tr><td>OPEN TODOs in my lanes</td><td><code>bash tools/todos.sh</code> → M1: 0, M3: 0</td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    <b>Deployed Firestore rules still drift</b> (<code>node tools/check-deployed-rules.js</code>): the deployed
+    copy is stale relative to <code>backend/firestore.rules</code>. Fix: <code>cd backend &amp;&amp; npm test
+    &amp;&amp; firebase deploy --only firestore:rules</code> — owner credentials. This is recorded, not hidden.
+  </p>
+</section>
+
+<!-- ─────────────────────────── 5. CUTS ─────────────────────────── -->
+<section class="newpage">
+  <h2>5. What I cut, and what that costs</h2>
+
+  <ul>
+    <li><b>A notification for a tutor's review decision, and any server push (FCM).</b> Both need a backend function and a tutor-side event source this build does not have. <code>NotificationEventPlanner</code> covers only facts the app knows without a server. Cost: that notification is not demonstrated; the local ones are.</li>
+    <li><b><code>feat/F07-progress-and-achievements</code> (569 commits) was not merged.</b> Skipped as a bulk-documentation risk like doc 24 §3 flagged on <code>ios-native-polish</code>. Cost: M3's latest progress work is not on this branch; the achievement <i>notification</i> still fires from the streak <code>ProgressCalculator</code> computes.</li>
+    <li><b>Deploying the Firestore rules and pushing the branch</b> are owner steps (credentials). The evidence URLs resolve once pushed.</li>
+    <li><b>The device pass</b> — the docs/26 §6 human test, the AX3 / Reduced Motion run, a fresh screenshot per screen — needs the simulator/device and remains for the in-person run.</li>
+  </ul>
+</section>
+
+<!-- ─────────────────────────── 6. CONNECTIONS ─────────────────────────── -->
+<section>
+  <h2>6. How this work connects to the rest of the group's app</h2>
+
+  <p>
+    F14 notifications is the delivery layer for the whole app: the event planner reads the quiz, group and
+    progress stores M2 and M3/M4 own, and the reminder reconciliation reads M3's plan store. That is why the
+    sprint was <b>integration first</b> — none of F14-a or F14-c could be built honestly until those branches
+    were in the tree. The F02 data layer is the same shape: the summary and deck mappers M2 and I both wrote
+    were reconciled to one (his), so the two lanes no longer collide.
+  </p>
+</section>
+
+<!-- ─────────────────────────── 7. EVIDENCE ─────────────────────────── -->
+<section class="newpage">
+  <h2>7. Files, commits and the evidence behind every number</h2>
+
+  <p>
+    This sprint's range is <code>1cba77ee..HEAD</code> — after Sprint 3 closed (19 Dec 2026). Nothing here is
+    counted by hand; each figure is regenerated by the command named beside it.
+  </p>
+
+  <table>
+    <thead><tr><th style="width:30%">Claim</th><th style="width:32%">File</th><th>Regenerate with</th></tr></thead>
+    <tbody>
+      <tr><td>211 commits of work, each with its URL</td><td><code>evidence/commits.txt</code></td><td><code>python3 tools/build-sprint-evidence.py --sprint 4</code></td></tr>
+      <tr><td>69 files created, 78 modified, each with a blob URL</td><td><code>evidence/files-changed.txt</code></td><td>same command</td></tr>
+      <tr><td>1324 tests in 191 suites</td><td><code>ios/README.md</code> (and <code>evidence/tests.txt</code>, owner to record)</td><td><code>bash tools/test-ios.sh</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    All commits:
+    <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/compare/1cba77ee...HEAD">compare 1cba77ee...HEAD</a>
+    · branch:
+    <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/tree/feat/F02-firestore-data-layer">feat/F02-firestore-data-layer</a>
+    · the merge/integration record: <code>docs/24-TEAM-INTEGRATION-STATUS.md</code> §4.2–4.3.
+  </p>
+</section>
+
+<script src="report.js"></script>
+</body>
+</html>
+
