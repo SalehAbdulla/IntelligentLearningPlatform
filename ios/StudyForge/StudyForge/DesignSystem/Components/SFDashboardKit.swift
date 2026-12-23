@@ -40,39 +40,63 @@ struct SFDashboardHeader<Trailing: View>: View {
     /// that appeared after the avatar on the Tutor Studio header) and pushes the avatar inwards.
     var avatar: (name: String, action: () -> Void)?
 
+    /// At accessibility sizes the title + trailing controls + avatar cannot share one line: at
+    /// AX3 the greeting clipped to "Good…" and the avatar monogram to "…" (seen on the simulator).
+    /// So the header stacks — the title/subtitle over the trailing row — and the title wraps.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.s3) {
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(title)
-                    .font(.sfTitleL)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    // One line, shrinking to 80% before truncation — the greeting is a single
-                    // glanceable line and "Good evening, Abdulrahman" must still read.
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-
-                if !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.s3) {
+                    titleBlock(wraps: true)
+                    trailingRow
                 }
-            }
-
-            Spacer(minLength: Spacing.s2)
-
-            HStack(spacing: Spacing.s2) {
-                trailing()
-                if let avatar {
-                    Button(action: avatar.action) {
-                        avatarCircle(name: avatar.name)
-                    }
-                    .buttonStyle(.sfPress)
-                    .accessibilityLabel(L10n.tabProfile.string)
+            } else {
+                HStack(alignment: .top, spacing: Spacing.s3) {
+                    titleBlock(wraps: false)
+                    Spacer(minLength: Spacing.s2)
+                    trailingRow
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The main line and subtitle. `wraps` is true at accessibility sizes so the greeting reads
+    /// in full instead of truncating with an ellipsis.
+    @ViewBuilder
+    private func titleBlock(wraps: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Text(title)
+                .font(.sfTitleL)
+                .foregroundStyle(ColorTokens.textPrimary)
+                // One line, shrinking to 80% before truncation — the greeting is a single
+                // glanceable line and "Good evening, Abdulrahman" must still read. At AX sizes it
+                // wraps instead (see the body).
+                .lineLimit(wraps ? 3 : 1)
+                .minimumScaleFactor(wraps ? 1 : 0.8)
+
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var trailingRow: some View {
+        HStack(spacing: Spacing.s2) {
+            trailing()
+            if let avatar {
+                Button(action: avatar.action) {
+                    avatarCircle(name: avatar.name)
+                }
+                .buttonStyle(.sfPress)
+                .accessibilityLabel(L10n.tabProfile.string)
+            }
+        }
     }
 
     private func avatarCircle(name: String) -> some View {
@@ -364,3 +388,23 @@ struct SFSecondaryButton: View {
             }
     }
 }
+
+// MARK: - Previews
+
+#Preview("Dashboard header") {
+    SFDashboardHeader(title: "Good afternoon, Ali", subtitle: "Platform overview",
+                      avatar: (name: "Ali Hassan", action: {}))
+        .padding()
+        .background(ColorTokens.surface)
+}
+
+/// The header at AX3 — proves the title stacks over the trailing row and the avatar monogram
+/// is not squeezed into an ellipsis (H-5).
+#Preview("Dashboard header — AX3") {
+    SFDashboardHeader(title: "Good afternoon, Ali", subtitle: "Platform overview",
+                      avatar: (name: "Ali Hassan", action: {}))
+        .padding()
+        .background(ColorTokens.surface)
+        .environment(\.dynamicTypeSize, .accessibility3)
+}
+
