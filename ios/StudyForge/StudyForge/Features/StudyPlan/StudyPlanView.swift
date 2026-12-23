@@ -13,6 +13,7 @@ struct StudyPlanView: View {
     @State private var viewModel: StudyPlanViewModel
     @State private var isCreating = false
     @State private var isPlanningDay = false
+    @State private var showsReplanDone = false
 
     /// The session whose detail sheet is open (G08).
     @State private var selectedSession: StudySession?
@@ -90,11 +91,25 @@ struct StudyPlanView: View {
                         .font(.sfTitleM)
                         .foregroundStyle(ColorTokens.textPrimary)
                     Spacer(minLength: Spacing.s2)
-                    Button(viewModel.replanTitle) { Task { await viewModel.replan() } }
-                        .font(.sfBodyEmph)
-                        .foregroundStyle(ColorTokens.primary)
-                        .frame(minHeight: Layout.minTouchTarget)
+                    Button {
+                        Task {
+                            await viewModel.replan()
+                            showsReplanDone = viewModel.lastReplanOutcome == .saved
+                        }
+                    } label: {
+                        Label(viewModel.replanTitle, systemImage: "arrow.triangle.2.circlepath")
+                            .font(.sfBodyEmph)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(ColorTokens.primary)
                 }
+
+                weekSummary(plan)
+
+                Text(L10n.planReplanExplain.string)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 // The window the sessions live in — the week's own frame, directly under its
                 // heading, exactly as the design prints it.
@@ -139,6 +154,27 @@ struct StudyPlanView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .alert(L10n.planReplanDoneTitle.string, isPresented: $showsReplanDone) {
+            Button(L10n.commonDone.string, role: .cancel) {}
+        } message: {
+            Text(L10n.planReplanDoneBody.string)
+        }
+    }
+
+    private func weekSummary(_ plan: StudyPlan) -> some View {
+        let total = plan.sessions.count
+        let done = plan.sessions.filter { $0.status == .completed }.count
+        return VStack(alignment: .leading, spacing: Spacing.s2) {
+            Text(L10n.planWeekProgress.string(done, total))
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+            ProgressView(value: Double(done), total: Double(max(total, 1)))
+                .tint(ColorTokens.successText)
+        }
+        .padding(Spacing.s4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .accessibilityElement(children: .combine)
     }
 
     /// The week's capacity, as one card: green when the chosen availability holds every session
@@ -217,17 +253,16 @@ struct StudyPlanView: View {
     /// Same header style as `daySection`, so the seven rows read as one list. `Free` is not a button
     /// and has no action, so it is plain text rather than a chip.
     private func freeDay(_ day: Date) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
+        HStack {
             Text(day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
-
+            Spacer(minLength: Spacing.s2)
             Text(viewModel.freeDayTitle)
-                .font(.sfCallout)
+                .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textTertiary)
-                .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 32)
         .accessibilityElement(children: .combine)
     }
 
@@ -237,24 +272,19 @@ struct StudyPlanView: View {
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
 
-            // The design's compact dashed chips, wrapping — `SFChipFlow` breaks the line rather
-            // than clipping a long day.
-            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
-                ForEach(sessions) { session in
-                    sessionChip(session)
-                }
+            ForEach(sessions) { session in
+                sessionChip(session)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// "17:00 Algorithms" in a dashed capsule.
+    /// One session as a full-width card: status icon, subject, time and length, status word.
     ///
-    /// TAP OPENS THE DETAIL SHEET, LONG-PRESS OPENS THE SESSION'S ACTIONS. That pairing is what
-    /// keeps the design's compact chip from costing the G08 sheet or the mark-done / skip menu: a
-    /// `Menu` with a `primaryAction` behaves exactly that way, and VoiceOver lists the menu's
-    /// actions for the chip. A finished or skipped session has no actions left, so its chip is a
-    /// plain button to the sheet.
+    /// TAP OPENS THE DETAIL SHEET, LONG-PRESS OPENS THE SESSION'S ACTIONS. A `Menu` with a
+    /// `primaryAction` behaves exactly that way, and VoiceOver lists the menu's actions for the
+    /// card. A finished or skipped session has no actions left, so its card is a plain button to
+    /// the sheet.
     @ViewBuilder
     private func sessionChip(_ session: StudySession) -> some View {
         let chip = viewModel.sessionChip(for: session)
@@ -277,7 +307,7 @@ struct StudyPlanView: View {
                 }
                 Button(viewModel.skipTitle, role: .destructive) { Task { await viewModel.skip(session) } }
             } label: {
-                chipLabel(chip, text: label)
+                sessionRow(session, chip: chip)
             } primaryAction: {
                 selectedSession = session
             }
@@ -288,7 +318,7 @@ struct StudyPlanView: View {
             Button {
                 selectedSession = session
             } label: {
-                chipLabel(chip, text: label)
+                sessionRow(session, chip: chip)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(spokenLabel)
@@ -297,27 +327,56 @@ struct StudyPlanView: View {
         }
     }
 
-    private func chipLabel(_ chip: StudyPlanViewModel.SessionChip, text: String) -> some View {
-        HStack(spacing: Spacing.s1) {
-            Text(text)
-                .font(.sfCaption)
-                .lineLimit(1)
-                .strikethrough(chip.isStruckThrough)
+    private func sessionRow(_ session: StudySession, chip: StudyPlanViewModel.SessionChip) -> some View {
+        let symbol: String
+        let tint: Color
+        if chip.isStruckThrough {
+            symbol = "checkmark.circle.fill"
+            tint = ColorTokens.successText
+        } else if chip.isMissed {
+            symbol = "exclamationmark.circle.fill"
+            tint = ColorTokens.warningText
+        } else if chip.showsPlayGlyph {
+            symbol = "play.circle.fill"
+            tint = ColorTokens.primary
+        } else if chip.isDimmed {
+            symbol = "forward.circle"
+            tint = ColorTokens.textSecondary
+        } else {
+            symbol = "circle"
+            tint = ColorTokens.textSecondary
+        }
 
-            if chip.showsPlayGlyph {
-                Image(systemName: "play.circle.fill")
-                    .font(.sfCaption)
+        return HStack(spacing: Spacing.s3) {
+            Image(systemName: symbol)
+                .font(.sfTitleS)
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(session.subject)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .strikethrough(chip.isStruckThrough)
+                Text(L10n.planRowDetail.string(clockText(for: session.scheduledAt), session.estimatedMinutes))
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
             }
+
+            Spacer(minLength: Spacing.s2)
+
+            Text(chip.statusText)
+                .font(.sfCaption)
+                .foregroundStyle(tint)
+
+            Image(systemName: "chevron.right")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .accessibilityHidden(true)
         }
-        // A missed chip takes the amber TEXT token (AA-safe); every other state keeps today's colour.
-        .foregroundStyle(chip.isMissed ? ColorTokens.warningText : ColorTokens.textPrimary)
-        .padding(.horizontal, Spacing.s3)
-        .padding(.vertical, Spacing.s2)
-        .frame(minHeight: Layout.minTouchTarget)
-        .overlay {
-            Capsule()
-                .strokeBorder(ColorTokens.outline, style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
-        }
+        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
         .contentShape(.rect)
     }
 
