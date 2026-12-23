@@ -134,6 +134,7 @@ struct MaterialLibraryView: View {
         materialDestination: ((Material) -> AnyView)? = nil,
         generateDestination: ((Material) -> AnyView)? = nil,
         covers: (any MaterialCoverStore)? = nil,
+        browseState: (any LibraryBrowseStateStoring)? = nil,
         ownerName: String = ""
     ) {
         self.store = store
@@ -152,7 +153,9 @@ struct MaterialLibraryView: View {
         self.generateDestination = generateDestination
         self.ownerName = ownerName
         self.covers = covers
-        _viewModel = State(initialValue: MaterialLibraryViewModel(store: store, media: media, covers: covers))
+        _viewModel = State(initialValue: MaterialLibraryViewModel(
+            store: store, media: media, covers: covers, browseState: browseState
+        ))
     }
 
     var body: some View {
@@ -180,6 +183,11 @@ struct MaterialLibraryView: View {
         // duplicated it and opened a separate screen; that screen is still reachable from the
         // menu below, but the field above is what "search your library" means.
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPrompt))
+        // F02-e: the search text, sort and filter persist across launches, so a student who
+        // closed the app mid-search comes back to the same view rather than a reset one.
+        .onChange(of: viewModel.query) { _, _ in viewModel.saveBrowseState() }
+        .onChange(of: viewModel.sort) { _, _ in viewModel.saveBrowseState() }
+        .onChange(of: viewModel.filter) { _, _ in viewModel.saveBrowseState() }
         // Pull to refresh: the library is the one screen whose content changes from somewhere
         // else — a tutor publishes, another device uploads, a summary finishes generating. The
         // gesture is what a student reaches for before they reach for a reload button.
