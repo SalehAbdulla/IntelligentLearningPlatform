@@ -168,6 +168,11 @@ Add/add conflict in `DeckFirestoreMapper.swift` and `FirestoreDeckStore.swift`, 
   and `dynamicTypeSize` that were not defined anywhere on his branch (added both); `FlashcardBugFixTests`
   expected ~67% accuracy with one Hard, but his `accuracy` was `correctCount/reviewedCount` (33%) —
   changed `accuracy` to count Hard (`(correct + hard) / reviewed`) so the test's intent holds.
+- **Commit hygiene on the merged history** (`tools/check-commits.sh --range 1cba77ee..HEAD` → **log OK**):
+  two teammate commits the merge brought in failed the check — M2's `10cceb5b` was made under his Mac's
+  local-account name (aliased to him in `.mailmap`, the same class as M4's Gmail alias) and a
+  non-Conventional `F04` subject (`5119e29c`) is the one active entry in `commit-hygiene-allowlist.txt`.
+  Neither could be reworded without a force-push (docs/12 §5).
 
 ### 4.3 The F02 library tail — closed in code (23 Dec 2026)
 
