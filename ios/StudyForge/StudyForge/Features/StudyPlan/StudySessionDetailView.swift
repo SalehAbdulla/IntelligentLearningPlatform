@@ -243,9 +243,8 @@ struct StudySessionDetailView: View {
     /// existing Reschedule flow), or let it go (the existing Skip).
     private func missed(_ session: StudySession) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            // The board's sad face. SF Symbols has no sad face; `face.dashed` is the closest honest
-            // one — a face that did not happen — and it is decorative besides.
-            Image(systemName: "face.dashed")
+            // A missed time, said with a clock. Decorative: the title carries the meaning.
+            Image(systemName: "clock.badge.exclamationmark")
                 .font(.sfDisplayL)
                 .foregroundStyle(ColorTokens.warningText)
                 .accessibilityHidden(true)
