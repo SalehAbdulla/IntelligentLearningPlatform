@@ -51,9 +51,10 @@ struct ProgressDashboardView: View {
             }
         }
         .background(ColorTokens.surface)
-        // Step 4/7: one large title, collapsing to inline.
-        .navigationTitle(viewModel.title)
-        .navigationBarTitleDisplayMode(.large)
+        // The tab bar already names this screen ("Progress") — no large title. The bar is hidden
+        // (this root has no toolbar actions), so the stat tiles are the first thing under the
+        // fade; the name stays set for VoiceOver and for a pushed screen's back button.
+        .sfRootScreenTitleHidden(viewModel.title)
         .task { await viewModel.load() }
         #if DEBUG
         // Seeding or clearing demo data re-runs the dashboard's own load (see DemoDataCenter).
@@ -90,7 +91,12 @@ struct ProgressDashboardView: View {
                 topics(snapshot)
                 weakTopics(snapshot)
             }
-            .padding(Layout.screenMargin)
+            // No large title now: the stat tiles are the screen's first element and start
+            // `Layout.rootTopInset` below the status-bar fade (was the screen margin, under a
+            // nav bar that is hidden).
+            .padding(.horizontal, Layout.screenMargin)
+            .padding(.top, Layout.rootTopInset)
+            .padding(.bottom, Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -375,6 +381,7 @@ struct ProgressDashboardView: View {
         .padding(Layout.screenMargin)
         .sfElevation(.card, radius: Radius.l)
         .padding(Layout.screenMargin)
+        .padding(.top, Layout.rootTopInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
