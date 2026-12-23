@@ -130,7 +130,7 @@ struct FlashcardReviewViewModelTests {
         #expect(rated?.sr.interval == 0)
     }
 
-    @Test("Hard increments the hard count without increasing accuracy")
+    @Test("Hard counts toward accuracy but not the correct tally")
     func hardRatingCountsSeparately() async {
         let viewModel = FlashcardReviewViewModel(
             deck: deck(cards: [card(id: "c1"), card(id: "c2")]),
@@ -139,10 +139,14 @@ struct FlashcardReviewViewModelTests {
 
         await viewModel.rate(.hard)
 
+        // 797b20f6 made `accuracy` count Hard (a correct-but-difficult recall) and kept
+        // `correctCount` for Good/Easy alone. This test previously asserted accuracy stayed 0
+        // after a Hard — the stale half of the change; FlashcardBugFixTests pins the other
+        // half (1 Hard + 1 Good + 1 Again → 67%).
         #expect(viewModel.reviewedCount == 1)
         #expect(viewModel.hardCount == 1)
         #expect(viewModel.correctCount == 0)
-        #expect(viewModel.accuracyPercent == 0)
+        #expect(viewModel.accuracyPercent == 100)
     }
 
     @Test("A failed save keeps the card available for retry")
