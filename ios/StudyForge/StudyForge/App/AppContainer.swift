@@ -219,6 +219,11 @@ final class AppContainer {
     /// recent-searches rule is testable without touching the real `UserDefaults`.
     let recentSearches: any RecentSearchStore
 
+    /// F02-e — where the library's search text, sort and filter are kept between launches. One
+    /// shared store so the student Library tab, the Home library and the saved-collection list
+    /// all restore the same view. Protocol-backed so previews/tests never touch `UserDefaults`.
+    let libraryBrowseState: any LibraryBrowseStateStoring
+
     /// The platform's AI settings and the admin audit trail (F12, K07/K08). LOCAL-FIRST, so the admin
     /// panel is demonstrable before a backend serves `aiConfig`. Protocol-backed so screens can be
     /// previewed and tested with `InMemoryAIConfigurationStore`.
@@ -355,6 +360,7 @@ final class AppContainer {
         offlineCopies: (any OfflineCopyClearing)? = nil,
         materialCovers: (any MaterialCoverStore)? = nil,
         recentSearches: any RecentSearchStore = InMemoryRecentSearchStore(),
+        libraryBrowseState: any LibraryBrowseStateStoring = InMemoryLibraryBrowseStateStore(),
         aiConfigurations: any AIConfigurationStore = InMemoryAIConfigurationStore(),
         adminDirectory: any AdminDirectoryStore = InMemoryAdminDirectoryStore(),
         moderation: any ModerationStore = InMemoryModerationStore(),
@@ -397,6 +403,7 @@ final class AppContainer {
         self.offlineCopies = offlineCopies
         self.materialCovers = materialCovers
         self.recentSearches = recentSearches
+        self.libraryBrowseState = libraryBrowseState
         self.aiConfigurations = aiConfigurations
         self.adminDirectory = adminDirectory
         self.moderation = moderation
@@ -826,6 +833,7 @@ extension AppContainer {
             ].compactMap { $0 }),
             materialCovers: materialCovers,
             recentSearches: UserDefaultsRecentSearchStore(),
+            libraryBrowseState: UserDefaultsLibraryBrowseStateStore(),
             aiConfigurations: FileAIConfigurationStore(),
             adminDirectory: FileAdminDirectoryStore(),
             moderation: FileModerationStore(),
