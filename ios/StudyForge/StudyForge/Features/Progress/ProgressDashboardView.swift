@@ -96,6 +96,10 @@ struct ProgressDashboardView: View {
                     weakTopics(snapshot)
                     subjects(snapshot)
 
+                    // The two report screens, at the foot of the Plan tab. Both are driven by the
+                    // snapshot this screen already built, so neither can describe different data.
+                    reports(snapshot)
+
                 case .studyTools:
                     studyTools
                 }
@@ -328,11 +332,34 @@ struct ProgressDashboardView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
             } else {
                 ForEach(snapshot.subjects) { subject in
-                    subjectRow(subject)
+                    subjectLink(subject)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A subject row, tappable: it pushes the subject's own detail screen.
+    ///
+    /// The row itself is unchanged — this only adds the chevron and the 44 pt target. The detail
+    /// screen reads the SAME `SubjectProgress` value, so the two cannot disagree about the numbers
+    /// the student just tapped.
+    private func subjectLink(_ subject: SubjectProgress) -> some View {
+        NavigationLink {
+            ProgressSubjectDetailView(subject: subject, studyPlans: studyPlans)
+        } label: {
+            HStack(alignment: .center, spacing: Spacing.s2) {
+                subjectRow(subject)
+
+                Image(systemName: "chevron.forward")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// One subject row: its bar and percentage, or the board's "No sessions yet".
@@ -390,6 +417,64 @@ struct ProgressDashboardView: View {
             // Label and value read together with the bar, not as three separate stops.
             row.accessibilityElement(children: .combine)
         }
+    }
+
+    // MARK: Report screens
+
+    /// The two routes at the foot of the Plan tab: the badge grid and the PDF export.
+    ///
+    /// Both are pushed with the snapshot this screen already loaded, and the export screen also takes
+    /// the view model's clock and calendar, so the report prints the same period the ring above it
+    /// describes.
+    private func reports(_ snapshot: ProgressSnapshot) -> some View {
+        VStack(spacing: Spacing.s2) {
+            NavigationLink {
+                ProgressAchievementsView(
+                    states: AchievementEvaluator.evaluate(AchievementCatalogue.approved, snapshot: snapshot)
+                )
+            } label: {
+                reportRow(L10n.progressOpenAchievements.string, systemImage: "rosette")
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink {
+                ProgressExportView(
+                    snapshot: snapshot,
+                    calendar: viewModel.calendar,
+                    now: viewModel.currentDate
+                )
+            } label: {
+                reportRow(L10n.progressOpenExport.string, systemImage: "doc.text")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// One navigation row: glyph, name, chevron. The glyph and the chevron are decorative, and the
+    /// whole row is the 44 pt target.
+    private func reportRow(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: Spacing.s3) {
+            Image(systemName: systemImage)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            Text(title)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: Spacing.s2)
+
+            Image(systemName: "chevron.forward")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .contentShape(Rectangle())
     }
 
     // MARK: Plan card (the ring)
