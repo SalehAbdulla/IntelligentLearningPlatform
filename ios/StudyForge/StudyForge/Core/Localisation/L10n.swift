@@ -374,6 +374,11 @@ enum L10n: String, CaseIterable, Sendable {
     case libraryOnDevice         = "library.onDevice"
     case libraryDownload         = "library.download"
 
+    /// F02-f — the delete confirmation. A destructive, irreversible action needs a dialog that
+    /// names what is being deleted, not a one-tap menu item.
+    case libraryDeleteConfirmTitle   = "library.deleteConfirm.title"
+    case libraryDeleteConfirmMessage = "library.deleteConfirm.message"
+
     /// Read out to VoiceOver as part of the row, because a badge is invisible to a screen reader.
     case libraryInCloudA11y      = "library.inCloud.a11y"
 
