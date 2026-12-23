@@ -159,7 +159,11 @@ struct SummaryRegenerationTests {
 
     @Test("A regeneration that times out restores the summary and says why")
     func timeoutRestoresWithAnError() async throws {
-        let viewModel = model(provider: RotatingSummaryProvider(laterLatency: .seconds(5)), timeout: .milliseconds(80))
+        // The timeout is a REAL clock race: the first generate (latency ~0) must finish well
+        // inside it, and the regeneration (latency 5 s) must not. 80 ms was too tight — the first
+        // generate intermittently timed out under test load and left `summary` nil. 400 ms keeps
+        // the ratio (≪ 5 s) while giving the fast path room.
+        let viewModel = model(provider: RotatingSummaryProvider(laterLatency: .seconds(5)), timeout: .milliseconds(400))
         await viewModel.generate()?.value
         let before = try #require(viewModel.summary)
 
