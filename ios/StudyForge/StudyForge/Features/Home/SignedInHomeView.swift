@@ -102,7 +102,10 @@ struct SignedInHomeView: View {
             streakDays: nil,
             streakValue: { homeViewModel.streakValue($0) },
             streakLabel: homeViewModel.streakLabel,
-            combinesLines: true
+            // At accessibility sizes the header stacks the greeting and the bell, and the
+            // greeting must NOT stay the one-line shrink form — it was truncating "Good
+            // afternoon,…" at AX3 (seen on the simulator). The stacked form wraps instead.
+            combinesLines: !dynamicTypeSize.isAccessibilitySize
         )
 
         let streak = SFStreakWeekStrip(
