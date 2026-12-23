@@ -440,7 +440,7 @@
 "plan.availabilitySummary"        = "%d days · %@ · about %d h a week";
 "plan.availabilitySummaryOne"     = "%d day · %@ · about %d h a week";
 "plan.availabilityWindow"         = "%@, %@ - %@";
-"plan.deadlineHeading" = "When's your next exam?";
+"plan.deadlineHeading" = "When is your project due?";
 "plan.examDatesHeading" = "When are your exams?";
 "plan.examDateLabel"    = "Exam date";
 "plan.noDeadline"      = "No deadline";
@@ -1108,3 +1108,22 @@
 "coach.cloudPrivacyNote"          = "The cloud generates the wording, but the passages are found on your device. Your files are never uploaded.";
 "coach.continueOffline"           = "Continue offline";
 
+
+/* F06 exam and project reminders */
+"notification.examWeekBody"    = "Exam in 1 week, on %@.";
+"notification.projectDueTitle" = "Project deadline";
+"notification.projectDueBody"  = "Your project is due in 3 days, on %@.";
+"plan.dates.heading"           = "Exams and project";
+"plan.dates.exam"              = "%@ exam";
+"plan.dates.project"           = "Project due";
+"plan.dates.today"             = "today";
+"plan.dates.tomorrow"          = "tomorrow";
+"plan.dates.inDays"            = "in %lld days";
+"plan.dates.when"              = "%1$@ · %2$@";
+"plan.dates.examReminder"      = "Reminder 1 week before: %@";
+"plan.dates.projectReminder"   = "Reminder 3 days before: %@";
+"plan.dates.reminderPassed"    = "The reminder time has already passed";
+"plan.dates.remindersOff"      = "Study reminders are off";
+"plan.dates.examHeading"       = "Exam dates";
+"plan.dates.examHint"          = "We remind you 1 week before each exam.";
+"plan.dates.projectHint"       = "We remind you 3 days before the project is due.";

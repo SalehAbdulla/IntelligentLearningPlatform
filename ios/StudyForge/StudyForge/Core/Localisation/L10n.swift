@@ -611,6 +611,25 @@ enum L10n: String, CaseIterable, Sendable {
     /// "Before start · 20:30" while the lead itself stays in `reminderLead`.
     case planRemindersHeading        = "plan.reminders.heading"
     case planRemindersBeforeStart    = "plan.reminders.beforeStart"
+
+    // MARK: F06 exam and project dates
+    case notificationExamWeekBody     = "notification.examWeekBody"
+    case notificationProjectDueTitle  = "notification.projectDueTitle"
+    case notificationProjectDueBody   = "notification.projectDueBody"
+    case planDatesHeading             = "plan.dates.heading"
+    case planDatesExam                = "plan.dates.exam"
+    case planDatesProject             = "plan.dates.project"
+    case planDatesToday               = "plan.dates.today"
+    case planDatesTomorrow            = "plan.dates.tomorrow"
+    case planDatesInDays              = "plan.dates.inDays"
+    case planDatesWhen                = "plan.dates.when"
+    case planDatesExamReminder        = "plan.dates.examReminder"
+    case planDatesProjectReminder     = "plan.dates.projectReminder"
+    case planDatesReminderPassed      = "plan.dates.reminderPassed"
+    case planDatesRemindersOff        = "plan.dates.remindersOff"
+    case planDatesExamHeading         = "plan.dates.examHeading"
+    case planDatesExamHint            = "plan.dates.examHint"
+    case planDatesProjectHint         = "plan.dates.projectHint"
     /// The note a RUNNING session carries: the app watches the session's window, so a student who
     /// forgets to tap Mark done is still recorded.
     case planSessionActivityNote     = "plan.sessionActivityNote"
