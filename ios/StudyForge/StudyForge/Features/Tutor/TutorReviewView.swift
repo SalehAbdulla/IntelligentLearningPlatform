@@ -36,26 +36,50 @@ struct TutorReviewView: View {
         TutorReviewAggregation.filter(loader.groups, courseId: courseFilter, lowConfidenceOnly: lowConfidenceOnly)
     }
 
+    /// True while the queue has loaded and nothing is waiting at all — the one state that hides
+    /// the filter chips and centres the empty state vertically.
+    private var isEmptyQueue: Bool { loader.hasLoaded && loader.groups.isEmpty }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
-                if let error = loader.error {
-                    SFErrorBanner(error: error, onRecover: { Task { await loader.load() } })
+        GeometryReader { proxy in
+            // The area the empty state may centre in: between the status-bar fade (top safe
+            // area) and the tab bar (bottom safe-area inset — the shell hangs `SFTabBar` off a
+            // `safeAreaInset(.bottom)`), NOT the full screen. `proxy.size.height` is the full
+            // offer including both insets, so subtract them.
+            let availableHeight = proxy.size.height - proxy.safeAreaInsets.top - proxy.safeAreaInsets.bottom
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    if let error = loader.error {
+                        SFErrorBanner(error: error, onRecover: { Task { await loader.load() } })
+                    }
+
+                    // The filter chips only make sense when there is something to filter: hidden
+                    // when the queue is empty, so the empty state is the first (and only) element.
+                    if !loader.groups.isEmpty {
+                        filterBar
+                    }
+
+                    content
                 }
-
-                filterBar
-
-                content
+                .padding(.horizontal, Layout.screenMargin)
+                .padding(.top, isEmptyQueue ? 0 : Layout.rootTopInset)
+                .padding(.bottom, Spacing.s6)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: isEmptyQueue ? .center : .leading)
+                .frame(maxWidth: .infinity)
+                // With an empty queue the column fills the space above the tab bar so the
+                // SFEmptyState is centred there vertically, not pinned top-left and not
+                // centred across the bar.
+                .frame(minHeight: isEmptyQueue ? max(availableHeight, 0) : nil,
+                       alignment: isEmptyQueue ? .center : .top)
             }
-            .padding(.horizontal, Layout.screenMargin)
-            .padding(.top, Spacing.s3)
-            .padding(.bottom, Spacing.s6)
-            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .background(ColorTokens.surface)
         }
         .background(ColorTokens.surface)
-        .navigationTitle(L10n.tabReview.string)
-        .navigationBarTitleDisplayMode(.large)
+        // The tab bar already names this screen ("Review") — no large title. Review has no
+        // toolbar actions, so the bar is hidden and the filter chips are the first thing under
+        // the fade; the name stays set for VoiceOver and a pushed screen's back button.
+        .sfRootScreenTitleHidden(L10n.tabReview.string)
         .sfTopScrollEdge()
         .task { await loader.load() }
         .confirmationDialog(
@@ -70,7 +94,7 @@ struct TutorReviewView: View {
             }
             Button(L10n.commonCancel.string, role: .cancel) { pendingBulk = nil }
         } message: {
-            Text(L10n.tutorBulkApproveConfirmBody.string)
+            Text(bulkConfirmMessage)
         }
     }
 
@@ -82,6 +106,12 @@ struct TutorReviewView: View {
             return L10n.tutorReviewBulkConfirmLow.string(group.pendingCount, lowCount)
         }
         return L10n.tutorReviewBulkConfirmCount.string(group.pendingCount)
+    }
+
+    /// The confirm body names the COURSE the bulk approval applies to, then the existing hint.
+    private var bulkConfirmMessage: String {
+        guard let group = pendingBulk else { return "" }
+        return "\(group.course.name) — \(L10n.tutorBulkApproveConfirmBody.string)"
     }
 
     // MARK: Filter bar
@@ -173,44 +203,23 @@ struct TutorReviewView: View {
         .accessibilityHidden(true)
     }
 
-    /// Nothing is waiting at all.
+    /// Nothing is waiting at all — the shared `SFEmptyState`, centred in the available space
+    /// (the filter chips are hidden in this state: see `isEmptyQueue`).
     private var allReviewedState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.success)
-                .accessibilityHidden(true)
-
-            Text(L10n.tutorAllReviewedTitle.string)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-
-            Text(L10n.tutorReviewEmptyBody.string)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
-        .accessibilityElement(children: .combine)
+        SFEmptyState(
+            systemImage: "checkmark.circle.fill",
+            title: L10n.tutorAllReviewedTitle.string,
+            message: L10n.tutorReviewEmptyBody.string
+        )
     }
 
     /// Items exist, but the course chip or the low-confidence toggle hid them.
     private var filterEmptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(L10n.tutorReviewEmptyTitle.string)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-            Text(L10n.tutorFilterHidItems.string)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l, style: .continuous))
-        .accessibilityElement(children: .combine)
+        SFEmptyState(
+            systemImage: "line.3.horizontal.decrease.circle",
+            title: L10n.tutorReviewEmptyTitle.string,
+            message: L10n.tutorFilterHidItems.string
+        )
     }
 
     /// Course name · "3 pending" · trailing "Approve all" (not "Approve all shown").
