@@ -5,6 +5,12 @@
 //  I10 — `90_GroupSpace_Detail_Board_{M4}` (docs/03 §I, P0). The shared board: pinned resources, the
 //  member list with presence, and the way into the chat (I11) and the live quiz (I12–I14).
 //
+//  WHERE PRESENCE COMES FROM
+//  -------------------------
+//  The dots and the online count are read from the view model, which asks an injected
+//  `PresenceProvider` — so a live source can replace the stored flag without this screen changing. The
+//  watch is started in the board's single `.task`, beside loading, so it is cancelled with the screen.
+//
 
 import SwiftUI
 
@@ -15,6 +21,7 @@ struct GroupDetailView: View {
 
     @State private var viewModel: GroupDetailViewModel
     @State private var isPinning = false
+    @State private var isLoadingMaterials = false
     @State private var availableMaterials: [Material] = []
     @State private var isStartingQuiz = false
 
@@ -49,12 +56,20 @@ struct GroupDetailView: View {
                     .padding(Layout.screenMargin)
             } else if let group = viewModel.group {
                 content(group)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.group?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await viewModel.load() }
+        // ONE task for both, deliberately: the presence watch has to be cancelled with the screen, so
+        // it belongs to the same lifecycle as loading rather than to a second, parallel modifier.
+        .task {
+            await viewModel.load()
+            await viewModel.observePresence()
+        }
         .sheet(isPresented: $isPinning) { pinSheet }
         .sheet(isPresented: $isStartingQuiz) {
             LiveQuizView(
@@ -68,7 +83,7 @@ struct GroupDetailView: View {
     private func content(_ group: StudyGroup) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
-                Text("\(viewModel.memberCountTitle(group.members.count)) · \(viewModel.onlineTitle(group.members.filter(\.isOnline).count))")
+                Text("\(viewModel.memberCountTitle(group.members.count)) · \(viewModel.onlineTitle(viewModel.onlineCount))")
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
 
@@ -86,7 +101,9 @@ struct GroupDetailView: View {
                             .font(.sfBodyEmph)
                             .foregroundStyle(ColorTokens.primary)
                             .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
                     }
+                    .buttonStyle(.plain)
 
                     Button {
                         isStartingQuiz = true
@@ -133,7 +150,11 @@ struct GroupDetailView: View {
                 Spacer(minLength: Spacing.s2)
                 Button {
                     isPinning = true
-                    Task { availableMaterials = await viewModel.availableMaterials() }
+                    isLoadingMaterials = true
+                    Task {
+                        availableMaterials = await viewModel.availableMaterials()
+                        isLoadingMaterials = false
+                    }
                 } label: {
                     Image(systemName: "plus")
                         .font(.sfBody)
@@ -174,17 +195,21 @@ struct GroupDetailView: View {
             }
 
             Spacer(minLength: Spacing.s2)
+
+            Button(role: .destructive) {
+                Task { await viewModel.unpin(resource) }
+            } label: {
+                Image(systemName: "pin.slash")
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.commonDelete.string)
         }
         .padding(Spacing.s3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                Task { await viewModel.unpin(resource) }
-            } label: {
-                Label(L10n.commonDelete.string, systemImage: "pin.slash")
-            }
-        }
     }
 
     // MARK: Members
@@ -203,9 +228,11 @@ struct GroupDetailView: View {
 
     private func memberRow(_ member: GroupMember) -> some View {
         HStack(spacing: Spacing.s3) {
-            // A presence dot, which is the only thing the row needs beyond the name.
+            // A presence dot. The view model answers — not the flag the group happened to load with —
+            // so the provider is the single source, and the dot is the only thing the row needs beyond
+            // the name.
             Circle()
-                .fill(member.isOnline ? ColorTokens.success : ColorTokens.textTertiary)
+                .fill(viewModel.isOnline(member) ? ColorTokens.success : ColorTokens.textTertiary)
                 .frame(width: Spacing.s2, height: Spacing.s2)
                 .accessibilityHidden(true)
 
@@ -232,7 +259,11 @@ struct GroupDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s3) {
-                    if availableMaterials.isEmpty {
+                    if isLoadingMaterials {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .padding(.top, Spacing.s6)
+                    } else if availableMaterials.isEmpty {
                         Text(viewModel.noResourcesTitle)
                             .font(.sfCallout)
                             .foregroundStyle(ColorTokens.textSecondary)
@@ -248,6 +279,7 @@ struct GroupDetailView: View {
                                     Image(systemName: material.source.symbolName)
                                         .font(.sfBody)
                                         .foregroundStyle(ColorTokens.primary)
+                                        .accessibilityHidden(true)
                                     Text(material.title)
                                         .font(.sfBodyEmph)
                                         .foregroundStyle(ColorTokens.textPrimary)
