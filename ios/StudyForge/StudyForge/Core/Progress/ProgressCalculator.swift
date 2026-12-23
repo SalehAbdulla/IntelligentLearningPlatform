@@ -74,6 +74,7 @@ enum ProgressCalculator {
             minutesThisWeek: minutesInCurrentWeek(days: days, calendar: calendar, now: input.now),
             weeklyGoalHours: input.weeklyGoalHours,
             weeklyActivity: currentWeek(days: days, calendar: calendar, now: input.now),
+            history: history(days: days, calendar: calendar, now: input.now),
             subjects: subjectProgress(input.plan, now: input.now),
             topics: topicMastery(input.quizzes),
             itemsCompleted: days.values.reduce(0) { $0 + $1.items },
@@ -174,6 +175,32 @@ enum ProgressCalculator {
         -> Int {
         currentWeek(days: days, calendar: calendar, now: now)
             .reduce(0) { $0 + $1.minutes }
+    }
+
+    /// How far back `history` reaches: 90 days, the longest range the export report offers.
+    ///
+    /// NINETY, not a shorter "twelve weeks": the report's third option is labelled "90 days", and a
+    /// window of 84 would silently clamp that option to 84 days while the screen kept saying 90.
+    /// The whole point of holding this window is that a range can be honest about what it covers.
+    static let historyDays = 90
+
+    /// Every day of the last `historyDays`, oldest first, zero-activity days included.
+    ///
+    /// CONTIGUOUS, not only the days something happened. The export report counts "active days in
+    /// the period" and clamps its period to the days held here, so a gap would make both figures
+    /// describe a window that never existed.
+    static func history(days: [Date: DayTotals], calendar: Calendar, now: Date = .now)
+        -> [DailyActivity] {
+
+        let today = calendar.startOfDay(for: now)
+        guard let first = calendar.date(byAdding: .day, value: -(historyDays - 1), to: today)
+        else { return [] }
+
+        return (0..<historyDays).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: first) else { return nil }
+            let totals = days[day] ?? DayTotals()
+            return DailyActivity(day: day, minutes: totals.minutes, items: totals.items)
+        }
     }
 
     // MARK: - Quiz statistics
@@ -399,18 +426,32 @@ enum ProgressCalculator {
             var missed = 0
             var upcoming = 0
             var minutes = 0
+            // The two dates the subject-details screen prints. Both stay `nil` until a session
+            // supplies them, so "no sessions yet" and "a date" cannot be confused.
+            var nextSessionAt: Date?
+            var lastCompletedAt: Date?
 
             for session in sessions {
                 switch sessionBucket(session, now: now) {
                 case .done:
                     done += 1
                     minutes += session.estimatedMinutes
+                    if let latest = lastCompletedAt {
+                        lastCompletedAt = max(latest, session.scheduledAt)
+                    } else {
+                        lastCompletedAt = session.scheduledAt
+                    }
                 case .skipped:
                     skipped += 1
                 case .missed:
                     missed += 1
                 case .upcoming:
                     upcoming += 1
+                    if let soonest = nextSessionAt {
+                        nextSessionAt = min(soonest, session.scheduledAt)
+                    } else {
+                        nextSessionAt = session.scheduledAt
+                    }
                 }
             }
 
@@ -421,7 +462,9 @@ enum ProgressCalculator {
                 minutesStudied: minutes,
                 skippedSessions: skipped,
                 missedSessions: missed,
-                upcomingSessions: upcoming
+                upcomingSessions: upcoming,
+                nextSessionAt: nextSessionAt,
+                lastCompletedAt: lastCompletedAt
             )
         }
         .sorted { $0.subject < $1.subject }
