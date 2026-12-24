@@ -64,16 +64,22 @@ final class SummaryFlowViewModel {
     private let store: any SummaryStore
     private let learningStyle: LearningStyle
 
+    /// The student's saved target grade from B03, forwarded into the prompt. `nil` when
+    /// unanswered — the prompt then adds no ambition line and behaves as before.
+    private let targetGrade: TargetGrade?
+
     init(
         material: Material,
         router: AIRouter,
         store: any SummaryStore,
-        learningStyle: LearningStyle = .visual
+        learningStyle: LearningStyle = .visual,
+        targetGrade: TargetGrade? = nil
     ) {
         self.material = material
         self.router = router
         self.store = store
         self.learningStyle = learningStyle
+        self.targetGrade = targetGrade
     }
 
     // MARK: Phase
@@ -179,7 +185,8 @@ final class SummaryFlowViewModel {
             materialId: material.id,
             text: material.text,
             language: language,
-            learningStyle: learningStyle
+            learningStyle: learningStyle,
+            targetGrade: targetGrade
         )
 
         do {
