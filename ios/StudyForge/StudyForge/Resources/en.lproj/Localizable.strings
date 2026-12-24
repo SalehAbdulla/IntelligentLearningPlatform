@@ -304,15 +304,18 @@
 /* ── B01 Profile setup, academic (docs/03 §B, step 1 of 3) ─────────────── */
 "profile.academic.title"                 = "Your studies";
 "profile.academic.subtitle"              = "This is how we file your material and shape your study plan. You can change it later.";
+"profile.academic.allRequired"           = "All fields on this step are required.";
 "profile.academic.university"            = "University";
-"profile.academic.universityPlaceholder" = "Type or choose your university";
+"profile.academic.universityPlaceholder" = "Type your university";
+"profile.academic.universityOther"       = "Other";
 "profile.academic.major"                 = "Major or programme";
+"profile.academic.majorPlaceholder"      = "e.g. Information Technology";
 "profile.academic.majorHint"             = "The programme you are enrolled in";
 "profile.academic.year"                  = "Year of study";
-"profile.academic.courses"               = "Enrolled courses";
-"profile.academic.coursesEmpty"          = "Your course list will appear here. Add your own subject below.";
-"profile.academic.addCourse"             = "Add a subject";
-"profile.academic.addCoursePlaceholder"  = "Type a subject, then Done";
+"profile.academic.courses"               = "Courses";
+"profile.academic.coursesEmpty"          = "Your course list will appear here. Add your own course below.";
+"profile.academic.addCourse"             = "Add a course";
+"profile.academic.addCoursePlaceholder"  = "Type a course, then Done";
 "profile.academic.submitting"            = "Saving…";
 "profile.academic.error.university"      = "Choose your university.";
 "profile.academic.error.major"           = "Enter your major or programme.";
