@@ -180,46 +180,131 @@ struct CalendarView: View {
     }
 
     private func row(_ entry: CalendarEntry) -> some View {
-        HStack(spacing: Spacing.s3) {
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(entry.title)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                Text(detail(entry))
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                if entry.item == nil {
-                    Text(L10n.calendarFromPlan.string)
-                        .font(.sfCaption)
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            HStack(spacing: Spacing.s3) {
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(entry.title)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .strikethrough(entry.record?.outcome == .done)
+                    Text(detail(entry))
+                        .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.textSecondary)
+                    if entry.isFromPlan {
+                        Text(L10n.calendarFromPlan.string)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    }
                 }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
 
-            Spacer(minLength: Spacing.s2)
+                Spacer(minLength: Spacing.s2)
 
-            if entry.kind != .classSession {
-                Text(viewModel.daysLeftText(until: entry.date))
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                statusLabel(entry)
             }
-            if entry.item != nil {
-                Button(role: .destructive) {
-                    Task { await viewModel.delete(entry) }
-                } label: {
-                    Image(systemName: "trash")
-                        .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(ColorTokens.error)
-                .accessibilityLabel(L10n.commonDelete.string + " " + entry.title)
+
+            // Plan dates are read-only: they are edited on the plan, never here.
+            if !entry.isFromPlan {
+                actions(entry)
             }
         }
         .padding(Spacing.s3)
         .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+    }
+
+    /// The word at the end of a row: what was recorded, that it is overdue, or how far away it is.
+    /// Colour is never the only signal — the word carries the meaning for a screen reader too.
+    @ViewBuilder
+    private func statusLabel(_ entry: CalendarEntry) -> some View {
+        if let record = entry.record {
+            Text(record.outcome == .done ? L10n.calendarStatusDone.string : L10n.calendarStatusSkipped.string)
+                .font(.sfCaption)
+                .foregroundStyle(
+                    record.outcome == .done ? ColorTokens.successText : ColorTokens.textSecondary
+                )
+        } else if entry.isOverdue {
+            Text(L10n.calendarOverdue.string)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.warningText)
+        } else if entry.kind != .classSession {
+            Text(viewModel.daysLeftText(until: entry.date))
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textPrimary)
+        }
+    }
+
+    /// Done, Skip and Delete before a decision; the outcome and Undo after it. A day that has not
+    /// arrived yet cannot be recorded, so those two buttons are disabled rather than hidden — a
+    /// control that disappears is harder to understand than one that says why it is unavailable.
+    private func actions(_ entry: CalendarEntry) -> some View {
+        HStack(spacing: Spacing.s2) {
+            if entry.record == nil {
+                rowButton(
+                    L10n.calendarMarkDone.string,
+                    symbol: "checkmark.circle.fill",
+                    tint: ColorTokens.successText,
+                    enabled: viewModel.canRecord(entry)
+                ) {
+                    Task { await viewModel.markDone(entry) }
+                }
+                .accessibilityLabel(L10n.calendarMarkDone.string + ", " + entry.title)
+
+                rowButton(
+                    L10n.calendarMarkSkip.string,
+                    symbol: "arrow.uturn.right.circle",
+                    tint: ColorTokens.textSecondary,
+                    enabled: viewModel.canRecord(entry)
+                ) {
+                    Task { await viewModel.markSkipped(entry) }
+                }
+                .accessibilityLabel(L10n.calendarMarkSkip.string + ", " + entry.title)
+            } else {
+                rowButton(
+                    L10n.calendarUndo.string,
+                    symbol: "arrow.uturn.backward",
+                    tint: ColorTokens.primary,
+                    enabled: true
+                ) {
+                    Task { await viewModel.undo(entry) }
+                }
+                .accessibilityLabel(L10n.calendarUndo.string + ", " + entry.title)
+            }
+
+            Spacer(minLength: Spacing.s2)
+
+            Button(role: .destructive) {
+                Task { await viewModel.delete(entry) }
+            } label: {
+                Image(systemName: "trash")
+                    .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(ColorTokens.error)
+            .accessibilityLabel(L10n.commonDelete.string + ", " + entry.title)
+        }
+    }
+
+    private func rowButton(
+        _ title: String,
+        symbol: String,
+        tint: Color,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.sfFootnote)
+                .padding(.horizontal, Spacing.s3)
+                .frame(minHeight: Layout.minTouchTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(tint)
+        .opacity(enabled ? 1 : 0.45)
+        .disabled(!enabled)
     }
 
     private func detail(_ entry: CalendarEntry) -> String {
