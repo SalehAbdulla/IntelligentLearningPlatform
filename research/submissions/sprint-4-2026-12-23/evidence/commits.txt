@@ -1,9 +1,21 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. bcb7f8ea
-# 237 commits. Each is followed by its GitHub URL.
-# 28 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 7060301a
+# 243 commits. Each is followed by its GitHub URL.
+# 29 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+7060301a  2026-12-24  docs(03): record B01 telling the student what is still needed
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7060301a
+f72dcf29  2026-12-24  test(F01): cover B01 missing fields, summary and live per-field reasons
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f72dcf29
+ef0f4c58  2026-12-24  fix(F01): B01 shows 'Still needed' above Continue and per-field reasons live
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ef0f4c58
+c88f6003  2026-12-24  fix(F01): B01 says what is missing live — missingFields + live field errors
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c88f6003
+ef62a9f9  2026-12-24  feat(l10n): 'Still needed: %@' copy for B01
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ef62a9f9
+dfabdc88  2026-12-24  feat(l10n): add the 'Still needed' key (B01 review follow-up)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/dfabdc88
 bcb7f8ea  2026-12-24  docs(03): record the B01 review pass (pinned Continue, rows, chips, copy)
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/bcb7f8ea
 68409cff  2026-12-24  test(F01): cover B01 canContinue, suggestions, course title and Other university
@@ -480,6 +492,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+2a94dde0  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after the B01 review
 8b0679af  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
 62c61519  2026-12-23  docs(sprints): add the standard-size screens and Reduce Motion evidence (16 figures)
 8b45eeda  2026-12-23  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
