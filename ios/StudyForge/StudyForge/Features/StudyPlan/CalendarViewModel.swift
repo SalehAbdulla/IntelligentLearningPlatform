@@ -14,9 +14,18 @@ struct CalendarEntry: Equatable, Identifiable, Sendable {
     let kind: CalendarItem.Kind
     let title: String
     let course: String
+    /// The moment this row stands for: a class's lesson on the selected day, or a one-off's date.
     let date: Date
     /// `nil` for a date that belongs to the study plan: it is changed there, not here.
     let item: CalendarItem?
+    /// What the student recorded for THIS row, when there is anything. `nil` for plan dates, which
+    /// are read-only.
+    let record: CalendarRecord?
+    /// An unrecorded one-off whose day has gone. It stays on screen because it is still a decision
+    /// the student has not made.
+    let isOverdue: Bool
+
+    var isFromPlan: Bool { item == nil }
 }
 
 @MainActor
@@ -27,6 +36,9 @@ final class CalendarViewModel {
     private(set) var planEntries: [CalendarEntry] = []
     private(set) var preferences: NotificationPreferences = .default
     private(set) var error: AppError?
+    /// True once the store has answered at least once, so a card can say "nothing coming up"
+    /// instead of showing a spinner that never resolves.
+    private(set) var hasLoaded = false
 
     /// `nil` shows every kind.
     var filter: CalendarItem.Kind?
@@ -73,6 +85,7 @@ final class CalendarViewModel {
         } catch {
             self.error = .server(reference: "calendar-load")
         }
+        hasLoaded = true
     }
 
     /// Saves and reloads. Returns `false` when the item could not be saved.
@@ -97,6 +110,48 @@ final class CalendarViewModel {
         }
     }
 
+    // MARK: Recording
+
+    /// Whether this row may be recorded now. A plan date is read-only; a weekly lesson waits for its
+    /// own day; a one-off may be recorded before its date.
+    func canRecord(_ entry: CalendarEntry) -> Bool {
+        guard let item = entry.item else { return false }
+        return item.canRecord(on: entry.date, now: now(), calendar: calendar)
+    }
+
+    func markDone(_ entry: CalendarEntry) async {
+        await setRecord(.done, for: entry)
+    }
+
+    func markSkipped(_ entry: CalendarEntry) async {
+        await setRecord(.skipped, for: entry)
+    }
+
+    func undo(_ entry: CalendarEntry) async {
+        await setRecord(nil, for: entry)
+    }
+
+    /// Writes the outcome onto the item and persists it. Undo is always allowed; setting one is not,
+    /// for a future date.
+    private func setRecord(_ outcome: CalendarRecord.Outcome?, for entry: CalendarEntry) async {
+        guard let item = entry.item else { return }
+        if outcome != nil, !item.canRecord(on: entry.date, now: now(), calendar: calendar) {
+            return
+        }
+        var updated = item
+        let record = outcome.map {
+            CalendarRecord(outcome: $0, occurrence: entry.date, recordedAt: now())
+        }
+        updated.setRecord(record, for: entry.date, calendar: calendar)
+        do {
+            try await store.add(updated)
+        } catch {
+            self.error = .server(reference: "calendar-record")
+            return
+        }
+        await load()
+    }
+
     private static func entries(from plan: StudyPlan?) -> [CalendarEntry] {
         guard let plan else { return [] }
         var entries = plan.input.examDates.map { exam in
@@ -106,7 +161,9 @@ final class CalendarViewModel {
                 title: exam.subject,
                 course: exam.subject,
                 date: exam.date,
-                item: nil
+                item: nil,
+                record: nil,
+                isOverdue: false
             )
         }
         if let deadline = plan.input.deadline {
@@ -116,7 +173,9 @@ final class CalendarViewModel {
                 title: L10n.planDatesProject.string,
                 course: "",
                 date: deadline,
-                item: nil
+                item: nil,
+                record: nil,
+                isOverdue: false
             ))
         }
         return entries
@@ -160,31 +219,80 @@ final class CalendarViewModel {
         filter.map { [$0] } ?? CalendarItem.Kind.allCases
     }
 
-    /// Classes: the lessons of the selected day. Every other kind: what is still ahead.
+    /// Classes: the lesson that falls on the selected day. Every other kind: everything the student
+    /// put there — upcoming, overdue while unrecorded, and recorded so it can be undone. Plan dates
+    /// stay read-only and only appear while they are still ahead.
     func entries(for kind: CalendarItem.Kind) -> [CalendarEntry] {
-        let own = items.filter { item in
-            guard item.kind == kind else { return false }
-            return item.repeatsWeekly
-                ? item.falls(on: selectedDay, calendar: calendar)
-                : item.date >= today
+        let own = items.filter { $0.kind == kind }.compactMap { item -> CalendarEntry? in
+            if item.repeatsWeekly {
+                guard item.falls(on: selectedDay, calendar: calendar) else { return nil }
+                return entry(for: item, occurrence: lessonDate(of: item, on: selectedDay))
+            }
+            return entry(for: item, occurrence: item.date)
         }
-        .map { item in
-            CalendarEntry(
-                id: item.id,
-                kind: item.kind,
-                title: item.title,
-                course: item.course,
-                date: item.date,
-                item: item
-            )
+        let fromPlan = planEntries.filter {
+            $0.kind == kind && calendar.startOfDay(for: $0.date) >= today
         }
-        let fromPlan = planEntries.filter { $0.kind == kind && $0.date >= today }
 
         return (own + fromPlan).sorted { left, right in
             kind == .classSession
                 ? clock(left.date) < clock(right.date)
                 : left.date < right.date
         }
+    }
+
+    /// How far ahead a weekly class is searched for a lesson the student has not recorded. Bounded,
+    /// so a class whose every foreseeable lesson is done drops off the card instead of being
+    /// searched for ever.
+    private static let nextLessonSearch = 8
+
+    /// The soonest rows still worth showing on the home card: not yet recorded, today or later.
+    ///
+    /// A weekly class contributes the next lesson it has NOT recorded. Recording today's lesson
+    /// must not remove the class from the card while next week's lesson is still ahead.
+    func nextEntries(limit: Int = 3) -> [CalendarEntry] {
+        let own = items.compactMap { item -> CalendarEntry? in
+            let occurrence = item.repeatsWeekly
+                ? item.occurrences(from: today, count: Self.nextLessonSearch, calendar: calendar)
+                    .first { item.record(for: $0, calendar: calendar) == nil }
+                : item.date
+            guard let occurrence,
+                  calendar.startOfDay(for: occurrence) >= today,
+                  item.record(for: occurrence, calendar: calendar) == nil
+            else { return nil }
+            return entry(for: item, occurrence: occurrence)
+        }
+        let fromPlan = planEntries.filter { calendar.startOfDay(for: $0.date) >= today }
+        return Array((own + fromPlan).sorted { $0.date < $1.date }.prefix(max(0, limit)))
+    }
+
+    /// One row for one occurrence: the record it carries and whether it is overdue.
+    private func entry(for item: CalendarItem, occurrence: Date) -> CalendarEntry {
+        let record = item.record(for: occurrence, calendar: calendar)
+        let isOverdue = record == nil
+            && !item.repeatsWeekly
+            && calendar.startOfDay(for: occurrence) < today
+        return CalendarEntry(
+            id: item.id + "#" + CalendarItem.dayKey(for: occurrence, calendar: calendar),
+            kind: item.kind,
+            title: item.title,
+            course: item.course,
+            date: occurrence,
+            item: item,
+            record: record,
+            isOverdue: isOverdue
+        )
+    }
+
+    /// The lesson of `item` that falls on `day`, keeping the class's own time of day.
+    private func lessonDate(of item: CalendarItem, on day: Date) -> Date {
+        let time = calendar.dateComponents([.hour, .minute], from: item.date)
+        return calendar.date(
+            bySettingHour: time.hour ?? 0,
+            minute: time.minute ?? 0,
+            second: 0,
+            of: day
+        ) ?? day
     }
 
     private func clock(_ date: Date) -> Int {
