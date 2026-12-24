@@ -24,10 +24,40 @@ struct AdminUsersView: View {
     /// The account whose detail sheet is open, by id so the sheet always reads the live row.
     @State private var selectedUserId: String?
 
-    init(store: any AdminDirectoryStore, audit: any AIConfigurationStore, actorName: String) {
+    /// The Account Recovery console's dependencies (F12, K02), so the detail sheet's Support Actions
+    /// can open it.
+    ///
+    /// OPTIONAL and defaulted, deliberately: the console needs a case store, an audit trail and an auth
+    /// service, and a caller that has none of them — a preview, a test — gets NO Support Actions
+    /// section rather than a control that cannot work. The real path always supplies them
+    /// (`AdminDashboardView`).
+    private let recovery: (any AccountRecoveryStore)?
+    private let auth: (any AuthService)?
+
+    /// The audit trail and the signed-in role, handed to the console.
+    ///
+    /// `actorRole` defaults to `.student` — least privilege — so a caller that forgets to pass it gets
+    /// a section that is not offered, rather than a console that would act as an administrator.
+    private let audit: any AIConfigurationStore
+    private let actorRole: AppRole
+
+    init(
+        store: any AdminDirectoryStore,
+        audit: any AIConfigurationStore,
+        actorId: String,
+        actorName: String,
+        recovery: (any AccountRecoveryStore)? = nil,
+        auth: (any AuthService)? = nil,
+        actorRole: AppRole = .student
+    ) {
+        self.recovery = recovery
+        self.auth = auth
+        self.audit = audit
+        self.actorRole = actorRole
         _viewModel = State(initialValue: AdminUsersViewModel(
             store: store,
             audit: audit,
+            actorId: actorId,
             actorName: actorName
         ))
     }
@@ -49,12 +79,20 @@ struct AdminUsersView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPlaceholder))
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { roleFilterMenu }
+            ToolbarItem(placement: .primaryAction) { sortMenu }
+            ToolbarItem(placement: .primaryAction) { filterMenu }
         }
         .task { await viewModel.load() }
         .sheet(isPresented: isShowingDetail) {
             if let userId = selectedUserId {
-                AdminUserDetailSheet(viewModel: viewModel, userId: userId) { selectedUserId = nil }
+                AdminUserDetailSheet(
+                    viewModel: viewModel,
+                    userId: userId,
+                    recovery: recovery,
+                    auth: auth,
+                    audit: audit,
+                    actorRole: actorRole
+                ) { selectedUserId = nil }
             }
         }
     }
@@ -66,16 +104,42 @@ struct AdminUsersView: View {
         )
     }
 
-    private var roleFilterMenu: some View {
+    /// One menu for both filters. Two separate filter icons beside a sort icon and a search field is
+    /// three controls doing one job; role filtering is unchanged, and status filtering joins it.
+    private var filterMenu: some View {
         Menu {
-            Button(viewModel.allRolesTitle) { viewModel.roleFilter = nil }
-            ForEach(AppRole.allCases, id: \.self) { role in
-                Button(role.displayName) { viewModel.roleFilter = role }
+            Section(viewModel.roleLabel) {
+                Button(viewModel.allRolesTitle) { viewModel.roleFilter = nil }
+                ForEach(AppRole.allCases, id: \.self) { role in
+                    Button(role.displayName) { viewModel.roleFilter = role }
+                }
+            }
+            Section(viewModel.statusFilterLabel) {
+                Button(viewModel.allStatusesTitle) { viewModel.statusFilter = nil }
+                ForEach(AccountStatus.allCases) { status in
+                    Button(viewModel.statusTitle(status)) { viewModel.statusFilter = status }
+                }
             }
         } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
         }
-        .accessibilityLabel(viewModel.allRolesTitle)
+        .accessibilityLabel(
+            "\(viewModel.roleLabel): \(viewModel.roleMenuTitle()), "
+                + "\(viewModel.statusFilterLabel): \(viewModel.statusMenuTitle())"
+        )
+    }
+
+    /// Sorting is a browse aid, not a filter: every option orders on a field the account record
+    /// already carries, and the default is the order the store returns.
+    private var sortMenu: some View {
+        Menu {
+            ForEach(UserSort.allCases) { option in
+                Button(option.title) { viewModel.sort = option }
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+        }
+        .accessibilityLabel("\(viewModel.sortLabel): \(viewModel.sortMenuTitle())")
     }
 
     // MARK: List
@@ -83,7 +147,7 @@ struct AdminUsersView: View {
     @ViewBuilder
     private var list: some View {
         if viewModel.isFilteredEmpty {
-            emptyState
+            filteredEmptyState
         } else if viewModel.users.isEmpty {
             emptyState
         } else {
@@ -167,6 +231,31 @@ struct AdminUsersView: View {
         .padding(Layout.screenMargin)
         .accessibilityElement(children: .combine)
     }
+
+    /// "Nothing matches" is a different fact from "no accounts", and it is the one empty state that
+    /// needs a way OUT of it rather than the same copy as a fresh platform.
+    ///
+    /// Deliberately NOT combined into one accessibility element: the clear button has to stay a
+    /// reachable control, which `.combine` would swallow.
+    private var filteredEmptyState: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.filteredEmptyTitle)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textPrimary)
+            Text(viewModel.filteredEmptyBody)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if viewModel.hasActiveFilters {
+                Button(viewModel.clearFiltersTitle) { viewModel.clearFilters() }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Layout.screenMargin)
+    }
 }
 
 // MARK: - K03 detail
@@ -180,11 +269,22 @@ struct AdminUserDetailSheet: View {
 
     let viewModel: AdminUsersViewModel
     let userId: String
+
+    /// Handed through to Support Actions. `nil` hides that section — see `AdminUsersView`.
+    let recovery: (any AccountRecoveryStore)?
+    let auth: (any AuthService)?
+    let audit: any AIConfigurationStore
+    let actorRole: AppRole
+
     let onClose: () -> Void
 
     @State private var pendingRole: AppRole?
     @State private var isConfirmingRole = false
     @State private var isConfirmingSuspend = false
+
+    /// The confirmation gate for the reset email: nothing is sent until the admin has read what will
+    /// happen and named the action.
+    @State private var isConfirmingReset = false
 
     /// Re-read by id, so a saved change is reflected without reopening the sheet.
     private var user: PlatformUser? { viewModel.user(id: userId) }
@@ -195,12 +295,32 @@ struct AdminUserDetailSheet: View {
                 if let user {
                     VStack(alignment: .leading, spacing: Spacing.s6) {
                         header(user)
-                        roleSection(user)
-                        accessSection(user)
+                        feedback
+
+                        // An admin's own account gets no role or access controls: demoting or
+                        // suspending yourself is how the last admin locks everyone out. The action
+                        // layer refuses it as well, so this is the affordance, not the guard.
+                        if !viewModel.isSelf(user) {
+                            roleSection(user)
+                            accessSection(user)
+                        }
+
+                        supportActionsSection(user)
+                        activitySection(user)
                     }
                     .padding(Layout.screenMargin)
                     .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                     .frame(maxWidth: .infinity)
+                } else {
+                    // The account was removed, or the roster reloaded, while the sheet was open. A
+                    // blank sheet with no explanation reads as a bug, so it says what happened —
+                    // the same sentence K03's refusal uses.
+                    Text(viewModel.accountGoneTitle)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(Layout.screenMargin)
                 }
             }
             .background(ColorTokens.surface)
@@ -234,6 +354,17 @@ struct AdminUserDetailSheet: View {
             } message: {
                 Text(viewModel.suspendConfirmBody)
             }
+            .alert(viewModel.resetConfirmTitle, isPresented: $isConfirmingReset) {
+                Button(L10n.commonCancel.string, role: .cancel) {}
+                // The button NAMES the action rather than saying "OK", so the confirmation cannot be
+                // tapped without reading what it does — the same rule the suspend dialog follows.
+                Button(viewModel.sendResetTitle) {
+                    guard let user, let auth else { return }
+                    Task { await viewModel.sendPasswordReset(for: user, using: auth) }
+                }
+            } message: {
+                Text(viewModel.resetConfirmBody)
+            }
         }
     }
 
@@ -248,9 +379,48 @@ struct AdminUserDetailSheet: View {
             Text(viewModel.lastActiveTitle(user))
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textTertiary)
+            // The account's status, in words. The suspend control names the ACTION, not the state, so
+            // without this the admin has to infer "is this person suspended?" from a button label.
+            Label(
+                viewModel.statusTitle(user),
+                systemImage: user.isSuspended ? "pause.circle.fill" : "checkmark.circle.fill"
+            )
+            .font(.sfCaption)
+            .foregroundStyle(user.isSuspended ? ColorTokens.error : ColorTokens.successText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The result of the last action, shown IN the sheet rather than behind it.
+    ///
+    /// A failed write sets `viewModel.error`, which the LIST also renders — but the list sits behind
+    /// this sheet, so without this the one failure the admin must see would be hidden by the very
+    /// screen they are working in.
+    @ViewBuilder
+    private var feedback: some View {
+        if let error = viewModel.error {
+            SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
+        }
+        if let confirmation = viewModel.confirmation {
+            feedbackRow(confirmation, systemImage: "checkmark.circle.fill", tint: ColorTokens.successText)
+        }
+        if let validationMessage = viewModel.validationMessage {
+            feedbackRow(
+                validationMessage,
+                systemImage: "exclamationmark.triangle.fill",
+                tint: ColorTokens.warningText
+            )
+        }
+    }
+
+    private func feedbackRow(_ message: String, systemImage: String, tint: Color) -> some View {
+        Label(message, systemImage: systemImage)
+            .font(.sfCallout)
+            .foregroundStyle(tint)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
     }
 
     private func roleSection(_ user: PlatformUser) -> some View {
@@ -295,6 +465,125 @@ struct AdminUserDetailSheet: View {
         }
         .buttonStyle(.plain)
     }
+
+    /// K03's Support Actions.
+    ///
+    /// Two things, and only two, because they are the only two this app can actually do:
+    ///  · a way into the K02 Account Recovery console — REUSED, not reimplemented;
+    ///  · a re-send of Firebase's own reset link to the address on the account.
+    ///
+    /// The section is offered only when the console's dependencies were supplied AND the caller is an
+    /// administrator, so it never presents a control the server would refuse. Nothing here reads, sets
+    /// or asks for a password, and the copy says plainly that a reset link does NOT reach a user who has
+    /// lost access to their inbox — that case belongs to the console, and to the dependency it documents.
+    @ViewBuilder
+    private func supportActionsSection(_ user: PlatformUser) -> some View {
+        if let recovery, let auth, actorRole == .admin, !viewModel.isSelf(user) {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                Text(viewModel.supportHeading)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+
+                Text(viewModel.supportScopeNotice)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                // REUSE: the existing recovery console, opened for this user.
+                NavigationLink {
+                    AccountRecoveryView(
+                        store: recovery,
+                        audit: audit,
+                        auth: auth,
+                        actorName: viewModel.actorName,
+                        actorRole: actorRole
+                    )
+                } label: {
+                    Text(viewModel.openRecoveryTitle)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    isConfirmingReset = true
+                } label: {
+                    HStack(spacing: Spacing.s2) {
+                        if viewModel.isSendingReset(for: user) {
+                            ProgressView()
+                            Text(viewModel.sendingResetTitle)
+                        } else {
+                            Text(viewModel.sendResetTitle)
+                        }
+                    }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isSendingReset(for: user))
+
+                if let outcome = viewModel.resetOutcome(for: user) {
+                    Label(outcome, systemImage: viewModel.resetOutcomeSymbol(for: user))
+                        .font(.sfCaption)
+                        .foregroundStyle(
+                            viewModel.resetOutcomeFailed(for: user)
+                                ? ColorTokens.error : ColorTokens.successText
+                        )
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .combine)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// K03's activity log: the admin actions recorded against this account, newest first.
+    private func activitySection(_ user: PlatformUser) -> some View {
+        let entries = viewModel.activityLog(for: user)
+        return VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.activityHeading)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            if entries.isEmpty {
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(viewModel.activityEmptyTitle)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                    Text(viewModel.activityEmptyBody)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                ForEach(entries) { entry in
+                    activityRow(entry)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func activityRow(_ entry: AuditEntry) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Text(viewModel.activityEntryTitle(entry))
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+            Text(entry.detail)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(viewModel.activityTimestampTitle(entry))
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textTertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s3)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .accessibilityElement(children: .combine)
+    }
 }
 
 // MARK: - Previews
@@ -304,7 +593,11 @@ struct AdminUserDetailSheet: View {
         AdminUsersView(
             store: InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples),
             audit: InMemoryAIConfigurationStore(),
-            actorName: "Shahad Ashoor"
+            actorId: "u_4",
+            actorName: "Shahad Ashoor",
+            recovery: InMemoryAccountRecoveryStore(),
+            auth: MockAuthService(latency: .zero),
+            actorRole: .admin
         )
     }
 }

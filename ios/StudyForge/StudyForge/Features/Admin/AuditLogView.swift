@@ -49,6 +49,11 @@ struct AuditLogView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { actorFilterMenu }
             ToolbarItem(placement: .primaryAction) { actionFilterMenu }
+            // Offered only when the trail actually carries lifecycle records, so a trail of legacy
+            // entries is not given a control that could only ever return nothing.
+            if !viewModel.outcomes.isEmpty {
+                ToolbarItem(placement: .primaryAction) { outcomeFilterMenu }
+            }
             ToolbarItem(placement: .primaryAction) { exportButton }
         }
         .task { await viewModel.load() }
@@ -86,6 +91,20 @@ struct AuditLogView: View {
         .accessibilityLabel("\(viewModel.actionLabel): \(viewModel.actionMenuTitle())")
     }
 
+    /// K05's lifecycle filter: narrow the trail to the attempts, the applied decisions, or the
+    /// failures. It exists so an unresolved attempt can be found directly rather than by eye.
+    private var outcomeFilterMenu: some View {
+        Menu {
+            Button(viewModel.allOutcomesTitle) { viewModel.outcomeFilter = nil }
+            ForEach(viewModel.outcomes) { outcome in
+                Button(viewModel.outcomeLabel(outcome)) { viewModel.outcomeFilter = outcome }
+            }
+        } label: {
+            Image(systemName: "checklist")
+        }
+        .accessibilityLabel("\(viewModel.outcomeFilterLabel): \(viewModel.outcomeMenuTitle())")
+    }
+
     private var list: some View {
         List {
             ForEach(viewModel.visibleEntries) { entry in
@@ -112,15 +131,56 @@ struct AuditLogView: View {
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                // The structured target, on its own line so the stable identifier is readable apart
+                // from the prose. Absent — not blank — for an entry whose writer had none.
+                if let target = viewModel.targetTitle(entry) {
+                    Text("\(viewModel.targetLabel): \(target)")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .lineLimit(1)
+                }
+
                 Text(viewModel.timestampTitle(entry))
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
+
+                // K05's lifecycle badge. It appears ONLY for an entry that carries an outcome, so a
+                // legacy entry or a non-moderation action renders exactly as it always did — and an
+                // attempt or a failure can never be read as a completed decision.
+                if let outcome = viewModel.outcomeTitle(entry) {
+                    Label(outcome, systemImage: viewModel.outcomeSymbol(entry))
+                        .font(.sfCaption)
+                        .foregroundStyle(outcomeTint(entry))
+                        .accessibilityLabel(outcome)
+                }
+
+                // K08's redacted-fields indicator, shown ONLY when the entry explicitly records
+                // redacted fields. An ordinary entry renders exactly as it did before, and no stored
+                // value is altered: the marker states THAT fields were redacted, not which.
+                if viewModel.hasRedactedFields(entry) {
+                    Label(viewModel.redactedIndicatorTitle, systemImage: "eye.slash")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .accessibilityLabel(viewModel.redactedIndicatorAccessibility)
+                }
             }
 
             Spacer(minLength: Spacing.s2)
         }
         .padding(.vertical, Spacing.s2)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The lifecycle badge's colour: an unresolved attempt warns, an applied outcome confirms, a
+    /// failure is an error. A legacy entry carries no badge and so keeps the row it always had.
+    private func outcomeTint(_ entry: AuditEntry) -> Color {
+        switch entry.outcome {
+        case .attempted: ColorTokens.warningText
+        case .applied:   ColorTokens.successText
+        case .failed:    ColorTokens.error
+        case .none:      ColorTokens.textTertiary
+        }
     }
 
     private var emptyState: some View {

@@ -37,15 +37,29 @@ struct TaxonomyManageView: View {
     }
 
     var body: some View {
-        Group {
-            if viewModel.isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error = viewModel.error {
-                SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
+        VStack(spacing: 0) {
+            // The change landed but its audit line did not. Deliberately NOT an error banner: the
+            // operation succeeded, and a failure message here would invite a pointless repeat.
+            if viewModel.evidenceWarning != nil {
+                Label(viewModel.evidenceWarningTitle, systemImage: "exclamationmark.triangle.fill")
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.warningText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(Layout.screenMargin)
-            } else {
-                content
+                    .accessibilityElement(children: .combine)
+            }
+
+            Group {
+                if viewModel.isLoading {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if let error = viewModel.error {
+                    SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
+                        .padding(Layout.screenMargin)
+                } else {
+                    content
+                }
             }
         }
         .background(ColorTokens.surface)

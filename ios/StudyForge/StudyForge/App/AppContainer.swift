@@ -199,6 +199,30 @@ final class AppContainer {
     /// tested with `InMemoryModerationStore`.
     let moderation: any ModerationStore
 
+    /// Every recorded payment (F12, K01), for the admin payment monitor.
+    ///
+    /// A LOCAL STAND-IN for the cohort-wide `payments` read that `firestore.rules` already grants an
+    /// admin: on device it is the real collection, so the monitor shows real charges. Protocol-backed so
+    /// a screen can be previewed and tested with `InMemoryAdminPaymentMonitorStore`.
+    let adminPayments: any AdminPaymentMonitorStore
+
+    /// Administrator-assisted account recovery requests (F12, K02). Local-first, like the other admin
+    /// stores, so the console is demonstrable without a backend. Protocol-backed so a screen can be
+    /// previewed and tested with `InMemoryAccountRecoveryStore`.
+    let adminRecovery: any AccountRecoveryStore
+
+    /// The platform's recorded system health (F12, K03): the nightly job's last run. Reads the real
+    /// `aiConfig/rollupStatus` document the deployed function writes.
+    let systemHealth: any SystemHealthStore
+
+    /// The admin area's own error log (F12, K03). Local-first, and deliberately named for what it
+    /// covers rather than pretending to be app-wide crash reporting.
+    let systemErrors: any SystemErrorLogStore
+
+    /// Security events the admin area can genuinely detect (F12, K04). Local-first; the coverage limit
+    /// is stated on the screen rather than implied.
+    let securityEvents: any SecurityEventLogStore
+
     /// The platform taxonomy (F12, K06). LOCAL-FIRST, like the other admin stores, so the subjects and
     /// tags are curatable before a backend exists. Protocol-backed so screens can be previewed and
     /// tested with `InMemoryTaxonomyStore`.
@@ -311,6 +335,11 @@ final class AppContainer {
         aiConfigurations: any AIConfigurationStore = InMemoryAIConfigurationStore(),
         adminDirectory: any AdminDirectoryStore = InMemoryAdminDirectoryStore(),
         moderation: any ModerationStore = InMemoryModerationStore(),
+        adminPayments: any AdminPaymentMonitorStore = InMemoryAdminPaymentMonitorStore(),
+        adminRecovery: any AccountRecoveryStore = InMemoryAccountRecoveryStore(),
+        systemHealth: any SystemHealthStore = InMemorySystemHealthStore(),
+        systemErrors: any SystemErrorLogStore = InMemorySystemErrorLogStore(),
+        securityEvents: any SecurityEventLogStore = InMemorySecurityEventLogStore(),
         taxonomy: any TaxonomyStore = InMemoryTaxonomyStore(),
         broadcasts: any BroadcastStore = InMemoryBroadcastStore(),
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
@@ -346,6 +375,11 @@ final class AppContainer {
         self.aiConfigurations = aiConfigurations
         self.adminDirectory = adminDirectory
         self.moderation = moderation
+        self.adminPayments = adminPayments
+        self.adminRecovery = adminRecovery
+        self.systemHealth = systemHealth
+        self.systemErrors = systemErrors
+        self.securityEvents = securityEvents
         self.taxonomy = taxonomy
         self.broadcasts = broadcasts
         self.subscriptions = subscriptions
@@ -587,10 +621,17 @@ extension AppContainer {
             notificationAuthorizer: sharedNotificationAuthorizer,
             notificationScheduler: SystemNotificationScheduler(),
             recentSearches: UserDefaultsRecentSearchStore(),
-            aiConfigurations: FileAIConfigurationStore(),
-            adminDirectory: FileAdminDirectoryStore(),
-            moderation: FileModerationStore(),
-            taxonomy: FileTaxonomyStore(),
+            aiConfigurations: Self.seededAdminAIConfigurations(),
+            adminDirectory: Self.seededAdminDirectory(),
+            // F12: reports now come from the real `reports` collection (admin read/update per rules).
+            moderation: Self.seededAdminModeration(),
+            // F12: and the payment monitor reads the real `payments` collection (admin read per rules).
+            adminPayments: FirestoreAdminPaymentMonitorStore(),
+            adminRecovery: FileAccountRecoveryStore(),
+            systemHealth: FirestoreSystemHealthStore(),
+            systemErrors: FileSystemErrorLogStore(),
+            securityEvents: FileSecurityEventLogStore(),
+            taxonomy: Self.seededAdminTaxonomy(),
             broadcasts: FileBroadcastStore(),
             // Real builds persist the entitlement on device. The gateway stays the simulated
             // one until a Tap account exists; swapping it is the one-line change `payments:`
@@ -685,6 +726,61 @@ extension AppContainer {
         // B07's editor, would otherwise open empty while the gate claimed it was complete.
         if profileStatus == .complete { container.storedProfile = .preview }
         return container
+    }
+}
+
+
+// MARK: - Debug-only admin seeding
+
+extension AppContainer {
+
+    /// The four admin stores, or the production store when `-seedAdmin` was not passed.
+    ///
+    /// WHY THE CONDITIONAL IS INSIDE THE HELPERS
+    /// ----------------------------------------
+    /// The four call sites in `live` are unconditional, so these helpers must exist in BOTH configurations
+    /// for Release to compile. Putting `#if DEBUG` around the seed INSIDE each one — rather than around the
+    /// call sites — keeps the production path a plain `return` at the bottom and adds no conditional to
+    /// `live` at all. `AdminDebugSeed` itself stays fully debug-only, so Release has no sample fixtures and
+    /// no way to reach them: the `if let` simply does not exist there.
+    ///
+    /// The early `return`s mean a Debug run WITHOUT the flag behaves exactly as it did before this hook
+    /// existed, which is what keeps the seed opt-in per launch rather than a change to the app's default.
+
+    static func seededAdminAIConfigurations() -> any AIConfigurationStore {
+        #if DEBUG
+        if let seed = AdminDebugSeed.current() {
+            return InMemoryAIConfigurationStore(auditLog: seed.audit)
+        }
+        #endif
+        return FileAIConfigurationStore()
+    }
+
+    static func seededAdminDirectory() -> any AdminDirectoryStore {
+        #if DEBUG
+        if let seed = AdminDebugSeed.current() {
+            return InMemoryAdminDirectoryStore(seededWith: seed.users)
+        }
+        #endif
+        return FileAdminDirectoryStore()
+    }
+
+    static func seededAdminModeration() -> any ModerationStore {
+        #if DEBUG
+        if let seed = AdminDebugSeed.current() {
+            return InMemoryModerationStore(seededWith: seed.reports)
+        }
+        #endif
+        return FirestoreModerationStore()
+    }
+
+    static func seededAdminTaxonomy() -> any TaxonomyStore {
+        #if DEBUG
+        if let seed = AdminDebugSeed.current() {
+            return InMemoryTaxonomyStore(seededWith: seed.taxonomy)
+        }
+        #endif
+        return FileTaxonomyStore()
     }
 }
 

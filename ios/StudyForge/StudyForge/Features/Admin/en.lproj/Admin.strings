@@ -1,0 +1,179 @@
+/*
+    F12 · Admin content management — feature-scoped copy.
+
+    Read by Features/Admin/AdminCopy.swift. A feature table rather than more cases in the shared
+    `L10n` enum for the same reason Features/Summaries holds `Summaries.strings`: the shared enum and
+    `Resources/en.lproj/Localizable.strings` have to be edited together (the localisation gate asserts
+    parity in both directions), so a screen's own copy belongs with the feature that owns it. That
+    keeps F12's additions inside the F12 lane.
+*/
+
+/* K01 — Admin dashboard */
+"admin.kpi.dau"                     = "Active today";
+
+/* K08 — Audit log */
+"admin.auditLog.redacted"           = "Some fields redacted";
+"admin.auditLog.redacted.a11y"      = "Some fields in this entry were redacted for privacy compliance.";
+
+/* K03 — User details and account management */
+"admin.users.selfAction"            = "You can't change your own account.";
+"admin.users.accountGone"           = "That account is no longer available. Close this and reload the list.";
+"admin.users.roleUnchanged"         = "That account already has this role.";
+"admin.users.roleChanged"           = "%1$@ is now a %2$@";
+"admin.users.suspended"             = "%@ has been suspended";
+"admin.users.reactivated"           = "%@ has been reactivated";
+
+/* K02 — Users list (search, filters, sort) */
+"admin.users.statusFilter"          = "Status";
+"admin.users.statusAll"             = "All statuses";
+"admin.users.sort"                  = "Sort";
+"admin.users.sortRecent"            = "Recent activity";
+"admin.users.sortName"              = "Name";
+"admin.users.sortRole"              = "Role";
+"admin.users.filteredEmptyTitle"    = "No accounts match";
+"admin.users.filteredEmptyBody"     = "Clear the search or filters to see the rest of the roster.";
+"admin.users.clearFilters"          = "Clear filters";
+
+/* K04/K05 — Moderation queue and decisions */
+"admin.moderation.notAuthorized"    = "Only an administrator can moderate reports.";
+"admin.moderation.reportGone"       = "That report is no longer available. Close this and reload the queue.";
+"admin.moderation.alreadyProcessing" = "That report is already being processed.";
+"admin.moderation.processing"       = "Recording…";
+
+/* K05/K08 — audit lifecycle wording (attempted / applied / failed) */
+"admin.audit.outcome.filter"        = "Outcome";
+"admin.audit.outcome.all"           = "All outcomes";
+"admin.auditLog.target"             = "Target";
+
+/* F12 — a change that landed but could not be recorded */
+"admin.evidenceWarning"             = "The change was saved, but its audit record could not be written. Nothing needs repeating — tell the platform owner so the trail can be reconciled.";
+"admin.audit.outcome.attempted"     = "Attempted — unresolved";
+"admin.audit.outcome.applied"       = "Applied";
+"admin.audit.outcome.failed"        = "Failed";
+
+/* K05 — applied-decision audit recovery */
+"admin.moderation.auditRecovery"        = "The moderation decision was applied, but its audit record could not be saved.";
+"admin.moderation.auditRecoveryRetry"   = "Retry Audit Recording";
+"admin.moderation.auditRecoveryFailed"  = "The audit record still could not be saved. Try again.";
+"admin.moderation.auditRecoveryQueueNotice" = "Moderation decisions still awaiting their audit record: %1$d";
+
+/* K01 — payment monitoring */
+"admin.payment.title"               = "Payment monitoring";
+"admin.payment.searchPlaceholder"   = "Search by account, plan or charge";
+"admin.payment.emptyTitle"          = "No payments yet";
+"admin.payment.emptyBody"           = "Charges appear here as soon as the payment webhook records one.";
+"admin.payment.filteredEmptyTitle"  = "No payments match";
+"admin.payment.filteredEmptyBody"   = "Clear the search or the filter to see every charge.";
+"admin.payment.clearFilters"        = "Clear filters";
+"admin.payment.statusFilter"        = "Status";
+"admin.payment.allStatuses"         = "All statuses";
+"admin.payment.detailTitle"         = "Payment";
+"admin.payment.accountLabel"        = "Account";
+"admin.payment.planLabel"           = "Plan";
+"admin.payment.termLabel"           = "Billing";
+"admin.payment.amountLabel"         = "Amount";
+"admin.payment.chargeLabel"         = "Charge reference";
+"admin.payment.createdLabel"        = "Recorded";
+"admin.payment.notAuthorized"       = "Only an administrator can view payments.";
+"admin.payment.unknown"             = "Unknown";
+"admin.payment.gone"                = "That charge is no longer in the list.";
+"admin.payment.term.monthly"        = "Monthly";
+"admin.payment.term.annual"         = "Annual";
+"admin.payment.status.pending"      = "Pending";
+"admin.payment.status.succeeded"    = "Successful";
+"admin.payment.status.failed"       = "Failed";
+"admin.payment.status.refunded"     = "Refunded";
+"admin.payment.pendingCount"        = "Charges still pending: %1$d";
+
+/* K03 — user detail support actions */
+"admin.users.support.heading"           = "Support actions";
+"admin.users.support.scope"             = "A reset link goes to the address on the account. It cannot help someone who has lost access to that inbox — use Account recovery for that case.";
+"admin.users.support.openRecovery"      = "Open Account recovery";
+"admin.users.support.sendReset"         = "Send password reset email";
+"admin.users.support.sendingReset"      = "Sending…";
+"admin.users.support.resetConfirmTitle" = "Send a password reset email?";
+"admin.users.support.resetConfirmBody"  = "Firebase sends its own reset link to the address on the account. You will not see or set a password.";
+"admin.users.support.resetSent"         = "Password reset email sent.";
+"admin.users.support.resetFailed"       = "The reset email could not be sent.";
+"admin.users.support.refusedSelf"       = "You can't send a reset to your own account here.";
+"admin.users.support.refusedNotAuthorized" = "You do not have permission to act on this account.";
+
+/* K01 — storage status */
+"admin.storage.label"              = "Storage used";
+"admin.storage.unavailableValue"   = "Not measured";
+"admin.storage.unavailableReason"  = "Storage usage needs a backend aggregate. Material files stay on the device that imported them, so no client can total them — this card will show a real figure once a server reports one.";
+"admin.storage.measured"           = "%1$@ of %2$@";
+
+/* K02 — account recovery support */
+"admin.audit.action.recoveryActioned" = "Account recovery action";
+"admin.audit.action.recoveryRefused"  = "Account recovery refused";
+"admin.recovery.title"                 = "Account recovery";
+"admin.recovery.emptyTitle"            = "No recovery requests";
+"admin.recovery.emptyBody"             = "Requests an administrator opens for a locked-out user appear here.";
+"admin.recovery.newHeading"            = "Open a request";
+"admin.recovery.namePlaceholder"       = "Account holder's name";
+"admin.recovery.emailPlaceholder"      = "Email on the account";
+"admin.recovery.notePlaceholder"       = "What the user told you (optional)";
+"admin.recovery.openAction"            = "Open request";
+"admin.recovery.verifyHeading"         = "Identity checks";
+"admin.recovery.checklistNotice"       = "These are checks you performed yourself. They are recorded with your name — this app does not verify anyone.";
+"admin.recovery.noPasswordNotice"      = "You never need a password, and must never ask for one. Firebase sends the reset link.";
+"admin.recovery.actionHeading"         = "Supported action";
+"admin.recovery.sendReset"             = "Send password reset email";
+"admin.recovery.markBlocked"           = "Mark unrecoverable";
+"admin.recovery.subjectLabel"          = "Account holder";
+"admin.recovery.statusLabel"           = "Status";
+"admin.recovery.openedLabel"           = "Opened";
+"admin.recovery.notAuthorized"         = "Only an administrator can manage account recovery.";
+"admin.recovery.resolved"              = "Password reset email sent.";
+"admin.recovery.blockedConfirmation"   = "Marked unrecoverable and recorded.";
+"admin.recovery.refusedNotVerified"    = "Record at least one identity check before acting on an account.";
+"admin.recovery.blockedLostEmail"      = "This app cannot change the email address on an account. That needs the Firebase Admin SDK, which only a server function holds — raise it with the platform owner.";
+"admin.recovery.formIncomplete"        = "Add the account holder's name and the email on the account.";
+"admin.recovery.kind.forgotPassword"   = "Forgot password";
+"admin.recovery.kind.lostEmailAccess"  = "Lost email access";
+"admin.recovery.status.awaitingVerification" = "Awaiting identity check";
+"admin.recovery.status.verified"       = "Identity checked";
+"admin.recovery.status.resolved"       = "Reset sent";
+"admin.recovery.status.blocked"        = "Unrecoverable here";
+"admin.recovery.check.studentRecord"   = "Matched the institution's record";
+"admin.recovery.check.secondaryChannel" = "Answered on a second channel";
+"admin.recovery.check.inPerson"        = "Seen in person or vouched for";
+
+/* K03 — system error monitoring */
+"admin.system.title"                   = "System monitoring";
+"admin.system.healthHeading"           = "Server jobs";
+"admin.system.runLabel"                = "Nightly roll-up";
+"admin.system.neverRun"                = "No run has been recorded. The scheduled job has not reported yet, so there is nothing to show.";
+"admin.system.statusOk"                = "Last run succeeded";
+"admin.system.statusFailed"            = "Last run did not succeed";
+"admin.system.stale"                   = "The last run was more than 36 hours ago — the schedule may have stopped.";
+"admin.system.startedLabel"            = "Started";
+"admin.system.durationLabel"           = "Took";
+"admin.system.usersLabel"              = "Accounts rolled up";
+"admin.system.errorsHeading"           = "Recorded errors";
+"admin.system.errorsEmptyTitle"        = "No errors recorded";
+"admin.system.errorsEmptyBody"         = "Failures this admin area catches are listed here.";
+"admin.system.filterLabel"             = "Source";
+"admin.system.allSources"              = "All sources";
+"admin.system.sourceLabel"             = "Source";
+"admin.system.referenceLabel"          = "Reference";
+"admin.system.limitation"              = "Coverage: this log holds what the admin area observes, not every failure in the app. App-wide crash reporting and server-side error logs need infrastructure this project does not have yet.";
+"admin.system.notAuthorized"           = "Only an administrator can view system monitoring.";
+
+/* K04 — security monitoring */
+"admin.security.title"                 = "Security monitoring";
+"admin.security.searchPlaceholder"     = "Search by surface, role or detail";
+"admin.security.emptyTitle"            = "No security events recorded";
+"admin.security.emptyBody"             = "Refused access attempts and refused sensitive operations are recorded here.";
+"admin.security.filteredEmptyTitle"    = "No events match";
+"admin.security.clearFilters"          = "Clear filters";
+"admin.security.allKinds"              = "All events";
+"admin.security.kindFilter"            = "Event";
+"admin.security.notAuthorized"         = "Only an administrator can view security events.";
+"admin.security.coverageNotice"        = "Not monitored here: guard-rule denials (decided server-side and never reported to the app), sign-in failures (the Auth layer), and attempts to read sensitive files such as .env — the project has no runtime file-access monitoring, only the dev-time .gitignore and commit-time secret scan.";
+"admin.security.surfaceLabel"          = "Surface";
+"admin.security.roleLabel"             = "Role";
+"admin.security.unauthorizedDetail"    = "A session without the administrator role opened this console; access was refused.";
+"admin.security.kind.unauthorized"     = "Unauthorized access attempt";
+"admin.security.kind.refused"          = "Sensitive operation refused";

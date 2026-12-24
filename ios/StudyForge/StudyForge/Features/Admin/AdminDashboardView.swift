@@ -25,6 +25,7 @@ struct AdminDashboardView: View {
             decks: container.decks,
             quizzes: container.quizzes,
             groups: container.groups,
+            moderation: container.moderation,
             governor: container.ai.governor
         ))
     }
@@ -36,11 +37,16 @@ struct AdminDashboardView: View {
                     SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                 }
 
+                if viewModel.hasOpenReports {
+                    reportsBanner
+                }
+
                 if viewModel.needsAttention {
                     attentionBanner
                 }
 
                 kpiGrid
+                storageCard
                 contentSummary
                 manageLinks
             }
@@ -81,11 +87,49 @@ struct AdminDashboardView: View {
         .accessibilityElement(children: .combine)
     }
 
+    // MARK: Reports
+
+    /// K01's reports-open banner. It links to the moderation queue — a destination that already
+    /// exists — rather than raising an alert with nowhere to go.
+    private var reportsBanner: some View {
+        NavigationLink {
+            ModerationQueueView(
+                store: container.moderation,
+                audit: container.aiConfigurations,
+                actorName: container.session?.displayName ?? "",
+                actorRole: container.session?.role ?? .student
+            )
+        } label: {
+            HStack(spacing: Spacing.s3) {
+                Image(systemName: "exclamationmark.bubble.fill")
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.warningText)
+                    .accessibilityHidden(true)
+                Text(viewModel.openReportsTitle())
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: Spacing.s2)
+                Image(systemName: "chevron.right")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.warning.opacity(0.15), in: .rect(cornerRadius: Radius.l))
+            .contentShape(.rect)
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: KPIs
 
     private var kpiGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Spacing.s3) {
             kpi(viewModel.kpiUsers, "\(viewModel.accountCount)", "person.3")
+            kpi(viewModel.kpiDAU, "\(viewModel.dailyActiveCount())", "calendar")
             kpi(viewModel.kpiActive, "\(viewModel.activeThisWeek)", "clock.arrow.circlepath")
             kpi(viewModel.kpiAtRisk, "\(viewModel.atRiskCount)", "exclamationmark.triangle")
             kpi(viewModel.kpiAIToday, "\(viewModel.usedToday) / \(viewModel.aiLimit)", "bolt")
@@ -124,6 +168,56 @@ struct AdminDashboardView: View {
         }
     }
 
+    // MARK: Storage
+
+    /// K01's storage card.
+    ///
+    /// It shows a REAL figure when a provider can produce one, and otherwise says plainly that nothing
+    /// has been measured and why. There is deliberately no estimated value, no percentage and no
+    /// progress bar in the unavailable state: an empty bar next to "0%" would read as a measurement of
+    /// zero, which is a different claim from "we cannot see this".
+    private var storageCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: viewModel.isStorageMeasured ? "internaldrive" : "internaldrive.badge.questionmark")
+                    .font(.sfSubhead)
+                    .foregroundStyle(viewModel.isStorageMeasured ? ColorTokens.primary : ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+                Text(viewModel.storageLabel)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                Spacer(minLength: Spacing.s2)
+                Text(viewModel.storageValueTitle)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(viewModel.isStorageMeasured ? ColorTokens.textPrimary : ColorTokens.textTertiary)
+            }
+            .accessibilityElement(children: .combine)
+
+            if let fraction = viewModel.storageFraction {
+                // A bar only when there is a real fraction behind it.
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(ColorTokens.outline)
+                        Capsule()
+                            .fill(fraction >= 1 ? ColorTokens.error : ColorTokens.primary)
+                            .frame(width: geometry.size.width * min(1, max(0, fraction)))
+                    }
+                }
+                .frame(height: Spacing.s2)
+                .accessibilityHidden(true)
+            } else if !viewModel.storageDetailTitle.isEmpty {
+                Text(viewModel.storageDetailTitle)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+    }
+
     // MARK: Manage
 
     private var manageLinks: some View {
@@ -136,7 +230,11 @@ struct AdminDashboardView: View {
                 AdminUsersView(
                     store: container.adminDirectory,
                     audit: container.aiConfigurations,
-                    actorName: container.session?.displayName ?? ""
+                    actorId: container.session?.id ?? "",
+                    actorName: container.session?.displayName ?? "",
+                    recovery: container.adminRecovery,
+                    auth: container.auth,
+                    actorRole: container.session?.role ?? .student
                 )
             } label: {
                 manageRow(viewModel.usersTitle, "person.3")
@@ -157,10 +255,51 @@ struct AdminDashboardView: View {
                 ModerationQueueView(
                     store: container.moderation,
                     audit: container.aiConfigurations,
-                    actorName: container.session?.displayName ?? ""
+                    actorName: container.session?.displayName ?? "",
+                    actorRole: container.session?.role ?? .student
                 )
             } label: {
                 manageRow(viewModel.moderationTitle, "exclamationmark.bubble")
+            }
+
+            NavigationLink {
+                PaymentMonitorView(
+                    store: container.adminPayments,
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                manageRow(viewModel.paymentTitle, "creditcard")
+            }
+
+            NavigationLink {
+                AccountRecoveryView(
+                    store: container.adminRecovery,
+                    audit: container.aiConfigurations,
+                    auth: container.auth,
+                    actorName: container.session?.displayName ?? "",
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                manageRow(viewModel.recoveryTitle, "key.horizontal")
+            }
+
+            NavigationLink {
+                SystemMonitorView(
+                    health: container.systemHealth,
+                    log: container.systemErrors,
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                manageRow(viewModel.systemTitle, "waveform.path.ecg")
+            }
+
+            NavigationLink {
+                SecurityMonitorView(
+                    store: container.securityEvents,
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                manageRow(viewModel.securityTitle, "lock.shield")
             }
 
             NavigationLink {
