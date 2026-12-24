@@ -74,9 +74,17 @@ struct ProfileSetupFlowView: View {
                             Button {
                                 model.goBack()
                             } label: {
-                                Label(L10n.commonBack.string, systemImage: "chevron.left")
-                                    .font(.sfCallout)
+                                // A chevron-only back at AX sizes: the "Back" label at AX3 is
+                                // huge in the bar and (with the pinned Continue and progress
+                                // bar) crushed the step's ScrollView to zero height — the whole
+                                // B02 screen went blank at AX3. The label is the accessible
+                                // name, so VoiceOver still says "Back".
+                                Image(systemName: "chevron.left")
+                                    .font(.sfBodyEmph)
+                                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                                    .contentShape(.rect)
                             }
+                            .accessibilityLabel(L10n.commonBack.string)
                             .accessibilityHint(L10n.profileBackHint.string)
                         }
                     }
