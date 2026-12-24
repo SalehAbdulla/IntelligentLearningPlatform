@@ -243,7 +243,9 @@ final class PaymentViewModel {
         phase = .processing
 
         do {
-            switch try await gateway.startCheckout(order: order, method: method) {
+            var charged = order
+            charged.cardLast4 = defaultCard?.last4
+            switch try await gateway.startCheckout(order: charged, method: method) {
             case .succeeded(let subscription, let receipt):
                 phase = .succeeded(receipt: receipt, subscription: subscription)
             case .failed(let reason):
