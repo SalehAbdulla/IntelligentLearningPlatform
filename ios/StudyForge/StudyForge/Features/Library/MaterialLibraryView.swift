@@ -80,6 +80,9 @@ struct MaterialLibraryView: View {
     private let router: AIRouter
     private let learningStyle: LearningStyle
 
+    /// The student's saved target grade from B03, forwarded into the generators.
+    private let targetGrade: TargetGrade?
+
     /// F10's entry point, optional so the library is unchanged when bookmarks are not wired.
     private let bookmarkStore: (any BookmarkStore)?
 
@@ -131,6 +134,7 @@ struct MaterialLibraryView: View {
         deckStore: any DeckStore,
         router: AIRouter,
         learningStyle: LearningStyle = .visual,
+        targetGrade: TargetGrade? = nil,
         bookmarkStore: (any BookmarkStore)? = nil,
         folderStore: (any FolderStore)? = nil,
         groupStore: (any GroupStore)? = nil,
@@ -149,6 +153,7 @@ struct MaterialLibraryView: View {
         self.deckStore = deckStore
         self.router = router
         self.learningStyle = learningStyle
+        self.targetGrade = targetGrade
         self.bookmarkStore = bookmarkStore
         self.folderStore = folderStore
         self.groupStore = groupStore
@@ -261,7 +266,8 @@ struct MaterialLibraryView: View {
                 material: material,
                 router: router,
                 store: summaryStore,
-                learningStyle: learningStyle
+                learningStyle: learningStyle,
+                targetGrade: targetGrade
             )
         }
         .sheet(item: $cardsMaterial) { material in
@@ -270,7 +276,8 @@ struct MaterialLibraryView: View {
                 materialStore: store,
                 deckStore: deckStore,
                 router: router,
-                learningStyle: learningStyle
+                learningStyle: learningStyle,
+                targetGrade: targetGrade
             )
         }
         .sheet(item: $saveMaterial) { material in
