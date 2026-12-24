@@ -178,6 +178,7 @@ enum L10n: String, CaseIterable, Sendable {
     case profileAcademicTitle                 = "profile.academic.title"
     case profileAcademicSubtitle              = "profile.academic.subtitle"
     case profileAcademicAllRequired           = "profile.academic.allRequired"
+    case profileAcademicStillNeeded          = "profile.academic.stillNeeded"
     case profileAcademicUniversity            = "profile.academic.university"
     case profileAcademicUniversityPlaceholder = "profile.academic.universityPlaceholder"
     case profileAcademicUniversityOther       = "profile.academic.universityOther"
