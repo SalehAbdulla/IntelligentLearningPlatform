@@ -144,6 +144,7 @@ struct StudyToolDestinationView: View {
                 deckStore: container.decks,
                 router: container.ai,
                 learningStyle: container.learningStyle,
+                targetGrade: container.targetGrade,
                 bookmarkStore: container.bookmarks,
                 folderStore: container.folders,
                 groupStore: container.groups,
