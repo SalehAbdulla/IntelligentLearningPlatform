@@ -65,6 +65,10 @@ struct SignedInHomeView: View {
 
                     todayPlanCard
 
+                    // F06 — the calendar's next three items, directly under today's plan, tapping
+                    // through to the calendar itself.
+                    MyCalendarCard(planStore: container.studyPlans)
+
                     if homeViewModel.hasLoaded {
                         dueCardsLink(count: homeViewModel.dueCards)
                     }
