@@ -67,6 +67,24 @@ struct AIGenerationContext: Sendable {
     let language: OutputLanguage
     let learningStyle: LearningStyle
 
+    /// The grade the student is aiming for (B03), if they set one.
+    ///
+    /// `nil` (the default, and what a student who skipped B03 has) means the prompt is
+    /// exactly what it was — the directive is only added when a target exists, so the
+    /// behaviour of every existing generation is unchanged.
+    let targetGrade: TargetGrade?
+
+    /// A memberwise init whose `targetGrade` defaults to `nil`, so the four existing call
+    /// sites and every test that builds a context need no change to keep their behaviour.
+    init(materialId: String, text: String, language: OutputLanguage,
+         learningStyle: LearningStyle, targetGrade: TargetGrade? = nil) {
+        self.materialId = materialId
+        self.text = text
+        self.language = language
+        self.learningStyle = learningStyle
+        self.targetGrade = targetGrade
+    }
+
     var isTooShortToGenerate: Bool { text.count < 200 }
 }
 
