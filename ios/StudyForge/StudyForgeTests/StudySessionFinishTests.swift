@@ -171,7 +171,7 @@ struct StudySessionFinishTests {
 
         let finished = try #require(viewModel.session(id: "s1"))
         let rows = viewModel.detailRows(for: finished)
-        #expect(rows.map(\.id) == ["duration", "scheduled", "status", "started", "finished", "actual"])
+        #expect(rows.map(\.id) == ["duration", "scheduled", "ends", "status", "started", "finished", "actual"])
 
         let finishedRow = try #require(rows.first { $0.id == "finished" })
         #expect(finishedRow.value == clock.now.formatted(date: .omitted, time: .shortened))
