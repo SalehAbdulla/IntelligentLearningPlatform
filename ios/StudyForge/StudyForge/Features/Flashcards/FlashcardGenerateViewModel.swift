@@ -58,17 +58,22 @@ final class FlashcardGenerateViewModel {
     private let router: AIRouter
     private let learningStyle: LearningStyle
 
+    /// The student's saved target grade from B03, forwarded into the prompt.
+    private let targetGrade: TargetGrade?
+
     init(
         initialMaterial: Material?,
         materialStore: any MaterialStore,
         deckStore: any DeckStore,
         router: AIRouter,
-        learningStyle: LearningStyle = .visual
+        learningStyle: LearningStyle = .visual,
+        targetGrade: TargetGrade? = nil
     ) {
         self.materialStore = materialStore
         self.deckStore = deckStore
         self.router = router
         self.learningStyle = learningStyle
+        self.targetGrade = targetGrade
         self.selectedMaterial = initialMaterial
     }
 
@@ -137,7 +142,8 @@ final class FlashcardGenerateViewModel {
             materialId: material.id,
             text: material.text,
             language: .english,
-            learningStyle: learningStyle
+            learningStyle: learningStyle,
+            targetGrade: targetGrade
         )
 
         do {
