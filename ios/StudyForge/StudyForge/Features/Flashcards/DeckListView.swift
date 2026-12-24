@@ -18,14 +18,20 @@ struct DeckListView: View {
     private let deckStore: any DeckStore
     private let router: AIRouter
 
+    /// The student's saved B02 format preference, forwarded to the generator. Was never
+    /// passed before — the generator used its `.visual` default whatever the profile said.
+    private let learningStyle: LearningStyle
+
     init(
         materialStore: any MaterialStore,
         deckStore: any DeckStore,
-        router: AIRouter
+        router: AIRouter,
+        learningStyle: LearningStyle = .visual
     ) {
         self.materialStore = materialStore
         self.deckStore = deckStore
         self.router = router
+        self.learningStyle = learningStyle
         _viewModel = State(initialValue: DeckListViewModel(store: deckStore))
     }
 
@@ -66,7 +72,8 @@ struct DeckListView: View {
                 initialMaterial: nil,
                 materialStore: materialStore,
                 deckStore: deckStore,
-                router: router
+                router: router,
+                learningStyle: learningStyle
             )
         }
         .confirmationDialog(
