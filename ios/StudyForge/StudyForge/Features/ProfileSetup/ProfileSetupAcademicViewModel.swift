@@ -38,6 +38,16 @@ final class ProfileSetupAcademicViewModel {
         case major
         case year
         case courses
+
+        /// The field's own name, for the "Still needed: …" sentence beside the pinned Continue.
+        var shortTitle: String {
+            switch self {
+            case .university: L10n.profileAcademicUniversity.string
+            case .major: L10n.profileAcademicMajor.string
+            case .year: L10n.profileAcademicYear.string
+            case .courses: L10n.profileAcademicCourses.string
+            }
+        }
     }
 
     /// B01 is step one of three: academic (B01) → learning style (B02) → study goals (B03).
@@ -89,6 +99,15 @@ final class ProfileSetupAcademicViewModel {
     var yearError: String? { fieldErrors[.year] }
     var coursesError: String? { fieldErrors[.courses] }
 
+    /// The message a field shows *right now*: the submit-time error once a save was attempted,
+    /// otherwise — while that answer is still missing — the same "Choose your university." line
+    /// live. Without this a disabled Continue left the screen silent about which field was
+    /// empty (the report after the review: "it doesn't tell me where I didn't write").
+    var liveUniversityError: String? { universityError ?? (missingFields.contains(.university) ? L10n.profileAcademicErrorUniversity.string : nil) }
+    var liveMajorError: String? { majorError ?? (missingFields.contains(.major) ? L10n.profileAcademicErrorMajor.string : nil) }
+    var liveYearError: String? { yearError ?? (missingFields.contains(.year) ? L10n.profileAcademicErrorYear.string : nil) }
+    var liveCoursesError: String? { coursesError ?? (missingFields.contains(.courses) ? L10n.profileAcademicErrorCourses.string : nil) }
+
     /// The wizard position. The numbering lives in `ProfileSetupStep`, shared with B02 —
     /// see that file for why the total is the design's 3 rather than the number of steps
     /// built so far.
@@ -117,11 +136,37 @@ final class ProfileSetupAcademicViewModel {
     /// Continue stays disabled until the four required answers exist — so the student never
     /// taps a button only to be told what was missing. Distinct from `isSubmitEnabled`, which
     /// is only about a request already being in flight.
-    var canContinue: Bool {
-        guard university?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false,
-              !major.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              year != nil else { return false }
-        return !selectedCourseIds.isEmpty
+    var canContinue: Bool { missingFields.isEmpty }
+
+    /// Which required answers are still missing, in the order they appear on screen.
+    ///
+    /// The disabled Continue used to hide *what* was missing — tapping it did nothing and the
+    /// screen never said which field was empty. This drives a visible "Still needed: …" line
+    /// above the button and a marker on each missing field, so the disabled state explains
+    /// itself instead of looking broken.
+    var missingFields: [Field] {
+        var missing: [Field] = []
+        if university?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
+            missing.append(.university)
+        }
+        if major.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            missing.append(.major)
+        }
+        if year == nil {
+            missing.append(.year)
+        }
+        if selectedCourseIds.isEmpty {
+            missing.append(.courses)
+        }
+        return missing
+    }
+
+    /// "Still needed: Major or programme, Year of study" — the one sentence beside the pinned
+    /// Continue saying what is left. `nil` once the form is complete.
+    var missingSummary: String? {
+        let names = missingFields.map(\.shortTitle)
+        guard !names.isEmpty else { return nil }
+        return L10n.profileAcademicStillNeeded.string(names.joined(separator: ", "))
     }
 
     /// The courses offered as quick-picks. Empty until the university and the programme are
