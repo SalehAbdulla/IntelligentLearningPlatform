@@ -46,8 +46,8 @@ actor SimulatedTapGateway: PaymentGateway {
     /// only way to reach it on demand.
     private var forcedFailure: PaymentFailureReason?
 
-    /// Last-four shown on a simulated card receipt. Tap's documented sandbox card ends in
-    /// 4242, so a screenshot of a test receipt is recognisably a test receipt.
+    /// Last-four shown on a simulated card receipt when the order carries none. Tap's documented
+    /// sandbox card ends in 4242.
     private let sandboxCardLast4 = "4242"
 
     init(store: any SubscriptionStore, latency: Duration = .milliseconds(700)) {
@@ -100,7 +100,7 @@ actor SimulatedTapGateway: PaymentGateway {
             vatFils: order.vatFils,
             currency: order.currency,
             method: method,
-            last4: method == .card ? sandboxCardLast4 : nil,
+            last4: method == .card ? (order.cardLast4 ?? sandboxCardLast4) : nil,
             tapChargeId: chargeId,
             idempotencyKey: order.idempotencyKey,
             status: .succeeded,
