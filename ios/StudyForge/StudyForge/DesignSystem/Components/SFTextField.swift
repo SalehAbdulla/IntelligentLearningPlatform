@@ -73,7 +73,14 @@ struct SFTextField: View {
                     .foregroundStyle(ColorTokens.textSecondary)
             }
 
-            TextField(placeholder, text: $text)
+            TextField(
+                "",
+                text: $text,
+                // The placeholder uses `textSecondary` (7.6:1), not SwiftUI's default grey:
+                // on the dark field fill the default placeholder read as near-invisible
+                // (measured in review) — and `textTertiary` is documented as decorative only.
+                prompt: Text(placeholder).foregroundStyle(ColorTokens.textSecondary)
+            )
                 .font(.sfBody)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .textInputAutocapitalization(autocapitalization)
