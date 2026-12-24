@@ -209,7 +209,7 @@ private struct AddCardSheet: View {
                         text: $draft.number,
                         placeholder: viewModel.numberPlaceholder,
                         hint: viewModel.testCardHint,
-                        error: errorMessage(for: .notTestCard),
+                        error: numberError,
                         keyboard: .numberPad,
                         autocapitalization: .never
                     )
@@ -219,7 +219,7 @@ private struct AddCardSheet: View {
                         text: $draft.expiry,
                         placeholder: viewModel.expiryPlaceholder,
                         error: expiryError,
-                        keyboard: .numbersAndPunctuation,
+                        keyboard: .numberPad,
                         autocapitalization: .never
                     )
 
@@ -259,6 +259,18 @@ private struct AddCardSheet: View {
                 .frame(maxWidth: .infinity)
             }
             .background(ColorTokens.surface)
+            .onChange(of: draft.number) { _, value in
+                let formatted = SavedCardsViewModel.formattedNumber(value)
+                if formatted != value { draft.number = formatted }
+            }
+            .onChange(of: draft.expiry) { _, value in
+                let formatted = SavedCardsViewModel.formattedExpiry(value)
+                if formatted != value { draft.expiry = formatted }
+            }
+            .onChange(of: draft.cvv) { _, value in
+                let formatted = String(SavedCardsViewModel.digits(in: value).prefix(SavedCardsViewModel.securityCodeLength(for: draft.number)))
+                if formatted != value { draft.cvv = formatted }
+            }
             .navigationTitle(viewModel.addTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -277,8 +289,26 @@ private struct AddCardSheet: View {
 
     /// The expiry field owns two refusals: an unreadable date and a date in the past.
     private var expiryError: String? {
+        // Said as soon as the date is complete, without waiting for Save.
+        if draft.expiry.count == 5 {
+            guard let date = SavedCardsViewModel.expiry(from: draft.expiry) else {
+                return viewModel.message(for: .invalidExpiry)
+            }
+            let today = Calendar.current.dateComponents([.year, .month], from: .now)
+            if (date.year, date.month) < (today.year ?? 0, today.month ?? 0) {
+                return viewModel.message(for: .expired)
+            }
+            return nil
+        }
         guard let rejection, rejection == .invalidExpiry || rejection == .expired else { return nil }
         return viewModel.message(for: rejection)
+    }
+
+    /// Said after Save, and cleared as soon as the number is long enough.
+    private var numberError: String? {
+        let digits = SavedCardsViewModel.digits(in: draft.number)
+        if SavedCardsViewModel.isValidNumber(digits) { return nil }
+        return errorMessage(for: .invalidNumber)
     }
 
     private func save() {
