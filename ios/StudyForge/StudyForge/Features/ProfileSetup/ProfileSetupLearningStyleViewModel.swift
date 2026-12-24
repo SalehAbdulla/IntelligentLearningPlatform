@@ -70,6 +70,16 @@ final class ProfileSetupLearningStyleViewModel {
 
     var isSubmitEnabled: Bool { !isSubmitting }
 
+    /// Continue is disabled until the student picks a format (the review: "disable Continue
+    /// until something is selected") — and, as on B01, the screen SAYS what is missing rather
+    /// than a silent disabled button.
+    var canContinue: Bool { selection != nil }
+
+    /// The one line above the pinned Continue while nothing is selected; `nil` once chosen.
+    var stillNeeded: String? {
+        selection == nil ? L10n.profileLearningStyleStillNeeded.string : nil
+    }
+
     func isSelected(_ style: LearningStyle) -> Bool { selection == style }
 
     // MARK: Actions
