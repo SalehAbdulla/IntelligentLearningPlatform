@@ -662,6 +662,20 @@ enum L10n: String, CaseIterable, Sendable {
     case calendarReminderAt             = "calendar.reminderAt"
     case calendarNotificationStarts     = "calendar.notification.starts"
     case calendarNotificationAssignment = "calendar.notification.assignment"
+
+    // MARK: F06 calendar recording
+    case calendarMarkDone              = "calendar.action.done"
+    case calendarMarkSkip              = "calendar.action.skip"
+    case calendarUndo                  = "calendar.action.undo"
+    case calendarStatusDone            = "calendar.status.done"
+    case calendarStatusSkipped         = "calendar.status.skipped"
+    case calendarOverdue               = "calendar.overdue"
+    case calendarHomeTitle             = "calendar.home.title"
+    case calendarHomeEmpty             = "calendar.home.empty"
+    case calendarRecordHeading         = "calendar.record.heading"
+    case calendarRecordDone            = "calendar.record.done"
+    case calendarRecordSkipped         = "calendar.record.skipped"
+    case calendarRecordEmpty           = "calendar.record.empty"
     /// The note a RUNNING session carries: the app watches the session's window, so a student who
     /// forgets to tap Mark done is still recorded.
     case planSessionActivityNote     = "plan.sessionActivityNote"
