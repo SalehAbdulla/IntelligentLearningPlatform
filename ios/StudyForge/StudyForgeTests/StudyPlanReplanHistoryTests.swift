@@ -241,7 +241,7 @@ extension StudyPlanReplanHistoryTests {
     func clampedExamWeekSessionsAreNeverDoubleBooked() async throws {
         let examDate = Calendar.current.date(byAdding: .day, value: 2, to: t0)!
         let input = makeInput(
-            weeklyHours: 20,                            // 20 h × 30 min → N = 80 (deep slots)
+            weeklyHours: 30,                            // 30 h × 30 min → N = 60: past midnight
             intensity: .light,
             examDates: [CourseExam(subject: "Maths", date: examDate)]
         )
