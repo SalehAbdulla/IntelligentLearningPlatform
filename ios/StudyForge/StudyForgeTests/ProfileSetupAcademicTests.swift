@@ -277,4 +277,68 @@ struct ProfileSetupAcademicTests {
         #expect(viewModel.catalogue.years == [7])
         #expect(viewModel.catalogue.courses.map(\.id) == ["x_1"])
     }
+
+    // MARK: B01 review follow-ups
+
+    @Test("Continue is disabled until every required answer exists")
+    func canContinueNeedsAllFour() {
+        let viewModel = model()
+        #expect(!viewModel.canContinue)
+
+        viewModel.university = "Bahrain Polytechnic"
+        #expect(!viewModel.canContinue)
+        viewModel.major = "Software Engineering"
+        #expect(!viewModel.canContinue)
+        viewModel.year = 3
+        #expect(!viewModel.canContinue)
+        viewModel.toggle(Self.catalogue.courses[0])
+        #expect(viewModel.canContinue)
+    }
+
+    @Test("Course suggestions appear only once the university and programme are chosen")
+    func suggestionsNeedUniversityAndMajor() {
+        let viewModel = model()
+        #expect(viewModel.suggestedCourses.isEmpty)
+
+        viewModel.university = "Bahrain Polytechnic"
+        #expect(viewModel.suggestedCourses.isEmpty)
+
+        viewModel.major = "   "
+        #expect(viewModel.suggestedCourses.isEmpty)
+
+        viewModel.major = "Software Engineering"
+        #expect(viewModel.suggestedCourses == Self.catalogue.courses)
+    }
+
+    @Test("A course code shows with its name; a placeholder id does not print")
+    func courseTitleFormatsTheCodeWithTheName() {
+        let viewModel = model()
+        // A code-like id + a name → "CODE · Name".
+        #expect(viewModel.courseTitle(CourseOption(id: "IT8108", name: "Project Design"))
+                == "IT8108 · Project Design")
+        // An internal placeholder id is not a student-facing code: just the name.
+        #expect(viewModel.courseTitle(CourseOption(id: "c_101", name: "Introduction to Programming"))
+                == "Introduction to Programming")
+        // A code with no title stays the code (docs/09 Q10 — never an invented name).
+        #expect(viewModel.courseTitle(CourseOption(id: "IT8108", name: "IT8108")) == "IT8108")
+    }
+
+    @Test("Picking Other clears a catalogue pick; picking a row clears Other")
+    func otherUniversityIsExclusive() {
+        let viewModel = model()
+
+        viewModel.selectUniversity("Bahrain Polytechnic")
+        #expect(viewModel.isUniversityOther == false)
+
+        viewModel.selectOtherUniversity()
+        #expect(viewModel.isUniversityOther == true)
+        #expect(viewModel.university == nil)
+
+        viewModel.university = "Some Typed University"
+        #expect(viewModel.isUniversityOther == true)
+
+        viewModel.selectUniversity("University of Bahrain")
+        #expect(viewModel.isUniversityOther == false)
+        #expect(viewModel.university == "University of Bahrain")
+    }
 }
