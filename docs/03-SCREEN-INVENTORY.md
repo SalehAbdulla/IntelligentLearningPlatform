@@ -368,7 +368,7 @@ counted as 9 screens rather than the 5 the feature list assumed. That measuremen
 
 | ID | Frame | F | Tier | Purpose & key labelled elements |
 |---|---|---|---|---|
-| M01 | `128_Notifications_Inbox_{M1}` | F14 | P0 | **Notification list** grouped by day, **type icons**, **unread dots**, **swipe to mark read**, **grouped section headers**. |
+| M01 | `128_Notifications_Inbox_{M1}` | F14 | P0 | **Notification list** grouped by day, **type icons**, **unread dots**, **swipe to mark read**, **grouped section headers**. **24 Dec 2026 — the inbox opened on "Nothing new" after `-seedDemo`:** the seed container passed no notifications store (so it started empty), and the reminder planner folds nothing once the demo plan's sessions (10:00/14:00/18:00 today) are in the past. Fixed: `-seedDemo` now seeds the same three notifications the Busy demo profile uses (study reminder, quiz due, achievement — 2 unread), so the inbox shows rows and the bell badge reads 2. Tests: `DemoNotificationSeedTests` (2). A signed-in student without demo data can still legitimately see the empty state until a session is upcoming. |
 | M02 | `129_Notification_Permission_Request_{M1}` | F14 | P0 | **Primer screen *before* the system prompt** explaining value ("so your plan keeps you on track"), **Enable** / **Not now**. Improves opt-in rate. |
 | M03 | `130_Push_StudyReminder_{M1}` | F14 | P1 | **Push notification preview**: "Chemistry, 25 min. Your flashcards are ready." with **deep-link** open target. |
 | M04 | `131_Push_QuizDue_{M1}` | F14 | P1 | **Push preview**: weekly quiz ready with one-tap **Start** action button. |
