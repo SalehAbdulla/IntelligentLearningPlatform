@@ -65,20 +65,42 @@ struct SavedCardsTests {
 
     // MARK: Validation
 
-    @Test("Any other card number is refused with the test-card sentence")
-    func otherNumbersAreRefused() {
-        for number in ["4242 4242 4242 4241", "5555 5555 5555 4444", "4111 1111 1111 1111", ""] {
+    @Test("A number that is too short or too long is refused")
+    func wrongLengthsAreRefused() {
+        for number in ["", "4242", "4242 4242 42", "4242 4242 4242 4242 4242"] {
             let result = SavedCardsViewModel.validate(draft(number: number), now: now)
-            #expect(result == .failure(.notTestCard), "\(number) must be refused")
+            #expect(result == .failure(.invalidNumber), "\(number) must be refused")
         }
 
-        // The exact wording the brief fixes, so the sentence cannot drift.
         let model = SavedCardsViewModel(uid: "u1", store: InMemorySavedCardStore())
-        #expect(model.message(for: .notTestCard) == L10n.savedCardsErrorTestCard.string)
-        #expect(
-            model.message(for: .notTestCard)
-                == "Only the test card 4242 4242 4242 4242 is accepted in this simulated payment."
-        )
+        #expect(model.message(for: .invalidNumber) == L10n.savedCardsErrorTestCard.string)
+    }
+
+    @Test("Any number of a card's length is accepted, and the network comes from its first digits")
+    func anyCardLengthNumberIsAccepted() {
+        let cases = [
+            ("5555 5555 5555 4444", "123", "Mastercard", "4444"),
+            ("5554 4448 5566 885", "123", "Mastercard", "6885"),
+            ("3782 822463 10005", "1234", "American Express", "0005"),
+            ("9999 9999 9999 9999", "123", "Card", "9999"),
+        ]
+        for (number, cvv, brand, last4) in cases {
+            let result = SavedCardsViewModel.validate(draft(number: number, cvv: cvv), now: now)
+            guard case .success(let saved) = result else {
+                Issue.record("\(number) must be accepted, got \(result)")
+                continue
+            }
+            #expect(saved.brand == brand)
+            #expect(saved.last4 == last4)
+        }
+    }
+
+    @Test("The number and the expiry are grouped while typing")
+    func typingIsFormatted() {
+        #expect(SavedCardsViewModel.formattedNumber("4242424242424242") == "4242 4242 4242 4242")
+        #expect(SavedCardsViewModel.formattedNumber("378282246310005") == "3782 822463 10005")
+        #expect(SavedCardsViewModel.formattedExpiry("1228") == "12/28")
+        #expect(SavedCardsViewModel.formattedExpiry("12") == "12")
     }
 
     @Test("An expiry in the past is refused, and this month is still valid")
@@ -100,8 +122,6 @@ struct SavedCardsTests {
 
     @Test("The test card is accepted, and only last4, expiry and holder survive")
     func testCardIsAccepted() throws {
-        #expect(SavedCardsViewModel.isLuhnValid(SavedCardsViewModel.testCardDigits))
-
         // Spacing must not decide acceptance.
         for number in ["4242 4242 4242 4242", "4242424242424242", "4242-4242-4242-4242"] {
             let result = SavedCardsViewModel.validate(draft(number: number), now: now)
