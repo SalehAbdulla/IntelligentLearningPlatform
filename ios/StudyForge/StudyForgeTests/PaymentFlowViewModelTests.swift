@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import PDFKit
 import Testing
 @testable import StudyForge
 
@@ -19,8 +20,8 @@ struct PaymentFlowViewModelTests {
         try Order.build(uid: "u1", plan: plan, term: term)
     }
 
-    /// A saved card exactly as the add-card sheet would have produced it: the one test number the
-    /// build accepts. The holder is a fixture, not a person.
+    /// A saved card exactly as the add-card sheet would have produced it: here with the published test
+    /// number. The holder is a fixture, not a person.
     private func savedCard(isDefault: Bool = true) -> SavedCard {
         SavedCard(
             brand: "Visa",
@@ -146,6 +147,25 @@ struct PaymentFlowViewModelTests {
         #expect(values.contains(receipt.tapChargeId))
     }
 
+    @Test("The receipt carries the last four of the card that was saved")
+    func receiptUsesTheSavedCard() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let card = SavedCard(
+            brand: "Mastercard",
+            last4: "4444",
+            expiryMonth: 12,
+            expiryYear: 2028,
+            holderName: "Test Student",
+            isDefault: true
+        )
+        let viewModel = try await makeViewModel(cards: [card], gateway: gateway)
+
+        await viewModel.pay()
+
+        #expect(viewModel.receipt?.last4 == "4444")
+    }
+
     @Test("The unlocked list is the plan's entitlement, with unlimited spelled out")
     func unlockedRows() async throws {
         let store = InMemorySubscriptionStore()
@@ -243,5 +263,38 @@ struct PaymentFlowViewModelTests {
 
         await viewModel.pay()
         #expect(viewModel.receipt != nil, "BenefitPay needs no saved card to succeed")
+    }
+
+    // MARK: - The receipt as a PDF (F13)
+
+    /// The receipt the PDF is built from: a month of Plus with VAT included, so every row on it has
+    /// a value to print.
+    private func receiptFixture() -> PaymentRecord {
+        PaymentRecord(
+            id: "r1",
+            uid: "u1",
+            plan: .plus,
+            term: .monthly,
+            amountFils: 1_150,
+            vatFils: 150,
+            currency: "BHD",
+            method: .card,
+            last4: "4242",
+            tapChargeId: "chg_1",
+            idempotencyKey: "u1:plus:monthly",
+            status: .succeeded,
+            paidAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+    }
+
+    @Test("A short receipt is exactly one PDF page, with no blank page after it")
+    func shortReceiptIsOnePage() throws {
+        let message = ReceiptMessage(receipt: receiptFixture(), name: "Layla")
+
+        let url = try #require(message.pdfFile())
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let document = try #require(PDFDocument(url: url))
+        #expect(document.pageCount == 1, "a one-page receipt must not carry a blank second page")
     }
 }
