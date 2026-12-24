@@ -1,9 +1,47 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 7060301a
-# 243 commits. Each is followed by its GitHub URL.
-# 29 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 27e80436
+# 262 commits. Each is followed by its GitHub URL.
+# 31 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+356678be  2026-12-24  docs(03): record the B02 AX3 blank-screen fix (chevron-only Back)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/356678be
+5fbb72ca  2026-12-24  fix(F01): chevron-only toolbar Back — the label crushed B02 at AX3
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5fbb72ca
+769a1ad2  2026-12-24  docs(03): record the B02 review pass and the learning-style wiring fix
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/769a1ad2
+71c90dec  2026-12-24  test(F01): cover the learning style read into the container
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/71c90dec
+a980387f  2026-12-24  test(F01): cover B02 canContinue, stillNeeded and the format titles
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a980387f
+f0ea7e7d  2026-12-24  fix(F14): pass the saved learning style to the deck destination
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f0ea7e7d
+96f7dc7f  2026-12-24  fix(F02): pass the saved learning style to the Home library and deck list
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/96f7dc7f
+1408de77  2026-12-24  fix(F02): pass the saved learning style to the student library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1408de77
+08322184  2026-12-24  fix(F02): pass the saved learning style to the debug library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/08322184
+4dc010b6  2026-12-24  fix(F02): pass the saved learning style to the staff library
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4dc010b6
+f3c54602  2026-12-24  fix(F04): DeckListView forwards the saved learning style to its generator
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f3c54602
+610f2f01  2026-12-24  fix(F03): pass the saved learning style to summary/flashcard/quiz generators
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/610f2f01
+3eeb8280  2026-12-24  feat(F01): container.learningStyle reads the saved B02 answer (was unused)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3eeb8280
+91badcaf  2026-12-24  fix(F01): wizard Back in the navigation toolbar, one slim progress bar
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/91badcaf
+ed7aba58  2026-12-24  fix(F01): B02 — pinned Continue, checkmark cards, pinned scroll at AX
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ed7aba58
+549e75c2  2026-12-24  fix(F01): B02 — canContinue + stillNeeded while nothing is chosen
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/549e75c2
+6bf84d17  2026-12-24  feat(ui): SFRadioCard optional checkmark selected state (B02 review)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6bf84d17
+7c8e88e9  2026-12-24  feat(l10n): B02 reframed as a format preference (review)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7c8e88e9
+16435045  2026-12-24  feat(l10n): add the B02 'pick a format' key
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/16435045
 7060301a  2026-12-24  docs(03): record B01 telling the student what is still needed
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7060301a
 f72dcf29  2026-12-24  test(F01): cover B01 missing fields, summary and live per-field reasons
@@ -492,6 +530,8 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+27e80436  2026-12-24  docs(sprints): add the B02 AX3 figure (format step)
+d84fc970  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
 2a94dde0  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after the B01 review
 8b0679af  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
 62c61519  2026-12-23  docs(sprints): add the standard-size screens and Reduce Motion evidence (16 figures)
