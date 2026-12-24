@@ -175,4 +175,38 @@ struct ProfileSetupLearningStyleTests {
 
         #expect(profile.styleSavedCount == 1)
     }
+
+    // MARK: B02 review follow-ups
+
+    @Test("Continue is disabled until a format is chosen, and says so")
+    func canContinueUntilChosen() {
+        let viewModel = model()
+
+        #expect(viewModel.canContinue == false)
+        #expect(viewModel.stillNeeded == L10n.profileLearningStyleStillNeeded.string)
+
+        viewModel.select(.verbal)
+
+        #expect(viewModel.canContinue)
+        #expect(viewModel.stillNeeded == nil)
+    }
+
+    @Test("The option titles are formats, not learning-style labels")
+    func optionTitlesAreFormats() {
+        let viewModel = model()
+        let titles = viewModel.options.map(\.title)
+
+        #expect(titles == [
+            L10n.profileStyleVisualTitle.string,
+            L10n.profileStyleVerbalTitle.string,
+            L10n.profileStyleReadWriteTitle.string,
+            L10n.profileStyleKinestheticTitle.string,
+        ])
+        // The review's wording: "Diagrams and comparisons", "Conversational",
+        // "Structured notes", "Worked examples" — clearer than "Visual" / "Verbal".
+        #expect(titles.contains("Diagrams and comparisons"))
+        #expect(titles.contains("Conversational"))
+        #expect(titles.contains("Structured notes"))
+        #expect(titles.contains("Worked examples"))
+    }
 }
