@@ -42,7 +42,8 @@ struct MaterialActionsSheet: View {
                             store: container.summaries,
                             // The student's saved B02 answer, not the `.visual` default — the
                             // choice now actually shapes the generated summary (it was unused).
-                            learningStyle: container.learningStyle
+                            learningStyle: container.learningStyle,
+                            targetGrade: container.targetGrade
                         )
                     )
 
@@ -55,7 +56,8 @@ struct MaterialActionsSheet: View {
                             materialStore: container.materials,
                             deckStore: container.decks,
                             router: container.ai,
-                            learningStyle: container.learningStyle
+                            learningStyle: container.learningStyle,
+                            targetGrade: container.targetGrade
                         )
                     )
 
@@ -68,7 +70,8 @@ struct MaterialActionsSheet: View {
                             materialStore: container.materials,
                             quizStore: container.quizzes,
                             router: container.ai,
-                            learningStyle: container.learningStyle
+                            learningStyle: container.learningStyle,
+                            targetGrade: container.targetGrade
                         )
                     )
 
