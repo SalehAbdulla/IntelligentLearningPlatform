@@ -23,13 +23,15 @@ struct SummaryFlowView: View {
         material: Material,
         router: AIRouter,
         store: any SummaryStore,
-        learningStyle: LearningStyle = .visual
+        learningStyle: LearningStyle = .visual,
+        targetGrade: TargetGrade? = nil
     ) {
         _viewModel = State(initialValue: SummaryFlowViewModel(
             material: material,
             router: router,
             store: store,
-            learningStyle: learningStyle
+            learningStyle: learningStyle,
+            targetGrade: targetGrade
         ))
     }
 
