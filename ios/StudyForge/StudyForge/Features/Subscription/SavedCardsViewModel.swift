@@ -13,8 +13,8 @@
 //
 //  VALIDATION IS A PURE STATIC FUNCTION
 //  ------------------------------------
-//  `validate(_:now:)` reads no store and no clock of its own, so every refusal ("this is not the
-//  test card", "that date has passed") is asserted in a test instead of approved by eye on a
+//  `validate(_:now:)` reads no store and no clock of its own, so every refusal ("that number is too
+//  short", "that date has passed") is asserted in a test instead of approved by eye on a
 //  simulator.
 //
 
@@ -34,14 +34,13 @@ struct AddCardDraft: Equatable, Sendable {
 /// Why a draft was refused. Each case has its own sentence, because "invalid card" would not tell
 /// the student which field to fix.
 enum SavedCardValidationError: Error, Equatable, CaseIterable {
-    /// The number is not the published test number. This app charges nobody, so it accepts
-    /// exactly one card and says so.
-    case notTestCard
+    /// The number is too short or too long to be a card number.
+    case invalidNumber
     /// The expiry is not written as MM/YY.
     case invalidExpiry
     /// The expiry is in the past.
     case expired
-    /// The CVV is not three digits.
+    /// The CVV is not the length printed on that network's cards.
     case invalidCVV
     /// The holder's name is blank.
     case missingHolder
@@ -141,7 +140,7 @@ final class SavedCardsViewModel {
     /// The sentence a refusal shows.
     func message(for error: SavedCardValidationError) -> String {
         switch error {
-        case .notTestCard: L10n.savedCardsErrorTestCard.string
+        case .invalidNumber: L10n.savedCardsErrorTestCard.string
         case .invalidExpiry: L10n.savedCardsErrorExpiry.string
         case .expired: L10n.savedCardsErrorExpired.string
         case .invalidCVV: L10n.savedCardsErrorCVV.string
@@ -151,34 +150,51 @@ final class SavedCardsViewModel {
 
     // MARK: Validation (pure)
 
-    /// The one card number this build accepts: the published test number.
-    static let testCardNumber = "4242 4242 4242 4242"
-    static let testCardDigits = "4242424242424242"
-    static let testCardBrand = "Visa"
-
     /// Every digit in `text`, and nothing else — so spaces and stray formatting cannot decide
     /// whether a number is accepted.
     static func digits(in text: String) -> String {
         text.filter(\.isNumber)
     }
 
-    /// The Luhn checksum over a run of digits.
-    ///
-    /// Not decoration: `validate` requires BOTH the exact test number and a valid checksum, so a
-    /// future edit to `testCardDigits` that breaks the maths fails CLOSED — it refuses cards —
-    /// rather than silently accepting a number that is not a card at all.
-    static func isLuhnValid(_ digits: String) -> Bool {
-        guard digits.count > 1, digits.allSatisfy(\.isNumber) else { return false }
-        var sum = 0
-        for (offset, character) in digits.reversed().enumerated() {
-            guard var value = character.wholeNumberValue else { return false }
-            if offset % 2 == 1 {
-                value *= 2
-                if value > 9 { value -= 9 }
-            }
-            sum += value
+    /// The card network, read from the first digits.
+    static func brand(for digits: String) -> String {
+        if digits.hasPrefix("4") { return "Visa" }
+        if digits.hasPrefix("34") || digits.hasPrefix("37") { return "American Express" }
+        let two = Int(digits.prefix(2)) ?? 0
+        let four = Int(digits.prefix(4)) ?? 0
+        if (51...55).contains(two) || (2221...2720).contains(four) { return "Mastercard" }
+        return "Card"
+    }
+
+    /// Any number of a card's length is accepted: payment is simulated and nothing is charged.
+    /// Only the last four digits are kept.
+    static func isValidNumber(_ digits: String) -> Bool {
+        (12...19).contains(digits.count)
+    }
+
+    static func securityCodeLength(for number: String) -> Int {
+        brand(for: digits(in: number)) == "American Express" ? 4 : 3
+    }
+
+    /// Groups the digits as they are printed on the card, as the student types:
+    /// 4-6-5 for American Express, fours for everything else.
+    static func formattedNumber(_ text: String) -> String {
+        let all = digits(in: text)
+        let isAmex = brand(for: all) == "American Express"
+        let breaks: Set<Int> = isAmex ? [4, 10] : [4, 8, 12, 16]
+        var result = ""
+        for (index, character) in all.prefix(isAmex ? 15 : 19).enumerated() {
+            if breaks.contains(index) { result.append(" ") }
+            result.append(character)
         }
-        return sum % 10 == 0
+        return result
+    }
+
+    /// "1228" → "12/28", as the student types.
+    static func formattedExpiry(_ text: String) -> String {
+        let value = String(digits(in: text).prefix(4))
+        guard value.count > 2 else { return value }
+        return "\(value.prefix(2))/\(value.dropFirst(2))"
     }
 
     /// "12/28" → (12, 2028). A two-digit year is 2000-based, the only reading a card printed
@@ -202,17 +218,16 @@ final class SavedCardsViewModel {
 
     /// The whole rule, as one pure function.
     ///
-    /// Order is deliberate and visible in the tests: the NUMBER first, because "only the test card
-    /// is accepted" is the answer to almost every refusal, and a correct number with a bad date is
-    /// a different sentence. A card is valid THROUGH the last day of its expiry month, so one
-    /// expiring this month is still accepted.
+    /// Order is deliberate and visible in the tests: the number, then the date, the CVV and the
+    /// name, so each refusal points at one field. A card is valid THROUGH the last day of its expiry
+    /// month, so one expiring this month is still accepted.
     static func validate(
         _ draft: AddCardDraft,
         now: Date,
         calendar: Calendar = .current
     ) -> Result<SavedCard, SavedCardValidationError> {
         let digits = digits(in: draft.number)
-        guard digits == testCardDigits, isLuhnValid(digits) else { return .failure(.notTestCard) }
+        guard isValidNumber(digits) else { return .failure(.invalidNumber) }
 
         guard let expiry = expiry(from: draft.expiry) else { return .failure(.invalidExpiry) }
 
@@ -223,14 +238,14 @@ final class SavedCardsViewModel {
         }
 
         let cvv = draft.cvv.trimmingCharacters(in: .whitespaces)
-        guard cvv.count == 3, cvv.allSatisfy(\.isNumber) else { return .failure(.invalidCVV) }
+        guard cvv.count == securityCodeLength(for: digits), cvv.allSatisfy(\.isNumber) else { return .failure(.invalidCVV) }
 
         let holder = draft.holderName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !holder.isEmpty else { return .failure(.missingHolder) }
 
         // Only these five values survive: brand, last four, expiry, holder, default flag.
         return .success(SavedCard(
-            brand: testCardBrand,
+            brand: brand(for: digits),
             last4: String(digits.suffix(4)),
             expiryMonth: expiry.month,
             expiryYear: expiry.year,
