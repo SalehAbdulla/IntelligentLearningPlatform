@@ -32,6 +32,9 @@ final class SummaryScreensViewModel {
     private let router: AIRouter
     private let store: any SummaryStore
     private let learningStyle: LearningStyle
+
+    /// The student's saved target grade from B03, forwarded into the prompt.
+    private let targetGrade: TargetGrade?
     private let cache: SummaryResponseCache
     private let timeout: Duration
 
@@ -45,6 +48,7 @@ final class SummaryScreensViewModel {
         router: AIRouter,
         store: any SummaryStore,
         learningStyle: LearningStyle = .visual,
+        targetGrade: TargetGrade? = nil,
         cache: SummaryResponseCache = .shared,
         timeout: Duration = SummaryLimits.generationTimeout
     ) {
@@ -52,6 +56,7 @@ final class SummaryScreensViewModel {
         self.router = router
         self.store = store
         self.learningStyle = learningStyle
+        self.targetGrade = targetGrade
         self.cache = cache
         self.timeout = timeout
         self.engine = predictedEngine
@@ -381,7 +386,8 @@ final class SummaryScreensViewModel {
                 materialId: material.id,
                 text: material.text,
                 language: language,
-                learningStyle: learningStyle
+                learningStyle: learningStyle,
+                targetGrade: targetGrade
             ),
             length: length,
             style: style,
