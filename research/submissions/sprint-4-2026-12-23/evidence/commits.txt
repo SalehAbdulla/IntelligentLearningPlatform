@@ -1,9 +1,51 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 27e80436
-# 262 commits. Each is followed by its GitHub URL.
-# 31 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 8d1f76f6
+# 283 commits. Each is followed by its GitHub URL.
+# 32 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+8d1f76f6  2026-12-24  feat(F03): pass the saved target grade at the shells; test and record it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8d1f76f6
+c7e0f11a  2026-12-24  feat(F03): pass the saved target grade at the shells; test and record it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c7e0f11a
+40d544c7  2026-12-24  feat(F03): pass the saved target grade at the shells; test and record it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/40d544c7
+3ff68777  2026-12-24  feat(F03): pass the saved target grade at the shells; test and record it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3ff68777
+eebb52cf  2026-12-24  feat(F03): pass the saved target grade at the shells; test and record it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/eebb52cf
+1baaa602  2026-12-24  feat(F03): pass the saved target grade at the shells; test and record it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1baaa602
+d550e405  2026-12-24  feat(F03): pass the saved target grade into the quiz, deck and library generators
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d550e405
+07f17a3a  2026-12-24  feat(F03): pass the saved target grade into the quiz, deck and library generators
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/07f17a3a
+2fee8d37  2026-12-24  feat(F03): pass the saved target grade into the quiz, deck and library generators
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2fee8d37
+ad47bd47  2026-12-24  feat(F03): pass the saved target grade into the quiz, deck and library generators
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ad47bd47
+7bdc7574  2026-12-24  feat(F03): pass the saved target grade into the quiz, deck and library generators
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7bdc7574
+400715af  2026-12-24  feat(F03): pass the saved target grade into the quiz, deck and library generators
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/400715af
+55ee279c  2026-12-24  feat(F03): thread the saved target grade into the generator prompt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/55ee279c
+c42c0546  2026-12-24  feat(F03): thread the saved target grade into the generator prompt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c42c0546
+78c3329e  2026-12-24  feat(F03): thread the saved target grade into the generator prompt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/78c3329e
+3c7ab11e  2026-12-24  feat(F03): thread the saved target grade into the generator prompt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3c7ab11e
+4277379e  2026-12-24  feat(F03): thread the saved target grade into the generator prompt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4277379e
+f96459d0  2026-12-24  feat(F03): thread the saved target grade into the generator prompt
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f96459d0
+f3f99907  2026-12-24  feat(F01): container.targetGrade reads the saved B03 answer
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f3f99907
+9cc260b8  2026-12-24  feat(F03): add the target-grade ambition directive to the AI instructions
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9cc260b8
+f52a6140  2026-12-24  feat(F03): AIGenerationContext gains an optional targetGrade (B03)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f52a6140
 356678be  2026-12-24  docs(03): record the B02 AX3 blank-screen fix (chevron-only Back)
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/356678be
 5fbb72ca  2026-12-24  fix(F01): chevron-only toolbar Back — the label crushed B02 at AX3
@@ -530,6 +572,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+ea91ac6e  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after B02
 27e80436  2026-12-24  docs(sprints): add the B02 AX3 figure (format step)
 d84fc970  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF at HEAD
 2a94dde0  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after the B01 review

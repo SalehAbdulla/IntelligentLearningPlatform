@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 68 created, 95 modified, against base 1cba77ee
+# 69 created, 101 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -52,6 +52,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/NotificationBadgeModelTests.swift
   ios/StudyForge/StudyForgeTests/NotificationEventPlannerTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/NotificationEventPlannerTests.swift
+  ios/StudyForge/StudyForgeTests/PromptAmbitionTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/PromptAmbitionTests.swift
   ios/StudyForge/StudyForgeTests/ReadingPositionTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/ReadingPositionTests.swift
   ios/StudyForge/StudyForgeTests/ReminderReconciliationWiringTests.swift
@@ -160,6 +162,10 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/RootView.swift
   ios/StudyForge/StudyForge/App/SignedInShellView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/SignedInShellView.swift
+  ios/StudyForge/StudyForge/Core/AI/AIProvider.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/AI/AIProvider.swift
+  ios/StudyForge/StudyForge/Core/AI/PromptTemplates.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/AI/PromptTemplates.swift
   ios/StudyForge/StudyForge/Core/Flashcards/Deck.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Flashcards/Deck.swift
   ios/StudyForge/StudyForge/Core/Flashcards/DeckFirestoreMapper.swift
@@ -268,12 +274,20 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupLearningStyleViewModel.swift
   ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardView.swift
+  ios/StudyForge/StudyForge/Features/Quizzes/QuizGenerateView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Quizzes/QuizGenerateView.swift
+  ios/StudyForge/StudyForge/Features/Quizzes/QuizGenerateViewModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Quizzes/QuizGenerateViewModel.swift
   ios/StudyForge/StudyForge/Features/Summaries/SummaryConfigureView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/SummaryConfigureView.swift
   ios/StudyForge/StudyForge/Features/Summaries/SummaryCopy.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/SummaryCopy.swift
   ios/StudyForge/StudyForge/Features/Summaries/SummaryEditSheet.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/SummaryEditSheet.swift
+  ios/StudyForge/StudyForge/Features/Summaries/SummaryFlowView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/SummaryFlowView.swift
+  ios/StudyForge/StudyForge/Features/Summaries/SummaryFlowViewModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/SummaryFlowViewModel.swift
   ios/StudyForge/StudyForge/Features/Summaries/SummaryFolderPickerViewModel.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/SummaryFolderPickerViewModel.swift
   ios/StudyForge/StudyForge/Features/Summaries/SummaryFolderSheet.swift
