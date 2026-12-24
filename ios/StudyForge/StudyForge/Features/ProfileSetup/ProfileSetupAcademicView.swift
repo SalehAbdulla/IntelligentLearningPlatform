@@ -75,9 +75,17 @@ struct ProfileSetupAcademicView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(ColorTokens.surface)
         // Continue is PINNED to the bottom (was below the fold). Disabled until the four
-        // required answers exist, so the student never taps it only to be told what is missing.
+        // required answers exist — and the bar SAYS what is missing, so the disabled button
+        // explains itself instead of just doing nothing when tapped.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 0) {
+            VStack(spacing: Spacing.s2) {
+                if let summary = viewModel.missingSummary {
+                    Text(summary)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("profileAcademicStillNeeded")
+                }
                 SFPrimaryButton(
                     title: L10n.commonContinue.string,
                     isLoading: viewModel.isSubmitting,
@@ -85,9 +93,9 @@ struct ProfileSetupAcademicView: View {
                     action: { Task { await viewModel.submit() } },
                     loadingTitle: L10n.profileAcademicSubmitting.string
                 )
-                .padding(.horizontal, Layout.screenMargin)
-                .padding(.vertical, Spacing.s3)
             }
+            .padding(.horizontal, Layout.screenMargin)
+            .padding(.vertical, Spacing.s3)
             // Solid, so content scrolled behind the button never shows through it.
             .background(ColorTokens.surface)
         }
@@ -153,7 +161,7 @@ struct ProfileSetupAcademicView: View {
                 }
             }
 
-            SFFieldFeedback(error: viewModel.universityError, hint: nil)
+            SFFieldFeedback(error: viewModel.liveUniversityError, hint: nil)
         }
     }
 
@@ -231,7 +239,7 @@ struct ProfileSetupAcademicView: View {
             label: L10n.profileAcademicMajor.string,
             text: $viewModel.major,
             placeholder: L10n.profileAcademicMajorPlaceholder.string,
-            error: viewModel.majorError,
+            error: viewModel.liveMajorError,
             submitLabel: .next,
             // Programme names are proper nouns, so automatic capitalisation is right here
             // where it is wrong for an email address.
@@ -250,7 +258,7 @@ struct ProfileSetupAcademicView: View {
             // "Year of study, 3" is announced without four spelled-out segments
             // truncating at AX5.
             title: { String($0) },
-            error: viewModel.yearError
+            error: viewModel.liveYearError
         )
     }
 
@@ -304,7 +312,7 @@ struct ProfileSetupAcademicView: View {
                 onSubmit: { addDraftCourse() }
             )
 
-            SFFieldFeedback(error: viewModel.coursesError, hint: nil)
+            SFFieldFeedback(error: viewModel.liveCoursesError, hint: nil)
         }
     }
 
