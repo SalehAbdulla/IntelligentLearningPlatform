@@ -47,8 +47,29 @@ enum PromptTemplates {
 
         \(context.learningStyle.promptDirective)
 
+        \(ambitionDirective(context.targetGrade))
+
         \(languageDirective(context.language))
         """
+    }
+
+    /// What the student's target grade (B03) changes about the generated material.
+    ///
+    /// `nil` — nobody set one — contributes NOTHING, so the prompt for a student without a
+    /// target is byte-identical to what it was before this directive existed. A set target
+    /// raises the bar: an A-aiming student gets sharper definitions and exam-level precision
+    /// rather than a pass-level summary. This is the same `ambition` value `TargetGrade`
+    /// documents for the planner, so a scale change alters the words here and nothing else.
+    static func ambitionDirective(_ grade: TargetGrade?) -> String {
+        guard let grade else { return "" }
+        switch grade.ambition {
+        case 4:
+            return "The student is aiming for the top grade (\(grade.displayName)): be precise and exam-level, define technical terms rigorously, and include the nuances a distinction answer needs."
+        case 3:
+            return "The student is aiming for a strong pass (\(grade.displayName)): be clear and accurate, covering the core points with solid definitions."
+        default:
+            return "The student is aiming for a pass (\(grade.displayName)): keep to the essentials and explain plainly."
+        }
     }
 
     private static func languageDirective(_ language: OutputLanguage) -> String {
