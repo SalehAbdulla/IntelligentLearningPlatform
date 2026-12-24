@@ -419,7 +419,7 @@
 
   <p>
     The full unit suite is the primary evidence, and every number below was measured this sprint rather than
-    copied. <b>1318 tests in 190 suites</b> after the merges; <b>1324 tests in 191 suites</b> at the final HEAD
+    copied. <b>1318 tests in 190 suites</b> after the merges; <b>1326 tests in 192 suites</b> at the final HEAD
     (the a11y + quiet-hours cases added after the last count rolled were re-measured and written to
     <code>ios/README.md</code>).
   </p>
@@ -427,7 +427,7 @@
   <table>
     <thead><tr><th style="width:34%">Measurement</th><th>Result</th></tr></thead>
     <tbody>
-      <tr><td>Full suite at final HEAD</td><td><b>1324 tests, 191 suites, 0 failures</b> — <code>bash tools/test-ios.sh</code></td></tr>
+      <tr><td>Full suite at final HEAD</td><td><b>1326 tests, 192 suites, 0 failures</b> — <code>bash tools/test-ios.sh</code></td></tr>
       <tr><td>String catalogue</td><td><code>python3 tools/check-strings.py</code> → all checks passed (1131 keys)</td></tr>
       <tr><td>Design tokens</td><td><code>bash tools/check-tokens.sh</code> → 27 colour tokens agree</td></tr>
       <tr><td>Commit hygiene, sprint range</td><td><code>bash tools/check-commits.sh --range 1cba77ee..HEAD</code> → <b>log OK</b></td></tr>
@@ -455,6 +455,38 @@
       <figcaption>Student <b>Profile</b> — the student-only Plan chip (D36) and badge strip; captured 23 Dec 2026.</figcaption>
     </figure>
   </div>
+
+  <h3>4.1 The demo script and the walkthrough (H-6)</h3>
+
+  <p>
+    The loop, for the in-person run — the pieces a script can reach were captured above; the ticks
+    are the taps a human does. Every figure named is already in this report.
+  </p>
+
+  <ol>
+    <li><b>Cold start</b> — erase the simulator, install, launch with no flags. <i>Seen:</i> the onboarding
+      (Figure 2.5's <code>assets/cold-start-onboarding.png</code>), then the sign-in screen
+      (<code>assets/cold-start-signin.png</code>). <b>Human:</b> real sign-in (email verification).</li>
+    <li><b>Home</b> — the greeting, the 7-day streak strip, the plan hero (<i>Today's progress</i>),
+      the chip row, Due now. <b>The bell</b> (top-right) opens the Notifications hub.</li>
+    <li><b>Library</b> — search · sort · filter · an imported material's card · its row menu. Tap a card →
+      the <b>reader</b> reopens at the last page read (F02-c); the reader's <b>Generate</b> opens the
+      generators (F02-b); the row menu's <b>Delete</b> now asks first (F02-f).</li>
+    <li><b>Study</b> — the companion: scope chip, example prompts, ask bar (the AI companion).</li>
+    <li><b>Progress</b> — the stat row (Mastery · Day streak · This week), weekly bars, subjects.</li>
+    <li><b>Profile</b> — the student-only <b>Plan: Free</b> chip, badge strip; the Notifications row
+      opens the hub (it used to open Preferences labelled "Notifications" — the F14-b fix).</li>
+    <li><b>Notifications</b> — the hub → inbox (grouped by day, unread dots, swipe to read, mark-all-read
+      clears the shared badge) → preferences (per-type toggles, quiet hours, <b>send a test reminder</b>
+      fires a real banner) → scheduled reminders (what is pending, cancel one). A tapped banner lands
+      on its target screen (<code>NotificationRouteTests</code>).</li>
+    <li><b>Sign out</b> → the <code>SessionEndReason</code> / <code>SignOutCoordinator</code> path (Sprint 3).</li>
+  </ol>
+
+  <p class="small">
+    <b>The human half (docs/26 §6):</b> two passes of this loop from an erased simulator (the first
+    pass is the checklist, the second the rehearsal), an aeroplane-mode pass, then once as the demo.
+  </p>
 </section>
 
 <!-- ─────────────────────────── 5. CUTS ─────────────────────────── -->
@@ -496,7 +528,57 @@
     <tbody>
       <tr><td>228 commits of work, each with its URL</td><td><code>evidence/commits.txt</code></td><td><code>python3 tools/build-sprint-evidence.py --sprint 4</code></td></tr>
       <tr><td>67 files created, 83 modified, each with a blob URL</td><td><code>evidence/files-changed.txt</code></td><td>same command</td></tr>
-      <tr><td>1324 tests in 191 suites</td><td><code>ios/README.md</code> (and <code>evidence/tests.txt</code>, owner to record)</td><td><code>bash tools/test-ios.sh</code></td></tr>
+      <tr><td>1326 tests in 192 suites</td><td><code>ios/README.md</code> (and <code>evidence/tests.txt</code>, owner to record)</td><td><code>bash tools/test-ios.sh</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>7.1 The commits that carry the sprint</h3>
+
+  <table>
+    <thead>
+      <tr><th style="width:16%">Work item</th><th style="width:24%">Commits</th><th>What it is</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>F14-b</b> — shared badge + bell everywhere</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2099ba87"><code>2099ba87</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4cd421d5"><code>4cd421d5</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c929b265"><code>c929b265</code></a></td>
+        <td><code>NotificationBadgeModel</code> (one shared unread count), <code>SFNotificationBell</code>, <code>NotificationsHubView</code>; bell wired on Home, Tutor Studio, Admin</td>
+      </tr>
+      <tr>
+        <td><b>F14-c</b> — reminder-reconciliation hooks</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/15debbff"><code>15debbff</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5e3afe2a"><code>5e3afe2a</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/510128e8"><code>510128e8</code></a></td>
+        <td>the three <code>ReminderReconciliationEvent</code> hooks applied (scene active, permission, preferences) — M3's blocked M1 handover</td>
+      </tr>
+      <tr>
+        <td><b>F14-a</b> — a notification for every real event</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/599be868"><code>599be868</code></a></td>
+        <td><code>NotificationEventPlanner</code> — quiz due, group activity, achievement</td>
+      </tr>
+      <tr>
+        <td><b>F02-f</b> — confirmed delete</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/042627c5"><code>042627c5</code></a></td>
+        <td><code>confirmationDialog</code> naming the material; Delete / Cancel</td>
+      </tr>
+      <tr>
+        <td><b>F02-e</b> — browse state survives relaunch</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a231e421"><code>a231e421</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ab0cd2ab"><code>ab0cd2ab</code></a></td>
+        <td><code>LibraryBrowseStateStoring</code>, restored on <code>load()</code></td>
+      </tr>
+      <tr>
+        <td><b>F02-c</b> — the reader resumes</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d2ca180e"><code>d2ca180e</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6dd845d3"><code>6dd845d3</code></a></td>
+        <td><code>ReadingPositionStoring</code> + <code>scrollPosition(id:)</code> resume</td>
+      </tr>
+      <tr>
+        <td><b>H-5</b> — the AX3 truncation fixes</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/05e86cbb"><code>05e86cbb</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ea26b16a"><code>ea26b16a</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/531e0088"><code>531e0088</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/586233f3"><code>586233f3</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c318aa7f"><code>c318aa7f</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1bdec099"><code>1bdec099</code></a></td>
+        <td>greeting, streak strip, dashboard header + monogram, library row, stat row, Study title/scope chip</td>
+      </tr>
+      <tr>
+        <td><b>The five dependency merges</b></td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/df34dbc1"><code>df34dbc1</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/68e78808"><code>68e78808</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/fbf9b68b"><code>fbf9b68b</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/de8eadb3"><code>de8eadb3</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/91dc0dc8"><code>91dc0dc8</code></a></td>
+        <td>F06-reconciliation · F06-granular · F04 · F03 · F09 — under the doc 24 §4 protocol</td>
+      </tr>
     </tbody>
   </table>
 
