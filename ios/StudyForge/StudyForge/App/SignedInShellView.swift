@@ -120,6 +120,7 @@ struct SignedInShellView: View {
                     summaryStore: container.summaries,
                     deckStore: container.decks,
                     router: container.ai,
+                    learningStyle: container.learningStyle,
                     bookmarkStore: container.bookmarks,
                     folderStore: container.folders,
                     groupStore: container.groups,
