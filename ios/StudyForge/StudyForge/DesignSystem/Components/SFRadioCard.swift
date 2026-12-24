@@ -30,15 +30,33 @@ struct SFRadioCard: View {
 
     let isSelected: Bool
 
+    /// B02 review — a filled checkmark for the selected card instead of the small radio dot,
+    /// so the selected option is unmistakable. Off by default: the import sheet keeps its radio
+    /// glyph. The selected border is already the full `primary` weight + the fill, and the
+    /// `.isSelected` trait states it to VoiceOver.
+    var usesCheckmark: Bool = false
+
     let action: () -> Void
+
+    /// `usesCheckmark` before the trailing `action` closure, so a call site reads
+    /// `SFRadioCard(title:, detail:, isSelected:, usesCheckmark: true) { ... }`.
+    init(title: String, detail: String, isSelected: Bool,
+         usesCheckmark: Bool = false, action: @escaping () -> Void) {
+        self.title = title
+        self.detail = detail
+        self.isSelected = isSelected
+        self.usesCheckmark = usesCheckmark
+        self.action = action
+    }
 
     var body: some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: Spacing.s3) {
 
-                // The radio glyph. Decorative: the trait below is what actually announces
-                // the state.
-                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                // The selection glyph. Decorative: the trait below is what announces the state.
+                Image(systemName: usesCheckmark
+                        ? (isSelected ? "checkmark.circle.fill" : "circle")
+                        : (isSelected ? "largecircle.fill.circle" : "circle"))
                     .font(.sfTitleS)
                     .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textTertiary)
                     .accessibilityHidden(true)
