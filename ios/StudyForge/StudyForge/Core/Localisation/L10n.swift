@@ -177,9 +177,12 @@ enum L10n: String, CaseIterable, Sendable {
     // MARK: B01 Profile setup, academic
     case profileAcademicTitle                 = "profile.academic.title"
     case profileAcademicSubtitle              = "profile.academic.subtitle"
+    case profileAcademicAllRequired           = "profile.academic.allRequired"
     case profileAcademicUniversity            = "profile.academic.university"
     case profileAcademicUniversityPlaceholder = "profile.academic.universityPlaceholder"
+    case profileAcademicUniversityOther       = "profile.academic.universityOther"
     case profileAcademicMajor                 = "profile.academic.major"
+    case profileAcademicMajorPlaceholder      = "profile.academic.majorPlaceholder"
     case profileAcademicMajorHint             = "profile.academic.majorHint"
     case profileAcademicYear                  = "profile.academic.year"
     case profileAcademicCourses               = "profile.academic.courses"
