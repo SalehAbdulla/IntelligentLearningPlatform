@@ -225,6 +225,12 @@ struct PaymentView: View {
                 }
                 .padding(Spacing.s4)
                 .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+
+                EmailReceiptButton(
+                    receipt: receipt,
+                    name: container.session?.displayName ?? "",
+                    email: container.session?.email ?? ""
+                )
             }
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
