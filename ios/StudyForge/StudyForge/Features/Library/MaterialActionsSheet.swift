@@ -39,7 +39,10 @@ struct MaterialActionsSheet: View {
                         destination: SummaryFlowView(
                             material: material,
                             router: container.ai,
-                            store: container.summaries
+                            store: container.summaries,
+                            // The student's saved B02 answer, not the `.visual` default — the
+                            // choice now actually shapes the generated summary (it was unused).
+                            learningStyle: container.learningStyle
                         )
                     )
 
@@ -51,7 +54,8 @@ struct MaterialActionsSheet: View {
                             initialMaterial: material,
                             materialStore: container.materials,
                             deckStore: container.decks,
-                            router: container.ai
+                            router: container.ai,
+                            learningStyle: container.learningStyle
                         )
                     )
 
@@ -63,7 +67,8 @@ struct MaterialActionsSheet: View {
                             initialMaterial: material,
                             materialStore: container.materials,
                             quizStore: container.quizzes,
-                            router: container.ai
+                            router: container.ai,
+                            learningStyle: container.learningStyle
                         )
                     )
 
