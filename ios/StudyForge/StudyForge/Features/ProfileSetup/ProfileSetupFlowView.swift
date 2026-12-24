@@ -60,6 +60,35 @@ struct ProfileSetupFlowView: View {
     }
 
     var body: some View {
+        // A NavigationStack only so the back control can live in the TOOLBAR: on B02 the
+        // Back row + progress bar as a stacked top inset cost ~90 pt (the review: "Back and
+        // the progress bar take a lot of height"). Now Back is the bar's leading item and the
+        // progress bar is one slim inset.
+        NavigationStack {
+            stepContent
+                .toolbar(.visible, for: .navigationBar)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    if model.canGoBack {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button {
+                                model.goBack()
+                            } label: {
+                                Label(L10n.commonBack.string, systemImage: "chevron.left")
+                                    .font(.sfCallout)
+                            }
+                            .accessibilityHint(L10n.profileBackHint.string)
+                        }
+                    }
+                }
+                .background(ColorTokens.surface)
+                .toolbarBackground(ColorTokens.surface, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        }
+    }
+
+    @ViewBuilder
+    private var stepContent: some View {
         Group {
             if model.isComplete {
                 // The flow ends here, but the WIZARD does not: the student reads back what
@@ -88,40 +117,18 @@ struct ProfileSetupFlowView: View {
         // because the last transition is step -> confirmation rather than step -> step.
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: model.step)
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: model.isComplete)
-        // The only way back through the wizard. It lives here rather than in a toolbar because
-        // the steps own their own full-screen layout and the flow is not always inside a
-        // navigation container; `safeAreaInset` adds the control without disturbing either.
-        // Observed missing on a real device: from step 2 the only exits were finishing the
-        // wizard or force-quitting the app.
+        // Just the progress bar now — Back is in the toolbar above, which is what frees the
+        // height the review asked for.
         .safeAreaInset(edge: .top, spacing: 0) {
             if !model.isComplete {
-                VStack(spacing: 0) {
-                    if model.canGoBack {
-                        HStack {
-                            Button {
-                                model.goBack()
-                            } label: {
-                                Label(L10n.commonBack.string, systemImage: "chevron.left")
-                                    .font(.sfCallout)
-                                    .foregroundStyle(ColorTokens.primary)
-                                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
-                            }
-                            .accessibilityHint(L10n.profileBackHint.string)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, Layout.screenMargin)
-                    }
-
-                    // Progress for the WHOLE wizard, in one place, so it looks the same on every
-                    // step. Each step also prints "Step 2 of 3" in its own heading — that sentence
-                    // is for a screen reader and for someone reading carefully; the bar is for the
-                    // glance that tells you whether this is a two-minute form or a ten-minute one.
-                    SFProgressBar(value: model.progressFraction, label: model.step.label)
-                        .padding(.horizontal, Layout.screenMargin)
-                        .padding(.top, model.canGoBack ? Spacing.s1 : Spacing.s4)
-                        .padding(.bottom, Spacing.s3)
-                }
-                .background(ColorTokens.surface)
+                // Progress for the WHOLE wizard, in one place, so it looks the same on every
+                // step. Each step also prints "Step 2 of 3" in its own heading — that sentence
+                // is for a screen reader and for someone reading carefully; the bar is for the
+                // glance that tells you whether this is a two-minute form or a ten-minute one.
+                SFProgressBar(value: model.progressFraction, label: model.step.label)
+                    .padding(.horizontal, Layout.screenMargin)
+                    .padding(.vertical, Spacing.s2)
+                    .background(ColorTokens.surface)
             }
         }
     }
