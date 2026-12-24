@@ -22,16 +22,21 @@ struct DeckListView: View {
     /// passed before — the generator used its `.visual` default whatever the profile said.
     private let learningStyle: LearningStyle
 
+    /// The student's saved target grade from B03, forwarded into the generator's prompt.
+    private let targetGrade: TargetGrade?
+
     init(
         materialStore: any MaterialStore,
         deckStore: any DeckStore,
         router: AIRouter,
-        learningStyle: LearningStyle = .visual
+        learningStyle: LearningStyle = .visual,
+        targetGrade: TargetGrade? = nil
     ) {
         self.materialStore = materialStore
         self.deckStore = deckStore
         self.router = router
         self.learningStyle = learningStyle
+        self.targetGrade = targetGrade
         _viewModel = State(initialValue: DeckListViewModel(store: deckStore))
     }
 
@@ -73,7 +78,8 @@ struct DeckListView: View {
                 materialStore: materialStore,
                 deckStore: deckStore,
                 router: router,
-                learningStyle: learningStyle
+                learningStyle: learningStyle,
+                targetGrade: targetGrade
             )
         }
         .confirmationDialog(
