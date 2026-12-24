@@ -305,6 +305,7 @@
 "profile.academic.title"                 = "Your studies";
 "profile.academic.subtitle"              = "This is how we file your material and shape your study plan. You can change it later.";
 "profile.academic.allRequired"           = "All fields on this step are required.";
+"profile.academic.stillNeeded"           = "Still needed: %@";
 "profile.academic.university"            = "University";
 "profile.academic.universityPlaceholder" = "Type your university";
 "profile.academic.universityOther"       = "Other";
