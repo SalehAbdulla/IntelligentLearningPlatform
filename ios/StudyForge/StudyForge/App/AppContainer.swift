@@ -332,6 +332,12 @@ final class AppContainer {
     /// not been read or has no answer.
     var learningStyle: LearningStyle { storedProfile?.learningStyle ?? .visual }
 
+    /// The student's saved target grade (B03), for the AI prompts — `nil` when unanswered,
+    /// in which case the prompt adds no ambition line at all. This was the one wizard answer
+    /// nothing read: `TargetGrade.ambition` documented "later features should read this"
+    /// and no feature did.
+    var targetGrade: TargetGrade? { storedProfile?.targetGrade }
+
     /// The auth-state observation task.
     ///
     /// Held behind a `Mutex` and marked `nonisolated` so `deinit`, which is not
