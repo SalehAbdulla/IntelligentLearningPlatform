@@ -57,6 +57,10 @@ struct ProgressDashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 statRow(snapshot)
+
+                // F06 — what the calendar recorded, beside the study statistics.
+                CalendarRecordCard()
+
                 weeklyActivity(snapshot)
 
                 if snapshot.goalFraction != nil {
@@ -302,18 +306,27 @@ struct ProgressDashboardView: View {
     // MARK: Empty
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.emptyTitle)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-            Text(viewModel.emptyBody)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Text(viewModel.emptyTitle)
+                        .font(.sfTitleM)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                    Text(viewModel.emptyBody)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+
+                // A recorded calendar is progress the study statistics cannot see, so the card is
+                // shown here too — the empty state is where a student with no quiz data lands.
+                CalendarRecordCard()
+            }
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Layout.screenMargin)
-        .accessibilityElement(children: .combine)
     }
 }
 
