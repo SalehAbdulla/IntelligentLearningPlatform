@@ -328,18 +328,19 @@
 "profile.backHint"                       = "Goes back one step. What you have already saved stays saved.";
 
 /* ── B02 Profile setup, learning style (docs/03 §B, step 2 of 3) ──────── */
-"profile.learningStyle.title"            = "How you learn best";
-"profile.learningStyle.subtitle"         = "Every summary, flashcard and explanation is shaped around this. You can change it later.";
+"profile.learningStyle.title"            = "How should we explain things?";
+"profile.learningStyle.subtitle"         = "Pick the style you prefer for summaries and explanations. You can change it anytime.";
 "profile.learningStyle.submitting"       = "Saving…";
-"profile.learningStyle.error"            = "Choose the style that suits you.";
+"profile.learningStyle.error"            = "Pick one to continue.";
+"profile.learningStyle.stillNeeded"      = "Pick a format to continue.";
 
-"profile.learningStyle.visual.title"      = "Visual";
-"profile.learningStyle.visual.preview"    = "Grouped points, comparisons and diagrams: structure you can picture.";
-"profile.learningStyle.verbal.title"      = "Verbal";
+"profile.learningStyle.visual.title"      = "Diagrams and comparisons";
+"profile.learningStyle.visual.preview"    = "Grouped points and comparisons: structure you can picture.";
+"profile.learningStyle.verbal.title"      = "Conversational";
 "profile.learningStyle.verbal.preview"    = "Explanations that read as if a classmate were talking you through it.";
-"profile.learningStyle.readWrite.title"   = "Read / write";
+"profile.learningStyle.readWrite.title"   = "Structured notes";
 "profile.learningStyle.readWrite.preview" = "Ordered written summaries with precise definitions and the source's own terms.";
-"profile.learningStyle.kinesthetic.title" = "Kinesthetic";
+"profile.learningStyle.kinesthetic.title" = "Worked examples";
 "profile.learningStyle.kinesthetic.preview" = "Worked examples and 'what if' questions, rather than abstract statements.";
 
 /* ── B03 Profile setup, study goals (docs/03 §B, step 3 of 3) ─────────── */
