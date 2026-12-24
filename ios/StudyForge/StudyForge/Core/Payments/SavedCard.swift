@@ -27,8 +27,8 @@ struct SavedCard: Identifiable, Equatable, Sendable, Codable {
 
     let id: String
 
-    /// The network mark shown beside the digits — "Visa" for the one test number this build
-    /// accepts. A proper noun, so it is a value rather than a localisation key.
+    /// The network mark shown beside the digits — "Visa", "Mastercard", "American Express" or
+    /// "Card". A proper noun, so it is a value rather than a localisation key.
     var brand: String
 
     /// The LAST FOUR digits only. The only digits of a card this app ever keeps.
