@@ -373,6 +373,8 @@ final class ReminderSyncingStudyPlanStore: StudyPlanStore, @unchecked Sendable {
 
         let requests = items.flatMap { item -> [StudyReminderRequest] in
             item.occurrences(from: now, count: calendarOccurrences).compactMap { occurrence -> StudyReminderRequest? in
+                // A lesson or deadline the student already recorded has nothing left to remind.
+                guard item.record(for: occurrence) == nil else { return nil }
                 guard let fireAt = calendarFire(
                     for: occurrence, kind: item.kind, preferences: preferences
                 ), fireAt > now else { return nil }
