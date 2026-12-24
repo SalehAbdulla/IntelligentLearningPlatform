@@ -327,6 +327,7 @@ private struct DebugLibraryScreen: View {
                 summaryStore: container.summaries,
                 deckStore: container.decks,
                 router: container.ai,
+                learningStyle: container.learningStyle,
                 bookmarkStore: container.bookmarks,
                 covers: container.materialCovers
             )
