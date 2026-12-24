@@ -654,7 +654,13 @@ extension AppContainer {
                 materials: InMemoryMaterialStore(seededWith: Material.samples),
                 // B05's hero card needs a plan with sessions TODAY, or it renders its empty
                 // state and a screenshot of the home proves nothing about the card.
-                studyPlans: InMemoryStudyPlanStore(seededWith: [.demo])
+                studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+                // The inbox opened on "Nothing new": the seed container passed no store, so
+                // the notifications collection started EMPTY and the reminder planner folds
+                // nothing once today's demo sessions are in the past. Seed the same three
+                // notifications the Busy demo profile uses (study reminder, quiz due,
+                // achievement), dated relative to now so they land under Today.
+                notifications: InMemoryNotificationStore(seededWith: DemoFixtures.busyNotifications(now: .now))
             )
         }
         #endif
