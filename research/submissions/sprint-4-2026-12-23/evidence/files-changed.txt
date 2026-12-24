@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 67 created, 83 modified, against base 1cba77ee
+# 67 created, 88 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -176,6 +176,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Summaries/Summary.swift
   ios/StudyForge/StudyForge/Core/Summaries/SummaryFirestoreMapper.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Summaries/SummaryFirestoreMapper.swift
+  ios/StudyForge/StudyForge/DesignSystem/Components/SFChoiceChip.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFChoiceChip.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFDashboardKit.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFDashboardKit.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFDetailRow.swift
@@ -184,6 +186,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFScrollEdgeTop.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFStatRow.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFStatRow.swift
+  ios/StudyForge/StudyForge/DesignSystem/Components/SFTextField.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFTextField.swift
   ios/StudyForge/StudyForge/DesignSystem/Spacing.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Spacing.swift
   ios/StudyForge/StudyForge/Features/Admin/AdminDashboardView.swift
@@ -244,6 +248,10 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Profile/ProfileView.swift
   ios/StudyForge/StudyForge/Features/Profile/ProfileVisibility.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Profile/ProfileVisibility.swift
+  ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupAcademicView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupAcademicView.swift
+  ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupAcademicViewModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupAcademicViewModel.swift
   ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardView.swift
   ios/StudyForge/StudyForge/Features/Summaries/SummaryConfigureView.swift
@@ -290,6 +298,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/MaterialLibraryTests.swift
   ios/StudyForge/StudyForgeTests/NotificationViewModelTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/NotificationViewModelTests.swift
+  ios/StudyForge/StudyForgeTests/ProfileSetupAcademicTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/ProfileSetupAcademicTests.swift
   ios/StudyForge/StudyForgeTests/ProfileVisibilityTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/ProfileVisibilityTests.swift
   ios/StudyForge/StudyForgeTests/SummaryFirestoreMapperTests.swift
