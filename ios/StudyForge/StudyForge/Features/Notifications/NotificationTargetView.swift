@@ -33,7 +33,8 @@ struct NotificationTargetView: View {
             DeckListView(
                 materialStore: container.materials,
                 deckStore: container.decks,
-                router: container.ai
+                router: container.ai,
+                learningStyle: container.learningStyle
             )
         case .quiz:
             QuizListView(
