@@ -213,6 +213,7 @@ enum L10n: String, CaseIterable, Sendable {
     case profileLearningStyleSubtitle        = "profile.learningStyle.subtitle"
     case profileLearningStyleSubmitting      = "profile.learningStyle.submitting"
     case profileLearningStyleError           = "profile.learningStyle.error"
+    case profileLearningStyleStillNeeded     = "profile.learningStyle.stillNeeded"
 
     case profileStyleVisualTitle             = "profile.learningStyle.visual.title"
     case profileStyleVisualPreview           = "profile.learningStyle.visual.preview"
