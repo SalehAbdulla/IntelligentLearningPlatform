@@ -323,6 +323,15 @@ final class AppContainer {
     /// screen summarises the steps it HAS.
     private(set) var storedProfile: StoredProfile?
 
+    /// The student's saved format preference, for the AI generators.
+    ///
+    /// The answer B02 writes (`users/{uid}.learningStyle`) was, until this, never read back
+    /// anywhere: every generator took its `learningStyle` parameter default (`.visual`), so
+    /// the choice a student made on B02 changed nothing in what the AI produced. This is the
+    /// one read that closes that loop — it falls back to `.visual` only when the profile has
+    /// not been read or has no answer.
+    var learningStyle: LearningStyle { storedProfile?.learningStyle ?? .visual }
+
     /// The auth-state observation task.
     ///
     /// Held behind a `Mutex` and marked `nonisolated` so `deinit`, which is not
