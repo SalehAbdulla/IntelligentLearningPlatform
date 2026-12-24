@@ -231,7 +231,8 @@ struct SignedInHomeView: View {
                     DeckListView(
                         materialStore: container.materials,
                         deckStore: container.decks,
-                        router: container.ai
+                        router: container.ai,
+                        learningStyle: container.learningStyle
                     )
                 case .quizzes:
                     QuizListView(
@@ -646,6 +647,7 @@ struct SignedInHomeView: View {
             summaryStore: container.summaries,
             deckStore: container.decks,
             router: container.ai,
+            learningStyle: container.learningStyle,
             bookmarkStore: container.bookmarks,
             folderStore: container.folders,
             groupStore: container.groups,
