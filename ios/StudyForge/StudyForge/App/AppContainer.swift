@@ -621,17 +621,17 @@ extension AppContainer {
             notificationAuthorizer: sharedNotificationAuthorizer,
             notificationScheduler: SystemNotificationScheduler(),
             recentSearches: UserDefaultsRecentSearchStore(),
-            aiConfigurations: FileAIConfigurationStore(),
-            adminDirectory: FileAdminDirectoryStore(),
+            aiConfigurations: Self.seededAdminAIConfigurations(),
+            adminDirectory: Self.seededAdminDirectory(),
             // F12: reports now come from the real `reports` collection (admin read/update per rules).
-            moderation: FirestoreModerationStore(),
+            moderation: Self.seededAdminModeration(),
             // F12: and the payment monitor reads the real `payments` collection (admin read per rules).
             adminPayments: FirestoreAdminPaymentMonitorStore(),
             adminRecovery: FileAccountRecoveryStore(),
             systemHealth: FirestoreSystemHealthStore(),
             systemErrors: FileSystemErrorLogStore(),
             securityEvents: FileSecurityEventLogStore(),
-            taxonomy: FileTaxonomyStore(),
+            taxonomy: Self.seededAdminTaxonomy(),
             broadcasts: FileBroadcastStore(),
             // Real builds persist the entitlement on device. The gateway stays the simulated
             // one until a Tap account exists; swapping it is the one-line change `payments:`
@@ -726,6 +726,61 @@ extension AppContainer {
         // B07's editor, would otherwise open empty while the gate claimed it was complete.
         if profileStatus == .complete { container.storedProfile = .preview }
         return container
+    }
+}
+
+
+// MARK: - Debug-only admin seeding
+
+extension AppContainer {
+
+    /// The four admin stores, or the production store when `-seedAdmin` was not passed.
+    ///
+    /// WHY THE CONDITIONAL IS INSIDE THE HELPERS
+    /// ----------------------------------------
+    /// The four call sites in `live` are unconditional, so these helpers must exist in BOTH configurations
+    /// for Release to compile. Putting `#if DEBUG` around the seed INSIDE each one — rather than around the
+    /// call sites — keeps the production path a plain `return` at the bottom and adds no conditional to
+    /// `live` at all. `AdminDebugSeed` itself stays fully debug-only, so Release has no sample fixtures and
+    /// no way to reach them: the `if let` simply does not exist there.
+    ///
+    /// The early `return`s mean a Debug run WITHOUT the flag behaves exactly as it did before this hook
+    /// existed, which is what keeps the seed opt-in per launch rather than a change to the app's default.
+
+    static func seededAdminAIConfigurations() -> any AIConfigurationStore {
+        #if DEBUG
+        if let seed = AdminDebugSeed.current() {
+            return InMemoryAIConfigurationStore(auditLog: seed.audit)
+        }
+        #endif
+        return FileAIConfigurationStore()
+    }
+
+    static func seededAdminDirectory() -> any AdminDirectoryStore {
+        #if DEBUG
+        if let seed = AdminDebugSeed.current() {
+            return InMemoryAdminDirectoryStore(seededWith: seed.users)
+        }
+        #endif
+        return FileAdminDirectoryStore()
+    }
+
+    static func seededAdminModeration() -> any ModerationStore {
+        #if DEBUG
+        if let seed = AdminDebugSeed.current() {
+            return InMemoryModerationStore(seededWith: seed.reports)
+        }
+        #endif
+        return FirestoreModerationStore()
+    }
+
+    static func seededAdminTaxonomy() -> any TaxonomyStore {
+        #if DEBUG
+        if let seed = AdminDebugSeed.current() {
+            return InMemoryTaxonomyStore(seededWith: seed.taxonomy)
+        }
+        #endif
+        return FileTaxonomyStore()
     }
 }
 
