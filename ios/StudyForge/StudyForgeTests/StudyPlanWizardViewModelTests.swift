@@ -166,7 +166,8 @@ struct StudyPlanWizardViewModelTests {
         #expect(viewModel.isPartSelected(.morning))
         #expect(viewModel.isPartSelected(.evening) == false, "one choice, not several")
         #expect(viewModel.timeBlocks.count == 7 * 6)
-        #expect(viewModel.timeBlocks.allSatisfy { $0.startMinute == AvailabilityPart.morning.startHour * 60 })
+        let startHours = Set(viewModel.timeBlocks.map { $0.startMinute / 60 })
+        #expect(startHours == Set(6..<12), "every hour of the morning, and nothing outside it")
         #expect(Set(viewModel.timeBlocks.map(\.weekday)) == viewModel.selectedDays)
 
         viewModel.selectCustomHours()
@@ -228,7 +229,7 @@ struct StudyPlanWizardViewModelTests {
         #expect(viewModel.availabilityPartHeading.contains(AvailabilityWeek.abbreviatedName(for: 1)))
 
         for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
-        #expect(viewModel.availabilityPartHeading.contains(L10n.planAvailabilityNoDays.string))
+        #expect(viewModel.availabilityPartHeading == L10n.planAvailabilityPartHeadingNoDays.string)
         #expect(viewModel.selectedDaysText.isEmpty)
     }
 
