@@ -962,8 +962,8 @@ enum L10n: String, CaseIterable, Sendable {
     //
     // The saved-card screen and its add-card sheet. `savedCards.cardLine` is "brand •••• last4";
     // `savedCards.expiryValue` is the numeric "MM/YY" pattern, kept here so a translator owns the
-    // order of the two numbers. `savedCards.errorTestCard` is the one refusal the brief fixes
-    // word for word: this build charges nobody, so it accepts exactly one card.
+    // order of the two numbers. This build charges nobody, so any number of a card's length is
+    // accepted.
     case savedCardsTitle              = "savedCards.title"
     case savedCardsAdd                = "savedCards.add"
     case savedCardsSave               = "savedCards.save"
@@ -994,6 +994,21 @@ enum L10n: String, CaseIterable, Sendable {
     case savedCardsErrorExpired       = "savedCards.error.expired"
     case savedCardsErrorCVV           = "savedCards.error.cvv"
     case savedCardsErrorHolder        = "savedCards.error.holder"
+
+    // MARK: F13 emailed receipt
+    case receiptEmailButton           = "receipt.email.button"
+    case receiptEmailHint             = "receipt.email.hint"
+    case receiptEmailSent             = "receipt.email.sent"
+    case receiptEmailShare            = "receipt.email.share"
+    case receiptEmailSubject          = "receipt.email.subject"
+    case receiptHeading               = "receipt.heading"
+    case receiptGreeting              = "receipt.greeting"
+    case receiptThanks                = "receipt.thanks"
+    case receiptPlan                  = "receipt.plan"
+    case receiptSubtotal              = "receipt.subtotal"
+    case receiptVat                   = "receipt.vat"
+    case receiptTotal                 = "receipt.total"
+    case receiptFooter                = "receipt.footer"
 
     // MARK: F11 Tutor content studio (J01–J10)
     case tutorDashboardTitle        = "tutor.dashboardTitle"
