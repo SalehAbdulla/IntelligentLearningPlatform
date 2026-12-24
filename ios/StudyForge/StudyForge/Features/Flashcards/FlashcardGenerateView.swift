@@ -21,14 +21,16 @@ struct FlashcardGenerateView: View {
         materialStore: any MaterialStore,
         deckStore: any DeckStore,
         router: AIRouter,
-        learningStyle: LearningStyle = .visual
+        learningStyle: LearningStyle = .visual,
+        targetGrade: TargetGrade? = nil
     ) {
         _viewModel = State(initialValue: FlashcardGenerateViewModel(
             initialMaterial: initialMaterial,
             materialStore: materialStore,
             deckStore: deckStore,
             router: router,
-            learningStyle: learningStyle
+            learningStyle: learningStyle,
+            targetGrade: targetGrade
         ))
     }
 
