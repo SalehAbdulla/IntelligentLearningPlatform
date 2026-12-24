@@ -341,4 +341,60 @@ struct ProfileSetupAcademicTests {
         #expect(viewModel.isUniversityOther == false)
         #expect(viewModel.university == "University of Bahrain")
     }
+
+    // MARK: "It doesn't tell me what is missing"
+
+    @Test("An empty form lists every missing answer, in screen order, beside the disabled button")
+    func missingFieldsAreNamed() {
+        let viewModel = model()
+
+        #expect(viewModel.canContinue == false)
+        #expect(viewModel.missingFields == [.university, .major, .year, .courses])
+        let summary = viewModel.missingSummary ?? ""
+        #expect(summary.contains(L10n.profileAcademicUniversity.string))
+        #expect(summary.contains(L10n.profileAcademicMajor.string))
+        #expect(summary.contains(L10n.profileAcademicYear.string))
+        #expect(summary.contains(L10n.profileAcademicCourses.string))
+    }
+
+    @Test("Filling one field drops just that name from the missing list")
+    func missingListShrinksAsAnswersCome() {
+        let viewModel = model()
+        viewModel.university = "Bahrain Polytechnic"
+        #expect(viewModel.missingFields == [.major, .year, .courses])
+
+        viewModel.major = "Software Engineering"
+        #expect(viewModel.missingFields == [.year, .courses])
+
+        viewModel.year = 2
+        #expect(viewModel.missingFields == [.courses])
+        #expect(viewModel.missingSummary?.contains(L10n.profileAcademicCourses.string) == true)
+
+        viewModel.toggle(Self.catalogue.courses[0])
+        #expect(viewModel.missingFields.isEmpty)
+        #expect(viewModel.missingSummary == nil)
+        #expect(viewModel.canContinue)
+    }
+
+    @Test("Each missing field shows its own message live, not only after a submit")
+    func missingFieldsShowTheirMessageLive() {
+        let viewModel = model()
+
+        #expect(viewModel.liveUniversityError == L10n.profileAcademicErrorUniversity.string)
+        #expect(viewModel.liveMajorError == L10n.profileAcademicErrorMajor.string)
+        #expect(viewModel.liveYearError == L10n.profileAcademicErrorYear.string)
+        #expect(viewModel.liveCoursesError == L10n.profileAcademicErrorCourses.string)
+
+        viewModel.university = "Bahrain Polytechnic"
+        #expect(viewModel.liveUniversityError == nil)
+        #expect(viewModel.liveMajorError == L10n.profileAcademicErrorMajor.string)
+    }
+
+    @Test("A blank major counts as missing, so the disabled button explains itself")
+    func blankMajorIsMissing() {
+        let viewModel = model()
+        viewModel.major = "   "
+        #expect(viewModel.missingFields.contains(.major))
+        #expect(viewModel.liveMajorError == L10n.profileAcademicErrorMajor.string)
+    }
 }
