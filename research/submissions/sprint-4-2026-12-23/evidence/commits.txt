@@ -1,9 +1,15 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 43963139
-# 335 commits. Each is followed by its GitHub URL.
-# 42 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 91de366b
+# 338 commits. Each is followed by its GitHub URL.
+# 43 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+91de366b  2026-12-25  test(F14): tutor demo roster includes the demo student
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/91de366b
+e68f80b2  2026-12-25  fix(F14): tutorBusy demo roster includes the demo student (uid_preview) for a specific-user send
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e68f80b2
+7dfd40b7  2026-12-25  fix(F14): demo + live share the on-disk staff announcement feed so tutor demo send reaches student demo
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7dfd40b7
 43963139  2026-12-25  fix(ui): remove em-dashes from user-visible strings and sample data (swap " — " for ": ", bare em-dash for "-")
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/43963139
 79d775d3  2026-12-25  docs(03): C08 — F02-g Recently deleted (14-day recycle bin)
@@ -676,6 +682,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+b63106dd  2026-12-25  docs(sprint-4): refresh evidence after the em-dash sweep (335 commits)
 4f45622c  2026-12-25  docs(sprint-4): refresh evidence for F02-g Recently deleted (334 commits)
 564a1213  2026-12-25  docs(sprint-4): refresh evidence — Notifications opens the inbox (324 commits)
 1709f025  2026-12-25  docs(sprint-4): crib — inbox wiring
