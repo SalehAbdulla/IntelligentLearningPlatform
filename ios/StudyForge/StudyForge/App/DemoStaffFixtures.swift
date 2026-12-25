@@ -91,6 +91,32 @@ enum DemoStaffFixtures {
         (0..<count).map { "\(prefix)_uid_\($0)" }
     }
 
+    /// F14-g — the roster a DEBUG build seeds its directory with when it is empty, so the staff
+    /// composer's audience picker has real people to pick (the seeded demo accounts + a handful of
+    /// students). A live build's `FileAdminDirectoryStore` starts empty; without this the composer
+    /// read "Students 0 people / Tutors 0 people" and the user search found nobody.
+    static func seededDirectoryAccounts(now: Date = .now) -> [PlatformUser] {
+        var accounts = DemoAccounts.all.map { account in
+            PlatformUser(
+                id: "seed_account_\(account.email)",
+                displayName: account.displayName,
+                email: account.email,
+                role: account.role,
+                lastLoginAt: now.addingTimeInterval(-3_600)
+            )
+        }
+        for i in 0..<12 {
+            accounts.append(PlatformUser(
+                id: "seed_student_\(i)",
+                displayName: "Student \(i + 1)",
+                email: "student\(i + 1)@studyforge.test",
+                role: .student,
+                lastLoginAt: now.addingTimeInterval(-Double(i + 1) * 3_600)
+            ))
+        }
+        return accounts
+    }
+
     /// F14 — a tutor's / admin's own inbox, so opening the bell from the staff demo shows real
     /// rows instead of an empty "Nothing new". Staff do not get a student's study reminders or a
     /// quiz; what they actually get is work for them: drafts to review, a course announcement, a
