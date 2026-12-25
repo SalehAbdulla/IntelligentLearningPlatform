@@ -26,6 +26,10 @@ final class StaffAnnouncementComposerViewModel {
     /// `nil` = the row opens nothing (a plain notice).
     var target: NotificationTarget?
 
+    /// F14-g — the search text for the "a specific user" picker. Empty = every roster user. When
+    /// the roster is long, typing a name or email narrows the user options (see `userOptions`).
+    var userQuery = ""
+
     // MARK: Output
 
     private(set) var roster: [PlatformUser] = []
@@ -59,6 +63,23 @@ final class StaffAnnouncementComposerViewModel {
 
     // MARK: Derived
 
+    /// The users the sender may address, narrowed by `userQuery` (case-insensitive, on the
+    /// display name or the email). Empty query = every roster user. One place, so the picker and
+    /// the tests agree.
+    var userOptions: [StaffAudience] {
+        let needle = userQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return roster
+            .filter { user in
+                guard StaffAudience.user(uid: user.id, name: user.displayName).isAllowed(for: senderRole) else {
+                    return false
+                }
+                guard !needle.isEmpty else { return true }
+                return user.displayName.lowercased().contains(needle)
+                    || user.email.lowercased().contains(needle)
+            }
+            .map { StaffAudience.user(uid: $0.id, name: $0.displayName) }
+    }
+
     /// The audiences this sender may address: role options first, then the roster (users), then
     /// the groups. Each option passed through `StaffAudience.isAllowed(for:)`.
     var audienceOptions: [StaffAudience] {
@@ -70,10 +91,7 @@ final class StaffAnnouncementComposerViewModel {
         if StaffAudience.everyone.isAllowed(for: senderRole) {
             options.append(.everyone)
         }
-        for user in roster {
-            let audience = StaffAudience.user(uid: user.id, name: user.displayName)
-            if audience.isAllowed(for: senderRole) { options.append(audience) }
-        }
+        options.append(contentsOf: userOptions)
         for group in groups {
             let audience = StaffAudience.group(id: group.id, name: group.name)
             if audience.isAllowed(for: senderRole) { options.append(audience) }
