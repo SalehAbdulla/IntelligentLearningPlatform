@@ -293,6 +293,9 @@
 "auth.signUp.role.tutorNote" = "Tutor accounts are approved by your institution. Your request is recorded, and you'll start with student access until it's approved.";
 "session.role.tutor"         = "Tutor";
 "session.role.admin"         = "Admin";
+"session.role.students"      = "Students";
+"session.role.tutors"        = "Tutors";
+"session.role.admins"        = "Admins";
 "session.plan.free"          = "Free";
 "session.plan.plus"          = "Plus";
 "session.plan.pro"           = "Pro";
