@@ -1,9 +1,31 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 0a5900d3
-# 313 commits. Each is followed by its GitHub URL.
-# 36 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 1709f025
+# 324 commits. Each is followed by its GitHub URL.
+# 40 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+13ada9bb  2026-12-25  docs(03): F14-b revised — Notifications opens the inbox; hub removed; prefs + scheduled reminders on Profile
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/13ada9bb
+7c75628e  2026-12-25  test(F14): preferences title uses the new label
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7c75628e
+68e1aff2  2026-12-25  fix(F14): preferences screen is titled Notification preferences, not Settings
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/68e1aff2
+f881221d  2026-12-25  feat(F14): notificationPreferencesTitle L10n case
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f881221d
+c499c37e  2026-12-25  feat(F14): notification.preferencesTitle string
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/c499c37e
+24c8cf9f  2026-12-25  refactor(F14): remove the NotificationsHubView — Notifications goes to the inbox, settings-ish rows live on Profile
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/24c8cf9f
+9395ed82  2026-12-25  fix(F14): admin bell opens the inbox directly
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9395ed82
+6d8f11ec  2026-12-25  fix(F14): tutor Studio bell opens the inbox directly
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6d8f11ec
+4409c5bf  2026-12-25  fix(F14): Settings Notifications row opens the inbox directly
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4409c5bf
+07b4b5d9  2026-12-25  fix(F14): Profile Notifications row opens the inbox directly; preferences + scheduled reminders become their own rows
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/07b4b5d9
+01c47cb7  2026-12-25  feat(F14): NotificationsInboxView(container:) — one wiring every notifications door uses
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/01c47cb7
 0a5900d3  2026-12-25  docs(03): M01b — staff composer user search
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0a5900d3
 f2650d74  2026-12-25  feat(F14): strings for the staff user search + recipient labels
@@ -632,6 +654,10 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+1709f025  2026-12-25  docs(sprint-4): crib — inbox wiring
+83ac25d0  2026-12-25  docs(sprint-4): README — NotificationsInboxView(container:) wiring
+34e8cc27  2026-12-25  docs(sprint-4): report — Notifications opens the inbox (hub removed), prefs + scheduled reminders on Profile
+60ddc80f  2026-12-25  docs(sprint-4): refresh evidence for F14-g user search (313 commits)
 5100e8f8  2026-12-25  docs(sprint-4): refresh evidence + report counts for F14-g (307 commits)
 9c771d6f  2026-12-25  docs(sprints): refresh Sprint 4 evidence, count and PDF after the unreadCount badge fix
 98145e6c  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after the demo inbox seed

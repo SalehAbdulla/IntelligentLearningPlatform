@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 75 created, 103 modified, against base 1cba77ee
+# 74 created, 103 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -34,8 +34,6 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Flashcards/FlashcardCopy.swift
   ios/StudyForge/StudyForge/Features/Flashcards/en.lproj/Flashcards.strings
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Flashcards/en.lproj/Flashcards.strings
-  ios/StudyForge/StudyForge/Features/Notifications/NotificationsHubView.swift
-    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/NotificationsHubView.swift
   ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerView.swift
   ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerViewModel.swift
