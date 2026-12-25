@@ -33,6 +33,12 @@ enum ProfileVisibility {
     static func showsNotificationsRow(for role: AppRole?) -> Bool { true }
     static func showsSettingsRow(for role: AppRole?) -> Bool { true }
 
+    /// F14-g — whether the "Send a notification" row is shown: staff (tutor or admin) only. A
+    /// student has no one to address; a tutor addresses their groups/students, an admin anyone.
+    static func canSendNotifications(for role: AppRole?) -> Bool {
+        role == .tutor || role == .admin
+    }
+
     /// The "Teaching" card (active courses · students · pending reviews): staff only.
     static func showsTeachingCard(for role: AppRole?) -> Bool {
         role == .tutor || role == .admin
