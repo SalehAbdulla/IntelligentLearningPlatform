@@ -248,16 +248,43 @@ final class MaterialLibraryViewModel {
         ))
     }
 
+    /// F02-g — the materials that are in **Recently deleted** (deleted, restorable until 14 days
+    /// are up). Kept beside the live list so the library can show a "Recently deleted (N)" entry
+    /// and the trash screen can list them.
+    private(set) var archivedMaterials: [Material] = []
+
+    /// How many deleted materials are waiting in Recently deleted.
+    var archivedCount: Int { archivedMaterials.count }
+
     func load() async {
         restoreBrowseState()
         state = .loading
         do {
-            let materials = try await store.all()
-            state = materials.isEmpty ? .empty : .loaded(materials)
-            await loadCovers(for: materials)
+            // F02-g — purge first: a deleted material whose 14 days are up is really deleted before
+            // anything is read, so it neither shows in Recently deleted nor in the library.
+            await purgeExpired()
+            let all = try await store.all()
+            let live = MaterialTrash.live(all)
+            archivedMaterials = MaterialTrash.archived(all)
+            state = live.isEmpty ? .empty : .loaded(live)
+            await loadCovers(for: live)
         } catch {
             state = .failed(AppError.from(error))
         }
+    }
+
+    /// F02-g — really deletes every archived material whose 14 days are up. Idempotent: it only
+    /// touches ones `MaterialTrash.isExpired` says are due, so calling it on every load is cheap.
+    @discardableResult
+    private func purgeExpired(now: Date = .now) async -> Int {
+        let all: [Material]
+        do { all = try await store.all() } catch { return 0 }
+        let expired = MaterialTrash.expiredIds(in: all, now: now)
+        for id in expired {
+            try? await store.delete(id: id)
+            await covers?.deleteCover(id: id)
+        }
+        return expired.count
     }
 
     /// Reads every cover in one pass, after the list is in hand.
@@ -280,11 +307,40 @@ final class MaterialLibraryViewModel {
         coversById[material.id]
     }
 
-    func delete(_ material: Material) async {
+    /// F02-g — **delete = move to Recently deleted.** Sets `archivedAt` and reloads, so the row
+    /// leaves the library and appears in Recently deleted, restorable for `MaterialTrash.retentionDays`
+    /// (14) days. Renamed in behaviour only: the menu action is still the red Delete.
+    func delete(_ material: Material, now: Date = .now) async {
         do {
-            try await store.delete(id: material.id)
+            var archived = material
+            archived.archivedAt = now
+            try await store.add(archived)
             // Reloaded rather than removed locally, so the empty state appears when the last
             // material goes — the one transition a local mutation would get wrong.
+            await load()
+        } catch {
+            state = .failed(AppError.from(error))
+        }
+    }
+
+    /// F02-g — brings a deleted material back to the library (clears `archivedAt`).
+    func restore(_ material: Material) async {
+        do {
+            var live = material
+            live.archivedAt = nil
+            try await store.add(live)
+            await load()
+        } catch {
+            state = .failed(AppError.from(error))
+        }
+    }
+
+    /// F02-g — really deletes now, skipping the rest of the 14 days (the trash screen's
+    /// "Delete now"). A cover is removed too, so no orphan image is left behind.
+    func deleteNow(_ material: Material) async {
+        do {
+            try await store.delete(id: material.id)
+            await covers?.deleteCover(id: material.id)
             await load()
         } catch {
             state = .failed(AppError.from(error))
