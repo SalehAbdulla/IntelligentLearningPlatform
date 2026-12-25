@@ -483,7 +483,19 @@
 "library.onDevice"           = "On this device";
 "library.download"           = "Download";
 "library.deleteConfirm.title"   = "Delete “%@”?";
-"library.deleteConfirm.message" = "“%@” will be removed from your library. This cannot be undone.";
+"library.deleteConfirm.message" = "“%@” moves to Recently deleted and is removed for good after 14 days. You can restore it until then.";
+"library.recentlyDeleted"       = "Recently deleted";
+"library.recentlyDeletedWithCount" = "Recently deleted (%d)";
+"library.trash.title"           = "Recently deleted";
+"library.trash.emptyTitle"      = "Nothing in Recently deleted";
+"library.trash.emptyBody"       = "Materials you delete stay here for 14 days, so you can get them back.";
+"library.trash.restore"         = "Restore";
+"library.trash.deleteNow"       = "Delete now";
+"library.trash.deleteNowConfirmTitle" = "Delete “%@” now?";
+"library.trash.deleteNowConfirmMessage" = "“%@” will be removed for good and cannot be restored.";
+"library.trash.daysLeft.one"    = "Deletes in 1 day";
+"library.trash.daysLeft.other"  = "Deletes in %d days";
+"library.trash.restored"        = "Restored to your library";
 "library.inCloud.a11y"       = "a copy is stored in the cloud";
 
 /* ── F04 Decks (docs/03 §E, E01/E04) ─────────────────────────────────── */
