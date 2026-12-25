@@ -117,8 +117,10 @@ struct AdminDashboardView: View {
             trailing: {
                 // F14-b: the admin's header gets the same bell — the admin shell is card-based with
                 // no tab bar, so this is the only route into the Notifications hub from here.
+                // F14-b (revised 25 Dec 2026): the bell opens the inbox directly — the hub's
+                // other two rows (preferences, scheduled reminders) now live on Profile.
                 SFNotificationBell(
-                    destination: AnyView(NotificationsHubView(container: container)),
+                    destination: AnyView(NotificationsInboxView(container: container)),
                     badge: container.notificationBadge
                 )
             },
