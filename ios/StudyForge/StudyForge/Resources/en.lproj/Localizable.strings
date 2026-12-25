@@ -780,7 +780,16 @@
 "notification.settingsTitle"     = "Settings";
 "notification.settingsAccount"   = "Account";
 "notification.emptyTitle"        = "Nothing new";
-"notification.emptyBody"         = "Reminders and group activity will show up here.";
+"notification.emptyBody"         = "When something needs your attention, it shows up here.";
+"notification.empty.reminders"   = "Study reminders";
+"notification.empty.reminders.detail" = "A 30-minute nudge before a session in your plan.";
+"notification.empty.quiz"        = "Quiz due";
+"notification.empty.quiz.detail" = "A quiz you have not taken yet.";
+"notification.empty.groups"      = "Group activity";
+"notification.empty.groups.detail" = "A session or message in a study group you are in.";
+"notification.empty.announcements" = "Announcements";
+"notification.empty.announcements.detail" = "A message a tutor or an admin sends you.";
+"notification.empty.footer"      = "You are all caught up.";
 "notification.markAllRead"       = "Mark all read";
 "notification.markRead"          = "Mark read";
 "notification.unread"            = "%d unread";
