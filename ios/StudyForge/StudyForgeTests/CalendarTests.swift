@@ -27,6 +27,57 @@ struct CalendarTests {
         return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
     }
 
+    /// The calendar screen as the add sheet sees it: an empty store, the pinned clock.
+    @MainActor
+    private func addSheetViewModel(at moment: Date) -> CalendarViewModel {
+        CalendarViewModel(
+            store: InMemoryCalendarItemStore(),
+            planStore: InMemoryStudyPlanStore(),
+            now: { moment }
+        )
+    }
+
+    // MARK: The add sheet's suggested date
+
+    @Test("Before 17:00 the add sheet offers 17:00 on the selected day")
+    @MainActor
+    func suggestedDateIsFiveInTheAfternoon() {
+        let viewModel = addSheetViewModel(at: moment(hour: 9))
+
+        #expect(viewModel.suggestedDate(for: viewModel.selectedDay) == moment(hour: 17))
+    }
+
+    @Test("After 17:00 the add sheet offers the next whole hour, so an item is not born Missed")
+    @MainActor
+    func suggestedDateMovesPastTheClock() {
+        let evening = addSheetViewModel(at: moment(hour: 20, minute: 15))
+        #expect(evening.suggestedDate(for: evening.selectedDay) == moment(hour: 21))
+        #expect(
+            evening.suggestedDate(for: evening.selectedDay) > moment(hour: 20, minute: 15),
+            "a suggestion behind the clock would be saved as a Missed row"
+        )
+
+        // 17:00 exactly has already gone: the item would be written behind the clock, so the whole
+        // hour after it is offered instead.
+        let five = addSheetViewModel(at: moment(hour: 17))
+        #expect(five.suggestedDate(for: five.selectedDay) == moment(hour: 18))
+    }
+
+    @Test("A later day keeps 17:00, and a day that has gone is pulled forward to today")
+    @MainActor
+    func suggestedDateForAnotherDay() {
+        let viewModel = addSheetViewModel(at: moment(hour: 9))
+
+        #expect(
+            viewModel.suggestedDate(for: moment(hour: 0, dayOffset: 3)) == moment(hour: 17, dayOffset: 3),
+            "a future day keeps the design's 17:00"
+        )
+        #expect(
+            viewModel.suggestedDate(for: moment(hour: 0, dayOffset: -3)) == moment(hour: 17),
+            "a day that has gone cannot be offered, so today's 17:00 stands in"
+        )
+    }
+
     @Test("A class repeats on the same weekday")
     func classRepeatsWeekly() {
         let lesson = CalendarItem(kind: .classSession, title: "IT8108", date: days(1))
