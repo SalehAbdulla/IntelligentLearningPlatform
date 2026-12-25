@@ -682,6 +682,7 @@ enum L10n: String, CaseIterable, Sendable {
     case notificationUnread            = "notification.unread"
     case notificationToday             = "notification.today"
     case notificationScheduledTitle     = "notification.scheduledTitle"
+    case notificationPreferencesTitle   = "notification.preferencesTitle"
     case notificationScheduledEmptyTitle = "notification.scheduledEmptyTitle"
     case notificationScheduledEmptyBody = "notification.scheduledEmptyBody"
     case notificationScheduledCancel    = "notification.scheduledCancel"
