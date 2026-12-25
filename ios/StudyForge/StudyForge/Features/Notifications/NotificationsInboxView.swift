@@ -49,6 +49,25 @@ struct NotificationsInboxView: View {
         self.destination = destination
     }
 
+    /// F14-b — the **one** inbox an app screen pushes: wired from the container (store, plan store,
+    /// target resolver, shared badge, folds, staff announcements and the recipient). Every door to
+    /// "the notifications" (the bell, Profile's Notifications row, Settings' Notifications row) uses
+    /// this, so tapping Notifications lands on the inbox itself rather than a menu of destinations.
+    init(container: AppContainer) {
+        self.init(
+            store: container.notifications,
+            plans: container.studyPlans,
+            destination: { AnyView(NotificationTargetView(target: $0, container: container)) },
+            sharedBadge: container.notificationBadge,
+            quizzes: container.quizzes,
+            groups: container.groups,
+            materials: container.materials,
+            decks: container.decks,
+            staffAnnouncements: container.staffAnnouncements,
+            recipient: container.session
+        )
+    }
+
     var body: some View {
         Group {
             if viewModel.isLoading {
