@@ -280,4 +280,33 @@ struct StaffAnnouncementTests {
         vm.userQuery = "student@"
         #expect(vm.userOptions.contains { $0.title == "Saleh Abdulla" })
     }
+
+    @Test("Choosing an audience can be undone: tapping the chosen row again un-chooses it")
+    func toggleAudienceSelection() async {
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: InMemoryAdminDirectoryStore(),
+            groupStore: InMemoryGroupStore(),
+            senderRole: .admin,
+            senderName: "Admin"
+        )
+        vm.toggle(.role(.student))
+        #expect(vm.selectedAudience?.key == "role:student")
+
+        // Same row again → cleared (you can change your mind).
+        vm.toggle(.role(.student))
+        #expect(vm.selectedAudience == nil)
+
+        // Choosing a different row replaces the choice.
+        vm.toggle(.role(.student))
+        vm.toggle(.everyone)
+        #expect(vm.selectedAudience?.key == "everyone")
+
+        // Cleared → cannot send (the validated state comes back).
+        vm.toggle(.everyone)
+        vm.title = "Hi"
+        vm.message = "There"
+        #expect(!vm.canSend)
+        #expect(vm.stillNeeded == L10n.staffNeedAudience.string)
+    }
 }
