@@ -86,7 +86,7 @@ final class NotificationPreferencesViewModel {
 
     // MARK: Copy
 
-    var title: String { L10n.notificationSettingsTitle.string }
+    var title: String { L10n.notificationPreferencesTitle.string }
     var quietHoursTitle: String { L10n.notificationQuietHours.string }
     var quietHoursCaption: String { L10n.notificationQuietHoursCaption.string }
     var saveTitle: String { L10n.notificationSave.string }
