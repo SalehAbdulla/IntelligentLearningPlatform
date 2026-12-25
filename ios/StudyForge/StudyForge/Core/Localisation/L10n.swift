@@ -1365,6 +1365,13 @@ enum L10n: String, CaseIterable, Sendable {
     case staffTargetSection              = "notification.staff.targetSection"
     case staffForPrefix                  = "notification.staff.forPrefix"
     case staffFrom                       = "notification.staff.from"
+    case staffSpecificUser               = "notification.staff.specificUser"
+    case staffSearchUsers                = "notification.staff.searchUsers"
+    case staffSearchUsersPlaceholder     = "notification.staff.searchUsersPlaceholder"
+    case staffNoUsersFound               = "notification.staff.noUsersFound"
+    case staffGroups                     = "notification.staff.groups"
+    case staffOneRecipient               = "notification.staff.oneRecipient"
+    case staffRecipientCount             = "notification.staff.recipientCount"
 
 }
 
