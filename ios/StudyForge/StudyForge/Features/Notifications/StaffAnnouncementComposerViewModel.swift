@@ -93,6 +93,34 @@ final class StaffAnnouncementComposerViewModel {
             .map { StaffAudience.user(uid: $0.id, name: $0.displayName) }
     }
 
+    /// F14-g — how many user rows the picker draws at once. A roster can be 10,000 accounts, and
+    /// drawing all of them under the search field would make the screen unusable; it shows
+    /// `userPageSize` and a "Show more" grows it by the same step. Narrowing by typing is the way
+    /// to get to anyone at scale.
+    static let userPageSize = 8
+
+    /// How many user rows the picker is currently showing (grows via `showMoreUsers`).
+    private(set) var userPageLimit = userPageSize
+
+    /// The user rows the picker actually draws: the first `userPageLimit` matches (one page).
+    var visibleUserOptions: [StaffAudience] { Array(userOptions.prefix(userPageLimit)) }
+
+    /// How many users match the current search (may be far more than are drawn).
+    var matchingUserCount: Int { userOptions.count }
+
+    /// How many more matching users there are beyond what is drawn.
+    var moreUsersCount: Int { max(0, userOptions.count - visibleUserOptions.count) }
+
+    /// "Show more" — reveal the next page of matches.
+    func showMoreUsers() { userPageLimit += Self.userPageSize }
+
+    /// When the query changes the page resets, so typing narrows from the top instead of staying
+    /// scrolled into a page the new search no longer matches.
+    func setUserQuery(_ text: String) {
+        userQuery = text
+        userPageLimit = Self.userPageSize
+    }
+
     /// The audiences this sender may address: role options first, then the roster (users), then
     /// the groups. Each option passed through `StaffAudience.isAllowed(for:)`.
     var audienceOptions: [StaffAudience] {
