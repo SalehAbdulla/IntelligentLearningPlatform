@@ -46,11 +46,14 @@ final class NotificationBadgeModel {
 
     /// Re-reads the store and updates the count (and the app-icon badge) from it.
     ///
+    /// Uses `unreadCount()`, not `all().filter`: `all()` is a PAGE in Firestore (100), so a
+    /// filtered page count capped the bell at 100. `unreadCount()` is the store's own count
+    /// (a server aggregate in Firestore), correct past the page.
+    ///
     /// A store failure leaves the last known count alone rather than showing zero: "we could not
     /// read the inbox" is not "there is nothing waiting".
     func refresh() async {
-        guard let all = try? await store.all() else { return }
-        let count = all.filter { !$0.isRead }.count
+        guard let count = try? await store.unreadCount() else { return }
         unread = count
         await badge.setBadge(count)
     }
