@@ -248,6 +248,74 @@ struct PaymentFlowViewModelTests {
         #expect(try await store.payments(for: "u1").isEmpty)
     }
 
+    // MARK: - The card chosen in the payment flow
+
+    @Test("The card chosen on the saved-cards screen enables Pay and charges nothing")
+    func choosingACardEnablesPayWithoutCharging() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = try await makeViewModel(cards: [], gateway: gateway)
+        #expect(viewModel.canPay == false, "with no card there is nothing to charge")
+
+        let chosen = SavedCard(
+            id: "chosen",
+            brand: "Visa",
+            last4: "4242",
+            expiryMonth: 12,
+            expiryYear: 2028,
+            holderName: "Test Student",
+            isDefault: true
+        )
+        viewModel.selectCard(chosen)
+
+        #expect(viewModel.defaultCard?.id == "chosen")
+        #expect(viewModel.canPay, "a card exists, so Pay is live")
+        #expect(viewModel.cardRequiredHint == nil)
+        #expect(viewModel.cardRowSummary.contains("4242"))
+
+        // Choosing a card is not paying: the charge still needs its own tap.
+        #expect(viewModel.phase == .choosing)
+        #expect(try await store.payments(for: "u1").isEmpty)
+    }
+
+    @Test("A card saved in the payment flow is the default card Pay picks up")
+    func cardSavedInTheFlowIsTheOnePayUses() async throws {
+        // An account that already has a default card. The one entered here must still win, because
+        // that is the card the student has just said they want to pay with.
+        let cardStore = InMemorySavedCardStore(seededWith: ["u1": [savedCard()]])
+        let midMonth = try #require(
+            Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 19))
+        )
+        let cards = SavedCardsViewModel(
+            uid: "u1",
+            store: cardStore,
+            purpose: .checkout,
+            now: { midMonth }
+        )
+        await cards.load()
+
+        let outcome = await cards.add(AddCardDraft(
+            number: "5555 5555 5555 4444",
+            expiry: "12/28",
+            cvv: "123",
+            holderName: "Test Student"
+        ))
+        guard case .saved(let saved) = outcome else {
+            Issue.record("the new card must save, got \(outcome)")
+            return
+        }
+
+        // The screen hands `saved` back to PaymentView…
+        let gateway = SimulatedTapGateway(store: InMemorySubscriptionStore(), latency: .zero)
+        let payment = PaymentViewModel(order: try makeOrder(), gateway: gateway, savedCards: cardStore)
+        await payment.loadSavedCards()
+
+        // …and the store agrees: it is the default, so it is the card a payment would use.
+        #expect(payment.defaultCard?.id == saved.id)
+        #expect(payment.defaultCard?.last4 == "4444")
+        #expect(payment.canPay)
+    }
+
     @Test("The other methods do not need a saved card")
     func benefitPayNeedsNoCard() async throws {
         let store = InMemorySubscriptionStore()
