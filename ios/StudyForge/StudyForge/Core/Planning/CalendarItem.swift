@@ -29,48 +29,91 @@ struct CalendarRecord: Codable, Equatable, Sendable {
     let recordedAt: Date
 }
 
-/// One recorded outcome, flattened with the item it belongs to, for the progress card.
+/// One thing that happened to one occurrence, kept as an audit trail.
+///
+/// `records` says what is true NOW — one outcome per occurrence, replaced on every change.
+/// `history` says how it got there: a lesson that was done and then undone leaves two events, and a
+/// deleted item leaves its whole trail plus the deletion. The card reads this, not the records, so
+/// "Undone" and "Deleted" are visible instead of silently absent.
+struct CalendarEvent: Codable, Equatable, Sendable {
+
+    enum Action: String, Codable, CaseIterable, Sendable {
+        case done
+        case skipped
+        case undone
+        case deleted
+    }
+
+    let action: Action
+
+    /// The moment the decision belongs to: a class's lesson start, or a one-off's date.
+    let occurrence: Date
+
+    /// When the student did it.
+    let at: Date
+}
+
+/// One event, flattened with the item it belongs to, for the record card.
 struct CalendarRecordEntry: Identifiable, Equatable, Sendable {
 
     let itemID: String
     let title: String
     let kind: CalendarItem.Kind
-    let record: CalendarRecord
+    let event: CalendarEvent
 
-    var id: String { itemID + "#" + "\(record.occurrence.timeIntervalSince1970)" }
+    /// Two events can share a moment — a done and its undo in the same second — so the action and
+    /// the item are part of the identity as well.
+    var id: String {
+        itemID + "#" + event.action.rawValue + "#" + "\(event.at.timeIntervalSince1970)"
+    }
 }
 
-/// The counts and the newest records across every item — all the progress card needs.
+/// The counts and the newest events across every item — all the progress card needs.
 struct CalendarRecordSummary: Equatable, Sendable {
 
-    private(set) var done: Int = 0
-    private(set) var skipped: Int = 0
-    private(set) var recent: [CalendarRecordEntry] = []
+    /// How many events the card keeps. A ceiling, not a promise that everything is listed.
+    static let historyLimit = 8
 
-    init(items: [CalendarItem], limit: Int = 5) {
+    /// Occurrences recorded done. A deleted item still counts: the student did the work, and
+    /// taking the row off the calendar does not undo it.
+    private(set) var done: Int = 0
+    /// Occurrences recorded skipped, among items still on the calendar.
+    private(set) var skipped: Int = 0
+    /// Occurrences that started and were never recorded, among items still on the calendar.
+    ///
+    /// Computed for the moment it is asked about, never stored — so the number is right every time
+    /// the card is drawn, including for the lesson that turned into a miss while the app was shut.
+    private(set) var missed: Int = 0
+    /// The newest events, newest first.
+    private(set) var history: [CalendarRecordEntry] = []
+
+    init(
+        items: [CalendarItem],
+        now: Date = .now,
+        limit: Int = CalendarRecordSummary.historyLimit,
+        calendar: Calendar = .current
+    ) {
         var entries: [CalendarRecordEntry] = []
         for item in items {
-            for record in item.records.values {
-                entries.append(CalendarRecordEntry(
-                    itemID: item.id,
-                    title: item.title,
-                    kind: item.kind,
-                    record: record
-                ))
-                switch record.outcome {
-                case .done: done += 1
-                case .skipped: skipped += 1
-                }
+            done += item.doneCount
+            // A deleted item keeps its events — that is what makes the deletion visible — but it is
+            // no longer a decision still to be taken, so it adds no skipped and no missed.
+            if !item.isDeleted {
+                skipped += item.skippedCount
+                missed += item.missedCount(now: now, calendar: calendar)
+            }
+            entries += item.history.map {
+                CalendarRecordEntry(itemID: item.id, title: item.title, kind: item.kind, event: $0)
             }
         }
-        recent = Array(entries
+        history = Array(entries
             .sorted { left, right in
-                (left.record.recordedAt, left.id) > (right.record.recordedAt, right.id)
+                (left.event.at, left.id) > (right.event.at, right.id)
             }
             .prefix(max(0, limit)))
     }
 
-    var isEmpty: Bool { done == 0 && skipped == 0 }
+    var isEmpty: Bool { done == 0 && skipped == 0 && missed == 0 }
 }
 
 struct CalendarItem: Codable, Equatable, Identifiable, Sendable {
@@ -111,13 +154,34 @@ struct CalendarItem: Codable, Equatable, Identifiable, Sendable {
     /// that call IS the migration, and an old file loads unchanged.
     var records: [String: CalendarRecord]
 
+    /// Every decision the student took on this item, oldest first. Appended by `markRecord`,
+    /// `clearRecord` and `markDeleted`; never rewritten, so the record card can say what happened
+    /// and not only what is true now. Absent from a file written by an earlier build.
+    var history: [CalendarEvent]
+
+    /// When the item was added to the calendar.
+    ///
+    /// A weekly class needs it: a class the student added today must not be reported as having
+    /// missed the lessons that ran before it existed. `nil` in a file written before this field
+    /// existed, and the first lesson is then the earliest a miss can be counted from.
+    var createdAt: Date?
+
+    /// When the student took the item off the calendar.
+    ///
+    /// A deleted item stays on disk — its done count and its history are the student's record —
+    /// while every screen hides it. `nil` means it is still on the calendar.
+    var deletedAt: Date?
+
     init(
         id: String = UUID().uuidString,
         kind: Kind,
         title: String,
         course: String = "",
         date: Date,
-        records: [String: CalendarRecord] = [:]
+        records: [String: CalendarRecord] = [:],
+        history: [CalendarEvent] = [],
+        createdAt: Date? = Date(),
+        deletedAt: Date? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -125,12 +189,15 @@ struct CalendarItem: Codable, Equatable, Identifiable, Sendable {
         self.course = course
         self.date = date
         self.records = records
+        self.history = history
+        self.createdAt = createdAt
+        self.deletedAt = deletedAt
     }
 
-    // MARK: Coding (an older file has no `records`)
+    // MARK: Coding (an older file has no `records`, `history`, `createdAt` or `deletedAt`)
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, title, course, date, records
+        case id, kind, title, course, date, records, history, createdAt, deletedAt
     }
 
     init(from decoder: Decoder) throws {
@@ -143,6 +210,9 @@ struct CalendarItem: Codable, Equatable, Identifiable, Sendable {
         records = try container.decodeIfPresent(
             [String: CalendarRecord].self, forKey: .records
         ) ?? [:]
+        history = try container.decodeIfPresent([CalendarEvent].self, forKey: .history) ?? []
+        createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt)
+        deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -153,6 +223,9 @@ struct CalendarItem: Codable, Equatable, Identifiable, Sendable {
         try container.encode(course, forKey: .course)
         try container.encode(date, forKey: .date)
         try container.encode(records, forKey: .records)
+        try container.encode(history, forKey: .history)
+        try container.encodeIfPresent(createdAt, forKey: .createdAt)
+        try container.encodeIfPresent(deletedAt, forKey: .deletedAt)
     }
 
     var repeatsWeekly: Bool { kind == .classSession }
@@ -217,4 +290,103 @@ struct CalendarItem: Codable, Equatable, Identifiable, Sendable {
     var doneCount: Int { records.values.filter { $0.outcome == .done }.count }
 
     var skippedCount: Int { records.values.filter { $0.outcome == .skipped }.count }
+
+    // MARK: History
+
+    /// Records one outcome and appends it to the history in the same step, so the two can never
+    /// disagree: `records` is what is true now, `history` is how it got there.
+    mutating func markRecord(
+        _ outcome: CalendarRecord.Outcome,
+        for occurrence: Date,
+        at moment: Date,
+        calendar: Calendar = .current
+    ) {
+        setRecord(
+            CalendarRecord(outcome: outcome, occurrence: occurrence, recordedAt: moment),
+            for: occurrence,
+            calendar: calendar
+        )
+        history.append(CalendarEvent(
+            action: outcome == .done ? .done : .skipped,
+            occurrence: occurrence,
+            at: moment
+        ))
+    }
+
+    /// Clears one occurrence's outcome and appends the undo. The decision goes; the trace stays, so
+    /// the card can show that the student changed their mind.
+    mutating func clearRecord(
+        for occurrence: Date,
+        at moment: Date,
+        calendar: Calendar = .current
+    ) {
+        setRecord(nil, for: occurrence, calendar: calendar)
+        history.append(CalendarEvent(action: .undone, occurrence: occurrence, at: moment))
+    }
+
+    /// Takes the item off the calendar without deleting it: its done count and history survive,
+    /// which is what makes the record card a record rather than a snapshot of today.
+    mutating func markDeleted(at moment: Date, occurrence: Date) {
+        deletedAt = moment
+        history.append(CalendarEvent(action: .deleted, occurrence: occurrence, at: moment))
+    }
+
+    var isDeleted: Bool { deletedAt != nil }
+
+    // MARK: Missed
+
+    /// Whether this ONE occurrence has been missed as of `now` — the single rule the row and the
+    /// record card both ask, so they can never disagree about the same lesson.
+    ///
+    /// Three things make an occurrence missed: it has no record, its own moment is behind us (date
+    /// AND time — the report due at 09:00 is missed at 09:01, not when the day flips), and it was
+    /// already on the calendar when it ran. That last condition matters for a weekly class: a class
+    /// the student added today at 15:00 must not be reported as having missed today's 09:00 lesson,
+    /// which started before the class existed. A one-off is not bounded this way — it is a single
+    /// decision, and the student may legitimately record it after the fact.
+    ///
+    /// A deleted item is never missed: the student took it off the calendar, so there is no decision
+    /// left to take.
+    func isMissed(_ occurrence: Date, now: Date, calendar: Calendar = .current) -> Bool {
+        guard !isDeleted else { return false }
+        guard record(for: occurrence, calendar: calendar) == nil else { return false }
+        guard occurrence < now else { return false }
+        if repeatsWeekly, let createdAt {
+            return occurrence >= createdAt
+        }
+        return true
+    }
+
+    /// The occurrences that started and carry no record — computed, never stored.
+    ///
+    /// A one-off has at most one: its own date. A weekly class is judged lesson by lesson, searched
+    /// from the LATER of its first lesson and `createdAt` — a class the student added today must not
+    /// be reported as having missed the four lessons that ran before they ever put it on the
+    /// calendar. An item read from a file written before `createdAt` existed has no such moment, so
+    /// its first lesson is the earliest a miss can be counted from.
+    ///
+    /// Every candidate goes through `isMissed(_:now:calendar:)`, which is the same rule the calendar
+    /// row uses.
+    func missedOccurrences(now: Date, calendar: Calendar = .current) -> [Date] {
+        guard !isDeleted else { return [] }
+
+        guard repeatsWeekly else {
+            return isMissed(date, now: now, calendar: calendar) ? [date] : []
+        }
+
+        let start = max(date, createdAt ?? date)
+        guard start < now else { return [] }
+
+        // Counted arithmetically rather than by scanning backwards: a class from a year ago has
+        // one lesson a week, and asking for exactly that many is both cheaper and bounded.
+        let elapsed = calendar.dateComponents([.day], from: start, to: now).day ?? 0
+        let lessons = elapsed / 7 + 1
+        return occurrences(from: start, count: lessons, calendar: calendar)
+            .filter { isMissed($0, now: now, calendar: calendar) }
+    }
+
+    /// How many occurrences were missed as of `now`.
+    func missedCount(now: Date, calendar: Calendar = .current) -> Int {
+        missedOccurrences(now: now, calendar: calendar).count
+    }
 }
