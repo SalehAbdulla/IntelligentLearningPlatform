@@ -308,7 +308,7 @@ struct NotificationPreferencesViewModelTests {
     @Test("Every string comes from the catalogue")
     func copyIsLocalised() {
         let viewModel = NotificationPreferencesViewModel(store: InMemoryNotificationStore())
-        #expect(viewModel.title == L10n.notificationSettingsTitle.string)
+        #expect(viewModel.title == L10n.notificationPreferencesTitle.string)
         #expect(viewModel.quietHoursTitle == L10n.notificationQuietHours.string)
         #expect(viewModel.saveTitle == L10n.notificationSave.string)
     }
