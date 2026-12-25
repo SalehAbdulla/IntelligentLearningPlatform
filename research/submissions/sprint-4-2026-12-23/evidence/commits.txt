@@ -1,9 +1,21 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 27498b71
-# 341 commits. Each is followed by its GitHub URL.
-# 44 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 36b5c9ad
+# 347 commits. Each is followed by its GitHub URL.
+# 45 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+36b5c9ad  2026-12-25  test(F14): staff demo inbox has data (tutor bell is not empty)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/36b5c9ad
+9e4666bf  2026-12-25  feat(F14): strings for the designed empty inbox
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9e4666bf
+e0f1de13  2026-12-25  feat(F14): strings for the designed empty inbox
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e0f1de13
+06d7acbc  2026-12-25  feat(F14): seed the tutor/admin demo inbox so the bell shows real rows
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/06d7acbc
+146b5f5d  2026-12-25  feat(F14): staff demo inbox fixtures — tutor 3 (2 unread), admin 2
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/146b5f5d
+f0f9200e  2026-12-25  feat(F14): designed empty inbox — bell, promise, what shows up here (4 kinds), caught-up line
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f0f9200e
 27498b71  2026-12-25  test(F14): demoOfflineStaff accepts an injectable staffAnnouncements store
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/27498b71
 6d6c2f7f  2026-12-25  test(F14): end-to-end staff→student flow — specific user, role, everyone, non-recipient, relaunch, validation
@@ -688,6 +700,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+2ab56d6d  2026-12-25  docs(sprint-4): refresh evidence for the staff end-to-end flow tests (341 commits)
 7b8c8e13  2026-12-25  docs(sprint-4): refresh evidence for the staff-demo sharing fix (338 commits)
 b63106dd  2026-12-25  docs(sprint-4): refresh evidence after the em-dash sweep (335 commits)
 4f45622c  2026-12-25  docs(sprint-4): refresh evidence for F02-g Recently deleted (334 commits)
