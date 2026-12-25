@@ -1,9 +1,15 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 6ff696ec
-# 363 commits. Each is followed by its GitHub URL.
-# 49 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 914012c9
+# 366 commits. Each is followed by its GitHub URL.
+# 50 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+914012c9  2026-12-25  feat(F14): strings for the clearer target picker (names, details, hint)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/914012c9
+055b2009  2026-12-25  feat(F14): strings for the clearer target picker (names, details, hint)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/055b2009
+02bd593c  2026-12-25  fix(F14): clearer notification-target picker — real destination names, a line each, a hint
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/02bd593c
 6ff696ec  2026-12-25  test(F14): 10,000-user roster pages (8), Show more grows, search resets + narrows
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6ff696ec
 0e4f01b8  2026-12-25  feat(F14): strings for user match count + Show more
@@ -732,6 +738,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+f1cb021f  2026-12-25  docs(sprint-4): refresh evidence — paged user picker (363 commits)
 62dfe186  2026-12-25  docs(sprint-4): refresh evidence — audience toggle + Clear (358 commits)
 44d9ca63  2026-12-25  docs(sprint-4): refresh evidence — seeded directory roster for the staff composer (353 commits)
 2f320a5e  2026-12-25  docs(sprint-4): refresh evidence — token staff user search (350 commits)
