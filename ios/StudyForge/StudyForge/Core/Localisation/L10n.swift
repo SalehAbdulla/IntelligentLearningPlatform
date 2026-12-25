@@ -1378,6 +1378,7 @@ enum L10n: String, CaseIterable, Sendable {
     case staffTarget                     = "notification.staff.target"
     case staffTargetNone                 = "notification.staff.targetNone"
     case staffSendButton                 = "notification.staff.sendButton"
+    case staffClearAudience              = "notification.staff.clearAudience"
     case staffNeedAudience               = "notification.staff.needAudience"
     case staffNeedTitle                  = "notification.staff.needTitle"
     case staffNeedMessage                = "notification.staff.needMessage"
