@@ -54,34 +54,87 @@ struct StaffAnnouncementComposerView: View {
     private var audienceSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             sectionTitle(L10n.staffAudience.string)
-            ForEach(viewModel.audienceOptions, id: \.key) { option in
-                let isSelected = viewModel.selectedAudience?.key == option.key
-                Button {
-                    viewModel.selectedAudience = option
-                } label: {
-                    HStack(spacing: Spacing.s3) {
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textSecondary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(option.title).font(.sfBodyEmph).foregroundStyle(ColorTokens.textPrimary)
-                            Text("\(viewModel.recipientCount(for: option))")
-                                .font(.sfFootnote).foregroundStyle(ColorTokens.textSecondary)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(Spacing.s3)
-                    .frame(minHeight: Layout.minTouchTarget)
-                    .contentShape(Rectangle())
+
+            // Quick audiences: roles (+ everyone for an admin).
+            ForEach(quickAudiences, id: \.key) { option in
+                audienceRow(option)
+            }
+
+            // A specific user — search by name or email so a long roster stays usable.
+            subsectionTitle(L10n.staffSpecificUser.string)
+            SFTextField(
+                label: L10n.staffSearchUsers.string,
+                text: $viewModel.userQuery,
+                placeholder: L10n.staffSearchUsersPlaceholder.string,
+                autocapitalization: .never
+            )
+            if viewModel.userOptions.isEmpty {
+                Text(L10n.staffNoUsersFound.string)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            } else {
+                ForEach(viewModel.userOptions, id: \.key) { option in
+                    audienceRow(option)
                 }
-                .buttonStyle(.plain)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.m)
-                        .stroke(isSelected ? ColorTokens.primary : ColorTokens.outline,
-                                lineWidth: isSelected ? 2 : 1)
-                )
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+
+            // Groups.
+            if !groupAudiences.isEmpty {
+                subsectionTitle(L10n.staffGroups.string)
+                ForEach(groupAudiences, id: \.key) { option in
+                    audienceRow(option)
+                }
             }
         }
+    }
+
+    private var quickAudiences: [StaffAudience] {
+        viewModel.audienceOptions.filter {
+            switch $0 {
+            case .role, .everyone: true
+            case .user, .group: false
+            }
+        }
+    }
+
+    private var groupAudiences: [StaffAudience] {
+        viewModel.audienceOptions.filter {
+            if case .group = $0 { return true }
+            return false
+        }
+    }
+
+    private func audienceRow(_ option: StaffAudience) -> some View {
+        let isSelected = viewModel.selectedAudience?.key == option.key
+        return Button {
+            viewModel.selectedAudience = option
+        } label: {
+            HStack(spacing: Spacing.s3) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textSecondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(option.title).font(.sfBodyEmph).foregroundStyle(ColorTokens.textPrimary)
+                    Text(recipientCountLabel(option))
+                        .font(.sfFootnote).foregroundStyle(ColorTokens.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(Spacing.s3)
+            .frame(minHeight: Layout.minTouchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.m)
+                .stroke(isSelected ? ColorTokens.primary : ColorTokens.outline,
+                        lineWidth: isSelected ? 2 : 1)
+        )
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func recipientCountLabel(_ option: StaffAudience) -> String {
+        let count = viewModel.recipientCount(for: option)
+        return count == 1 ? L10n.staffOneRecipient.string : L10n.staffRecipientCount.string(count)
     }
 
     private var messageSection: some View {
@@ -171,6 +224,13 @@ struct StaffAnnouncementComposerView: View {
         Text(text)
             .font(.sfTitleS)
             .foregroundStyle(ColorTokens.textPrimary)
+    }
+
+    private func subsectionTitle(_ text: String) -> some View {
+        Text(text)
+            .font(.sfSubhead)
+            .foregroundStyle(ColorTokens.textSecondary)
+            .padding(.top, Spacing.s2)
     }
 
     private func targetTitle(_ target: NotificationTarget) -> String {
