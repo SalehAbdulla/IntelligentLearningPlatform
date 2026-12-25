@@ -153,7 +153,7 @@ enum DemoFixtures {
                      tags: ["algorithms"],
                      createdAt: now.addingTimeInterval(-11 * 86_400), storagePath: "pub_algo"),
             // The one that FAILED to upload: no `storagePath`, so the row shows its retry state.
-            Material(id: id("mat_failed"), title: "Operating Systems — Week 5", source: .pdf,
+            Material(id: id("mat_failed"), title: "Operating Systems: Week 5", source: .pdf,
                      text: "Virtual memory gives each process its own address space. The page table maps virtual pages to physical frames. A page fault happens when a page is not resident.",
                      pageCount: 20, tags: ["operating-systems"],
                      createdAt: now.addingTimeInterval(-13 * 86_400), storagePath: nil),

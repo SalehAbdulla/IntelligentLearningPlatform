@@ -67,7 +67,7 @@ final class DeveloperAccountSwitcherModel {
             // `AppError.from` is the app's single mapping from any error to user-facing copy
             // (docs/04 §8), so this cannot leak a raw Firebase code into the sheet.
             let appError = AppError.from(error)
-            self.error = "\(appError.title) — \(appError.message)"
+            self.error = "\(appError.title): \(appError.message)"
             return false
         }
     }

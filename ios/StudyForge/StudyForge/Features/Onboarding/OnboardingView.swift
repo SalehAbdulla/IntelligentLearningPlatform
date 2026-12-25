@@ -222,7 +222,7 @@ struct OnboardingView: View {
     OnboardingView(store: InMemoryOnboardingStore(), onFinish: {})
 }
 
-#Preview("A02–A04 Onboarding — already completed") {
+#Preview("A02–A04 Onboarding: already completed") {
     OnboardingView(store: InMemoryOnboardingStore(hasCompletedOnboarding: true), onFinish: {})
 }
 

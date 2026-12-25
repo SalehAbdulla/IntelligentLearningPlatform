@@ -325,7 +325,7 @@ struct GroupDetailView: View {
                         GroupMember(name: "Omar", isOnline: true),
                     ],
                     resources: [
-                        GroupResource(kind: .material, referenceId: "m1", title: "Lecture 4 — Normalisation", pinnedBy: "Omar"),
+                        GroupResource(kind: .material, referenceId: "m1", title: "Lecture 4: Normalisation", pinnedBy: "Omar"),
                     ],
                     nextSessionAt: .now.addingTimeInterval(3600)
                 ),

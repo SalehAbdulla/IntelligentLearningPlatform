@@ -249,7 +249,7 @@ struct FlashcardGenerateView: View {
     )
 }
 
-#Preview("E02 Generate — choose source") {
+#Preview("E02 Generate: choose source") {
     FlashcardGenerateView(
         initialMaterial: nil,
         materialStore: InMemoryMaterialStore(seededWith: Material.samples),

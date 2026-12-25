@@ -322,7 +322,7 @@ struct FolderDetailView: View {
                         FolderMember(name: "Omar", permission: .comment),
                     ],
                     items: [
-                        FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4 — Normalisation")
+                        FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4: Normalisation")
                     ]
                 )
             ]),

@@ -155,7 +155,7 @@ struct GroupChatView: View {
                     members: [GroupMember(name: "Sara Ali", isOwner: true)],
                     messages: [
                         GroupMessage(senderName: "Omar", text: "Anyone free at 6 for normalisation?"),
-                        GroupMessage(senderName: "Sara Ali", text: "Yes — I'll bring my cards."),
+                        GroupMessage(senderName: "Sara Ali", text: "Yes: I'll bring my cards."),
                     ]
                 ),
             ]),

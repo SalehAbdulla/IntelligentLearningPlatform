@@ -41,19 +41,19 @@ extension StudyPlan {
             sessions: [
                 StudySession(
                     id: "session_demo_trees",
-                    subject: "Data Structures — Trees",
+                    subject: "Data Structures: Trees",
                     estimatedMinutes: 45,
                     scheduledAt: at(hour: 10)
                 ),
                 StudySession(
                     id: "session_demo_cards",
-                    subject: "Chemistry — Flashcards",
+                    subject: "Chemistry: Flashcards",
                     estimatedMinutes: 30,
                     scheduledAt: at(hour: 14)
                 ),
                 StudySession(
                     id: "session_demo_quiz",
-                    subject: "Maths — Quiz 2",
+                    subject: "Maths: Quiz 2",
                     estimatedMinutes: 45,
                     scheduledAt: at(hour: 18)
                 ),

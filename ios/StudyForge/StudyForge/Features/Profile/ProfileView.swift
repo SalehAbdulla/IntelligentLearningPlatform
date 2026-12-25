@@ -704,15 +704,15 @@ private struct TeachingCard: View {
                 // inset to the start of the text.
                 SFDetailGroupRow(row: DetailRow(id: "courses",
                                                 label: L10n.tutorKpiCourses.string,
-                                                value: loaded ? "\(model.activeCourses.count)" : "—"))
+                                                value: loaded ? "\(model.activeCourses.count)" : "-"))
                 SFDetailGroupDivider()
                 SFDetailGroupRow(row: DetailRow(id: "students",
                                                 label: L10n.tutorKpiStudents.string,
-                                                value: loaded ? "\(model.cohort.students)" : "—"))
+                                                value: loaded ? "\(model.cohort.students)" : "-"))
                 SFDetailGroupDivider()
                 SFDetailGroupRow(row: DetailRow(id: "pending",
                                                 label: L10n.tutorKpiPending.string,
-                                                value: loaded ? "\(model.pendingReviewCount)" : "—"))
+                                                value: loaded ? "\(model.pendingReviewCount)" : "-"))
             }
         }
         .task {
@@ -767,7 +767,7 @@ private struct TeachingCard: View {
     }
 }
 
-#Preview("B06 Profile: tutor — AX3") {
+#Preview("B06 Profile: tutor: AX3") {
     NavigationStack {
         ProfileView(container: .previewing(session: .demo(role: .tutor)))
     }
@@ -780,7 +780,7 @@ private struct TeachingCard: View {
     }
 }
 
-#Preview("B06 Profile: admin — AX3") {
+#Preview("B06 Profile: admin: AX3") {
     NavigationStack {
         ProfileView(container: .previewing(session: .demo(role: .admin)))
     }

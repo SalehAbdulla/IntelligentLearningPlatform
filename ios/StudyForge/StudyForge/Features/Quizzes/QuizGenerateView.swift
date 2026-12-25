@@ -258,7 +258,7 @@ struct QuizGenerateView: View {
     )
 }
 
-#Preview("F02 Generate quiz — choose source") {
+#Preview("F02 Generate quiz: choose source") {
     QuizGenerateView(
         initialMaterial: nil,
         materialStore: InMemoryMaterialStore(seededWith: Material.samples),

@@ -174,7 +174,7 @@ extension Material {
     /// library is the honest state.
     static let samples: [Material] = [
         Material(
-            title: "Lecture 4 — Normalisation",
+            title: "Lecture 4: Normalisation",
             courseId: "cs201",
             source: .pdf,
             text: "Normalisation removes redundancy by decomposing relations. First normal form requires atomic values; second normal form removes partial dependencies; third normal form removes transitive dependencies.",
@@ -183,7 +183,7 @@ extension Material {
             createdAt: .now.addingTimeInterval(-86_400 * 2)
         ),
         Material(
-            title: "Data Structures — week 3 scan",
+            title: "Data Structures: week 3 scan",
             courseId: "c_104",
             source: .scan,
             text: "A hash table maps keys to buckets. Collisions are resolved by chaining or open addressing. Load factor is the ratio of stored entries to buckets.",

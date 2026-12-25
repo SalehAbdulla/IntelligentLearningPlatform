@@ -81,7 +81,7 @@ struct CitationSheetView: View {
                 ordinal: 3,
                 startOffset: 2_100
             ),
-            materialTitle: "Lecture 4 — Normalisation",
+            materialTitle: "Lecture 4: Normalisation",
             score: 0.71
         )
     )

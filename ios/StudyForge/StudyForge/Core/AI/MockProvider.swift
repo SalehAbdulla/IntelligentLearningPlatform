@@ -86,7 +86,7 @@ final class MockProvider: AIProvider {
         case .imageOcclusion:
             "Label the part described here: \(sentence.prefix(50))"
         case .reversible:
-            "\(sentence.prefix(60)) — explain this, then say what it would apply to."
+            "\(sentence.prefix(60)): explain this, then say what it would apply to."
         }
     }
 
@@ -127,7 +127,7 @@ final class MockProvider: AIProvider {
         for topic in ordered where remaining >= 5 {
             let minutes = min(25, remaining)
             steps.append(AIStudyStep(
-                instruction: "Review \(topic.topic) — currently \(Int(topic.mastery * 100))% mastery",
+                instruction: "Review \(topic.topic): currently \(Int(topic.mastery * 100))% mastery",
                 activity: topic.mastery < 0.4 ? "read" : (topic.mastery < 0.7 ? "flashcards" : "quiz"),
                 estimatedMinutes: minutes,
                 topic: topic.topic

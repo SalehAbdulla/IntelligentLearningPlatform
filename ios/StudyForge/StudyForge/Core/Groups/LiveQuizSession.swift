@@ -176,7 +176,7 @@ struct LiveQuizSession: Equatable, Sendable {
     /// Per-topic accuracy across every answer given, for I14's bars.
     var topicScores: [QuizTopicScore] {
         let topicsByQuestion = Dictionary(uniqueKeysWithValues: quiz.questions.map { ($0.id, $0.topic) })
-        let grouped = Dictionary(grouping: answers) { topicsByQuestion[$0.questionId] ?? "—" }
+        let grouped = Dictionary(grouping: answers) { topicsByQuestion[$0.questionId] ?? "-" }
         return grouped.map { topic, answers in
             QuizTopicScore(
                 topic: topic,

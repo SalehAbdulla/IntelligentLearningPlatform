@@ -210,8 +210,8 @@ struct NotificationsInboxView: View {
             store: InMemoryNotificationStore(seededWith: [
                 StudyNotification(
                     kind: .studyReminder,
-                    title: "Databases — normalisation",
-                    body: "18:00 — 45 min. Open your plan to start.",
+                    title: "Databases: normalisation",
+                    body: "18:00: 45 min. Open your plan to start.",
                     target: .plan
                 ),
                 StudyNotification(

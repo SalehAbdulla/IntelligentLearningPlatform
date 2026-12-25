@@ -405,7 +405,7 @@ struct SFSecondaryButton: View {
 
 /// The header at AX3 — proves the title stacks over the trailing row and the avatar monogram
 /// is not squeezed into an ellipsis (H-5).
-#Preview("Dashboard header — AX3") {
+#Preview("Dashboard header: AX3") {
     SFDashboardHeader(title: "Good afternoon, Ali", subtitle: "Platform overview",
                       avatar: (name: "Ali Hassan", action: {}))
         .padding()

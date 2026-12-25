@@ -92,7 +92,7 @@ struct NotificationPermissionView: View {
     NotificationPermissionView(authorizer: InMemoryNotificationAuthorizer()) {}
 }
 
-#Preview("M02 Permission — already granted") {
+#Preview("M02 Permission: already granted") {
     NotificationPermissionView(
         authorizer: InMemoryNotificationAuthorizer(status: .granted)
     ) {}

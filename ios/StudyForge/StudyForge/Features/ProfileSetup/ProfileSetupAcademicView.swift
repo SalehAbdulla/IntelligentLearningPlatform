@@ -335,14 +335,14 @@ struct ProfileSetupAcademicView: View {
 
 // MARK: - Previews
 
-#Preview("B01 Profile setup — academic") {
+#Preview("B01 Profile setup: academic") {
     ProfileSetupAcademicView(
         profile: MockProfileService(latency: .zero),
         catalogue: SeededCourseCatalogueStore.starter
     ) { _ in }
 }
 
-#Preview("B01 Profile setup — save rejected") {
+#Preview("B01 Profile setup: save rejected") {
     // The state that matters most on this screen and the hardest to reach by hand: the
     // server refusing the write, which is what a field outside the allowlist produces.
     let profile = MockProfileService(latency: .zero)
@@ -354,7 +354,7 @@ struct ProfileSetupAcademicView: View {
     ) { _ in }
 }
 
-#Preview("B01 Profile setup — empty catalogue") {
+#Preview("B01 Profile setup: empty catalogue") {
     // Proves the screen degrades to an explanation instead of an empty row, which is the state a
     // catalogue store that has not answered leaves the step in (`AcademicCatalogue.empty`).
     ProfileSetupAcademicView(

@@ -157,7 +157,7 @@ struct SFHeroSessionPager: View {
             }
             .buttonStyle(.sfPress)
             .accessibilityHint(L10n.homeHeroStartHint.string)
-            .accessibilityLabel("\(L10n.homeHeroStart.string) — \(session.subject)")
+            .accessibilityLabel("\(L10n.homeHeroStart.string): \(session.subject)")
         }
         // The page fills its slot and is top-aligned, so a shorter page does not shift the
         // Start button between pages.

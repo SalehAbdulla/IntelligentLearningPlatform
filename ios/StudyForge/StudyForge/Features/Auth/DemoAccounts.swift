@@ -51,7 +51,7 @@ enum DemoAccounts {
             // FREE — 15 cloud AI generations/day, 20 materials, 1 group space. The tier the
             // paywall upsells FROM, so the golden-path demo starts here.
             plan: .free,
-            reaches: "the golden path — upload, summarise, cards, review"
+            reaches: "the golden path: upload, summarise, cards, review"
         ),
         DemoAccount(
             email: "tutor@studyforge.test",
@@ -69,7 +69,7 @@ enum DemoAccounts {
             // paywall actually sells most of. `groupIds` is a capability on a student, not a
             // fourth role (`UserSession.swift`), so the tier is free to differ from the role.
             plan: .plus,
-            reaches: "a study group member on the middle tier — the collaboration surfaces"
+            reaches: "a study group member on the middle tier: the collaboration surfaces"
         ),
         DemoAccount(
             email: "admin@studyforge.test",

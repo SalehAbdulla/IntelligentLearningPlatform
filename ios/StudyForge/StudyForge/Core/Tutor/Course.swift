@@ -193,7 +193,7 @@ extension Course {
     /// wants a demo course with real materials and members).
     static let sample = Course(
         id: "course_it8108",
-        name: "IT8108 — Project Design & Prototype",
+        name: "IT8108: Project Design & Prototype",
         code: "IT8108",
         tutorUid: "uid_tutor",
         termStart: Date().addingTimeInterval(-60 * 60 * 24 * 40),

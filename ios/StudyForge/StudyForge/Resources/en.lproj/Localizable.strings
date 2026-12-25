@@ -144,7 +144,7 @@
 "session.signOut.confirmAction" = "Log out";
 "session.signOut.removeCopies"  = "Log out and remove offline copies";
 "session.signOut.copiesBody"    = "Your materials are stored on this device. They stay here for your next login, or you can remove them now if this device is shared.";
-"session.expiredNotice"         = "Your session expired, so we logged you out. Nothing was lost — log in again to pick up where you left off.";
+"session.expiredNotice"         = "Your session expired, so we logged you out. Nothing was lost: log in again to pick up where you left off.";
 "session.signOut.sectionHeading" = "Session";
 
 /* The student tab bar, short labels, because five of them share one bar. */
@@ -424,7 +424,7 @@
 "import.textLabel"          = "The material";
 "import.linkLabel"          = "Link";
 "import.linkPlaceholder"    = "https://…";
-"import.linkHint"           = "We keep the link as a reference — the page itself is not copied, so nothing behind a log-in or a paywall is fetched.";
+"import.linkHint"           = "We keep the link as a reference: the page itself is not copied, so nothing behind a log-in or a paywall is fetched.";
 "import.linkSubmit"         = "Add link";
 "import.linkInvalid"        = "That does not look like a web link. It needs to start with http:// or https://";
 "import.sourceLinkTitle"    = "Paste a link";

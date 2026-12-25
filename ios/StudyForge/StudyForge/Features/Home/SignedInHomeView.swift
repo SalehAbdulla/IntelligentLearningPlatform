@@ -752,16 +752,16 @@ struct SignedInHomeView: View {
 
 /// Four recent materials for the "Continue studying" carousel previews.
 private let homePreviewMaterials: [Material] = [
-    Material(title: "Lecture 4 — Normalisation", courseId: "cs201", source: .pdf,
+    Material(title: "Lecture 4: Normalisation", courseId: "cs201", source: .pdf,
              text: "Normalisation removes redundancy.", pageCount: 22, tags: ["databases"],
              createdAt: .now.addingTimeInterval(-3_600)),
-    Material(title: "Data Structures — week 3 scan", courseId: "c_104", source: .scan,
+    Material(title: "Data Structures: week 3 scan", courseId: "c_104", source: .scan,
              text: "Trees, heaps and hashing.", pageCount: 8, tags: ["data-structures"],
              createdAt: .now.addingTimeInterval(-7_200)),
     Material(title: "Big-O cheat sheet", source: .link,
              text: "https://example.test/big-o", tags: ["complexity"],
              createdAt: .now.addingTimeInterval(-10_800)),
-    Material(title: "Chemistry — key formulas", source: .text,
+    Material(title: "Chemistry: key formulas", source: .text,
              text: "Rate equations and equilibria.", tags: ["chemistry"],
              createdAt: .now.addingTimeInterval(-14_400)),
 ]
@@ -865,7 +865,7 @@ private let homePreviewMaterials: [Material] = [
         input: StudyPlanInput(subjects: ["Data Structures"], weeklyHours: 6, intensity: .balanced),
         sessions: [
             StudySession(
-                subject: "Data Structures — a deliberately long session title that must wrap instead of truncating",
+                subject: "Data Structures: a deliberately long session title that must wrap instead of truncating",
                 estimatedMinutes: 90,
                 scheduledAt: .now
             )

@@ -70,7 +70,7 @@ struct SummaryScreensView: View {
 private extension Material {
     static var previewTrees: Material {
         Material(
-            title: "Lecture 4 — Trees",
+            title: "Lecture 4: Trees",
             source: .pdf,
             text: PageMarker.forPage(12) + String(repeating: "A tree is a hierarchy with one root. Each node holds children, enabling fast search. A binary tree has at most two children per node, enabling logarithmic search in balanced cases. Traversal can be in-order, pre-order or post-order. A leaf is a node with no children. Height and depth measure distance from the leaves and from the root. ", count: 4),
             pageCount: 20,

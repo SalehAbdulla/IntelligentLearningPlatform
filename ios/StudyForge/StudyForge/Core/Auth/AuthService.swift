@@ -86,7 +86,7 @@ enum AuthError: Error, Equatable {
             .authInvalidInput(reason: reason)
         case .implausibleEmailDomain:
             .authInvalidInput(
-                reason: "Check the part after @ — that domain doesn't look like a real one."
+                reason: "Check the part after @: that domain doesn't look like a real one."
             )
         case .emailAlreadyInUse:
             .authInvalidInput(reason: "An account already exists for that email. Try signing in instead.")

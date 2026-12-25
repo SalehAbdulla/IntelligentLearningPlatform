@@ -204,7 +204,7 @@ struct MaterialDetailView: View {
         MaterialDetailView(
             container: .previewing(),
             material: Material(
-                title: "Lecture 4 — Normalisation",
+                title: "Lecture 4: Normalisation",
                 courseId: "cs201",
                 source: .pdf,
                 text: "Normalisation removes redundancy.\n[page 2]\nSecond normal form removes partial dependencies.",

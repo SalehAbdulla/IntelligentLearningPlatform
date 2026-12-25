@@ -189,6 +189,6 @@ struct BookmarkSaveSheet: View {
         ]),
         kind: .material,
         referenceId: "m1",
-        itemTitle: "Lecture 4 — Normalisation"
+        itemTitle: "Lecture 4: Normalisation"
     )
 }

@@ -208,7 +208,7 @@ struct ReviewDetailView: View {
             item: ReviewItem(
                 courseId: Course.sample.id,
                 materialId: "m1",
-                materialTitle: "Lecture 4 — Normalisation",
+                materialTitle: "Lecture 4: Normalisation",
                 kind: .summary,
                 draft: "Normalisation removes redundancy by organising columns and tables.",
                 sourceSnippet: "Normalisation is the process of organising data to minimise redundancy.",

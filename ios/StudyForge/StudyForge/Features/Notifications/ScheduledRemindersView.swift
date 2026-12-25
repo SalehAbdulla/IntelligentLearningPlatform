@@ -172,13 +172,13 @@ private struct PreviewReminderScheduler: StudyReminderScheduler {
             scheduler: PreviewReminderScheduler(requests: [
                 StudyReminderRequest(
                     id: "reminder-a",
-                    title: "Discrete Maths — graph theory review",
+                    title: "Discrete Maths: graph theory review",
                     body: "Your session starts in 30 minutes.",
                     fireAt: .now.addingTimeInterval(20 * 60)
                 ),
                 StudyReminderRequest(
                     id: "reminder-b",
-                    title: "Database Systems — normalisation exercises",
+                    title: "Database Systems: normalisation exercises",
                     body: "Your session starts in 30 minutes.",
                     fireAt: .now.addingTimeInterval(2 * 3600)
                 )

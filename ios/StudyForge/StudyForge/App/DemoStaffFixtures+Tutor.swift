@@ -35,7 +35,7 @@ extension DemoStaffFixtures {
                    enrolledUids: uids("ds", count: 31),
                    publishedMaterials: [
                        PublishedMaterial(id: "demo_pub_3", materialId: "demo_mat_1",
-                                         title: "Trees — lecture notes",
+                                         title: "Trees: lecture notes",
                                          publishedAt: now.addingTimeInterval(-86_400 * 5)),
                    ],
                    createdAt: now.addingTimeInterval(-86_400 * 20),

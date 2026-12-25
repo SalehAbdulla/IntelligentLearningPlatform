@@ -144,14 +144,14 @@ struct ProfileSetupFlowView: View {
 
 // MARK: - Previews
 
-#Preview("Profile wizard — from the first step") {
+#Preview("Profile wizard: from the first step") {
     ProfileSetupFlowView(
         profile: MockProfileService(latency: .zero),
         catalogue: SeededCourseCatalogueStore.starter
     ) {}
 }
 
-#Preview("Profile wizard — on the learning-style step") {
+#Preview("Profile wizard: on the learning-style step") {
     ProfileSetupFlowView(
         profile: MockProfileService(latency: .zero),
         catalogue: SeededCourseCatalogueStore.starter,
@@ -159,7 +159,7 @@ struct ProfileSetupFlowView: View {
     ) {}
 }
 
-#Preview("Profile wizard — one step from the confirmation") {
+#Preview("Profile wizard: one step from the confirmation") {
     // Finishing B03 lands on B04, which is the part of the flow a screenshot cannot reach by
     // waiting: it is shown once the step saves.
     ProfileSetupFlowView(

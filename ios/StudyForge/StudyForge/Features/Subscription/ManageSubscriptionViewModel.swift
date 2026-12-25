@@ -107,7 +107,7 @@ final class ManageSubscriptionViewModel {
 
     /// The retention dialog's body, naming the plan and the date access ends.
     var cancelConfirmBody: String {
-        let date = subscription?.periodEnd?.formatted(date: .abbreviated, time: .omitted) ?? "—"
+        let date = subscription?.periodEnd?.formatted(date: .abbreviated, time: .omitted) ?? "-"
         return L10n.subscriptionCancelConfirmBody.string(plan.displayName, date)
     }
 

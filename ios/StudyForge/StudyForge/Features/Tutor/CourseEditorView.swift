@@ -374,14 +374,14 @@ enum CourseEditorValidation {
     }
 }
 
-#Preview("J03 New course — AX3") {
+#Preview("J03 New course: AX3") {
     NavigationStack {
         CourseEditorView(container: .previewing(), course: nil)
     }
     .dynamicTypeSize(.accessibility3)
 }
 
-#Preview("J03 New course — iPhone SE") {
+#Preview("J03 New course: iPhone SE") {
     NavigationStack {
         CourseEditorView(container: .previewing(), course: nil)
     }

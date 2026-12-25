@@ -106,11 +106,11 @@ struct ProfileSetupStudyGoalsView: View {
 
 // MARK: - Previews
 
-#Preview("B03 Profile setup — study goals") {
+#Preview("B03 Profile setup: study goals") {
     ProfileSetupStudyGoalsView(profile: MockProfileService(latency: .zero)) { _ in }
 }
 
-#Preview("B03 Profile setup — save rejected") {
+#Preview("B03 Profile setup: save rejected") {
     // The state worth seeing before a viva: the server refusing the write.
     let profile = MockProfileService(latency: .zero)
     profile.forceFailure(.writeRejected(reference: "profile-write-denied"))

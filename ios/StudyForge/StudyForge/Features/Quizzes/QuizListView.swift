@@ -132,7 +132,7 @@ struct QuizListView: View {
 
 // MARK: - Previews
 
-#Preview("F01 Quizzes — empty") {
+#Preview("F01 Quizzes: empty") {
     NavigationStack {
         QuizListView(
             materialStore: InMemoryMaterialStore(seededWith: Material.samples),

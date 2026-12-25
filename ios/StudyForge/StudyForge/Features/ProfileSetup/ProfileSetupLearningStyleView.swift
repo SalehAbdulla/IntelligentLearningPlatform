@@ -126,11 +126,11 @@ struct ProfileSetupLearningStyleView: View {
 
 // MARK: - Previews
 
-#Preview("B02 Profile setup — learning style") {
+#Preview("B02 Profile setup: learning style") {
     ProfileSetupLearningStyleView(profile: MockProfileService(latency: .zero)) { _ in }
 }
 
-#Preview("B02 Profile setup — save rejected") {
+#Preview("B02 Profile setup: save rejected") {
     // The state worth seeing before a viva: the server refusing the write.
     let profile = MockProfileService(latency: .zero)
     profile.forceFailure(.writeRejected(reference: "profile-write-denied"))

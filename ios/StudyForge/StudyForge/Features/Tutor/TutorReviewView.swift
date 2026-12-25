@@ -111,7 +111,7 @@ struct TutorReviewView: View {
     /// The confirm body names the COURSE the bulk approval applies to, then the existing hint.
     private var bulkConfirmMessage: String {
         guard let group = pendingBulk else { return "" }
-        return "\(group.course.name) — \(L10n.tutorBulkApproveConfirmBody.string)"
+        return "\(group.course.name): \(L10n.tutorBulkApproveConfirmBody.string)"
     }
 
     // MARK: Filter bar
@@ -239,7 +239,7 @@ struct TutorReviewView: View {
                         .frame(minHeight: Layout.minTouchTarget)
                 }
                 .buttonStyle(.sfPress)
-                .accessibilityLabel("\(L10n.tutorReviewApproveAll.string) — \(group.course.name)")
+                .accessibilityLabel("\(L10n.tutorReviewApproveAll.string): \(group.course.name)")
             }
 
             SFGroupedCard {

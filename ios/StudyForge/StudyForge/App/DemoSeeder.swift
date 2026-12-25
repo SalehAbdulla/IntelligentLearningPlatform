@@ -54,7 +54,7 @@ struct DemoSeeder {
         // build, where the stores are local files and the writes simply succeed.
         guard container.firebaseSource != .realProject else {
             return DemoSeedResult(seeded: 0, cleared: 0,
-                                  message: "Demo seeding is unavailable on a Firebase project — run the offline build.")
+                                  message: "Demo seeding is unavailable on a Firebase project: run the offline build.")
         }
         let set = DemoFixtures.set(for: profile)
         var count = 0

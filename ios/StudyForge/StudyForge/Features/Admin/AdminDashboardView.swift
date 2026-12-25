@@ -191,14 +191,14 @@ struct AdminDashboardView: View {
             )
         } label: {
             segment(
-                value: count.map(String.init) ?? "—",
+                value: count.map(String.init) ?? "-",
                 label: L10n.adminHeroAtRisk.string,
                 systemImage: "person.badge.clock",
                 tint: (count ?? 0) > 0 ? ColorTokens.warningText : ColorTokens.onPrimaryContainer
             )
         }
         .buttonStyle(.sfPress)
-        .accessibilityLabel("\(L10n.adminHeroAtRisk.string): \(count.map(String.init) ?? "—"), \(L10n.adminOpensList.string)")
+        .accessibilityLabel("\(L10n.adminHeroAtRisk.string): \(count.map(String.init) ?? "-"), \(L10n.adminOpensList.string)")
     }
 
     private func queueSegment(_ count: Int?) -> some View {
@@ -210,14 +210,14 @@ struct AdminDashboardView: View {
             )
         } label: {
             segment(
-                value: count.map(String.init) ?? "—",
+                value: count.map(String.init) ?? "-",
                 label: L10n.adminHeroModeration.string,
                 systemImage: "exclamationmark.bubble",
                 tint: (count ?? 0) > 0 ? ColorTokens.warningText : ColorTokens.onPrimaryContainer
             )
         }
         .buttonStyle(.sfPress)
-        .accessibilityLabel("\(L10n.adminHeroModeration.string): \(count.map(String.init) ?? "—"), \(L10n.adminOpensList.string)")
+        .accessibilityLabel("\(L10n.adminHeroModeration.string): \(count.map(String.init) ?? "-"), \(L10n.adminOpensList.string)")
     }
 
     private func segment(value: String, label: String, systemImage: String, tint: Color) -> some View {
@@ -278,7 +278,7 @@ struct AdminDashboardView: View {
 
         return LazyVGrid(columns: columns, spacing: Spacing.s3) {
             SFTile(
-                value: error ? "—" : "\(viewModel.accountCount.formatted())",
+                value: error ? "-" : "\(viewModel.accountCount.formatted())",
                 label: viewModel.kpiUsers,
                 systemImage: "person.3",
                 reserveTwoLabelLines: true,
@@ -287,7 +287,7 @@ struct AdminDashboardView: View {
             .redacted(reason: hasLoaded || error ? [] : .placeholder)
 
             SFTile(
-                value: error ? "—" : "\(viewModel.activeThisWeek.formatted())",
+                value: error ? "-" : "\(viewModel.activeThisWeek.formatted())",
                 label: viewModel.kpiActive,
                 systemImage: "clock.arrow.circlepath",
                 reserveTwoLabelLines: true,
@@ -321,7 +321,7 @@ struct AdminDashboardView: View {
             )
             .accessibilityHidden(true)
 
-            Text(error ? "—" : "\(used) / \(limit)")
+            Text(error ? "-" : "\(used) / \(limit)")
                 .font(.sfTitleM)
                 .foregroundStyle(ink)
                 .lineLimit(1)
@@ -391,7 +391,7 @@ struct AdminDashboardView: View {
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.primary)
                 .accessibilityHidden(true)
-            Text(hasLoaded ? value.formatted() : "—")
+            Text(hasLoaded ? value.formatted() : "-")
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .lineLimit(1)
@@ -410,7 +410,7 @@ struct AdminDashboardView: View {
         .sfHairline(radius: Radius.l)
         .redacted(reason: hasLoaded || viewModel.error != nil ? [] : .placeholder)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label): \(hasLoaded ? value.formatted() : "—")")
+        .accessibilityLabel("\(label): \(hasLoaded ? value.formatted() : "-")")
     }
 
     // MARK: Manage — one grouped card

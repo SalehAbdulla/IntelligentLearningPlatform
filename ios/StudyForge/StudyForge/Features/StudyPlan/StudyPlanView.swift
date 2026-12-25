@@ -191,7 +191,7 @@ struct StudyPlanView: View {
 
 // MARK: - Previews
 
-#Preview("G06 Study plan — empty") {
+#Preview("G06 Study plan: empty") {
     NavigationStack {
         StudyPlanView(store: InMemoryStudyPlanStore())
     }
