@@ -172,6 +172,10 @@ final class AppContainer {
     /// screens can be previewed and tested with `InMemoryNotificationStore`.
     let notifications: any NotificationStore
 
+    /// F14-g — staff-authored announcements (a user, a group, a role or everyone). Written by a
+    /// tutor/admin composer on Profile and folded into each recipient's own inbox on load.
+    let staffAnnouncements: any StaffAnnouncementStore
+
     /// The system permission prompt, behind a protocol (F14, M02). Protocol-backed so the primer is
     /// previewable and testable without a real prompt appearing.
     let notificationAuthorizer: any NotificationAuthorizer
@@ -370,6 +374,7 @@ final class AppContainer {
         bookmarks: any BookmarkStore = InMemoryBookmarkStore(),
         groups: any GroupStore = InMemoryGroupStore(),
         notifications: any NotificationStore = InMemoryNotificationStore(),
+        staffAnnouncements: any StaffAnnouncementStore = InMemoryStaffAnnouncementStore(),
         notificationAuthorizer: any NotificationAuthorizer = InMemoryNotificationAuthorizer(),
         notificationScheduler: any NotificationScheduler = InMemoryNotificationScheduler(),
         studyReminders: any StudyReminderScheduler = InMemoryStudyReminderScheduler(),
@@ -413,6 +418,7 @@ final class AppContainer {
         self.bookmarks = bookmarks
         self.groups = groups
         self.notifications = notifications
+        self.staffAnnouncements = staffAnnouncements
         self.notificationAuthorizer = notificationAuthorizer
         self.notificationScheduler = notificationScheduler
         self.studyReminders = studyReminders
@@ -847,6 +853,9 @@ extension AppContainer {
             bookmarks: FirestoreBookmarkStore(auth: auth),
             groups: groups,
             notifications: sharedNotificationStore,
+            // F14-g — staff announcements are a shared, audience-addressed feed on device; each
+            // recipient's inbox folds in the ones addressed to them (see StaffAnnouncement).
+            staffAnnouncements: FileStaffAnnouncementStore(),
             notificationAuthorizer: sharedNotificationAuthorizer,
             notificationScheduler: SystemNotificationScheduler(),
             studyReminders: studyReminderScheduler,
