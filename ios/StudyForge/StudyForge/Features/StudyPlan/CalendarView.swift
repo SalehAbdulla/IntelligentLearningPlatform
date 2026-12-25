@@ -12,6 +12,10 @@ struct CalendarView: View {
     @State private var viewModel: CalendarViewModel
     @State private var isAdding = false
 
+    /// The row whose trash button was tapped. Deleting takes the row off the calendar, so this
+    /// stands between the tap and the write until the student confirms.
+    @State private var pendingDelete: CalendarEntry?
+
     init(
         planStore: any StudyPlanStore,
         store: any CalendarItemStore = FileCalendarItemStore()
@@ -278,7 +282,7 @@ struct CalendarView: View {
             Spacer(minLength: Spacing.s2)
 
             Button(role: .destructive) {
-                Task { await viewModel.delete(entry) }
+                pendingDelete = entry
             } label: {
                 Image(systemName: "trash")
                     .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
@@ -287,7 +291,51 @@ struct CalendarView: View {
             .buttonStyle(.plain)
             .foregroundStyle(ColorTokens.error)
             .accessibilityLabel(L10n.commonDelete.string + ", " + entry.title)
+            // Attached to the button rather than to the screen: on iPad a confirmation dialog is a
+            // popover, and the button is the view it should point at.
+            .confirmationDialog(
+                deleteTitle(entry),
+                isPresented: isConfirmingDelete(entry),
+                titleVisibility: .visible
+            ) {
+                Button(L10n.commonDelete.string, role: .destructive) {
+                    Task { await viewModel.delete(entry) }
+                }
+                // Named rather than left to the system's implicit cancel, so the word is the app's
+                // own and is the one that gets translated.
+                Button(L10n.commonCancel.string, role: .cancel) {}
+            } message: {
+                Text(deleteMessage(entry))
+            }
         }
+    }
+
+    // MARK: Delete confirmation
+
+    /// Whether THIS row's dialog is the one on screen.
+    ///
+    /// A binding over `pendingDelete` rather than a flag per row: the entry identifies the row, so
+    /// every trash button can own a dialog without one of them being left open.
+    private func isConfirmingDelete(_ entry: CalendarEntry) -> Binding<Bool> {
+        Binding(
+            get: { pendingDelete?.id == entry.id },
+            set: { isPresented in
+                if !isPresented, pendingDelete?.id == entry.id { pendingDelete = nil }
+            }
+        )
+    }
+
+    /// The heading, naming the row so the student can see which trash was tapped.
+    private func deleteTitle(_ entry: CalendarEntry) -> String {
+        L10n.calendarDeleteTitle.string(entry.title)
+    }
+
+    /// What deleting does. A weekly class takes every lesson with it, and the student is told that
+    /// before they agree rather than after.
+    private func deleteMessage(_ entry: CalendarEntry) -> String {
+        entry.item?.repeatsWeekly == true
+            ? L10n.calendarDeleteWeeklyMessage.string
+            : L10n.calendarDeleteMessage.string
     }
 
     private func rowButton(
