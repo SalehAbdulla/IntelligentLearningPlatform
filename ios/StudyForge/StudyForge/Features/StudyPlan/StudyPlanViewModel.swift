@@ -703,6 +703,27 @@ final class StudyPlanViewModel {
         return L10n.planCountdownAccessibility.string(unit)
     }
 
+    /// Whether the sheet owes the student the final-minute card at `now`.
+    ///
+    /// Exactly the countdown's `.finalMinute` phase: the session has STARTED, a minute or less is
+    /// left, and the planned end has not been reached. Written through `countdown(for:at:)` rather
+    /// than a second threshold, so the ring and the card cannot disagree about where the last minute
+    /// begins — and the three states that get no card (never started, more than a minute left, time
+    /// up) fall out of the same rule the ring already uses.
+    func showsFinalMinuteNotice(for session: StudySession, at now: Date) -> Bool {
+        countdown(for: session, at: now)?.phase == .finalMinute
+    }
+
+    /// The final-minute card's heading and its button.
+    var finalMinuteTitle: String { L10n.planFinalMinuteTitle.string }
+    var keepGoingTitle: String { L10n.planFinalMinuteKeepGoing.string }
+
+    /// "After <end time>, …". The time goes through `timeText`, the ONE formatter the `Ends` row
+    /// uses, so the sentence cannot quote a minute the row above it does not.
+    func finalMinuteBody(for session: StudySession) -> String {
+        L10n.planFinalMinuteBody.string(timeText(session.end))
+    }
+
     /// One session by id, re-read from the plan so the sheet reflects live state after an action.
     func session(id: String) -> StudySession? {
         plan?.sessions.first { $0.id == id }
