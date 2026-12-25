@@ -1303,4 +1303,11 @@
 "notification.staff.targetSection"     = "Opens";
 "notification.staff.forPrefix"         = "For: ";
 "notification.staff.from"              = "From %@";
+"notification.staff.specificUser"      = "A specific user";
+"notification.staff.searchUsers"       = "Find a user";
+"notification.staff.searchUsersPlaceholder" = "Search by name or email";
+"notification.staff.noUsersFound"      = "No users match that search.";
+"notification.staff.groups"            = "A group";
+"notification.staff.oneRecipient"      = "1 person";
+"notification.staff.recipientCount"    = "%d people";
 
