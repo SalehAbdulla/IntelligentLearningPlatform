@@ -58,6 +58,17 @@ final class SavedCardsViewModel {
         case failed
     }
 
+    /// Why the screen was opened.
+    ///
+    /// The same screen serves two flows with different jobs. From Manage subscription it is a
+    /// place to keep the account's cards and nothing is handed back; from the payment flow it is
+    /// a STEP — it ends by giving `PaymentView` the card to pay with, and a card entered here is
+    /// the card the student means to use, so it becomes the default.
+    enum Purpose: Equatable, Sendable {
+        case manage
+        case checkout
+    }
+
     // MARK: Bound state
 
     private(set) var cards: [SavedCard] = []
@@ -67,6 +78,9 @@ final class SavedCardsViewModel {
     /// screen that was already showing cards.
     private(set) var actionError: AppError?
 
+    /// The flow this screen was opened for. See `Purpose`.
+    let purpose: Purpose
+
     private let uid: String
     private let store: any SavedCardStore
 
@@ -74,9 +88,15 @@ final class SavedCardsViewModel {
     /// pinned date rather than today's machine clock (house rule, CONTRIBUTING §7).
     private let now: () -> Date
 
-    init(uid: String, store: any SavedCardStore, now: @escaping () -> Date = { .now }) {
+    init(
+        uid: String,
+        store: any SavedCardStore,
+        purpose: Purpose = .manage,
+        now: @escaping () -> Date = { .now }
+    ) {
         self.uid = uid
         self.store = store
+        self.purpose = purpose
         self.now = now
     }
 
@@ -86,10 +106,26 @@ final class SavedCardsViewModel {
     var isLoading: Bool { state.isLoading }
     var error: AppError? { state.error ?? actionError }
 
+    /// Whether this screen is a step in the payment flow rather than a card list.
+    var isCheckout: Bool { purpose == .checkout }
+
+    /// Whether "Continue to payment" is the screen's primary button.
+    ///
+    /// Only in the payment flow, and only once a card exists: from Manage subscription this screen
+    /// hands nothing back, and in checkout with no card there is nothing to continue with.
+    var offersContinue: Bool { isCheckout && !cards.isEmpty }
+
+    /// The card "Continue to payment" hands back — and the card a Card payment uses.
+    ///
+    /// The default rather than the first, because in this flow the card just saved is the
+    /// default; `SavedCardRules` guarantees one exists whenever the list is not empty.
+    var cardToPayWith: SavedCard? { cards.first(where: \.isDefault) }
+
     // MARK: Copy
 
     var title: String { L10n.savedCardsTitle.string }
     var addTitle: String { L10n.savedCardsAdd.string }
+    var continueTitle: String { L10n.savedCardsContinueToPayment.string }
     var saveTitle: String { L10n.savedCardsSave.string }
     var cancelTitle: String { L10n.commonCancel.string }
     var securityNote: String { L10n.savedCardsSecurityNote.string }
@@ -270,6 +306,11 @@ final class SavedCardsViewModel {
     ///
     /// The draft is not retained: this method reads it, keeps five fields and returns. That is the
     /// last moment a pan or a CVV exists in memory.
+    ///
+    /// In the payment flow the saved card also takes the default, because it is the card the
+    /// student has just said they want to pay with — so `PaymentView` picks it up without a second
+    /// choice. From Manage subscription the list is left as it was: a new card is appended, and the
+    /// existing default keeps the flag.
     func add(_ draft: AddCardDraft) async -> AddOutcome {
         let card: SavedCard
         switch Self.validate(draft, now: now()) {
@@ -277,8 +318,11 @@ final class SavedCardsViewModel {
         case .success(let valid): card = valid
         }
 
-        await write(SavedCardRules.adding(card, to: cards))
-        return actionError == nil ? .saved(card) : .failed
+        await write(SavedCardRules.adding(card, to: cards, makingDefault: isCheckout))
+        guard actionError == nil else { return .failed }
+        // The card as stored, so the caller hands back the one that is actually the default
+        // rather than the validator's pristine copy.
+        return .saved(cards.first { $0.id == card.id } ?? card)
     }
 
     func setDefault(_ card: SavedCard) async {
