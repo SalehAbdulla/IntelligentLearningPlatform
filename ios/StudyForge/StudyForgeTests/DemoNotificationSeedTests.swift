@@ -29,7 +29,8 @@ struct DemoNotificationSeedTests {
 
     @Test("A container seeded the way -seedDemo seeds one shows the notifications in the inbox")
     func seededContainerShowsThemInTheInbox() async {
-        let store = InMemoryNotificationStore(seededWith: DemoFixtures.busyNotifications(now: .now))
+        let seeded = DemoFixtures.busyNotifications(now: .now)
+        let store = InMemoryNotificationStore(seededWith: seeded)
         let container = AppContainer(
             environment: .dev,
             firebaseSource: .localEmulator,
@@ -48,8 +49,13 @@ struct DemoNotificationSeedTests {
         await inbox.load()
 
         #expect(inbox.isEmpty == false)
-        #expect(inbox.notifications.count == 3)
-        #expect(inbox.unreadCount == 2)
-        #expect(container.notificationBadge.unread == 2)
+        // The three seeded rows are present whatever the hour. `load()` ALSO folds the plan's
+        // upcoming sessions in — 3 more before 10:00, fewer through the day — so the count is
+        // asserted as "at least the seed", not an exact number that changes with the clock.
+        let ids = Set(inbox.notifications.map(\.id))
+        for item in seeded { #expect(ids.contains(item.id), "\(item.id) was seeded but missing") }
+        #expect(inbox.notifications.count >= seeded.count)
+        // The shared badge agrees with the inbox's own unread count (both from the store).
+        #expect(container.notificationBadge.unread == inbox.unreadCount)
     }
 }
