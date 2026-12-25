@@ -107,7 +107,8 @@ struct StaffAnnouncementComposerView: View {
     private func audienceRow(_ option: StaffAudience) -> some View {
         let isSelected = viewModel.selectedAudience?.key == option.key
         return Button {
-            viewModel.selectedAudience = option
+            // Tap to pick; tap the picked row again to un-pick it (change your mind).
+            viewModel.toggle(option)
         } label: {
             HStack(spacing: Spacing.s3) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
@@ -192,10 +193,21 @@ struct StaffAnnouncementComposerView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if let summary = viewModel.recipientSummary {
-                Text(summary)
+                HStack(spacing: Spacing.s2) {
+                    Text(summary)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                    Spacer(minLength: 0)
+                    // Change your mind: clear the picked audience (tapping the picked row again does
+                    // the same, this is the discoverable way).
+                    Button(L10n.staffClearAudience.string) {
+                        viewModel.selectedAudience = nil
+                    }
                     .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityLabel(L10n.staffClearAudience.string)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             SFPrimaryButton(
                 title: L10n.staffSendButton.string,
