@@ -496,10 +496,31 @@ struct ProfileView: View {
             // reminders), NOT preferences alone. Before, this shortcut was labelled "Notifications"
             // but opened the preferences screen — so there was no inbox door outside Home and the
             // label named a screen it did not open.
+            // F14-b (revised 25 Dec 2026): tapping **Notifications** shows the notifications — the
+            // inbox — directly. Before, this row opened a three-row hub (Inbox · Preferences ·
+            // Scheduled reminders) that made you tap twice to see your notifications. The other
+            // two are settings-ish, so they are their own rows here on Profile instead.
             shortcut(
-                NotificationsHubView(container: container),
+                NotificationsInboxView(container: container),
                 title: L10n.notificationInboxTitle.string,
                 systemImage: "bell"
+            )
+
+            shortcut(
+                NotificationPreferencesView(
+                    store: container.notifications,
+                    authorizer: container.notificationAuthorizer,
+                    scheduler: container.notificationScheduler,
+                    reconciler: container.reminderReconciler
+                ),
+                title: L10n.notificationPreferencesTitle.string,
+                systemImage: "slider.horizontal.3"
+            )
+
+            shortcut(
+                ScheduledRemindersView(scheduler: container.studyReminders),
+                title: L10n.notificationScheduledTitle.string,
+                systemImage: "calendar.badge.clock"
             )
 
             // F14-g — staff (tutor / admin) can send a notification to a user, a group, a role or
