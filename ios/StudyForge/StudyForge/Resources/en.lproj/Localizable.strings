@@ -1166,10 +1166,14 @@
 "calendar.action.undo"               = "Undo";
 "calendar.status.done"               = "Done";
 "calendar.status.skipped"            = "Skipped";
-"calendar.overdue"                   = "Overdue";
+"calendar.status.missed"             = "Missed";
 "calendar.home.title"                = "My calendar";
 "calendar.home.empty"                = "Nothing coming up";
 "calendar.record.heading"            = "Calendar record";
 "calendar.record.done"               = "Done";
 "calendar.record.skipped"            = "Skipped";
+"calendar.record.missed"             = "Missed";
+"calendar.record.history"            = "History";
 "calendar.record.empty"              = "Nothing recorded yet";
+"calendar.history.undone"            = "Undone";
+"calendar.history.deleted"           = "Deleted";

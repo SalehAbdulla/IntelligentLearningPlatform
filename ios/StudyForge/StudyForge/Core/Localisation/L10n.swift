@@ -669,13 +669,21 @@ enum L10n: String, CaseIterable, Sendable {
     case calendarUndo                  = "calendar.action.undo"
     case calendarStatusDone            = "calendar.status.done"
     case calendarStatusSkipped         = "calendar.status.skipped"
-    case calendarOverdue               = "calendar.overdue"
+    /// A row whose moment has gone by with nothing recorded. It replaces the older day-only
+    /// "Overdue" word: 09:00 is missed at 09:01, not at midnight.
+    case calendarStatusMissed          = "calendar.status.missed"
     case calendarHomeTitle             = "calendar.home.title"
     case calendarHomeEmpty             = "calendar.home.empty"
     case calendarRecordHeading         = "calendar.record.heading"
     case calendarRecordDone            = "calendar.record.done"
     case calendarRecordSkipped         = "calendar.record.skipped"
+    case calendarRecordMissed          = "calendar.record.missed"
+    case calendarRecordHistory         = "calendar.record.history"
     case calendarRecordEmpty           = "calendar.record.empty"
+    /// Two actions that exist only in the history: an Undo leaves the record card, and a Delete
+    /// leaves the calendar, but both remain part of what the student did.
+    case calendarHistoryUndone         = "calendar.history.undone"
+    case calendarHistoryDeleted        = "calendar.history.deleted"
     /// The note a RUNNING session carries: the app watches the session's window, so a student who
     /// forgets to tap Mark done is still recorded.
     case planSessionActivityNote     = "plan.sessionActivityNote"
