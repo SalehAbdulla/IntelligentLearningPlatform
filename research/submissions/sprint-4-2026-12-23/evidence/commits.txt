@@ -1,9 +1,11 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 79d775d3
-# 334 commits. Each is followed by its GitHub URL.
-# 41 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 43963139
+# 335 commits. Each is followed by its GitHub URL.
+# 42 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+43963139  2026-12-25  fix(ui): remove em-dashes from user-visible strings and sample data (swap " — " for ": ", bare em-dash for "-")
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/43963139
 79d775d3  2026-12-25  docs(03): C08 — F02-g Recently deleted (14-day recycle bin)
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/79d775d3
 aee5caf6  2026-12-25  test(F02): Recently deleted — expiry, purge, restore, delete-now, copy
@@ -674,6 +676,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+4f45622c  2026-12-25  docs(sprint-4): refresh evidence for F02-g Recently deleted (334 commits)
 564a1213  2026-12-25  docs(sprint-4): refresh evidence — Notifications opens the inbox (324 commits)
 1709f025  2026-12-25  docs(sprint-4): crib — inbox wiring
 83ac25d0  2026-12-25  docs(sprint-4): README — NotificationsInboxView(container:) wiring

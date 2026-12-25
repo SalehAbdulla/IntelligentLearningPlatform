@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 78 created, 104 modified, against base 1cba77ee
+# 78 created, 127 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -174,6 +174,14 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/README.md
   ios/StudyForge/StudyForge/App/AppContainer.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/AppContainer.swift
+  ios/StudyForge/StudyForge/App/DemoContent.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/DemoContent.swift
+  ios/StudyForge/StudyForge/App/DemoFixtures.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/DemoFixtures.swift
+  ios/StudyForge/StudyForge/App/DemoSeeder.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/DemoSeeder.swift
+  ios/StudyForge/StudyForge/App/DemoStaffFixtures+Tutor.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/DemoStaffFixtures+Tutor.swift
   ios/StudyForge/StudyForge/App/RoleShellView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/RoleShellView.swift
   ios/StudyForge/StudyForge/App/RootView.swift
@@ -182,8 +190,12 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/SignedInShellView.swift
   ios/StudyForge/StudyForge/Core/AI/AIProvider.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/AI/AIProvider.swift
+  ios/StudyForge/StudyForge/Core/AI/MockProvider.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/AI/MockProvider.swift
   ios/StudyForge/StudyForge/Core/AI/PromptTemplates.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/AI/PromptTemplates.swift
+  ios/StudyForge/StudyForge/Core/Auth/AuthService.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/AuthService.swift
   ios/StudyForge/StudyForge/Core/Flashcards/Deck.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Flashcards/Deck.swift
   ios/StudyForge/StudyForge/Core/Flashcards/DeckFirestoreMapper.swift
@@ -208,6 +220,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Summaries/Summary.swift
   ios/StudyForge/StudyForge/Core/Summaries/SummaryFirestoreMapper.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Summaries/SummaryFirestoreMapper.swift
+  ios/StudyForge/StudyForge/Core/Tutor/Course.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Tutor/Course.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFChoiceChip.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFChoiceChip.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFDashboardKit.swift
@@ -226,6 +240,14 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Spacing.swift
   ios/StudyForge/StudyForge/Features/Admin/AdminDashboardView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Admin/AdminDashboardView.swift
+  ios/StudyForge/StudyForge/Features/Auth/DemoAccounts.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/DemoAccounts.swift
+  ios/StudyForge/StudyForge/Features/Auth/DeveloperAccountSwitcher.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Auth/DeveloperAccountSwitcher.swift
+  ios/StudyForge/StudyForge/Features/Bookmarks/BookmarkSaveSheet.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Bookmarks/BookmarkSaveSheet.swift
+  ios/StudyForge/StudyForge/Features/Coach/CitationSheetView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Coach/CitationSheetView.swift
   ios/StudyForge/StudyForge/Features/Coach/CoachHomeView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Coach/CoachHomeView.swift
   ios/StudyForge/StudyForge/Features/Flashcards/DeckDetailView.swift
@@ -242,6 +264,10 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewView.swift
   ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewViewModel.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Flashcards/FlashcardReviewViewModel.swift
+  ios/StudyForge/StudyForge/Features/Folders/FolderDetailView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Folders/FolderDetailView.swift
+  ios/StudyForge/StudyForge/Features/Groups/GroupChatView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Groups/GroupChatView.swift
   ios/StudyForge/StudyForge/Features/Groups/GroupDetailView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Groups/GroupDetailView.swift
   ios/StudyForge/StudyForge/Features/Groups/GroupDetailViewModel.swift
@@ -254,6 +280,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Groups/LiveQuizViewModel.swift
   ios/StudyForge/StudyForge/Features/Home/SFDevelopmentCard.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Home/SFDevelopmentCard.swift
+  ios/StudyForge/StudyForge/Features/Home/SFHeroSessionPager.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Home/SFHeroSessionPager.swift
   ios/StudyForge/StudyForge/Features/Home/SFStreakWeekStrip.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Home/SFStreakWeekStrip.swift
   ios/StudyForge/StudyForge/Features/Home/SignedInHomeView.swift
@@ -280,8 +308,12 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/NotificationsInboxView.swift
   ios/StudyForge/StudyForge/Features/Notifications/NotificationsInboxViewModel.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/NotificationsInboxViewModel.swift
+  ios/StudyForge/StudyForge/Features/Notifications/ScheduledRemindersView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/ScheduledRemindersView.swift
   ios/StudyForge/StudyForge/Features/Notifications/SettingsView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/SettingsView.swift
+  ios/StudyForge/StudyForge/Features/Onboarding/OnboardingView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Onboarding/OnboardingView.swift
   ios/StudyForge/StudyForge/Features/Profile/ProfileView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Profile/ProfileView.swift
   ios/StudyForge/StudyForge/Features/Profile/ProfileVisibility.swift
@@ -290,18 +322,28 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupAcademicView.swift
   ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupAcademicViewModel.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupAcademicViewModel.swift
+  ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupCompleteView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupCompleteView.swift
   ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupFlowView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupFlowView.swift
   ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupLearningStyleView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupLearningStyleView.swift
   ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupLearningStyleViewModel.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupLearningStyleViewModel.swift
+  ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupStudyGoalsView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/ProfileSetup/ProfileSetupStudyGoalsView.swift
   ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Progress/ProgressDashboardView.swift
   ios/StudyForge/StudyForge/Features/Quizzes/QuizGenerateView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Quizzes/QuizGenerateView.swift
   ios/StudyForge/StudyForge/Features/Quizzes/QuizGenerateViewModel.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Quizzes/QuizGenerateViewModel.swift
+  ios/StudyForge/StudyForge/Features/Quizzes/QuizListView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Quizzes/QuizListView.swift
+  ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanView.swift
+  ios/StudyForge/StudyForge/Features/Subscription/ManageSubscriptionViewModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Subscription/ManageSubscriptionViewModel.swift
   ios/StudyForge/StudyForge/Features/Summaries/SummaryConfigureView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/SummaryConfigureView.swift
   ios/StudyForge/StudyForge/Features/Summaries/SummaryCopy.swift
@@ -334,6 +376,10 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/SummaryScreensViewModel.swift
   ios/StudyForge/StudyForge/Features/Summaries/en.lproj/Summaries.strings
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/en.lproj/Summaries.strings
+  ios/StudyForge/StudyForge/Features/Tutor/CourseEditorView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Tutor/CourseEditorView.swift
+  ios/StudyForge/StudyForge/Features/Tutor/ReviewDetailView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Tutor/ReviewDetailView.swift
   ios/StudyForge/StudyForge/Features/Tutor/TutorCoursesView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Tutor/TutorCoursesView.swift
   ios/StudyForge/StudyForge/Features/Tutor/TutorDashboardView.swift
