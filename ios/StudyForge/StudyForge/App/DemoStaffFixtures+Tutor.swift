@@ -77,7 +77,26 @@ extension DemoStaffFixtures {
                                     confidence: i == 1 ? 0.55 : 0.82,
                                     createdAt: now.addingTimeInterval(-Double(i + 1) * 3_600)))
         }
-        return .init(courses: courses, enrollments: enrollments, reviewItems: items)
+        // F14-g — a tutor's composer picks a recipient from this roster. It includes the demo
+        // STUDENT's own uid (`uid_preview`, "Saleh Abdulla") so "a specific user → Saleh Abdulla"
+        // lands on the student `-seedDemo` launches as, plus a handful of enrolled students.
+        var accounts: [PlatformUser] = [
+            PlatformUser(
+                id: UserSession.preview.id,
+                displayName: UserSession.preview.displayName,
+                email: UserSession.preview.email,
+                role: .student
+            ),
+        ]
+        for i in 0..<8 {
+            accounts.append(PlatformUser(
+                id: "tutor_student_\(i)",
+                displayName: "Student \(i + 1)",
+                email: "student\(i + 1)@studyforge.test",
+                role: .student
+            ))
+        }
+        return .init(courses: courses, enrollments: enrollments, reviewItems: items, accounts: accounts)
     }
 
     // MARK: Tutor · Edge
