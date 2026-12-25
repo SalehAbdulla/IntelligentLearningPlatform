@@ -161,6 +161,26 @@ struct StaffAnnouncementTests {
         #expect(keys.contains("role:student"))
     }
 
+    @Test("The tutor demo roster includes the demo student, so a specific-user send can reach them")
+    func tutorDemoRosterIncludesDemoStudent() async {
+        let set = DemoStaffFixtures.set(for: .tutorBusy)
+        #expect(set.accounts.contains { $0.id == UserSession.preview.id })
+        #expect(set.accounts.contains { $0.displayName == UserSession.preview.displayName })
+
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: InMemoryAdminDirectoryStore(seededWith: set.accounts),
+            groupStore: InMemoryGroupStore(),
+            senderRole: .tutor,
+            senderName: "Tutor"
+        )
+        await vm.load()
+        let names = vm.audienceOptions.map(\.title)
+        #expect(names.contains(UserSession.preview.displayName))
+        let demoStudentAudience = StaffAudience.user(uid: UserSession.preview.id, name: "Saleh")
+        #expect(demoStudentAudience.matches(recipient: UserSession.demo(role: .student), recipientGroupIds: []))
+    }
+
     @Test("Only staff see the send row on Profile")
     func profileVisibilityRule() {
         #expect(ProfileVisibility.canSendNotifications(for: .tutor))
