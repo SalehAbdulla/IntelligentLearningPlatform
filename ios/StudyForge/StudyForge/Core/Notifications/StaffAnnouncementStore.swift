@@ -56,7 +56,12 @@ actor FileStaffAnnouncementStore: StaffAnnouncementStore {
             return []
         }
         let data = try Data(contentsOf: fileURL)
-        let decoded = try JSONDecoder().decode([StaffAnnouncement].self, from: data)
+        // Same date strategy as `persist` — `createdAt` is written as ISO-8601, so the decoder must
+        // read it that way or every relaunch fails to decode and the feed looks empty (the bug
+        // `StaffAnnouncementFlowTests`' relaunch case caught).
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let decoded = try decoder.decode([StaffAnnouncement].self, from: data)
         cache = decoded
         return decoded
     }
