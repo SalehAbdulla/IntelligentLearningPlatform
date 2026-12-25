@@ -224,4 +224,38 @@ struct StaffAnnouncementTests {
         vm.userQuery = "   "
         #expect(vm.userOptions.count == 3)
     }
+
+    @Test("Typing an address like 'student@' matches the seeded student; typing narrows per character")
+    func tokenSearchFindsSeededStudentAndNarrowsPerKeystroke() async {
+        let tutor = AppContainer.demoOfflineStaff(.tutorBusy)
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: tutor.adminDirectory,
+            groupStore: tutor.groups,
+            senderRole: .tutor,
+            senderName: "Tutor"
+        )
+        await vm.load()
+
+        let all = vm.userOptions.map(\.title)
+        #expect(all.contains("Saleh Abdulla"), "the seeded student is in the tutor's roster")
+
+        // The exact bug: `student@` found nothing when the addresses were `studentN@…`.
+        vm.userQuery = "student@"
+        let studentTyped = vm.userOptions.map(\.title)
+        #expect(studentTyped.contains("Saleh Abdulla"), "'student@' must find student@studyforge.test")
+        #expect(!studentTyped.isEmpty)
+
+        // Narrower each keystroke: "st" is broad, "student@studyforge" is the seeded student.
+        vm.userQuery = "st"
+        let twoChars = vm.userOptions.count
+        vm.userQuery = "student@studyforge.test"
+        let exact = vm.userOptions.map(\.title)
+        #expect(exact.contains("Saleh Abdulla"))
+        #expect(twoChars >= exact.count)
+
+        // A name-token search still works (firstName + surname order does not matter).
+        vm.userQuery = "abdulla saleh"
+        #expect(vm.userOptions.contains { $0.title == "Saleh Abdulla" })
+    }
 }
