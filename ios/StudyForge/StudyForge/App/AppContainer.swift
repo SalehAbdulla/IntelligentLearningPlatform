@@ -492,6 +492,13 @@ final class AppContainer {
         // render with them already in hand rather than asking while the student is looking at it.
         Task { await loadCatalogue() }
 
+        #if DEBUG
+        // F14-g — a DEBUG build's directory (`FileAdminDirectoryStore`) starts empty, so the staff
+        // composer's audience picker read "Students 0 people / Tutors 0 people" and the user search
+        // found nobody. Seed it once when it is empty so the roster has the seeded accounts.
+        Task { await seedDirectoryIfEmpty() }
+        #endif
+
         let task = Task { [weak self] in
             guard let stream = self?.auth.stateChanges() else { return }
             for await state in stream {
@@ -523,6 +530,17 @@ final class AppContainer {
         else { return }
         didApplyRequestedDemoProfile = true
         await demo.seed(profile, in: self)
+    }
+
+    /// F14-g — seeds the DEV build's directory once, when it is empty, with the seeded demo
+    /// accounts + a handful of students. So the staff composer's audience picker shows counts and
+    /// the user search has rows (a live directory starts empty and reads "0 people" otherwise).
+    /// Only ever adds the `seed_…` ids; a directory that already has anything is left alone.
+    private func seedDirectoryIfEmpty() async {
+        guard let existing = try? await adminDirectory.users(), existing.isEmpty else { return }
+        for account in DemoStaffFixtures.seededDirectoryAccounts() {
+            try? await adminDirectory.save(account)
+        }
     }
     #endif
 
