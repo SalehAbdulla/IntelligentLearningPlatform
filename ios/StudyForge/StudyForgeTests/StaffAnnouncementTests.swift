@@ -1,0 +1,171 @@
+//
+//  StaffAnnouncementTests.swift
+//  StudyForgeTests
+//
+//  F14-g — staff send a notification to a user, a group, a role or everyone; the recipient's app
+//  folds the ones addressed to them into their own inbox. These pin the audience rule, the tutor's
+//  remit, the composer's validation, and the fold-into-inbox delivery.
+//
+
+import Foundation
+import Testing
+@testable import StudyForge
+
+@Suite("Staff announcements (F14-g)")
+@MainActor
+struct StaffAnnouncementTests {
+
+    private static let student = UserSession(
+        id: "uid_s1", displayName: "Saleh", role: .student, plan: .free,
+        groupIds: ["grp_a"], email: "s@x.test", isEmailVerified: true
+    )
+    private static let otherStudent = UserSession(
+        id: "uid_s2", displayName: "Noor", role: .student, plan: .free,
+        groupIds: ["grp_b"], email: "n@x.test", isEmailVerified: true
+    )
+    private static let tutor = UserSession.demo(role: .tutor)
+    private static let admin = UserSession.demo(role: .admin)
+
+    // MARK: Audience rule
+
+    @Test("A user audience matches only that uid")
+    func userAudienceMatchesOnlyThatUid() {
+        let audience = StaffAudience.user(uid: "uid_s1", name: "Saleh")
+        #expect(audience.matches(recipient: Self.student, recipientGroupIds: Self.student.groupIds))
+        #expect(!audience.matches(recipient: Self.otherStudent, recipientGroupIds: Self.otherStudent.groupIds))
+    }
+
+    @Test("A group audience matches its members, not outsiders")
+    func groupAudienceMatchesMembers() {
+        let audience = StaffAudience.group(id: "grp_a", name: "Group A")
+        #expect(audience.matches(recipient: Self.student, recipientGroupIds: Self.student.groupIds))
+        #expect(!audience.matches(recipient: Self.otherStudent, recipientGroupIds: Self.otherStudent.groupIds))
+    }
+
+    @Test("A role audience matches that role only, and everyone matches all")
+    func roleAndEveryone() {
+        let students = StaffAudience.role(.student)
+        #expect(students.matches(recipient: Self.student, recipientGroupIds: []))
+        #expect(!students.matches(recipient: Self.tutor, recipientGroupIds: []))
+        #expect(StaffAudience.everyone.matches(recipient: Self.admin, recipientGroupIds: []))
+    }
+
+    // MARK: Tutor remit
+
+    @Test("A tutor may not address admins or everyone; an admin may")
+    func tutorRemit() {
+        #expect(!StaffAudience.everyone.isAllowed(for: .tutor))
+        #expect(!StaffAudience.role(.admin).isAllowed(for: .tutor))
+        #expect(StaffAudience.role(.student).isAllowed(for: .tutor))
+        #expect(StaffAudience.group(id: "g", name: "G").isAllowed(for: .tutor))
+        #expect(StaffAudience.user(uid: "u", name: "U").isAllowed(for: .tutor))
+        #expect(StaffAudience.everyone.isAllowed(for: .admin))
+        #expect(StaffAudience.role(.admin).isAllowed(for: .admin))
+        #expect(!StaffAudience.everyone.isAllowed(for: .student))
+    }
+
+    // MARK: Delivery
+
+    @Test("Only announcements addressed to the recipient fold into their inbox, idempotently")
+    func foldsOnlyMatchingAndIsIdempotent() async {
+        let mine = StaffAnnouncement(
+            id: "a1", audience: .role(.student), title: "Clinic", message: "Thursday 4pm",
+            target: .plan, senderName: "Dr. A"
+        )
+        let theirs = StaffAnnouncement(
+            id: "a2", audience: .user(uid: "uid_s2", name: "Noor"), title: "For Noor", message: "Hi",
+            senderName: "Dr. A"
+        )
+        let staff = InMemoryStaffAnnouncementStore(seededWith: [mine, theirs])
+        let inboxStore = InMemoryNotificationStore()
+
+        let inbox = NotificationsInboxViewModel(
+            store: inboxStore,
+            plans: InMemoryStudyPlanStore(),
+            staffAnnouncements: staff,
+            recipient: Self.student
+        )
+        await inbox.load()
+        await inbox.load()   // second open must not duplicate
+
+        let rows = inbox.notifications
+        #expect(rows.count == 1)
+        #expect(rows.first?.id == "staff-a1")
+        #expect(rows.first?.title == "Clinic")
+        #expect(rows.first?.kind == .system)
+        #expect(rows.first?.target == .plan)
+    }
+
+    // MARK: Composer
+
+    @Test("The composer cannot send until audience, title and message are there")
+    func composerValidation() async {
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: InMemoryAdminDirectoryStore(),
+            groupStore: InMemoryGroupStore(),
+            senderRole: .admin,
+            senderName: "Admin"
+        )
+        #expect(!vm.canSend)
+        #expect(vm.stillNeeded == L10n.staffNeedAudience.string)
+
+        vm.selectedAudience = .everyone
+        #expect(vm.stillNeeded == L10n.staffNeedTitle.string)
+
+        vm.title = "Hello"
+        #expect(vm.stillNeeded == L10n.staffNeedMessage.string)
+
+        vm.message = "World"
+        #expect(vm.canSend)
+        #expect(vm.stillNeeded == nil)
+    }
+
+    @Test("Sending stores the announcement and clears the form")
+    func composerSends() async {
+        let store = InMemoryStaffAnnouncementStore()
+        let vm = StaffAnnouncementComposerViewModel(
+            store: store,
+            directory: InMemoryAdminDirectoryStore(),
+            groupStore: InMemoryGroupStore(),
+            senderRole: .admin,
+            senderName: "Admin"
+        )
+        vm.selectedAudience = .role(.student)
+        vm.title = "  Clinic  "
+        vm.message = "  Thursday  "
+        vm.target = .plan
+        await vm.send()
+
+        let stored = try? await store.all()
+        #expect(stored?.count == 1)
+        #expect(stored?.first?.title == "Clinic")
+        #expect(stored?.first?.target == .plan)
+        #expect(vm.canSend == false)
+        #expect(vm.sentConfirmation != nil)
+    }
+
+    @Test("A tutor's picker cannot offer everyone or admins")
+    func tutorPicker() async {
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: InMemoryAdminDirectoryStore(),
+            groupStore: InMemoryGroupStore(),
+            senderRole: .tutor,
+            senderName: "Tutor"
+        )
+        await vm.load()
+        let keys = vm.audienceOptions.map(\.key)
+        #expect(!keys.contains("everyone"))
+        #expect(!keys.contains("role:admin"))
+        #expect(keys.contains("role:student"))
+    }
+
+    @Test("Only staff see the send row on Profile")
+    func profileVisibilityRule() {
+        #expect(ProfileVisibility.canSendNotifications(for: .tutor))
+        #expect(ProfileVisibility.canSendNotifications(for: .admin))
+        #expect(!ProfileVisibility.canSendNotifications(for: .student))
+        #expect(!ProfileVisibility.canSendNotifications(for: nil))
+    }
+}
