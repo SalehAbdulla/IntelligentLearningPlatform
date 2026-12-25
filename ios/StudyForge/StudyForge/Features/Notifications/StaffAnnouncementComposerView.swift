@@ -18,6 +18,12 @@ struct StaffAnnouncementComposerView: View {
 
     @State private var viewModel: StaffAnnouncementComposerViewModel
 
+    /// The floating tab bar's reserved height. This is a PUSHED screen inside a tab's stack, so
+    /// the shell's `SFTabBar` floats over the bottom: without this the Send bar sits BEHIND it
+    /// (reported 25 Dec 2026 — "I still don't see the send notification button"). Padding the
+    /// bar's bottom by the clearance floats it above the tab bar.
+    @Environment(\.floatingBarClearance) private var floatingBarClearance
+
     init(viewModel: StaffAnnouncementComposerViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
@@ -258,7 +264,9 @@ struct StaffAnnouncementComposerView: View {
             )
         }
         .padding(.horizontal, Layout.screenMargin)
-        .padding(.vertical, Spacing.s3)
+        .padding(.top, Spacing.s3)
+        // Float the Send bar ABOVE the shell's floating tab bar instead of behind it.
+        .padding(.bottom, max(Spacing.s3, floatingBarClearance))
         .background(ColorTokens.surface)
     }
 
