@@ -1344,6 +1344,28 @@ enum L10n: String, CaseIterable, Sendable {
     case profileTutorPendingStudy        = "profile.tutorPending.study"
     case profileTutorPendingProgress     = "profile.tutorPending.progress"
 
+    // F14-g — staff announcements
+    case staffSend                       = "notification.staff.send"
+    case staffSendSubtitle               = "notification.staff.sendSubtitle"
+    case staffAudience                   = "notification.staff.audience"
+    case staffMessage                    = "notification.staff.message"
+    case staffTitlePlaceholder           = "notification.staff.titlePlaceholder"
+    case staffMessagePlaceholder         = "notification.staff.messagePlaceholder"
+    case staffTarget                     = "notification.staff.target"
+    case staffTargetNone                 = "notification.staff.targetNone"
+    case staffSendButton                 = "notification.staff.sendButton"
+    case staffNeedAudience               = "notification.staff.needAudience"
+    case staffNeedTitle                  = "notification.staff.needTitle"
+    case staffNeedMessage                = "notification.staff.needMessage"
+    case staffRecipients                 = "notification.staff.recipients"
+    case staffSent                       = "notification.staff.sent"
+    case staffAudienceEveryone           = "notification.staff.everyone"
+    case staffAudienceSection            = "notification.staff.audienceSection"
+    case staffMessageSection             = "notification.staff.messageSection"
+    case staffTargetSection              = "notification.staff.targetSection"
+    case staffForPrefix                  = "notification.staff.forPrefix"
+    case staffFrom                       = "notification.staff.from"
+
 }
 
 // MARK: - Resolution
