@@ -129,6 +129,17 @@ struct Material: Identifiable, Equatable, Sendable, Codable {
     /// Whether nothing was extractable — a scan with no recognisable text.
     var hasNoText: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
+    /// When the student deleted it, so it sits in **Recently deleted** until then + 14 days.
+    ///
+    /// `nil` is a live material. Deleting a material sets this rather than removing the row:
+    /// a document is easy to delete and hard to get back, so a delete puts it aside for
+    /// `MaterialTrash.retentionDays` (14) days where it can be restored, and only after that is
+    /// it really removed. Optional so a material written before this decodes unchanged.
+    var archivedAt: Date?
+
+    /// Whether this material is in Recently deleted.
+    var isArchived: Bool { archivedAt != nil }
+
     init(
         id: String = UUID().uuidString,
         title: String,
@@ -138,7 +149,8 @@ struct Material: Identifiable, Equatable, Sendable, Codable {
         pageCount: Int? = nil,
         tags: [String] = [],
         createdAt: Date = .now,
-        storagePath: String? = nil
+        storagePath: String? = nil,
+        archivedAt: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -149,6 +161,7 @@ struct Material: Identifiable, Equatable, Sendable, Codable {
         self.tags = tags
         self.createdAt = createdAt
         self.storagePath = storagePath
+        self.archivedAt = archivedAt
     }
 }
 
