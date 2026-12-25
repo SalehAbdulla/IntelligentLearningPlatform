@@ -29,7 +29,8 @@
 ## What this sprint delivered (code + tests, committed)
 
 - **F14 notifications end-to-end** — inbox reachable from every shell with one shared unread badge
-  (`NotificationBadgeModel`, `NotificationsHubView`, `SFNotificationBell`); the three
+  (`NotificationBadgeModel`, `NotificationsInboxView(container:)` — tapped from the bell, Profile
+  and Settings — `SFNotificationBell`); the three
   reminder-reconciliation hooks (M3's blocked M1 handover); the event planner (quiz due, group
   activity, achievement).
 - **F02 library tail** — confirmed delete (F02-f), browse state survives relaunch (F02-e), reader
