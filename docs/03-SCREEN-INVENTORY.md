@@ -395,11 +395,16 @@ Home's bell opened the inbox. The Profile's "Notifications" shortcut and the Set
 shells had no bell at all — so a tutor could change notification settings but could never open the
 inbox. Three changes close it:
 
-- **`NotificationsHubView`** — one screen reaching **Inbox**, **Preferences** and **Scheduled
-  reminders**, and the destination Profile's bell row and Settings' Notifications row now point at.
+- **Tapping Notifications opens the inbox itself (revised 25 Dec 2026).** The hub
+  (`NotificationsHubView`, removed) put **Inbox · Preferences · Scheduled reminders** behind an extra
+  tap — tapping "Notifications" did not show any notifications. Now the bell on every shell, Profile's
+  **Notifications** row and Settings' **Notifications** row all push `NotificationsInboxView(container:)`
+  directly; the other two become their own rows on **Profile** (**Notification preferences**,
+  **Scheduled reminders**). `NotificationsInboxView(container:)` is the one wiring every door uses
+  (store, plan store, target resolver, shared badge, folds, staff announcements, recipient).
 - **The bell on every shell** — `SFNotificationBell` (44 pt target, `SFToolbarBadge` with the unread
   count, VoiceOver value = the count) is now in the Home greeting row, the Tutor **Studio** header and
-  the **Admin** header via `SFDashboardHeader.trailing`, so all three roles reach the hub.
+  the **Admin** header via `SFDashboardHeader.trailing`, so all three roles reach the inbox.
 - **One unread count** — `NotificationBadgeModel` (on `AppContainer`) is the single `unread` value
   Home's bell, the tutor/admin bells and the inbox's mark-read / mark-all-read write through, so the
   badge cannot disagree with the inbox after a row is read. It also mirrors the count to the app icon
