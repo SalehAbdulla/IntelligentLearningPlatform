@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 74 created, 103 modified, against base 1cba77ee
+# 78 created, 104 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -10,6 +10,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Groups/StoredPresenceProvider.swift
   ios/StudyForge/StudyForge/Core/Materials/LibraryBrowseStateStore.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/LibraryBrowseStateStore.swift
+  ios/StudyForge/StudyForge/Core/Materials/MaterialTrash.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/MaterialTrash.swift
   ios/StudyForge/StudyForge/Core/Materials/ReadingPositionStore.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/ReadingPositionStore.swift
   ios/StudyForge/StudyForge/Core/Notifications/NotificationBadgeModel.swift
@@ -34,6 +36,10 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Flashcards/FlashcardCopy.swift
   ios/StudyForge/StudyForge/Features/Flashcards/en.lproj/Flashcards.strings
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Flashcards/en.lproj/Flashcards.strings
+  ios/StudyForge/StudyForge/Features/Library/RecentlyDeletedView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Library/RecentlyDeletedView.swift
+  ios/StudyForge/StudyForge/Features/Library/RecentlyDeletedViewModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Library/RecentlyDeletedViewModel.swift
   ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerView.swift
   ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerViewModel.swift
@@ -52,6 +58,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/LearningStyleWiringTests.swift
   ios/StudyForge/StudyForgeTests/LibraryBrowseStateTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/LibraryBrowseStateTests.swift
+  ios/StudyForge/StudyForgeTests/MaterialTrashTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/MaterialTrashTests.swift
   ios/StudyForge/StudyForgeTests/MotionTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/MotionTests.swift
   ios/StudyForge/StudyForgeTests/NotificationAccessibilityTests.swift
@@ -188,6 +196,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Groups/StudyGroup.swift
   ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
+  ios/StudyForge/StudyForge/Core/Materials/Material.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Materials/Material.swift
   ios/StudyForge/StudyForge/Core/Notifications/FirestoreNotificationStore.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/FirestoreNotificationStore.swift
   ios/StudyForge/StudyForge/Core/Notifications/NotificationStore.swift
