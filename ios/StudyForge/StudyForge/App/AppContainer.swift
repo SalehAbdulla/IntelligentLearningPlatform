@@ -666,7 +666,10 @@ extension AppContainer {
                 // nothing once today's demo sessions are in the past. Seed the same three
                 // notifications the Busy demo profile uses (study reminder, quiz due,
                 // achievement), dated relative to now so they land under Today.
-                notifications: InMemoryNotificationStore(seededWith: DemoFixtures.busyNotifications(now: .now))
+                notifications: InMemoryNotificationStore(seededWith: DemoFixtures.busyNotifications(now: .now)),
+                // F14-g — share the on-disk staff announcement feed with the tutor/admin demo
+                // and the live build, so a message one sends reaches this student's inbox.
+                staffAnnouncements: FileStaffAnnouncementStore()
             )
         }
         #endif
@@ -948,6 +951,7 @@ extension AppContainer {
         decks: (any DeckStore)? = nil,
         quizzes: (any QuizStore)? = nil,
         notifications: (any NotificationStore)? = nil,
+        staffAnnouncements: (any StaffAnnouncementStore)? = nil,
         groups: (any GroupStore)? = nil,
         coach: (any CoachStore)? = nil,
         courses: (any CourseStore)? = nil,
@@ -981,6 +985,7 @@ extension AppContainer {
             studyPlans: studyPlans ?? InMemoryStudyPlanStore(),
             groups: groups ?? InMemoryGroupStore(),
             notifications: notifications ?? InMemoryNotificationStore(),
+            staffAnnouncements: staffAnnouncements ?? InMemoryStaffAnnouncementStore(),
             adminDirectory: adminDirectory ?? InMemoryAdminDirectoryStore(),
             moderation: moderation ?? InMemoryModerationStore(),
             courses: courses ?? InMemoryCourseStore(),
@@ -1048,6 +1053,10 @@ extension AppContainer {
             summaries: InMemorySummaryStore(seededWith: DemoStaffFixtures.usageSummaries(set.summaryCount)),
             decks: InMemoryDeckStore(seededWith: DemoStaffFixtures.usageDecks(set.flashcardCount)),
             quizzes: InMemoryQuizStore(seededWith: DemoStaffFixtures.usageQuizzes(set.quizCount)),
+            // F14-g — the staff announcement feed is the on-disk one, the same the live build and
+            // the student `-seedDemo` use, so a send from the tutor/admin demo is visible to the
+            // student demo launch (and the other way round).
+            staffAnnouncements: FileStaffAnnouncementStore(),
             groups: InMemoryGroupStore(seededWith: DemoStaffFixtures.usageGroups(set.groupCount)),
             courses: InMemoryCourseStore(courses: set.courses,
                                          enrollments: set.enrollments,
