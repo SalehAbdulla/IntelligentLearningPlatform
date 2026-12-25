@@ -1,9 +1,11 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 914012c9
-# 366 commits. Each is followed by its GitHub URL.
-# 50 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 6d7aed08
+# 367 commits. Each is followed by its GitHub URL.
+# 51 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+6d7aed08  2026-12-25  fix(F14): Send bar floats above the floating tab bar (was hidden behind it)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6d7aed08
 914012c9  2026-12-25  feat(F14): strings for the clearer target picker (names, details, hint)
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/914012c9
 055b2009  2026-12-25  feat(F14): strings for the clearer target picker (names, details, hint)
@@ -738,6 +740,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+c88a6dcf  2026-12-25  docs(sprint-4): refresh evidence — clearer target picker (366 commits)
 f1cb021f  2026-12-25  docs(sprint-4): refresh evidence — paged user picker (363 commits)
 62dfe186  2026-12-25  docs(sprint-4): refresh evidence — audience toggle + Clear (358 commits)
 44d9ca63  2026-12-25  docs(sprint-4): refresh evidence — seeded directory roster for the staff composer (353 commits)
