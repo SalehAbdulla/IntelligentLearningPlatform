@@ -96,6 +96,17 @@ extension DemoStaffFixtures {
                 role: .student
             ))
         }
+        // The four seeded demo accounts too (D-accounts: student@ / tutor@ / group@ / admin@ all
+        // @studyforge.test) so a sender who types the account they know, e.g. `student@`, finds
+        // the seeded student in the list — `student@studyforge.test` is "Saleh Abdulla".
+        for account in DemoAccounts.all {
+            accounts.append(PlatformUser(
+                id: "demo_account_\(account.email)",
+                displayName: account.displayName,
+                email: account.email,
+                role: account.role
+            ))
+        }
         return .init(courses: courses, enrollments: enrollments, reviewItems: items, accounts: accounts)
     }
 
