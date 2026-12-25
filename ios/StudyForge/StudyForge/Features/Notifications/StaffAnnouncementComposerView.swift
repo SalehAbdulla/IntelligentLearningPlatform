@@ -64,7 +64,12 @@ struct StaffAnnouncementComposerView: View {
             subsectionTitle(L10n.staffSpecificUser.string)
             SFTextField(
                 label: L10n.staffSearchUsers.string,
-                text: $viewModel.userQuery,
+                text: Binding(
+                    get: { viewModel.userQuery },
+                    // Going through `setUserQuery` resets the page, so each new search starts at the
+                    // top of its matches instead of staying in a page the new search no longer has.
+                    set: { viewModel.setUserQuery($0) }
+                ),
                 placeholder: L10n.staffSearchUsersPlaceholder.string,
                 autocapitalization: .never
             )
@@ -73,8 +78,23 @@ struct StaffAnnouncementComposerView: View {
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
             } else {
-                ForEach(viewModel.userOptions, id: \.key) { option in
+                // A roster can be 10,000 accounts: only one page is drawn, with the match count and
+                // a "Show more" — narrow by typing to get to anyone quickly.
+                if viewModel.matchingUserCount > viewModel.visibleUserOptions.count {
+                    Text(L10n.staffUserMatchCount.string(viewModel.matchingUserCount))
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+                ForEach(viewModel.visibleUserOptions, id: \.key) { option in
                     audienceRow(option)
+                }
+                if viewModel.moreUsersCount > 0 {
+                    Button(L10n.staffShowMoreUsers.string(viewModel.moreUsersCount)) {
+                        viewModel.showMoreUsers()
+                    }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget)
                 }
             }
 
