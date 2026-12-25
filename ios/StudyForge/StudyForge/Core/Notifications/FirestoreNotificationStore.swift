@@ -65,6 +65,23 @@ actor FirestoreNotificationStore: NotificationStore {
         }
     }
 
+    /// Counts the unread inbox at the SERVER with a count aggregate, rather than filtering the
+    /// capped `all()` page — so a bell is correct past the 100-row page. The same two
+    /// equalities as `all()` (`uid == me`, `isRead == false`), so both read the same set.
+    func unreadCount() async throws -> Int {
+        let uid = try ownerUid()
+        do {
+            let snapshot = try await db.collection(NotificationDocumentLayout.collection)
+                .whereField(NotificationDocumentLayout.uid, isEqualTo: uid)
+                .whereField(NotificationDocumentLayout.isRead, isEqualTo: false)
+                .count
+                .getAggregation(source: .server)
+            return Int(truncating: snapshot.count)
+        } catch {
+            throw NotificationError.storageFailed
+        }
+    }
+
     func add(_ notification: StudyNotification) async throws {
         let uid = try ownerUid()
         do {
