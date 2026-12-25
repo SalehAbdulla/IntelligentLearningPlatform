@@ -46,11 +46,11 @@ struct SettingsView: View {
             }
 
             Section(L10n.notificationSettingsTitle.string) {
-                // F14-b: one hub that reaches the inbox, the preferences and the scheduled
-                // reminders. Before, this row was labelled "Notifications" but opened preferences
-                // alone, and the inbox had no door from Settings at all.
+                // F14-b (revised 25 Dec 2026): "Notifications" opens the notifications themselves.
+                // The hub was a detour — Inbox is the destination; Preferences are reached from
+                // Profile (and from the Notifications preferences link), reminders via the row below.
                 NavigationLink {
-                    NotificationsHubView(container: container)
+                    NotificationsInboxView(container: container)
                 } label: {
                     Label(L10n.notificationInboxTitle.string, systemImage: "bell")
                 }
