@@ -1,9 +1,19 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 61763498
-# 353 commits. Each is followed by its GitHub URL.
-# 47 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. a8966056
+# 358 commits. Each is followed by its GitHub URL.
+# 48 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+a8966056  2026-12-25  test(F14): audience toggle can be undone, replace, cleared blocks sending
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a8966056
+8ebb8325  2026-12-25  feat(F14): Clear string for the staff composer audience
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8ebb8325
+7f23194a  2026-12-25  feat(F14): Clear string for the staff composer audience
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7f23194a
+1edf5aa7  2026-12-25  fix(F14): audience rows toggle; a Clear button beside the chosen audience
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1edf5aa7
+f087c090  2026-12-25  fix(F14): tapping the chosen audience again un-chooses it (toggle)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f087c090
 61763498  2026-12-25  test(F14): seeded directory roster gives non-zero role counts + search
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/61763498
 f90d9398  2026-12-25  fix(F14): a DEBUG build seeds an empty directory on start so the composer roster is not 0 people
@@ -712,6 +722,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+44d9ca63  2026-12-25  docs(sprint-4): refresh evidence — seeded directory roster for the staff composer (353 commits)
 2f320a5e  2026-12-25  docs(sprint-4): refresh evidence — token staff user search (350 commits)
 892e81ef  2026-12-25  docs(sprint-4): refresh evidence — staff demo inbox seed + designed empty inbox (347 commits)
 2ab56d6d  2026-12-25  docs(sprint-4): refresh evidence for the staff end-to-end flow tests (341 commits)
