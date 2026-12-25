@@ -105,7 +105,7 @@ struct PaymentView: View {
             SFPrimaryButton(
                 title: viewModel.payTitle,
                 isEnabled: viewModel.canPay,
-                action: { Task { await viewModel.pay() } }
+                action: pay
             )
 
             // Why Pay is disabled, said once. It appears only after the card read has finished and
@@ -270,7 +270,7 @@ struct PaymentView: View {
             if viewModel.canRetrySameMethod {
                 SFPrimaryButton(
                     title: viewModel.retryTitle,
-                    action: { Task { await viewModel.pay() } }
+                    action: pay
                 )
             }
 
@@ -278,6 +278,22 @@ struct PaymentView: View {
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.primary)
                 .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+        }
+    }
+
+    // MARK: - Paying
+
+    /// Charges, then re-reads the account's plan once the charge has gone through.
+    ///
+    /// The gateway writes the ENTITLEMENT; the session and the AI ceiling are derived from it. The
+    /// claim behind `UserSession.plan` is only refreshed when the provider refreshes its token, so
+    /// without this Home would keep saying Free — and the daily AI cap would stay at Free's — until
+    /// that happened. Called by Pay and by the failure screen's Retry, because both can succeed.
+    private func pay() {
+        Task {
+            await viewModel.pay()
+            guard viewModel.receipt != nil else { return }
+            await container.refreshPlan()
         }
     }
 }
