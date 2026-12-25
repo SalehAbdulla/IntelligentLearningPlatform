@@ -73,7 +73,7 @@
       <tr>
         <td><b>4.</b> F14-b — the inbox reachable from every shell, one shared unread badge</td>
         <td><b>done</b></td>
-        <td><code>NotificationBadgeModel</code> (one unread count on the container), <code>NotificationsHubView</code>, <code>SFNotificationBell</code>; bell now in Home, Tutor Studio and Admin headers. <code>NotificationBadgeModelTests</code> (6).</td>
+        <td><code>NotificationBadgeModel</code> (one unread count on the container), <code>NotificationsInboxView(container:)</code>, <code>SFNotificationBell</code>; bell now in Home, Tutor Studio and Admin headers. Tapping Notifications opens the inbox directly (revised 25 Dec 2026: the three-row hub was removed — Preferences and Scheduled reminders became their own rows on Profile). <code>NotificationBadgeModelTests</code> (6).</td>
       </tr>
       <tr>
         <td><b>5.</b> F14-a — a notification for every real event the app actually has</td>
@@ -114,7 +114,7 @@
 
   <ul>
     <li><b>One shared unread count</b> — <code>NotificationBadgeModel</code> (on <code>AppContainer</code>) is the single <code>unread</code> value Home's bell, the tutor's and admin's bells and the inbox read and write through; marking a row read in the inbox refreshes it, and it mirrors to the app icon.
-    <li><b>The Notifications hub</b> — <code>NotificationsHubView</code> reaches the inbox, preferences and the scheduled-reminders list from one screen; Profile's bell row and Settings' row now open it.
+    <li><b>Notifications opens the inbox</b> — the bell, Profile&rsquo;s Notifications row and Settings&rsquo; row push <code>NotificationsInboxView(container:)</code> directly; notification preferences and scheduled reminders are their own rows on Profile (revised 25 Dec 2026 — the three-row hub was removed because tapping Notifications showed a menu, not the notifications).
     <li><b>The bell on every shell</b> — <code>SFNotificationBell</code> (44 pt target, <code>SFToolbarBadge</code>, VoiceOver value = count) is in Home's greeting row, the Tutor Studio header and the Admin header via <code>SFDashboardHeader.trailing</code>.
   </ul>
 
