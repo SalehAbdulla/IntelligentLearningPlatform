@@ -35,6 +35,9 @@ final class CalendarViewModel {
 
     private(set) var items: [CalendarItem] = []
     private(set) var planEntries: [CalendarEntry] = []
+    /// The plan as it was last read, kept so the calendar can also show what the PLAN itself puts on
+    /// a day — its sessions and its weekly blocks — without copying any of it into the item store.
+    private(set) var plan: StudyPlan?
     private(set) var preferences: NotificationPreferences = .default
     private(set) var error: AppError?
     /// True once the store has answered at least once, so a card can say "nothing coming up"
@@ -108,7 +111,9 @@ final class CalendarViewModel {
     func load() async {
         do {
             items = try await store.all()
-            planEntries = try await Self.entries(from: planStore.all().first)
+            let plan = try await planStore.all().first
+            self.plan = plan
+            planEntries = Self.entries(from: plan)
             if let reminderStore {
                 preferences = await reminderStore.calendarPreferences()
                 // Deleted items are not in this list, and the sync drops every pending reminder it
@@ -275,6 +280,81 @@ final class CalendarViewModel {
             planEntries.contains { $0.kind == kind && calendar.isDate($0.date, inSameDayAs: day) }
                 || activeItems.contains { $0.kind == kind && $0.falls(on: day, calendar: calendar) }
         }
+    }
+
+    // MARK: The plan's own day
+
+    /// One row the STUDY PLAN contributes to a day: a dated session, or a weekly block.
+    ///
+    /// A value of its own rather than a `CalendarEntry`, because a `CalendarEntry` is answerable —
+    /// it carries Done, Skip and a trash button — and the plan's rows are none of those. They are
+    /// READ here and changed in Study plan, which owns them.
+    struct PlanDayEntry: Identifiable, Equatable {
+        let id: String
+        /// When it starts on the day being shown. A block's wall-clock time is turned into a real
+        /// instant here, so one list can sort and format both kinds the same way.
+        let date: Date
+        let title: String
+        let minutes: Int
+        /// The session's state, or `nil` for a weekly block: a block is geometry, not a record, so
+        /// there is nothing about it to be done or missed.
+        let status: DerivedStudySessionStatus?
+        /// A weekly CLASS rather than a self-study block. The row's symbol uses it.
+        let isClass: Bool
+    }
+
+    /// The plan's own content for `day`, in time order.
+    ///
+    /// READ-ONLY, and deliberately NOT copied into `CalendarItemStore`: the plan owns these rows,
+    /// they are edited in Study plan, and a copy would be a second truth that drifts the moment
+    /// either side changes. It is also why they get no `CalendarItem.Kind` — a kind would put them
+    /// in the added-items sections and give them buttons that do not belong to them.
+    ///
+    /// A session is a fact about ONE date, so it stays on its own day whatever that day is; its
+    /// status (done / skipped / missed / upcoming) says what happened to it. A weekly block is
+    /// geometry that only exists going forward — nobody had a block last Tuesday — so a past day
+    /// shows none, and today onwards shows the blocks whose weekday matches.
+    func planEntries(on day: Date) -> [PlanDayEntry] {
+        let start = calendar.startOfDay(for: day)
+        var entries: [PlanDayEntry] = []
+
+        for session in plan?.sessions ?? [] where calendar.isDate(session.scheduledAt, inSameDayAs: start) {
+            entries.append(PlanDayEntry(
+                id: "plan-session-" + session.id,
+                date: session.scheduledAt,
+                title: session.subject,
+                minutes: session.estimatedMinutes,
+                status: session.derivedStatus(at: now()),
+                isClass: false
+            ))
+        }
+
+        if start >= today {
+            let weekday = calendar.component(.weekday, from: start)
+            for block in plan?.input.blocks ?? [] where block.weekday == weekday {
+                entries.append(PlanDayEntry(
+                    id: "plan-block-" + block.id,
+                    date: date(on: start, minute: block.startMinute),
+                    title: block.title,
+                    minutes: block.durationMinutes,
+                    status: nil,
+                    isClass: block.kind == .class
+                ))
+            }
+        }
+
+        return entries.sorted { $0.date < $1.date }
+    }
+
+    /// Whether `day` has anything from the plan at all — the month grid's extra dot, and the word
+    /// the day's announcement adds.
+    func hasPlanEntries(on day: Date) -> Bool {
+        !planEntries(on: day).isEmpty
+    }
+
+    /// `minute` past midnight on `day`.
+    private func date(on day: Date, minute: Int) -> Date {
+        calendar.date(byAdding: .minute, value: minute, to: day) ?? day
     }
 
     // MARK: Sections
