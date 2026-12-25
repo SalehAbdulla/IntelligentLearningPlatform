@@ -281,7 +281,8 @@ struct StudySessionDetailView: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// Boards 15 and 16 — the live ring for a session under way.
+    /// Boards 15 and 16 — the live ring for a session under way, and the final-minute card that
+    /// sits under it.
     ///
     /// WHY `TimelineView` AND NOT A TIMER
     /// ----------------------------------
@@ -290,13 +291,54 @@ struct StudySessionDetailView: View {
     /// SHEET IS ON SCREEN and stops when it is not. No `Timer`, nothing to cancel, and no drift —
     /// every tick recomputes from the stored timestamps rather than counting down a local variable.
     ///
+    /// The card is inside THIS timeline for the same reason the ring is: it appears and disappears
+    /// with the phase, and the phase changes while the sheet is open. One tick drives both, so the
+    /// ring can say "1 minute left" and the card can arrive in the same frame rather than a second
+    /// apart.
+    ///
     /// Only this block is wrapped, so the rest of the sheet does not redraw every second.
     private func countdown(_ session: StudySession) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            if let countdown = viewModel.countdown(for: session, at: context.date) {
-                countdownRing(countdown)
+            VStack(alignment: .center, spacing: Spacing.s4) {
+                if let countdown = viewModel.countdown(for: session, at: context.date) {
+                    countdownRing(countdown)
+                }
+
+                if viewModel.showsFinalMinuteNotice(for: session, at: context.date) {
+                    finalMinuteNotice(session)
+                }
             }
+            .frame(maxWidth: .infinity)
         }
+    }
+
+    /// What happens if the student does NOTHING, said in the last minute — while there is still time
+    /// to act on it. The window closes, the app looks for study activity inside it, and a session
+    /// with none stays open rather than being decided for the student.
+    ///
+    /// "Keep going" is deliberately secondary and deliberately inert: it closes the sheet and
+    /// nothing else. Finish session, Mark done, Reschedule and Skip are untouched — this card adds
+    /// no new way to change the session, which is why the button does not call the view model.
+    private func finalMinuteNotice(_ session: StudySession) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.finalMinuteTitle)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(viewModel.finalMinuteBody(for: session))
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            actionButton(viewModel.keepGoingTitle) { dismiss() }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        // A container, not one statement: the heading, the explanation and the button stay
+        // separately reachable, the same shape board 18's missed card uses.
+        .accessibilityElement(children: .contain)
     }
 
     private func countdownRing(_ countdown: StudyPlanViewModel.SessionCountdown) -> some View {
