@@ -64,7 +64,19 @@ struct PaymentView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.loadSavedCards() }
         .navigationDestination(isPresented: $showingCards) {
-            SavedCardsView(uid: viewModel.order.uid, store: container.savedCards)
+            // The saved-cards screen is a STEP here, not a detour: either the card it hands back
+            // (Continue, or one just saved) closes it and enables Pay with that card. Paying is
+            // still a separate tap on this screen.
+            SavedCardsView(uid: viewModel.order.uid, store: container.savedCards) { card in
+                showingCards = false
+                viewModel.selectCard(card)
+            }
+        }
+        // A student who changes the default and comes back with the back button gets the list
+        // re-read, so the Card row and Pay cannot name a card the store has stopped defaulting.
+        .onChange(of: showingCards) { _, isPresented in
+            guard !isPresented else { return }
+            Task { await viewModel.loadSavedCards() }
         }
         .navigationBarBackButtonHidden(viewModel.isProcessing || viewModel.receipt != nil)
     }
