@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 70 created, 103 modified, against base 1cba77ee
+# 75 created, 103 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -16,6 +16,10 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/NotificationBadgeModel.swift
   ios/StudyForge/StudyForge/Core/Notifications/NotificationEventPlanner.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/NotificationEventPlanner.swift
+  ios/StudyForge/StudyForge/Core/Notifications/StaffAnnouncement.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/StaffAnnouncement.swift
+  ios/StudyForge/StudyForge/Core/Notifications/StaffAnnouncementStore.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/StaffAnnouncementStore.swift
   ios/StudyForge/StudyForge/Core/Planning/ReminderReconciliation.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Planning/ReminderReconciliation.swift
   ios/StudyForge/StudyForge/Core/Planning/ReminderReconciliationIntegration.swift
@@ -32,6 +36,10 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Flashcards/en.lproj/Flashcards.strings
   ios/StudyForge/StudyForge/Features/Notifications/NotificationsHubView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/NotificationsHubView.swift
+  ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerView.swift
+  ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerViewModel.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Notifications/StaffAnnouncementComposerViewModel.swift
   ios/StudyForge/StudyForge/Features/Summaries/SummarySavedList.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Features/Summaries/SummarySavedList.swift
   ios/StudyForge/StudyForgeTests/DemoNotificationSeedTests.swift
@@ -62,6 +70,8 @@ CREATED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/ReminderReconciliationWiringTests.swift
   ios/StudyForge/StudyForgeTests/SettingsVisibilityTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/SettingsVisibilityTests.swift
+  ios/StudyForge/StudyForgeTests/StaffAnnouncementTests.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/StaffAnnouncementTests.swift
   ios/StudyForge/StudyForgeTests/StudyReminderReconciliationTests.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForgeTests/StudyReminderReconciliationTests.swift
   ios/StudyForge/StudyForgeTests/SummaryFolderSelectionTests.swift

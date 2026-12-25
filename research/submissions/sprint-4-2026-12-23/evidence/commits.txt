@@ -1,9 +1,39 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 4b96b5ba
-# 292 commits. Each is followed by its GitHub URL.
-# 34 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. d309c0b7
+# 307 commits. Each is followed by its GitHub URL.
+# 35 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+d309c0b7  2026-12-25  docs(03): M01b — F14-g staff announcements composer
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d309c0b7
+26032da1  2026-12-25  test(F14): staff announcements — audience rule, tutor remit, composer, inbox fold
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/26032da1
+5f5c62e0  2026-12-25  feat(F14): Profile row — Send a notification (tutor/admin)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5f5c62e0
+14b2f227  2026-12-25  feat(F14): ProfileVisibility.canSendNotifications (staff only)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/14b2f227
+780fafd4  2026-12-25  feat(F14): home inbox passes staff store + recipient
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/780fafd4
+8d813bf0  2026-12-25  feat(F14): hub passes staff store + recipient to the inbox
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8d813bf0
+8b96a612  2026-12-25  feat(F14): inbox view forwards staff store + recipient
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8b96a612
+424eabf2  2026-12-25  feat(F14): fold staff announcements into the recipient inbox (idempotent)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/424eabf2
+f6f270e9  2026-12-25  feat(F14): wire staffAnnouncements store into the container
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f6f270e9
+9abaf090  2026-12-25  feat(F14): staff composer strings
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/9abaf090
+0f1bb130  2026-12-25  feat(F14): staff composer strings
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0f1bb130
+bbf51a6b  2026-12-25  feat(F14): staff composer view — audience / message / target pickers, pinned Send
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/bbf51a6b
+3085e3bb  2026-12-25  feat(F14): staff composer view model — audience options by role, validation, send
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3085e3bb
+186a28dc  2026-12-25  feat(F14): staff announcement store (file + in-memory)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/186a28dc
+3ce99c82  2026-12-25  feat(F14): staff announcement model — audience (user/group/role/everyone) + tutor remit
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3ce99c82
 4b96b5ba  2026-12-25  docs(03): record the inbox scale decision and the unreadCount badge fix
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4b96b5ba
 4ef0c244  2026-12-25  test(F14): make the demo-seed inbox test time-of-day independent
@@ -590,6 +620,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+9c771d6f  2026-12-25  docs(sprints): refresh Sprint 4 evidence, count and PDF after the unreadCount badge fix
 98145e6c  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after the demo inbox seed
 26913b1a  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after the target-grade wiring
 ea91ac6e  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after B02
