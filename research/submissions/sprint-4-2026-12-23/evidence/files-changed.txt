@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 79 created, 128 modified, against base 1cba77ee
+# 79 created, 129 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -200,6 +200,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/AI/PromptTemplates.swift
   ios/StudyForge/StudyForge/Core/Auth/AuthService.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/AuthService.swift
+  ios/StudyForge/StudyForge/Core/Auth/UserSession.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Auth/UserSession.swift
   ios/StudyForge/StudyForge/Core/Flashcards/Deck.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Flashcards/Deck.swift
   ios/StudyForge/StudyForge/Core/Flashcards/DeckFirestoreMapper.swift
