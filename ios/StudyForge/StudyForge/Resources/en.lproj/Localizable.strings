@@ -1314,6 +1314,7 @@
 "notification.staff.target"            = "Opens";
 "notification.staff.targetNone"        = "Nothing (a notice)";
 "notification.staff.sendButton"        = "Send";
+"notification.staff.clearAudience"     = "Clear";
 "notification.staff.needAudience"      = "Choose who this is for.";
 "notification.staff.needTitle"         = "Add a title.";
 "notification.staff.needMessage"       = "Write a message.";
