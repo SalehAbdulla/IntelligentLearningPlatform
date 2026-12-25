@@ -58,4 +58,30 @@ struct DemoNotificationSeedTests {
         // The shared badge agrees with the inbox's own unread count (both from the store).
         #expect(container.notificationBadge.unread == inbox.unreadCount)
     }
+
+    @Test("The staff demo inbox has data — the tutor's bell does not open an empty screen")
+    func staffDemoInboxHasData() async {
+        let tutor = DemoStaffFixtures.staffNotifications(for: .tutor)
+        #expect(tutor.count == 3)
+        #expect(tutor.filter { !$0.isRead }.count == 2)
+        #expect(DemoStaffFixtures.staffNotifications(for: .admin).count == 2)
+        #expect(DemoStaffFixtures.staffNotifications(for: .student).isEmpty)
+
+        let container = AppContainer.demoOfflineStaff(.tutorBusy)
+        let inbox = NotificationsInboxViewModel(
+            store: container.notifications,
+            plans: container.studyPlans,
+            sharedBadge: container.notificationBadge,
+            quizzes: container.quizzes,
+            groups: container.groups,
+            materials: container.materials,
+            decks: container.decks,
+            staffAnnouncements: container.staffAnnouncements,
+            recipient: container.session
+        )
+        await inbox.load()
+        #expect(inbox.isEmpty == false)
+        #expect(inbox.notifications.count >= 3)
+        #expect(inbox.notifications.contains { $0.title == "3 drafts to review" })
+    }
 }
