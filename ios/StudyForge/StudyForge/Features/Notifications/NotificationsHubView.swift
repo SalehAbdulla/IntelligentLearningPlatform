@@ -41,7 +41,9 @@ struct NotificationsHubView: View {
                         quizzes: container.quizzes,
                         groups: container.groups,
                         materials: container.materials,
-                        decks: container.decks
+                        decks: container.decks,
+                        staffAnnouncements: container.staffAnnouncements,
+                        recipient: container.session
                     )
                 } label: {
                     Label(L10n.notificationInboxTitle.string, systemImage: "tray.full")
