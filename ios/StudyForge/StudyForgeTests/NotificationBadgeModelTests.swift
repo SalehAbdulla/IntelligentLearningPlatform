@@ -137,4 +137,36 @@ struct NotificationBadgeModelTests {
         await inbox.markAllRead()
         #expect(container.notificationBadge.unread == 0)
     }
+
+    // MARK: The badge past the Firestore page
+
+    @Test("The store's unread count is the number the badge reads, not the capped all() page")
+    func storeUnreadCountFeedsTheBadge() async throws {
+        let store = InMemoryNotificationStore()
+        try await store.add(notification("A", isRead: false))
+        try await store.add(notification("B", isRead: false))
+        try await store.add(notification("C", isRead: true))
+
+        // The store answers the count directly (the default `unreadCount()` for the local
+        // stores; the Firestore store overrides it with a server aggregate so a 100-row
+        // `all()` page cannot cap the bell).
+        #expect(try await store.unreadCount() == 2)
+
+        let model = NotificationBadgeModel(store: store)
+        await model.refresh()
+        #expect(model.unread == 2)
+    }
+
+    @Test("A failing unreadCount leaves the badge at its last count — not zero")
+    func storeUnreadCountFailureKeepsLastValue() async throws {
+        let store = InMemoryNotificationStore()
+        try await store.add(notification("A", isRead: false))
+        let model = NotificationBadgeModel(store: store)
+        await model.refresh()
+        #expect(model.unread == 1)
+
+        await store.forceFailure(.storageFailed)
+        await model.refresh()
+        #expect(model.unread == 1)
+    }
 }
