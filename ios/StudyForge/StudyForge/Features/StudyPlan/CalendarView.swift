@@ -31,6 +31,11 @@ struct CalendarView: View {
                 }
                 monthCard
                 filters
+                // Only in the unfiltered view: a kind filter asks for that one kind, and the plan's
+                // rows are not a kind — they are the plan.
+                if viewModel.filter == nil {
+                    studyPlanSection
+                }
                 ForEach(viewModel.visibleKinds, id: \.self) { kind in
                     section(kind)
                 }
@@ -106,6 +111,7 @@ struct CalendarView: View {
     private func dayButton(_ day: Date) -> some View {
         let isSelected = viewModel.calendar.isDate(day, inSameDayAs: viewModel.selectedDay)
         let kinds = viewModel.kinds(on: day)
+        let hasPlan = viewModel.hasPlanEntries(on: day)
         let number = viewModel.calendar.component(.day, from: day)
 
         return Button {
@@ -118,6 +124,14 @@ struct CalendarView: View {
                     ForEach(kinds, id: \.self) { kind in
                         Circle()
                             .fill(isSelected ? ColorTokens.onError : tint(kind))
+                            .frame(width: 6, height: 6)
+                    }
+                    // The plan's own content gets its own dot rather than a kind: a session or a
+                    // block is not something the student added here, and the dot is the only promise
+                    // the grid makes about it.
+                    if hasPlan {
+                        Circle()
+                            .fill(isSelected ? ColorTokens.onError : ColorTokens.textSecondary)
                             .frame(width: 6, height: 6)
                     }
                 }
@@ -133,7 +147,9 @@ struct CalendarView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            ([day.formatted(.dateTime.weekday(.wide).day().month(.wide))] + kinds.map { sectionTitle($0) })
+            ([day.formatted(.dateTime.weekday(.wide).day().month(.wide))]
+                + kinds.map { sectionTitle($0) }
+                + (hasPlan ? [L10n.calendarStudyPlan.string] : []))
                 .joined(separator: ", ")
         )
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -151,6 +167,107 @@ struct CalendarView: View {
                     viewModel.filter = kind
                 }
             }
+        }
+    }
+
+    // MARK: Study plan
+
+    /// What the study plan itself puts on the selected day: its sessions and its weekly blocks.
+    ///
+    /// Above the calendar sections because the plan is what the day is FOR, and the sections below
+    /// are the things added around it. READ-ONLY: every row says where it is changed, and none of
+    /// them has the Done / Skip / trash controls an added item has — the plan owns these rows.
+    private var studyPlanSection: some View {
+        let entries = viewModel.planEntries(on: viewModel.selectedDay)
+        return VStack(alignment: .leading, spacing: Spacing.s2) {
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: "calendar.badge.clock")
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .accessibilityHidden(true)
+                Text(L10n.calendarStudyPlan.string)
+                    .font(.sfTitleS)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            }
+
+            if entries.isEmpty {
+                Text(L10n.calendarStudyPlanEmpty.string)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+
+            ForEach(entries) { entry in
+                studyPlanRow(entry)
+            }
+        }
+    }
+
+    /// One plan row: time and length, the title, and what state a session is in.
+    ///
+    /// The time goes through the same `.shortened` formatter the class rows use, so the section does
+    /// not mix a 24-hour block time with a 12-hour session time. `plan.dates.when` supplies the
+    /// "time · length" separator, the same template the course rows use for their two facts.
+    private func studyPlanRow(_ entry: CalendarViewModel.PlanDayEntry) -> some View {
+        HStack(spacing: Spacing.s3) {
+            // A class and a self-study block are different kinds of time, and the symbol is the only
+            // thing on the row that says so.
+            Image(systemName: entry.isClass ? "book.fill" : "clock")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(entry.title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .strikethrough(entry.status == .completed)
+
+                Text(L10n.planDatesWhen.string(
+                    entry.date.formatted(date: .omitted, time: .shortened),
+                    L10n.planMinutes.string(entry.minutes)
+                ))
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+                Text(L10n.calendarStudyPlanChangedInPlan.string)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+
+            Spacer(minLength: Spacing.s2)
+
+            if let status = entry.status {
+                Text(planStatusTitle(status))
+                    .font(.sfCaption)
+                    .foregroundStyle(planStatusTint(status))
+            }
+        }
+        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+    }
+
+    /// The word for a session's derived state. Done, skipped and missed reuse the calendar's own
+    /// words, so a plan row and an added item say the same thing; "Upcoming" is the fourth state and
+    /// is its own string, because "Not started" is the phrase the Study plan screen uses.
+    private func planStatusTitle(_ status: DerivedStudySessionStatus) -> String {
+        switch status {
+        case .completed: L10n.calendarStatusDone.string
+        case .skipped: L10n.calendarStatusSkipped.string
+        case .missed: L10n.calendarStatusMissed.string
+        case .upcoming: L10n.calendarStudyPlanUpcoming.string
+        }
+    }
+
+    /// The same colours the class rows use for the same three words.
+    private func planStatusTint(_ status: DerivedStudySessionStatus) -> Color {
+        switch status {
+        case .completed: ColorTokens.successText
+        case .skipped: ColorTokens.textSecondary
+        case .missed: ColorTokens.warningText
+        case .upcoming: ColorTokens.textPrimary
         }
     }
 
