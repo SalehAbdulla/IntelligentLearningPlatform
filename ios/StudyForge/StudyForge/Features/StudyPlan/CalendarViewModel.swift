@@ -21,9 +21,10 @@ struct CalendarEntry: Equatable, Identifiable, Sendable {
     /// What the student recorded for THIS row, when there is anything. `nil` for plan dates, which
     /// are read-only.
     let record: CalendarRecord?
-    /// An unrecorded one-off whose day has gone. It stays on screen because it is still a decision
-    /// the student has not made.
-    let isOverdue: Bool
+    /// An unrecorded occurrence that has already started: the date AND the time are behind us, so
+    /// the decision is no longer merely upcoming. It stays on screen — Done and Skip are still the
+    /// student's to take, and the record card counts it.
+    let isMissed: Bool
 
     var isFromPlan: Bool { item == nil }
 }
@@ -49,6 +50,14 @@ final class CalendarViewModel {
     private let planStore: any StudyPlanStore
     private let now: () -> Date
     let calendar: Calendar
+
+    /// The items still on the calendar.
+    ///
+    /// `items` keeps everything the store returned, deleted ones included, because the record card
+    /// counts what the student finished even after they took the row away. Every surface this view
+    /// model feeds — dots, lists, the home card, the reminder sync — reads this instead, so a
+    /// deleted item is invisible AND quiet.
+    private var activeItems: [CalendarItem] { items.filter { !$0.isDeleted } }
 
     init(
         store: any CalendarItemStore,
@@ -79,7 +88,9 @@ final class CalendarViewModel {
             planEntries = try await Self.entries(from: planStore.all().first)
             if let reminderStore {
                 preferences = await reminderStore.calendarPreferences()
-                await reminderStore.syncCalendarReminders(for: items)
+                // Deleted items are not in this list, and the sync drops every pending reminder it
+                // was not asked to keep — which is exactly how a deleted item's reminders go quiet.
+                await reminderStore.syncCalendarReminders(for: activeItems)
             }
             error = nil
         } catch {
@@ -100,20 +111,30 @@ final class CalendarViewModel {
         return true
     }
 
+    /// Takes the item off the calendar. The item itself is NOT removed from the store: its done
+    /// count and its history are the student's record, so it is marked deleted and every surface
+    /// hides it. Its pending reminders go on the next sync, because the sync only keeps what the
+    /// active items still ask for.
     func delete(_ entry: CalendarEntry) async {
         guard let item = entry.item else { return }
+        var updated = currentCopy(of: item)
+        updated.markDeleted(at: now(), occurrence: entry.date)
         do {
-            try await store.delete(id: item.id)
-            await load()
+            try await store.add(updated)
         } catch {
             self.error = .server(reference: "calendar-delete")
+            return
         }
+        await load()
     }
 
     // MARK: Recording
 
     /// Whether this row may be recorded now. A plan date is read-only; a weekly lesson waits for its
     /// own day; a one-off may be recorded before its date.
+    ///
+    /// A MISSED row is still recordable. The student may have done the work and only be telling the
+    /// app now, and refusing the tap for that reason would leave them with no way to correct it.
     func canRecord(_ entry: CalendarEntry) -> Bool {
         guard let item = entry.item else { return false }
         return item.canRecord(on: entry.date, now: now(), calendar: calendar)
@@ -133,16 +154,26 @@ final class CalendarViewModel {
 
     /// Writes the outcome onto the item and persists it. Undo is always allowed; setting one is not,
     /// for a future date.
+    ///
+    /// Every one of the three appends an event, so the record card can show the undo and not just
+    /// the outcome that survived it.
     private func setRecord(_ outcome: CalendarRecord.Outcome?, for entry: CalendarEntry) async {
         guard let item = entry.item else { return }
         if outcome != nil, !item.canRecord(on: entry.date, now: now(), calendar: calendar) {
             return
         }
-        var updated = item
-        let record = outcome.map {
-            CalendarRecord(outcome: $0, occurrence: entry.date, recordedAt: now())
+        var updated = currentCopy(of: item)
+        let moment = now()
+        if let outcome {
+            updated.markRecord(
+                outcome,
+                for: entry.date,
+                at: moment,
+                calendar: calendar
+            )
+        } else {
+            updated.clearRecord(for: entry.date, at: moment, calendar: calendar)
         }
-        updated.setRecord(record, for: entry.date, calendar: calendar)
         do {
             try await store.add(updated)
         } catch {
@@ -150,6 +181,15 @@ final class CalendarViewModel {
             return
         }
         await load()
+    }
+
+    /// The freshest copy of `item` this view model holds.
+    ///
+    /// A row carries the item it was drawn from, and a second tap can arrive before the view has
+    /// been redrawn with the reloaded item. Writing from that stale copy would drop the event the
+    /// first tap appended, so every write starts from the stored item instead.
+    private func currentCopy(of item: CalendarItem) -> CalendarItem {
+        items.first { $0.id == item.id } ?? item
     }
 
     private static func entries(from plan: StudyPlan?) -> [CalendarEntry] {
@@ -163,7 +203,7 @@ final class CalendarViewModel {
                 date: exam.date,
                 item: nil,
                 record: nil,
-                isOverdue: false
+                isMissed: false
             )
         }
         if let deadline = plan.input.deadline {
@@ -175,7 +215,7 @@ final class CalendarViewModel {
                 date: deadline,
                 item: nil,
                 record: nil,
-                isOverdue: false
+                isMissed: false
             ))
         }
         return entries
@@ -205,11 +245,12 @@ final class CalendarViewModel {
         return [names[6]] + names[0..<6]
     }
 
-    /// The kinds that have something on `day`, in the order the screen lists them.
+    /// The kinds that have something on `day`, in the order the screen lists them. Deleted items
+    /// leave no dot behind.
     func kinds(on day: Date) -> [CalendarItem.Kind] {
         CalendarItem.Kind.allCases.filter { kind in
             planEntries.contains { $0.kind == kind && calendar.isDate($0.date, inSameDayAs: day) }
-                || items.contains { $0.kind == kind && $0.falls(on: day, calendar: calendar) }
+                || activeItems.contains { $0.kind == kind && $0.falls(on: day, calendar: calendar) }
         }
     }
 
@@ -220,10 +261,10 @@ final class CalendarViewModel {
     }
 
     /// Classes: the lesson that falls on the selected day. Every other kind: everything the student
-    /// put there — upcoming, overdue while unrecorded, and recorded so it can be undone. Plan dates
-    /// stay read-only and only appear while they are still ahead.
+    /// put there — upcoming, missed while unrecorded, and recorded so it can be undone. Plan dates
+    /// stay read-only and only appear while they are still ahead. A deleted item is in no list.
     func entries(for kind: CalendarItem.Kind) -> [CalendarEntry] {
-        let own = items.filter { $0.kind == kind }.compactMap { item -> CalendarEntry? in
+        let own = activeItems.filter { $0.kind == kind }.compactMap { item -> CalendarEntry? in
             if item.repeatsWeekly {
                 guard item.falls(on: selectedDay, calendar: calendar) else { return nil }
                 return entry(for: item, occurrence: lessonDate(of: item, on: selectedDay))
@@ -249,9 +290,10 @@ final class CalendarViewModel {
     /// The soonest rows still worth showing on the home card: not yet recorded, today or later.
     ///
     /// A weekly class contributes the next lesson it has NOT recorded. Recording today's lesson
-    /// must not remove the class from the card while next week's lesson is still ahead.
+    /// must not remove the class from the card while next week's lesson is still ahead. A deleted
+    /// item is on no card at all.
     func nextEntries(limit: Int = 3) -> [CalendarEntry] {
-        let own = items.compactMap { item -> CalendarEntry? in
+        let own = activeItems.compactMap { item -> CalendarEntry? in
             let occurrence = item.repeatsWeekly
                 ? item.occurrences(from: today, count: Self.nextLessonSearch, calendar: calendar)
                     .first { item.record(for: $0, calendar: calendar) == nil }
@@ -266,12 +308,16 @@ final class CalendarViewModel {
         return Array((own + fromPlan).sorted { $0.date < $1.date }.prefix(max(0, limit)))
     }
 
-    /// One row for one occurrence: the record it carries and whether it is overdue.
+    /// One row for one occurrence: the record it carries and whether it has been missed.
+    ///
+    /// Missed comes from `CalendarItem.isMissed(_:now:calendar:)` — the same rule the record card
+    /// counts — so a row and the card can never disagree. That includes the class added AFTER
+    /// today's lesson time: its earlier lesson is not missed on the row either. A record settles the
+    /// row in both directions, and a missed row keeps its Done and Skip buttons so the student can
+    /// still answer it.
     private func entry(for item: CalendarItem, occurrence: Date) -> CalendarEntry {
         let record = item.record(for: occurrence, calendar: calendar)
-        let isOverdue = record == nil
-            && !item.repeatsWeekly
-            && calendar.startOfDay(for: occurrence) < today
+        let isMissed = item.isMissed(occurrence, now: now(), calendar: calendar)
         return CalendarEntry(
             id: item.id + "#" + CalendarItem.dayKey(for: occurrence, calendar: calendar),
             kind: item.kind,
@@ -280,7 +326,7 @@ final class CalendarViewModel {
             date: occurrence,
             item: item,
             record: record,
-            isOverdue: isOverdue
+            isMissed: isMissed
         )
     }
 
