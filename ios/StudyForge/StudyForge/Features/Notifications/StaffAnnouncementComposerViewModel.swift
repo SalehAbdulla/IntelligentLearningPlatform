@@ -66,16 +66,29 @@ final class StaffAnnouncementComposerViewModel {
     /// The users the sender may address, narrowed by `userQuery` (case-insensitive, on the
     /// display name or the email). Empty query = every roster user. One place, so the picker and
     /// the tests agree.
+    ///
+    /// WHY THE QUERY IS SPLIT INTO TOKENS
+    /// ----------------------------------
+    /// A sender types what they remember — a first name, part of an address, `student@`. Matching
+    /// the whole string verbatim meant `student@` found nothing when the address was
+    /// `student1@studyforge.test` (the `1` sits between), so the list looked dead. Every
+    /// alphanumeric token of the query must now appear somewhere in the name or the email
+    /// (`student@` → token `student` → matches `student1@…`), and it re-filters on every keystroke
+    /// because `userQuery` is bound straight to the field.
     var userOptions: [StaffAudience] {
         let needle = userQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let tokens = needle
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+            .map(String.init)
+            .filter { !$0.isEmpty }
         return roster
             .filter { user in
                 guard StaffAudience.user(uid: user.id, name: user.displayName).isAllowed(for: senderRole) else {
                     return false
                 }
-                guard !needle.isEmpty else { return true }
-                return user.displayName.lowercased().contains(needle)
-                    || user.email.lowercased().contains(needle)
+                guard !tokens.isEmpty else { return true }
+                let haystack = (user.displayName + " " + user.email).lowercased()
+                return tokens.allSatisfy { haystack.contains($0) }
             }
             .map { StaffAudience.user(uid: $0.id, name: $0.displayName) }
     }
