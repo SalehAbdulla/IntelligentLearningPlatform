@@ -966,6 +966,8 @@ enum L10n: String, CaseIterable, Sendable {
     // accepted.
     case savedCardsTitle              = "savedCards.title"
     case savedCardsAdd                = "savedCards.add"
+    /// The payment-flow step forward: hands the chosen card back to `PaymentView` and enables Pay.
+    case savedCardsContinueToPayment  = "savedCards.continueToPayment"
     case savedCardsSave               = "savedCards.save"
     case savedCardsSecurityNote       = "savedCards.securityNote"
     case savedCardsSimulatedNote      = "savedCards.simulatedNote"

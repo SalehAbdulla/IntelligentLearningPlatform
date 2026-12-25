@@ -908,6 +908,7 @@
  * ──────────────────────────────────────────────────────────────────────── */
 "savedCards.title"               = "Card details";
 "savedCards.add"                 = "Add a card";
+"savedCards.continueToPayment"   = "Continue to payment";
 "savedCards.save"                = "Save card";
 "savedCards.securityNote"        = "Only the last 4 digits of a card are saved. The full number and the CVV are never saved.";
 "savedCards.simulatedNote"       = "Simulated payment. No money will be charged.";
