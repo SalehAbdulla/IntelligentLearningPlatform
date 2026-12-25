@@ -14,7 +14,8 @@ planner for the events the app actually has, and the reminder-reconciliation hoo
 
 **Open these files.**
 - `Core/Notifications/NotificationBadgeModel.swift` — the one `unread` count every bell reads.
-- `Features/Notifications/NotificationsHubView.swift` — inbox · preferences · scheduled reminders.
+- `Features/Notifications/NotificationsInboxView.swift` — the inbox (`init(container:)`), pushed
+  directly by every bell / Notifications row; preferences & scheduled reminders are Profile rows.
 - `DesignSystem/Components/SFNotificationBell.swift` — the bell on Home, Tutor Studio, Admin.
 - `Core/Notifications/NotificationEventPlanner.swift` — quiz due, group activity, achievement.
 - `Core/Planning/ReminderReconciliation.swift` — M3's coordinator; the three hooks applied in
