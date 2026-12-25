@@ -115,8 +115,10 @@ struct TutorDashboardView: View {
                 // a tutor can reach the Notifications hub (inbox · preferences · scheduled) from
                 // the shell rather than nowhere. The 44 pt target and the shared unread badge are
                 // the same component the student bell uses.
+                // F14-b (revised 25 Dec 2026): the bell opens the inbox directly — the hub's
+                // other two rows (preferences, scheduled reminders) now live on Profile.
                 SFNotificationBell(
-                    destination: AnyView(NotificationsHubView(container: container)),
+                    destination: AnyView(NotificationsInboxView(container: container)),
                     badge: container.notificationBadge
                 )
             },
