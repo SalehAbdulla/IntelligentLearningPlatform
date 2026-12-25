@@ -384,6 +384,20 @@ enum L10n: String, CaseIterable, Sendable {
     case libraryDeleteConfirmTitle   = "library.deleteConfirm.title"
     case libraryDeleteConfirmMessage = "library.deleteConfirm.message"
 
+    // F02-g — Recently deleted (14-day recycle bin)
+    case libraryRecentlyDeleted             = "library.recentlyDeleted"
+    case libraryRecentlyDeletedWithCount     = "library.recentlyDeletedWithCount"
+    case libraryTrashTitle                   = "library.trash.title"
+    case libraryTrashEmptyTitle              = "library.trash.emptyTitle"
+    case libraryTrashEmptyBody               = "library.trash.emptyBody"
+    case libraryTrashRestore                 = "library.trash.restore"
+    case libraryTrashDeleteNow               = "library.trash.deleteNow"
+    case libraryTrashDeleteNowConfirmTitle   = "library.trash.deleteNowConfirmTitle"
+    case libraryTrashDeleteNowConfirmMessage = "library.trash.deleteNowConfirmMessage"
+    case libraryTrashDaysLeftOne             = "library.trash.daysLeft.one"
+    case libraryTrashDaysLeftOther           = "library.trash.daysLeft.other"
+    case libraryTrashRestored                = "library.trash.restored"
+
     /// Read out to VoiceOver as part of the row, because a badge is invisible to a screen reader.
     case libraryInCloudA11y      = "library.inCloud.a11y"
 
