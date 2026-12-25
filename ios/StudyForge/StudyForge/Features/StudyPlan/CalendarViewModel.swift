@@ -80,6 +80,29 @@ final class CalendarViewModel {
 
     var today: Date { calendar.startOfDay(for: now()) }
 
+    // MARK: Adding
+
+    /// The moment the add sheet should offer for `day`.
+    ///
+    /// 17:00 on the later of `day` and today, which is the default the design asks for. But a
+    /// default in the PAST is not a default: once 17:00 has gone by, an item saved with it would be
+    /// on screen as Missed the instant it was created. So a suggestion that has already passed
+    /// becomes the start of the next whole hour instead — ahead of the clock, and inside the date
+    /// picker's range.
+    func suggestedDate(for day: Date) -> Date {
+        let start = max(calendar.startOfDay(for: day), today)
+        let five = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: start) ?? start
+        // `>` rather than `>=`: 17:00 exactly is already behind the next tap, so it is no safer
+        // than 16:59 was.
+        return five > now() ? five : nextWholeHour(after: now())
+    }
+
+    /// The start of the first whole hour after `moment`: 20:15 → 21:00.
+    private func nextWholeHour(after moment: Date) -> Date {
+        let hour = calendar.dateInterval(of: .hour, for: moment)?.start ?? moment
+        return calendar.date(byAdding: .hour, value: 1, to: hour) ?? moment
+    }
+
     // MARK: Loading and changes
 
     func load() async {
