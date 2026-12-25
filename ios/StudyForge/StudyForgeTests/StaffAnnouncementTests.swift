@@ -309,4 +309,32 @@ struct StaffAnnouncementTests {
         #expect(!vm.canSend)
         #expect(vm.stillNeeded == L10n.staffNeedAudience.string)
     }
+
+    @Test("A 10,000-user roster draws only one page; Show more grows it; a new search starts at the top")
+    func tenThousandRosterIsPaged() async {
+        let many = (0..<10_000).map { i in
+            PlatformUser(id: "big_\(i)", displayName: "Student \(i)", email: "student\(i)@big.test", role: .student)
+        }
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: InMemoryAdminDirectoryStore(seededWith: many),
+            groupStore: InMemoryGroupStore(),
+            senderRole: .admin,
+            senderName: "Admin"
+        )
+        await vm.load()
+
+        #expect(vm.matchingUserCount == 10_000)
+        #expect(vm.visibleUserOptions.count == StaffAnnouncementComposerViewModel.userPageSize)
+        #expect(vm.moreUsersCount == 10_000 - StaffAnnouncementComposerViewModel.userPageSize)
+
+        vm.showMoreUsers()
+        #expect(vm.visibleUserOptions.count == StaffAnnouncementComposerViewModel.userPageSize * 2)
+
+        // A new search resets the page and narrows the whole roster.
+        vm.setUserQuery("student9999")
+        #expect(vm.visibleUserOptions.count == 1)
+        #expect(vm.visibleUserOptions.first?.title == "Student 9999")
+        #expect(vm.moreUsersCount == 0)
+    }
 }
