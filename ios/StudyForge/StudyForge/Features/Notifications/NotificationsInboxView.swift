@@ -186,18 +186,93 @@ struct NotificationsInboxView: View {
         }
     }
 
+    /// The empty inbox — a designed screen, not a bare "Nothing new".
+    ///
+    /// A student (or a tutor) who lands here has nothing to act on, so the screen says what WILL
+    /// arrive and why: a bell in a circle, the title and a one-line promise, then a card of the
+    /// four things that show up in this inbox with an icon and a plain explanation of each, and a
+    /// closing "You are all caught up." — so the empty state teaches instead of looking broken.
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.emptyTitle)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-            Text(viewModel.emptyBody)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            VStack(spacing: Spacing.s6) {
+                VStack(spacing: Spacing.s3) {
+                    Image(systemName: "bell.badge")
+                        .font(.sfTitleL)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(width: Spacing.s12 * 1.5, height: Spacing.s12 * 1.5)
+                        .background(ColorTokens.primaryContainer, in: .circle)
+                        .accessibilityHidden(true)
+
+                    Text(viewModel.emptyTitle)
+                        .font(.sfTitleM)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .multilineTextAlignment(.center)
+
+                    Text(viewModel.emptyBody)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+
+                VStack(alignment: .leading, spacing: Spacing.s4) {
+                    emptyRow(
+                        symbol: NotificationKind.studyReminder.symbolName,
+                        title: L10n.notificationEmptyReminders.string,
+                        detail: L10n.notificationEmptyRemindersDetail.string
+                    )
+                    emptyRow(
+                        symbol: NotificationKind.quizDue.symbolName,
+                        title: L10n.notificationEmptyQuiz.string,
+                        detail: L10n.notificationEmptyQuizDetail.string
+                    )
+                    emptyRow(
+                        symbol: NotificationKind.groupActivity.symbolName,
+                        title: L10n.notificationEmptyGroups.string,
+                        detail: L10n.notificationEmptyGroupsDetail.string
+                    )
+                    emptyRow(
+                        symbol: NotificationKind.system.symbolName,
+                        title: L10n.notificationEmptyAnnouncements.string,
+                        detail: L10n.notificationEmptyAnnouncementsDetail.string
+                    )
+                }
+                .padding(Spacing.s4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+
+                Text(L10n.notificationEmptyFooter.string)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+            .padding(.horizontal, Layout.screenMargin)
+            .padding(.top, Spacing.s8)
+            .padding(.bottom, Spacing.s6)
+            .frame(maxWidth: Layout.maxContentWidth)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Layout.screenMargin)
+    }
+
+    private func emptyRow(symbol: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: Spacing.s3) {
+            Image(systemName: symbol)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(width: 28, height: 28)
+                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                Text(detail)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
         .accessibilityElement(children: .combine)
     }
 }
