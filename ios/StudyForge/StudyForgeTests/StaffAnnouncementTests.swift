@@ -168,4 +168,40 @@ struct StaffAnnouncementTests {
         #expect(!ProfileVisibility.canSendNotifications(for: .student))
         #expect(!ProfileVisibility.canSendNotifications(for: nil))
     }
+
+    @Test("Searching for a specific user narrows the list by name or email")
+    func userSearchFiltersByNameOrEmail() async {
+        let directory = InMemoryAdminDirectoryStore(seededWith: [
+            PlatformUser(id: "u1", displayName: "Saleh Abdulla", email: "saleh@x.test", role: .student),
+            PlatformUser(id: "u2", displayName: "Noor Hassan", email: "noor@x.test", role: .student),
+            PlatformUser(id: "u3", displayName: "Ali Karim", email: "ali.karim@polytechnic.bh", role: .tutor),
+        ])
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: directory,
+            groupStore: InMemoryGroupStore(),
+            senderRole: .tutor,
+            senderName: "Tutor"
+        )
+        await vm.load()
+
+        // Empty query: every roster user the tutor may address.
+        #expect(vm.userOptions.count == 3)
+
+        // By name (case-insensitive).
+        vm.userQuery = "saleh"
+        #expect(vm.userOptions.map(\.title) == ["Saleh Abdulla"])
+
+        // By email.
+        vm.userQuery = "polytechnic"
+        #expect(vm.userOptions.map(\.title) == ["Ali Karim"])
+
+        // No match.
+        vm.userQuery = "zzz"
+        #expect(vm.userOptions.isEmpty)
+
+        // Clearing restores the full list.
+        vm.userQuery = "   "
+        #expect(vm.userOptions.count == 3)
+    }
 }
