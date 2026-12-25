@@ -54,7 +54,7 @@ enum StaffAudience: Equatable, Sendable, Codable {
         switch self {
         case .user(_, let name): name
         case .group(_, let name): name
-        case .role(let role): role.displayName
+        case .role(let role): role.pluralDisplayName
         case .everyone: L10n.staffAudienceEveryone.string
         }
     }
