@@ -45,6 +45,12 @@ final class NotificationsInboxViewModel {
     private let materials: (any MaterialStore)?
     private let decks: (any DeckStore)?
 
+    /// F14-g — the staff-authored announcements and the recipient this inbox belongs to. When both
+    /// are present, `load()` folds the announcements addressed to the recipient into the inbox.
+    /// Optional so a test that only exercises plan reminders leaves them out and gets no staff rows.
+    private let staffAnnouncements: (any StaffAnnouncementStore)?
+    private let recipient: UserSession?
+
     /// Mirrors the unread count onto the app icon.
     private let badge: any AppBadgeWriting
 
@@ -61,7 +67,9 @@ final class NotificationsInboxViewModel {
         quizzes: (any QuizStore)? = nil,
         groups: (any GroupStore)? = nil,
         materials: (any MaterialStore)? = nil,
-        decks: (any DeckStore)? = nil
+        decks: (any DeckStore)? = nil,
+        staffAnnouncements: (any StaffAnnouncementStore)? = nil,
+        recipient: UserSession? = nil
     ) {
         self.store = store
         self.plans = plans
@@ -71,6 +79,8 @@ final class NotificationsInboxViewModel {
         self.groups = groups
         self.materials = materials
         self.decks = decks
+        self.staffAnnouncements = staffAnnouncements
+        self.recipient = recipient
     }
 
     // MARK: Derived
@@ -140,6 +150,7 @@ final class NotificationsInboxViewModel {
         do {
             await syncPlanReminders()
             await syncEvents()
+            await syncStaff()
             let all = try await store.all()
             state = all.isEmpty ? .empty : .loaded(all)
             await syncBadge()
@@ -198,6 +209,19 @@ final class NotificationsInboxViewModel {
         )
         for event in events {
             try? await store.add(event)
+        }
+    }
+
+    /// F14-g — folds the staff-authored announcements addressed to this recipient into their own
+    /// inbox. Idempotent: the row id is `staff-<announcementId>`, so re-opening replaces rather
+    /// than duplicates (and `store.add` upserts by id). The audience rule is `StaffAudience.matches`
+    /// — one place, so the composer's options and the delivery agree.
+    private func syncStaff() async {
+        guard let staffAnnouncements, let recipient else { return }
+        guard let announcements = try? await staffAnnouncements.all() else { return }
+        for announcement in announcements
+        where announcement.audience.matches(recipient: recipient, recipientGroupIds: recipient.groupIds) {
+            try? await store.add(announcement.notification)
         }
     }
 
