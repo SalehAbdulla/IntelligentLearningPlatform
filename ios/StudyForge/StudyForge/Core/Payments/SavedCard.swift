@@ -91,9 +91,21 @@ enum SavedCardRules {
 
     /// Appends a card. The first card saved becomes the default, because a list with cards and
     /// no default would leave checkout with nothing to preselect.
-    static func adding(_ card: SavedCard, to cards: [SavedCard]) -> [SavedCard] {
+    ///
+    /// `makingDefault` is for the payment flow: a card the student has just typed in there is the
+    /// card they mean to pay with, so it takes the default even when another card already holds
+    /// it. Everywhere else the flag stays false, so adding a card never silently demotes the one
+    /// a payment would use.
+    static func adding(
+        _ card: SavedCard,
+        to cards: [SavedCard],
+        makingDefault: Bool = false
+    ) -> [SavedCard] {
         var result = cards
         result.append(card)
+        if makingDefault {
+            return settingDefault(card.id, in: result)
+        }
         if !result.contains(where: \.isDefault) {
             result[result.startIndex].isDefault = true
         }
