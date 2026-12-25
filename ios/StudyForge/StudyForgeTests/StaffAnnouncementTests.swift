@@ -258,4 +258,26 @@ struct StaffAnnouncementTests {
         vm.userQuery = "abdulla saleh"
         #expect(vm.userOptions.contains { $0.title == "Saleh Abdulla" })
     }
+
+    @Test("The seeded directory roster gives the composer non-zero counts (was 'Students 0 people')")
+    func seededDirectoryAccountsGiveNonZeroCounts() async {
+        let accounts = DemoStaffFixtures.seededDirectoryAccounts()
+        // The four seeded demo accounts + students; includes the student@ address and students.
+        #expect(accounts.contains { $0.email == "student@studyforge.test" && $0.role == .student })
+        #expect(accounts.contains { $0.email == "tutor@studyforge.test" && $0.role == .tutor })
+
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: InMemoryAdminDirectoryStore(seededWith: accounts),
+            groupStore: InMemoryGroupStore(),
+            senderRole: .tutor,
+            senderName: "Tutor"
+        )
+        await vm.load()
+        #expect(vm.recipientCount(for: .role(.student)) > 0)
+        #expect(vm.recipientCount(for: .role(.tutor)) > 0)
+        // And the search finds them.
+        vm.userQuery = "student@"
+        #expect(vm.userOptions.contains { $0.title == "Saleh Abdulla" })
+    }
 }
