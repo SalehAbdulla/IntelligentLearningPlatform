@@ -179,22 +179,30 @@ struct StaffAnnouncementComposerView: View {
     private var targetSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             sectionTitle(L10n.staffTarget.string)
-            targetRow(nil, title: L10n.staffTargetNone.string)
+            Text(L10n.staffTargetHint.string)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+            targetRow(nil, title: L10n.staffTargetNone.string, detail: L10n.staffTargetNoneDetail.string)
             ForEach(NotificationTarget.allCases, id: \.self) { target in
-                targetRow(target, title: targetTitle(target))
+                let label = targetLabel(target)
+                targetRow(target, title: label.title, detail: label.detail)
             }
         }
     }
 
-    private func targetRow(_ target: NotificationTarget?, title: String) -> some View {
+    private func targetRow(_ target: NotificationTarget?, title: String, detail: String) -> some View {
         let isSelected = viewModel.target == target
         return Button {
             viewModel.target = target
         } label: {
-            HStack(spacing: Spacing.s3) {
+            HStack(alignment: .top, spacing: Spacing.s3) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textSecondary)
-                Text(title).font(.sfBody).foregroundStyle(ColorTokens.textPrimary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.sfBodyEmph).foregroundStyle(ColorTokens.textPrimary)
+                    Text(detail).font(.sfFootnote).foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Spacer(minLength: 0)
             }
             .padding(.vertical, Spacing.s2)
@@ -202,7 +210,20 @@ struct StaffAnnouncementComposerView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// One label per destination, matching the screen each target actually opens
+    /// (`NotificationTargetView`): study plan · flashcards · quizzes · study groups · progress.
+    private func targetLabel(_ target: NotificationTarget) -> (title: String, detail: String) {
+        switch target {
+        case .plan: (L10n.staffTargetPlan.string, L10n.staffTargetPlanDetail.string)
+        case .flashcards: (L10n.staffTargetFlashcards.string, L10n.staffTargetFlashcardsDetail.string)
+        case .quiz: (L10n.staffTargetQuiz.string, L10n.staffTargetQuizDetail.string)
+        case .group: (L10n.staffTargetGroups.string, L10n.staffTargetGroupsDetail.string)
+        case .progress: (L10n.staffTargetProgress.string, L10n.staffTargetProgressDetail.string)
+        }
     }
 
     private var sendBar: some View {
@@ -263,15 +284,5 @@ struct StaffAnnouncementComposerView: View {
             .font(.sfSubhead)
             .foregroundStyle(ColorTokens.textSecondary)
             .padding(.top, Spacing.s2)
-    }
-
-    private func targetTitle(_ target: NotificationTarget) -> String {
-        switch target {
-        case .flashcards: L10n.tabStudy.string
-        case .quiz: L10n.notificationKindQuizDue.string
-        case .plan: L10n.tabHome.string
-        case .group: L10n.tabStudy.string
-        case .progress: L10n.tabProgress.string
-        }
     }
 }
