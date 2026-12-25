@@ -29,6 +29,16 @@ enum AppRole: String, Codable, Sendable, CaseIterable {
         case .admin: L10n.sessionRoleAdmin.string
         }
     }
+
+    /// The plural the audience picker uses ("Students", "Tutors", "Admins") — a role audience is
+    /// a group of people, not one account, so the singular name there reads wrong.
+    var pluralDisplayName: String {
+        switch self {
+        case .student: L10n.sessionRoleStudents.string
+        case .tutor: L10n.sessionRoleTutors.string
+        case .admin: L10n.sessionRoleAdmins.string
+        }
+    }
 }
 
 /// The user's subscription tier, mirrored from the `plan` custom claim.
