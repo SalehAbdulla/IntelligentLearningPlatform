@@ -21,9 +21,10 @@ struct CalendarAddView: View {
 
     init(viewModel: CalendarViewModel) {
         self.viewModel = viewModel
-        let day = max(viewModel.selectedDay, viewModel.today)
-        let suggested = viewModel.calendar.date(bySettingHour: 17, minute: 0, second: 0, of: day)
-        _date = State(initialValue: suggested ?? day)
+        // The same rule the view model states and the tests pin: 17:00 on the selected day, or the
+        // next whole hour when 17:00 has gone — a default that is already past would be saved as a
+        // Missed item.
+        _date = State(initialValue: viewModel.suggestedDate(for: viewModel.selectedDay))
     }
 
     private var trimmedTitle: String {
