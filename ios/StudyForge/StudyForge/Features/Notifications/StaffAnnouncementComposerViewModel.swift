@@ -166,6 +166,17 @@ final class StaffAnnouncementComposerViewModel {
 
     // MARK: Actions
 
+    /// One tap on an audience row picks it; tapping the **already-picked** row again un-picks it
+    /// (so a mis-tap can be undone). The identity is `StaffAudience.key`, the same the picker
+    /// compares, so "was this the selected one?" is one rule.
+    func toggle(_ option: StaffAudience) {
+        if selectedAudience?.key == option.key {
+            selectedAudience = nil
+        } else {
+            selectedAudience = option
+        }
+    }
+
     func send() async {
         guard let audience = selectedAudience, canSend else { return }
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
