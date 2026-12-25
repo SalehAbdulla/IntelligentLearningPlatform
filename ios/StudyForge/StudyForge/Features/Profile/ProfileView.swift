@@ -502,6 +502,25 @@ struct ProfileView: View {
                 systemImage: "bell"
             )
 
+            // F14-g — staff (tutor / admin) can send a notification to a user, a group, a role or
+            // everyone. A student has no one to address, so the row is staff-only.
+            if ProfileVisibility.canSendNotifications(for: container.session?.role) {
+                shortcutDivider
+                shortcut(
+                    StaffAnnouncementComposerView(
+                        viewModel: StaffAnnouncementComposerViewModel(
+                            store: container.staffAnnouncements,
+                            directory: container.adminDirectory,
+                            groupStore: container.groups,
+                            senderRole: container.session?.role ?? .tutor,
+                            senderName: container.session?.displayName ?? ""
+                        )
+                    ),
+                    title: L10n.staffSend.string,
+                    systemImage: "paperplane"
+                )
+            }
+
             // Subscription is the STUDENT's paywall entry (D36): a tutor is an approved provider
             // and an admin has no plan, so neither sees it. Notifications and Settings stay for
             // every role. `ManageSubscriptionView` itself is untouched and still used by students.
