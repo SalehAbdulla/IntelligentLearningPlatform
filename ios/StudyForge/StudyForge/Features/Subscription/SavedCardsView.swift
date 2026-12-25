@@ -12,8 +12,9 @@
 //
 //  WHAT THIS SCREEN CANNOT DO
 //  --------------------------
-//  It does not charge anything and is not wired into checkout; the two honesty lines at the bottom
-//  say so.
+//  It does not charge anything; the two honesty lines at the bottom say so. In the payment flow
+//  it also does not PAY: it hands the chosen card back to `PaymentView`, which enables Pay and
+//  leaves the decision to the student. Choosing a card and being charged must not be one tap.
 //
 
 import SwiftUI
@@ -23,8 +24,27 @@ struct SavedCardsView: View {
     @State private var viewModel: SavedCardsViewModel
     @State private var showingAddCard = false
 
+    /// The card the add-card sheet saved, if any. Held until the sheet has finished dismissing
+    /// (`onDismiss`), because popping the navigation stack while a sheet is still on screen leaves
+    /// the transition half-applied.
+    @State private var savedCard: SavedCard?
+
+    /// Non-nil when this screen is a STEP in the payment flow. It receives the card to pay with,
+    /// and the caller is responsible for closing this screen — so the card and the pop are one
+    /// action rather than two that can disagree.
+    private let onCardChosen: ((SavedCard) -> Void)?
+
+    /// Opened from Manage subscription: a place to keep the account's cards.
     init(uid: String, store: any SavedCardStore) {
+        onCardChosen = nil
         _viewModel = State(initialValue: SavedCardsViewModel(uid: uid, store: store))
+    }
+
+    /// Opened from the payment flow: the screen ends by handing `onCardChosen` the card a payment
+    /// should use, and a card saved here becomes the default so that is the card Pay charges.
+    init(uid: String, store: any SavedCardStore, onCardChosen: @escaping (SavedCard) -> Void) {
+        self.onCardChosen = onCardChosen
+        _viewModel = State(initialValue: SavedCardsViewModel(uid: uid, store: store, purpose: .checkout))
     }
 
     var body: some View {
@@ -40,9 +60,7 @@ struct SavedCardsView: View {
                     cardsPanel
                 }
 
-                SFPrimaryButton(title: viewModel.addTitle) {
-                    showingAddCard = true
-                }
+                actions
 
                 notes
             }
@@ -55,9 +73,44 @@ struct SavedCardsView: View {
         // screen rather than a sheet, so the large title is the right hierarchy.
         .navigationTitle(viewModel.title)
         .task { await viewModel.load() }
-        .sheet(isPresented: $showingAddCard) {
-            AddCardSheet(viewModel: viewModel)
+        .sheet(isPresented: $showingAddCard, onDismiss: handBackSavedCard) {
+            AddCardSheet(viewModel: viewModel) { card in
+                savedCard = card
+                showingAddCard = false
+            }
         }
+    }
+
+    // MARK: Buttons
+
+    /// In the payment flow the step forward is "Continue to payment" once a card exists, with
+    /// "Add a card" demoted beside it; everywhere else "Add a card" is the only thing to do here.
+    @ViewBuilder
+    private var actions: some View {
+        if viewModel.offersContinue {
+            VStack(spacing: Spacing.s3) {
+                SFPrimaryButton(title: viewModel.continueTitle) { continueToPayment() }
+
+                SavedCardsSecondaryButton(title: viewModel.addTitle) { showingAddCard = true }
+            }
+        } else {
+            SFPrimaryButton(title: viewModel.addTitle) { showingAddCard = true }
+        }
+    }
+
+    /// Ends this step with the default card — in this flow, the one just saved — in `PaymentView`'s
+    /// hands, which enables Pay. It does not pay.
+    private func continueToPayment() {
+        guard let card = viewModel.cardToPayWith else { return }
+        onCardChosen?(card)
+    }
+
+    /// Called once the sheet has actually gone. Only the payment flow continues from here: from
+    /// Manage subscription the sheet simply closes, as it always has.
+    private func handBackSavedCard() {
+        defer { savedCard = nil }
+        guard viewModel.isCheckout, let card = savedCard else { return }
+        onCardChosen?(card)
     }
 
     // MARK: Cards
@@ -183,6 +236,39 @@ struct SavedCardsView: View {
     }
 }
 
+// MARK: - The secondary action
+
+/// The second action on the screen, for when "Continue to payment" already owns the filled slot.
+///
+/// Outlined rather than filled on purpose: two filled buttons side by side make the student pick
+/// twice, and `SFPrimaryButton` (the design system's only CTA) would give exactly that. Kept
+/// private to this file so the choice stays a local one until a second screen needs it.
+private struct SavedCardsSecondaryButton: View {
+
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.sfBodyEmph)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Spacing.s4)
+                .frame(minHeight: Layout.minTouchTarget)
+                .background {
+                    RoundedRectangle(cornerRadius: Radius.m)
+                        .strokeBorder(ColorTokens.primary, lineWidth: 1)
+                }
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
 // MARK: - Add a card
 
 /// The add-card sheet: number, expiry, CVV and holder, with the refusal shown on the field that
@@ -194,7 +280,12 @@ private struct AddCardSheet: View {
 
     let viewModel: SavedCardsViewModel
 
-    @Environment(\.dismiss) private var dismiss
+    /// Called with the card that was saved, or `nil` when the sheet is closed without one.
+    ///
+    /// The PARENT owns presentation: it closes the sheet by flipping `showingAddCard`, and in the
+    /// payment flow that is also what decides to return to `PaymentView`. One owner means the sheet
+    /// cannot dismiss itself while the screen behind it is mid-transition.
+    let onFinished: (SavedCard?) -> Void
 
     @State private var draft = AddCardDraft()
     @State private var rejection: SavedCardValidationError?
@@ -275,7 +366,7 @@ private struct AddCardSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(viewModel.cancelTitle) { dismiss() }
+                    Button(viewModel.cancelTitle) { onFinished(nil) }
                 }
             }
         }
@@ -317,26 +408,26 @@ private struct AddCardSheet: View {
             defer { isSaving = false }
 
             switch await viewModel.add(draft) {
-            case .saved:
+            case .saved(let saved):
                 // The draft is cleared before the sheet closes: a re-opened sheet must never come
                 // back holding the number that was just saved.
                 draft = AddCardDraft()
                 rejection = nil
-                dismiss()
+                onFinished(saved)
             case .rejected(let error):
                 rejection = error
             case .failed:
                 // Nothing was written; the screen behind the sheet shows the app's error banner.
                 rejection = nil
-                dismiss()
+                onFinished(nil)
             }
         }
     }
 }
 
-// MARK: - Preview
+// MARK: - Previews
 
-#Preview("Payment methods") {
+#Preview("Card details (Manage subscription)") {
     NavigationStack {
         SavedCardsView(
             uid: "preview",
@@ -352,6 +443,29 @@ private struct AddCardSheet: View {
                     ),
                 ],
             ])
+        )
+    }
+}
+
+/// The same screen as a step in the payment flow: the card saved in the preview becomes the
+/// default, and "Continue to payment" is the way back.
+#Preview("Card details (payment step)") {
+    NavigationStack {
+        SavedCardsView(
+            uid: "preview",
+            store: InMemorySavedCardStore(seededWith: [
+                "preview": [
+                    SavedCard(
+                        brand: "Visa",
+                        last4: "4242",
+                        expiryMonth: 12,
+                        expiryYear: 2028,
+                        holderName: "Test Cardholder",
+                        isDefault: true
+                    ),
+                ],
+            ]),
+            onCardChosen: { _ in }
         )
     }
 }
