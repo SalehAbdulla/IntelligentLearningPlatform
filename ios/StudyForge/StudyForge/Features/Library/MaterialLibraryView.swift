@@ -341,6 +341,21 @@ struct MaterialLibraryView: View {
     /// unwired feature is absent rather than inert.
     @ViewBuilder
     private var secondaryDestinations: some View {
+                // F02-g — Recently deleted: where a deleted material waits for 14 days before it is
+                // really deleted, restorable from there. Shown only when there is something in it.
+                if viewModel.archivedCount > 0 {
+                    NavigationLink {
+                        RecentlyDeletedView(store: store, covers: covers, onChanged: {
+                            Task { await viewModel.load() }
+                        })
+                    } label: {
+                        Label(
+                            L10n.libraryRecentlyDeletedWithCount.string(viewModel.archivedCount),
+                            systemImage: "trash"
+                        )
+                    }
+                }
+
                 if let recentSearches, let folderStore, let bookmarkStore, let quizStore {
                     NavigationLink {
                         GlobalSearchView(
