@@ -1041,7 +1041,11 @@ extension AppContainer {
     /// Offline only, for the same reason the student profiles are: admin aggregates and the tutor's
     /// review queue cannot be seeded into a real Firebase project (the rules refuse the docs), and
     /// a mixture of real and fake numbers would be the most misleading dashboard of all.
-    static func demoOfflineStaff(_ profile: DemoStaffProfile, now: Date = .now) -> AppContainer {
+    static func demoOfflineStaff(
+        _ profile: DemoStaffProfile,
+        now: Date = .now,
+        staffAnnouncements: (any StaffAnnouncementStore)? = nil
+    ) -> AppContainer {
         let set = DemoStaffFixtures.set(for: profile, now: now)
         let session = UserSession.demo(role: profile.role)
         let governor = AICostGovernor()
@@ -1056,7 +1060,7 @@ extension AppContainer {
             // F14-g — the staff announcement feed is the on-disk one, the same the live build and
             // the student `-seedDemo` use, so a send from the tutor/admin demo is visible to the
             // student demo launch (and the other way round).
-            staffAnnouncements: FileStaffAnnouncementStore(),
+            staffAnnouncements: staffAnnouncements ?? FileStaffAnnouncementStore(),
             groups: InMemoryGroupStore(seededWith: DemoStaffFixtures.usageGroups(set.groupCount)),
             courses: InMemoryCourseStore(courses: set.courses,
                                          enrollments: set.enrollments,
