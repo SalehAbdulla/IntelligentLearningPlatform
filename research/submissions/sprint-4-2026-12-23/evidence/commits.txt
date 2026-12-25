@@ -1,9 +1,21 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 85751131
-# 286 commits. Each is followed by its GitHub URL.
-# 33 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 4b96b5ba
+# 292 commits. Each is followed by its GitHub URL.
+# 34 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+4b96b5ba  2026-12-25  docs(03): record the inbox scale decision and the unreadCount badge fix
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4b96b5ba
+4ef0c244  2026-12-25  test(F14): make the demo-seed inbox test time-of-day independent
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4ef0c244
+770ee90e  2026-12-25  test(F14): cover unreadCount feeding the badge and its failure
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/770ee90e
+80c3bfd1  2026-12-25  fix(F14): the bell badge reads unreadCount — no 100 cap
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/80c3bfd1
+e8a63fc1  2026-12-25  feat(F14): count unread at the server with a count aggregate
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/e8a63fc1
+d08c4d46  2026-12-25  feat(F14): NotificationStore.unreadCount() so the badge is not capped at the page
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/d08c4d46
 85751131  2026-12-24  docs(03): record the -seedDemo empty inbox cause and fix
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/85751131
 6c7b53ae  2026-12-24  test(F14): cover the demo notification seed showing in the inbox
@@ -578,6 +590,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+98145e6c  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after the demo inbox seed
 26913b1a  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after the target-grade wiring
 ea91ac6e  2026-12-24  docs(sprints): refresh Sprint 4 evidence, count and PDF after B02
 27e80436  2026-12-24  docs(sprints): add the B02 AX3 figure (format step)

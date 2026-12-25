@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 70 created, 101 modified, against base 1cba77ee
+# 70 created, 103 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -180,6 +180,10 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Groups/StudyGroup.swift
   ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Localisation/L10n.swift
+  ios/StudyForge/StudyForge/Core/Notifications/FirestoreNotificationStore.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/FirestoreNotificationStore.swift
+  ios/StudyForge/StudyForge/Core/Notifications/NotificationStore.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Notifications/NotificationStore.swift
   ios/StudyForge/StudyForge/Core/Summaries/FirestoreSummaryStore.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/Summaries/FirestoreSummaryStore.swift
   ios/StudyForge/StudyForge/Core/Summaries/Summary.swift
