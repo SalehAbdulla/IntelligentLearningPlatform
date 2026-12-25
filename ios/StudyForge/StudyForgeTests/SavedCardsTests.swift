@@ -44,9 +44,12 @@ struct SavedCardsTests {
         )
     }
 
-    private func viewModel(seeded: [SavedCard] = []) async -> SavedCardsViewModel {
+    private func viewModel(
+        purpose: SavedCardsViewModel.Purpose = .manage,
+        seeded: [SavedCard] = []
+    ) async -> SavedCardsViewModel {
         let store = InMemorySavedCardStore(seededWith: seeded.isEmpty ? [:] : ["u1": seeded])
-        let model = SavedCardsViewModel(uid: "u1", store: store, now: { self.now })
+        let model = SavedCardsViewModel(uid: "u1", store: store, purpose: purpose, now: { self.now })
         await model.load()
         return model
     }
@@ -185,6 +188,73 @@ struct SavedCardsTests {
         #expect(model.cards.count == 1)
         #expect(model.cards[0].isDefault, "a list with cards and no default would preselect nothing")
         #expect(model.isEmpty == false, "the empty state is gone once a card exists")
+    }
+
+    @Test("In the payment flow a saved card becomes the default, so it is the card Pay uses")
+    func savedCardBecomesTheDefaultInThePaymentFlow() async throws {
+        // The account already has a default: the card entered here must still win, because it is
+        // the card the student has just said they want to pay with.
+        let model = await viewModel(purpose: .checkout, seeded: [card(id: "a", isDefault: true)])
+
+        let outcome = await model.add(draft())
+        guard case .saved(let saved) = outcome else {
+            Issue.record("the test card must save, got \(outcome)")
+            return
+        }
+
+        #expect(saved.isDefault, "the saved card is the one the payment will use")
+        #expect(model.cards.first?.id == "a", "the older card stays in the list")
+        #expect(model.cards.filter(\.isDefault).map(\.id) == [saved.id], "still exactly one default")
+        #expect(model.cardToPayWith?.id == saved.id)
+    }
+
+    @Test("From Manage subscription a second card does not take the default")
+    func manageKeepsTheExistingDefault() async throws {
+        let model = await viewModel(seeded: [card(id: "a", isDefault: true)])
+
+        let outcome = await model.add(draft())
+        guard case .saved(let saved) = outcome else {
+            Issue.record("the test card must save, got \(outcome)")
+            return
+        }
+
+        #expect(saved.isDefault == false, "today's behaviour: adding a card demotes nothing")
+        #expect(model.cards.filter(\.isDefault).map(\.id) == ["a"])
+    }
+
+    @Test("The rule itself: adding with makingDefault hands the flag to the new card")
+    func addingCanMakeTheNewCardDefault() {
+        let existing = card(id: "a", isDefault: true)
+        let added = SavedCard(
+            id: "b",
+            brand: "Mastercard",
+            last4: "4444",
+            expiryMonth: 1,
+            expiryYear: 2029,
+            holderName: "Test Cardholder"
+        )
+
+        #expect(SavedCardRules.adding(added, to: [existing]).filter(\.isDefault).map(\.id) == ["a"])
+        #expect(
+            SavedCardRules.adding(added, to: [existing], makingDefault: true).filter(\.isDefault).map(\.id) == ["b"]
+        )
+    }
+
+    @Test("Continue to payment is offered only in the payment flow, and only with a card")
+    func continueIsOfferedOnlyInThePaymentFlow() async {
+        let emptyCheckout = await viewModel(purpose: .checkout)
+        #expect(emptyCheckout.isCheckout)
+        #expect(emptyCheckout.offersContinue == false, "there is nothing to continue with yet")
+        #expect(emptyCheckout.continueTitle == "Continue to payment")
+        #expect(emptyCheckout.continueTitle == L10n.savedCardsContinueToPayment.string)
+
+        let checkout = await viewModel(purpose: .checkout, seeded: [card(id: "a", isDefault: true)])
+        #expect(checkout.offersContinue)
+        #expect(checkout.cardToPayWith?.id == "a", "Continue hands back the default card")
+
+        let manage = await viewModel(seeded: [card(id: "a", isDefault: true)])
+        #expect(manage.isCheckout == false)
+        #expect(manage.offersContinue == false, "Manage subscription keeps Add a card as the only button")
     }
 
     @Test("Set as default moves the default, and only one card holds it")
