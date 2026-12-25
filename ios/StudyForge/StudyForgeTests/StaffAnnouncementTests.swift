@@ -64,6 +64,16 @@ struct StaffAnnouncementTests {
         #expect(!StaffAudience.everyone.isAllowed(for: .student))
     }
 
+    @Test("A role audience is plural — Students, Tutors, Admins (you send to many)")
+    func roleAudienceTitlesArePlural() {
+        #expect(StaffAudience.role(.student).title == "Students")
+        #expect(StaffAudience.role(.tutor).title == "Tutors")
+        #expect(StaffAudience.role(.admin).title == "Admins")
+        #expect(AppRole.student.pluralDisplayName == L10n.sessionRoleStudents.string)
+        #expect(AppRole.tutor.pluralDisplayName == L10n.sessionRoleTutors.string)
+        #expect(AppRole.admin.pluralDisplayName == L10n.sessionRoleAdmins.string)
+    }
+
     // MARK: Delivery
 
     @Test("Only announcements addressed to the recipient fold into their inbox, idempotently")
