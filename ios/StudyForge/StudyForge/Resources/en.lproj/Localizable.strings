@@ -1282,3 +1282,25 @@
 "coach.cloudPrivacyNote"          = "The cloud generates the wording, but the passages are found on your device. Your files are never uploaded.";
 "coach.continueOffline"           = "Continue offline";
 
+/* F14-g — staff announcements (send a notification to a user, group, role or everyone). */
+"notification.staff.send"              = "Send a notification";
+"notification.staff.sendSubtitle"      = "Message a student, a group, a role, or everyone.";
+"notification.staff.audience"          = "Who is it for?";
+"notification.staff.message"           = "Message";
+"notification.staff.titlePlaceholder"  = "e.g. Revision clinic on Thursday";
+"notification.staff.messagePlaceholder"= "What should they know?";
+"notification.staff.target"            = "Opens";
+"notification.staff.targetNone"        = "Nothing (a notice)";
+"notification.staff.sendButton"        = "Send";
+"notification.staff.needAudience"      = "Choose who this is for.";
+"notification.staff.needTitle"         = "Add a title.";
+"notification.staff.needMessage"       = "Write a message.";
+"notification.staff.recipients"        = "%d recipient(s) · %@";
+"notification.staff.sent"              = "Sent to %d recipient(s) · %@";
+"notification.staff.everyone"          = "Everyone";
+"notification.staff.audienceSection"   = "Audience";
+"notification.staff.messageSection"    = "Message";
+"notification.staff.targetSection"     = "Opens";
+"notification.staff.forPrefix"         = "For: ";
+"notification.staff.from"              = "From %@";
+
