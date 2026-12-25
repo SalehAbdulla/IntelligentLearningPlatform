@@ -3,7 +3,7 @@
 //  StudyForge
 //
 //  F06 — the calendar's two read-only surfaces away from the calendar screen: the next three items
-//  on Home, and the done/skipped record on Progress.
+//  on Home, and the done/skipped/missed record with its history on Progress.
 //
 
 import SwiftUI
@@ -11,8 +11,8 @@ import SwiftUI
 /// Home's "My calendar" card: the next three items, tapping through to the calendar.
 ///
 /// It reuses `CalendarViewModel`, so the rows it prints are the rows the calendar prints — a class
-/// shows its next lesson, a one-off shows its own date, and anything already recorded is left out
-/// because it is no longer something to do.
+/// shows its next lesson, a one-off shows its own date, anything already recorded is left out
+/// because it is no longer something to do, and an item the student deleted is left out entirely.
 struct MyCalendarCard: View {
 
     private let planStore: any StudyPlanStore
@@ -89,11 +89,13 @@ struct MyCalendarCard: View {
     }
 }
 
-/// Progress's "Calendar record" card: how many items were done and skipped, and the five most recent
-/// decisions.
+/// Progress's "Calendar record" card: how many items were done, skipped and missed, and the eight
+/// most recent events.
 ///
 /// It stands on its own — the Progress screen shows it in the empty state too, because a recorded
-/// calendar is progress the study statistics cannot see.
+/// calendar is progress the study statistics cannot see. "Missed" is computed from the clock, so it
+/// includes the lesson that slipped by while the app was closed; "Done" outlives a deleted item,
+/// because finishing the work did not stop being true when the row was removed.
 struct CalendarRecordCard: View {
 
     private let store: any CalendarItemStore
@@ -113,17 +115,23 @@ struct CalendarRecordCard: View {
             HStack(spacing: Spacing.s3) {
                 tally(summary.done, label: L10n.calendarRecordDone.string, tint: ColorTokens.successText)
                 tally(summary.skipped, label: L10n.calendarRecordSkipped.string, tint: ColorTokens.textSecondary)
+                tally(summary.missed, label: L10n.calendarRecordMissed.string, tint: ColorTokens.warningText)
             }
 
-            if summary.recent.isEmpty {
+            Text(L10n.calendarRecordHistory.string)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+
+            if summary.history.isEmpty {
                 Text(L10n.calendarRecordEmpty.string)
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
-                    ForEach(summary.recent) { entry in
-                        recentRow(entry)
+                    ForEach(summary.history) { entry in
+                        historyRow(entry)
                     }
                 }
             }
@@ -158,22 +166,30 @@ struct CalendarRecordCard: View {
         .accessibilityValue("\(value)")
     }
 
-    private func recentRow(_ entry: CalendarRecordEntry) -> some View {
-        let isDone = entry.record.outcome == .done
-        let when = entry.record.occurrence.formatted(
+    /// One event: the action, the item, and the day it belonged to. The action is a WORD, not only
+    /// an icon — "Undone" and "Deleted" cannot be told apart from "Done" and "Skipped" by shape
+    /// alone, and colour is never the only signal.
+    private func historyRow(_ entry: CalendarRecordEntry) -> some View {
+        let when = entry.event.occurrence.formatted(
             .dateTime.weekday(.abbreviated).day().month(.abbreviated)
         )
+        let action = actionText(entry.event.action)
 
         return HStack(spacing: Spacing.s2) {
-            Image(systemName: isDone ? "checkmark.circle.fill" : "arrow.uturn.right.circle")
+            Image(systemName: actionSymbol(entry.event.action))
                 .font(.sfFootnote)
-                .foregroundStyle(isDone ? ColorTokens.successText : ColorTokens.textSecondary)
+                .foregroundStyle(actionTint(entry.event.action))
                 .accessibilityHidden(true)
 
-            Text(entry.title)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(entry.title)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(1)
+                Text(action)
+                    .font(.sfCaption)
+                    .foregroundStyle(actionTint(entry.event.action))
+            }
 
             Spacer(minLength: Spacing.s2)
 
@@ -182,9 +198,34 @@ struct CalendarRecordCard: View {
                 .foregroundStyle(ColorTokens.textSecondary)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "\(entry.title), \(isDone ? L10n.calendarStatusDone.string : L10n.calendarStatusSkipped.string), \(when)"
-        )
+        .accessibilityLabel("\(action), \(entry.title), \(when)")
+    }
+
+    private func actionText(_ action: CalendarEvent.Action) -> String {
+        switch action {
+        case .done: L10n.calendarStatusDone.string
+        case .skipped: L10n.calendarStatusSkipped.string
+        case .undone: L10n.calendarHistoryUndone.string
+        case .deleted: L10n.calendarHistoryDeleted.string
+        }
+    }
+
+    private func actionSymbol(_ action: CalendarEvent.Action) -> String {
+        switch action {
+        case .done: "checkmark.circle.fill"
+        case .skipped: "arrow.uturn.right.circle"
+        case .undone: "arrow.uturn.backward"
+        case .deleted: "trash"
+        }
+    }
+
+    private func actionTint(_ action: CalendarEvent.Action) -> Color {
+        switch action {
+        case .done: ColorTokens.successText
+        case .skipped: ColorTokens.textSecondary
+        case .undone: ColorTokens.primary
+        case .deleted: ColorTokens.error
+        }
     }
 }
 
