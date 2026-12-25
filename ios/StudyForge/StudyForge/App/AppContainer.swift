@@ -1057,6 +1057,11 @@ extension AppContainer {
             summaries: InMemorySummaryStore(seededWith: DemoStaffFixtures.usageSummaries(set.summaryCount)),
             decks: InMemoryDeckStore(seededWith: DemoStaffFixtures.usageDecks(set.flashcardCount)),
             quizzes: InMemoryQuizStore(seededWith: DemoStaffFixtures.usageQuizzes(set.quizCount)),
+            // F14 — a tutor/admin's own inbox is seeded so opening the bell shows real rows, not
+            // "Nothing new". Staff get their work (reviews to do, reports to moderate, a digest).
+            notifications: InMemoryNotificationStore(
+                seededWith: DemoStaffFixtures.staffNotifications(for: profile.role, now: now)
+            ),
             // F14-g — the staff announcement feed is the on-disk one, the same the live build and
             // the student `-seedDemo` use, so a send from the tutor/admin demo is visible to the
             // student demo launch (and the other way round).
