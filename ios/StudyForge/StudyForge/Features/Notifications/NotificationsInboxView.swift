@@ -28,7 +28,9 @@ struct NotificationsInboxView: View {
         quizzes: (any QuizStore)? = nil,
         groups: (any GroupStore)? = nil,
         materials: (any MaterialStore)? = nil,
-        decks: (any DeckStore)? = nil
+        decks: (any DeckStore)? = nil,
+        staffAnnouncements: (any StaffAnnouncementStore)? = nil,
+        recipient: UserSession? = nil
     ) {
         _viewModel = State(
             initialValue: NotificationsInboxViewModel(
@@ -39,7 +41,9 @@ struct NotificationsInboxView: View {
                 quizzes: quizzes,
                 groups: groups,
                 materials: materials,
-                decks: decks
+                decks: decks,
+                staffAnnouncements: staffAnnouncements,
+                recipient: recipient
             )
         )
         self.destination = destination
