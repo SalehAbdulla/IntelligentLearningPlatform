@@ -231,6 +231,17 @@ final class PaymentViewModel {
         hasLoadedCards = true
     }
 
+    /// Takes the card the student chose (or just saved) on the saved-cards screen.
+    ///
+    /// It does NOT charge: the card selects what Pay would use, and pressing Pay stays the
+    /// student's decision. `hasLoadedCards` is set because the card came from the store, which the
+    /// saved-cards screen has just read and written.
+    func selectCard(_ card: SavedCard) {
+        defaultCard = card
+        hasLoadedCards = true
+        error = nil
+    }
+
     /// Requests the charge. On success the ENTITLEMENT comes back from the gateway, which
     /// is the only writer of it — this view model never decides that a plan is owned.
     func pay() async {
