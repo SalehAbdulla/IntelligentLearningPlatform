@@ -90,6 +90,58 @@ enum DemoStaffFixtures {
     static func uids(_ prefix: String, count: Int) -> [String] {
         (0..<count).map { "\(prefix)_uid_\($0)" }
     }
+
+    /// F14 — a tutor's / admin's own inbox, so opening the bell from the staff demo shows real
+    /// rows instead of an empty "Nothing new". Staff do not get a student's study reminders or a
+    /// quiz; what they actually get is work for them: drafts to review, a course announcement, a
+    /// weekly digest. A tutor gets the review queue; an admin gets the moderation queue + digest.
+    static func staffNotifications(for role: AppRole, now: Date = .now) -> [StudyNotification] {
+        switch role {
+        case .tutor:
+            [
+                StudyNotification(
+                    id: "staff_demo_tutor_1", kind: .system,
+                    title: "3 drafts to review",
+                    body: "Your students submitted summaries and flashcards for approval.",
+                    target: .group, isRead: false,
+                    createdAt: now.addingTimeInterval(-12 * 60)
+                ),
+                StudyNotification(
+                    id: "staff_demo_tutor_2", kind: .system,
+                    title: "New submission",
+                    body: "Sara Ali submitted a quiz for IT8108.",
+                    target: .progress, isRead: false,
+                    createdAt: now.addingTimeInterval(-2 * 3_600)
+                ),
+                StudyNotification(
+                    id: "staff_demo_tutor_3", kind: .system,
+                    title: "Weekly digest",
+                    body: "Your courses had 128 students active this week.",
+                    target: .progress, isRead: true,
+                    createdAt: now.addingTimeInterval(-86_400)
+                ),
+            ]
+        case .admin:
+            [
+                StudyNotification(
+                    id: "staff_demo_admin_1", kind: .system,
+                    title: "4 reports to moderate",
+                    body: "Content reported by students is waiting in the moderation queue.",
+                    target: .group, isRead: false,
+                    createdAt: now.addingTimeInterval(-8 * 60)
+                ),
+                StudyNotification(
+                    id: "staff_demo_admin_2", kind: .system,
+                    title: "Weekly digest",
+                    body: "128 accounts, 47 active this week, 6 at risk.",
+                    target: .progress, isRead: true,
+                    createdAt: now.addingTimeInterval(-86_400)
+                ),
+            ]
+        case .student:
+            []
+        }
+    }
 }
 
 #endif
