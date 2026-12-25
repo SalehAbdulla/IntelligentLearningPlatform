@@ -681,6 +681,17 @@ enum L10n: String, CaseIterable, Sendable {
     case calendarDeleteMessage          = "calendar.delete.message"
     case calendarDeleteWeeklyMessage    = "calendar.delete.weeklyMessage"
 
+    // MARK: F06 the study plan on the calendar
+    // The section that shows what the PLAN itself puts on a day — its sessions and its weekly
+    // blocks. Read-only by design: every row says where it is changed, because the plan owns it and
+    // the calendar only displays it.
+    case calendarStudyPlan              = "calendar.studyPlan"
+    case calendarStudyPlanEmpty         = "calendar.studyPlan.empty"
+    case calendarStudyPlanChangedInPlan = "calendar.studyPlan.changedInPlan"
+    /// The fourth state of a session row. Done, skipped and missed reuse the calendar's own words;
+    /// "Upcoming" is its own string because "Not started" is the Study plan screen's phrasing.
+    case calendarStudyPlanUpcoming      = "calendar.studyPlan.upcoming"
+
     // MARK: F06 calendar recording
     case calendarMarkDone              = "calendar.action.done"
     case calendarMarkSkip              = "calendar.action.skip"

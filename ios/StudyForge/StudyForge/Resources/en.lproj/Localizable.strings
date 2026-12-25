@@ -529,6 +529,13 @@
 "plan.finalMinute.body"         = "After %@, when you open your plan we check for study activity during the session (quizzes, flashcards, summaries or the AI tutor). If we find some, it is recorded as done automatically. If not, it stays open so you can still mark it done.";
 "plan.finalMinute.keepGoing"    = "Keep going";
 
+/* The study plan's own rows on the calendar: its sessions and its weekly blocks. Read-only there,
+ * which is why every row carries `changedInPlan`. */
+"calendar.studyPlan"              = "Study plan";
+"calendar.studyPlan.empty"        = "Nothing from your plan on this day";
+"calendar.studyPlan.changedInPlan" = "Changed in Study plan";
+"calendar.studyPlan.upcoming"     = "Upcoming";
+
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
  * Shown on the wizard's availability step when the selected time cannot fit
  * every requested session. The two duration rows take a pre-formatted string
