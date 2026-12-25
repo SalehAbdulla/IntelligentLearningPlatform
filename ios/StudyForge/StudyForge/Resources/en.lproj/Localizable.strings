@@ -1177,3 +1177,8 @@
 "calendar.record.empty"              = "Nothing recorded yet";
 "calendar.history.undone"            = "Undone";
 "calendar.history.deleted"           = "Deleted";
+
+/* F06 calendar delete confirmation — the trash button asks before the row leaves the calendar. */
+"calendar.delete.title"              = "Delete \"%@\"?";
+"calendar.delete.message"            = "It will be removed from your calendar. Work you marked Done still counts.";
+"calendar.delete.weeklyMessage"      = "Every weekly lesson of this class will be removed. Lessons you marked Done still count.";

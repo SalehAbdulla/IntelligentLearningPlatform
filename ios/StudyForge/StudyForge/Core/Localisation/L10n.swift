@@ -662,6 +662,11 @@ enum L10n: String, CaseIterable, Sendable {
     case calendarReminderAt             = "calendar.reminderAt"
     case calendarNotificationStarts     = "calendar.notification.starts"
     case calendarNotificationAssignment = "calendar.notification.assignment"
+    /// The trash button asks before it deletes, because the row leaves the calendar. The weekly
+    /// sentence exists because deleting a class takes every one of its lessons with it.
+    case calendarDeleteTitle            = "calendar.delete.title"
+    case calendarDeleteMessage          = "calendar.delete.message"
+    case calendarDeleteWeeklyMessage    = "calendar.delete.weeklyMessage"
 
     // MARK: F06 calendar recording
     case calendarMarkDone              = "calendar.action.done"
