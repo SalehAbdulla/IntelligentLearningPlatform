@@ -1330,6 +1330,8 @@
 "notification.staff.searchUsers"       = "Find a user";
 "notification.staff.searchUsersPlaceholder" = "Search by name or email";
 "notification.staff.noUsersFound"      = "No users match that search.";
+"notification.staff.userMatchCount"    = "%d users match";
+"notification.staff.showMoreUsers"     = "Show %d more";
 "notification.staff.groups"            = "A group";
 "notification.staff.oneRecipient"      = "1 person";
 "notification.staff.recipientCount"    = "%d people";
