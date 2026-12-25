@@ -1394,6 +1394,8 @@ enum L10n: String, CaseIterable, Sendable {
     case staffSearchUsers                = "notification.staff.searchUsers"
     case staffSearchUsersPlaceholder     = "notification.staff.searchUsersPlaceholder"
     case staffNoUsersFound               = "notification.staff.noUsersFound"
+    case staffUserMatchCount             = "notification.staff.userMatchCount"
+    case staffShowMoreUsers              = "notification.staff.showMoreUsers"
     case staffGroups                     = "notification.staff.groups"
     case staffOneRecipient               = "notification.staff.oneRecipient"
     case staffRecipientCount             = "notification.staff.recipientCount"
