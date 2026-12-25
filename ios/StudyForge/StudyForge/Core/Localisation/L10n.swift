@@ -562,6 +562,19 @@ enum L10n: String, CaseIterable, Sendable {
     case planCountdownTimeUp        = "plan.countdown.timeUp"
     case planCountdownAccessibility = "plan.countdown.accessibility"
 
+    // MARK: F06 final-minute card
+    // What happens if the student does NOTHING in the last minute of a running session: the window
+    // closes, the app looks for study activity inside it, and a session with none stays open. Said
+    // while there is still time to act on it.
+    //
+    // `%@` in `body` is the session's end time, PRE-FORMATTED by the sheet's `timeText` — never an
+    // `Int`, because a `%d` here would be a runtime crash rather than a compile error
+    // (`check-strings.py` enforces the placeholder kinds).
+    case planFinalMinuteTitle       = "plan.finalMinute.title"
+    case planFinalMinuteBody        = "plan.finalMinute.body"
+    /// The secondary button that only closes the sheet. It changes nothing about the session.
+    case planFinalMinuteKeepGoing   = "plan.finalMinute.keepGoing"
+
     // MARK: F06 session-end notifications (stage 6)
     // The two banners a RUNNING session owns: "1 minute left" at end − 60 s and "Time is up" at
     // end. Their TITLE is the session's subject (the same choice the 30-minute reminder makes), so

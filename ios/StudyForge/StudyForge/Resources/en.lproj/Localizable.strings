@@ -522,6 +522,13 @@
 "plan.reminders.beforeStart"    = "Before start";
 "plan.sessionActivityNote"      = "Forget to tap Mark done? We check your study activity during the session and record it for you.";
 
+/* The final-minute card: what happens if the student does nothing. `%@` is the session end time,
+ * pre-formatted by the sheet's own time formatter, so it cannot quote a different minute from the
+ * `Ends` row above it. */
+"plan.finalMinute.title"        = "If you do nothing";
+"plan.finalMinute.body"         = "After %@, when you open your plan we check for study activity during the session (quizzes, flashcards, summaries or the AI tutor). If we find some, it is recorded as done automatically. If not, it stays open so you can still mark it done.";
+"plan.finalMinute.keepGoing"    = "Keep going";
+
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
  * Shown on the wizard's availability step when the selected time cannot fit
  * every requested session. The two duration rows take a pre-formatted string
