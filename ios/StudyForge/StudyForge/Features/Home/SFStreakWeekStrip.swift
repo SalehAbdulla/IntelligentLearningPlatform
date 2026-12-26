@@ -110,6 +110,10 @@ struct SFStreakWeekStrip: View {
                 .font(.sfCaption2)
                 .foregroundStyle(today ? ColorTokens.primary : ColorTokens.textTertiary)
                 .lineLimit(1)
+                // The weekday initial is the dot's caption, not body copy: at AX3 it grew to 31 pt
+                // and the seven letters collided ("SSMTWTF", 26 Dec 2026). Capped so the strip
+                // keeps seven distinct dots; the full streak label beside it is the readable text.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
 
             Circle()
                 .fill(studied ? ColorTokens.accent : ColorTokens.surfaceVariant)
