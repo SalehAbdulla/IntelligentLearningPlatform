@@ -791,21 +791,19 @@ struct FolderVisibilityTests {
         #expect(try await store.folder(id: "f1")?.activity.isEmpty == true)
     }
 
-    @Test("A Private folder accepts an invitation — it can be shared with chosen people")
-    func privateFolderAcceptsInvitations() async throws {
+    @Test("A Private folder takes no invitations — the ACTION refuses, not only the button")
+    func privateFolderRefusesInvitations() async throws {
         let (viewModel, store) = await model()
         await viewModel.setVisibility(.privateToOwner)
-        #expect(viewModel.canInvite, "a Private folder is still shareable by a member who may write")
+        #expect(viewModel.canInvite == false, "a Private folder has no members to add")
+        #expect(viewModel.showsPrivateNoMembersHint, "and its owner is told why instead")
 
         await viewModel.invite(
             [FolderMemberCandidate(uid: "uid_layla", name: "Layla")],
             permission: .view
         )
 
-        let stored = try #require(try await store.folder(id: "f1"))
-        #expect(stored.visibility == .privateToOwner, "still Private")
-        #expect(stored.members.count == 2)
-        #expect(stored.members.last?.uid == "uid_layla", "the invited member carries a real uid")
+        #expect(try await store.folder(id: "f1")?.members.count == 1, "nobody was invited")
     }
 
     @Test("A viewer cannot invite, whatever the visibility")
@@ -830,9 +828,33 @@ struct FolderVisibilityTests {
         #expect(try await store.folder(id: "f1")?.members.count == 2, "nobody was invited")
     }
 
-    @Test("A Public folder accepts invitations, and every invited member carries a real uid")
+    @Test("An editor cannot invite — only the OWNER of a Public folder may")
+    func editorCannotInvite() async throws {
+        let store = InMemoryFolderStore(seededWith: [
+            SharedFolder(id: "f1", name: "x", members: [
+                FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara"),
+                FolderMember(name: "Omar", permission: .edit, uid: "uid_omar"),
+            ], visibility: .shared)
+        ])
+        let viewModel = FolderDetailViewModel(
+            folderId: "f1", folders: store, materials: InMemoryMaterialStore(),
+            me: "Omar", meUid: "uid_omar"
+        )
+        await viewModel.load()
+
+        #expect(viewModel.role == .editor, "Omar may write, but he is not the owner")
+        #expect(viewModel.canInvite == false)
+        await viewModel.invite(
+            [FolderMemberCandidate(uid: "uid_noor", name: "Noor")],
+            permission: .view
+        )
+        #expect(try await store.folder(id: "f1")?.members.count == 2, "nobody was invited")
+    }
+
+    @Test("A Public folder lets its owner invite, and every invited member carries a real uid")
     func sharedFolderAcceptsInvitations() async throws {
         let (viewModel, store) = await model()
+        #expect(viewModel.role == .owner)
         #expect(viewModel.canInvite)
 
         await viewModel.invite([

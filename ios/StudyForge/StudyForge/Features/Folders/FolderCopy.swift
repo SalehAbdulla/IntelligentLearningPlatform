@@ -17,8 +17,8 @@
 //
 //  M1 SHOULD MIGRATE THESE to `L10n` + `Localizable.strings` as
 //  `folder.visibilityPrivate` / `folder.visibilityPublic` / `folder.visibilityLabel` /
-//  `folder.editAppearance` / `folder.colorLabel` / `folder.iconLabel`, and this file should then be
-//  deleted and the call sites pointed at `L10n`.
+//  `folder.editAppearance` / `folder.colorLabel` / `folder.iconLabel` / `folder.privateNoMembersHint`,
+//  and this file should then be deleted and the call sites pointed at `L10n`.
 //
 
 import Foundation
@@ -51,4 +51,7 @@ enum FolderCopy {
 
     /// The icon row's label, shared by the create sheet and the edit-appearance sheet.
     static var iconLabel: String { text("folder.iconLabel") }
+
+    /// The hint shown in place of "Add member" on a Private folder the student owns.
+    static var privateNoMembersHint: String { text("folder.private.noMembersHint") }
 }

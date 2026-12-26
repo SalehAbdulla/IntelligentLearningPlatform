@@ -356,10 +356,15 @@ struct FolderDetailView: View {
                 visibilityControl
             }
 
-            // HIDDEN, not disabled, when the folder is owner-only: an "Add member" that can never
-            // succeed is worse than no control at all — the same rule the Add-item button follows.
+            // HIDDEN, not disabled, unless the student may add members — only the OWNER of a PUBLIC
+            // folder can. A Private folder the student owns swaps the button for a hint that says why.
             if viewModel.canInvite {
                 SFPrimaryButton(title: viewModel.addMemberTitle) { openMemberPicker() }
+            } else if viewModel.showsPrivateNoMembersHint {
+                Text(viewModel.privateNoMembersHint)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             ForEach(viewModel.members) { member in

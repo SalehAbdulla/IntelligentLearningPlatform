@@ -134,12 +134,19 @@ final class FolderDetailViewModel {
     /// disabled, for the same reason as before: a control the student can never use is worse than none.
     var canAddItems: Bool { role.canAddItems }
 
-    /// Whether this student may invite people to the folder.
+    /// Whether this student may add members to the folder.
     ///
-    /// ROLE-based, not visibility-based: a member who may write (owner or editor) may share the folder
-    /// with chosen people, whatever its visibility — a Private folder is still shareable, and
-    /// `invite(_:permission:)` re-checks the same gate, so the button and the action cannot disagree.
-    var canInvite: Bool { role.canWrite }
+    /// TWO CONDITIONS, and both must hold: the student must be the OWNER (not merely an editor), and
+    /// the folder must be PUBLIC. A PRIVATE folder takes no members at all, and `invite(_:permission:)`
+    /// and `addMember(name:permission:)` both re-check this gate, so the control and the actions agree.
+    var canInvite: Bool { role == .owner && folder?.visibility == .shared }
+
+    /// Whether the Members tab replaces "Add member" with the Private-folder hint: the student OWNS a
+    /// PRIVATE folder, so there is no invitation control and the owner is told why.
+    var showsPrivateNoMembersHint: Bool { role == .owner && folder?.visibility == .privateToOwner }
+
+    /// The hint shown in place of "Add member" on a Private folder the student owns.
+    var privateNoMembersHint: String { FolderCopy.privateNoMembersHint }
 
     // MARK: Copy
 
@@ -381,7 +388,11 @@ final class FolderDetailViewModel {
     /// Such a member has NO uid — see `FolderMember` — and this method does not invent one. Where the
     /// person can be chosen from the directory, `invite(_:permission:)` is the path that records a
     /// real identity.
+    ///
+    /// Carries the SAME `canInvite` gate as `invite(_:permission:)` — owner of a Public folder — so
+    /// the typed-name path cannot add a member a Private folder refuses either.
     func addMember(name: String, permission: FolderPermission) async {
+        guard canInvite else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         guard folder?.contains(memberNamed: trimmed) != true else {
@@ -400,9 +411,8 @@ final class FolderDetailViewModel {
     /// Each invitation is written with the candidate's REAL uid, which is what makes the member
     /// identifiable and what lets the mapper key a `folders/{id}/members/{uid}` document for them.
     /// Anyone already in the folder is skipped, so a stale selection cannot produce a duplicate —
-    /// and the whole action carries the ROLE gate (`canInvite`), so a caller who may not write refuses
-    /// even when it reaches this method directly. Visibility no longer decides who may be invited: a
-    /// Private folder can be shared with chosen people like any other.
+    /// and the whole action carries the `canInvite` gate (OWNER of a PUBLIC folder), so a caller who
+    /// may not add members refuses even when it reaches this method directly.
     func invite(_ candidates: [FolderMemberCandidate], permission: FolderPermission) async {
         guard canInvite, !candidates.isEmpty else { return }
         memberError = nil

@@ -4,3 +4,4 @@
 "folder.editAppearance"     = "Edit appearance";
 "folder.colourLabel"        = "Colour";
 "folder.iconLabel"          = "Icon";
+"folder.private.noMembersHint" = "A Private folder is only for you. Switch to Public to add people.";
