@@ -121,6 +121,64 @@ struct ProgressSnapshotTests {
         #expect(snapshot.weakTopics.isEmpty)
     }
 
+    /// A quiz can be RETAKEN, so the same question is answered in more than one attempt. Building
+    /// the per-question map with `uniqueKeysWithValues:` trapped on the second answer
+    /// ("Duplicate values for key: …"), which crashed the Progress tab for anyone who retook a quiz.
+    /// This is the regression test: wrong first, right second.
+    @Test("A question answered in two attempts counts once, by the latest answer")
+    func retakeCountsLatestAnswer() {
+        let quiz = Quiz(
+            title: "Q",
+            questionType: .mixed,
+            questions: [question(id: "a", topic: "keys")],
+            attempts: [
+                QuizAttempt(
+                    responses: [QuizResponse(questionId: "a", selectedOptionIndex: 1, isCorrect: false)],
+                    createdAt: now.addingTimeInterval(-3600)
+                ),
+                QuizAttempt(
+                    responses: [QuizResponse(questionId: "a", selectedOptionIndex: 0, isCorrect: true)],
+                    createdAt: now
+                ),
+            ]
+        )
+
+        let mastery = ProgressCalculator.topicMastery([quiz])
+
+        #expect(mastery.count == 1)
+        #expect(mastery.first?.total == 1, "one question, counted once — not once per attempt")
+        #expect(mastery.first?.correct == 1, "the retake's answer is the one that counts")
+        #expect(mastery.first?.mastery == 1)
+    }
+
+    /// The same rule the other way round, with the attempts stored NEWEST FIRST: the sort — not the
+    /// order the array happens to be in — is what decides which answer is "latest".
+    @Test("A retake that goes the other way counts the later wrong answer")
+    func retakeCountsLaterWrongAnswer() {
+        let quiz = Quiz(
+            title: "Q",
+            questionType: .mixed,
+            questions: [question(id: "a", topic: "keys")],
+            attempts: [
+                QuizAttempt(
+                    responses: [QuizResponse(questionId: "a", selectedOptionIndex: 1, isCorrect: false)],
+                    createdAt: now
+                ),
+                QuizAttempt(
+                    responses: [QuizResponse(questionId: "a", selectedOptionIndex: 0, isCorrect: true)],
+                    createdAt: now.addingTimeInterval(-3600)
+                ),
+            ]
+        )
+
+        let mastery = ProgressCalculator.topicMastery([quiz])
+
+        #expect(mastery.count == 1)
+        #expect(mastery.first?.total == 1)
+        #expect(mastery.first?.correct == 0, "the later attempt is wrong, so the question is wrong")
+        #expect(mastery.first?.mastery == 0)
+    }
+
     @Test("Subject progress comes from the plan and counts completed sessions")
     func subjectProgress() {
         let plan = StudyPlan(

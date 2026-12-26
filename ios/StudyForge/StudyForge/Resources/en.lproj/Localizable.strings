@@ -476,9 +476,14 @@
 "progress.hoursValue"     = "%d h";
 "progress.weeklyHeading"  = "This week's activity";
 "progress.goalHeading"    = "Weekly goal";
-"progress.goalCaption"    = "%d of %d hours";
+"progress.goalCaption"    = "%@ of %d hours";
+"progress.goalMessage.start"    = "Start with one short session. You set the pace.";
+"progress.goalMessage.progress" = "Good progress. %@ left to reach your goal.";
+"progress.goalMessage.reached"  = "You reached your goal. Well done!";
+"progress.goalPlanNote"         = "Your plan has %d h a week. Your goal is %d h.";
 "progress.subjectsHeading" = "Subjects in progress";
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
+"progress.noSessions"     = "No sessions yet";
 "progress.radarTitle"     = "Topic strength";
 "progress.radarEmpty"     = "Take a quiz to build your topic map.";
 "progress.weakTopicsHeading" = "Focus on these";
@@ -487,7 +492,7 @@
 "progress.streakValue"    = "%d";
 "progress.quizzesTaken"   = "Quizzes taken";
 "progress.cardsMastered"  = "Cards mastered";
-"progress.cardsValue"     = "%d of %d";
+"progress.cardsValue"     = "%d of %d cards";
 "progress.cardsMasteredValue" = "%d of %d mastered";
 "progress.cardsDueValue"  = "%d due";
 "progress.planDoneRing"   = "%d%% of plan done";
@@ -499,8 +504,12 @@
 "progress.noPlanData"     = "No plan data yet";
 "progress.noPlanBody"     = "Build a study plan and your progress appears here.";
 "progress.notAvailable"   = "Not available";
+"progress.notTracked"     = "Not tracked yet";
+"progress.durationHours"        = "%dh";
+"progress.durationMinutes"      = "%dm";
+"progress.durationHoursMinutes" = "%dh %dm";
 "progress.openStudyPlan"  = "Open study plan";
-"progress.subjectBreakdown" = "%d done, %d skipped, %d missed, %d upcoming";
+"progress.subjectBreakdown" = "%d done, %d skipped, %d missed, %d upcoming · %@ studied";
 "progress.studyBest"      = "Best";
 "progress.studyRecent"    = "Last 3";
 "progress.spacedBreakdown" = "%d overdue, %d today, %d in the next 7 days";
@@ -512,6 +521,94 @@
 "progress.toolSpacedRepetition" = "Spaced repetition";
 "progress.toolActiveRecall" = "Active recall";
 "progress.toolSummaries"  = "AI summaries";
+
+/* ── F07 Achievements (G12) ─────────────────────────────────────────────── */
+"progress.achievements.title"   = "Achievements";
+"progress.achievements.empty"   = "No badges yet. Study, review cards or take a quiz and badges will appear here.";
+"progress.achievements.streakNote" = "Streak badges can lock again if your streak breaks.";
+"progress.achievements.badgesHeading"  = "Badges";
+"progress.achievements.earnedCount"    = "%d of %d earned";
+"progress.achievements.streakProgress" = "%d of %d days";
+"progress.achievements.streakAllEarned" = "Every streak badge earned";
+"progress.achievements.earned"         = "Earned";
+"progress.achievements.locked"         = "Locked";
+"progress.achievements.progressValue"  = "%d of %d";
+
+"progress.achievements.streak7.title"   = "7-day streak";
+"progress.achievements.streak7.detail"  = "Study on 7 days in a row.";
+"progress.achievements.streak30.title"  = "30-day streak";
+"progress.achievements.streak30.detail" = "Study on 30 days in a row.";
+
+"progress.achievements.mastery75.title"  = "75% in a topic";
+"progress.achievements.mastery75.detail" = "Score 75% or more in one topic, with at least 5 questions answered.";
+"progress.achievements.mastery90.title"  = "90% in a topic";
+"progress.achievements.mastery90.detail" = "Score 90% or more in one topic, with at least 5 questions answered.";
+
+"progress.achievements.cards50.title"   = "50 cards mastered";
+"progress.achievements.cards50.detail"  = "Master 50 flashcards.";
+"progress.achievements.cards250.title"  = "250 cards mastered";
+"progress.achievements.cards250.detail" = "Master 250 flashcards.";
+
+/* ── F07 Export report (G13) ────────────────────────────────────────────── */
+"progress.export.title"        = "Export report";
+"progress.export.period"       = "Period";
+"progress.export.minutes"      = "Minutes studied";
+"progress.export.activeDays"   = "Active days";
+"progress.export.planCompletion" = "Plan completion";
+"progress.export.planCompletionValue" = "%d of %d sessions";
+"progress.export.subjectValue" = "%@ · %@";
+"progress.export.subjectMinutes" = "%d min";
+"progress.export.rangeLabel"   = "Report period";
+"progress.export.days"         = "%d days";
+"progress.export.includePlan"  = "Study plan";
+"progress.export.includeQuizzes" = "Quizzes";
+"progress.export.includeCards" = "Flashcards";
+"progress.export.share"        = "Share as PDF";
+
+/* ── F07 Subject details + the Plan tab's two report rows ───────────────── */
+"progress.subjectNextSession"  = "Next session";
+"progress.subjectLastCompleted" = "Last completed";
+"progress.subjectDoneOfTotal"  = "%d of %d sessions done";
+"progress.subjectTimeStudied"  = "Time studied";
+"progress.subjectAdherenceNote" = "This shows how much of your plan is done, not how well you know the subject.";
+"progress.openAchievements"    = "Achievements";
+"progress.openExport"          = "Export report";
+
+/* ── F07 Subject details: the student side of Ask tutor / Book a session ──
+   There is no tutor backend yet, so every sentence says the request is on this
+   device. Nothing here may say "sent" or "delivered". */
+"progress.tutorRequestsHeading" = "Tutor requests";
+"progress.tutorRequestsEmpty"   = "No requests yet. Ask a question or book a session.";
+"progress.tutorAsk"             = "Ask tutor";
+"progress.tutorBookSession"     = "Book a session";
+
+"progress.tutorAskTitle"              = "Ask your tutor";
+"progress.tutorSessionTitle"          = "Book a session";
+"progress.tutorQuestionLabel"         = "Your question";
+"progress.tutorQuestionPlaceholder"   = "What would you like help with?";
+"progress.tutorSessionDateLabel"      = "Date and time";
+"progress.tutorSessionNoteLabel"      = "Note (optional)";
+"progress.tutorSessionNotePlaceholder" = "Anything your tutor should know?";
+"progress.tutorRequestCharacterCount" = "%d of %d characters";
+"progress.tutorRequestSave"           = "Save request";
+"progress.tutorRequestSaving"         = "Saving…";
+"progress.tutorRequestDeviceNote"     = "This stays on your device. Tutor accounts are not connected yet.";
+
+"progress.tutorRequestSaved"          = "Saved. Your tutor will see it once tutor accounts are connected.";
+"progress.tutorRequestWaiting"        = "Waiting for tutor";
+"progress.tutorRequestKindQuestion"   = "Question";
+"progress.tutorRequestKindSession"    = "Session";
+"progress.tutorRequestPreferred"      = "Preferred: %@";
+"progress.tutorRequestCreated"        = "Saved %@";
+
+"progress.tutorRequestDelete"         = "Delete request";
+"progress.tutorRequestDeleteTitle"    = "Delete this request?";
+"progress.tutorRequestDeleteBody"     = "It will be removed from this device. It was never sent to a tutor.";
+
+"progress.tutorRequestMessageRequired" = "Write your question.";
+"progress.tutorRequestMessageTooLong"  = "Keep it to %d characters or fewer.";
+"progress.tutorRequestDateRequired"    = "Choose a date and time.";
+"progress.tutorRequestDatePast"        = "Choose a date and time in the future.";
 
 /* ── F08 Shared folders (docs/03 §I, I01–I06) ─────────────────────────── */
 "folder.title"            = "Shared folders";

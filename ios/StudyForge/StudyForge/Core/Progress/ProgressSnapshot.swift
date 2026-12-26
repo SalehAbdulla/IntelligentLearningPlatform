@@ -53,6 +53,19 @@ struct SubjectProgress: Equatable, Sendable, Identifiable {
     /// `.pending` sessions of this subject still ahead of the student.
     let upcomingSessions: Int
 
+    /// When this subject's next `.pending` session is due, or `nil` when it has none left.
+    ///
+    /// Added for F07's subject-details screen, which states the next session rather than making
+    /// the student find it on the plan. Optional and defaulted: a subject the planner never
+    /// scheduled has no next session, and "no sessions yet" is a different statement from a date.
+    var nextSessionAt: Date? = nil
+
+    /// When this subject's most recent `.completed` session took place, or `nil` when none has.
+    ///
+    /// `nil` rather than a zero date, for the same reason `nextSessionAt` is optional: a date
+    /// nobody recorded must not be presented as one.
+    var lastCompletedAt: Date? = nil
+
     var id: String { subject }
 
     /// The completed count under the name the row prints.
@@ -67,6 +80,16 @@ struct SubjectProgress: Equatable, Sendable, Identifiable {
     }
 
     var percent: Int { Int((fraction * 100).rounded()) }
+
+    /// Whether the plan ever gave this subject a session to be a percentage of.
+    ///
+    /// `false` is the board's "Progress, empty" row: the student named the subject when they built
+    /// the plan, and the planner scheduled nothing for it. Such a row must NOT print `percent` —
+    /// `0%` means "planned but not done", which is a verdict on work that was never asked for — so
+    /// the presentation layer asks this first and says "No sessions yet" instead. The number stays
+    /// here (it is still 0) so callers that only care about counts keep working; the ban on
+    /// printing it lives in `ProgressDashboardViewModel`, where a test can assert it.
+    var hasSessions: Bool { totalSessions > 0 }
 }
 
 /// How well one quiz topic is known, 0…1. The weakness radar and the "focus on" cards read this —
@@ -133,6 +156,17 @@ struct ProgressSnapshot: Equatable, Sendable {
     /// The days of the current calendar week, oldest first.
     let weeklyActivity: [DailyActivity]
 
+    /// Every day of the last 90 days, oldest first, with zero-activity days included.
+    ///
+    /// The export report needs a window wider than the dashboard's current week: it lets the
+    /// student choose 7, 30 or 90 days, and a range can only be clamped to days the snapshot
+    /// actually holds. Contiguous days (rather than only the days with activity) are what makes
+    /// "active days in the period" and the clamped period end honest.
+    ///
+    /// Defaulted and empty, so this lands without changing every initialiser: a snapshot built by
+    /// hand for a test has no history, and the builder then clamps to the requested range.
+    var history: [DailyActivity] = []
+
     let subjects: [SubjectProgress]
 
     /// Topic mastery, weakest first.
@@ -196,6 +230,14 @@ struct ProgressSnapshot: Equatable, Sendable {
     var hasData: Bool {
         itemsCompleted > 0
     }
+
+    /// Whether `masteryPercent` was produced by real learning evidence.
+    ///
+    /// `masteryPercent` is `0` when the student has neither cards nor quizzes. That `0` is the
+    /// ABSENCE of a measurement rather than a measurement of nothing, and the badge layer and the
+    /// export report both have to tell those apart — so the rule lives beside the number it
+    /// describes instead of being restated in each caller.
+    var hasMasteryEvidence: Bool { cardsTotal > 0 || quizzesTaken > 0 }
 
     /// Progress toward the weekly goal, 0…1. `nil` when no goal is set.
     var goalFraction: Double? {

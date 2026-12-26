@@ -71,12 +71,21 @@ struct ProgressDashboardViewModelTests {
         #expect(viewModel.error == AppError.server(reference: "deck-store-failed"))
     }
 
-    @Test("Whole hours, rounded — a dashboard says 5 h, not 4 h 37 m")
-    func hoursAreRounded() {
+    /// This test used to assert WHOLE-HOUR ROUNDING ("59 minutes reads 1 h"). That rule was removed
+    /// on purpose — `StudyDuration` records why a duration must not be rounded — so the fact worth
+    /// pinning now is the one that replaced it: every duration the dashboard prints comes from the
+    /// one formatter, and it states the measured minutes. The wording itself is pinned in
+    /// `StudyDurationTests`; here it is reached THROUGH the view model, so a second, ad-hoc duration
+    /// string cannot grow in the dashboard beside the formatter.
+    @Test("Every duration the dashboard prints comes from the one formatter, to the minute")
+    func durationsComeFromOneFormatter() {
         let viewModel = model()
-        #expect(viewModel.hours(fromMinutes: 0) == 0)
-        #expect(viewModel.hours(fromMinutes: 59) == 1)
-        #expect(viewModel.hours(fromMinutes: 90) == 2)
+
+        #expect(viewModel.studyTime(0) == "0m")
+        #expect(viewModel.studyTime(59) == "59m")
+        #expect(viewModel.studyTime(90) == "1h 30m")
+        #expect(viewModel.studyTime(180) == "3h")
+        #expect(viewModel.studyTime(90) == StudyDuration.text(fromMinutes: 90))
     }
 
     @Test("Every string comes from the catalogue")
@@ -183,6 +192,15 @@ struct ProgressDashboardViewModelTests {
         let withoutDecks = model()
         await withoutDecks.load()
         #expect(withoutDecks.flashcardsValue == nil, "no cards means Not available, not 0 of 0")
+    }
+
+    @Test("The mastery tile's caption names what the ratio counts")
+    func cardsCaptionNamesCards() {
+        let viewModel = model()
+
+        // "3 of 10 cards", not a bare "3 of 10": the caption sits under a percentage, and a ratio
+        // with no noun reads as a second percentage.
+        #expect(viewModel.cardsValue(3, 10) == "3 of 10 cards")
     }
 
     @Test("The spaced repetition row counts due cards, shows a real zero, and is unavailable with no decks")
@@ -314,8 +332,60 @@ struct ProgressDashboardViewModelTests {
         )
 
         // Asserted literally because this IS the sentence the design specifies, and a placeholder
-        // swapped here would still be a real defect on the screen.
-        #expect(model().subjectBreakdown(subject) == "4 done, 1 skipped, 2 missed, 3 upcoming")
+        // swapped here would still be a real defect on the screen. The studied time is part of that
+        // sentence — the key ends "· %@ studied" — and this fixture's 180 minutes is the catalogue's
+        // "3h" shape, so the whole line is stated here rather than only its first four counts.
+        #expect(
+            model().subjectBreakdown(subject)
+                == "4 done, 1 skipped, 2 missed, 3 upcoming · 3h studied"
+        )
+    }
+
+    @Test("A subject with no sessions says so instead of printing 0 percent")
+    func subjectWithoutSessionsSpeaks() {
+        let databases = SubjectProgress(
+            subject: "Databases",
+            completedSessions: 0,
+            totalSessions: 0,
+            minutesStudied: 0,
+            skippedSessions: 0,
+            missedSessions: 0,
+            upcomingSessions: 0
+        )
+        let viewModel = model()
+
+        #expect(databases.hasSessions == false, "the plan never gave this subject a session")
+        #expect(viewModel.subjectPercentText(databases) == nil, "never a 0% for a subject with no plan")
+        #expect(viewModel.subjectBreakdown(databases) == nil, "nothing to break down")
+        #expect(viewModel.noSessionsTitle == "No sessions yet")
+        #expect(viewModel.noSessionsTitle == L10n.progressNoSessions.string)
+        // The row is ONE element whose sentence names the subject, so VoiceOver does not read the
+        // name and the note as two unrelated fragments.
+        #expect(viewModel.subjectAccessibilityLabel(databases) == "Databases, no sessions yet",
+                "sounds like: Databases, no sessions yet")
+    }
+
+    @Test("One planned session still reads 0 percent and a breakdown: it is tracked, not empty")
+    func subjectWithSessionsKeepsZeroPercent() {
+        let maths = SubjectProgress(
+            subject: "Maths",
+            completedSessions: 0,
+            totalSessions: 1,
+            minutesStudied: 0,
+            skippedSessions: 0,
+            missedSessions: 0,
+            upcomingSessions: 1
+        )
+        let viewModel = model()
+
+        #expect(maths.hasSessions, "there IS a session, so the row is a real 0%")
+        #expect(viewModel.subjectPercentText(maths) == "0%", "a real zero about a real plan")
+        #expect(
+            viewModel.subjectBreakdown(maths)?.hasPrefix("0 done, 0 skipped, 0 missed, 1 upcoming") == true,
+            "the row still explains itself"
+        )
+        #expect(viewModel.subjectAccessibilityLabel(maths) == nil,
+                "a tracked row's own children already read correctly together")
     }
 
     @Test("No quiz attempts reads 'Not available' for the best score and the last three")

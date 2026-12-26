@@ -96,6 +96,10 @@ struct ProgressDashboardView: View {
                     weakTopics(snapshot)
                     subjects(snapshot)
 
+                    // The two report screens, at the foot of the Plan tab. Both are driven by the
+                    // snapshot this screen already built, so neither can describe different data.
+                    reports(snapshot)
+
                 case .studyTools:
                     studyTools
                 }
@@ -140,7 +144,7 @@ struct ProgressDashboardView: View {
                 systemImage: "flame.fill"
             )
             stat(
-                value: viewModel.hoursValue(viewModel.hours(fromMinutes: snapshot.minutesThisWeek)),
+                value: viewModel.studyTime(snapshot.minutesThisWeek),
                 label: viewModel.hoursLabel,
                 caption: nil,
                 systemImage: "clock.fill"
@@ -229,6 +233,26 @@ struct ProgressDashboardView: View {
                 value: snapshot.goalFraction ?? 0,
                 label: viewModel.goalHeading
             )
+
+            // Encouragement, not instruction: the goal is the student's own, so the line below the
+            // bar says where they are against it and nothing more. Both lines are their own Text
+            // elements, so VoiceOver reads them after the heading and the caption.
+            if let message = viewModel.goalMessage(snapshot) {
+                Text(message)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            // A plan that schedules less than the goal is worth mentioning once, in secondary text
+            // with no button and no warning colour: the plan is not wrong, and the goal is not ours
+            // to change.
+            if let planNote = viewModel.goalPlanNote(snapshot) {
+                Text(planNote)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
@@ -328,36 +352,149 @@ struct ProgressDashboardView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
             } else {
                 ForEach(snapshot.subjects) { subject in
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
-                        HStack {
-                            Text(subject.subject)
-                                .font(.sfCallout)
-                                .foregroundStyle(ColorTokens.textPrimary)
-                            Spacer(minLength: Spacing.s2)
-                            Text(viewModel.masteryValue(subject.percent))
-                                .font(.sfFootnote)
-                                .foregroundStyle(ColorTokens.textSecondary)
-                        }
-                        SFProgressBar(
-                            value: subject.fraction,
-                            label: subject.subject,
-                            tint: ColorTokens.Subject.color(for: subject.subject)
-                        )
-
-                        // "4 done, 1 skipped, 2 missed, 3 upcoming". The same four buckets, and the
-                        // same bucketing rule, as the plan ring above — so the row explains the bar
-                        // instead of leaving the student to guess what the missing share was.
-                        Text(viewModel.subjectBreakdown(subject))
-                            .font(.sfCaption)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    // Label and value read together with the bar, not as three separate stops.
-                    .accessibilityElement(children: .combine)
+                    subjectLink(subject)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A subject row, tappable: it pushes the subject's own detail screen.
+    ///
+    /// The row itself is unchanged — this only adds the chevron and the 44 pt target. The detail
+    /// screen reads the SAME `SubjectProgress` value, so the two cannot disagree about the numbers
+    /// the student just tapped.
+    private func subjectLink(_ subject: SubjectProgress) -> some View {
+        NavigationLink {
+            ProgressSubjectDetailView(subject: subject, studyPlans: studyPlans)
+        } label: {
+            HStack(alignment: .center, spacing: Spacing.s2) {
+                subjectRow(subject)
+
+                Image(systemName: "chevron.forward")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// One subject row: its bar and percentage, or the board's "No sessions yet".
+    ///
+    /// The DECISION is not made here. `subjectPercentText` and `subjectBreakdown` return `nil` for a
+    /// subject the planner never scheduled, and the row prints the note instead — so "0% is a real
+    /// answer, no sessions is not" can be asserted in a test rather than eyeballed on a device.
+    @ViewBuilder
+    private func subjectRow(_ subject: SubjectProgress) -> some View {
+        let row = VStack(alignment: .leading, spacing: Spacing.s1) {
+            HStack {
+                Text(subject.subject)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                Spacer(minLength: Spacing.s2)
+                if let percentText = viewModel.subjectPercentText(subject) {
+                    Text(percentText)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+            }
+
+            if subject.hasSessions {
+                SFProgressBar(
+                    value: subject.fraction,
+                    label: subject.subject,
+                    tint: ColorTokens.Subject.color(for: subject.subject)
+                )
+
+                // "4 done, 1 skipped, 2 missed, 3 upcoming · 1h 30m studied". The same four buckets,
+                // and the same bucketing rule, as the plan ring above — so the row explains the bar
+                // instead of leaving the student to guess what the missing share was.
+                if let breakdown = viewModel.subjectBreakdown(subject) {
+                    Text(breakdown)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                // Board "Progress, empty": no bar and no percentage, because there is nothing to
+                // fill and a 0% would read as "planned, not done".
+                Text(viewModel.noSessionsTitle)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+
+        if let spoken = viewModel.subjectAccessibilityLabel(subject) {
+            // One element, one sentence: "<subject>, no sessions yet".
+            row
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(spoken))
+        } else {
+            // Label and value read together with the bar, not as three separate stops.
+            row.accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: Report screens
+
+    /// The two routes at the foot of the Plan tab: the badge grid and the PDF export.
+    ///
+    /// Both are pushed with the snapshot this screen already loaded, and the export screen also takes
+    /// the view model's clock and calendar, so the report prints the same period the ring above it
+    /// describes.
+    private func reports(_ snapshot: ProgressSnapshot) -> some View {
+        VStack(spacing: Spacing.s2) {
+            NavigationLink {
+                ProgressAchievementsView(
+                    states: AchievementEvaluator.evaluate(AchievementCatalogue.approved, snapshot: snapshot)
+                )
+            } label: {
+                reportRow(L10n.progressOpenAchievements.string, systemImage: "rosette")
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink {
+                ProgressExportView(
+                    snapshot: snapshot,
+                    calendar: viewModel.calendar,
+                    now: viewModel.currentDate
+                )
+            } label: {
+                reportRow(L10n.progressOpenExport.string, systemImage: "doc.text")
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// One navigation row: glyph, name, chevron. The glyph and the chevron are decorative, and the
+    /// whole row is the 44 pt target.
+    private func reportRow(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: Spacing.s3) {
+            Image(systemName: systemImage)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            Text(title)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: Spacing.s2)
+
+            Image(systemName: "chevron.forward")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .contentShape(Rectangle())
     }
 
     // MARK: Plan card (the ring)
@@ -582,6 +719,14 @@ struct ProgressDashboardView: View {
     /// One tool row. `value == nil` means "we hold no data for this", which is stated rather than
     /// left blank or filled with a zero.
     ///
+    /// THE NO-DATA STATE IS A CAPTION, NOT A FIGURE. It used to print "Not available" at the value's
+    /// own size, which at large type wrapped and hyphenated ("Not avail-able") in a trailing slot a
+    /// few characters wide — a broken-looking row, and a word that reads as a fault rather than as
+    /// "not yet". It is now a smaller secondary caption, kept to ONE line and scaled down rather
+    /// than wrapped, so it can never hyphenate. The row's height is unchanged: the label is
+    /// `sfCallout` and sets the HStack's height, and a `sfCaption` value is shorter than it — so
+    /// these rows line up exactly with the rows that do have a figure.
+    ///
     /// `detail` is an optional second line for a row whose headline figure has a breakdown behind
     /// it — today, the spaced-repetition schedule. `nil` leaves the row exactly as it was, so the
     /// rows with no data still read as one clean line.
@@ -594,9 +739,18 @@ struct ProgressDashboardView: View {
 
                 Spacer(minLength: Spacing.s2)
 
-                Text(value ?? viewModel.notAvailableTitle)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
+                if let value {
+                    Text(value)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                } else {
+                    Text(viewModel.notTrackedTitle)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .allowsTightening(true)
+                }
             }
 
             if let detail {

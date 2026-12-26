@@ -20,25 +20,49 @@ final class ProgressDashboardViewModel {
 
     private(set) var state: LoadState<ProgressSnapshot> = .idle
 
+    /// The hours a week the current plan schedules, or `nil` when the student has no plan.
+    ///
+    /// Read in `load()` alongside the snapshot, and used for exactly one thing: the secondary note
+    /// comparing the plan's hours with the goal the student chose.
+    private(set) var planWeeklyHours: Int?
+
     private let materials: any MaterialStore
     private let decks: any DeckStore
     private let quizzes: any QuizStore
     private let studyPlans: any StudyPlanStore
     private let profile: any ProfileService
 
+    /// The ONE clock the Progress screen reads.
+    ///
+    /// Injected rather than read inline so the snapshot, the export report and the "next session"
+    /// rows all describe the same moment, and so a test can pin that moment. This is the only place
+    /// in F07 that asks the device what time it is.
+    private let clock: () -> Date
+
+    /// The calendar every date on this screen is computed with — again, one value, injected.
+    let calendar: Calendar
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
         quizzes: any QuizStore,
         studyPlans: any StudyPlanStore,
-        profile: any ProfileService
+        profile: any ProfileService,
+        clock: @escaping () -> Date = { Date() },
+        calendar: Calendar = .current
     ) {
         self.materials = materials
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
         self.profile = profile
+        self.clock = clock
+        self.calendar = calendar
     }
+
+    /// Now, from the injected clock. Used by the export report, which must print the same period the
+    /// snapshot was built for.
+    var currentDate: Date { clock() }
 
     // MARK: Derived
 
@@ -100,19 +124,57 @@ final class ProgressDashboardViewModel {
 
     // MARK: Subject rows
 
-    /// "4 done, 1 skipped, 2 missed, 3 upcoming" for one subject.
+    /// "No sessions yet" — what a subject row prints in place of its bar and its percentage.
+    var noSessionsTitle: String { L10n.progressNoSessions.string }
+
+    /// The percentage a subject row prints, or `nil` when the plan gave that subject no sessions.
+    ///
+    /// `nil` RATHER THAN "0%", and the distinction is the whole point of the board's empty row: a
+    /// subject with sessions and none done IS 0% (a real answer about a real plan), while a subject
+    /// the planner never scheduled has no percentage at all — printing `0%` would claim it was
+    /// planned and neglected. The caller prints `noSessionsTitle` in the `nil` case.
+    func subjectPercentText(_ subject: SubjectProgress) -> String? {
+        guard subject.hasSessions else { return nil }
+        return L10n.progressMasteryValue.string(subject.percent)
+    }
+
+    /// "4 done, 1 skipped, 2 missed, 3 upcoming · 1h 30m studied" — or `nil` with no sessions.
     ///
     /// The four counts come from `SubjectProgress`, which buckets them with the same function the
     /// plan ring uses — so a subject's row and the ring above it cannot describe the same session
     /// two different ways. Composed through one key with four placeholders rather than four
     /// concatenated fragments, so a translator controls the punctuation and the word order.
-    func subjectBreakdown(_ subject: SubjectProgress) -> String {
-        L10n.progressSubjectBreakdown.string(
+    ///
+    /// `nil` when the subject has no sessions: there is nothing to break down, and a line of four
+    /// zeroes then a studied time would be four statements about sessions that do not exist.
+    func subjectBreakdown(_ subject: SubjectProgress) -> String? {
+        guard subject.hasSessions else { return nil }
+        return L10n.progressSubjectBreakdown.string(
             subject.doneSessions,
             subject.skippedSessions,
             subject.missedSessions,
-            subject.upcomingSessions
+            subject.upcomingSessions,
+            studyTime(subject.minutesStudied)
         )
+    }
+
+    /// The one sentence an empty subject row speaks — "<subject>, no sessions yet" — or `nil` for a
+    /// row whose own children already read correctly together.
+    ///
+    /// Only the empty row needs a composed sentence: it has no percentage and no bar for a screen
+    /// reader to walk through, so without this VoiceOver would announce the subject name and then
+    /// the note as two unrelated fragments.
+    ///
+    /// The note is lowercased INSIDE the sentence only, and only its first letter: after a subject
+    /// name the clause reads "no sessions yet", while the row's own visible label keeps the capital
+    /// it needs to stand alone as a title.
+    func subjectAccessibilityLabel(_ subject: SubjectProgress) -> String? {
+        guard !subject.hasSessions else { return nil }
+        var clause = noSessionsTitle
+        if let first = clause.first {
+            clause = String(first).lowercased() + String(clause.dropFirst())
+        }
+        return "\(subject.subject), \(clause)"
     }
 
     // MARK: Study tools
@@ -230,18 +292,51 @@ final class ProgressDashboardViewModel {
     var noPlanDataTitle: String { L10n.progressNoPlanData.string }
     var noPlanBody: String { L10n.progressNoPlanBody.string }
     var notAvailableTitle: String { L10n.progressNotAvailable.string }
+    var notTrackedTitle: String { L10n.progressNotTracked.string }
     var openStudyPlanTitle: String { L10n.progressOpenStudyPlan.string }
 
     func masteryValue(_ percent: Int) -> String { L10n.progressMasteryValue.string(percent) }
     func streakValue(_ days: Int) -> String { L10n.progressStreakValue.string(days) }
-    func hoursValue(_ hours: Int) -> String { L10n.progressHoursValue.string(hours) }
 
-    /// Whole hours, rounded — a dashboard states "5 h", not "4 h 37 m".
-    func hours(fromMinutes minutes: Int) -> Int { Int((Double(minutes) / 60).rounded()) }
+    /// "0m", "45m", "2h", "1h 30m" — every study duration the dashboard prints.
+    ///
+    /// One function for all of them: the hero's "this week" figure, the weekly-goal caption and the
+    /// per-subject time, so the three cannot disagree about how a duration is worded.
+    func studyTime(_ minutes: Int) -> String { StudyDuration.text(fromMinutes: minutes) }
 
     func goalCaption(_ progress: ProgressSnapshot) -> String {
         guard let goal = progress.weeklyGoalHours else { return "" }
-        return L10n.progressGoalCaption.string(hours(fromMinutes: progress.minutesThisWeek), goal)
+        return L10n.progressGoalCaption.string(studyTime(progress.minutesThisWeek), goal)
+    }
+
+    /// The encouraging line under the goal caption, or `nil` when no goal is set.
+    ///
+    /// The student chose this goal; the app never restates it as an instruction. So a week with
+    /// nothing studied yet is not a failure to report — it gets "you set the pace", which is the
+    /// only thing that is both true and encouraging at that point. With time on the clock the line
+    /// names what is left, in the same words the hero's figure uses, and once the goal is met it
+    /// stops asking for anything at all.
+    func goalMessage(_ progress: ProgressSnapshot) -> String? {
+        guard let goal = progress.weeklyGoalHours else { return nil }
+        guard progress.minutesThisWeek > 0 else { return L10n.progressGoalMessageStart.string }
+        let remaining = goal * 60 - progress.minutesThisWeek
+        guard remaining > 0 else { return L10n.progressGoalMessageReached.string }
+        return L10n.progressGoalMessageProgress.string(studyTime(remaining))
+    }
+
+    /// The secondary note for a plan that schedules fewer hours a week than the goal — or `nil`.
+    ///
+    /// Secondary on purpose: plain secondary text, no button and no warning colour. The goal is the
+    /// student's own, and a plan that asks for less than it is a fact worth mentioning, not a fault
+    /// to correct. Silent when there is no plan, when the plan schedules nothing, and when it meets
+    /// or exceeds the goal.
+    func goalPlanNote(_ progress: ProgressSnapshot) -> String? {
+        guard let goal = progress.weeklyGoalHours,
+              let planHours = planWeeklyHours,
+              planHours > 0,
+              planHours < goal
+        else { return nil }
+        return L10n.progressGoalPlanNote.string(planHours, goal)
     }
 
     func cardsValue(_ mastered: Int, _ total: Int) -> String {
@@ -256,20 +351,31 @@ final class ProgressDashboardViewModel {
             async let materials = materials.all()
             async let decks = decks.all()
             async let quizzes = quizzes.all()
-            async let plans = studyPlans.all()
+            async let storedPlans = studyPlans.all()
 
             // The goal comes from the profile, which may not be readable — a dashboard should still
             // render without it, so the goal bar is simply omitted rather than the screen failing.
             let stored = try? await profile.fetchProfile()
+
+            // ONE read of the plan history: the newest plan is the current one, and everything it
+            // replaced travels with it. Reading only `plans.first` was the bug — a re-plan erased
+            // every session the student had already done under the older plans.
+            let plans = try await storedPlans
+
+            // Kept so the goal section can compare the plan's own weekly hours with the goal the
+            // student chose. Not part of the snapshot: the snapshot is what was STUDIED, the plan's
+            // hours are what was SCHEDULED, and the two only meet in one sentence.
+            planWeeklyHours = plans.first?.input.weeklyHours
 
             let snapshot = ProgressCalculator.snapshot(
                 ProgressInput(
                     materials: try await materials,
                     decks: try await decks,
                     quizzes: try await quizzes,
-                    plan: try await plans.first,
+                    plan: plans.first,
+                    pastPlans: Array(plans.dropFirst()),
                     weeklyGoalHours: stored?.weeklyStudyGoalHours,
-                    now: .now
+                    now: clock()
                 )
             )
             state = .loaded(snapshot)

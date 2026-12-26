@@ -503,8 +503,18 @@ enum L10n: String, CaseIterable, Sendable {
     case progressWeeklyHeading  = "progress.weeklyHeading"
     case progressGoalHeading    = "progress.goalHeading"
     case progressGoalCaption    = "progress.goalCaption"
+    /// The encouraging line under the goal caption. The student set this goal, so the app only says
+    /// where they are against it — a week with nothing studied yet gets "you set the pace" rather
+    /// than a scolding. `%@` in `progress` is the PRE-FORMATTED time left ("4h 15m"), never an `Int`.
+    case progressGoalMessageStart    = "progress.goalMessage.start"
+    case progressGoalMessageProgress = "progress.goalMessage.progress"
+    case progressGoalMessageReached  = "progress.goalMessage.reached"
+    /// The secondary note for a plan that schedules FEWER hours a week than the goal. Two `%d`s: the
+    /// plan's hours, then the goal's. A fact to mention, never a warning.
+    case progressGoalPlanNote        = "progress.goalPlanNote"
     case progressSubjectsHeading = "progress.subjectsHeading"
     case progressNoSubjects     = "progress.noSubjects"
+    case progressNoSessions     = "progress.noSessions"
     case progressRadarTitle     = "progress.radarTitle"
     case progressRadarEmpty     = "progress.radarEmpty"
     case progressWeakTopicsHeading = "progress.weakTopicsHeading"
@@ -513,9 +523,20 @@ enum L10n: String, CaseIterable, Sendable {
     case progressStreakValue    = "progress.streakValue"
     case progressQuizzesTaken   = "progress.quizzesTaken"
     case progressCardsMastered  = "progress.cardsMastered"
+    /// The flashcards stat tile's caption: "3 of 10 cards". The word is IN the value, so the tile
+    /// reads as a quantity rather than as a bare ratio under a percentage.
     case progressCardsValue     = "progress.cardsValue"
     case progressCardsMasteredValue = "progress.cardsMasteredValue"
     case progressCardsDueValue  = "progress.cardsDueValue"
+
+    /// A study duration, stated to the minute: an exact number of hours ("2h"), under an hour
+    /// ("45m"), and both parts together ("1h 30m"). The unit words are copy, so they live in the
+    /// catalogue rather than in `StudyDuration`'s `String(format:)`.
+    case progressDurationHours        = "progress.durationHours"
+    case progressDurationMinutes      = "progress.durationMinutes"
+    case progressDurationHoursMinutes = "progress.durationHoursMinutes"
+    /// The stand-in a Study tools row shows when F07 holds no data for it at all.
+    case progressNotTracked           = "progress.notTracked"
 
     // The plan card: the ring, its four status counts, the adherence note and the no-plan state.
     case progressPlanDoneRing   = "progress.planDoneRing"
@@ -545,6 +566,112 @@ enum L10n: String, CaseIterable, Sendable {
     case progressToolSpacedRepetition = "progress.toolSpacedRepetition"
     case progressToolActiveRecall   = "progress.toolActiveRecall"
     case progressToolSummaries      = "progress.toolSummaries"
+
+    // MARK: F07 Achievements (G12)
+    // The badge grid: its title, its empty state, and the caveat that a streak badge can lock again.
+    case achievementsTitle          = "progress.achievements.title"
+    case achievementsEmpty          = "progress.achievements.empty"
+    case achievementsStreakNote     = "progress.achievements.streakNote"
+
+    // The streak card at the top of the grid, and the "N of M earned" line over the badges.
+    case achievementsBadgesHeading  = "progress.achievements.badgesHeading"
+    case achievementsEarnedCount    = "progress.achievements.earnedCount"
+    case achievementsStreakProgress = "progress.achievements.streakProgress"
+    case achievementsStreakAllEarned = "progress.achievements.streakAllEarned"
+
+    // A badge card's status, in WORDS as well as in colour and in glyph — status is never colour alone.
+    case achievementsEarned         = "progress.achievements.earned"
+    case achievementsLocked         = "progress.achievements.locked"
+    case achievementsProgressValue  = "progress.achievements.progressValue"
+
+    // The six approved badges, in catalogue order. `Achievement` stores these as typed keys, so a
+    // badge cannot print a raw key even if a translation is missing.
+    case achievementsStreak7Title   = "progress.achievements.streak7.title"
+    case achievementsStreak7Detail  = "progress.achievements.streak7.detail"
+    case achievementsStreak30Title  = "progress.achievements.streak30.title"
+    case achievementsStreak30Detail = "progress.achievements.streak30.detail"
+    case achievementsMastery75Title = "progress.achievements.mastery75.title"
+    case achievementsMastery75Detail = "progress.achievements.mastery75.detail"
+    case achievementsMastery90Title = "progress.achievements.mastery90.title"
+    case achievementsMastery90Detail = "progress.achievements.mastery90.detail"
+    case achievementsCards50Title   = "progress.achievements.cards50.title"
+    case achievementsCards50Detail  = "progress.achievements.cards50.detail"
+    case achievementsCards250Title  = "progress.achievements.cards250.title"
+    case achievementsCards250Detail = "progress.achievements.cards250.detail"
+
+    // MARK: F07 Export report (G13)
+    case progressExportTitle        = "progress.export.title"
+    case progressExportPeriod       = "progress.export.period"
+    case progressExportMinutes      = "progress.export.minutes"
+    case progressExportActiveDays   = "progress.export.activeDays"
+    /// The plan figure. Named "Plan completion", never "mastery": it is done / total sessions.
+    case progressExportPlanCompletion = "progress.export.planCompletion"
+    case progressExportPlanCompletionValue = "progress.export.planCompletionValue"
+    /// One subject's row in the report: the sessions it has done, and the minutes they took, e.g.
+    /// "1 of 4 sessions · 45 min". Two `%@`s, both pre-formatted — the first by
+    /// `progress.export.planCompletionValue`, the second by `progress.export.subjectMinutes`.
+    case progressExportSubjectValue = "progress.export.subjectValue"
+    /// The minutes half of a subject row: "45 min". Its own key because the durations printed on the
+    /// screen are abbreviated ("45m") and a REPORT is read on its own, away from the screen's legend.
+    case progressExportSubjectMinutes = "progress.export.subjectMinutes"
+    case progressExportRangeLabel   = "progress.export.rangeLabel"
+    case progressExportDays         = "progress.export.days"
+    case progressExportIncludePlan  = "progress.export.includePlan"
+    case progressExportIncludeQuizzes = "progress.export.includeQuizzes"
+    case progressExportIncludeCards = "progress.export.includeCards"
+    case progressExportShare        = "progress.export.share"
+
+    // The subject-details screen's two date rows.
+    case progressSubjectNextSession = "progress.subjectNextSession"
+    case progressSubjectLastCompleted = "progress.subjectLastCompleted"
+
+    // The subject-details screen's headline, time row and adherence note.
+    case progressSubjectDoneOfTotal = "progress.subjectDoneOfTotal"
+    case progressSubjectTimeStudied = "progress.subjectTimeStudied"
+    case progressSubjectAdherenceNote = "progress.subjectAdherenceNote"
+
+    // The two rows at the foot of the Plan tab that open the screens above.
+    case progressOpenAchievements   = "progress.openAchievements"
+    case progressOpenExport         = "progress.openExport"
+
+    // The subject screen's tutor-request section: its heading, its two ways in, and the empty state.
+    // There is no tutor backend, so every sentence here says "on this device" rather than "sent".
+    case progressTutorRequestsHeading = "progress.tutorRequestsHeading"
+    case progressTutorRequestsEmpty   = "progress.tutorRequestsEmpty"
+    case progressTutorAsk             = "progress.tutorAsk"
+    case progressTutorBookSession     = "progress.tutorBookSession"
+
+    // The two sheets: their titles, the field labels and placeholders, and the booking's date row.
+    case progressTutorAskTitle            = "progress.tutorAskTitle"
+    case progressTutorSessionTitle        = "progress.tutorSessionTitle"
+    case progressTutorQuestionLabel       = "progress.tutorQuestionLabel"
+    case progressTutorQuestionPlaceholder = "progress.tutorQuestionPlaceholder"
+    case progressTutorSessionDateLabel    = "progress.tutorSessionDateLabel"
+    case progressTutorSessionNoteLabel    = "progress.tutorSessionNoteLabel"
+    case progressTutorSessionNotePlaceholder = "progress.tutorSessionNotePlaceholder"
+    case progressTutorRequestCharacterCount  = "progress.tutorRequestCharacterCount"
+    case progressTutorRequestSave             = "progress.tutorRequestSave"
+    case progressTutorRequestSaving           = "progress.tutorRequestSaving"
+    case progressTutorRequestDeviceNote       = "progress.tutorRequestDeviceNote"
+
+    // The confirmation after a save, the honest status on every row, and the two kind names.
+    case progressTutorRequestSaved  = "progress.tutorRequestSaved"
+    case progressTutorRequestWaiting = "progress.tutorRequestWaiting"
+    case progressTutorRequestKindQuestion = "progress.tutorRequestKindQuestion"
+    case progressTutorRequestKindSession  = "progress.tutorRequestKindSession"
+    case progressTutorRequestPreferred    = "progress.tutorRequestPreferred"
+    case progressTutorRequestCreated      = "progress.tutorRequestCreated"
+
+    // Deleting one, with the confirmation that says what deleting does and does not undo.
+    case progressTutorRequestDelete      = "progress.tutorRequestDelete"
+    case progressTutorRequestDeleteTitle = "progress.tutorRequestDeleteTitle"
+    case progressTutorRequestDeleteBody  = "progress.tutorRequestDeleteBody"
+
+    // Why a sheet's Save is unavailable: a missing question, an over-long one, and the booking date.
+    case progressTutorRequestMessageRequired = "progress.tutorRequestMessageRequired"
+    case progressTutorRequestMessageTooLong  = "progress.tutorRequestMessageTooLong"
+    case progressTutorRequestDateRequired    = "progress.tutorRequestDateRequired"
+    case progressTutorRequestDatePast        = "progress.tutorRequestDatePast"
 
     // MARK: F08 Shared folders
     case folderTitle              = "folder.title"
