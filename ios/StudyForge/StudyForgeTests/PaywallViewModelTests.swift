@@ -139,10 +139,12 @@ struct PaywallViewModelTests {
         #expect(viewModel.tagline(.plus).contains("For regular study"))
         #expect(viewModel.tagline(.plus).contains("100"))
         #expect(viewModel.tagline(.pro).contains("For exam season"))
-        #expect(viewModel.tagline(.pro).lowercased().contains("fair-use safeguard"))
+        // The wording is deliberately tentative: nothing enforces a fair-use limit yet, so the
+        // card must not claim one. See PART 1 of the F13 copy change.
+        #expect(viewModel.tagline(.pro).lowercased().contains("a fair-use limit may apply"))
     }
 
-    @Test("The proposed member cap is 5, 15 and 30, and the row says it is proposed")
+    @Test("The member cap is 5, 15 and 30, and the row says the limits are coming soon")
     func proposedMemberCaps() {
         let viewModel = makeViewModel()
 
@@ -150,11 +152,11 @@ struct PaywallViewModelTests {
         #expect(viewModel.proposedMemberCap(.plus) == 15)
         #expect(viewModel.proposedMemberCap(.pro) == 30)
 
-        // The word "Proposed" is the whole point: the cap is not enforced anywhere. A row that
-        // lost it would read as a promise the app does not keep.
+        // "coming soon" is the whole point: the cap is not enforced anywhere, so the row must not
+        // read as a limit the app applies today.
         for plan in SubscriptionPlan.allCases {
             let row = viewModel.proposedMembersRow(plan)
-            #expect(row.contains("Proposed"))
+            #expect(row.contains("coming soon"))
             #expect(row.contains("\(viewModel.proposedMemberCap(plan))"))
             #expect(row.contains("members per group"))
         }
@@ -238,6 +240,6 @@ struct PaywallViewModelTests {
         #expect(viewModel.leavesOutBody(.plus).contains("\(viewModel.proposedMemberCap(.plus))"))
 
         #expect(viewModel.leavesOutBody(.pro).contains("Nothing in the limits above"))
-        #expect(viewModel.leavesOutBody(.pro).lowercased().contains("fair-use safeguard"))
+        #expect(viewModel.leavesOutBody(.pro).lowercased().contains("a fair-use limit may apply"))
     }
 }
