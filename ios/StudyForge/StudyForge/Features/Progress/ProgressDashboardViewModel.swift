@@ -20,6 +20,12 @@ final class ProgressDashboardViewModel {
 
     private(set) var state: LoadState<ProgressSnapshot> = .idle
 
+    /// The hours a week the current plan schedules, or `nil` when the student has no plan.
+    ///
+    /// Read in `load()` alongside the snapshot, and used for exactly one thing: the secondary note
+    /// comparing the plan's hours with the goal the student chose.
+    private(set) var planWeeklyHours: Int?
+
     private let materials: any MaterialStore
     private let decks: any DeckStore
     private let quizzes: any QuizStore
@@ -303,6 +309,36 @@ final class ProgressDashboardViewModel {
         return L10n.progressGoalCaption.string(studyTime(progress.minutesThisWeek), goal)
     }
 
+    /// The encouraging line under the goal caption, or `nil` when no goal is set.
+    ///
+    /// The student chose this goal; the app never restates it as an instruction. So a week with
+    /// nothing studied yet is not a failure to report — it gets "you set the pace", which is the
+    /// only thing that is both true and encouraging at that point. With time on the clock the line
+    /// names what is left, in the same words the hero's figure uses, and once the goal is met it
+    /// stops asking for anything at all.
+    func goalMessage(_ progress: ProgressSnapshot) -> String? {
+        guard let goal = progress.weeklyGoalHours else { return nil }
+        guard progress.minutesThisWeek > 0 else { return L10n.progressGoalMessageStart.string }
+        let remaining = goal * 60 - progress.minutesThisWeek
+        guard remaining > 0 else { return L10n.progressGoalMessageReached.string }
+        return L10n.progressGoalMessageProgress.string(studyTime(remaining))
+    }
+
+    /// The secondary note for a plan that schedules fewer hours a week than the goal — or `nil`.
+    ///
+    /// Secondary on purpose: plain secondary text, no button and no warning colour. The goal is the
+    /// student's own, and a plan that asks for less than it is a fact worth mentioning, not a fault
+    /// to correct. Silent when there is no plan, when the plan schedules nothing, and when it meets
+    /// or exceeds the goal.
+    func goalPlanNote(_ progress: ProgressSnapshot) -> String? {
+        guard let goal = progress.weeklyGoalHours,
+              let planHours = planWeeklyHours,
+              planHours > 0,
+              planHours < goal
+        else { return nil }
+        return L10n.progressGoalPlanNote.string(planHours, goal)
+    }
+
     func cardsValue(_ mastered: Int, _ total: Int) -> String {
         L10n.progressCardsValue.string(mastered, total)
     }
@@ -325,6 +361,11 @@ final class ProgressDashboardViewModel {
             // replaced travels with it. Reading only `plans.first` was the bug — a re-plan erased
             // every session the student had already done under the older plans.
             let plans = try await storedPlans
+
+            // Kept so the goal section can compare the plan's own weekly hours with the goal the
+            // student chose. Not part of the snapshot: the snapshot is what was STUDIED, the plan's
+            // hours are what was SCHEDULED, and the two only meet in one sentence.
+            planWeeklyHours = plans.first?.input.weeklyHours
 
             let snapshot = ProgressCalculator.snapshot(
                 ProgressInput(
