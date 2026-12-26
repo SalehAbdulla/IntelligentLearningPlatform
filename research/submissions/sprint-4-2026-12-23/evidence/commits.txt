@@ -1,9 +1,17 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. e6d181d7
-# 394 commits. Each is followed by its GitHub URL.
-# 57 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 31acfcd4
+# 398 commits. Each is followed by its GitHub URL.
+# 59 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+3f166b7f  2026-12-26  fix(H-5): hero session title wraps at AX (was clipped to Data Structures:...)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3f166b7f
+024c03bc  2026-12-26  fix(H-5): cap the hero ring caption cluster at xxLarge (AX3 clipped To-days progr)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/024c03bc
+6adcfd79  2026-12-26  fix(H-5): cap streak weekday initials at xxLarge (AX3 collided into SSMTWTF)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6adcfd79
+66f8293f  2026-12-26  fix(H-5): cap the tab bar at xxLarge — AX3 glyphs overflowed the pill
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/66f8293f
 08d2fc00  2026-12-26  test(F14): DEBUG -openComposer and -openInbox hatches to capture the composer + inbox screens
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/08d2fc00
 bfde8222  2026-12-26  test(F14): legacy .user audience decodes (missing email → empty)
@@ -794,6 +802,8 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+31acfcd4  2026-12-26  docs(sprint-4): AX3 figures re-captured after the chrome cap; second AX3 pass paragraph + captions
+b60ac1ae  2026-12-26  docs(sprint-4): report — F14-g composer + delivery figures, staff commit links, goal rows 9-10, H-2 done (394 commits)
 e6d181d7  2026-12-26  docs(sprint-4): staff composer + staff inbox screenshots for F14-g
 c2f6982c  2026-12-26  docs(sprint-4): refresh evidence — tolerant audience decode, tab reselect (393 commits)
 fae54397  2026-12-26  docs(sprint-4): refresh evidence — composer without destination, 300-char message (388 commits)
