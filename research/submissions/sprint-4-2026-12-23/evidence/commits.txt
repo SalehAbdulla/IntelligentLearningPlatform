@@ -1,9 +1,19 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. f1306e4e
-# 388 commits. Each is followed by its GitHub URL.
-# 54 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. bfde8222
+# 393 commits. Each is followed by its GitHub URL.
+# 55 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+bfde8222  2026-12-26  test(F14): legacy .user audience decodes (missing email → empty)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/bfde8222
+699fe1c0  2026-12-26  feat(nav): tutor shell — tapping the current tab pops to its root
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/699fe1c0
+2b98b5b9  2026-12-26  feat(nav): tapping the current tab pops that tab back to its root (Profile from Notifications)
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2b98b5b9
+5858842d  2026-12-26  feat(nav): SFTabBar.onReselect — tapping the current tab re-selects it
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5858842d
+ef60d737  2026-12-26  fix(F14): old pre-email .user entries still decode (tolerant audience Codable) — a legacy file bricked the feed
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ef60d737
 f1306e4e  2026-12-26  test(F14): 300-char clamp + counter; notices have no target
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f1306e4e
 8c64b29d  2026-12-26  test(F14): 300-char clamp + counter; notices have no target
@@ -782,6 +792,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+fae54397  2026-12-26  docs(sprint-4): refresh evidence — composer without destination, 300-char message (388 commits)
 362646f0  2026-12-26  docs(sprint-4): refresh evidence — admin delivery fix, confirm dialog, sender line (382 commits)
 bac62798  2026-12-25  docs(sprint-4): refresh evidence — plural role audience labels (372 commits)
 c15f1367  2026-12-25  docs(sprint-4): refresh evidence — Send bar above the tab bar

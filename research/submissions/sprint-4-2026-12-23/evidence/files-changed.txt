@@ -1,5 +1,5 @@
 # Files created or changed in Sprint 4 - Saleh Abdulla (202300540)
-# 79 created, 129 modified, against base 1cba77ee
+# 79 created, 131 modified, against base 1cba77ee
 
 CREATED
   ios/StudyForge/StudyForge/Core/Flashcards/DeckWriteGate.swift
@@ -192,6 +192,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/RootView.swift
   ios/StudyForge/StudyForge/App/SignedInShellView.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/SignedInShellView.swift
+  ios/StudyForge/StudyForge/App/TutorShellView.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/App/TutorShellView.swift
   ios/StudyForge/StudyForge/Core/AI/AIProvider.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/Core/AI/AIProvider.swift
   ios/StudyForge/StudyForge/Core/AI/MockProvider.swift
@@ -240,6 +242,8 @@ MODIFIED
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFScrollEdgeTop.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFStatRow.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFStatRow.swift
+  ios/StudyForge/StudyForge/DesignSystem/Components/SFTabBar.swift
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFTabBar.swift
   ios/StudyForge/StudyForge/DesignSystem/Components/SFTextField.swift
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/blob/feat/F02-firestore-data-layer/ios/StudyForge/StudyForge/DesignSystem/Components/SFTextField.swift
   ios/StudyForge/StudyForge/DesignSystem/Spacing.swift
