@@ -27,13 +27,25 @@ struct PaymentView: View {
     /// Drives the push into "Card details" from the Card row.
     @State private var showingCards = false
 
-    init(container: AppContainer, order: Order, onFinish: @escaping () -> Void = {}) {
+    /// The reward coupon the order summary applied, if any.
+    ///
+    /// Carried rather than re-derived from `order.promoCode`, because a reward coupon and a typed
+    /// promo code share that field: only the checkout knows which one it applied, and only a coupon
+    /// is a thing this app may mark spent.
+    init(
+        container: AppContainer,
+        order: Order,
+        rewardCoupon: RewardCoupon? = nil,
+        onFinish: @escaping () -> Void = {}
+    ) {
         self.container = container
         self.onFinish = onFinish
         _viewModel = State(initialValue: PaymentViewModel(
             order: order,
             gateway: container.payments,
-            savedCards: container.savedCards
+            savedCards: container.savedCards,
+            rewardCoupons: container.rewardCoupons,
+            rewardCoupon: rewardCoupon
         ))
     }
 
