@@ -859,7 +859,7 @@ enum L10n: String, CaseIterable, Sendable {
     /// The footnote under L02's table, which explains the price row it omits and owns the
     /// asterisk that `subscription.unlimitedMarked` carries.
     case subscriptionCompareNote      = "subscription.compareNote"
-    /// L02's two status chips: what is checked today, and what is still a proposal.
+    /// L02's two status chips: what is checked today, and what is still to come.
     case subscriptionChipAILimitOnly  = "subscription.chipAILimitOnly"
     case subscriptionChipMembersProposed = "subscription.chipMembersProposed"
     /// L02's per-tier "leaves out" cards. The title takes the plan's name; the bodies take the
@@ -877,8 +877,8 @@ enum L10n: String, CaseIterable, Sendable {
     /// rather than a `"*"` appended in code, so a language that marks footnotes differently
     /// (before the word, or with its own glyph) can say so.
     case subscriptionUnlimitedMarked  = "subscription.unlimitedMarked"
-    /// "Proposed: up to 15 members per group" — the fourth card row, and a PROPOSAL: the cap is
-    /// not enforced anywhere and has no server-side counterpart.
+    /// "Up to 15 members per group (coming soon)" — the fourth card row. NOT ENFORCED: there is no
+    /// server-side counterpart, and the copy says so rather than implying a cap the app applies.
     case subscriptionProposedMembers  = "subscription.proposedMembers"
     case subscriptionCheckoutTitle    = "subscription.checkoutTitle"
     case subscriptionPlanLabel        = "subscription.planLabel"
@@ -957,6 +957,14 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionFreeBody         = "subscription.freeBody"
     case subscriptionHistory          = "subscription.history"
     case subscriptionNoHistory        = "subscription.noHistory"
+    /// The reward-coupon offer on the order summary (L03). It takes the coupon's percentage and the
+    /// plan's name, and it is applied as a `PromoCode` so the order and VAT arithmetic have one path.
+    case subscriptionRewardCouponOffer     = "subscription.rewardCouponOffer"
+    case subscriptionRewardCouponApply     = "subscription.rewardCouponApply"
+    case subscriptionRewardCouponApplied   = "subscription.rewardCouponApplied"
+    /// Why a reward coupon and a typed code cannot both be applied: they are both discounts on the
+    /// same total, and the checkout applies exactly one.
+    case subscriptionRewardCouponExclusive = "subscription.rewardCouponExclusive"
 
     // MARK: F13 saved cards ("Card details")
     //
@@ -996,6 +1004,27 @@ enum L10n: String, CaseIterable, Sendable {
     case savedCardsErrorExpired       = "savedCards.error.expired"
     case savedCardsErrorCVV           = "savedCards.error.cvv"
     case savedCardsErrorHolder        = "savedCards.error.holder"
+
+    // MARK: F13 star rewards and coupons
+    //
+    // The "My stars & coupons" screen, and the coupon the checkout offers. Every sentence about a
+    // coupon says it is SIMULATED: there is no issuing authority behind one, and it can only
+    // discount this app's own simulated checkout. `reward.progressOf` takes the account's stars and
+    // the next tier's; `reward.couponLine` takes the percentage and the plan's name.
+    case rewardTitle             = "reward.title"
+    case rewardStarsLabel        = "reward.starsLabel"
+    case rewardProgressOf        = "reward.progressOf"
+    case rewardProgressRemaining = "reward.progressRemaining"
+    case rewardAllUnlocked       = "reward.allUnlocked"
+    case rewardCouponsTitle      = "reward.couponsTitle"
+    case rewardCouponLine        = "reward.couponLine"
+    case rewardCouponExpiry      = "reward.couponExpiry"
+    case rewardCouponUsed        = "reward.couponUsed"
+    case rewardCouponExpired     = "reward.couponExpired"
+    case rewardNoCoupons         = "reward.noCoupons"
+    case rewardSimulatedNote     = "reward.simulatedNote"
+    case rewardEmptyTitle        = "reward.emptyTitle"
+    case rewardEmptyBody         = "reward.emptyBody"
 
     // MARK: F13 emailed receipt
     case receiptEmailButton           = "receipt.email.button"

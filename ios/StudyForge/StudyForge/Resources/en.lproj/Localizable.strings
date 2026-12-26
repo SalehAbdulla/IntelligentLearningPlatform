@@ -818,23 +818,23 @@
 "subscription.continueWith"       = "Continue with %@";
 "subscription.taglineFree"        = "Try StudyForge with 15 AI generations a day.";
 "subscription.taglinePlus"        = "For regular study: 100 AI generations a day.";
-"subscription.taglinePro"         = "For exam season: unlimited AI generations. Fair-use safeguard: proposed.";
+"subscription.taglinePro"         = "For exam season: unlimited AI generations. A fair-use limit may apply.";
 "subscription.orAnnual"           = "or %@ a year, save %d%%";
 "subscription.compareTitle"       = "Compare plans";
-"subscription.compareNote"        = "Prices are on the plan screen. *Fair-use safeguard: proposed.";
+"subscription.compareNote"        = "Prices are on the plan screen. *A fair-use limit may apply.";
 "subscription.chipAILimitOnly"    = "Today only the AI limit is checked";
-"subscription.chipMembersProposed" = "Member limits proposed";
+"subscription.chipMembersProposed" = "Member limits coming soon";
 "subscription.leavesOutTitle"     = "%@ leaves out";
 "subscription.leavesOutFree"      = "More than %d AI generations a day, more than %d saved materials, a second group space and groups of more than %d.";
 "subscription.leavesOutPlus"      = "Unlimited AI generations, unlimited saved materials and groups of more than %d members.";
-"subscription.leavesOutPro"       = "Nothing in the limits above. A fair-use safeguard on unlimited AI generations is proposed.";
+"subscription.leavesOutPro"       = "Nothing in the limits above. A fair-use limit may apply on unlimited AI generations.";
 "subscription.featureAI"          = "AI generations a day";
 "subscription.featureMaterials"   = "Saved materials";
 "subscription.featureGroups"      = "Group spaces";
 "subscription.featureMembers"     = "Members per group";
 "subscription.unlimited"          = "Unlimited";
 "subscription.unlimitedMarked"    = "Unlimited*";
-"subscription.proposedMembers"    = "Proposed: up to %d members per group";
+"subscription.proposedMembers"    = "Up to %d members per group (coming soon)";
 "subscription.checkoutTitle"      = "Order summary";
 "subscription.planLabel"          = "Plan";
 "subscription.termLabel"          = "Billing";
@@ -897,6 +897,10 @@
 "subscription.freeBody"           = "You're on the free plan. Upgrade for more AI generations and materials.";
 "subscription.history"            = "Billing history";
 "subscription.noHistory"          = "No payments yet";
+"subscription.rewardCouponOffer"     = "Your reward coupon: %d%% off %@";
+"subscription.rewardCouponApply"     = "Use coupon";
+"subscription.rewardCouponApplied"   = "Reward coupon %@ applied";
+"subscription.rewardCouponExclusive" = "A reward coupon can't be combined with another code. Remove it first.";
 
 /* ── F13 saved cards ("Card details") ─────────────────────────────────────
  * The saved-card list and its add-card sheet. Every line here is used by
@@ -913,7 +917,7 @@
 "savedCards.securityNote"        = "Only the last 4 digits of a card are saved. The full number and the CVV are never saved.";
 "savedCards.simulatedNote"       = "Simulated payment. No money will be charged.";
 "savedCards.emptyTitle"          = "No cards saved";
-"savedCards.emptyBody"           = "Add the test card to see how a saved card appears here.";
+"savedCards.emptyBody"           = "Add a card to see it here.";
 "savedCards.setDefault"          = "Set as default";
 "savedCards.remove"              = "Remove";
 "savedCards.actions"             = "Card actions";
@@ -935,6 +939,28 @@
 "savedCards.error.expired"       = "That card has expired. Enter month/year, for example 12/28.";
 "savedCards.error.cvv"           = "Enter the security code: 3 digits, or 4 for American Express.";
 "savedCards.error.holder"        = "Enter the name printed on the card.";
+
+/* ── F13 star rewards and coupons ("My stars & coupons") ───────────────────
+ * A student's stars, the tier they are working toward, and the simulated
+ * coupons those tiers issue. Every line here says a coupon is simulated: it
+ * discounts the in-app checkout and is not a real voucher.
+ * `reward.progressOf` takes the stars earned and the next tier's; `%@` in
+ * `reward.progressRemaining` is the next reward ("20% off Pro").
+ * ──────────────────────────────────────────────────────────────────────── */
+"reward.title"                   = "My stars & coupons";
+"reward.starsLabel"              = "Stars earned";
+"reward.progressOf"              = "%d of %d stars";
+"reward.progressRemaining"       = "%d more to unlock %@";
+"reward.allUnlocked"             = "Every reward is unlocked.";
+"reward.couponsTitle"            = "Coupons";
+"reward.couponLine"              = "%d%% off %@";
+"reward.couponExpiry"            = "Expires %@";
+"reward.couponUsed"              = "Used";
+"reward.couponExpired"           = "Expired";
+"reward.noCoupons"               = "No coupons yet.";
+"reward.simulatedNote"           = "Coupons are simulated. They discount the in-app checkout only, and are not real vouchers.";
+"reward.emptyTitle"              = "No stars yet";
+"reward.emptyBody"               = "Stars come from items other students rate. An item needs enough raters and a 4.0 average before its stars count.";
 
 
 /* ── F11 Tutor content studio (J01–J10) ──────────────────────────────────── */
