@@ -252,6 +252,11 @@ struct SFTabBar<Tab: SFTabItem>: View {
     /// bar does not need to know what a "count" means; a missing or zero entry draws nothing.
     var badges: [Tab.ID: Int] = [:]
 
+    /// Called when the ALREADY-selected tab is tapped again. The shell uses this to pop that
+    /// tab's stack back to its root — tapping "Profile" while inside a pushed screen of Profile
+    /// should take you to Profile, not do nothing. `nil` keeps the old inert behaviour.
+    var onReselect: ((Tab) -> Void)? = nil
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// At accessibility sizes five labels cannot share one bar without truncating to
@@ -413,9 +418,13 @@ struct SFTabBar<Tab: SFTabItem>: View {
         let badge = badges[tab.id] ?? 0
 
         return Button {
-            // Re-selecting the current tab is a no-op on purpose. The design's bars are
-            // deliberately inert on their own zone, and iOS does the same.
-            guard !isSelected else { return }
+            // Tapping the ALREADY-selected tab re-selects it: the shell pops that tab's stack back
+            // to its root (tapping "Profile" while inside a pushed Profile screen goes to
+            // Profile). Without `onReselect` it stays inert, as before.
+            guard !isSelected else {
+                onReselect?(tab)
+                return
+            }
             selection = tab
         } label: {
             VStack(spacing: 2) {
