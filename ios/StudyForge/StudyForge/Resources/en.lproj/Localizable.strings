@@ -1335,6 +1335,9 @@
 "notification.staff.needMessage"       = "Write a message.";
 "notification.staff.recipients"        = "%d recipient(s) · %@";
 "notification.staff.sent"              = "Sent to %d recipient(s) · %@";
+"notification.staff.confirmTitle"      = "Send this notification?";
+"notification.staff.confirmTitleFor"   = "Send this notification to %@?";
+"notification.staff.confirmBody"       = "%@\nTitle: %@\nMessage: %@";
 "notification.staff.everyone"          = "Everyone";
 "notification.staff.audienceSection"   = "Audience";
 "notification.staff.messageSection"    = "Message";
