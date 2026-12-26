@@ -73,7 +73,7 @@ struct PlanCompareView: View {
                     }
                 }
 
-                // What is actually checked today, and what is still a proposal. `SFBadge` is the
+                // What is actually checked today, and what is still to come. `SFBadge` is the
                 // static pill — `SFChoiceChip` is a control and these are not choices — wrapped in
                 // `SFChipFlow` so a large Dynamic Type setting wraps instead of clipping.
                 SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
