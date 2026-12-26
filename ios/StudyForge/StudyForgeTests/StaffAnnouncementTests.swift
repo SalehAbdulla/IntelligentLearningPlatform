@@ -30,9 +30,22 @@ struct StaffAnnouncementTests {
 
     @Test("A user audience matches only that uid")
     func userAudienceMatchesOnlyThatUid() {
-        let audience = StaffAudience.user(uid: "uid_s1", name: "Saleh")
+        let audience = StaffAudience.user(uid: "uid_s1", name: "Saleh", email: "s1@x.test")
         #expect(audience.matches(recipient: Self.student, recipientGroupIds: Self.student.groupIds))
         #expect(!audience.matches(recipient: Self.otherStudent, recipientGroupIds: Self.otherStudent.groupIds))
+    }
+
+    @Test("A user audience also matches on the email — the seeded roster's uid may differ from the session")
+    func userAudienceMatchesByEmailWhenUidsDiffer() {
+        // The directory row a sender picked carries an email (and possibly a placeholder uid);
+        // the live session's id is the real Firebase auth uid. The email is what links them.
+        let audience = StaffAudience.user(uid: "some_other_uid", name: "Saleh", email: Self.student.email)
+        #expect(audience.matches(recipient: Self.student, recipientGroupIds: Self.student.groupIds))
+        #expect(!audience.matches(recipient: Self.otherStudent, recipientGroupIds: Self.otherStudent.groupIds))
+
+        // Case-insensitive on the address.
+        let upper = StaffAudience.user(uid: "x", name: "Saleh", email: Self.student.email.uppercased())
+        #expect(upper.matches(recipient: Self.student, recipientGroupIds: []))
     }
 
     @Test("A group audience matches its members, not outsiders")
@@ -58,7 +71,7 @@ struct StaffAnnouncementTests {
         #expect(!StaffAudience.role(.admin).isAllowed(for: .tutor))
         #expect(StaffAudience.role(.student).isAllowed(for: .tutor))
         #expect(StaffAudience.group(id: "g", name: "G").isAllowed(for: .tutor))
-        #expect(StaffAudience.user(uid: "u", name: "U").isAllowed(for: .tutor))
+        #expect(StaffAudience.user(uid: "u", name: "U", email: "").isAllowed(for: .tutor))
         #expect(StaffAudience.everyone.isAllowed(for: .admin))
         #expect(StaffAudience.role(.admin).isAllowed(for: .admin))
         #expect(!StaffAudience.everyone.isAllowed(for: .student))
@@ -83,7 +96,7 @@ struct StaffAnnouncementTests {
             target: .plan, senderName: "Dr. A"
         )
         let theirs = StaffAnnouncement(
-            id: "a2", audience: .user(uid: "uid_s2", name: "Noor"), title: "For Noor", message: "Hi",
+            id: "a2", audience: .user(uid: "uid_s2", name: "Noor", email: "s2@x.test"), title: "For Noor", message: "Hi",
             senderName: "Dr. A"
         )
         let staff = InMemoryStaffAnnouncementStore(seededWith: [mine, theirs])
@@ -155,6 +168,37 @@ struct StaffAnnouncementTests {
         #expect(vm.sentConfirmation != nil)
     }
 
+    @Test("The send confirmation names who it is for, the title and the message")
+    func confirmCopyShowsWhatWillBeSent() {
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: InMemoryAdminDirectoryStore(),
+            groupStore: InMemoryGroupStore(),
+            senderRole: .admin,
+            senderName: "Admin"
+        )
+        vm.selectedAudience = .role(.student)
+        vm.title = "Clinic"
+        vm.message = "Thursday 4pm"
+
+        #expect(vm.confirmTitle == L10n.staffConfirmTitleFor.string("Students"))
+        #expect(vm.confirmMessage.contains("Students"))
+        #expect(vm.confirmMessage.contains("Clinic"))
+        #expect(vm.confirmMessage.contains("Thursday 4pm"))
+        #expect(vm.confirmActionTitle == L10n.staffSendButton.string)
+    }
+
+    @Test("A sent announcement's inbox row carries the sender")
+    func inboxRowNamesTheSender() {
+        let announcement = StaffAnnouncement(
+            audience: .role(.student), title: "Clinic", message: "Thursday 4pm", senderName: "Dr Ali Hassan"
+        )
+        let row = announcement.notification
+        #expect(row.title == "Clinic")
+        #expect(row.body.hasPrefix("Thursday 4pm"))
+        #expect(row.body.contains("Dr Ali Hassan"))
+    }
+
     @Test("A tutor's picker cannot offer everyone or admins")
     func tutorPicker() async {
         let vm = StaffAnnouncementComposerViewModel(
@@ -187,7 +231,7 @@ struct StaffAnnouncementTests {
         await vm.load()
         let names = vm.audienceOptions.map(\.title)
         #expect(names.contains(UserSession.preview.displayName))
-        let demoStudentAudience = StaffAudience.user(uid: UserSession.preview.id, name: "Saleh")
+        let demoStudentAudience = StaffAudience.user(uid: UserSession.preview.id, name: "Saleh", email: "")
         #expect(demoStudentAudience.matches(recipient: UserSession.demo(role: .student), recipientGroupIds: []))
     }
 
