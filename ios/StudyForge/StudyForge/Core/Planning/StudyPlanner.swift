@@ -37,10 +37,21 @@
 //  INSIDE THE CHOSEN PART OF THE DAY (F06 step 2)
 //  ----------------------------------------------
 //  A plan that names a window — `partStartHour` plus `partHours` — is capped at
-//  (partHours × 60 ÷ session length) sessions per study day. The cap is on the TOTAL, so the
-//  round-robin above is untouched and simply stops before a slot would run past the window's
-//  end; nothing after the window, and nothing after midnight. A plan with no window keeps the
-//  plain weekly-hours count it has always had.
+//  (partHours × 60 + break) ÷ (session + break) sessions per study day. The cap is on the TOTAL, so
+//  the round-robin above is untouched and simply stops before a slot would run past the window's
+//  end; nothing after the window, and nothing after midnight. A plan with no window has no cap,
+//  but the same division over the day's own width still stops it at midnight.
+//
+//  A BREAK BETWEEN SESSIONS (F07 hand-off, "plan your day")
+//  -------------------------------------------------------
+//  Two sessions on one day are one break apart, never back to back: `breakMinutes` (10) after each
+//  session's own length, so a four-hour evening holds four sessions and the student has time to
+//  switch courses. The break is part of the SLOT, not the session — `estimatedMinutes` is still the
+//  time actually spent studying — and it is counted everywhere a slot's minute or a window's
+//  capacity is computed, `capacity(for:now:)` and the re-plan's pool included, because all of them
+//  go through `sessions(inWindowOf:sessionMinutes:)` and `slotMinutes(_:)` below. Plans already
+//  saved keep the times they were given: the break applies to the next schedule written, not to
+//  sessions a student has already seen.
 //
 
 import Foundation
@@ -53,6 +64,34 @@ enum StudyPlanner {
     /// "Study window" line, which has to name the same start for a plan written before the
     /// wizard asked. A second literal `17` in the view model would be the copy that drifts.
     static let defaultPartStartHour = 17
+
+    /// The break between two sessions on the same day, in minutes.
+    ///
+    /// Back-to-back sessions gave the student no time to close one course and open another, and a
+    /// four-hour evening read as four hours of solid work. Ten minutes is long enough for the
+    /// switch and short enough that the evening still holds four sessions.
+    ///
+    /// It is part of the SLOT, not of the session: `estimatedMinutes` stays the time the student
+    /// actually studies, so every duration on the calendar keeps meaning study time.
+    static let breakMinutes = 10
+
+    /// Everything one slot occupies — the session plus the break that follows it.
+    static func slotMinutes(_ sessionMinutes: Int) -> Int { sessionMinutes + breakMinutes }
+
+    /// How many sessions a window of `windowMinutes` holds once the breaks are counted.
+    ///
+    /// `n` sessions need `n × session + (n − 1) × break` minutes, so
+    /// `n ≤ (window + break) ÷ (session + break)`: rounded down, and never below one, because a
+    /// window too narrow for a full session still offers the one the student asked for. The
+    /// placement below then keeps that session inside the window whenever it fits at all.
+    ///
+    /// ONE rule, read by `schedule` (which decides what to place) and by `capacity` (which reports
+    /// what fits) — a second copy of this division is how the capacity card starts disagreeing
+    /// with the calendar it describes. The same call, given the day's own width, is what bounds a
+    /// plan with NO window: the last session ends by midnight, never after it.
+    static func sessions(inWindowOf windowMinutes: Int, sessionMinutes: Int) -> Int {
+        max(1, (windowMinutes + breakMinutes) / slotMinutes(sessionMinutes))
+    }
 
     /// Builds a week of sessions for `input`, anchored at `now`.
     ///
@@ -88,9 +127,12 @@ enum StudyPlanner {
 
         // F06 step 2 — the window's slots per day, when the student chose one.
         //
-        // `nil` for a plan with no window, which is what keeps that path byte-identical: every
-        // limit below is guarded on this, so a legacy plan never sees a new branch.
-        let slotsPerDay = input.partHours.map { max(1, $0 * 60 / sessionMinutes) }
+        // `nil` for a plan with no window, which is what keeps that path's LAYOUT: every limit
+        // below is guarded on this, so a legacy plan keeps its legacy day/slot round-robin. The
+        // only thing it gains is the break, which every plan now has between two sessions.
+        let slotsPerDay = input.partHours.map {
+            StudyPlanner.sessions(inWindowOf: $0 * 60, sessionMinutes: sessionMinutes)
+        }
 
         // How much the chosen part of the day can hold for the WHOLE plan.
         //
@@ -133,7 +175,7 @@ enum StudyPlanner {
         func freeSlot(from slot: Int, day: Int, limit: Int) -> Int? {
             var candidate = slot
             while candidate < limit {
-                let start = startHour * 60 + candidate * sessionMinutes
+                let start = startHour * 60 + candidate * slotMinutes(sessionMinutes)
                 let range = start..<(start + sessionMinutes)
                 if claimed[day, default: []].contains(where: { $0.overlaps(range) }) {
                     candidate += 1
@@ -184,19 +226,25 @@ enum StudyPlanner {
                 nominalSlot = occurrence / allowed.count
             }
 
-            // No window means the day is as long as the day: the same unbounded arithmetic as
-            // before, bounded here only by midnight so a pathological input cannot spin.
-            let slotLimit = slotsPerDay ?? (StudyBlockRules.dayMinutes / sessionMinutes)
+            // No window means the day is as long as the day — and, with the break, only as many
+            // slots as still END by midnight. The same capacity rule as the window's, given the
+            // day's own width (24:00 minus the first hour): nothing is placed that would run past
+            // midnight, which is what a student reading a calendar would expect of it.
+            let slotLimit = slotsPerDay ?? StudyPlanner.sessions(
+                inWindowOf: StudyBlockRules.dayMinutes - startHour * 60,
+                sessionMinutes: sessionMinutes
+            )
             guard let slot = freeSlot(from: nominalSlot, day: day, limit: slotLimit) else { continue }
 
-            // Claimed before the session is drawn, so the next one steps past it.
+            // Claimed before the session is drawn, so the next one steps past it. The claim is the
+            // SESSION, not the slot: a block the student typed into the break is not a conflict.
             if claimsGeneratedCells {
-                let claimedStart = startHour * 60 + slot * sessionMinutes
+                let claimedStart = startHour * 60 + slot * slotMinutes(sessionMinutes)
                 claimed[day, default: []].append(claimedStart..<(claimedStart + sessionMinutes))
             }
 
             // The day at the window's first hour, then the slot's offset in MINUTES. Adding
-            // minutes rather than passing `minute: slot * sessionMinutes` to
+            // minutes rather than passing `minute: slot * …` to
             // `date(bySettingHour:minute:second:of:)` keeps this arithmetic honest on every
             // Foundation: that call returns `nil` for a minute past 59 on swift-corelibs (so the
             // `?? now` fallback used to fire on any slot after the first), while adding the
@@ -204,13 +252,15 @@ enum StudyPlanner {
             let dayStart = Calendar.current
                 .date(byAdding: .day, value: day, to: baseDay)
                 .flatMap { Calendar.current.date(bySettingHour: startHour, minute: 0, second: 0, of: $0) }
-            var date = dayStart?.addingTimeInterval(TimeInterval(slot * sessionMinutes * 60)) ?? now
+            var date = dayStart?.addingTimeInterval(
+                TimeInterval(slot * slotMinutes(sessionMinutes) * 60)
+            ) ?? now
 
-            // Stacking slots on scarce days runs the clock past midnight (or the `?? now`
-            // fallback fires), which would drop the session onto the NEXT day — with days
-            // blocked, possibly one the student ruled out. Pin the time back onto the allowed
-            // day it was computed for. Guarded on `blocked`, so a plan with no restrictions
-            // behaves byte-for-byte as it always has.
+            // The slot limit above already keeps every session inside its own day, so this is a
+            // second line of defence rather than the everyday path: if a time ever did land on the
+            // next day — with days blocked, possibly one the student ruled out — pin it back onto
+            // the allowed day it was computed for. Guarded on `blocked`, so a plan with no
+            // restrictions never enters it.
             if !blocked.isEmpty {
                 let intendedDay = Calendar.current.date(byAdding: .day, value: day, to: baseDay)
                 let sessionDay = Calendar.current.startOfDay(for: date)
@@ -219,10 +269,11 @@ enum StudyPlanner {
                 }
             }
 
-            // Enough sessions at a short horizon runs the time-of-day past midnight, which would
-            // drop the session onto the day AFTER its exam. Pull it back onto the last day the
-            // subject still has, keeping the time it was given. `lastDay` is nil for a subject
-            // with no exam, so an ordinary plan never enters this branch at all.
+            // The exam clamp: a subject's last day is also a ceiling on the CLOCK, so a time that
+            // ever lands on the day after its exam is pulled back onto that last day, keeping the
+            // time it was given. With the slot limit keeping every session inside its own day this
+            // is the same second line of defence as the block clamp above. `lastDay` is nil for a
+            // subject with no exam, so an ordinary plan never enters this branch at all.
             if let lastDay = horizon.lastDay {
                 let sessionDay = Calendar.current.startOfDay(for: date)
                 if sessionDay > lastDay {
@@ -379,7 +430,10 @@ enum StudyPlanner {
 
         let schedulableSessions: Int
         if let hours = input.partHours {
-            let slotsPerDay = max(1, hours * 60 / sessionMinutes)
+            let slotsPerDay = StudyPlanner.sessions(
+                inWindowOf: hours * 60,
+                sessionMinutes: sessionMinutes
+            )
             let studyDays = allowedDayOffsets(
                 span: days,
                 blocked: blocked,
