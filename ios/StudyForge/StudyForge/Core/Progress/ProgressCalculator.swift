@@ -21,6 +21,13 @@ struct ProgressInput: Sendable {
     var quizzes: [Quiz]
     var plan: StudyPlan?
 
+    /// The plans `plan` replaced, NEWEST FIRST — the history a re-plan must not erase.
+    ///
+    /// Reading only the newest plan hid real work: a session finished under an older plan is a fact
+    /// about the student, and re-planning does not undo it. Defaulted to empty, so every caller and
+    /// every test written before this keeps the single-plan reading it had.
+    var pastPlans: [StudyPlan]
+
     /// The student's weekly goal in hours, from B03. `nil` when unanswered.
     var weeklyGoalHours: Int?
 
@@ -31,6 +38,7 @@ struct ProgressInput: Sendable {
         decks: [Deck] = [],
         quizzes: [Quiz] = [],
         plan: StudyPlan? = nil,
+        pastPlans: [StudyPlan] = [],
         weeklyGoalHours: Int? = nil,
         now: Date
     ) {
@@ -38,6 +46,7 @@ struct ProgressInput: Sendable {
         self.decks = decks
         self.quizzes = quizzes
         self.plan = plan
+        self.pastPlans = pastPlans
         self.weeklyGoalHours = weeklyGoalHours
         self.now = now
     }
@@ -75,7 +84,7 @@ enum ProgressCalculator {
             weeklyGoalHours: input.weeklyGoalHours,
             weeklyActivity: currentWeek(days: days, calendar: calendar, now: input.now),
             history: history(days: days, calendar: calendar, now: input.now),
-            subjects: subjectProgress(input.plan, now: input.now),
+            subjects: subjectProgress(input),
             topics: topicMastery(input.quizzes),
             itemsCompleted: days.values.reduce(0) { $0 + $1.items },
             quizzesTaken: input.quizzes.reduce(0) { $0 + $1.attempts.count },
@@ -123,13 +132,68 @@ enum ProgressCalculator {
             }
         }
 
-        for session in input.plan?.sessions ?? [] where session.status == .completed {
+        let recorded = recordedSessions(input)
+        for session in recorded where session.status == .completed {
             // A completed session is where the minutes come from: it is the only artefact that
             // records an intended DURATION, and the student marked it done.
             record(session.scheduledAt, minutes: session.estimatedMinutes, items: 1)
         }
 
         return totals
+    }
+
+    /// Every session the student has actually LIVED WITH, across the plans they have had.
+    ///
+    /// WHY THIS EXISTS
+    /// ---------------
+    /// `ProgressInput.plan` is only the newest plan. Reading it alone hid the history behind every
+    /// re-plan: a session finished last month vanished the moment a new plan was generated, so the
+    /// minutes, the streak and the subject's done count all fell. The older plans are still stored,
+    /// so the reading is what had to change.
+    ///
+    /// WHAT A PAST PLAN STILL CONTRIBUTES
+    /// ----------------------------------
+    /// - a COMPLETED or SKIPPED session is a fact the student recorded, so it always counts;
+    /// - a PENDING session counts only when it falls BEFORE the plan that replaced it was CREATED
+    ///   (`createdAt`): nothing recorded it, and the newer plan had already taken over, which is
+    ///   exactly what "missed" means;
+    /// - a pending session scheduled at or after that moment was REPLACED by the newer plan's own
+    ///   scheduling, so counting it would report a miss the student never had the chance to keep.
+    ///
+    /// The plans are ordered by `createdAt` here rather than trusting the caller's order: the chain
+    /// of "which plan replaced which" is what the cut-off is measured in, and `StudyPlanStore.all()`
+    /// sorts by `updatedAt`. Ids are de-duplicated, so a session carried into a newer plan is never
+    /// counted twice.
+    static func recordedSessions(_ input: ProgressInput) -> [StudySession] {
+        var seen: Set<String> = []
+        var recorded: [StudySession] = []
+
+        func add(_ session: StudySession) {
+            guard seen.insert(session.id).inserted else { return }
+            recorded.append(session)
+        }
+
+        for session in input.plan?.sessions ?? [] {
+            add(session)
+        }
+
+        // The moment each past plan was replaced, walking from the newest plan backwards.
+        var newerCreatedAt = input.plan?.createdAt
+        for past in input.pastPlans.sorted(by: { $0.createdAt > $1.createdAt }) {
+            for session in past.sessions {
+                switch session.status {
+                case .completed, .skipped:
+                    add(session)
+                case .pending:
+                    if let cutoff = newerCreatedAt, session.scheduledAt < cutoff {
+                        add(session)
+                    }
+                }
+            }
+            newerCreatedAt = past.createdAt
+        }
+
+        return recorded
     }
 
     /// Consecutive days with activity, ending today — or yesterday, so a student who studied
@@ -396,31 +460,39 @@ enum ProgressCalculator {
 
     // MARK: - Subjects
 
-    /// How far through the current plan each subject is.
+    /// How far through the plan's history each subject is.
     ///
-    /// Subjects come from the PLAN rather than the library, because the plan is the only artefact
+    /// Subjects come from the PLANS rather than the library, because a plan is the only artefact
     /// that names a subject and records how many sessions it was given — which is what makes a
     /// percentage meaningful rather than decorative.
     ///
-    /// EVERY subject the student named gets a row, including one the planner never scheduled. The
-    /// sessions alone would silently drop that subject, and the board's "Progress, empty" state is
-    /// exactly the student who has subjects and no sessions yet: dropping them would leave the
-    /// section saying "Create a study plan" to someone who already has one. Such a row comes back
-    /// with `totalSessions == 0` — `hasSessions` is the flag the row reads before printing a
-    /// percentage. Sessions can also name a subject the input no longer lists (a plan edited after
-    /// its sessions were written), so the row list is the UNION of both, never the input alone.
+    /// THE SESSIONS ARE THE RECORDED ONES, not the current plan's alone: a subject the student has
+    /// since dropped keeps its done, skipped and missed sessions, so re-planning cannot make a
+    /// finished module look like it never happened. `recordedSessions` decides what counts (see its
+    /// own comment) — this function only groups the result.
+    ///
+    /// THE ROWS ARE THE CURRENT PLAN'S SUBJECTS plus whatever the recorded sessions name. A past
+    /// plan contributes a subject ONLY through a session the student actually recorded: listing the
+    /// old inputs wholesale would leave a row for a subject the student never touched, insisting on
+    /// it for as long as the plan file exists.
+    ///
+    /// EVERY subject the current plan names gets a row, including one no planner scheduled. The
+    /// sessions alone would silently drop such a subject, and the board's "Progress, empty" state is
+    /// exactly the student who has subjects and no sessions yet. Such a row comes back with
+    /// `totalSessions == 0` — `hasSessions` is the flag the row reads before printing a percentage.
+    /// A session can also name a subject the plan no longer lists (a plan edited after its sessions
+    /// were written), so the row list is the UNION, never the input alone.
     ///
     /// The four status counts are bucketed by `sessionBucket`, the same function the plan ring
-    /// uses, so a subject's four numbers add up to that subject's total and mean the same things
-    /// as the plan's four do.
-    static func subjectProgress(_ plan: StudyPlan?, now: Date) -> [SubjectProgress] {
-        guard let plan else { return [] }
-
-        let grouped = Dictionary(grouping: plan.sessions, by: \.subject)
-        let named = Set(plan.input.subjects).union(grouped.keys)
+    /// uses, so a subject's four numbers add up to that subject's total and mean the same things as
+    /// the plan's four do.
+    static func subjectProgress(_ input: ProgressInput) -> [SubjectProgress] {
+        let sessions = recordedSessions(input)
+        let grouped = Dictionary(grouping: sessions, by: \.subject)
+        let named = Set(input.plan?.input.subjects ?? []).union(grouped.keys)
 
         return named.map { subject in
-            let sessions = grouped[subject] ?? []
+            let subjectSessions = grouped[subject] ?? []
             var done = 0
             var skipped = 0
             var missed = 0
@@ -431,8 +503,8 @@ enum ProgressCalculator {
             var nextSessionAt: Date?
             var lastCompletedAt: Date?
 
-            for session in sessions {
-                switch sessionBucket(session, now: now) {
+            for session in subjectSessions {
+                switch sessionBucket(session, now: input.now) {
                 case .done:
                     done += 1
                     minutes += session.estimatedMinutes
@@ -458,7 +530,7 @@ enum ProgressCalculator {
             return SubjectProgress(
                 subject: subject,
                 completedSessions: done,
-                totalSessions: sessions.count,
+                totalSessions: subjectSessions.count,
                 minutesStudied: minutes,
                 skippedSessions: skipped,
                 missedSessions: missed,
@@ -468,6 +540,14 @@ enum ProgressCalculator {
             )
         }
         .sorted { $0.subject < $1.subject }
+    }
+
+    /// The single-plan reading, kept for the callers and tests that hold one plan and nothing else.
+    ///
+    /// It is exactly the new function with no history behind it, so the two cannot drift: a caller
+    /// that knows about older plans passes a `ProgressInput` instead.
+    static func subjectProgress(_ plan: StudyPlan?, now: Date) -> [SubjectProgress] {
+        subjectProgress(ProgressInput(plan: plan, now: now))
     }
 
     // MARK: - Plan completion
