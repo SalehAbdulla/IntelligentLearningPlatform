@@ -204,14 +204,14 @@ final class PaywallViewModel {
     /// NOT ENFORCED, NOT MIRRORED ON THE SERVER. No code path reads this to admit or refuse a
     /// group member: `Core/Groups/StudyGroup` has no capacity, `GroupStore` has no count check,
     /// and `backend/functions` has no copy of these numbers. It lives here, in the view model,
-    /// precisely because it is COPY — a proposal the design asks the screens to state ("Proposed:
-    /// up to 15 members per group") — and putting it in `PaymentCatalogue` would present it as an
-    /// entitlement the app does not implement.
+    /// precisely because it is COPY — a limit the design asks the screens to state ("Up to 15
+    /// members per group (coming soon)") — and putting it in `PaymentCatalogue` would present it as
+    /// an entitlement the app does not implement.
     ///
     /// When the cap becomes real it has to move: into `PaymentCatalogue` as an entitlement, into
     /// the group join/create path as an enforced limit, and into the backend table so a client
-    /// cannot raise its own ceiling. Until then this is the single place to edit the proposal, and
-    /// every string that shows one says "Proposed" for exactly that reason.
+    /// cannot raise its own ceiling. Until then this is the single place to edit the limit, and
+    /// every string that shows one says it is coming soon for exactly that reason.
     private static let proposedMemberCaps: [SubscriptionPlan: Int] = [
         .free: 5,
         .plus: 15,
@@ -224,7 +224,7 @@ final class PaywallViewModel {
         Self.proposedMemberCaps[plan] ?? 0
     }
 
-    /// "Proposed: up to 15 members per group" — the fourth row on the card.
+    /// "Up to 15 members per group (coming soon)" — the fourth row on the card.
     func proposedMembersRow(_ plan: SubscriptionPlan) -> String {
         L10n.subscriptionProposedMembers.string(proposedMemberCap(plan))
     }
