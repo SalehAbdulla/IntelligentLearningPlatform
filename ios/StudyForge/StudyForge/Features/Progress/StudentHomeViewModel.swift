@@ -38,9 +38,12 @@ final class StudentHomeViewModel {
         materials: any MaterialStore,
         decks: any DeckStore,
         quizzes: any QuizStore,
-        profile: any ProfileService
+        profile: any ProfileService,
+        // Forwarded to the plan view model so Home's copy can record an automatic Done too — the
+        // same seam, the same rule, one store. Defaulted so existing call sites are untouched.
+        activity: any StudyActivitySource = NoStudyActivitySource()
     ) {
-        self.planViewModel = StudyPlanViewModel(store: store)
+        self.planViewModel = StudyPlanViewModel(store: store, activity: activity)
         self.progressViewModel = ProgressDashboardViewModel(
             materials: materials,
             decks: decks,
@@ -61,6 +64,15 @@ final class StudentHomeViewModel {
     var planNoSessionsTitle: String { planViewModel.noSessionsTitle }
 
     func planDuration(_ minutes: Int) -> String { planViewModel.durationTitle(minutes) }
+
+    /// The session's chip facts, from the SAME derivation the session sheet and the week list use.
+    ///
+    /// Delegated rather than reimplemented: `planViewModel` owns the clock and the rule, and a second
+    /// reading of `session.status` here is exactly how this row came to call a missed session "Not
+    /// started" while the sheet called it "Missed".
+    func sessionChip(for session: StudySession) -> StudyPlanViewModel.SessionChip {
+        planViewModel.sessionChip(for: session)
+    }
 
     /// Today's sessions, earliest first — what the hero card lists (the view draws the next three).
     ///

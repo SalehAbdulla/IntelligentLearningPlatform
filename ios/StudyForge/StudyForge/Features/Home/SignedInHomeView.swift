@@ -47,7 +47,9 @@ struct SignedInHomeView: View {
             materials: container.materials,
             decks: container.decks,
             quizzes: container.quizzes,
-            profile: container.profile
+            profile: container.profile,
+            // Home's plan copy records the automatic Done from the same activity seam.
+            activity: container.studyActivity
         ))
     }
 
@@ -62,6 +64,10 @@ struct SignedInHomeView: View {
                     }
 
                     todayPlanCard
+
+                    // F06 — the calendar's next three items, directly under today's plan, tapping
+                    // through to the calendar itself.
+                    MyCalendarCard(planStore: container.studyPlans)
 
                     if homeViewModel.hasLoaded {
                         dueCardsLink(count: homeViewModel.dueCards)
@@ -164,7 +170,7 @@ struct SignedInHomeView: View {
             SFErrorBanner(error: error, onRecover: { Task { await homeViewModel.load() } })
         } else {
             NavigationLink {
-                StudyPlanView(store: container.studyPlans)
+                StudyPlanView(store: container.studyPlans, activity: container.studyActivity)
             } label: {
                 VStack(alignment: .leading, spacing: Spacing.s3) {
                     HStack(spacing: Spacing.s2) {
@@ -217,20 +223,30 @@ struct SignedInHomeView: View {
 
     /// One row of today's plan — the week view's session row, read-only: the actions (mark done,
     /// skip, reschedule) live in G06 where the full session is on screen.
+    ///
+    /// The status comes from the SAME derivation the sheet and the week chip use (`sessionChip`), so
+    /// a session cannot read "Not started" here and "Missed" one screen away. Only the missed state
+    /// looks different from before — amber text, the token the design system ships for AA on text.
     private func planRow(_ session: StudySession) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
+        let chip = homeViewModel.sessionChip(for: session)
+        let detail = "\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))"
+
+        return VStack(alignment: .leading, spacing: Spacing.s1) {
             Text(session.subject)
                 .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .strikethrough(session.status == .completed)
+                .foregroundStyle(chip.isMissed ? ColorTokens.warningText : ColorTokens.textPrimary)
+                .strikethrough(chip.isStruckThrough)
 
-            Text("\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))")
+            Text(detail)
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(session.status == .skipped ? 0.6 : 1)
-        .accessibilityElement(children: .combine)
+        .opacity(chip.isDimmed ? 0.6 : 1)
+        // One announcement, with the status word in it: a combined element would read the two rows
+        // but never say "Missed" or "Done", and colour is not information to a screen reader.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(session.subject), \(chip.statusText), \(detail)")
     }
 
     // MARK: Capabilities
@@ -341,7 +357,7 @@ struct SignedInHomeView: View {
                 quickTile(L10n.quizTitle.string, systemImage: "checklist")
             }
             NavigationLink {
-                StudyPlanView(store: container.studyPlans)
+                StudyPlanView(store: container.studyPlans, activity: container.studyActivity)
             } label: {
                 quickTile(L10n.planTitle.string, systemImage: "calendar")
             }

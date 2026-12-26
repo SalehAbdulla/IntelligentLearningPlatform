@@ -233,31 +233,29 @@ extension StudyPlanReplanHistoryTests {
         }
     }
 
-    /// #6 EXAM-CLAMP REGRESSION (reuses the F05b shape): a hard exam in 2 days + a deep pool
-    /// produces sessions that the midnight clamp moved off the plain 17:00 grid (times before
-    /// 17:00 on the exam day). Preserve them as history; the re-plan must neither double-book
-    /// them nor change the count. Exercises the two-pass path when collisions exceed the target.
-    @Test("Clamped exam-week sessions are never double-booked")
-    func clampedExamWeekSessionsAreNeverDoubleBooked() async throws {
+    /// #6 EXAM-HORIZON REGRESSION (reuses the F05b shape): a hard exam in 2 days caps the pool —
+    /// 30 h of light sessions is 60 requested, but the exam subject may only use the two days
+    /// before it, so the planner's schedule comes back shorter than the request. Preserve part of
+    /// that week as history; the re-plan must neither double-book it nor change the count.
+    ///
+    /// (This fixture used to be the midnight-clamp regression: sessions ran past 24:00 and were
+    /// clamped back below 17:00. A slot now always ends by midnight, so nothing is clamped and the
+    /// deep pool is capped by the exam horizon instead.)
+    @Test("An exam-capped week never double-books its preserved history")
+    func examCappedWeekKeepsItsHistory() async throws {
         let examDate = Calendar.current.date(byAdding: .day, value: 2, to: t0)!
         let input = makeInput(
-            weeklyHours: 20,                            // 20 h × 30 min → N = 80 (deep slots)
+            weeklyHours: 30,                            // 30 h × 30 min → 60 requested, 50 scheduled
             intensity: .light,
             examDates: [CourseExam(subject: "Maths", date: examDate)]
         )
-        let original = originalPlan(input: input)
+        let original = originalPlan(input: input, completed: [0, 1, 2], skipped: [3])
+        #expect(
+            original.sessions.count < 60,
+            "fixture sanity: the exam horizon caps the pool below the 60 requested"
+        )
 
-        // History = every session the midnight clamp pulled below 17:00 (must exist in this
-        // fixture — otherwise this test would silently stop testing clamping).
-        let clampedIndices = original.sessions.indices.filter {
-            Calendar.current.component(.hour, from: original.sessions[$0].scheduledAt) < 17
-        }
-        #expect(!clampedIndices.isEmpty, "fixture sanity: clamped sessions exist")
-        var history = original
-        for i in clampedIndices { history.sessions[i].status = .skipped }
-        for i in original.sessions.indices.prefix(4) { history.sessions[i].status = .completed }
-
-        let (vm, store) = makeVM(history)
+        let (vm, store) = makeVM(original)
         await vm.load()
         await vm.replan()
 
@@ -265,13 +263,13 @@ extension StudyPlanReplanHistoryTests {
         let saved = try #require(try await store.all().first)
         #expect(saved.sessions.count == original.sessions.count, "count invariant")
 
-        let preservedIds = Set(history.sessions.filter { $0.status != .pending }.map(\.id))
-        let preserved = history.sessions.filter { preservedIds.contains($0.id) }
+        let preservedIds = Set(original.sessions.filter { $0.status != .pending }.map(\.id))
+        let preserved = original.sessions.filter { preservedIds.contains($0.id) }
         let placed = saved.sessions.filter { !preservedIds.contains($0.id) }
         #expect(placed.count == original.sessions.count - preserved.count)
         for p in preserved {
             for c in placed {
-                #expect(!collides(p, c), "clamped \(p.scheduledAt) vs fresh \(c.scheduledAt)")
+                #expect(!collides(p, c), "preserved \(p.scheduledAt) vs fresh \(c.scheduledAt)")
             }
         }
     }

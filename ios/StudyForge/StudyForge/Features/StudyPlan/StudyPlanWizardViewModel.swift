@@ -123,6 +123,68 @@ final class StudyPlanWizardViewModel {
     // Step 4 — intensity
     var intensity: StudyIntensity? = .balanced
 
+    // MARK: Blocks (F06 "Plan your day")
+
+    /// The blocks the new plan will carry: the classes carried over from the last plan, plus any
+    /// study block the student adds here.
+    ///
+    /// WHY THE CLASSES CARRY OVER AND THE STUDY BLOCKS DO NOT
+    /// ------------------------------------------------------
+    /// A class is a fact about the student's term — it must keep constraining every plan until it
+    /// is deleted. A study block is a decision about the plan being replaced; copying it into the
+    /// new one would silently re-commit the student to hours they are re-planning precisely because
+    /// they changed.
+    private(set) var blockDraft: [StudyBlock] = []
+
+    /// Only the busy blocks, which is what the conflict card reads.
+    var classBlocks: [StudyBlock] { blockDraft.filter { $0.kind == .class } }
+
+    /// Every class block that overlaps the chosen window on a chosen day.
+    ///
+    /// Computed from real blocks through the pure rule in `Core/Planning`, so the count on screen
+    /// and the sentence under it cannot describe different sets.
+    var conflicts: [StudyConflict] {
+        guard let window = chosenWindow else { return [] }
+        return StudyBlockConflicts.conflicts(days: selectedDays, window: window, blocks: classBlocks)
+    }
+
+    /// "1 conflict" / "2 conflicts", or `nil` when there is nothing to report.
+    var conflictTitle: String? {
+        switch conflicts.count {
+        case 0: return nil
+        case 1: return L10n.planConflictTitleOne.string
+        default: return L10n.planConflictTitle.string(conflicts.count)
+        }
+    }
+
+    /// "Tue 17:00-19:00 overlaps Networks. Move it or keep it anyway."
+    func conflictLine(_ conflict: StudyConflict) -> String {
+        let day = AvailabilityWeek.abbreviatedName(for: conflict.weekday)
+        return L10n.planConflictLine.string("\(day) \(conflict.rangeText)", conflict.blockTitle)
+    }
+
+    /// Loads the classes the last plan already carries, so the conflict card is grounded in what
+    /// the student actually entered rather than in nothing.
+    func loadBlocks() async {
+        do {
+            blockDraft = StudyBlock.sorted(try await store.all().first?.input.blocks.filter { $0.kind == .class } ?? [])
+        } catch {
+            // A failure here only means the conflict card starts empty; it must not block the
+            // wizard, and `generate()` still writes whatever the student adds.
+            blockDraft = []
+        }
+    }
+
+    /// Replaces the draft — the Blocks sheet's callback.
+    func updateBlocks(_ blocks: [StudyBlock]) {
+        blockDraft = StudyBlock.sorted(blocks)
+    }
+
+    /// "Step 2 of 4. Tap the days, then choose when."
+    var stepHint: String {
+        L10n.planAvailabilityStepHint.string(step.rawValue + 1, Step.allCases.count)
+    }
+
     private(set) var isSaving = false
     private(set) var error: AppError?
     private(set) var savedPlan: StudyPlan?
@@ -210,11 +272,12 @@ final class StudyPlanWizardViewModel {
     /// "Part of the day (applies to Sat, Sun and Mon)".
     ///
     /// The day list is the SAME string the summary prints, so the heading and the summary cannot
-    /// describe different days; with no day selected it says "no days" rather than an empty pair of
-    /// brackets.
+    /// describe different days. With NO day selected the parenthetical used to read "(applies to no
+    /// days)" — true, but it only described the state and left the student to work out the fix, so
+    /// the heading now carries an instruction instead.
     var availabilityPartHeading: String {
-        let days = selectedDaysText.isEmpty ? L10n.planAvailabilityNoDays.string : selectedDaysText
-        return L10n.planAvailabilityPartHeading.string(days)
+        guard !selectedDaysText.isEmpty else { return L10n.planAvailabilityPartHeadingNoDays.string }
+        return L10n.planAvailabilityPartHeading.string(selectedDaysText)
     }
 
     func partTitle(_ part: AvailabilityPart) -> String {
@@ -235,11 +298,31 @@ final class StudyPlanWizardViewModel {
 
     var customHoursTitle: String { L10n.planAvailabilityCustomHours.string }
 
-    /// The custom option's supporting line: the window it would use, or — when the draft no longer
-    /// fits the grid — the reason it cannot be used, which is the same state that disables Continue.
+    /// Whether the custom draft window does not fit the grid.
+    ///
+    /// The DRAFT's own verdict, independent of which option is chosen: the pickers keep their numbers
+    /// after the student switches to a part of the day, so the two facts have to be separable.
+    var customWindowIsInvalid: Bool {
+        !AvailabilityWindow(startHour: customStartHour, hours: customHourCount).isValid
+    }
+
+    /// Whether the "those hours run past midnight" reason may be shown — only while Custom hours is
+    /// the SELECTED option.
+    ///
+    /// Gating on validity alone is what made the message contradict the screen: the draft numbers
+    /// stay behind after the student picks Evening, and a stale 22:00 + 6 h then reported an error
+    /// about a window that was not in force while the grid beside it showed Evening selected.
+    var showsCustomHoursInvalidMessage: Bool { isCustomHoursSelected && customWindowIsInvalid }
+
+    /// The custom option's supporting line: the window it would use, or — while Custom hours is
+    /// chosen and the draft no longer fits — the reason it cannot be used, which is the same state
+    /// that disables Continue.
     var customHoursDetail: String {
         let window = AvailabilityWindow(startHour: customStartHour, hours: customHourCount)
-        return window.isValid ? window.rangeText : L10n.planAvailabilityCustomInvalid.string
+        if showsCustomHoursInvalidMessage { return L10n.planAvailabilityCustomInvalid.string }
+        // Unselected and stale: an unselected option has no window in force, so the row says nothing
+        // rather than print a range the grid does not offer.
+        return window.isValid ? window.rangeText : ""
     }
 
     var customStartTitle: String { L10n.planAvailabilityCustomStart.string }
@@ -268,7 +351,7 @@ final class StudyPlanWizardViewModel {
     /// `nil` when there is nothing selectable to describe (no day, or a window that does not fit),
     /// so the screen shows no figure at all rather than a misleading zero.
     var availabilitySummary: String? {
-        guard let window = chosenWindow, !selectedDays.isEmpty else { return nil }
+        guard chosenWindow != nil, !selectedDays.isEmpty else { return nil }
         let days = selectedDays.count
         let hours = weeklyHours
         let name = selectedWindowTitle
@@ -391,7 +474,8 @@ final class StudyPlanWizardViewModel {
             blockedDays: blockedDays,
             timeBlocks: timeBlocks,
             partStartHour: window.startHour,
-            partHours: window.hours
+            partHours: window.hours,
+            blocks: blockDraft
         )
         let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: .now))
 

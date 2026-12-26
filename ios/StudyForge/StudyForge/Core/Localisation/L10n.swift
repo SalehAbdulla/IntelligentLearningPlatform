@@ -461,6 +461,9 @@ enum L10n: String, CaseIterable, Sendable {
     case planAvailabilityCustomDuration = "plan.availabilityCustomDuration"
     case planAvailabilityCustomInvalid  = "plan.availabilityCustomInvalid"
     case planAvailabilityNoDays         = "plan.availabilityNoDays"
+    /// The heading while NO day is chosen: an instruction ("pick a day first") rather than the
+    /// parenthetical "(applies to no days)", which described the state without naming the fix.
+    case planAvailabilityPartHeadingNoDays = "plan.availabilityPartHeadingNoDays"
     case planAvailabilityDayJoiner      = "plan.availabilityDayJoiner"
     case planAvailabilitySummary        = "plan.availabilitySummary"
     case planAvailabilitySummaryOne     = "plan.availabilitySummaryOne"
@@ -480,11 +483,46 @@ enum L10n: String, CaseIterable, Sendable {
     case planIntensityIntensive = "plan.intensity.intensive"
     case planGenerate        = "plan.generate"
     case planReplan          = "plan.replan"
+    case planReplanExplain = "plan.replan.explain"
+    case planReplanDoneTitle = "plan.replan.doneTitle"
+    case planReplanDoneBody = "plan.replan.doneBody"
+    case planWeekProgress = "plan.week.progress"
+    case planWeekStartsAt = "plan.week.startsAt"
+    case planRowDetail = "plan.row.detail"
     case planMarkDone        = "plan.markDone"
     case planSkip            = "plan.skip"
     case planWeekHeading     = "plan.weekHeading"
     /// The row a day with nothing planned gets on the week screen — one word, no sentence.
     case planWeekFree        = "plan.week.free"
+    /// "Step 2 of 4. Tap the days, then choose when." — the line under the step bar.
+    case planAvailabilityStepHint = "plan.availabilityStepHint"
+    /// The conflict card's headline: "%d conflicts", and the singular the catalogue needs for 1.
+    case planConflictTitle    = "plan.conflict.title"
+    case planConflictTitleOne = "plan.conflict.titleOne"
+    /// "Tue 17:00-19:00 overlaps Algorithms. Move it or keep it anyway." — `%@` day+range, `%@`
+    /// the class block's title.
+    case planConflictLine     = "plan.conflict.line"
+    /// The Blocks screen ("Plan your day") — title, form labels and its own validation sentences.
+    case planBlocksTitle         = "plan.blocks.title"
+    case planBlocksAddBlock      = "plan.blocks.addBlock"
+    case planBlocksFrom          = "plan.blocks.from"
+    case planBlocksTo            = "plan.blocks.to"
+    case planBlocksSubject       = "plan.blocks.subject"
+    case planBlocksTask          = "plan.blocks.task"
+    case planBlocksKind          = "plan.blocks.kind"
+    case planBlocksKindStudy     = "plan.blocks.kind.study"
+    case planBlocksKindClass     = "plan.blocks.kind.class"
+    case planBlocksEmpty         = "plan.blocks.empty"
+    case planBlocksMissingSubject = "plan.blocks.missingSubject"
+    case planBlocksEndBeforeStart = "plan.blocks.endBeforeStart"
+    case planBlocksOutsideDay    = "plan.blocks.outsideDay"
+    case planBlocksTooShort      = "plan.blocks.tooShort"
+    case planBlocksOverlaps      = "plan.blocks.overlaps"
+    case planBlocksDeleteTitle   = "plan.blocks.delete.title"
+    case planBlocksDeleteBody    = "plan.blocks.delete.body"
+    /// The shortfall card's own explanation. It replaced the wizard's, which offered to
+    /// "continue with a partial plan" — an action the read-only week screen cannot offer.
+    case planShortfallBody   = "plan.shortfall.body"
     /// The window the week is laid out inside, printed under the week heading: "Study window
     /// 17:00 - 21:00". `%@` is a pre-formatted range — `AvailabilityWindow.rangeText`, or a single
     /// start time for a plan written before the width existed, which has no end to name.
@@ -494,6 +532,31 @@ enum L10n: String, CaseIterable, Sendable {
     /// rows below, which existed and had no caller before this card.
     case planWeekCapacityFitsTitle = "plan.week.capacityFits.title"
     case planWeekCapacityFitsBody  = "plan.week.capacityFits.body"
+
+    // MARK: F06 week view (G06 redesign)
+    // The screen's five blocks, top to bottom: the week's hours, the exam card, the NEXT card, the
+    // Sat–Fri chips and the selected day's rows. Every figure is PRE-FORMATTED (a `Duration` string
+    // like "9h"), never an `Int` — a `%d` where the catalogue expects `%@` would be a runtime crash
+    // rather than a compile error, which `check-strings.py` exists to prevent.
+    /// "9h of 12h done" — the header's figure over the current Saturday–Friday week.
+    case planWeekHoursDone   = "plan.week.hoursDone"
+    /// "%1$@ %2$@" — an exam's name ("Algorithms exam") and how far away it is ("in 5 days").
+    case planExamCardTitle   = "plan.examCard.title"
+    case planExamCardHours   = "plan.examCard.hours"
+    /// "NEXT · TODAY 19:00" — the eyebrow above the next session's subject.
+    case planNextEyebrow     = "plan.next.eyebrow"
+    case planNextStart       = "plan.next.start"
+    case planNextContinue    = "plan.next.continue"
+    /// A chip whose sessions are all finished: "✓ 2". `%lld` is the number of sessions.
+    case planWeekDayDone     = "plan.week.dayDone"
+    /// A chip with nothing planned: one dash, because there is no figure to print.
+    case planWeekDayNone     = "plan.week.dayNone"
+    /// The day row's word for a session still ahead. Deliberately not "Not started": on this list
+    /// the session has not gone wrong, it simply has not happened yet.
+    case planWeekStatusPlanned = "plan.week.status.planned"
+    /// The two headings for the days kept outside this week — later ones, and earlier ones.
+    case planComingUp        = "plan.comingUp"
+    case planEarlier         = "plan.earlier"
     case planNoSessions      = "plan.noSessions"
     case planMinutes         = "plan.minutes"
 
@@ -501,14 +564,190 @@ enum L10n: String, CaseIterable, Sendable {
     case planSessionDetail   = "plan.sessionDetail"
     case planDuration        = "plan.duration"
     case planScheduledFor    = "plan.scheduledFor"
+    /// The planned finish, right under `Scheduled` — what the start plus the estimate comes to.
+    case planEnds            = "plan.ends"
     case planStatusLabel     = "plan.statusLabel"
     case planStatusPending   = "plan.status.pending"
     case planStatusCompleted = "plan.status.completed"
     case planStatusSkipped   = "plan.status.skipped"
+    /// The status of a session whose end has passed without it ever being started. A DERIVED state,
+    /// never stored: `StudySession.derivedStatus(at:)` decides it, so one session cannot be "missed"
+    /// on one screen and "not started" on another.
+    case planStatusMissed    = "plan.status.missed"
+    /// The live countdown a RUNNING session shows (boards 15/16): the caption under the ring, its
+    /// final-minute and time-up states, and the ring's announcement.
+    ///
+    /// `%d` in `leftOf` is the session's PLANNED minutes — the whole length the plan gave it (board
+    /// 15: "left of 45 min" under a ring reading 38:12), never the minutes still to come. `%@` in
+    /// `accessibility` is a PRE-FORMATTED unit string ("12 minutes", from a `Duration`), never an
+    /// `Int` — `%d` there would be a runtime crash rather than a compile error, which is why
+    /// `check-strings.py` enforces the placeholder types.
+    case planCountdownLeftOf        = "plan.countdown.leftOf"
+    case planCountdownFinalMinute   = "plan.countdown.finalMinute"
+    case planCountdownTimeUp        = "plan.countdown.timeUp"
+    case planCountdownAccessibility = "plan.countdown.accessibility"
+
+    // MARK: F06 final-minute card
+    // What happens if the student does NOTHING in the last minute of a running session: the window
+    // closes, the app looks for study activity inside it, and a session with none stays open. Said
+    // while there is still time to act on it.
+    //
+    // `%@` in `body` is the session's end time, PRE-FORMATTED by the sheet's `timeText` — never an
+    // `Int`, because a `%d` here would be a runtime crash rather than a compile error
+    // (`check-strings.py` enforces the placeholder kinds).
+    case planFinalMinuteTitle       = "plan.finalMinute.title"
+    case planFinalMinuteBody        = "plan.finalMinute.body"
+    /// The secondary button that only closes the sheet. It changes nothing about the session.
+    case planFinalMinuteKeepGoing   = "plan.finalMinute.keepGoing"
+
+    // MARK: F06 session-end notifications (stage 6)
+    // The two banners a RUNNING session owns: "1 minute left" at end − 60 s and "Time is up" at
+    // end. Their TITLE is the session's subject (the same choice the 30-minute reminder makes), so
+    // neither body interpolates anything — no placeholder, no argument, nothing that can crash.
+    //
+    // Distinct from `planCountdownFinalMinute` / `planCountdownTimeUp` above on purpose: those two
+    // are the sheet's ring captions, and a banner shown outside the app may say more than a caption
+    // under a countdown ("…Wrap up what you're doing") without the sheet having to.
+    case notificationSessionEndingBody = "notification.sessionEndingBody"
+    case notificationSessionTimeUpBody = "notification.sessionTimeUpBody"
     case planStarted         = "plan.started"
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"
     case planReschedule      = "plan.reschedule"
+    /// The primary action that REPLACES `Start now` once a session is under way, and the two rows a
+    /// finished session adds. `plan.sessionRunning` takes the clock time and the elapsed minutes
+    /// (`%@`, `%d`); `Finished` and `Actual` are labels whose values are the time and `plan.minutes`.
+    case planFinishSession   = "plan.finishSession"
+    case planSessionRunning  = "plan.sessionRunning"
+    case planSessionFinished = "plan.sessionFinished"
+    case planSessionActual   = "plan.sessionActual"
+    /// Boards 17 and 18 — the celebration a finish earns, and the explanation a missed session gets.
+    ///
+    /// Board 17's studied figure is a LABEL plus the duration as its value (`planOutcomeTimeStudied`
+    /// + the same `plan.minutes` value every other duration uses), so this block no longer carries a
+    /// "%@ spent" template. The missed body takes TWO pre-formatted strings — the session's subject
+    /// and the end time from the same formatter the `Ends` row uses — never an `Int`, because a `%d`
+    /// here would be a runtime crash rather than a compile error.
+    case planOutcomeCompleteTitle    = "plan.outcome.completeTitle"
+    /// The one line the celebration ALWAYS prints: what the finish added to Progress — the session's
+    /// planned minutes — with `%@` the pre-formatted duration.
+    case planOutcomeAddedToProgress  = "plan.outcome.addedToProgress"
+    case planOutcomeBackToPlan       = "plan.outcome.backToPlan"
+    case planOutcomeMissedTitle      = "plan.outcome.missedTitle"
+    case planOutcomeMissedBody       = "plan.outcome.missedBody"
+    case planOutcomeTryAgain         = "plan.outcome.tryAgain"
+    case planOutcomeSkipThisSession  = "plan.outcome.skipThisSession"
+    /// The chip a session carries when the app — not the student — recorded its finish from study
+    /// activity inside the session's own window (stage 5a). Provenance, not a celebration.
+    case planRecordedAutomatically   = "plan.recordedAutomatically"
+
+    // MARK: F06 session sheet — reminders, the running note, and the studied figure
+    /// The "Reminders" section on the session sheet: the moments the reminder rules would actually
+    /// schedule for THIS session, each with its real fire time.
+    ///
+    /// The two moment labels reuse the countdown keys (`plan.countdown.finalMinute` = "1 minute
+    /// left", `plan.countdown.timeUp` = "Time is up"), because a banner is the same moment whichever
+    /// screen names it — a second pair of strings would be a second place to fix a typo. Only the
+    /// reminder's own label is new, and it names the MOMENT rather than the lead, so the row reads
+    /// "Before start · 20:30" while the lead itself stays in `reminderLead`.
+    case planRemindersHeading        = "plan.reminders.heading"
+    case planRemindersBeforeStart    = "plan.reminders.beforeStart"
+
+    // MARK: F06 exam and project dates
+    case notificationExamWeekBody     = "notification.examWeekBody"
+    case notificationProjectDueTitle  = "notification.projectDueTitle"
+    case notificationProjectDueBody   = "notification.projectDueBody"
+    case planDatesHeading             = "plan.dates.heading"
+    case planDatesExam                = "plan.dates.exam"
+    case planDatesProject             = "plan.dates.project"
+    case planDatesToday               = "plan.dates.today"
+    case planDatesTomorrow            = "plan.dates.tomorrow"
+    case planDatesInDays              = "plan.dates.inDays"
+    case planDatesWhen                = "plan.dates.when"
+    case planDatesExamReminder        = "plan.dates.examReminder"
+    case planDatesProjectReminder     = "plan.dates.projectReminder"
+    case planDatesReminderPassed      = "plan.dates.reminderPassed"
+    case planDatesRemindersOff        = "plan.dates.remindersOff"
+    case planDatesExamHeading         = "plan.dates.examHeading"
+    case planDatesExamHint            = "plan.dates.examHint"
+    case planDatesProjectHint         = "plan.dates.projectHint"
+
+    // MARK: F06 calendar
+    case calendarTitle                  = "calendar.title"
+    case calendarAdd                    = "calendar.add"
+    case calendarPreviousMonth          = "calendar.previousMonth"
+    case calendarNextMonth              = "calendar.nextMonth"
+    case calendarFilterAll              = "calendar.filter.all"
+    case calendarClasses                = "calendar.section.classes"
+    case calendarExams                  = "calendar.section.exams"
+    case calendarAssignments            = "calendar.section.assignments"
+    case calendarProjects               = "calendar.section.projects"
+    case calendarOther                  = "calendar.section.other"
+    case calendarTypeClass              = "calendar.type.class"
+    case calendarTypeExam               = "calendar.type.exam"
+    case calendarTypeAssignment         = "calendar.type.assignment"
+    case calendarTypeProject            = "calendar.type.project"
+    case calendarTypeOther              = "calendar.type.other"
+    case calendarHintStart              = "calendar.hint.start"
+    case calendarHintExam               = "calendar.hint.exam"
+    case calendarHintAssignment         = "calendar.hint.assignment"
+    case calendarHintProject            = "calendar.hint.project"
+    case calendarEmpty                  = "calendar.empty"
+    case calendarFromPlan               = "calendar.fromPlan"
+    case calendarFieldType              = "calendar.field.type"
+    case calendarFieldTitle             = "calendar.field.title"
+    case calendarFieldCourse            = "calendar.field.course"
+    case calendarFieldDate              = "calendar.field.date"
+    case calendarWeekly                 = "calendar.weekly"
+    case calendarSave                   = "calendar.save"
+    case calendarReminderAt             = "calendar.reminderAt"
+    case calendarNotificationStarts     = "calendar.notification.starts"
+    case calendarNotificationAssignment = "calendar.notification.assignment"
+    /// The trash button asks before it deletes, because the row leaves the calendar. The weekly
+    /// sentence exists because deleting a class takes every one of its lessons with it.
+    case calendarDeleteTitle            = "calendar.delete.title"
+    case calendarDeleteMessage          = "calendar.delete.message"
+    case calendarDeleteWeeklyMessage    = "calendar.delete.weeklyMessage"
+
+    // MARK: F06 the study plan on the calendar
+    // The section that shows what the PLAN itself puts on a day — its sessions and its weekly
+    // blocks. Read-only by design: every row says where it is changed, because the plan owns it and
+    // the calendar only displays it.
+    case calendarStudyPlan              = "calendar.studyPlan"
+    case calendarStudyPlanEmpty         = "calendar.studyPlan.empty"
+    case calendarStudyPlanChangedInPlan = "calendar.studyPlan.changedInPlan"
+    /// The fourth state of a session row. Done, skipped and missed reuse the calendar's own words;
+    /// "Upcoming" is its own string because "Not started" is the Study plan screen's phrasing.
+    case calendarStudyPlanUpcoming      = "calendar.studyPlan.upcoming"
+
+    // MARK: F06 calendar recording
+    case calendarMarkDone              = "calendar.action.done"
+    case calendarMarkSkip              = "calendar.action.skip"
+    case calendarUndo                  = "calendar.action.undo"
+    case calendarStatusDone            = "calendar.status.done"
+    case calendarStatusSkipped         = "calendar.status.skipped"
+    /// A row whose moment has gone by with nothing recorded. It replaces the older day-only
+    /// "Overdue" word: 09:00 is missed at 09:01, not at midnight.
+    case calendarStatusMissed          = "calendar.status.missed"
+    case calendarHomeTitle             = "calendar.home.title"
+    case calendarHomeEmpty             = "calendar.home.empty"
+    case calendarRecordHeading         = "calendar.record.heading"
+    /// What the record card counts: the study plan's sessions and the calendar's items, together.
+    case calendarRecordCaption         = "calendar.record.caption"
+    case calendarRecordDone            = "calendar.record.done"
+    case calendarRecordSkipped         = "calendar.record.skipped"
+    case calendarRecordMissed          = "calendar.record.missed"
+    case calendarRecordHistory         = "calendar.record.history"
+    case calendarRecordEmpty           = "calendar.record.empty"
+    /// Two actions that exist only in the history: an Undo leaves the record card, and a Delete
+    /// leaves the calendar, but both remain part of what the student did.
+    case calendarHistoryUndone         = "calendar.history.undone"
+    case calendarHistoryDeleted        = "calendar.history.deleted"
+    /// The note a RUNNING session carries: the app watches the session's window, so a student who
+    /// forgets to tap Mark done is still recorded.
+    case planSessionActivityNote     = "plan.sessionActivityNote"
+    /// Board 17's studied figure — the LABEL. The duration is the row's value.
+    case planOutcomeTimeStudied      = "plan.outcome.timeStudied"
     // The availability warning shown on the wizard's availability step (F06) when the time the
     // student selected cannot fit every requested session. Adding the keys is M1's lane
     // (`Core/Localisation/` and `Resources/`); rendering them is M3's, in `Features/StudyPlan/`.

@@ -11,6 +11,7 @@ import SwiftUI
 struct StudyPlanWizardView: View {
 
     @State private var viewModel: StudyPlanWizardViewModel
+    @State private var isPlanningDay = false
     @Environment(\.dismiss) private var dismiss
 
     /// Called once a plan has been generated, so the week view behind it can reload.
@@ -25,9 +26,15 @@ struct StudyPlanWizardView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
-                    Text(viewModel.stepIndicator)
+                    // The design's four-segment progress bar, then the step's own line. The hint
+                    // replaces the bare count on step 2, because that is the step that needs to
+                    // say what to do; every other step keeps "Step x of y".
+                    stepBar
+
+                    Text(viewModel.step == .availability ? viewModel.stepHint : viewModel.stepIndicator)
                         .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     switch viewModel.step {
                     case .subjects: subjectsStep
@@ -55,7 +62,34 @@ struct StudyPlanWizardView: View {
                         .disabled(viewModel.isSaving)
                 }
             }
+            .sheet(isPresented: $isPlanningDay) {
+                StudyBlocksView(blocks: viewModel.blockDraft) { blocks in
+                    viewModel.updateBlocks(blocks)
+                }
+            }
+            // The classes the last plan carries, so the conflict card is grounded in real blocks.
+            .task { await viewModel.loadBlocks() }
         }
+    }
+
+    // MARK: Step bar
+
+    /// Four segments, the current one filled — the design's progress bar.
+    ///
+    /// Decorative for VoiceOver: the step is already spoken as "Step 2 of 4" in the line beneath,
+    /// and a second announcement of the same fact would be noise. Each segment keeps its colour
+    /// AND its width, so nothing about the progress rests on hue alone.
+    private var stepBar: some View {
+        HStack(spacing: Spacing.s1) {
+            ForEach(StudyPlanWizardViewModel.Step.allCases, id: \.self) { step in
+                Capsule()
+                    .fill(step.rawValue <= viewModel.step.rawValue
+                          ? ColorTokens.primary
+                          : ColorTokens.outline)
+                    .frame(height: Spacing.s1)
+            }
+        }
+        .accessibilityHidden(true)
     }
 
     // MARK: Subjects
@@ -134,100 +168,191 @@ struct StudyPlanWizardView: View {
             }
 
             partOfTheDay
-            summaryLines
+            customHoursRow
+            summaryCard
+            conflictCard
+            planDayRow
         }
     }
 
-    /// One day chip: the day's short name, with a tick when it is selected.
+    /// One day chip in a FIXED square: the label stays centred in both states, and the tick is a
+    /// badge drawn inside that square when the day is selected.
     ///
-    /// WHY THIS CHIP IS DRAWN HERE RATHER THAN BY `SFChoiceChip`
-    /// --------------------------------------------------------
-    /// The design puts a tick on a selected day, and `SFChoiceChip` renders a title only. That
-    /// component is shared — the profile steps and the profile editor draw it for enrolled
-    /// courses — and neither of those chips carries a glyph, so a tick added to the component
-    /// would change two screens to serve one. Every value below is the component's own (caption
-    /// type, s2/s3 padding, capsule, container fill, 1/1.5 border, 44 pt target), so this chip
-    /// still looks like every other chip. When a second screen needs a leading glyph,
-    /// `leadingSymbol` moves into `SFChoiceChip` and this body collapses back to the one-line
-    /// call it replaces.
+    /// WHY THE FRAME IS FIXED. "Centred when unselected" and "the tick does not shift the layout"
+    /// are the same requirement read twice: if the tick were laid out beside the label, its space
+    /// would have to be reserved (leaving the label off-centre) or added on selection (reflowing
+    /// the row, because `SFChipFlow` is a first-fit flow). A fixed 44 pt square centred on the
+    /// label leaves the label centred always, and an overlay tick costs no layout at all.
     ///
-    /// THE TICK'S SLOT IS RESERVED IN BOTH STATES. A chip that grew when tapped would reflow the
-    /// row — `SFChipFlow` is a first-fit flow and would faithfully shove the other six days
-    /// sideways — so the glyph is laid out always and hidden with `.opacity(0)` when not selected.
-    ///
-    /// The spoken label stays the whole day name and the `.isSelected` trait still comes from the
-    /// button itself: the tick is decoration, and nothing about the state rests on seeing it.
+    /// WHY NOT `SFChoiceChip`. It renders a title only, it is shared (the profile steps and the
+    /// profile editor draw it for enrolled courses), and neither of those carries a glyph — so a
+    /// tick added there would change two screens to serve one. Every value below is that
+    /// component's own (caption type, container fill, 1/1.5 border, 44 pt target).
     private func dayChip(_ weekday: Int) -> some View {
         let isSelected = viewModel.isDaySelected(weekday)
 
         return Button {
             viewModel.toggleBlockedDay(weekday)
         } label: {
-            HStack(spacing: Spacing.s1) {
-                Image(systemName: "checkmark")
-                    .font(.sfCaption)
-                    .opacity(isSelected ? 1 : 0)
-                    .accessibilityHidden(true)
-
-                Text(AvailabilityWeek.abbreviatedName(for: weekday))
-                    .font(.sfCaption)
-                    .lineLimit(1)
-            }
-            .foregroundStyle(
-                isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textPrimary
-            )
-            .padding(.horizontal, Spacing.s3)
-            .padding(.vertical, Spacing.s2)
-            .background(
-                isSelected ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
-                in: .capsule
-            )
-            .overlay {
-                Capsule()
-                    .strokeBorder(
-                        isSelected ? ColorTokens.primary : ColorTokens.outline,
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            }
-            .frame(minHeight: Layout.minTouchTarget)
-            .contentShape(.rect)
+            Text(AvailabilityWeek.abbreviatedName(for: weekday))
+                .font(.sfCaption)
+                .lineLimit(1)
+                .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                .foregroundStyle(
+                    isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textPrimary
+                )
+                .background(
+                    isSelected ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
+                    in: .capsule
+                )
+                .overlay {
+                    Capsule()
+                        .strokeBorder(
+                            isSelected ? ColorTokens.primary : ColorTokens.outline,
+                            lineWidth: isSelected ? 1.5 : 1
+                        )
+                }
+                .overlay(alignment: .topTrailing) {
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.primary)
+                            .background(ColorTokens.primaryContainer, in: .circle)
+                            .padding(Spacing.s1)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        // The chip shows the short form the design draws; VoiceOver gets the whole day name. The
-        // selected state is a trait on the button, so nothing is announced twice.
+        // The chip shows the short form the design draws; VoiceOver gets the whole day name, and
+        // the selected state is a trait on the button, so nothing is announced twice.
         .accessibilityLabel(AvailabilityWeek.wideName(for: weekday))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: Part of the day
 
+    /// One choice for every selected day, as the design's 2x2 grid: title, its hours, and a tick
+    /// on the chosen card.
     private var partOfTheDay: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             Text(viewModel.availabilityPartHeading)
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .textCase(.uppercase)
                 .fixedSize(horizontal: false, vertical: true)
 
-            // ONE choice for every selected day: four parts, plus the custom window. `SFRadioCard`
-            // is a Button with a 44 pt minimum height, a heavier border when selected and the
-            // `.isSelected` trait, and its detail line says which hours the option means.
-            ForEach(AvailabilityPart.allCases, id: \.self) { part in
-                SFRadioCard(
-                    title: viewModel.partTitle(part),
-                    detail: viewModel.partDetail(part),
-                    isSelected: viewModel.isPartSelected(part)
-                ) {
-                    viewModel.select(part)
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: Spacing.s3),
+                    GridItem(.flexible(), spacing: Spacing.s3),
+                ],
+                spacing: Spacing.s3
+            ) {
+                ForEach(AvailabilityPart.allCases, id: \.self) { part in
+                    partCard(part)
                 }
             }
+        }
+    }
 
-            SFRadioCard(
-                title: viewModel.customHoursTitle,
-                detail: viewModel.customHoursDetail,
-                isSelected: viewModel.isCustomHoursSelected
-            ) {
-                viewModel.selectCustomHours()
+    /// One cell of the 2x2 grid.
+    ///
+    /// Colour is never the only signal: the selected card also carries a filled tick and the
+    /// `.isSelected` trait, and its border thickens — the same three-signal rule `SFRadioCard` and
+    /// `SFChoiceChip` follow. The tick is inside the card's own layout rather than beside the
+    /// title, so the grid's two columns stay equal.
+    private func partCard(_ part: AvailabilityPart) -> some View {
+        let isSelected = viewModel.isPartSelected(part)
+
+        return Button {
+            viewModel.select(part)
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s1) {
+                    Text(viewModel.partTitle(part))
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .multilineTextAlignment(.leading)
+
+                    Spacer(minLength: 0)
+
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.sfBody)
+                        .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textTertiary)
+                        .accessibilityHidden(true)
+                }
+
+                Text(viewModel.partDetail(part))
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
             }
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            .padding(Spacing.s3)
+            .background(
+                isSelected ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
+                in: .rect(cornerRadius: Radius.m)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.m)
+                    .strokeBorder(
+                        isSelected ? ColorTokens.primary : ColorTokens.outline,
+                        lineWidth: isSelected ? 1.5 : 1
+                    )
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(viewModel.partTitle(part)), \(viewModel.partDetail(part))")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// The dashed "Custom hours ›" row. Tapping it selects the custom window; the pickers appear
+    /// beneath it, in place, so the choice and its two numbers stay together.
+    private var customHoursRow: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Button {
+                viewModel.selectCustomHours()
+            } label: {
+                HStack(spacing: Spacing.s2) {
+                    Text(viewModel.customHoursTitle)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.primary)
+
+                    Spacer(minLength: Spacing.s2)
+
+                    // Nothing when there is nothing to say: an unselected option whose stale draft
+                    // does not fit has no window in force, and printing one would describe a choice
+                    // the student has not made.
+                    if !viewModel.customHoursDetail.isEmpty {
+                        Text(viewModel.customHoursDetail)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    }
+
+                    Image(systemName: "chevron.right")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+                .padding(Spacing.s3)
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.m)
+                        .strokeBorder(
+                            viewModel.isCustomHoursSelected ? ColorTokens.primary : ColorTokens.outline,
+                            style: StrokeStyle(lineWidth: 1, dash: [6, 4])
+                        )
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                viewModel.customHoursDetail.isEmpty
+                    ? viewModel.customHoursTitle
+                    : "\(viewModel.customHoursTitle), \(viewModel.customHoursDetail)"
+            )
+            .accessibilityAddTraits(viewModel.isCustomHoursSelected ? [.isButton, .isSelected] : .isButton)
 
             if viewModel.isCustomHoursSelected {
                 customWindowControls
@@ -284,17 +409,17 @@ struct StudyPlanWizardView: View {
         .frame(minHeight: Layout.minTouchTarget)
     }
 
-    // MARK: Summary
+    // MARK: Summary, conflict and the day planner
 
-    /// The two lines the design puts under the choices.
+    /// The summary card: "3 days · Evening · about 12 h a week", then the days and the window.
     ///
-    /// Both are absent when there is nothing to describe — no day selected, or a custom window that
-    /// does not fit (the custom card says so in words, and Continue is disabled). A line reading
-    /// ", 17:00 - 21:00" would be worse than no line at all.
+    /// Both lines are absent when there is nothing to describe — no day selected, or a custom
+    /// window that does not fit (that row says so in words, and Continue is disabled). A card
+    /// reading ", 17:00 - 21:00" would be worse than no card at all.
     @ViewBuilder
-    private var summaryLines: some View {
+    private var summaryCard: some View {
         if let summary = viewModel.availabilitySummary {
-            VStack(alignment: .leading, spacing: Spacing.s1) {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
                 Text(summary)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
@@ -308,9 +433,82 @@ struct StudyPlanWizardView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.m)
+                    .strokeBorder(ColorTokens.outline, lineWidth: 1)
+            }
             // One focus stop: the two lines are one statement about one choice.
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// The red conflict card: how many classes sit inside the chosen window, which ones, and the
+    /// way to change them.
+    ///
+    /// The count and the sentences come from `StudyBlockConflicts` over the student's real class
+    /// blocks, so the headline cannot claim one number while the list shows another. The button
+    /// opens the Blocks screen — where a class can be moved or deleted — which is the honest
+    /// reading of the design's "Move it or keep it anyway".
+    @ViewBuilder
+    private var conflictCard: some View {
+        if let title = viewModel.conflictTitle {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Label {
+                    Text(title)
+                        .font(.sfBodyEmph)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+                .foregroundStyle(ColorTokens.error)
+
+                ForEach(viewModel.conflicts) { conflict in
+                    Text(viewModel.conflictLine(conflict))
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Button(L10n.planEditAvailability.string) { isPlanningDay = true }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.error.opacity(0.10), in: .rect(cornerRadius: Radius.m))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.m)
+                    .strokeBorder(ColorTokens.error.opacity(0.35), lineWidth: 1)
+            }
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    /// The design's dashed "Plan your day ›" entry into the Blocks screen.
+    private var planDayRow: some View {
+        Button {
+            isPlanningDay = true
+        } label: {
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: "calendar.day.timeline.left")
+                Text(L10n.planBlocksTitle.string)
+                    .font(.sfBodyEmph)
+                Spacer(minLength: Spacing.s2)
+                Image(systemName: "chevron.right")
+                    .font(.sfFootnote)
+            }
+            .foregroundStyle(ColorTokens.primary)
+            .padding(Spacing.s3)
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.m)
+                    .strokeBorder(ColorTokens.outline, style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Deadline
@@ -338,6 +536,11 @@ struct StudyPlanWizardView: View {
                     displayedComponents: .date
                 )
                 .font(.sfBody)
+
+                Text(L10n.planDatesProjectHint.string)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if !viewModel.subjects.isEmpty {
@@ -350,19 +553,18 @@ struct StudyPlanWizardView: View {
 
     /// One exam-date row per subject the student entered on step 1.
     ///
-    /// The copy is entirely reused: `plan.subjectsHeading` asks "What are you studying?", and every
-    /// control is labelled with the subject itself, so this adds no localisation key. That is not
-    /// laziness — `Core/Localisation/` sits in M1's OWNED_DIRS, so editing `L10n.swift` would put
-    /// this commit outside M3's lane. If the team wants the word "exam" spelled out per row, M1
-    /// adds a key and this becomes a one-line swap.
-    ///
     /// Each row is optional because "this course has no exam yet" is a real answer. Forcing a date
     /// onto every subject would make the planner squeeze horizons the student never set.
     private var perSubjectExamDates: some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
-            Text(viewModel.subjectsHeading)
+            Text(L10n.planDatesExamHeading.string)
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.textSecondary)
+
+            Text(L10n.planDatesExamHint.string)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             ForEach(viewModel.subjects, id: \.self) { subject in
                 examDateRow(subject)

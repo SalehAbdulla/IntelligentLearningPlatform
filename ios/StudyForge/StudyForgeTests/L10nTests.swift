@@ -106,6 +106,7 @@ struct L10nTests {
             "common", "auth", "session", "home", "onboarding", "profile", "library", "material",
             "import", "summary", "deck", "flashcard", "quiz", "plan", "progress", "folder",
             "bookmark", "group", "notification", "search", "admin", "subscription", "tutor", "coach",
+            "calendar",
         ]
 
         for key in L10n.allCases {

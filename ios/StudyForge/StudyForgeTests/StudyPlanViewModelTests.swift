@@ -138,12 +138,17 @@ struct StudyPlanViewModelTests {
         await viewModel.load()
 
         let target = try #require(viewModel.plan?.sessions.first)
-        #expect(viewModel.detailRows(for: target).map(\.id) == ["duration", "scheduled", "status"])
+        // `ends` is always there: it is the planned finish the `scheduled` row's start implies, and
+        // the sheet shows it whether or not the session has been started (board 15).
+        #expect(viewModel.detailRows(for: target).map(\.id) == ["duration", "scheduled", "ends", "status"])
 
         await viewModel.start(target)
 
         let begun = try #require(viewModel.session(id: "s1"))
-        #expect(viewModel.detailRows(for: begun).map(\.id) == ["duration", "scheduled", "status", "started"])
+        #expect(
+            viewModel.detailRows(for: begun).map(\.id)
+                == ["duration", "scheduled", "ends", "status", "started"]
+        )
     }
 
     @Test("Every string comes from the catalogue")

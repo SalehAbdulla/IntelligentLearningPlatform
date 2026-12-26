@@ -61,12 +61,11 @@ enum StudyWeekList {
     static func project(days: [Day], now: Date, calendar: Calendar) -> Projection {
         let today = calendar.startOfDay(for: now)
 
-        // One entry per calendar day, sessions earliest first. A day handed in twice is merged
-        // rather than listed twice: the key is the DAY, not the group it arrived in.
+        // One entry per calendar day, sessions earliest first. The key is the day each SESSION
+        // falls on, not the group it arrived in, so a row never holds another day's session.
         var byDay: [Date: [StudySession]] = [:]
-        for day in days {
-            let key = calendar.startOfDay(for: day.date)
-            byDay[key, default: []].append(contentsOf: day.sessions)
+        for session in days.flatMap(\.sessions) {
+            byDay[calendar.startOfDay(for: session.scheduledAt), default: []].append(session)
         }
         byDay = byDay.mapValues { $0.sorted { $0.scheduledAt < $1.scheduledAt } }
 

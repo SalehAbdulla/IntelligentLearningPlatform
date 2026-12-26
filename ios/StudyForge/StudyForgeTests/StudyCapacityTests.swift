@@ -47,9 +47,9 @@ struct StudyCapacityTests {
 
     @Test("A week the chosen part of the day can hold fits exactly")
     func everythingFits() {
-        // Evening is 17:00-21:00, so four hours a day; at 30-minute sessions that is eight slots a
-        // day, 56 in a week. Nine hours is 18 sessions, which fits with room to spare — so the
-        // figures must be equal, and both must be what the scheduler actually places.
+        // Evening is 17:00-21:00, so four hours a day; at 30-minute sessions one break apart that
+        // is six slots a day, 42 in a week. Nine hours is 18 sessions, which fits with room to
+        // spare — so the figures must be equal, and both must be what the scheduler actually places.
         let plan = input(weeklyHours: 9)
         let capacity = StudyPlanner.capacity(for: plan, now: now)
 
@@ -74,9 +74,10 @@ struct StudyCapacityTests {
         let plan = input(weeklyHours: 12, blockedDays: blocked)
         let capacity = StudyPlanner.capacity(for: plan, now: now)
 
-        // Twelve hours is 24 sessions; one evening holds 8, so 4 h is all the week can take.
+        // Twelve hours is 24 sessions; one evening holds 6 once each session is followed by its
+        // 10-minute break, so 3 h is all the week can take.
         #expect(capacity.requestedMinutes == 12 * 60)
-        #expect(capacity.schedulableMinutes == 4 * 60)
+        #expect(capacity.schedulableMinutes == 3 * 60)
         #expect(!capacity.fits)
         #expect(capacity.schedulableMinutes < capacity.requestedMinutes)
 

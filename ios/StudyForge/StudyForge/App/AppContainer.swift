@@ -142,6 +142,11 @@ final class AppContainer {
     /// `InMemoryStudyPlanStore`.
     let studyPlans: any StudyPlanStore
 
+    /// Where the plan finds the study activity that can record a session as Done on its own (F06 5a).
+    /// LOCAL-FIRST like the stores it reads, and defaulted to "nothing recorded", so previews and
+    /// tests keep behaving exactly as before.
+    let studyActivity: any StudyActivitySource
+
     /// The student's shared study folders (F08). LOCAL-FIRST, like the other derived artefacts, so a
     /// folder is usable before a Firebase project is configured. Protocol-backed so screens can be
     /// previewed and tested with `InMemoryFolderStore`.
@@ -290,6 +295,9 @@ final class AppContainer {
         decks: any DeckStore = InMemoryDeckStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
         studyPlans: any StudyPlanStore = InMemoryStudyPlanStore(),
+        // F06 5a — the seam that answers "did the student study in this window?". Defaulted to
+        // "nothing recorded" so every existing test and preview is unchanged.
+        studyActivity: any StudyActivitySource = NoStudyActivitySource(),
         folders: any FolderStore = InMemoryFolderStore(),
         bookmarks: any BookmarkStore = InMemoryBookmarkStore(),
         groups: any GroupStore = InMemoryGroupStore(),
@@ -324,6 +332,7 @@ final class AppContainer {
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
+        self.studyActivity = studyActivity
         self.folders = folders
         self.bookmarks = bookmarks
         self.groups = groups
@@ -552,21 +561,36 @@ extension AppContainer {
         // wrapper (one store/authorizer instance each — no duplicate services).
         let sharedNotificationStore = FileNotificationStore()
         let sharedNotificationAuthorizer = SystemNotificationAuthorizer()
+        // F06 5a — the stores the activity adapter READS. Hoisted so the adapter and the container
+        // share ONE instance each: two FileQuizStore()s would cache independently and could answer
+        // differently about the same file.
+        let sharedSummaries = FileSummaryStore()
+        let sharedDecks = FileDeckStore()
+        let sharedQuizzes = FileQuizStore()
+        let sharedCoach = FileCoachStore()
+        let sharedActivity: any StudyActivitySource = StoreStudyActivitySource(
+            quizzes: sharedQuizzes,
+            coach: sharedCoach,
+            summaries: sharedSummaries,
+            decks: sharedDecks
+        )
         return AppContainer(
             environment: environment,
             firebaseSource: source,
             auth: auth,
             profile: profile,
             materials: materials,
-            summaries: FileSummaryStore(),
-            decks: FileDeckStore(),
-            quizzes: FileQuizStore(),
+            summaries: sharedSummaries,
+            decks: sharedDecks,
+            quizzes: sharedQuizzes,
             studyPlans: ReminderSyncingStudyPlanStore(
                 inner: FileStudyPlanStore(),
                 notifications: sharedNotificationStore,
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
             ),
+            // The adapter above and the container now read the same four instances.
+            studyActivity: sharedActivity,
             folders: FileFolderStore(),
             bookmarks: FirestoreBookmarkStore(auth: auth),
             groups: FileGroupStore(),
@@ -584,7 +608,7 @@ extension AppContainer {
             // exists for.
             subscriptions: FileSubscriptionStore(),
             courses: FileCourseStore(),
-            coach: FileCoachStore()
+            coach: sharedCoach
         )
     }
 

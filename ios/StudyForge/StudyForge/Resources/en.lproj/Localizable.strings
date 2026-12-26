@@ -435,11 +435,12 @@
 "plan.availabilityCustomDuration" = "Hours";
 "plan.availabilityCustomInvalid"  = "Those hours run past midnight. Pick an earlier start or fewer hours.";
 "plan.availabilityNoDays"         = "no days";
+"plan.availabilityPartHeadingNoDays" = "Part of the day (pick a day first)";
 "plan.availabilityDayJoiner"      = "%@ and %@";
 "plan.availabilitySummary"        = "%d days · %@ · about %d h a week";
 "plan.availabilitySummaryOne"     = "%d day · %@ · about %d h a week";
 "plan.availabilityWindow"         = "%@, %@ - %@";
-"plan.deadlineHeading" = "When's your next exam?";
+"plan.deadlineHeading" = "When is your project due?";
 "plan.examDatesHeading" = "When are your exams?";
 "plan.examDateLabel"    = "Exam date";
 "plan.noDeadline"      = "No deadline";
@@ -449,26 +450,106 @@
 "plan.intensity.intensive" = "Intensive";
 "plan.generate"        = "Generate plan";
 "plan.replan"          = "Re-plan";
+"plan.replan.explain" = "Re-plan gives missed and upcoming sessions new times. Done and skipped sessions stay.";
+"plan.replan.doneTitle" = "Week re-planned";
+"plan.replan.doneBody" = "Your unfinished sessions have new times. Done and skipped sessions stayed as they were.";
+"plan.week.progress" = "%1$d of %2$d sessions done";
+"plan.week.startsAt" = "Sessions start at %@";
+"plan.row.detail" = "%1$@ · %2$d min";
 "plan.markDone"        = "Mark done";
 "plan.skip"            = "Skip";
-"plan.weekHeading"     = "This week";
+"plan.weekHeading"     = "Your week";
 "plan.week.free"       = "Free";
 "plan.week.studyWindow"        = "Study window %@";
 "plan.week.capacityFits.title" = "Everything fits";
 "plan.week.capacityFits.body"  = "Planned %@ of %@ requested this week.";
+
+/* The week screen, top to bottom. Every figure is pre-formatted ("9h", "in 5 days"), so `%@` must
+ * stay `%@`: a `%d` here would be a runtime crash rather than a compile error. */
+"plan.week.hoursDone"   = "%1$@ of %2$@ done";
+"plan.examCard.title"   = "%1$@ %2$@";
+"plan.examCard.hours"   = "%1$@ of %2$@ done for this exam";
+"plan.next.eyebrow"     = "NEXT · %1$@ %2$@";
+"plan.next.start"       = "Start session";
+"plan.next.continue"    = "Continue session";
+"plan.week.dayDone"     = "✓ %lld";
+"plan.week.dayNone"     = "–";
+"plan.week.status.planned" = "Planned";
+"plan.comingUp"         = "Coming up";
+"plan.earlier"          = "Earlier";
+"plan.availabilityStepHint" = "Step %d of %d. Tap the days, then choose when.";
+"plan.conflict.title"    = "%d conflicts";
+"plan.conflict.titleOne" = "1 conflict";
+"plan.conflict.line"     = "%@ overlaps %@. Move it or keep it anyway.";
+"plan.blocks.title"          = "Plan your day";
+"plan.blocks.addBlock"       = "Add block";
+"plan.blocks.from"           = "From";
+"plan.blocks.to"             = "To";
+"plan.blocks.subject"        = "Subject";
+"plan.blocks.task"           = "Task";
+"plan.blocks.kind"           = "Kind";
+"plan.blocks.kind.study"     = "Study";
+"plan.blocks.kind.class"     = "Class";
+"plan.blocks.empty"          = "Nothing planned for this day";
+"plan.blocks.missingSubject" = "Give the block a subject.";
+"plan.blocks.endBeforeStart" = "The end time must be after the start.";
+"plan.blocks.outsideDay"     = "A block has to fit inside one day.";
+"plan.blocks.tooShort"       = "A block needs at least %d minutes.";
+"plan.blocks.overlaps"       = "This overlaps %@.";
+"plan.blocks.delete.title"   = "Delete block?";
+"plan.blocks.delete.body"    = "%@ will be removed from your day.";
+"plan.shortfall.body"        = "Your chosen days can't hold every session. Add a day or widen the window.";
 "plan.noSessions"      = "No sessions scheduled";
 "plan.minutes"         = "%d min";
 "plan.sessionDetail"   = "Session";
 "plan.duration"        = "Duration";
 "plan.scheduledFor"    = "Scheduled";
+"plan.ends"            = "Ends";
 "plan.statusLabel"     = "Status";
 "plan.status.pending"   = "Not started";
 "plan.status.completed" = "Done";
 "plan.status.skipped"   = "Skipped";
+"plan.status.missed"    = "Missed";
+"plan.countdown.leftOf"        = "left of %d min";
+"plan.countdown.finalMinute"   = "1 minute left";
+"plan.countdown.timeUp"        = "Time is up";
+"plan.countdown.accessibility" = "%@ left";
+"notification.sessionEndingBody" = "1 minute left. Wrap up what you're doing.";
+"notification.sessionTimeUpBody" = "Time is up. Mark the session done if you covered it.";
 "plan.started"         = "Started";
 "plan.inProgress"      = "In progress";
 "plan.startNow"        = "Start now";
 "plan.reschedule"      = "Reschedule";
+"plan.finishSession"   = "Finish session";
+"plan.sessionRunning"  = "%@ · %d min elapsed";
+"plan.sessionFinished" = "Finished";
+"plan.sessionActual"   = "Actual";
+"plan.outcome.completeTitle"    = "Session complete";
+"plan.outcome.addedToProgress"   = "Added to Progress: %@";
+"plan.outcome.timeStudied"      = "Time studied";
+"plan.outcome.backToPlan"       = "Back to my plan";
+"plan.outcome.missedTitle"      = "This session was missed";
+"plan.outcome.missedBody"       = "%@ ended at %@ and we found no study activity.";
+"plan.outcome.tryAgain"         = "Reschedule";
+"plan.outcome.skipThisSession"  = "Skip this session";
+"plan.recordedAutomatically"    = "Recorded automatically from your activity";
+"plan.reminders.heading"        = "Reminders";
+"plan.reminders.beforeStart"    = "Before start";
+"plan.sessionActivityNote"      = "Forget to tap Mark done? We check your study activity during the session and record it for you.";
+
+/* The final-minute card: what happens if the student does nothing. `%@` is the session end time,
+ * pre-formatted by the sheet's own time formatter, so it cannot quote a different minute from the
+ * `Ends` row above it. */
+"plan.finalMinute.title"        = "If you do nothing";
+"plan.finalMinute.body"         = "After %@, when you open your plan we check for study activity during the session (quizzes, flashcards, summaries or the AI tutor). If we find some, it is recorded as done automatically. If not, it stays open so you can still mark it done.";
+"plan.finalMinute.keepGoing"    = "Keep going";
+
+/* The study plan's own rows on the calendar: its sessions and its weekly blocks. Read-only there,
+ * which is why every row carries `changedInPlan`. */
+"calendar.studyPlan"              = "Study plan";
+"calendar.studyPlan.empty"        = "Nothing from your plan on this day";
+"calendar.studyPlan.changedInPlan" = "Changed in Study plan";
+"calendar.studyPlan.upcoming"     = "Upcoming";
 
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
  * Shown on the wizard's availability step when the selected time cannot fit
@@ -1056,3 +1137,78 @@
 "coach.cloudPrivacyNote"          = "The cloud generates the wording, but the passages are found on your device. Your files are never uploaded.";
 "coach.continueOffline"           = "Continue offline";
 
+
+/* F06 exam and project reminders */
+"notification.examWeekBody"    = "Exam in 1 week, on %@.";
+"notification.projectDueTitle" = "Project deadline";
+"notification.projectDueBody"  = "Your project is due in 3 days, on %@.";
+"plan.dates.heading"           = "Exams and project";
+"plan.dates.exam"              = "%@ exam";
+"plan.dates.project"           = "Project due";
+"plan.dates.today"             = "today";
+"plan.dates.tomorrow"          = "tomorrow";
+"plan.dates.inDays"            = "in %lld days";
+"plan.dates.when"              = "%1$@ · %2$@";
+"plan.dates.examReminder"      = "Reminder 1 week before: %@";
+"plan.dates.projectReminder"   = "Reminder 3 days before: %@";
+"plan.dates.reminderPassed"    = "The reminder time has already passed";
+"plan.dates.remindersOff"      = "Study reminders are off";
+"plan.dates.examHeading"       = "Exam dates";
+"plan.dates.examHint"          = "We remind you 1 week before each exam.";
+"plan.dates.projectHint"       = "We remind you 3 days before the project is due.";
+
+/* F06 calendar */
+"calendar.title"                     = "Calendar";
+"calendar.add"                       = "Add to calendar";
+"calendar.previousMonth"             = "Previous month";
+"calendar.nextMonth"                 = "Next month";
+"calendar.filter.all"                = "All";
+"calendar.section.classes"           = "Classes";
+"calendar.section.exams"             = "Exams";
+"calendar.section.assignments"       = "Assignments";
+"calendar.section.projects"          = "Projects";
+"calendar.section.other"             = "Other tasks";
+"calendar.type.class"                = "Class";
+"calendar.type.exam"                 = "Exam";
+"calendar.type.assignment"           = "Assignment";
+"calendar.type.project"              = "Project";
+"calendar.type.other"                = "Other task";
+"calendar.hint.start"                = "Reminds 30 min before";
+"calendar.hint.exam"                 = "Reminds 1 week before";
+"calendar.hint.assignment"           = "Reminds 1 day before";
+"calendar.hint.project"              = "Reminds 3 days before";
+"calendar.empty"                     = "Nothing here yet";
+"calendar.fromPlan"                  = "From your study plan";
+"calendar.field.type"                = "Type";
+"calendar.field.title"               = "Title";
+"calendar.field.course"              = "Course (optional)";
+"calendar.field.date"                = "Date and time";
+"calendar.weekly"                    = "Repeats every week";
+"calendar.save"                      = "Save";
+"calendar.reminderAt"                = "Reminder: %@";
+"calendar.notification.starts"       = "Starts at %@.";
+"calendar.notification.assignment"   = "Your assignment is due tomorrow, on %@.";
+
+/* F06 calendar recording */
+"calendar.action.done"               = "Done";
+"calendar.action.skip"               = "Skip";
+"calendar.action.undo"               = "Undo";
+"calendar.status.done"               = "Done";
+"calendar.status.skipped"            = "Skipped";
+"calendar.status.missed"             = "Missed";
+"calendar.home.title"                = "My calendar";
+"calendar.home.empty"                = "Nothing coming up";
+"calendar.record.heading"            = "Activity record";
+"calendar.record.caption"            = "Study plan and calendar together";
+"calendar.record.done"               = "Done";
+"calendar.record.skipped"            = "Skipped";
+"calendar.record.missed"             = "Missed";
+"calendar.record.history"            = "History";
+"calendar.record.empty"              = "Nothing recorded yet";
+"calendar.history.undone"            = "Undone";
+"calendar.history.deleted"           = "Deleted";
+
+/* F06 calendar delete confirmation — the trash button asks before the row leaves the calendar. */
+"calendar.delete.title"              = "Delete \"%@\"?";
+"calendar.delete.message"            = "It will be removed from your calendar. Work you marked Done still counts.";
+"calendar.delete.weeklyMessage"      = "Every weekly lesson of this class will be removed. Lessons you marked Done still count.";
