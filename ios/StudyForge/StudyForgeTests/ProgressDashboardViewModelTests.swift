@@ -194,6 +194,15 @@ struct ProgressDashboardViewModelTests {
         #expect(withoutDecks.flashcardsValue == nil, "no cards means Not available, not 0 of 0")
     }
 
+    @Test("The mastery tile's caption names what the ratio counts")
+    func cardsCaptionNamesCards() {
+        let viewModel = model()
+
+        // "3 of 10 cards", not a bare "3 of 10": the caption sits under a percentage, and a ratio
+        // with no noun reads as a second percentage.
+        #expect(viewModel.cardsValue(3, 10) == "3 of 10 cards")
+    }
+
     @Test("The spaced repetition row counts due cards, shows a real zero, and is unavailable with no decks")
     func studyToolsSpacedRepetitionRow() async {
         let overdue = Flashcard(
