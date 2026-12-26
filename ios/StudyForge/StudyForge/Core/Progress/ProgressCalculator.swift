@@ -456,7 +456,20 @@ enum ProgressCalculator {
         switch session.status {
         case .completed: .done
         case .skipped: .skipped
-        case .pending: session.scheduledAt < now ? .missed : .upcoming
+        case .pending:
+            // MISSED means nobody started it AND its planned window has GONE.
+            //
+            // Both halves matter, and this branch has no stored end to read, so the planned end is
+            // computed here: `scheduledAt` plus the estimate. Without the `startedAt` check a session
+            // the student had already begun — the sheet's "Start now", the ring counting down — was
+            // reported as missed one minute after its slot began, which is the one reading of a
+            // running session that is simply false. Without the end check a session was missed the
+            // moment its start passed, and the student lost the whole window the plan gave them.
+            //
+            // A session scheduled for exactly `now` is UPCOMING, and so is one whose end is exactly
+            // `now`: the boundary favours the student.
+            let end = session.scheduledAt.addingTimeInterval(TimeInterval(session.estimatedMinutes) * 60)
+            return session.startedAt == nil && end < now ? .missed : .upcoming
         }
     }
 
