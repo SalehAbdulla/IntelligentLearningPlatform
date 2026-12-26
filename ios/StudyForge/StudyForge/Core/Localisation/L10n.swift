@@ -629,6 +629,9 @@ enum L10n: String, CaseIterable, Sendable {
     /// and the end time from the same formatter the `Ends` row uses — never an `Int`, because a `%d`
     /// here would be a runtime crash rather than a compile error.
     case planOutcomeCompleteTitle    = "plan.outcome.completeTitle"
+    /// The one line the celebration ALWAYS prints: what the finish added to Progress — the session's
+    /// planned minutes — with `%@` the pre-formatted duration.
+    case planOutcomeAddedToProgress  = "plan.outcome.addedToProgress"
     case planOutcomeBackToPlan       = "plan.outcome.backToPlan"
     case planOutcomeMissedTitle      = "plan.outcome.missedTitle"
     case planOutcomeMissedBody       = "plan.outcome.missedBody"
@@ -729,6 +732,8 @@ enum L10n: String, CaseIterable, Sendable {
     case calendarHomeTitle             = "calendar.home.title"
     case calendarHomeEmpty             = "calendar.home.empty"
     case calendarRecordHeading         = "calendar.record.heading"
+    /// What the record card counts: the study plan's sessions and the calendar's items, together.
+    case calendarRecordCaption         = "calendar.record.caption"
     case calendarRecordDone            = "calendar.record.done"
     case calendarRecordSkipped         = "calendar.record.skipped"
     case calendarRecordMissed          = "calendar.record.missed"

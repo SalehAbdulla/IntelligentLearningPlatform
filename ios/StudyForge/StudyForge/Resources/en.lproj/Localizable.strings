@@ -525,6 +525,7 @@
 "plan.sessionFinished" = "Finished";
 "plan.sessionActual"   = "Actual";
 "plan.outcome.completeTitle"    = "Session complete";
+"plan.outcome.addedToProgress"   = "Added to Progress: %@";
 "plan.outcome.timeStudied"      = "Time studied";
 "plan.outcome.backToPlan"       = "Back to my plan";
 "plan.outcome.missedTitle"      = "This session was missed";
@@ -1197,7 +1198,8 @@
 "calendar.status.missed"             = "Missed";
 "calendar.home.title"                = "My calendar";
 "calendar.home.empty"                = "Nothing coming up";
-"calendar.record.heading"            = "Calendar record";
+"calendar.record.heading"            = "Activity record";
+"calendar.record.caption"            = "Study plan and calendar together";
 "calendar.record.done"               = "Done";
 "calendar.record.skipped"            = "Skipped";
 "calendar.record.missed"             = "Missed";
