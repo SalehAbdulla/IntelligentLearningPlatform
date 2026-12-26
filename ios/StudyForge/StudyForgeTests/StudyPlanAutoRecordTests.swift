@@ -443,4 +443,27 @@ struct StudyPlanAutoRecordTests {
         #expect(roundTripped.recordedAutomatically == true)
         #expect(roundTripped == recorded, "everything else survives the round trip")
     }
+
+    @Test("A session started a day early is judged by its own window, not the slot's")
+    func aStartADayEarlyStillHasAValidWindow() async {
+        // Starting early is offered by the sheet, so it happens. With the window taken from the SLOT
+        // this session's end sits before its start and `DateInterval` traps; taken from the START it
+        // is an ordinary 45-minute window, and activity inside it counts.
+        let day = 24 * 60 * 60
+        let early = start.addingTimeInterval(TimeInterval(-day))
+        let startedEarly = session(startedAt: early)
+        let studied = early.addingTimeInterval(10 * 60)
+
+        let model = viewModel(
+            startedEarly,
+            clock: TestClock(startedEarly.end.addingTimeInterval(60)),
+            activity: [studied]
+        )
+        await model.load()
+
+        let recorded = model.session(id: "s1")
+        #expect(recorded?.status == .completed, "the activity was inside the session that ran")
+        #expect(recorded?.completedAt == studied)
+        #expect(recorded?.recordedAutomatically == true)
+    }
 }
