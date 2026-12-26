@@ -171,7 +171,7 @@ final class FolderDetailViewModel {
     /// `search.emptyTitle` ("Nothing found") is deliberately neutral: a folder created before the log
     /// existed has nothing recorded, and the screen says exactly that rather than explaining a
     /// failure. M1 should add `folder.activityEmpty`.
-    var activityEmptyTitle: String { L10n.search.emptyTitle.string }
+    var activityEmptyTitle: String { L10n.searchEmptyTitle.string }
 
     /// What an activity row says the actor DID, in the catalogue's own words.
     ///
@@ -225,7 +225,7 @@ final class FolderDetailViewModel {
     /// borrows `search.emptyTitle` ("Nothing found") instead, which is honest about a link the app
     /// can no longer resolve. M1 should add `folder.courseLabel` / `folder.courseUnavailable`.
     var courseLabel: String { L10n.profileAcademicCourses.string }
-    var courseUnavailableTitle: String { L10n.search.emptyTitle.string }
+    var courseUnavailableTitle: String { L10n.searchEmptyTitle.string }
 
     /// The title of the course this folder is linked to, or `nil` when it is not linked — or when the
     /// link cannot be resolved, which `linkedCourseIsUnavailable` reports separately.
