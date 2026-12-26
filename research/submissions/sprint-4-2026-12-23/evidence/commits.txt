@@ -1,9 +1,29 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 8287d918
-# 372 commits. Each is followed by its GitHub URL.
-# 52 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 56973ca1
+# 382 commits. Each is followed by its GitHub URL.
+# 53 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+56973ca1  2026-12-26  test(F14): email match, admin delivery via user row, confirm copy, sender in row
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/56973ca1
+69f8c1f9  2026-12-26  test(F14): email match, admin delivery via user row, confirm copy, sender in row
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/69f8c1f9
+f0ff0e52  2026-12-26  feat(F14): confirm-dialog strings
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f0ff0e52
+2437cbd8  2026-12-26  feat(F14): confirm-dialog strings
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2437cbd8
+3a6f37dc  2026-12-26  feat(F14): Send asks to confirm (who/title/message) + user rows show the email
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3a6f37dc
+11824d7e  2026-12-26  feat(F14): send confirmation copy — who it is for, title, message
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/11824d7e
+fbc486ce  2026-12-26  fix(F14): seeded roster rows use the demo session uid
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/fbc486ce
+1ab87f78  2026-12-26  fix(F14): seeded roster rows use the demo session uid
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/1ab87f78
+99540c8a  2026-12-26  fix(F14): DemoAccounts.sessionUid — seeded roster rows carry the demo session uid
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/99540c8a
+628d3913  2026-12-26  fix(F14): user audience carries email + matches on uid OR email; inbox row names the sender
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/628d3913
 8287d918  2026-12-25  test(F14): role audience titles are plural
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8287d918
 50b1a2d6  2026-12-25  feat(F14): plural role strings (Students / Tutors / Admins)
@@ -750,6 +770,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+bac62798  2026-12-25  docs(sprint-4): refresh evidence — plural role audience labels (372 commits)
 c15f1367  2026-12-25  docs(sprint-4): refresh evidence — Send bar above the tab bar
 c88a6dcf  2026-12-25  docs(sprint-4): refresh evidence — clearer target picker (366 commits)
 f1cb021f  2026-12-25  docs(sprint-4): refresh evidence — paged user picker (363 commits)
