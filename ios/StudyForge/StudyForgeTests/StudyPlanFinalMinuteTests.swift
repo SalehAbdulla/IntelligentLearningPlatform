@@ -32,8 +32,12 @@ struct StudyPlanFinalMinuteTests {
     /// The planned length every case uses.
     private let minutes = 45
 
-    /// `scheduledAt` plus the estimate — exactly the instant the sheet's `Ends` row prints.
+    /// `scheduledAt` plus the estimate — the planned end an UNSTARTED session is judged by.
     private var end: Date { start.addingTimeInterval(TimeInterval(minutes * 60)) }
+
+    /// The running session's own end: it began five minutes in, so its 45 minutes run to 50 past the
+    /// slot — the window the last-minute card counts down to.
+    private var runningEnd: Date { start.addingTimeInterval(TimeInterval((5 + minutes) * 60)) }
 
     private func session(
         status: StudySessionStatus = .pending,
@@ -80,7 +84,7 @@ struct StudyPlanFinalMinuteTests {
 
         #expect(!model.showsFinalMinuteNotice(for: running, at: start), "the session has just begun")
         #expect(
-            !model.showsFinalMinuteNotice(for: running, at: end.addingTimeInterval(-61)),
+            !model.showsFinalMinuteNotice(for: running, at: runningEnd.addingTimeInterval(-61)),
             "61 seconds is still running: the last minute begins AT a minute"
         )
     }
@@ -89,8 +93,8 @@ struct StudyPlanFinalMinuteTests {
     func timeUpShowsNothing() {
         let model = viewModel()
 
-        #expect(!model.showsFinalMinuteNotice(for: running, at: end))
-        #expect(!model.showsFinalMinuteNotice(for: running, at: end.addingTimeInterval(60 * 60)))
+        #expect(!model.showsFinalMinuteNotice(for: running, at: runningEnd))
+        #expect(!model.showsFinalMinuteNotice(for: running, at: runningEnd.addingTimeInterval(60 * 60)))
     }
 
     // MARK: When the card is shown
@@ -100,12 +104,12 @@ struct StudyPlanFinalMinuteTests {
         let model = viewModel()
 
         #expect(
-            model.showsFinalMinuteNotice(for: running, at: end.addingTimeInterval(-60)),
+            model.showsFinalMinuteNotice(for: running, at: runningEnd.addingTimeInterval(-60)),
             "exactly a minute is the last minute"
         )
-        #expect(model.showsFinalMinuteNotice(for: running, at: end.addingTimeInterval(-1)))
+        #expect(model.showsFinalMinuteNotice(for: running, at: runningEnd.addingTimeInterval(-1)))
         #expect(
-            model.showsFinalMinuteNotice(for: running, at: end.addingTimeInterval(-30)),
+            model.showsFinalMinuteNotice(for: running, at: runningEnd.addingTimeInterval(-30)),
             "halfway through the last minute"
         )
     }
@@ -118,7 +122,7 @@ struct StudyPlanFinalMinuteTests {
 
         #expect(
             model.finalMinuteBody(for: running)
-                == L10n.planFinalMinuteBody.string(end.formatted(date: .omitted, time: .shortened)),
+                == L10n.planFinalMinuteBody.string(runningEnd.formatted(date: .omitted, time: .shortened)),
             "the same formatter the Ends row uses, so the two cannot quote different minutes"
         )
         #expect(model.finalMinuteBody(for: running).contains("study activity"))
