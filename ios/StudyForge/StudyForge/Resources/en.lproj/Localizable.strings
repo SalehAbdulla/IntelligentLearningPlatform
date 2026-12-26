@@ -1338,6 +1338,7 @@
 "notification.staff.confirmTitle"      = "Send this notification?";
 "notification.staff.confirmTitleFor"   = "Send this notification to %@?";
 "notification.staff.confirmBody"       = "%@\nTitle: %@\nMessage: %@";
+"notification.staff.messageCounterA11y" = "%d characters left";
 "notification.staff.everyone"          = "Everyone";
 "notification.staff.audienceSection"   = "Audience";
 "notification.staff.messageSection"    = "Message";
