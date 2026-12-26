@@ -454,8 +454,8 @@ enum ProgressCalculator {
 
     static func sessionBucket(_ session: StudySession, now: Date) -> SessionBucket {
         switch session.status {
-        case .completed: .done
-        case .skipped: .skipped
+        case .completed: return .done
+        case .skipped: return .skipped
         case .pending:
             // MISSED means nobody started it AND its planned window has GONE.
             //
