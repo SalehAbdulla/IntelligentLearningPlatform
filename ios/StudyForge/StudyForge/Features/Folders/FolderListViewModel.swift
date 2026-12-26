@@ -25,11 +25,13 @@ final class FolderListViewModel {
 
     /// The create sheet's colour, icon, visibility and optional linked course.
     ///
-    /// Bound controls, all defaulted to the safe value, so a student who changes nothing gets the
-    /// same folder this feature always created — plus a creation event in its activity log.
+    /// Bound controls, defaulted to the safe value, so a student who changes nothing gets a folder
+    /// with the app's default look. Visibility defaults to PRIVATE (owner-only): a new folder is not
+    /// shared with anybody until the student chooses to share it — and it can be shared afterwards
+    /// whatever its visibility.
     var newFolderColor: FolderColor = .default
     var newFolderIcon: FolderIcon = .default
-    var newFolderVisibility: FolderVisibility = .default
+    var newFolderVisibility: FolderVisibility = .privateToOwner
     var newFolderCourseId: String? = nil
 
     /// The courses on offer for the create sheet's optional link.
@@ -305,12 +307,12 @@ final class FolderListViewModel {
     }
 
     /// Returns the create sheet's controls to their defaults, so the next folder does not inherit
-    /// the last one's colour or course.
+    /// the last one's colour, icon, visibility or course.
     private func resetCreateForm() {
         name = ""
         newFolderColor = .default
         newFolderIcon = .default
-        newFolderVisibility = .default
+        newFolderVisibility = .privateToOwner
         newFolderCourseId = nil
     }
 

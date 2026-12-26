@@ -386,72 +386,15 @@ struct FolderListView: View {
 
     // MARK: Create-sheet pickers
 
-    /// The colour swatches. Each is a real button with a spoken colour name, because a swatch with no
-    /// word reads to VoiceOver as eight identical "button"s.
+    /// The colour swatches — the shared `FolderColourPicker`, so the create sheet and the detail
+    /// screen's edit-appearance sheet draw one control rather than two that can drift apart.
     private var colourRow: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.colourLabel)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            HStack(spacing: Spacing.s3) {
-                ForEach(FolderColor.allCases) { colour in
-                    Button {
-                        viewModel.newFolderColor = colour
-                    } label: {
-                        Circle()
-                            .fill(colour.color)
-                            .frame(width: 28, height: 28)
-                            .overlay {
-                                Circle().strokeBorder(
-                                    viewModel.newFolderColor == colour
-                                        ? ColorTokens.textPrimary
-                                        : ColorTokens.outline,
-                                    lineWidth: viewModel.newFolderColor == colour ? 3 : 1
-                                )
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(colour.spokenName)
-                    .accessibilityAddTraits(viewModel.newFolderColor == colour ? .isSelected : [])
-                }
-            }
-        }
+        FolderColourPicker(label: viewModel.colourLabel, selection: $viewModel.newFolderColor)
     }
 
-    /// The icon strip, drawn from `FolderIcon.allCases` so the set is the model's, not the view's.
+    /// The icon strip — the shared `FolderIconPicker`, the same reasoning as `colourRow`.
     private var iconRow: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.iconLabel)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            HStack(spacing: Spacing.s3) {
-                ForEach(FolderIcon.allCases) { icon in
-                    Button {
-                        viewModel.newFolderIcon = icon
-                    } label: {
-                        Image(systemName: icon.symbolName)
-                            .font(.sfBody)
-                            .foregroundStyle(
-                                viewModel.newFolderIcon == icon
-                                    ? ColorTokens.primary
-                                    : ColorTokens.textSecondary
-                            )
-                            .frame(width: 28, height: 28)
-                            .background(
-                                viewModel.newFolderIcon == icon
-                                    ? ColorTokens.primaryContainer
-                                    : ColorTokens.surfaceVariant,
-                                in: .rect(cornerRadius: Radius.s)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(icon.spokenName)
-                    .accessibilityAddTraits(viewModel.newFolderIcon == icon ? .isSelected : [])
-                }
-            }
-        }
+        FolderIconPicker(label: viewModel.iconLabel, selection: $viewModel.newFolderIcon)
     }
 
     /// Who the folder is for. Two options only, because two are all the rules can enforce — see

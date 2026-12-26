@@ -134,11 +134,12 @@ final class FolderDetailViewModel {
     /// disabled, for the same reason as before: a control the student can never use is worse than none.
     var canAddItems: Bool { role.canAddItems }
 
-    /// Whether anyone may be invited to this folder at all.
+    /// Whether this student may invite people to the folder.
     ///
-    /// False for a folder whose visibility is owner-only, where "Add member" is hidden AND
-    /// `invite(_:permission:)` refuses — the same button-and-action agreement the Add-item gate has.
-    var canInvite: Bool { folder?.visibility.allowsInvitations ?? false }
+    /// ROLE-based, not visibility-based: a member who may write (owner or editor) may share the folder
+    /// with chosen people, whatever its visibility — a Private folder is still shareable, and
+    /// `invite(_:permission:)` re-checks the same gate, so the button and the action cannot disagree.
+    var canInvite: Bool { role.canWrite }
 
     // MARK: Copy
 
@@ -152,6 +153,25 @@ final class FolderDetailViewModel {
     var memberNamePlaceholder: String { L10n.folderMemberNamePlaceholder.string }
     var permissionLabel: String { L10n.folderPermissionLabel.string }
     var ownerRoleTitle: String { L10n.folderRoleOwner.string }
+
+    /// The Share action — the classmate picker, opened from the toolbar and from the Members tab.
+    ///
+    /// `bookmark.share` ("Share") is the catalogue's own word for sharing something with people. M1
+    /// should add `folder.share` and this should point at it.
+    var shareTitle: String { L10n.bookmarkShare.string }
+
+    /// The edit-appearance entry point and its sheet title.
+    ///
+    /// Reuses the taxonomy edit's copy ("Edit"), the nearest existing word for the action; there is no
+    /// `folder.editAppearance` key yet (M1's lane). M1 should add it.
+    var appearanceEditTitle: String { L10n.adminTaxonomyEdit.string }
+
+    /// The appearance rows' labels — the same two the create sheet's pickers use.
+    ///
+    /// `tutor.coverColour` ("Cover colour") and `bookmark.select` ("Select"), the same reuse the list
+    /// screen's create sheet makes. M1 should add `folder.colorLabel` / `folder.iconLabel`.
+    var colourLabel: String { L10n.tutorCoverColour.string }
+    var iconLabel: String { L10n.bookmarkSelect.string }
 
     // MARK: Copy — the Activity tab, the rename, and the course line
     //
@@ -386,8 +406,9 @@ final class FolderDetailViewModel {
     /// Each invitation is written with the candidate's REAL uid, which is what makes the member
     /// identifiable and what lets the mapper key a `folders/{id}/members/{uid}` document for them.
     /// Anyone already in the folder is skipped, so a stale selection cannot produce a duplicate —
-    /// and the whole action carries the visibility gate, so a folder that is not shared refuses even
-    /// when a caller reaches this method directly.
+    /// and the whole action carries the ROLE gate (`canInvite`), so a caller who may not write refuses
+    /// even when it reaches this method directly. Visibility no longer decides who may be invited: a
+    /// Private folder can be shared with chosen people like any other.
     func invite(_ candidates: [FolderMemberCandidate], permission: FolderPermission) async {
         guard canInvite, !candidates.isEmpty else { return }
         memberError = nil
@@ -434,6 +455,22 @@ final class FolderDetailViewModel {
         await mutate { folder in
             folder.visibility = visibility
             folder.record(.visibilityChanged, actorName: me, actorUid: meUid, detail: title)
+        }
+    }
+
+    /// Changes the folder's colour and icon, for a member who may write.
+    ///
+    /// A no-op unless the student may write, and a no-op when neither value changed — re-picking the
+    /// same colour must not bump `updatedAt` or rewrite the record for nothing. NOTHING is recorded in
+    /// the activity log: there is no `FolderActivityKind` for an appearance change, and stretching the
+    /// log to name an action it has no word for would make it less honest, not more. (M1 could add
+    /// `FolderActivityKind.appearanceChanged` if the log should carry it.)
+    func setAppearance(color: FolderColor, icon: FolderIcon) async {
+        guard role.canWrite else { return }
+        guard let folder, folder.color != color || folder.icon != icon else { return }
+        await mutate { folder in
+            folder.color = color
+            folder.icon = icon
         }
     }
 

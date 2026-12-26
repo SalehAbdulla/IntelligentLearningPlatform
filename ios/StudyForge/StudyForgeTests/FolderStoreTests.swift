@@ -232,6 +232,22 @@ struct FolderBackwardCompatibilityTests {
         #expect(folder.icon == .default)
         #expect(folder.visibility == .default)
     }
+
+    @Test("A folder stored as 'shared' or 'private' decodes to the same two cases")
+    func storedVisibilityDecodesToTheSameCases() throws {
+        let shared = Data("""
+        { "id": "f1", "name": "x", "visibility": "shared", "createdAt": 0, "updatedAt": 0 }
+        """.utf8)
+        let privateToOwner = Data("""
+        { "id": "f1", "name": "x", "visibility": "private", "createdAt": 0, "updatedAt": 0 }
+        """.utf8)
+
+        #expect(try JSONDecoder().decode(SharedFolder.self, from: shared).visibility == .shared)
+        #expect(
+            try JSONDecoder().decode(SharedFolder.self, from: privateToOwner).visibility == .privateToOwner,
+            "the stored word 'private' still means the owner-only case"
+        )
+    }
 }
 
 // MARK: - Member identity (uid)

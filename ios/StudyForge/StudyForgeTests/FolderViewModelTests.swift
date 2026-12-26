@@ -476,6 +476,19 @@ struct FolderCreateChoicesTests {
         #expect(folder.linkedCourseId == "cs201")
     }
 
+    @Test("A new folder is Private by default")
+    func newFolderDefaultsToPrivate() async throws {
+        let store = InMemoryFolderStore()
+        let viewModel = FolderListViewModel(store: store, me: "Sara Ali", meUid: "uid_sara")
+        #expect(viewModel.newFolderVisibility == .privateToOwner, "the form offers a Private folder first")
+
+        viewModel.name = "Databases"
+        await viewModel.create(ownerName: "Sara Ali")
+
+        let folder = try #require(try await store.all().first)
+        #expect(folder.visibility == .privateToOwner, "and it is created Private")
+    }
+
     @Test("The creator becomes the owner, identified by their uid as well as their name")
     func createRecordsTheOwnerUid() async throws {
         let store = InMemoryFolderStore()
@@ -509,11 +522,13 @@ struct FolderCreateChoicesTests {
         let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali")
         viewModel.name = "Databases"
         viewModel.newFolderColor = .rose
+        viewModel.newFolderVisibility = .shared
 
         await viewModel.create(ownerName: "Sara Ali")
 
         #expect(viewModel.name.isEmpty)
         #expect(viewModel.newFolderColor == .default, "the next folder does not inherit this one's colour")
+        #expect(viewModel.newFolderVisibility == .privateToOwner, "and it is Private again by default")
     }
 
     @Test("Course options come from the injected provider, and an unresolvable link reads as unavailable")
@@ -757,21 +772,46 @@ struct FolderVisibilityTests {
         #expect(try await store.folder(id: "f1")?.activity.isEmpty == true)
     }
 
-    @Test("A private folder takes no invitations — the ACTION refuses, not only the button")
-    func privateFolderRefusesInvitations() async throws {
+    @Test("A Private folder accepts an invitation — it can be shared with chosen people")
+    func privateFolderAcceptsInvitations() async throws {
         let (viewModel, store) = await model()
         await viewModel.setVisibility(.privateToOwner)
-        #expect(viewModel.canInvite == false)
+        #expect(viewModel.canInvite, "a Private folder is still shareable by a member who may write")
 
         await viewModel.invite(
             [FolderMemberCandidate(uid: "uid_layla", name: "Layla")],
             permission: .view
         )
 
-        #expect(try await store.folder(id: "f1")?.members.count == 1, "nobody was invited")
+        let stored = try #require(try await store.folder(id: "f1"))
+        #expect(stored.visibility == .privateToOwner, "still Private")
+        #expect(stored.members.count == 2)
+        #expect(stored.members.last?.uid == "uid_layla", "the invited member carries a real uid")
     }
 
-    @Test("A shared folder accepts invitations, and every invited member carries a real uid")
+    @Test("A viewer cannot invite, whatever the visibility")
+    func viewerCannotInvite() async throws {
+        let store = InMemoryFolderStore(seededWith: [
+            SharedFolder(id: "f1", name: "x", members: [
+                FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara"),
+                FolderMember(name: "Layla", permission: .view, uid: "uid_layla"),
+            ], visibility: .shared)
+        ])
+        let viewModel = FolderDetailViewModel(
+            folderId: "f1", folders: store, materials: InMemoryMaterialStore(),
+            me: "Layla", meUid: "uid_layla"
+        )
+        await viewModel.load()
+
+        #expect(viewModel.canInvite == false, "a viewer may not share the folder")
+        await viewModel.invite(
+            [FolderMemberCandidate(uid: "uid_noor", name: "Noor")],
+            permission: .view
+        )
+        #expect(try await store.folder(id: "f1")?.members.count == 2, "nobody was invited")
+    }
+
+    @Test("A Public folder accepts invitations, and every invited member carries a real uid")
     func sharedFolderAcceptsInvitations() async throws {
         let (viewModel, store) = await model()
         #expect(viewModel.canInvite)
@@ -798,6 +838,96 @@ struct FolderVisibilityTests {
         )
 
         #expect(try await store.folder(id: "f1")?.members.count == 1, "the owner is already a member")
+    }
+}
+
+// MARK: - Appearance editing
+
+@Suite("Folder appearance editing (F08)")
+@MainActor
+struct FolderAppearanceEditingTests {
+
+    private func folder(color: FolderColor = .default, icon: FolderIcon = .default) -> SharedFolder {
+        SharedFolder(
+            id: "f1",
+            name: "Database revision",
+            members: [
+                FolderMember(name: "Sara Ali", permission: .edit, isOwner: true, uid: "uid_sara"),
+                FolderMember(name: "Layla", permission: .view, uid: "uid_layla"),
+            ],
+            items: [FolderItem(kind: .material, referenceId: "m1", title: "Lecture 4")],
+            color: color,
+            icon: icon,
+            linkedCourseId: "cs201",
+            visibility: .shared
+        )
+    }
+
+    private func model(
+        color: FolderColor = .default,
+        icon: FolderIcon = .default,
+        me: String = "Sara Ali",
+        meUid: String = "uid_sara"
+    ) async -> (FolderDetailViewModel, InMemoryFolderStore) {
+        let store = InMemoryFolderStore(seededWith: [folder(color: color, icon: icon)])
+        let viewModel = FolderDetailViewModel(
+            folderId: "f1", folders: store, materials: InMemoryMaterialStore(),
+            me: me, meUid: meUid
+        )
+        await viewModel.load()
+        return (viewModel, store)
+    }
+
+    @Test("The owner can change the colour and the icon, and it persists")
+    func ownerCanChangeAppearance() async throws {
+        let (viewModel, store) = await model()
+
+        await viewModel.setAppearance(color: .teal, icon: .flask)
+
+        let stored = try #require(try await store.folder(id: "f1"))
+        #expect(stored.color == .teal)
+        #expect(stored.icon == .flask)
+        #expect(viewModel.folder?.color == .teal, "the screen shows what was STORED")
+        #expect(viewModel.folder?.icon == .flask)
+    }
+
+    @Test("A view-only member cannot change the appearance")
+    func viewerCannotChangeAppearance() async throws {
+        let (viewModel, store) = await model(me: "Layla", meUid: "uid_layla")
+
+        await viewModel.setAppearance(color: .rose, icon: .brain)
+
+        let stored = try #require(try await store.folder(id: "f1"))
+        #expect(stored.color == .default, "the colour is unchanged")
+        #expect(stored.icon == .default, "the icon is unchanged")
+    }
+
+    @Test("Setting the same colour and icon changes nothing")
+    func noOpAppearanceIsNotPersisted() async throws {
+        let (viewModel, store) = await model(color: .teal, icon: .flask)
+        let before = try #require(try await store.folder(id: "f1")).updatedAt
+
+        await viewModel.setAppearance(color: .teal, icon: .flask)
+
+        let after = try #require(try await store.folder(id: "f1"))
+        #expect(after.updatedAt == before, "the record was not rewritten for a re-pick of the same look")
+    }
+
+    @Test("Editing the appearance leaves every other field alone")
+    func appearanceEditTouchesNothingElse() async throws {
+        let (viewModel, store) = await model()
+        let before = try #require(try await store.folder(id: "f1"))
+
+        await viewModel.setAppearance(color: .mint, icon: .book)
+
+        let after = try #require(try await store.folder(id: "f1"))
+        #expect(after.color == .mint)
+        #expect(after.icon == .book)
+        #expect(after.name == before.name)
+        #expect(after.members == before.members)
+        #expect(after.items == before.items)
+        #expect(after.visibility == before.visibility)
+        #expect(after.linkedCourseId == before.linkedCourseId)
     }
 }
 

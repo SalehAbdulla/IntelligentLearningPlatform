@@ -34,6 +34,11 @@ struct FolderDetailView: View {
     /// Whether the classmate picker sheet is up.
     @State private var isPickingMembers = false
 
+    /// Whether the edit-appearance sheet is up, and the two values being edited.
+    @State private var isEditingAppearance = false
+    @State private var appearanceColor: FolderColor = .default
+    @State private var appearanceIcon: FolderIcon = .default
+
     // Item management: the item awaiting a delete confirmation, and the item-selection mode —
     // the same interaction the folder list uses.
     @State private var itemToDelete: FolderItem?
@@ -102,7 +107,27 @@ struct FolderDetailView: View {
         .task { await viewModel.load() }
         .sheet(isPresented: $isAddingItem) { addItemSheet }
         .sheet(isPresented: $isPickingMembers) { memberPickerSheet }
+        .sheet(isPresented: $isEditingAppearance) { appearanceSheet }
         .toolbar {
+            // Sharing the folder and editing its look are WRITES: only an owner or editor sees them,
+            // and each action re-checks the same gate. Hidden while selecting, so selection mode keeps
+            // its own controls.
+            if viewModel.role.canWrite, !isSelecting {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { openMemberPicker() } label: {
+                        Image(systemName: "person.badge.plus")
+                    }
+                    .accessibilityLabel(viewModel.shareTitle)
+                }
+
+                ToolbarItem(placement: .primaryAction) {
+                    Button { beginEditingAppearance() } label: {
+                        Image(systemName: "paintpalette")
+                    }
+                    .accessibilityLabel(viewModel.appearanceEditTitle)
+                }
+            }
+
             // Selection is an ITEMS-tab concern, so the controls are scoped to it.
             if tab == .items, !viewModel.items.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
@@ -519,6 +544,51 @@ struct FolderDetailView: View {
     private func openMemberPicker() {
         memberPicker = viewModel.makeMemberPicker()
         isPickingMembers = true
+    }
+
+    // MARK: Edit appearance
+
+    /// The edit-appearance sheet: the SAME colour swatches and icon strip the create sheet draws, so a
+    /// folder's look is chosen the one way on both screens.
+    private var appearanceSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    FolderColourPicker(label: viewModel.colourLabel, selection: $appearanceColor)
+                    FolderIconPicker(label: viewModel.iconLabel, selection: $appearanceIcon)
+
+                    SFPrimaryButton(title: L10n.commonDone.string) {
+                        Task { await saveAppearance() }
+                    }
+                }
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .background(ColorTokens.surface)
+            .navigationTitle(viewModel.appearanceEditTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.commonCancel.string) { isEditingAppearance = false }
+                }
+            }
+        }
+    }
+
+    /// Seeds the draft from the folder as it is NOW, so the sheet opens on the current look rather than
+    /// on the defaults.
+    private func beginEditingAppearance() {
+        guard let folder = viewModel.folder else { return }
+        appearanceColor = folder.color
+        appearanceIcon = folder.icon
+        isEditingAppearance = true
+    }
+
+    private func saveAppearance() async {
+        await viewModel.setAppearance(color: appearanceColor, icon: appearanceIcon)
+        guard viewModel.error == nil else { return }
+        isEditingAppearance = false
     }
 
     // MARK: Add item sheet
