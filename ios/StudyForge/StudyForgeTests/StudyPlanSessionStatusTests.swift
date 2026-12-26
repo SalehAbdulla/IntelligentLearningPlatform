@@ -171,4 +171,23 @@ struct StudyPlanSessionStatusTests {
         #expect(!doneActions.canStart && doneActions.canMarkDone
             && doneActions.canReschedule && doneActions.canSkip)
     }
+
+    // MARK: The window follows the start
+
+    @Test("Started late, the Ends row names the start plus the estimate, not the slot's end")
+    func endsRowFollowsALateStart() async {
+        let late = start.addingTimeInterval(10 * 60)
+        let lateSession = session(startedAt: late)
+        let model = viewModel(lateSession, clock: TestClock(late))
+        await model.load()
+
+        let expected = late.addingTimeInterval(45 * 60)
+        #expect(lateSession.end == expected)
+        #expect(
+            model.detailRows(for: lateSession).first { $0.id == "ends" }?.value
+                == expected.formatted(date: .omitted, time: .shortened),
+            "the row the countdown also counts to"
+        )
+        #expect(model.statusTitle(for: lateSession) == model.inProgressTitle)
+    }
 }
