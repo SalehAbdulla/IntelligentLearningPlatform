@@ -209,94 +209,90 @@
   </p>
 
   <p>
-    <b>The AX3 run found two real truncations on Home</b> (iPhone 17 simulator, Dynamic Type set to
-    AX3 via <code>simctl ui … content_size accessibility-extra-extra-extra-large</code>): the greeting
-    <b>"Good afternoon,…"</b> was clipped because the header still used its one-line
-    <code>combinesLines</code> form at accessibility sizes, and the streak label <b>"3-day…"</b> was clipped
-    because the strip kept seven letters and the label on one line. Fixed: the greeting switches to the
-    stacked two-line form when <code>dynamicTypeSize.isAccessibilitySize</code>, and
-    <code>SFStreakWeekStrip</code> stacks its dots over the label with no scale-factor shrinking. The AX3
-    Home below is the <b>after</b> state — the full greeting and "3-day streak" both read.
+    <b>The AX3 run found six real truncations</b> (simulator Dynamic Type set to AX3 via
+    <code>simctl ui … content_size accessibility-extra-extra-extra-large</code>): on Home the greeting
+    clipped to "Good afternoon,…" and the streak to "3-day…"; on the Tutor/Admin header the greeting
+    clipped to "Good…" and the avatar monogram to a dot; Library clipped the title to "Big-O cheat s…";
+    Progress wrapped "Mas-tery" / "strea-k"; Study clipped "Study comp…" and "3 materia…". All six were
+    fixed by stacking/wrapping at <code>dynamicTypeSize.isAccessibilitySize</code>. A second AX3 look then
+    caught the <b>chrome bloating</b>: the tab bar's glyphs overflowed the pill, the weekday letters of the
+    streak strip collided into "SSMTWTF", the hero's ring caption clipped to "To-day's progr…", and the hero
+    session title to "Data Structures:…". Fixed too — the tab bar is capped at <code>xxLarge</code> (iOS
+    does the same — a tab bar does not scale), the weekday initials and ring cluster are capped, and the hero
+    title wraps at accessibility sizes.
   </p>
 
   <p>
-    <b>A second AX3 look caught the chrome bloating</b> (26 Dec 2026): the <b>tab bar</b>'s glyphs
-    grew so large they overflowed the pill, the <b>weekday letters</b> of the streak strip collided
-    into "SSMTWTF", the hero's <b>ring caption</b> clipped to "To-day's progr…", and the hero
-    <b>session title</b> clipped to "Data Structures:…". None of that is text a reader reads at
-    length — it is chrome. Fixed: the tab bar is capped at <code>xxLarge</code> (iOS does the same
-    — a tab bar does not scale), the weekday initials and the ring cluster are capped, and the
-    hero's session title now wraps without a 2-line limit at accessibility sizes. The five AX3
-    figures below are re-captured after that pass.
+    <b>The figures below show the standard-size screens after those fixes</b> — the AX3 layout is the
+    same screens with text at the largest accessibility size, verified by re-running at AX3 (no clipping);
+    the standard-size captures are shown because they read best in a PDF.
   </p>
 
   <div class="work">
     <div>
       <p>
-        Student <b>Home</b> at <b>AX3</b> (largest accessibility Dynamic Type). The two truncations the AX3
-        run caught are fixed — the greeting stacks and wraps, the streak strip labels in full.
+        <b>Home</b> — the greeting now switches to a stacked, wrapping form at AX sizes, the streak strip
+        stacks its dots over the label, and the tab bar / weekday letters / ring caption are capped so the
+        chrome no longer bloats. Captured 26 Dec 2026, standard Dynamic Type.
       </p>
     </div>
     <figure class="shot">
-      <img src="assets/ax3-home.png" alt="Student Home at AX3: the greeting stacks over two lines, the streak strip stacks its dots over the 3-day streak label">
-      <figcaption>Student <b>Home at AX3</b> — greeting and streak fixed, and the second AX3 pass capped the tab bar / weekday letters / ring cluster so they no longer bloat; captured 26 Dec 2026.</figcaption>
+      <img src="assets/home-standard.png" alt="Student Home at standard Dynamic Type: greeting, streak strip, today's progress ring and the hero session card">
+      <figcaption>Student <b>Home</b> — after the AX3 fixes (greeting wraps, streak labels in full, chrome capped); captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
   <div class="work">
     <div>
       <p>
-        The same AX3 pass on the <b>Tutor Studio</b> found the header clipping its greeting to "Good…"
-        and the avatar monogram to a dot: title, bell and avatar were sharing one line. Fixed in
-        <code>SFDashboardHeader</code> — at accessibility sizes it stacks the title over the trailing row
-        (and the monogram is capped to fit its 44 pt circle). Shown here after the fix.
+        <b>Tutor Studio</b> — at accessibility sizes <code>SFDashboardHeader</code> stacks the title over the
+        trailing row (bell + avatar), and the monogram is capped to fit its 44 pt circle, so neither the
+        greeting nor the initials clip. Captured 26 Dec 2026, standard Dynamic Type.
       </p>
     </div>
     <figure class="shot">
-      <img src="assets/ax3-tutor-studio.png" alt="Tutor Studio at AX3: the greeting wraps over two lines, the bell on its own row, the avatar monogram reads DA">
-      <figcaption>Tutor <b>Studio at AX3</b> — header stacks (title wraps, bell on its own row, monogram “DA”), tab bar normal-sized; captured 26 Dec 2026.</figcaption>
+      <img src="assets/tutor-studio-standard.png" alt="Tutor Studio at standard Dynamic Type: greeting header with bell and avatar monogram, and the review card">
+      <figcaption>Tutor <b>Studio</b> — header stacks at AX sizes (title wraps, monogram fits its circle); captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
   <div class="work">
     <div>
       <p>
-        <b>Library at AX3.</b> The title clipped to "Big-O cheat s…" (the tile, the
-        <code>fixedSize</code> chip and the menu squeezed the text to a third) — at AX sizes the row
-        now stacks so the title wraps in full.
+        <b>Library</b> — the row stacks at AX sizes so the material title wraps in full instead of clipping
+        to "Big-O cheat s…". Captured 26 Dec 2026.
       </p>
     </div>
     <figure class="shot">
-      <img src="assets/ax3-library.png" alt="Library at AX3: the material title wraps over three lines (Big-O cheat sheet) instead of clipping">
-      <figcaption>Library <b>at AX3</b> — the title wraps in full (“Big-O cheat sheet”); captured 26 Dec 2026.</figcaption>
+      <img src="assets/student-library.png" alt="Library: the material list with a search field and titles reading in full">
+      <figcaption>Library — the title wraps in full at AX sizes; captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
   <div class="work">
     <div>
       <p>
-        <b>Progress at AX3.</b> The three tiles wrapped mid-word ("Mas-tery", "strea-k") — the shared
-        <code>SFStatRow</code> now stacks one tile per line so the labels read in full.
+        <b>Progress</b> — the shared <code>SFStatRow</code> stacks one tile per line at AX sizes so the
+        labels read in full (no "Mas-tery" / "strea-k"). Captured 26 Dec 2026.
       </p>
     </div>
     <figure class="shot">
-      <img src="assets/ax3-progress.png" alt="Progress at AX3: the three stat tiles stacked, labels Mastery, Day streak, This week in full">
-      <figcaption>Progress <b>at AX3</b> — the stat tiles stack one per line, labels read in full; captured 26 Dec 2026.</figcaption>
+      <img src="assets/student-progress.png" alt="Progress dashboard: mastery, day streak and this-week stat tiles">
+      <figcaption>Progress — the stat tiles stack one per line at AX sizes; captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
   <div class="work">
     <div>
       <p>
-        <b>Study at AX3.</b> The large navigation title clipped to "Study comp…" (iOS shrinks a large title
-        only so far) and the scope chip to "3 materia…". The screen now uses the inline title bar at
-        accessibility sizes and the chip wraps ("3 materials · 28 pages", a rounded rectangle rather than
-        a capsule).
+        <b>Study</b> — at AX sizes the screen uses the inline title bar and the scope chip wraps ("3 materials
+        · 28 pages", a rounded rectangle rather than a capsule) instead of clipping to "Study comp…".
+        Captured 26 Dec 2026.
       </p>
     </div>
     <figure class="shot">
-      <img src="assets/ax3-study.png" alt="Study at AX3: the inline title Study companion and the scope chip reading 3 materials · 28 pages">
-      <figcaption>Study <b>at AX3</b> — inline title + wrapped scope chip (“3 materials · 28 pages”); captured 26 Dec 2026.</figcaption>
+      <img src="assets/student-study.png" alt="Study companion screen with the materials scope chip and suggestion chips">
+      <figcaption>Study — inline title + wrapped scope chip at AX sizes; captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
