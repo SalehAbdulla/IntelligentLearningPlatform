@@ -22,9 +22,26 @@ final class StaffAnnouncementComposerViewModel {
 
     var selectedAudience: StaffAudience?
     var title = ""
-    var message = ""
-    /// `nil` = the row opens nothing (a plain notice).
-    var target: NotificationTarget?
+
+    /// F14-g — the message, clamped to `messageLimit` characters (a tweet-style counter). The
+    /// setter trims the overflow, so the field can never hold more than the limit no matter how
+    /// the text arrived (typing, paste, dictation).
+    var message: String = "" {
+        didSet {
+            if message.count > Self.messageLimit {
+                message = String(message.prefix(Self.messageLimit))
+            }
+        }
+    }
+
+    /// The maximum length of a notification message — 300 characters, shown as a live counter.
+    static let messageLimit = 300
+
+    /// Characters left (decrements as you type, never negative).
+    var messageRemaining: Int { max(0, Self.messageLimit - message.count) }
+
+    /// "287/300" — the live counter beside the message field.
+    var messageCounter: String { "\(message.count)/\(Self.messageLimit)" }
 
     /// F14-g — the search text for the "a specific user" picker. Empty = every roster user. When
     /// the roster is long, typing a name or email narrows the user options (see `userOptions`).
@@ -234,7 +251,7 @@ final class StaffAnnouncementComposerViewModel {
             audience: audience,
             title: trimmedTitle,
             message: trimmedMessage,
-            target: target,
+            target: nil,
             senderName: senderName
         )
         do {
@@ -243,7 +260,6 @@ final class StaffAnnouncementComposerViewModel {
             title = ""
             message = ""
             selectedAudience = nil
-            target = nil
         } catch {
             self.error = AppError.from(error).message
         }
