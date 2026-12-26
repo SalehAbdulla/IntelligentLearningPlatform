@@ -45,6 +45,20 @@ struct SignedInShellView: View {
     /// Height reported by `SFTabBar`. Zero until the bar has laid out once.
     @State private var tabBarHeight: CGFloat = 0
 
+    /// Per-tab "go back to the root" token. Bumped when the ALREADY-selected tab is tapped again
+    /// (`SFTabBar.onReselect`) and used as the tab root's `.id`, so its `NavigationStack` is
+    /// rebuilt at the root — tapping Profile while inside Notifications (or the composer) takes
+    /// you to Profile instead of doing nothing.
+    @State private var tabRootToken: [SFTab: Int] = [:]
+
+    /// The id token for a tab's root — changes on reselect to reset that stack to its root.
+    private func rootID(_ tab: SFTab) -> Int { tabRootToken[tab, default: 0] }
+
+    /// A tap on the bar's already-selected tab: send that tab back to its root.
+    private func reselected(_ tab: SFTab) {
+        tabRootToken[tab, default: 0] += 1
+    }
+
     init(container: AppContainer) {
         self.container = container
         _selection = State(initialValue: Self.debugStartingTab ?? .home)
@@ -112,6 +126,7 @@ struct SignedInShellView: View {
                 .contentMargins(.bottom, contentClearance, for: .scrollContent)
                 .sfTopScrollEdge()
                 .tag(SFTab.home)
+            .id(rootID(.home))
 
             NavigationStack {
                 MaterialLibraryView(
@@ -139,6 +154,7 @@ struct SignedInShellView: View {
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
                 .sfTopScrollEdge()
             .tag(SFTab.library)
+            .id(rootID(.library))
 
             NavigationStack {
                 CoachHomeView(container: container)
@@ -147,6 +163,7 @@ struct SignedInShellView: View {
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
                 .sfTopScrollEdge()
             .tag(SFTab.study)
+            .id(rootID(.study))
 
             NavigationStack {
                 ProgressDashboardView(
@@ -168,6 +185,7 @@ struct SignedInShellView: View {
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
                 .sfTopScrollEdge()
             .tag(SFTab.progress)
+            .id(rootID(.progress))
 
             NavigationStack {
                 ProfileView(container: container)
@@ -176,6 +194,7 @@ struct SignedInShellView: View {
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
                 .sfTopScrollEdge()
             .tag(SFTab.profile)
+            .id(rootID(.profile))
         }
         // The bar floats over the content instead of shortening it: scrolling content passes
         // beneath the glass, which is what makes the material read as glass. `spacing: 0`
@@ -185,7 +204,7 @@ struct SignedInShellView: View {
             // SFTabBar): a material and a ~100 pt fade behind the whole bar, extending above the
             // pill to sit behind the raised Study button, independent of scroll offset. It is
             // part of the component, so any screen that uses the bar gets it.
-            SFTabBar(selection: $selection, onStudyShortcut: handleStudyShortcut)
+            SFTabBar(selection: $selection, onStudyShortcut: handleStudyShortcut, onReselect: { reselected($0) })
         }
         // The bar measures itself; the pages reserve that height. Until the first layout the
         // height is unknown, so `contentClearance` falls back to the token — never to zero, which
