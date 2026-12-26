@@ -158,9 +158,17 @@ final class ProgressDashboardViewModel {
     /// Only the empty row needs a composed sentence: it has no percentage and no bar for a screen
     /// reader to walk through, so without this VoiceOver would announce the subject name and then
     /// the note as two unrelated fragments.
+    ///
+    /// The note is lowercased INSIDE the sentence only, and only its first letter: after a subject
+    /// name the clause reads "no sessions yet", while the row's own visible label keeps the capital
+    /// it needs to stand alone as a title.
     func subjectAccessibilityLabel(_ subject: SubjectProgress) -> String? {
         guard !subject.hasSessions else { return nil }
-        return "\(subject.subject), \(noSessionsTitle)"
+        var clause = noSessionsTitle
+        if let first = clause.first {
+            clause = String(first).lowercased() + String(clause.dropFirst())
+        }
+        return "\(subject.subject), \(clause)"
     }
 
     // MARK: Study tools
