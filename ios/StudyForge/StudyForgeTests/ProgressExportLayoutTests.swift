@@ -120,6 +120,22 @@ struct ProgressExportLayoutTests {
                 "metric rows minus the period row, plus one line per subject")
     }
 
+    @Test("A subject row says what every number counts")
+    func subjectRowsCarryUnits() {
+        let lines = ProgressExportLayout.lines(
+            document: document(), snapshot: snapshot, subjectsHeading: "Subjects"
+        )
+        let maths = lines.compactMap { line -> ProgressExportRow? in
+            if case .row(let row) = line, row.id == "subject-Maths" { return row }
+            return nil
+        }.first
+
+        #expect(
+            maths?.value == "3 of 8 sessions · 90 min",
+            "sessions and minutes, each named: the report has no screen legend to lean on"
+        )
+    }
+
     @Test("A heading is emitted only when the caller supplies one")
     func headingIsOptIn() {
         let document = document()
@@ -280,7 +296,8 @@ struct ProgressExportLayoutTests {
             return false
         }
         let subject = lines.firstIndex { $0 == .row(ProgressExportRow(
-            id: "subject-Maths", label: "Maths", value: "3/8 · 90", scope: .current)) }
+            id: "subject-Maths", label: "Maths",
+            value: "3 of 8 sessions · 90 min", scope: .current)) }
 
         #expect(heading != nil)
         #expect(subject != nil)
