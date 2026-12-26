@@ -77,7 +77,6 @@ struct StaffAnnouncementFlowTests {
         tutorComposer.selectedAudience = .user(uid: UserSession.preview.id, name: UserSession.preview.displayName, email: UserSession.preview.email)
         tutorComposer.title = "Revision clinic on Thursday"
         tutorComposer.message = "Drop in at 4pm if you want help planning your week."
-        tutorComposer.target = .plan
         await tutorComposer.send()
 
         let studentInbox = inbox(student)
@@ -86,7 +85,7 @@ struct StaffAnnouncementFlowTests {
         let row = studentInbox.notifications.first { $0.title == "Revision clinic on Thursday" }
         #expect(row != nil, "the announcement addressed to the student did not reach their inbox")
         #expect(row?.kind == .system)
-        #expect(row?.target == .plan)
+        #expect(row?.target == nil)
         #expect(row?.body.hasPrefix("Drop in at 4pm if you want help planning your week.") == true)
         #expect(row?.body.contains("from") == true)
         #expect(row?.id.hasPrefix("staff-") == true)
