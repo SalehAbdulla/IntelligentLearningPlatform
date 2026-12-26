@@ -24,6 +24,9 @@ struct StaffAnnouncementComposerView: View {
     /// bar's bottom by the clearance floats it above the tab bar.
     @Environment(\.floatingBarClearance) private var floatingBarClearance
 
+    /// Whether the "are you sure" dialog is up — Send opens it, and only the confirm sends.
+    @State private var isConfirmingSend = false
+
     init(viewModel: StaffAnnouncementComposerViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
@@ -53,6 +56,20 @@ struct StaffAnnouncementComposerView: View {
         .navigationTitle(L10n.staffSend.string)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        // "Are you sure?" — a send lands in someone else's inbox and cannot be recalled, so the
+        // dialog states who it is for, the title and the message before it goes.
+        .confirmationDialog(
+            viewModel.confirmTitle,
+            isPresented: $isConfirmingSend,
+            titleVisibility: .visible
+        ) {
+            Button(viewModel.confirmActionTitle) {
+                Task { await viewModel.send() }
+            }
+            Button(viewModel.confirmCancelTitle, role: .cancel) {}
+        } message: {
+            Text(viewModel.confirmMessage)
+        }
     }
 
     // MARK: Sections
@@ -160,6 +177,11 @@ struct StaffAnnouncementComposerView: View {
     }
 
     private func recipientCountLabel(_ option: StaffAudience) -> String {
+        // A named user shows the email (you send to one person — "1 person" says nothing, and
+        // the address tells two same-named people apart and confirms what you meant).
+        if let email = option.emailDetail {
+            return email
+        }
         let count = viewModel.recipientCount(for: option)
         return count == 1 ? L10n.staffOneRecipient.string : L10n.staffRecipientCount.string(count)
     }
@@ -260,7 +282,7 @@ struct StaffAnnouncementComposerView: View {
                 title: L10n.staffSendButton.string,
                 isLoading: false,
                 isEnabled: viewModel.canSend,
-                action: { Task { await viewModel.send() } }
+                action: { isConfirmingSend = true }
             )
         }
         .padding(.horizontal, Layout.screenMargin)
