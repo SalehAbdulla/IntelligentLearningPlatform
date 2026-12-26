@@ -15,6 +15,16 @@ struct ProgressDashboardView: View {
 
     @State private var viewModel: ProgressDashboardViewModel
 
+    /// The same store the view model reads, held here as well because the record card needs it: the
+    /// card counts the plan's sessions beside the calendar's items, and it is not part of the
+    /// snapshot.
+    ///
+    /// Named apart from the init parameter on purpose: F07's version of this view already declares a
+    /// `studyPlans` property, and two declarations of one name would collide the day the branches
+    /// meet. The parameter keeps its natural name; only the stored copy is called what it is — the
+    /// plan store the RECORD card reads.
+    private let recordPlanStore: any StudyPlanStore
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
@@ -22,6 +32,7 @@ struct ProgressDashboardView: View {
         studyPlans: any StudyPlanStore,
         profile: any ProfileService
     ) {
+        self.recordPlanStore = studyPlans
         _viewModel = State(initialValue: ProgressDashboardViewModel(
             materials: materials,
             decks: decks,
@@ -58,8 +69,8 @@ struct ProgressDashboardView: View {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 statRow(snapshot)
 
-                // F06 — what the calendar recorded, beside the study statistics.
-                CalendarRecordCard()
+                // F06 — what the plan and the calendar recorded, beside the study statistics.
+                CalendarRecordCard(planStore: recordPlanStore)
 
                 weeklyActivity(snapshot)
 
@@ -319,9 +330,9 @@ struct ProgressDashboardView: View {
                 }
                 .accessibilityElement(children: .combine)
 
-                // A recorded calendar is progress the study statistics cannot see, so the card is
-                // shown here too — the empty state is where a student with no quiz data lands.
-                CalendarRecordCard()
+                // A recorded week is progress the study statistics cannot see, so the card is shown
+                // here too — the empty state is where a student with no quiz data lands.
+                CalendarRecordCard(planStore: recordPlanStore)
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
