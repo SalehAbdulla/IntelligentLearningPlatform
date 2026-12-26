@@ -43,6 +43,7 @@ struct SFHeroSessionPager: View {
 
     @State private var currentID: StudySession.ID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Preview-only start page: a scroll view ignores an id that is set before its first layout,
     /// so this is applied in `.onAppear` (after layout) — never by the app.
@@ -133,8 +134,10 @@ struct SFHeroSessionPager: View {
             Text(session.subject)
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
-                // Two lines at most; at AX sizes the page grows taller rather than truncating.
-                .lineLimit(2)
+                // Two lines at most at standard sizes; at AX sizes the page grows taller rather
+                // than truncating (a lineLimit of 2 at AX3 clipped "Data Structures: Trees" to
+                // "Data Structures:…" — 26 Dec 2026).
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(detail(session))
