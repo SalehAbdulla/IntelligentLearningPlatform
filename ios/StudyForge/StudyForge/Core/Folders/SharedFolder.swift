@@ -176,6 +176,11 @@ struct SharedFolder: Identifiable, Equatable, Sendable, Codable {
     let createdAt: Date
     var updatedAt: Date
 
+    /// Declared explicitly so the manual init(from:) and the added() helper can reference it.
+    private enum CodingKeys: String, CodingKey {
+        case id, name, members, items, color, icon, linkedCourseId, visibility, activity, createdAt, updatedAt
+    }
+
     init(
         id: String = UUID().uuidString,
         name: String,
