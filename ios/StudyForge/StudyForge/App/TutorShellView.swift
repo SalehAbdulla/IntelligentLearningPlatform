@@ -46,6 +46,18 @@ struct TutorShellView: View {
     /// Height reported by the bar; zero until it has laid out once.
     @State private var tabBarHeight: CGFloat = 0
 
+    /// Per-tab "go back to the root" token — bumped when the already-selected tab is tapped again
+    /// and used as the tab root's `.id`, so the stack is rebuilt at its root.
+    @State private var tabRootToken: [TutorTab: Int] = [:]
+
+    /// The id token for a tab's root — changes on reselect to reset that stack to its root.
+    private func rootID(_ tab: TutorTab) -> Int { tabRootToken[tab, default: 0] }
+
+    /// A tap on the bar's already-selected tab: send that tab back to its root.
+    private func reselected(_ tab: TutorTab) {
+        tabRootToken[tab, default: 0] += 1
+    }
+
     /// The Create sheet (the centre button).
     @State private var isCreatingCourse = false
 
@@ -107,6 +119,7 @@ struct TutorShellView: View {
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
             .sfTopScrollEdge()
             .tag(TutorTab.studio)
+            .id(rootID(.studio))
 
             NavigationStack {
                 TutorCoursesView(container: container, viewModel: dashboard,
@@ -117,6 +130,7 @@ struct TutorShellView: View {
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
             .sfTopScrollEdge()
             .tag(TutorTab.courses)
+            .id(rootID(.courses))
 
             NavigationStack {
                 TutorReviewView(container: container, loader: review)
@@ -126,6 +140,7 @@ struct TutorShellView: View {
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
             .sfTopScrollEdge()
             .tag(TutorTab.review)
+            .id(rootID(.review))
 
             NavigationStack {
                 ProfileView(container: container)
@@ -134,6 +149,7 @@ struct TutorShellView: View {
             .contentMargins(.bottom, contentClearance, for: .scrollContent)
             .sfTopScrollEdge()
             .tag(TutorTab.profile)
+            .id(rootID(.profile))
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SFTabBar(
@@ -143,7 +159,8 @@ struct TutorShellView: View {
                     accessibilityLabel: L10n.tabCreateAccessibility.string,
                     onTap: { isCreatingCourse = true }
                 ),
-                badges: [TutorTab.review.id: review.pendingCount]
+                badges: [TutorTab.review.id: review.pendingCount],
+                onReselect: { reselected($0) }
             )
         }
         .onPreferenceChange(TabBarHeightPreferenceKey.self) { tabBarHeight = $0 }
