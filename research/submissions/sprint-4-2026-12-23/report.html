@@ -92,8 +92,18 @@
       </tr>
       <tr>
         <td><b>8.</b> H-2 — deploy the Firestore rules; push the branch</td>
-        <td><b>owner</b></td>
-        <td>Left to the owner: <code>firebase deploy --only firestore:rules</code> needs credentials; <code>git push</code> is the owner's. The evidence URLs resolve once pushed.</td>
+        <td><b>done</b></td>
+        <td>Rules <b>deployed</b> (<code>check-deployed-rules.js</code> → <i>match</i>, 111 emulator tests passed first); the branch is <b>pushed</b> (<code>feat/F02-firestore-data-layer</code>), so the evidence URLs resolve.</td>
+      </tr>
+      <tr>
+        <td><b>9.</b> F14-g — staff send a notification to a user / group / role / everyone</td>
+        <td><b>done</b></td>
+        <td>Profile → <code>Send a notification</code>: composer VM + view, <code>StaffAnnouncement</code>/<code>StaffAudience</code>, shared <code>FileStaffAnnouncementStore</code> folded into each inbox; uid-or-email delivery, paged user search, 300-char message with counter, confirm dialog, destination options removed. <code>StaffAnnouncementTests</code> + <code>StaffAnnouncementFlowTests</code> (end-to-end tutor → student / admin; non-recipient gets nothing).</td>
+      </tr>
+      <tr>
+        <td><b>10.</b> Navigation polish — tapping the current tab returns to its root</td>
+        <td><b>done</b></td>
+        <td><code>SFTabBar.onReselect</code> + per-tab root token in <code>SignedInShellView</code> and <code>TutorShellView</code>: Profile tapped inside Notifications lands on Profile.</td>
       </tr>
     </tbody>
   </table>
@@ -360,6 +370,59 @@
   </div>
 </section>
 
+<!-- ─────────────────────────── 2.7 F14-g STAFF NOTIFICATIONS ─────────────────────────── -->
+<section>
+  <h3>2.7 F14-g — staff send a notification to a user, a group, a role or everyone</h3>
+
+  <p>
+    From <b>Profile → Send a notification</b>, a tutor or admin composes a message and picks who it
+    is for: a <b>role</b> (<i>Students · Tutors · Admins</i> — plural, because you send to many),
+    <b>Everyone</b> (admin only), <b>a group</b>, or <b>a specific user</b> found through a
+    live search (name or email; 8 rows a page + "Show more" + a match count so a 10,000-account
+    roster stays usable). Choosing an audience scrolls you to the message; the message is a
+    multi-line text area with a <b>300-character live counter</b>; <b>Send</b> first asks you to
+    confirm (who it is for, the title and the message) and then shows "Sent to N recipient(s) · …".
+    Delivery honours the app's security rules: a client writes only its own notification, so the
+    announcement is stored once in a shared feed and each recipient's inbox folds the ones
+    addressed to them in on load (id <code>staff-&lt;id&gt;</code>, idempotent; kind
+    <code>.system</code>; shows "· from &lt;sender&gt;"). A matching rule of uid <i>or</i> email
+    makes a specific-user send land on the account even when a seeded roster's uid is not the
+    signed-in Firebase uid. Tests: <code>StaffAnnouncementTests</code> +
+    <code>StaffAnnouncementFlowTests</code> (end-to-end tutor → admin / student, a non-recipient
+    gets nothing, relaunch does not duplicate).
+  </p>
+
+  <div class="work">
+    <div>
+      <p>
+        The composer as a tutor sees it: <b>Who is it for?</b> with the plural role rows
+        (<i>Students 11 people</i>, <i>Tutors 1 person</i>), the <b>Find a user</b> email/name
+        search showing the match count and each user's <b>email</b>, and the <b>Send</b> bar pinned
+        above the floating tab bar. Captured 26 Dec 2026 on the iPhone 18 Pro simulator.
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/staff-composer.png" alt="The Send a notification composer: Who is it for, the Students/Tutors role rows, the Find a user search showing emails, and the pinned Send button">
+      <figcaption>F14-g <b>composer</b> — audience (plural roles + specific-user search with emails) + the pinned Send bar; the message is a 300-char text area with a live counter.</figcaption>
+    </figure>
+  </div>
+
+  <div class="work">
+    <div>
+      <p>
+        The recipient's side: the student's <b>Inbox</b> after a tutor sent to Students. The staff
+        announcement sits among the other notifications with the <code>info</code> icon, the
+        message, and <b>· from Dr Ali Hassan</b>; it is unread (dot) and marks read on tap.
+        Captured 26 Dec 2026 on the iPhone 18 Pro simulator.
+      </p>
+    </div>
+    <figure class="shot">
+      <img src="assets/staff-inbox.png" alt="The student inbox showing a staff announcement: Revision clinic on Thursday, Drop in at 4pm if you want help planning your week. from Dr Ali Hassan">
+      <figcaption>F14-g <b>delivery</b> — the staff announcement arrives in the student's inbox with the sender named ("· from Dr Ali Hassan").</figcaption>
+    </figure>
+  </div>
+</section>
+
 <!-- ─────────────────────────── 3. WHAT BROKE ─────────────────────────── -->
 <section class="newpage">
   <h2>3. What broke, and what fixed it</h2>
@@ -526,7 +589,7 @@
   <table>
     <thead><tr><th style="width:30%">Claim</th><th style="width:32%">File</th><th>Regenerate with</th></tr></thead>
     <tbody>
-      <tr><td>393 commits of work, each with its URL</td><td><code>evidence/commits.txt</code></td><td><code>python3 tools/build-sprint-evidence.py --sprint 4</code></td></tr>
+      <tr><td>394 commits of work, each with its URL</td><td><code>evidence/commits.txt</code></td><td><code>python3 tools/build-sprint-evidence.py --sprint 4</code></td></tr>
       <tr><td>79 files created, 131 modified, each with a blob URL</td><td><code>evidence/files-changed.txt</code></td><td>same command</td></tr>
       <tr><td>1326 tests in 192 suites</td><td><code>ios/README.md</code> (and <code>evidence/tests.txt</code>, owner to record)</td><td><code>bash tools/test-ios.sh</code></td></tr>
     </tbody>
@@ -578,6 +641,21 @@
         <td><b>The five dependency merges</b></td>
         <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/df34dbc1"><code>df34dbc1</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/68e78808"><code>68e78808</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/fbf9b68b"><code>fbf9b68b</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/de8eadb3"><code>de8eadb3</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/91dc0dc8"><code>91dc0dc8</code></a></td>
         <td>F06-reconciliation · F06-granular · F04 · F03 · F09 — under the doc 24 §4 protocol</td>
+      </tr>
+      <tr>
+        <td><b>F14-g</b> — staff send a notification (user / group / role / everyone)</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/628d3913"><code>628d3913</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/99540c8a"><code>99540c8a</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ef60d737"><code>ef60d737</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/4bf2b4e0"><code>4bf2b4e0</code></a></td>
+        <td><code>StaffAnnouncement</code> + <code>StaffAudience</code> (uid OR email match; tutor remit), the shared <code>FileStaffAnnouncementStore</code> folded into each inbox on load, tolerant decode of legacy entries, plural role labels</td>
+      </tr>
+      <tr>
+        <td><b>F14-g</b> — the composer UX (search, scroll, 300-char message, confirm)</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/058b0ff3"><code>058b0ff3</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/bca83b5a"><code>bca83b5a</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3a6f37dc"><code>3a6f37dc</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6d7aed08"><code>6d7aed08</code></a></td>
+        <td>paged "Find a user" (8/page, Show more, match count, token search), audience pick scrolls to message, <code>TextEditor</code> with live 300-char counter, "are you sure?" confirm dialog, Send bar floats above the tab bar, destination options removed</td>
+      </tr>
+      <tr>
+        <td><b>Navigation</b> — tapping the current tab returns to its root</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5858842d"><code>5858842d</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2b98b5b9"><code>2b98b5b9</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/699fe1c0"><code>699fe1c0</code></a></td>
+        <td><code>SFTabBar.onReselect</code> + per-tab root token (<code>.id</code>) in <code>SignedInShellView</code> and <code>TutorShellView</code> — Profile from Notifications lands on Profile</td>
       </tr>
     </tbody>
   </table>
