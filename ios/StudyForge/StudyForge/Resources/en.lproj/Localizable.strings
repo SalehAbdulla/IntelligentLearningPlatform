@@ -508,6 +508,9 @@
 "folder.memberNamePlaceholder" = "Study partner";
 "folder.permissionLabel"  = "Permission";
 "folder.roleOwner"        = "Owner";
+"folder.roleEditor"       = "Editor";
+"folder.roleViewer"       = "Viewer";
+"folder.roleCommenter"    = "Commenter";
 "folder.permission.view"  = "View";
 "folder.permission.comment" = "Comment";
 "folder.permission.edit"  = "Edit";
