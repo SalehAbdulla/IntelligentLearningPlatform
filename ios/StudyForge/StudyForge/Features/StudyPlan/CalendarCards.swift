@@ -89,20 +89,25 @@ struct MyCalendarCard: View {
     }
 }
 
-/// Progress's "Calendar record" card: how many items were done, skipped and missed, and the eight
-/// most recent events.
+/// Progress's "Activity record" card: how many sessions and items were done, skipped and missed, and
+/// the eight most recent events.
 ///
 /// It stands on its own — the Progress screen shows it in the empty state too, because a recorded
-/// calendar is progress the study statistics cannot see. "Missed" is computed from the clock, so it
-/// includes the lesson that slipped by while the app was closed; "Done" outlives a deleted item,
-/// because finishing the work did not stop being true when the row was removed.
+/// week is progress the study statistics cannot see. Both halves are read here: the STUDY PLAN's
+/// sessions and the CALENDAR's items, counted by the same three outcomes, so the card describes the
+/// student's week rather than only the part of it that was typed onto the calendar. "Missed" is
+/// computed from the clock, so it includes the session that slipped by while the app was closed;
+/// "Done" outlives a deleted item, because finishing the work did not stop being true when the row
+/// was removed.
 struct CalendarRecordCard: View {
 
     private let store: any CalendarItemStore
+    private let planStore: any StudyPlanStore
     @State private var summary = CalendarRecordSummary(items: [])
 
-    init(store: any CalendarItemStore = FileCalendarItemStore()) {
+    init(store: any CalendarItemStore = FileCalendarItemStore(), planStore: any StudyPlanStore) {
         self.store = store
+        self.planStore = planStore
     }
 
     var body: some View {
@@ -111,6 +116,15 @@ struct CalendarRecordCard: View {
                 .font(.sfTitleS)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+
+            // What the three tallies below actually count — the plan and the calendar together — so a
+            // student is never left wondering why a session they never put on the calendar appears
+            // here. Its own element rather than combined with the heading, so the heading keeps its
+            // "header" trait and VoiceOver can still jump to the card.
+            Text(L10n.calendarRecordCaption.string)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: Spacing.s3) {
                 tally(summary.done, label: L10n.calendarRecordDone.string, tint: ColorTokens.successText)
@@ -139,14 +153,20 @@ struct CalendarRecordCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-        .task { await load() }
+        // Read again on EVERY appearance, not once for the life of the screen: a session finished on
+        // the plan screen must be in the record the next time Progress is opened, and a
+        // `NavigationStack` keeps this view alive between visits. `.task` alone would have loaded it
+        // once and then shown yesterday's tallies.
+        .onAppear { Task { await load() } }
     }
 
     private func load() async {
         // A failed read leaves the card empty rather than inventing a number; the calendar screen is
-        // where a storage failure is reported and recovered from.
+        // where a storage failure is reported and recovered from. A failed PLAN read is not a failure
+        // of the card either: the calendar half still stands on its own.
         guard let items = try? await store.all() else { return }
-        summary = CalendarRecordSummary(items: items)
+        let plans = (try? await planStore.all()) ?? []
+        summary = CalendarRecordSummary(items: items, plans: plans)
     }
 
     private func tally(_ value: Int, label: String, tint: Color) -> some View {
@@ -243,7 +263,7 @@ struct CalendarRecordCard: View {
 
 #Preview("Calendar record card") {
     ScrollView {
-        CalendarRecordCard(store: InMemoryCalendarItemStore())
+        CalendarRecordCard(store: InMemoryCalendarItemStore(), planStore: InMemoryStudyPlanStore())
             .padding(Layout.screenMargin)
     }
     .background(ColorTokens.surface)
