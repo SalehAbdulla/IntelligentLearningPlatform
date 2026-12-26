@@ -192,7 +192,7 @@ struct StudyPlanAutoRecordTests {
         let studied = start.addingTimeInterval(30 * 60)
         let model = viewModel(
             session(startedAt: startedAt),
-            clock: TestClock(end.addingTimeInterval(60)),
+            clock: TestClock(startedAt.addingTimeInterval(TimeInterval(minutes * 60) + 60)),
             activity: [studied]
         )
         await model.load()
