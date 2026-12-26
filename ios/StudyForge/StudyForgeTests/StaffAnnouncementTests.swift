@@ -417,4 +417,31 @@ struct StaffAnnouncementTests {
         #expect(vm.visibleUserOptions.first?.title == "Student 9999")
         #expect(vm.moreUsersCount == 0)
     }
+
+    @Test("An old pre-email .user entry still decodes (a device file must not brick the feed)")
+    func legacyUserAudienceDecodes() throws {
+        // Exactly what the older build wrote: a `.user` without the `email` key.
+        let legacy = """
+        [{"audience":{"user":{"name":"StudyForge Admin","uid":"seed_account_admin@studyforge.test"}},
+          "createdAt":"2026-12-26T09:21:58Z","id":"A909B1E7","message":"test","senderName":"Dr Ali Hassan","title":"Test"}]
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let decoded = try decoder.decode([StaffAnnouncement].self, from: Data(legacy.utf8))
+        #expect(decoded.count == 1)
+        #expect(decoded.first?.title == "Test")
+        if case .user(let uid, _, let email) = decoded.first?.audience {
+            #expect(uid == "seed_account_admin@studyforge.test")
+            #expect(email == "")
+        } else {
+            Issue.record("expected a .user audience")
+        }
+
+        // And it re-encodes with the email field so later writes round-trip.
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let reencoded = try encoder.encode(decoded)
+        let again = try decoder.decode([StaffAnnouncement].self, from: reencoded)
+        #expect(again.first?.audience == decoded.first?.audience)
+    }
 }
