@@ -379,18 +379,24 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
         }
     }
 
-    /// The moment the session is planned to finish: `scheduledAt` plus the planned length.
+    /// The moment the session is planned to finish: the moment it BEGAN, plus the planned length.
     ///
-    /// DERIVED, never stored. `scheduledAt` and `estimatedMinutes` are the two facts the planner
-    /// wrote; a third stored "end" could disagree with them, and every reader would then have to
-    /// decide which one to believe — the same reasoning `actualMinutes` records for the finish.
+    /// "Began" is `startedAt` when the student started it and `scheduledAt` when they have not — so
+    /// starting early or late still gives the FULL planned length. That is the promise the countdown,
+    /// the `Ends` row and the final-minute and time-up reminders make; before this, a session started
+    /// ten minutes late ended at its slot's end and the student silently lost ten of the minutes the
+    /// plan had granted them.
     ///
-    /// `derivedStatus` above keeps computing its own end inline ON PURPOSE: that body is copied
-    /// verbatim from F07's `DerivedStudySessionStatus` so the two branches merge cleanly, and the
-    /// duplication is one expression rather than two rules. This property is the one the sheet's
-    /// `Ends` row reads.
+    /// DERIVED, never stored. `scheduledAt`, `startedAt` and `estimatedMinutes` are the three facts
+    /// that are written; a fourth stored "end" could disagree with them, and every reader would then
+    /// have to decide which one to believe — the same reasoning `actualMinutes` records for the
+    /// finish.
+    ///
+    /// `derivedStatus` keeps computing the PLANNED end (`scheduledAt` plus the length) inline ON
+    /// PURPOSE: "missed" is a statement about a session nobody started, so it measures the slot that
+    /// passed, never the window of a start that exists.
     var end: Date {
-        scheduledAt.addingTimeInterval(TimeInterval(estimatedMinutes) * 60)
+        (startedAt ?? scheduledAt).addingTimeInterval(TimeInterval(estimatedMinutes) * 60)
     }
 
     /// How long the session actually took, in whole minutes.
