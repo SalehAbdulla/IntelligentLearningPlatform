@@ -30,8 +30,11 @@ import Foundation
 
 /// Who a staff announcement is addressed to.
 enum StaffAudience: Equatable, Sendable, Codable {
-    /// One named account.
-    case user(uid: String, name: String)
+    /// One named account. Carries the email too because a session's `id` is its Firebase auth
+    /// uid, which a seeded roster row may not know — but the address matches on both sides
+    /// (`matches` accepts a uid OR the email), so "a specific user" reaches the account the
+    /// sender picked in the picker even when the ids differ.
+    case user(uid: String, name: String, email: String)
     /// Everyone in one study group.
     case group(id: String, name: String)
     /// Everyone with one role.
@@ -42,7 +45,7 @@ enum StaffAudience: Equatable, Sendable, Codable {
     /// A stable, comparable key for the picker and the tests.
     var key: String {
         switch self {
-        case .user(let uid, _): "user:\(uid)"
+        case .user(let uid, _, let email): email.isEmpty ? "user:\(uid)" : "user:\(email)"
         case .group(let id, _): "group:\(id)"
         case .role(let role): "role:\(role.rawValue)"
         case .everyone: "everyone"
@@ -52,11 +55,18 @@ enum StaffAudience: Equatable, Sendable, Codable {
     /// The one line shown on the picker row.
     var title: String {
         switch self {
-        case .user(_, let name): name
+        case .user(_, let name, _): name
         case .group(_, let name): name
         case .role(let role): role.pluralDisplayName
         case .everyone: L10n.staffAudienceEveryone.string
         }
+    }
+
+    /// The email of a `.user` audience, for the picker's second line (so a sender can tell two
+    /// people with the same name apart and confirm the address they meant). `nil` for the rest.
+    var emailDetail: String? {
+        if case .user(_, _, let email) = self, !email.isEmpty { return email }
+        return nil
     }
 
     /// Whether a tutor/admin is allowed to address this audience. A tutor's remit is their groups
@@ -80,7 +90,11 @@ enum StaffAudience: Equatable, Sendable, Codable {
     /// the recipient is a member; `role` compares the recipient's role; `everyone` is everyone.
     func matches(recipient: UserSession, recipientGroupIds: [String]) -> Bool {
         switch self {
-        case .user(let uid, _): recipient.id == uid
+        case .user(let uid, _, let email):
+            // The uid OR the email — a live session's id is its Firebase auth uid, which the
+            // directory row a sender picked may not carry, but the address is on both sides.
+            recipient.id == uid
+                || (!email.isEmpty && recipient.email.caseInsensitiveCompare(email) == .orderedSame)
         case .group(let id, _): recipientGroupIds.contains(id)
         case .role(let role): recipient.role == role
         case .everyone: true
@@ -130,7 +144,9 @@ struct StaffAnnouncement: Identifiable, Equatable, Sendable, Codable {
             id: "staff-\(id)",
             kind: .system,
             title: title,
-            body: message,
+            // The body keeps the message and says who sent it — a staff announcement is from a
+            // person, and a row that only shows the words leaves the recipient guessing.
+            body: senderName.isEmpty ? message : "\(message) · from \(senderName)",
             target: target,
             isRead: false,
             createdAt: createdAt
