@@ -687,6 +687,12 @@ final class StudyPlanViewModel {
     var backToPlanTitle: String { L10n.planOutcomeBackToPlan.string }
     var timeStudiedLabel: String { L10n.planOutcomeTimeStudied.string }
 
+    /// The celebration's one ALWAYS-present line — "Added to Progress: 45 min" — built from the same
+    /// duration text every other row uses, so the figure cannot be worded two ways.
+    func addedToProgressText(_ plannedMinutes: String) -> String {
+        L10n.planOutcomeAddedToProgress.string(plannedMinutes)
+    }
+
     // Board 18 — the missed explanation. Its two buttons keep their own words here ("Try again",
     // "Skip this session") rather than reusing the generic action titles, because they are the
     // board's copy; the ACTIONS are the existing Reschedule and Skip.
@@ -843,11 +849,15 @@ final class StudyPlanViewModel {
 
         /// Board 17 — finished in THIS app run.
         ///
-        /// `minutesText` is the MEASURED length, or `nil` when the session was marked done without
-        /// ever being started: there is no measurement then, and the row is omitted rather than
-        /// filled with the estimate. No percentages, no quiz counts — an outcome counts only what
-        /// this sheet actually knows.
-        case celebration(minutesText: String?)
+        /// `plannedText` is what the finish ADDED to Progress: the session's planned length, which is
+        /// always shown — a finished session contributes that many minutes to the record whether or
+        /// not a stopwatch ever ran, and that is the fact the student earned.
+        ///
+        /// `minutesText` is the MEASURED length, or `nil` when there is nothing to measure: a session
+        /// marked done without ever being started, or one finished inside its first minute. There is
+        /// no measurement then, and filling the row with the estimate would pass a plan off as a fact.
+        /// No percentages, no quiz counts — an outcome counts only what this sheet actually knows.
+        case celebration(plannedText: String, minutesText: String?)
 
         /// Board 18 — its planned end passed and it was never started.
         case missed
@@ -861,7 +871,13 @@ final class StudyPlanViewModel {
         // Celebration first: a session finished in this run is never missed, and this order makes
         // that explicit rather than incidental.
         if live.id == celebratedSessionId {
-            return .celebration(minutesText: live.actualMinutes.map { durationTitle($0) })
+            // A whole minute is the smallest length worth printing: "Time studied … 0 min" would be a
+            // measurement of a session that had not visibly begun.
+            let measured = live.actualMinutes.flatMap { $0 >= 1 ? durationTitle($0) : nil }
+            return .celebration(
+                plannedText: durationTitle(live.estimatedMinutes),
+                minutesText: measured
+            )
         }
         if live.derivedStatus(at: now()) == .missed {
             return .missed
@@ -1162,7 +1178,14 @@ final class StudyPlanViewModel {
             // its own window is still the student's to finish.
             guard session.status == .pending, session.end < now() else { continue }
 
-            let window = DateInterval(start: session.scheduledAt, end: session.end)
+            // The window activity can sit in: from the moment it was due — or the moment the student
+            // actually started it, whichever is EARLIER — to `end`. Starting early is a real thing to
+            // do (the sheet offers "Start now" whenever the session is pending), and `DateInterval`
+            // demands `end >= start`: without the `min` an early start made the interval invalid, and
+            // the reconcile trapped instead of counting the study.
+            let began = session.startedAt ?? session.scheduledAt
+            let windowStart = min(session.scheduledAt, began)
+            let window = DateInterval(start: windowStart, end: max(windowStart, session.end))
             guard let latest = await activity.latestActivity(in: window) else { continue }
 
             session.status = .completed
