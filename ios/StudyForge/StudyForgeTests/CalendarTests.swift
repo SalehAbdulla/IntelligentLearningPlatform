@@ -233,6 +233,89 @@ struct CalendarTests {
         #expect(CalendarRecordSummary(items: [], now: afternoon).isEmpty)
     }
 
+    // MARK: The study plan is part of the record
+
+    /// A plan whose sessions are the three outcomes, on one day, at the hours named.
+    private func plan(
+        id: String = "p1",
+        sessions: [StudySession],
+        updatedAt: Date
+    ) -> StudyPlan {
+        StudyPlan(
+            id: id,
+            input: StudyPlanInput(subjects: ["Databases"], weeklyHours: 4, intensity: .balanced),
+            sessions: sessions,
+            createdAt: updatedAt,
+            updatedAt: updatedAt
+        )
+    }
+
+    @Test("The record counts the plan's sessions beside the calendar's items")
+    func recordSummaryIncludesPlanSessions() {
+        // The summary is asked at 15:00; every session below is on today's date.
+        let afternoon = moment(hour: 15)
+        let sessions = [
+            // Done: the history moment is when it was FINISHED, not when it was due.
+            StudySession(
+                id: "s-done", subject: "Databases", estimatedMinutes: 45,
+                scheduledAt: moment(hour: 9), status: .completed,
+                startedAt: moment(hour: 9), completedAt: moment(hour: 10)
+            ),
+            // Skipped: the history moment is the slot it was given.
+            StudySession(
+                id: "s-skipped", subject: "Databases", estimatedMinutes: 45,
+                scheduledAt: moment(hour: 11), status: .skipped
+            ),
+            // Pending, never started, its slot long gone: missed — and missed is not a history event.
+            StudySession(
+                id: "s-missed", subject: "Databases", estimatedMinutes: 45,
+                scheduledAt: moment(hour: 8)
+            )
+        ]
+        let summary = CalendarRecordSummary(
+            items: [],
+            plans: [plan(sessions: sessions, updatedAt: moment(hour: 1))],
+            now: afternoon
+        )
+
+        #expect(summary.done == 1)
+        #expect(summary.skipped == 1)
+        #expect(summary.missed == 1)
+        #expect(summary.history.count == 2, "done and skipped are events; missed is a state")
+        #expect(summary.history.first?.event.action == .skipped, "newest moment first")
+        #expect(summary.history.first?.event.at == moment(hour: 11), "a skipped session keeps its slot")
+        #expect(summary.history.last?.event.at == moment(hour: 10), "a done one keeps its finish")
+        #expect(summary.history.allSatisfy { $0.kind == nil }, "a session is not a calendar item")
+        #expect(summary.history.allSatisfy { $0.title == "Databases" })
+        #expect(!summary.isEmpty)
+    }
+
+    @Test("A session is counted once, and only the current plan's unstarted sessions can be missed")
+    func recordSummaryDeduplicatesAndScopesMissed() {
+        let afternoon = moment(hour: 15)
+
+        // The same session carried into the newer plan by a re-plan: one row, not two.
+        let carried = StudySession(
+            id: "s1", subject: "Databases", estimatedMinutes: 45, scheduledAt: moment(hour: 8)
+        )
+        // Started and still running past its slot: a start is never missed.
+        let running = StudySession(
+            id: "s2", subject: "Databases", estimatedMinutes: 45,
+            scheduledAt: moment(hour: 14), startedAt: moment(hour: 14)
+        )
+        let older = plan(
+            id: "old", sessions: [carried], updatedAt: moment(hour: 1, dayOffset: -1)
+        )
+        let current = plan(
+            id: "new", sessions: [carried, running], updatedAt: moment(hour: 1)
+        )
+
+        let summary = CalendarRecordSummary(items: [], plans: [current, older], now: afternoon)
+
+        #expect(summary.missed == 1, "one unstarted session, counted once however many plans hold it")
+        #expect(summary.history.isEmpty, "neither a miss nor a running session is a recorded moment")
+    }
+
     @Test("A record survives a round trip through the file store")
     func recordsSurviveTheFileStore() async throws {
         let directory = FileManager.default.temporaryDirectory
