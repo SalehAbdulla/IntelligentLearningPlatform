@@ -101,7 +101,8 @@ extension DemoStaffFixtures {
         // the seeded student in the list — `student@studyforge.test` is "Saleh Abdulla".
         for account in DemoAccounts.all {
             accounts.append(PlatformUser(
-                id: "demo_account_\(account.email)",
+                // The demo session's own uid — a "specific user" send matches on uid OR email.
+                id: DemoAccounts.sessionUid(for: account),
                 displayName: account.displayName,
                 email: account.email,
                 role: account.role
