@@ -110,7 +110,7 @@ struct StudySessionEndNotificationTests {
             estimatedMinutes: minutes,
             scheduledAt: fixedNow.addingTimeInterval(endsAfter - TimeInterval(minutes) * 60),
             status: .pending,
-            startedAt: fixedNow.addingTimeInterval(-120)
+            startedAt: fixedNow.addingTimeInterval(endsAfter - TimeInterval(minutes) * 60)
         )
     }
 
