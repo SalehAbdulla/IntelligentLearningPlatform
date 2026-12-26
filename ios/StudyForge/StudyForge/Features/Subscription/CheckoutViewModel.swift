@@ -20,6 +20,14 @@
 //  term)` — the same call `Order.build` starts from — so `list − discount == total` holds exactly
 //  as `Order.build` computes it (`Order:94-95`), and the screen adds up.
 //
+//  WHY A REWARD COUPON IS APPLIED AS A `PromoCode`
+//  -----------------------------------------------
+//  It is offered here as one more discount, and it is applied by handing `Order.build` a
+//  `PromoCode`. That is the whole integration: the discount row, the total and the VAT portion keep
+//  the arithmetic they already had, and there is no second discount type to keep in step. Only one
+//  discount can be applied at a time, so a coupon and a typed code are mutually exclusive — said out
+//  loud in the field's feedback rather than silently replacing what the student already entered.
+//
 
 import Foundation
 
@@ -46,15 +54,36 @@ final class CheckoutViewModel {
     /// The priced order. Rebuilt whenever the promo changes.
     private(set) var order: Order?
 
+    /// The reward coupon this checkout may apply: unused, unexpired and for THIS plan.
+    private(set) var availableCoupon: RewardCoupon?
+
+    /// The reward coupon currently applied, or `nil`.
+    ///
+    /// Held so the payment screen can mark it spent — and only once a payment has actually
+    /// succeeded. Applying it to the summary spends nothing.
+    private(set) var appliedRewardCoupon: RewardCoupon?
+
     let plan: SubscriptionPlan
     let term: BillingTerm
 
     private let uid: String
+    private let rewardCoupons: any RewardCouponStore
 
-    init(uid: String, plan: SubscriptionPlan, term: BillingTerm) {
+    /// The clock the coupon's expiry is judged against, injected so a test can pin it.
+    private let now: () -> Date
+
+    init(
+        uid: String,
+        plan: SubscriptionPlan,
+        term: BillingTerm,
+        rewardCoupons: any RewardCouponStore = InMemoryRewardCouponStore(),
+        now: @escaping () -> Date = { .now }
+    ) {
         self.uid = uid
         self.plan = plan
         self.term = term
+        self.rewardCoupons = rewardCoupons
+        self.now = now
         rebuild()
     }
 
@@ -62,6 +91,9 @@ final class CheckoutViewModel {
 
     var hasDiscount: Bool { (order?.discountFils ?? 0) > 0 }
     var canProceed: Bool { order != nil && termsAccepted }
+
+    /// Whether the reward-coupon offer is shown: a usable coupon exists and none is applied yet.
+    var canApplyRewardCoupon: Bool { availableCoupon != nil && appliedRewardCoupon == nil }
 
     // MARK: Copy
 
@@ -96,6 +128,17 @@ final class CheckoutViewModel {
 
     var termsTitle: String { L10n.subscriptionTerms.string }
     var proceedTitle: String { L10n.subscriptionProceed.string }
+
+    /// "Your reward coupon: 20% off Plus" — `nil` when there is nothing to offer.
+    ///
+    /// Composed from the COUPON rather than from the tier, because the coupon is what would actually
+    /// be applied: a coupon issued at 20 % keeps saying 20 % even if the tier moves later.
+    var rewardCouponOffer: String? {
+        guard canApplyRewardCoupon, let coupon = availableCoupon else { return nil }
+        return L10n.subscriptionRewardCouponOffer.string(coupon.percentOff, coupon.plan.displayName)
+    }
+
+    var rewardCouponApplyTitle: String { L10n.subscriptionRewardCouponApply.string }
 
     var planValue: String { plan.displayName }
 
@@ -151,6 +194,15 @@ final class CheckoutViewModel {
 
     // MARK: Actions
 
+    /// Reads the account's coupons and offers the one this plan can use.
+    ///
+    /// A store failure is deliberately silent: no offer means no coupon, which is exactly what a
+    /// student with none sees, and a checkout must not fail because a discount could not be listed.
+    func loadCoupons() async {
+        let coupons = (try? await rewardCoupons.coupons(for: uid)) ?? []
+        availableCoupon = RewardCouponRules.offering(for: plan, in: coupons, at: now())
+    }
+
     /// Validates the typed code and re-prices the order.
     ///
     /// A rejection is inline feedback, not a thrown error: the checkout stays usable, and
@@ -158,6 +210,14 @@ final class CheckoutViewModel {
     func applyPromo() {
         let normalised = PromoCode.normalise(promoInput)
         guard !normalised.isEmpty else { return }
+
+        // One discount per order. A reward coupon already applied owns the slot, so a typed code is
+        // refused and SAID SO rather than quietly replacing the discount on screen.
+        guard appliedRewardCoupon == nil else {
+            promoMessage = L10n.subscriptionRewardCouponExclusive.string
+            promoIsError = true
+            return
+        }
 
         if let code = PromoSandbox.validate(normalised) {
             appliedPromo = code
@@ -172,9 +232,32 @@ final class CheckoutViewModel {
         rebuild()
     }
 
-    /// Removes an applied code and restores the list price.
+    /// Applies the account's reward coupon as a `PromoCode` and re-prices the order.
+    ///
+    /// Refused while a typed code is applied, for the same one-discount reason `applyPromo` refuses
+    /// in the other direction. Nothing is spent here: the coupon is marked used by a successful
+    /// payment, never by this call.
+    func applyRewardCoupon() {
+        guard canApplyRewardCoupon, let coupon = availableCoupon else { return }
+
+        guard appliedPromo == nil else {
+            promoMessage = L10n.subscriptionRewardCouponExclusive.string
+            promoIsError = true
+            return
+        }
+
+        appliedPromo = coupon.asPromoCode
+        appliedRewardCoupon = coupon
+        promoInput = ""
+        promoMessage = L10n.subscriptionRewardCouponApplied.string(coupon.code)
+        promoIsError = false
+        rebuild()
+    }
+
+    /// Removes an applied code or coupon and restores the list price.
     func clearPromo() {
         appliedPromo = nil
+        appliedRewardCoupon = nil
         promoMessage = nil
         promoIsError = false
         promoInput = ""
