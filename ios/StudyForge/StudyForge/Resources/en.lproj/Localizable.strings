@@ -492,7 +492,7 @@
 "progress.streakValue"    = "%d";
 "progress.quizzesTaken"   = "Quizzes taken";
 "progress.cardsMastered"  = "Cards mastered";
-"progress.cardsValue"     = "%d of %d";
+"progress.cardsValue"     = "%d of %d cards";
 "progress.cardsMasteredValue" = "%d of %d mastered";
 "progress.cardsDueValue"  = "%d due";
 "progress.planDoneRing"   = "%d%% of plan done";
@@ -556,6 +556,8 @@
 "progress.export.activeDays"   = "Active days";
 "progress.export.planCompletion" = "Plan completion";
 "progress.export.planCompletionValue" = "%d of %d sessions";
+"progress.export.subjectValue" = "%@ · %@";
+"progress.export.subjectMinutes" = "%d min";
 "progress.export.rangeLabel"   = "Report period";
 "progress.export.days"         = "%d days";
 "progress.export.includePlan"  = "Study plan";

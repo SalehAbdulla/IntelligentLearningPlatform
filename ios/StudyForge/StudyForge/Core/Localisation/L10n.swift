@@ -523,6 +523,8 @@ enum L10n: String, CaseIterable, Sendable {
     case progressStreakValue    = "progress.streakValue"
     case progressQuizzesTaken   = "progress.quizzesTaken"
     case progressCardsMastered  = "progress.cardsMastered"
+    /// The flashcards stat tile's caption: "3 of 10 cards". The word is IN the value, so the tile
+    /// reads as a quantity rather than as a bare ratio under a percentage.
     case progressCardsValue     = "progress.cardsValue"
     case progressCardsMasteredValue = "progress.cardsMasteredValue"
     case progressCardsDueValue  = "progress.cardsDueValue"
@@ -605,6 +607,13 @@ enum L10n: String, CaseIterable, Sendable {
     /// The plan figure. Named "Plan completion", never "mastery": it is done / total sessions.
     case progressExportPlanCompletion = "progress.export.planCompletion"
     case progressExportPlanCompletionValue = "progress.export.planCompletionValue"
+    /// One subject's row in the report: the sessions it has done, and the minutes they took, e.g.
+    /// "1 of 4 sessions · 45 min". Two `%@`s, both pre-formatted — the first by
+    /// `progress.export.planCompletionValue`, the second by `progress.export.subjectMinutes`.
+    case progressExportSubjectValue = "progress.export.subjectValue"
+    /// The minutes half of a subject row: "45 min". Its own key because the durations printed on the
+    /// screen are abbreviated ("45m") and a REPORT is read on its own, away from the screen's legend.
+    case progressExportSubjectMinutes = "progress.export.subjectMinutes"
     case progressExportRangeLabel   = "progress.export.rangeLabel"
     case progressExportDays         = "progress.export.days"
     case progressExportIncludePlan  = "progress.export.includePlan"
