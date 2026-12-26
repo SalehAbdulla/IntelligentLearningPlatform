@@ -312,7 +312,12 @@ struct StudyPlannerTests {
                     )
 
                     let requested = max(1, weeklyHours * 60 / intensity.sessionMinutes)
-                    let slotsPerDay = max(1, part.hours * 60 / intensity.sessionMinutes)
+                    // n sessions need n × session + (n − 1) × break minutes, so a window holds
+                    // (window + break) ÷ (session + break) of them. Written out here rather than
+                    // called from the planner, so the expectation is independent of the code it
+                    // checks — the break's length is the one thing taken from the source.
+                    let slot = intensity.sessionMinutes + StudyPlanner.breakMinutes
+                    let slotsPerDay = max(1, (part.hours * 60 + StudyPlanner.breakMinutes) / slot)
                     #expect(
                         sessions.count == min(requested, slotsPerDay * 7),
                         "\(part.rawValue)/\(intensity), \(subjects.count) subject(s)"
@@ -376,7 +381,7 @@ struct StudyPlannerTests {
             now: now
         )
 
-        #expect(sessions.count == 35, "min(37 requested, 5 slots × 7 days)")
+        #expect(sessions.count == 28, "min(37 requested, 4 slots × 7 days)")
 
         for subject in ["Maths", "Physics"] {
             let keys = sessions.filter { $0.subject == subject }.map(startKey)
@@ -405,10 +410,12 @@ struct StudyPlannerTests {
         #expect(sessions.allSatisfy { minutesIntoDay($0.scheduledAt) + $0.estimatedMinutes <= 24 * 60 })
     }
 
-    @Test("With no window, the schedule is exactly the one develop's planner produced")
-    func noWindowKeepsTheLegacySchedule() {
-        // 8 h of 45-minute sessions, one subject, no window: the old arithmetic —
-        // day = occurrence % 7, slot = occurrence / 7, starting at 17:00 — which is 10 sessions.
+    @Test("With no window, the legacy day/slot layout holds — one break apart")
+    func noWindowKeepsTheLegacyLayout() {
+        // 8 h of 45-minute sessions, one subject, no window: the old layout — day = occurrence % 7,
+        // slot = occurrence / 7, starting at 17:00 — which is 10 sessions. The one difference from
+        // the schedule develop produced is the break the planner now puts between two sessions of
+        // the same day: the second lap starts at 17:55, not 17:45.
         let sessions = StudyPlanner.schedule(
             input(subjects: ["Maths"], weeklyHours: 8, intensity: .balanced),
             now: now
@@ -417,12 +424,13 @@ struct StudyPlannerTests {
         #expect(sessions.count == 10)
 
         let baseDay = Calendar.current.startOfDay(for: now)
+        let slot = 45 + StudyPlanner.breakMinutes
         for (occurrence, session) in sessions.enumerated() {
             let expected = Calendar.current
                 .date(byAdding: .day, value: occurrence % 7, to: baseDay)
                 .flatMap {
                     Calendar.current.date(
-                        bySettingHour: 17, minute: (occurrence / 7) * 45, second: 0, of: $0
+                        bySettingHour: 17, minute: (occurrence / 7) * slot, second: 0, of: $0
                     )
                 }
             #expect(session.scheduledAt == expected, "occurrence \(occurrence) moved")
@@ -431,11 +439,11 @@ struct StudyPlannerTests {
 
     @Test("An exam that shortens a subject's days cannot push its sessions out of the window")
     func examHorizonStaysInsideTheWindow() {
-        // Evening 17:00–21:00, balanced (45 min), one subject, 7 days, 28 h.
-        // The plan-wide cap is 5 slots × 7 days = 35 sessions, but this subject's exam is 2 days
-        // out, so it may only use 2 days: 5 × 2 = 10 sessions. The other 25 occurrences are
-        // skipped rather than stacked past 21:00 — they are not re-parked on a later day either,
-        // because the exam ends the subject's horizon.
+        // Evening 17:00–21:00, balanced (45 min + a 10-minute break), one subject, 7 days, 28 h.
+        // The plan-wide cap is 4 slots × 7 days = 28 sessions, but this subject's exam is 2 days
+        // out, so it may only use 2 days: 4 × 2 = 8 sessions. The other occurrences are skipped
+        // rather than stacked past 21:00 — they are not re-parked on a later day either, because
+        // the exam ends the subject's horizon.
         let sessions = StudyPlanner.schedule(
             input(
                 subjects: ["Maths"],
@@ -448,7 +456,7 @@ struct StudyPlannerTests {
             now: now
         )
 
-        #expect(sessions.count == 10, "5 slots × the 2 days the exam leaves")
+        #expect(sessions.count == 8, "4 slots × the 2 days the exam leaves")
 
         let baseDay = Calendar.current.startOfDay(for: now)
         for session in sessions {
@@ -465,7 +473,7 @@ struct StudyPlannerTests {
     @Test("A custom window with an exam tomorrow keeps its sessions on that day, inside 22:00–24:00")
     func customWindowWithExamStaysInsideTheWindow() {
         // 22:00 + 2 h at 45 minutes holds 2 slots, and an exam tomorrow leaves the subject 1 day:
-        // 22:00 and 22:45, and nothing after 24:00.
+        // 22:00 and 22:55 (the 10-minute break after the first), and nothing after 24:00.
         let sessions = StudyPlanner.schedule(
             input(
                 subjects: ["Maths"],
@@ -484,5 +492,81 @@ struct StudyPlannerTests {
 
         let baseDay = Calendar.current.startOfDay(for: now)
         #expect(sessions.allSatisfy { Calendar.current.startOfDay(for: $0.scheduledAt) == baseDay })
+    }
+
+    // MARK: The break between sessions
+
+    @Test("Two sessions on one day are one break apart, and the break is not study time")
+    func sessionsAreOneBreakApart() {
+        // Evening, 45-minute sessions, 14 h a week: 18 sessions over seven days, so most days hold
+        // more than one and the gap between two neighbours is measurable.
+        let sessions = StudyPlanner.schedule(
+            input(
+                subjects: ["Maths"],
+                weeklyHours: 14,
+                intensity: .balanced,
+                partStartHour: AvailabilityPart.evening.startHour,
+                partHours: AvailabilityPart.evening.hours
+            ),
+            now: now
+        )
+
+        #expect(sessions.allSatisfy { $0.estimatedMinutes == 45 }, "the break is not study time")
+
+        let ordered = sessions.sorted { $0.scheduledAt < $1.scheduledAt }
+        let byDay = Dictionary(grouping: ordered) { Calendar.current.startOfDay(for: $0.scheduledAt) }
+        #expect(byDay.values.contains { $0.count > 1 }, "fixture sanity: a day holding two sessions")
+
+        for (day, daySessions) in byDay {
+            for (first, second) in zip(daySessions, daySessions.dropFirst()) {
+                let gap = Int(second.scheduledAt.timeIntervalSince(first.scheduledAt) / 60)
+                    - first.estimatedMinutes
+                #expect(
+                    gap == StudyPlanner.breakMinutes,
+                    "\(day): \(gap) minutes between two sessions, not \(StudyPlanner.breakMinutes)"
+                )
+            }
+        }
+    }
+
+    @Test("A window of H hours holds (H × 60 + break) ÷ (session + break) sessions, at least one")
+    func windowCapacityCountsTheBreak() {
+        // n sessions need n × session + (n − 1) × break, so the figures below are the largest n
+        // that still ends inside the window — checkable on a calendar, not just in the formula.
+        #expect(StudyPlanner.sessions(inWindowOf: 4 * 60, sessionMinutes: 30) == 6)  // …ends 20:20
+        #expect(StudyPlanner.sessions(inWindowOf: 4 * 60, sessionMinutes: 45) == 4)  // …ends 20:30
+        #expect(StudyPlanner.sessions(inWindowOf: 4 * 60, sessionMinutes: 60) == 3)  // …ends 20:20
+        #expect(StudyPlanner.sessions(inWindowOf: 2 * 60, sessionMinutes: 45) == 2)  // …ends 23:40
+        #expect(StudyPlanner.sessions(inWindowOf: 45, sessionMinutes: 45) == 1, "one session needs no break")
+        #expect(StudyPlanner.sessions(inWindowOf: 30, sessionMinutes: 45) == 1, "never zero")
+
+        // The schedule agrees with the table: 4 h of 45-minute sessions is 4 a day, and the deepest
+        // starts at 19:45 and ends at 20:30 — inside 21:00.
+        let sessions = StudyPlanner.schedule(
+            input(subjects: ["Maths"], weeklyHours: 28, intensity: .balanced, partStartHour: 17, partHours: 4),
+            now: now
+        )
+        #expect(sessions.count == 28)
+        #expect(sessions.map { minutesIntoDay($0.scheduledAt) }.max() == 19 * 60 + 45)
+        #expect(sessions.allSatisfy { minutesIntoDay($0.scheduledAt) + $0.estimatedMinutes <= 21 * 60 })
+    }
+
+    @Test("A plan with no window has no per-day cap, but still stops at midnight")
+    func noWindowStopsAtMidnight() {
+        // 60 h of 30-minute sessions is 120 requested, one subject, no window: the legacy layout
+        // stacks them 17 slots deep on each day (occurrence ÷ 7), and a day now holds 10 of those
+        // (17:00 → 23:30 once each session carries its break). So 10 × 7 = 70 are placed and the
+        // overrun is dropped, instead of running onto the next day past midnight.
+        let sessions = StudyPlanner.schedule(
+            input(subjects: ["Maths"], weeklyHours: 60, intensity: .light),
+            now: now
+        )
+
+        #expect(sessions.count == 70)
+        for session in sessions {
+            let start = minutesIntoDay(session.scheduledAt)
+            #expect(start >= 17 * 60, "a session starts before 17:00")
+            #expect(start + session.estimatedMinutes <= 24 * 60, "a session runs past midnight")
+        }
     }
 }
