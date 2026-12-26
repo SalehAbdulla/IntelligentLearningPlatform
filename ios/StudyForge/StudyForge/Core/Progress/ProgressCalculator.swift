@@ -118,7 +118,13 @@ enum ProgressCalculator {
         for session in input.plan?.sessions ?? [] where session.status == .completed {
             // A completed session is where the minutes come from: it is the only artefact that
             // records an intended DURATION, and the student marked it done.
-            record(session.scheduledAt, minutes: session.estimatedMinutes, items: 1)
+            //
+            // It counts on the day it was COMPLETED, not the day it was SCHEDULED. Marking
+            // tomorrow's session done today is work done today, and counting it on tomorrow would
+            // move the minutes, the streak and the week's total to a day on which nothing happened.
+            // A session finished before `completedAt` existed has no such moment — for those, the
+            // scheduled date is all there is, which is the behaviour every old plan already had.
+            record(session.completedAt ?? session.scheduledAt, minutes: session.estimatedMinutes, items: 1)
         }
 
         return totals
