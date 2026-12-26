@@ -536,6 +536,10 @@ struct SignedInHomeView: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        // The ring + its caption is a compact stat cluster (44 pt ring, 12 pt label) — at AX3 the
+        // label grew to 31 pt and wrapped into "To-day's progr…" beside a fixed 44 pt ring (26 Dec
+        // 2026). Capped so the cluster stays a cluster; the hero's session card keeps full scaling.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.homeHeroProgress.string)
         .accessibilityValue("\(todayCompleted) of \(todayTotal)")
