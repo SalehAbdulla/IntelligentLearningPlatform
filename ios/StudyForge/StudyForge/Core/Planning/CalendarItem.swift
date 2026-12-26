@@ -58,7 +58,10 @@ struct CalendarRecordEntry: Identifiable, Equatable, Sendable {
 
     let itemID: String
     let title: String
-    let kind: CalendarItem.Kind
+    /// The calendar item's kind — or `nil` for a study-plan session, which is not a calendar item
+    /// and has no kind to claim. The card prints the title and the action, never the kind, so a
+    /// session reads like any other recorded moment.
+    let kind: CalendarItem.Kind?
     let event: CalendarEvent
 
     /// Two events can share a moment — a done and its undo in the same second — so the action and
@@ -89,6 +92,7 @@ struct CalendarRecordSummary: Equatable, Sendable {
 
     init(
         items: [CalendarItem],
+        plans: [StudyPlan] = [],
         now: Date = .now,
         limit: Int = CalendarRecordSummary.historyLimit,
         calendar: Calendar = .current
@@ -106,6 +110,62 @@ struct CalendarRecordSummary: Equatable, Sendable {
                 CalendarRecordEntry(itemID: item.id, title: item.title, kind: item.kind, event: $0)
             }
         }
+
+        // THE STUDY PLAN IS PART OF THE RECORD TOO.
+        //
+        // Counting only what was typed onto the calendar let this card say "nothing recorded" beside
+        // a plan the student had already half finished: the week's sessions are where most of a
+        // student's work happens, and Progress is the screen that has to own that. So each session is
+        // read through the same lens as an item — done, skipped or missed, with its moment in the
+        // history — and NOTHING is written back: the calendar store is never touched, and a plan keeps
+        // the format it was saved in.
+        //
+        // De-duplicated by session id across every plan: a re-plan carries unstarted sessions over,
+        // and the same session must not be counted twice because two plans hold it. `plans` arrives
+        // newest-first from `StudyPlanStore.all()`, and the NEWEST plan is the current one — the only
+        // one whose unrecorded sessions can be missed, because an older plan's pending session was
+        // replaced by the plan that came after it, not missed by the student.
+        let ordered = plans.sorted { $0.updatedAt > $1.updatedAt }
+        let currentPlanID = ordered.first?.id
+        var seen = Set<String>()
+        for plan in ordered {
+            for session in plan.sessions where seen.insert(session.id).inserted {
+                switch session.status {
+                case .completed:
+                    done += 1
+                    // When it was FINISHED, falling back to its slot for a session finished before
+                    // `completedAt` existed — the moment the work belongs to either way.
+                    let at = session.completedAt ?? session.scheduledAt
+                    entries.append(CalendarRecordEntry(
+                        itemID: session.id,
+                        title: session.subject,
+                        kind: nil,
+                        event: CalendarEvent(action: .done, occurrence: at, at: at)
+                    ))
+                case .skipped:
+                    skipped += 1
+                    entries.append(CalendarRecordEntry(
+                        itemID: session.id,
+                        title: session.subject,
+                        kind: nil,
+                        event: CalendarEvent(
+                            action: .skipped,
+                            occurrence: session.scheduledAt,
+                            at: session.scheduledAt
+                        )
+                    ))
+                case .pending:
+                    // Missed is the same rule the session sheet applies (`derivedStatus`): nobody
+                    // started it and its planned window has gone. A running session is never missed,
+                    // however far past its slot the clock has moved.
+                    guard plan.id == currentPlanID, session.derivedStatus(at: now) == .missed else {
+                        continue
+                    }
+                    missed += 1
+                }
+            }
+        }
+
         history = Array(entries
             .sorted { left, right in
                 (left.event.at, left.id) > (right.event.at, right.id)
