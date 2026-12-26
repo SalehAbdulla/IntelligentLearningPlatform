@@ -157,15 +157,41 @@ struct StaffAnnouncementTests {
         vm.selectedAudience = .role(.student)
         vm.title = "  Clinic  "
         vm.message = "  Thursday  "
-        vm.target = .plan
         await vm.send()
 
         let stored = try? await store.all()
         #expect(stored?.count == 1)
         #expect(stored?.first?.title == "Clinic")
-        #expect(stored?.first?.target == .plan)
+        #expect(stored?.first?.target == nil)
         #expect(vm.canSend == false)
         #expect(vm.sentConfirmation != nil)
+    }
+
+    @Test("The message is capped at 300 characters with a live counter that decrements")
+    func messageLimitAndCounter() {
+        let vm = StaffAnnouncementComposerViewModel(
+            store: InMemoryStaffAnnouncementStore(),
+            directory: InMemoryAdminDirectoryStore(),
+            groupStore: InMemoryGroupStore(),
+            senderRole: .admin,
+            senderName: "Admin"
+        )
+        #expect(StaffAnnouncementComposerViewModel.messageLimit == 300)
+        #expect(vm.messageRemaining == 300)
+        #expect(vm.messageCounter == "0/300")
+
+        vm.message = String(repeating: "a", count: 300)
+        #expect(vm.messageRemaining == 0)
+        #expect(vm.messageCounter == "300/300")
+
+        vm.message = "Hi"
+        #expect(vm.messageRemaining == 298)
+        #expect(vm.messageCounter == "2/300")
+
+        // Typing past the limit (paste, dictation) is trimmed to 300 — never longer.
+        vm.message = String(repeating: "b", count: 450)
+        #expect(vm.message.count == 300)
+        #expect(vm.messageRemaining == 0)
     }
 
     @Test("The send confirmation names who it is for, the title and the message")
