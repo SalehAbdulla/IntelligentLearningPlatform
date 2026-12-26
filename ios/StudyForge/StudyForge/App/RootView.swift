@@ -107,7 +107,11 @@ struct RootView: View {
                 // and that read can stall on a bad network - which leaves the app on `SplashView`,
                 // a black screen, and a demo that looks broken rather than slow (seen 6 Dec 2026).
                 #if DEBUG
-                if showsDebugBookmarks, container.hasResolvedAuth {
+                if showsDebugComposer, container.hasResolvedAuth {
+                    DebugComposerScreen(container: container)
+                } else if showsDebugInbox, container.hasResolvedAuth {
+                    DebugInboxScreen(container: container)
+                } else if showsDebugBookmarks, container.hasResolvedAuth {
                     DebugBookmarksScreen(container: container)
                 } else if showsDebugLibrary, container.hasResolvedAuth {
                     DebugLibraryScreen(container: container)
@@ -305,6 +309,30 @@ struct RootView: View {
         return false
         #endif
     }
+
+    /// DEBUG-only: opens the F14-g staff notification composer straight from launch.
+    ///
+    ///     xcrun simctl launch <device> com.studyforge.app -demoStaffProfile tutorBusy -openComposer
+    ///
+    /// Same reason as `-openLibrary`: no tap automation here, and the composer sits behind
+    /// Profile → Send a notification. Only chooses the screen; compiled out of Release.
+    private var showsDebugComposer: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-openComposer")
+        #else
+        return false
+        #endif
+    }
+
+    /// DEBUG-only: opens the notifications inbox straight from launch (no tap automation here),
+    /// so the inbox with a delivered staff announcement can be screenshotted.
+    private var showsDebugInbox: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-openInbox")
+        #else
+        return false
+        #endif
+    }
 }
 
 // MARK: - DEBUG: library launcher
@@ -331,6 +359,57 @@ private struct DebugLibraryScreen: View {
                 targetGrade: container.targetGrade,
                 bookmarkStore: container.bookmarks,
                 covers: container.materialCovers
+            )
+        }
+        .background(ColorTokens.surface)
+    }
+}
+#endif
+
+// MARK: - DEBUG: F14-g staff composer launcher
+
+#if DEBUG
+/// Opens the F14-g staff composer (Profile → Send a notification) on launch, so its screenshot
+/// can be captured without taps.
+private struct DebugComposerScreen: View {
+
+    let container: AppContainer
+
+    var body: some View {
+        NavigationStack {
+            StaffAnnouncementComposerView(
+                viewModel: StaffAnnouncementComposerViewModel(
+                    store: container.staffAnnouncements,
+                    directory: container.adminDirectory,
+                    groupStore: container.groups,
+                    senderRole: container.session?.role ?? .tutor,
+                    senderName: container.session?.displayName ?? ""
+                )
+            )
+        }
+        .background(ColorTokens.surface)
+    }
+}
+
+/// Opens the notifications inbox on launch (the screen the bell opens), so the delivered staff
+/// announcement can be screenshotted without taps.
+private struct DebugInboxScreen: View {
+
+    let container: AppContainer
+
+    var body: some View {
+        NavigationStack {
+            NotificationsInboxView(
+                store: container.notifications,
+                plans: container.studyPlans,
+                destination: { AnyView(NotificationTargetView(target: $0, container: container)) },
+                sharedBadge: container.notificationBadge,
+                quizzes: container.quizzes,
+                groups: container.groups,
+                materials: container.materials,
+                decks: container.decks,
+                staffAnnouncements: container.staffAnnouncements,
+                recipient: container.session
             )
         }
         .background(ColorTokens.surface)
