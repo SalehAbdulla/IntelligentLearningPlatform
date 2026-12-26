@@ -625,6 +625,45 @@ enum L10n: String, CaseIterable, Sendable {
     case progressOpenAchievements   = "progress.openAchievements"
     case progressOpenExport         = "progress.openExport"
 
+    // The subject screen's tutor-request section: its heading, its two ways in, and the empty state.
+    // There is no tutor backend, so every sentence here says "on this device" rather than "sent".
+    case progressTutorRequestsHeading = "progress.tutorRequestsHeading"
+    case progressTutorRequestsEmpty   = "progress.tutorRequestsEmpty"
+    case progressTutorAsk             = "progress.tutorAsk"
+    case progressTutorBookSession     = "progress.tutorBookSession"
+
+    // The two sheets: their titles, the field labels and placeholders, and the booking's date row.
+    case progressTutorAskTitle            = "progress.tutorAskTitle"
+    case progressTutorSessionTitle        = "progress.tutorSessionTitle"
+    case progressTutorQuestionLabel       = "progress.tutorQuestionLabel"
+    case progressTutorQuestionPlaceholder = "progress.tutorQuestionPlaceholder"
+    case progressTutorSessionDateLabel    = "progress.tutorSessionDateLabel"
+    case progressTutorSessionNoteLabel    = "progress.tutorSessionNoteLabel"
+    case progressTutorSessionNotePlaceholder = "progress.tutorSessionNotePlaceholder"
+    case progressTutorRequestCharacterCount  = "progress.tutorRequestCharacterCount"
+    case progressTutorRequestSave             = "progress.tutorRequestSave"
+    case progressTutorRequestSaving           = "progress.tutorRequestSaving"
+    case progressTutorRequestDeviceNote       = "progress.tutorRequestDeviceNote"
+
+    // The confirmation after a save, the honest status on every row, and the two kind names.
+    case progressTutorRequestSaved  = "progress.tutorRequestSaved"
+    case progressTutorRequestWaiting = "progress.tutorRequestWaiting"
+    case progressTutorRequestKindQuestion = "progress.tutorRequestKindQuestion"
+    case progressTutorRequestKindSession  = "progress.tutorRequestKindSession"
+    case progressTutorRequestPreferred    = "progress.tutorRequestPreferred"
+    case progressTutorRequestCreated      = "progress.tutorRequestCreated"
+
+    // Deleting one, with the confirmation that says what deleting does and does not undo.
+    case progressTutorRequestDelete      = "progress.tutorRequestDelete"
+    case progressTutorRequestDeleteTitle = "progress.tutorRequestDeleteTitle"
+    case progressTutorRequestDeleteBody  = "progress.tutorRequestDeleteBody"
+
+    // Why a sheet's Save is unavailable: a missing question, an over-long one, and the booking date.
+    case progressTutorRequestMessageRequired = "progress.tutorRequestMessageRequired"
+    case progressTutorRequestMessageTooLong  = "progress.tutorRequestMessageTooLong"
+    case progressTutorRequestDateRequired    = "progress.tutorRequestDateRequired"
+    case progressTutorRequestDatePast        = "progress.tutorRequestDatePast"
+
     // MARK: F08 Shared folders
     case folderTitle              = "folder.title"
     case folderNewFolder          = "folder.newFolder"

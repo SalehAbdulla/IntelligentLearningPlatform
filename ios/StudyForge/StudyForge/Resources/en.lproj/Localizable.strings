@@ -572,6 +572,42 @@
 "progress.openAchievements"    = "Achievements";
 "progress.openExport"          = "Export report";
 
+/* ── F07 Subject details: the student side of Ask tutor / Book a session ──
+   There is no tutor backend yet, so every sentence says the request is on this
+   device. Nothing here may say "sent" or "delivered". */
+"progress.tutorRequestsHeading" = "Tutor requests";
+"progress.tutorRequestsEmpty"   = "No requests yet. Ask a question or book a session.";
+"progress.tutorAsk"             = "Ask tutor";
+"progress.tutorBookSession"     = "Book a session";
+
+"progress.tutorAskTitle"              = "Ask your tutor";
+"progress.tutorSessionTitle"          = "Book a session";
+"progress.tutorQuestionLabel"         = "Your question";
+"progress.tutorQuestionPlaceholder"   = "What would you like help with?";
+"progress.tutorSessionDateLabel"      = "Date and time";
+"progress.tutorSessionNoteLabel"      = "Note (optional)";
+"progress.tutorSessionNotePlaceholder" = "Anything your tutor should know?";
+"progress.tutorRequestCharacterCount" = "%d of %d characters";
+"progress.tutorRequestSave"           = "Save request";
+"progress.tutorRequestSaving"         = "Saving…";
+"progress.tutorRequestDeviceNote"     = "This stays on your device. Tutor accounts are not connected yet.";
+
+"progress.tutorRequestSaved"          = "Saved. Your tutor will see it once tutor accounts are connected.";
+"progress.tutorRequestWaiting"        = "Waiting for tutor";
+"progress.tutorRequestKindQuestion"   = "Question";
+"progress.tutorRequestKindSession"    = "Session";
+"progress.tutorRequestPreferred"      = "Preferred: %@";
+"progress.tutorRequestCreated"        = "Saved %@";
+
+"progress.tutorRequestDelete"         = "Delete request";
+"progress.tutorRequestDeleteTitle"    = "Delete this request?";
+"progress.tutorRequestDeleteBody"     = "It will be removed from this device. It was never sent to a tutor.";
+
+"progress.tutorRequestMessageRequired" = "Write your question.";
+"progress.tutorRequestMessageTooLong"  = "Keep it to %d characters or fewer.";
+"progress.tutorRequestDateRequired"    = "Choose a date and time.";
+"progress.tutorRequestDatePast"        = "Choose a date and time in the future.";
+
 /* ── F08 Shared folders (docs/03 §I, I01–I06) ─────────────────────────── */
 "folder.title"            = "Shared folders";
 "folder.newFolder"        = "New folder";
