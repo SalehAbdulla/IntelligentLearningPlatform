@@ -1402,6 +1402,7 @@ enum L10n: String, CaseIterable, Sendable {
     case staffConfirmTitle               = "notification.staff.confirmTitle"
     case staffConfirmTitleFor            = "notification.staff.confirmTitleFor"
     case staffConfirmBody                = "notification.staff.confirmBody"
+    case staffMessageCounterA11y         = "notification.staff.messageCounterA11y"
     case staffAudienceEveryone           = "notification.staff.everyone"
     case staffAudienceSection            = "notification.staff.audienceSection"
     case staffMessageSection             = "notification.staff.messageSection"
