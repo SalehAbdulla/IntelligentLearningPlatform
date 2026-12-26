@@ -463,6 +463,20 @@
 "plan.week.studyWindow"        = "Study window %@";
 "plan.week.capacityFits.title" = "Everything fits";
 "plan.week.capacityFits.body"  = "Planned %@ of %@ requested this week.";
+
+/* The week screen, top to bottom. Every figure is pre-formatted ("9h", "in 5 days"), so `%@` must
+ * stay `%@`: a `%d` here would be a runtime crash rather than a compile error. */
+"plan.week.hoursDone"   = "%1$@ of %2$@ done";
+"plan.examCard.title"   = "%1$@ %2$@";
+"plan.examCard.hours"   = "%1$@ of %2$@ done for this exam";
+"plan.next.eyebrow"     = "NEXT · %1$@ %2$@";
+"plan.next.start"       = "Start session";
+"plan.next.continue"    = "Continue session";
+"plan.week.dayDone"     = "✓ %lld";
+"plan.week.dayNone"     = "–";
+"plan.week.status.planned" = "Planned";
+"plan.comingUp"         = "Coming up";
+"plan.earlier"          = "Earlier";
 "plan.availabilityStepHint" = "Step %d of %d. Tap the days, then choose when.";
 "plan.conflict.title"    = "%d conflicts";
 "plan.conflict.titleOne" = "1 conflict";

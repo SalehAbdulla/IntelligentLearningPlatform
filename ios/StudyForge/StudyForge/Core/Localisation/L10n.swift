@@ -532,6 +532,31 @@ enum L10n: String, CaseIterable, Sendable {
     /// rows below, which existed and had no caller before this card.
     case planWeekCapacityFitsTitle = "plan.week.capacityFits.title"
     case planWeekCapacityFitsBody  = "plan.week.capacityFits.body"
+
+    // MARK: F06 week view (G06 redesign)
+    // The screen's five blocks, top to bottom: the week's hours, the exam card, the NEXT card, the
+    // Sat–Fri chips and the selected day's rows. Every figure is PRE-FORMATTED (a `Duration` string
+    // like "9h"), never an `Int` — a `%d` where the catalogue expects `%@` would be a runtime crash
+    // rather than a compile error, which `check-strings.py` exists to prevent.
+    /// "9h of 12h done" — the header's figure over the current Saturday–Friday week.
+    case planWeekHoursDone   = "plan.week.hoursDone"
+    /// "%1$@ %2$@" — an exam's name ("Algorithms exam") and how far away it is ("in 5 days").
+    case planExamCardTitle   = "plan.examCard.title"
+    case planExamCardHours   = "plan.examCard.hours"
+    /// "NEXT · TODAY 19:00" — the eyebrow above the next session's subject.
+    case planNextEyebrow     = "plan.next.eyebrow"
+    case planNextStart       = "plan.next.start"
+    case planNextContinue    = "plan.next.continue"
+    /// A chip whose sessions are all finished: "✓ 2". `%lld` is the number of sessions.
+    case planWeekDayDone     = "plan.week.dayDone"
+    /// A chip with nothing planned: one dash, because there is no figure to print.
+    case planWeekDayNone     = "plan.week.dayNone"
+    /// The day row's word for a session still ahead. Deliberately not "Not started": on this list
+    /// the session has not gone wrong, it simply has not happened yet.
+    case planWeekStatusPlanned = "plan.week.status.planned"
+    /// The two headings for the days kept outside this week — later ones, and earlier ones.
+    case planComingUp        = "plan.comingUp"
+    case planEarlier         = "plan.earlier"
     case planNoSessions      = "plan.noSessions"
     case planMinutes         = "plan.minutes"
 
