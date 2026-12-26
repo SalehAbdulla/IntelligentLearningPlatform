@@ -245,11 +245,17 @@ final class GroupDetailViewModel {
 
     // MARK: Actions
 
-    func pin(_ material: Material, by me: String) async {
+    func pin(_ material: Material, by me: String, uid: String? = nil) async {
         await mutate { group in
             guard !group.contains(resourceReferenceId: material.id, kind: .material) else { return }
             group.resources.append(
-                GroupResource(kind: .material, referenceId: material.id, title: material.title, pinnedBy: me)
+                GroupResource(
+                    kind: .material,
+                    referenceId: material.id,
+                    title: material.title,
+                    pinnedBy: me,
+                    sharedByUID: uid
+                )
             )
         }
     }
@@ -304,18 +310,18 @@ final class GroupDetailViewModel {
     }
 
     /// Pins a deck, keeping the deck itself in the flashcard store.
-    func pin(_ deck: Deck, by me: String) async {
-        await pin(referenceId: deck.id, kind: .deck, title: deck.title, by: me)
+    func pin(_ deck: Deck, by me: String, uid: String? = nil) async {
+        await pin(referenceId: deck.id, kind: .deck, title: deck.title, by: me, uid: uid)
     }
 
     /// Pins a summary, keeping the summary itself in the summary store.
-    func pin(_ summary: Summary, by me: String) async {
-        await pin(referenceId: summary.id, kind: .summary, title: summary.title, by: me)
+    func pin(_ summary: Summary, by me: String, uid: String? = nil) async {
+        await pin(referenceId: summary.id, kind: .summary, title: summary.title, by: me, uid: uid)
     }
 
     /// Pins a quiz, keeping the quiz itself in the quiz store.
-    func pin(_ quiz: Quiz, by me: String) async {
-        await pin(referenceId: quiz.id, kind: .quiz, title: quiz.title, by: me)
+    func pin(_ quiz: Quiz, by me: String, uid: String? = nil) async {
+        await pin(referenceId: quiz.id, kind: .quiz, title: quiz.title, by: me, uid: uid)
     }
 
     /// The one place a resource is added.
@@ -327,14 +333,107 @@ final class GroupDetailViewModel {
         referenceId: String,
         kind: GroupResourceKind,
         title: String,
-        by me: String
+        by me: String,
+        uid: String? = nil
     ) async {
         await mutate { group in
             guard !group.contains(resourceReferenceId: referenceId, kind: kind) else { return }
             group.resources.append(
-                GroupResource(kind: kind, referenceId: referenceId, title: title, pinnedBy: me)
+                GroupResource(
+                    kind: kind,
+                    referenceId: referenceId,
+                    title: title,
+                    pinnedBy: me,
+                    sharedByUID: uid
+                )
             )
         }
+    }
+
+    // MARK: Ratings
+
+    /// Whether this person may leave a star rating on `resource`.
+    ///
+    /// FOUR REFUSALS, each an honest answer rather than an error: no uid (the app cannot prove who they
+    /// are), a uid that is not a member of this group, an item with no recorded sharer (there is no
+    /// quorum to reach), and the sharer's own item — you do not rate what you pinned. The name is never
+    /// consulted: a display name is not an identity, which is the same rule the rest of the board keeps.
+    func canRate(_ resource: GroupResource, uid: String?) -> Bool {
+        guard let uid else { return false }
+        guard let sharedByUID = resource.sharedByUID, uid != sharedByUID else { return false }
+        return members.contains { $0.matches(uid: uid) }
+    }
+
+    /// The stars this person gave `resource`, or `nil` if they have not rated it — what fills the row.
+    func myRating(_ resource: GroupResource, uid: String?) -> Int? {
+        guard let uid else { return nil }
+        return RatingRules.rating(of: resource, by: uid)
+    }
+
+    /// How many raters the item needs before its average may be shown.
+    func quorum(_ resource: GroupResource) -> Int {
+        guard let group else { return 0 }
+        return RatingRules.quorum(of: resource, in: group)
+    }
+
+    /// How many people have rated the item.
+    func raterCount(_ resource: GroupResource) -> Int {
+        RatingRules.raterCount(of: resource)
+    }
+
+    /// The item's average stars, or `nil` when nobody has rated it.
+    func averageRating(_ resource: GroupResource) -> Double? {
+        RatingRules.averageRating(of: resource)
+    }
+
+    /// Whether the board shows the hidden line instead of the average: fewer raters than the quorum, or
+    /// no ratings at all (there is no mean of nothing to show).
+    func isRatingHidden(_ resource: GroupResource) -> Bool {
+        averageRating(resource) == nil || raterCount(resource) < quorum(resource)
+    }
+
+    /// The line under the stars — the hidden count below the quorum, the average at or above it.
+    ///
+    /// The average is one decimal place, formatted for the device's locale rather than assembled from a
+    /// `String(format:)`, so a comma decimal separator is rendered correctly wherever the app runs.
+    func ratingSummaryTitle(_ resource: GroupResource) -> String {
+        let count = raterCount(resource)
+        guard !isRatingHidden(resource), let average = averageRating(resource) else {
+            return L10n.groupRatingHidden.string(count, quorum(resource))
+        }
+        return L10n.groupRatingAverage.string(averageText(average), count)
+    }
+
+    /// The accessibility label for one star button — "3 of 5 stars".
+    func ratingStarLabel(_ star: Int) -> String {
+        L10n.groupRatingStar.string(star)
+    }
+
+    /// Records `stars` from `uid`, replacing any rating they already left.
+    ///
+    /// A no-op unless `canRate` allows it, so the four refusals cannot be bypassed by a caller that
+    /// forgets to gate the button. The stars are clamped to 1–5 on the way in — the one seam every
+    /// rating passes through — and the write goes through `mutateKeepingOrder`, because a rating must
+    /// not reorder the board.
+    func rate(_ resource: GroupResource, stars: Int, uid: String?) async {
+        guard let uid, canRate(resource, uid: uid) else { return }
+        let stars = RatingRules.clamp(stars)
+        await mutateKeepingOrder { board in
+            guard let index = board.resources.firstIndex(where: { $0.id == resource.id }) else { return }
+            var ratings = board.resources[index].ratings ?? []
+            let rating = ResourceRating(raterUID: uid, stars: stars)
+            if let existing = ratings.firstIndex(where: { $0.raterUID == uid }) {
+                ratings[existing] = rating
+            } else {
+                ratings.append(rating)
+            }
+            board.resources[index].ratings = ratings
+        }
+    }
+
+    /// A mean rendered to one decimal place, in the device's locale.
+    private func averageText(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(1)))
     }
 
     // MARK: Exam countdown

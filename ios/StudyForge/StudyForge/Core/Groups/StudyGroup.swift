@@ -225,6 +225,32 @@ struct GroupReadMarker: Identifiable, Equatable, Sendable, Codable {
     }
 }
 
+/// One member's star rating of a pinned resource.
+///
+/// IDENTITY IS THE RATER's UID
+/// --------------------------
+/// `raterUID` is the Firebase Auth uid of the person who gave the stars, not a display name: two
+/// classmates can share a name, and a rating keyed by name would let one overwrite the other's.
+/// F13 reads `sharedByUID` and these ratings — `raterUID` and `stars` are the field names it depends
+/// on, so they are named here for that contract rather than for this lane's convenience.
+///
+/// The record stores what was given. The 1–5 range is enforced at the seam that records a rating
+/// (`RatingRules.clamp`), not here, so the model stays a plain value and the rule lives in one place.
+struct ResourceRating: Equatable, Sendable, Codable {
+    /// The uid of the member who rated the item.
+    var raterUID: String
+    /// The 1–5 stars they gave, clamped to that range when recorded.
+    var stars: Int
+    /// When they gave them, so a later rating can replace an earlier one rather than accumulate.
+    var ratedAt: Date
+
+    init(raterUID: String, stars: Int, ratedAt: Date = .now) {
+        self.raterUID = raterUID
+        self.stars = stars
+        self.ratedAt = ratedAt
+    }
+}
+
 /// A resource pinned to the group board (I10).
 struct GroupResource: Identifiable, Equatable, Sendable, Codable {
     let id: String
@@ -237,13 +263,32 @@ struct GroupResource: Identifiable, Equatable, Sendable, Codable {
     var pinnedBy: String
     let pinnedAt: Date
 
+    /// The uid of the member who shared the item, when the app knows it.
+    ///
+    /// OPTIONAL, and it stays optional. A resource pinned before this field existed has no uid and
+    /// none may be invented — the same rule `GroupMember.uid` follows. A `nil` here means the item
+    /// cannot be rated at all: nobody is excluded from the quorum, and the board hides the stars,
+    /// which is the honest reading of "we do not know who shared this".
+    ///
+    /// F13 reads this field BY NAME, so the name is the contract.
+    var sharedByUID: String?
+
+    /// The stars this item has collected. `nil` = never rated (a pin from before this field existed),
+    /// `[]` = rated by nobody. One rating per rater; a second rating replaces the first in place.
+    ///
+    /// Optional rather than a defaulted array so an old `groups.json` decodes it as `nil` without a
+    /// hand-written decoder — the same backward-compatibility story as `StudyGroup.examAt`.
+    var ratings: [ResourceRating]?
+
     init(
         id: String = UUID().uuidString,
         kind: GroupResourceKind,
         referenceId: String,
         title: String,
         pinnedBy: String,
-        pinnedAt: Date = .now
+        pinnedAt: Date = .now,
+        sharedByUID: String? = nil,
+        ratings: [ResourceRating]? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -251,6 +296,8 @@ struct GroupResource: Identifiable, Equatable, Sendable, Codable {
         self.title = title
         self.pinnedBy = pinnedBy
         self.pinnedAt = pinnedAt
+        self.sharedByUID = sharedByUID
+        self.ratings = ratings
     }
 }
 

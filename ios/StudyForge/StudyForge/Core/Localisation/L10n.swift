@@ -614,6 +614,9 @@ enum L10n: String, CaseIterable, Sendable {
     case groupNextSession        = "group.nextSession"
     case groupPresenceOnline     = "group.presenceOnline"
     case groupQuizNoQuizzes      = "group.quizNoQuizzes"
+    case groupRatingStar         = "group.ratingStar"
+    case groupRatingHidden       = "group.ratingHidden"
+    case groupRatingAverage      = "group.ratingAverage"
 
     // MARK: F14 Notifications & reminders
     case notificationInboxTitle        = "notification.inboxTitle"

@@ -249,39 +249,86 @@ struct GroupDetailView: View {
     }
 
     private func resourceRow(_ resource: GroupResource) -> some View {
-        HStack(spacing: Spacing.s3) {
-            Image(systemName: resource.kind.symbolName)
-                .font(.sfBody)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minWidth: Spacing.s6, alignment: .leading)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(resource.title)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
-                Text(resource.pinnedBy)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textSecondary)
-            }
-
-            Spacer(minLength: Spacing.s2)
-
-            Button(role: .destructive) {
-                Task { await viewModel.unpin(resource) }
-            } label: {
-                Image(systemName: "pin.slash")
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            HStack(spacing: Spacing.s3) {
+                Image(systemName: resource.kind.symbolName)
                     .font(.sfBody)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minWidth: Spacing.s6, alignment: .leading)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(resource.title)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .lineLimit(2)
+                    Text(resource.pinnedBy)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+
+                Spacer(minLength: Spacing.s2)
+
+                Button(role: .destructive) {
+                    Task { await viewModel.unpin(resource) }
+                } label: {
+                    Image(systemName: "pin.slash")
+                        .font(.sfBody)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.commonDelete.string)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.commonDelete.string)
+
+            ratingSection(resource)
         }
         .padding(Spacing.s3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+    }
+
+    /// The stars and the count under a pinned item, or nothing for an item nobody shared with a uid.
+    ///
+    /// The buttons are drawn only where the person may actually vote — not on their own pin, not on an
+    /// item with no recorded sharer — but the line below stays visible either way, so a sharer can watch
+    /// their item reach the quorum. Hiding only the buttons (never the count) is the point: a rating the
+    /// viewer cannot give is still a rating they are allowed to see the progress of.
+    @ViewBuilder
+    private func ratingSection(_ resource: GroupResource) -> some View {
+        if resource.sharedByUID != nil {
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                if viewModel.canRate(resource, uid: meUid) {
+                    starButtons(resource)
+                }
+                Text(viewModel.ratingSummaryTitle(resource))
+                    .font(.sfCaption)
+                    .foregroundStyle(
+                        viewModel.isRatingHidden(resource)
+                            ? ColorTokens.textTertiary
+                            : ColorTokens.textSecondary
+                    )
+            }
+        }
+    }
+
+    /// Five stars, filled up to the person's own rating. Each is a 44 pt target with its own label.
+    private func starButtons(_ resource: GroupResource) -> some View {
+        let mine = viewModel.myRating(resource, uid: meUid) ?? 0
+        return HStack(spacing: Spacing.s1) {
+            ForEach(RatingRules.starRange, id: \.self) { star in
+                Button {
+                    Task { await viewModel.rate(resource, stars: star, uid: meUid) }
+                } label: {
+                    Image(systemName: star <= mine ? "star.fill" : "star")
+                        .font(.sfBody)
+                        .foregroundStyle(star <= mine ? ColorTokens.accentGold : ColorTokens.textTertiary)
+                        .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(viewModel.ratingStarLabel(star))
+            }
+        }
     }
 
     // MARK: Members
@@ -345,22 +392,22 @@ struct GroupDetailView: View {
                         // without four section headers the catalogue has no copy for.
                         ForEach(availableMaterials) { material in
                             pinRow(symbol: material.source.symbolName, title: material.title) {
-                                await viewModel.pin(material, by: me)
+                                await viewModel.pin(material, by: me, uid: meUid)
                             }
                         }
                         ForEach(availableDecks) { deck in
                             pinRow(symbol: GroupResourceKind.deck.symbolName, title: deck.title) {
-                                await viewModel.pin(deck, by: me)
+                                await viewModel.pin(deck, by: me, uid: meUid)
                             }
                         }
                         ForEach(availableSummaries) { summary in
                             pinRow(symbol: GroupResourceKind.summary.symbolName, title: summary.title) {
-                                await viewModel.pin(summary, by: me)
+                                await viewModel.pin(summary, by: me, uid: meUid)
                             }
                         }
                         ForEach(availableQuizzes) { quiz in
                             pinRow(symbol: GroupResourceKind.quiz.symbolName, title: quiz.title) {
-                                await viewModel.pin(quiz, by: me)
+                                await viewModel.pin(quiz, by: me, uid: meUid)
                             }
                         }
                     }
@@ -699,18 +746,25 @@ struct GroupDetailView: View {
                     id: "g1",
                     name: "Database revision",
                     members: [
-                        GroupMember(name: "Sara Ali", isOwner: true, isOnline: true),
-                        GroupMember(name: "Omar", isOnline: true),
+                        GroupMember(name: "Sara Ali", isOwner: true, isOnline: true, uid: "uid_sara"),
+                        GroupMember(name: "Omar", isOnline: true, uid: "uid_omar"),
                     ],
                     resources: [
-                        GroupResource(kind: .material, referenceId: "m1", title: "Lecture 4 — Normalisation", pinnedBy: "Omar"),
+                        GroupResource(
+                            kind: .material,
+                            referenceId: "m1",
+                            title: "Lecture 4 — Normalisation",
+                            pinnedBy: "Omar",
+                            sharedByUID: "uid_omar"
+                        ),
                     ],
                     nextSessionAt: .now.addingTimeInterval(3600)
                 ),
             ]),
             materials: InMemoryMaterialStore(seededWith: Material.samples),
             quizzes: InMemoryQuizStore(),
-            me: "Sara Ali"
+            me: "Sara Ali",
+            meUid: "uid_sara"
         )
     }
 }
