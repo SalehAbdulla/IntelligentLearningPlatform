@@ -409,6 +409,11 @@ struct SFTabBar<Tab: SFTabItem>: View {
         )
         .sensoryFeedback(.selection, trigger: selection)
         .accessibilityElement(children: .contain)
+        // The bar is CHROME: iOS tab bars do not scale with Dynamic Type, and at AX3 the glyphs
+        // (`.title3`) and captions grew so large they overflowed the pill (caught 26 Dec 2026 from
+        // the AX3 screenshots). Cap the whole bar at xxLarge — the labels stay readable, the bar
+        // keeps its shape, and VoiceOver still reads the full names.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     // MARK: Zones
