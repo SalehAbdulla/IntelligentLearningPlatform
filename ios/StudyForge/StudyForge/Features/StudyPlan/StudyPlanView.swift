@@ -270,7 +270,7 @@ struct StudyPlanView: View {
                 .foregroundStyle(ColorTokens.primary)
                 .accessibilityLabel(next.eyebrow)
 
-            Text(next.subject)
+            Text(next.session.subject)
                 .font(.sfTitleS)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
