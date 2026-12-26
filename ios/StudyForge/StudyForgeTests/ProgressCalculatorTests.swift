@@ -119,6 +119,13 @@ struct ProgressCalculatorTests {
         StudySession(subject: "Maths", estimatedMinutes: 45, scheduledAt: date, status: status)
     }
 
+    /// A session the student STARTED, so it is running rather than waiting.
+    private func running(at date: Date, startedAt: Date) -> StudySession {
+        StudySession(
+            subject: "Maths", estimatedMinutes: 45, scheduledAt: date, startedAt: startedAt
+        )
+    }
+
     @Test("No plan means no completion to report, not zero percent")
     func noPlanIsNil() {
         #expect(ProgressCalculator.planCompletion(nil, now: now) == nil)
@@ -144,19 +151,21 @@ struct ProgressCalculatorTests {
         #expect(completion?.percent == 100)
     }
 
-    @Test("A pending session due exactly now is upcoming, not missed")
+    @Test("A pending session inside its window is upcoming; only a passed end is missed")
     func sessionAtTheBoundaryIsUpcoming() {
-        // The boundary favours the student: the moment has arrived, not passed.
+        // The boundary favours the student: the moment has arrived, not passed — and a session
+        // INSIDE its window is still upcoming, however long the slot has been running.
         let completion = ProgressCalculator.planCompletion(
             plan([
                 session(.pending, at: now),
                 session(.pending, at: now.addingTimeInterval(-1)),
+                session(.pending, at: now.addingTimeInterval(-60 * 60)),
             ]),
             now: now
         )
 
-        #expect(completion?.upcoming == 1, "scheduled exactly now")
-        #expect(completion?.missed == 1, "one second ago")
+        #expect(completion?.upcoming == 2, "scheduled exactly now, and one still inside its window")
+        #expect(completion?.missed == 1, "only the session whose 45 minutes have gone")
     }
 
     @Test("Seven done of twenty-two is 32 percent, with the four counts adding up")
@@ -193,7 +202,21 @@ struct ProgressCalculatorTests {
         #expect(
             ProgressCalculator.sessionBucket(
                 session(.pending, at: now.addingTimeInterval(-1)), now: now
-            ) == .missed
+            ) == .upcoming,
+            "a minute into its own window is NOT a miss: the student still has the time"
+        )
+        #expect(
+            ProgressCalculator.sessionBucket(
+                session(.pending, at: now.addingTimeInterval(-60 * 60)), now: now
+            ) == .missed,
+            "the 45 minutes have gone and nobody started it"
+        )
+        #expect(
+            ProgressCalculator.sessionBucket(
+                running(at: now.addingTimeInterval(-60 * 60), startedAt: now.addingTimeInterval(-60 * 60)),
+                now: now
+            ) == .upcoming,
+            "a started session is never missed, however late the clock has moved"
         )
     }
 
