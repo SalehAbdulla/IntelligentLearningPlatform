@@ -1,9 +1,21 @@
 # Sprint 4 commits - Saleh Abdulla (202300540)
-# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. 56973ca1
-# 382 commits. Each is followed by its GitHub URL.
-# 53 further commits only touched this submission directory and are listed
+# branch feat/F02-firestore-data-layer, base 1cba77ee (first commit before 2026-12-20) .. f1306e4e
+# 388 commits. Each is followed by its GitHub URL.
+# 54 further commits only touched this submission directory and are listed
 #   at the end, uncounted: refreshing the evidence must not change the number it reports.
 
+f1306e4e  2026-12-26  test(F14): 300-char clamp + counter; notices have no target
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f1306e4e
+8c64b29d  2026-12-26  test(F14): 300-char clamp + counter; notices have no target
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/8c64b29d
+ab99a4d7  2026-12-26  feat(F14): counter a11y string
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/ab99a4d7
+f5dbd5ff  2026-12-26  feat(F14): counter a11y string
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f5dbd5ff
+bca83b5a  2026-12-26  feat(F14): remove destination options; message is a text area with live counter; pick audience scrolls to message
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/bca83b5a
+058b0ff3  2026-12-26  feat(F14): message capped at 300 chars (clamped + counter); drop the target field
+    https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/058b0ff3
 56973ca1  2026-12-26  test(F14): email match, admin delivery via user row, confirm copy, sender in row
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/56973ca1
 69f8c1f9  2026-12-26  test(F14): email match, admin delivery via user row, confirm copy, sender in row
@@ -770,6 +782,7 @@ f63f41c7  2026-11-07  fix(F06): handle pendingIdentifiers throw in failedPersist
     https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/f63f41c7
 
 BOOKKEEPING (not counted as contribution)
+362646f0  2026-12-26  docs(sprint-4): refresh evidence — admin delivery fix, confirm dialog, sender line (382 commits)
 bac62798  2026-12-25  docs(sprint-4): refresh evidence — plural role audience labels (372 commits)
 c15f1367  2026-12-25  docs(sprint-4): refresh evidence — Send bar above the tab bar
 c88a6dcf  2026-12-25  docs(sprint-4): refresh evidence — clearer target picker (366 commits)
