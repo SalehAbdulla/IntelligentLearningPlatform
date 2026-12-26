@@ -83,14 +83,14 @@ final class StaffAnnouncementComposerViewModel {
             .filter { !$0.isEmpty }
         return roster
             .filter { user in
-                guard StaffAudience.user(uid: user.id, name: user.displayName).isAllowed(for: senderRole) else {
+                guard StaffAudience.user(uid: user.id, name: user.displayName, email: user.email).isAllowed(for: senderRole) else {
                     return false
                 }
                 guard !tokens.isEmpty else { return true }
                 let haystack = (user.displayName + " " + user.email).lowercased()
                 return tokens.allSatisfy { haystack.contains($0) }
             }
-            .map { StaffAudience.user(uid: $0.id, name: $0.displayName) }
+            .map { StaffAudience.user(uid: $0.id, name: $0.displayName, email: $0.email) }
     }
 
     /// F14-g — how many user rows the picker draws at once. A roster can be 10,000 accounts, and
@@ -183,6 +183,27 @@ final class StaffAnnouncementComposerViewModel {
         guard let selectedAudience else { return nil }
         return L10n.staffRecipients.string(selectedRecipientCount, selectedAudience.title)
     }
+
+    // MARK: Send confirmation
+
+    /// The "are you sure" dialog's title — naming the audience, so the dialog is not generic.
+    var confirmTitle: String {
+        guard let audience = selectedAudience else { return L10n.staffConfirmTitle.string }
+        return L10n.staffConfirmTitleFor.string(audience.title)
+    }
+
+    /// The dialog's body: exactly what will be sent and to whom — the recipient, the title and
+    /// the message. A send is one-way (a notification lands in other people's inboxes), so the
+    /// confirmation shows the whole thing before it goes.
+    var confirmMessage: String {
+        let to = recipientSummary ?? L10n.staffNeedAudience.string
+        return L10n.staffConfirmBody.string(to, title.trimmingCharacters(in: .whitespacesAndNewlines),
+                                             message.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// The confirm button's label ("Send") and the cancel.
+    var confirmActionTitle: String { L10n.staffSendButton.string }
+    var confirmCancelTitle: String { L10n.commonCancel.string }
 
     // MARK: Loading
 
