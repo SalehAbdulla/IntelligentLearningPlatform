@@ -2,8 +2,13 @@
 //  PaywallViewModelTests.swift
 //  StudyForgeTests
 //
-//  L01's presentation logic: what a free vs. paid account sees, and how the term toggle
-//  drives the price, the per-month figure and the saving badge together.
+//  L01's presentation logic: what a free vs. paid account sees, how the term toggle drives the
+//  price, the per-month figure and the saving badge together, and — since the design match — the
+//  per-tier tagline, the PROPOSED member row and the one plan-named action.
+//
+//  L02's copy lives on the same view model (the compare screen is handed one), so its cells and
+//  "leaves out" bodies are asserted here too rather than in a suite of their own: they are the same
+//  object's answers to the same catalogue.
 //
 
 import Foundation
@@ -121,5 +126,120 @@ struct PaywallViewModelTests {
             "\(L10n.subscriptionFeatureMaterials.string) \(unlimited)",
             "\(L10n.subscriptionFeatureGroups.string) \(unlimited)",
         ])
+    }
+
+    // MARK: - The tagline and the proposed member row (L01)
+
+    @Test("Each card carries the agreed one-line tagline for its tier")
+    func taglines() {
+        let viewModel = makeViewModel()
+
+        #expect(viewModel.tagline(.free).contains("Try StudyForge"))
+        #expect(viewModel.tagline(.free).contains("15"))
+        #expect(viewModel.tagline(.plus).contains("For regular study"))
+        #expect(viewModel.tagline(.plus).contains("100"))
+        #expect(viewModel.tagline(.pro).contains("For exam season"))
+        // The wording is deliberately tentative: nothing enforces a fair-use limit yet, so the
+        // card must not claim one. See PART 1 of the F13 copy change.
+        #expect(viewModel.tagline(.pro).lowercased().contains("a fair-use limit may apply"))
+    }
+
+    @Test("The member cap is 5, 15 and 30, and the row says the limits are coming soon")
+    func proposedMemberCaps() {
+        let viewModel = makeViewModel()
+
+        #expect(viewModel.proposedMemberCap(.free) == 5)
+        #expect(viewModel.proposedMemberCap(.plus) == 15)
+        #expect(viewModel.proposedMemberCap(.pro) == 30)
+
+        // "coming soon" is the whole point: the cap is not enforced anywhere, so the row must not
+        // read as a limit the app applies today.
+        for plan in SubscriptionPlan.allCases {
+            let row = viewModel.proposedMembersRow(plan)
+            #expect(row.contains("coming soon"))
+            #expect(row.contains("\(viewModel.proposedMemberCap(plan))"))
+            #expect(row.contains("members per group"))
+        }
+    }
+
+    // MARK: - The price lines (L01)
+
+    @Test("Monthly names the term and quotes the annual alternative with its computed saving")
+    func monthlyPriceLines() {
+        let viewModel = makeViewModel()
+        viewModel.term = .monthly
+
+        #expect(viewModel.priceSuffixLabel(.plus) == L10n.subscriptionPerMonthShort.string)
+        #expect(viewModel.priceSuffixLabel(.pro) == L10n.subscriptionPerMonthShort.string)
+
+        let plus = viewModel.annualAlternativeLabel(.plus)
+        #expect(plus?.contains("19.000") == true, "the annual list price, from the catalogue")
+        #expect(plus?.contains("45") == true, "34.800 vs 19.000 is 45%, not a typed literal")
+
+        let pro = viewModel.annualAlternativeLabel(.pro)
+        #expect(pro?.contains("49.000") == true)
+        #expect(pro?.contains("46") == true)
+
+        // Free is never billed, so there is no term to name and no annual price to compare.
+        #expect(viewModel.priceSuffixLabel(.free) == nil)
+        #expect(viewModel.annualAlternativeLabel(.free) == nil)
+    }
+
+    @Test("Annual keeps its per-month equivalent and shows no annual alternative")
+    func annualPriceLines() {
+        let viewModel = makeViewModel()
+        viewModel.term = .annual
+
+        let suffix = viewModel.priceSuffixLabel(.plus)
+        #expect(suffix?.contains("1.583") == true, "19.000 / 12")
+        #expect(suffix?.contains(L10n.subscriptionPerMonth.string) == true)
+        #expect(viewModel.annualAlternativeLabel(.plus) == nil, "the card is already on annual")
+    }
+
+    // MARK: - The one primary action (L01 and L02)
+
+    @Test("The primary button names the selected plan, and defaults to Plus")
+    func continueTitleFollowsSelection() {
+        let viewModel = makeViewModel()
+
+        #expect(viewModel.selectedPlan == .plus)
+        #expect(viewModel.continueTitle == L10n.subscriptionContinueWith.string(
+            SubscriptionPlan.plus.displayName
+        ))
+        #expect(viewModel.continueTitle.contains(SubscriptionPlan.plus.displayName))
+
+        viewModel.selectedPlan = .pro
+        #expect(viewModel.continueTitle.contains(SubscriptionPlan.pro.displayName))
+    }
+
+    // MARK: - The compare screen (L02)
+
+    @Test("Pro's AI cell is Unlimited*, so the footnote has something to point at")
+    func compareAICell() {
+        let viewModel = makeViewModel()
+
+        #expect(viewModel.compareAIText(.free) == "15")
+        #expect(viewModel.compareAIText(.plus) == "100")
+        #expect(viewModel.compareAIText(.pro) == "\(L10n.subscriptionUnlimited.string)*")
+    }
+
+    @Test("Each leaves-out card names its tier and quotes the limits above it")
+    func leavesOutCards() {
+        let viewModel = makeViewModel()
+
+        #expect(L10n.subscriptionLeavesOutTitle.string(viewModel.planName(.free))
+            == "\(SubscriptionPlan.free.displayName) leaves out")
+
+        // The figures are the catalogue's and the proposed caps', not a second copy.
+        let free = viewModel.leavesOutBody(.free)
+        #expect(free.contains("\(SubscriptionPlan.free.dailyAIGenerationLimit)"))
+        #expect(free.contains("\(SubscriptionPlan.free.includedMaterials ?? 0)"))
+        #expect(free.contains("\(viewModel.proposedMemberCap(.free))"))
+
+        #expect(viewModel.leavesOutBody(.plus).contains("Unlimited AI generations"))
+        #expect(viewModel.leavesOutBody(.plus).contains("\(viewModel.proposedMemberCap(.plus))"))
+
+        #expect(viewModel.leavesOutBody(.pro).contains("Nothing in the limits above"))
+        #expect(viewModel.leavesOutBody(.pro).lowercased().contains("a fair-use limit may apply"))
     }
 }

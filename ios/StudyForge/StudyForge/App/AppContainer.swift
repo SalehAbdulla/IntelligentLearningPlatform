@@ -215,6 +215,28 @@ final class AppContainer {
     /// previewed and tested with `InMemorySubscriptionStore`.
     let subscriptions: any SubscriptionStore
 
+    /// The cards the student has saved for a SIMULATED payment (F13).
+    ///
+    /// LOCAL-FIRST for the same reason as `subscriptions`: `payments` and `subscriptions` are
+    /// Cloud-Function-write-only in `backend/firestore.rules`, so the on-device copy is what makes
+    /// the screen demonstrable before a project and a Tap account exist. Protocol-backed so a
+    /// preview or a test injects `InMemorySavedCardStore` and touches no disk — and so the store
+    /// that keeps a card can never be the one that keeps a pan: `SavedCard` has no field for one.
+    let savedCards: any SavedCardStore
+
+    /// Where the star rule gets its items (F13).
+    ///
+    /// The app's implementation returns NOTHING: there is no aggregate of ratings behind it yet, and
+    /// a provider that invented items would put fake stars on a real screen. Protocol-backed so a
+    /// preview or a test injects its own items and nothing else can.
+    let rewardItems: any RewardItemProviding
+
+    /// The simulated reward coupons a star tier issues (F13).
+    ///
+    /// LOCAL-FIRST like `savedCards`, and stored the same way: one uid-scoped JSON file on device,
+    /// behind a protocol so previews and tests use `InMemoryRewardCouponStore` and touch no disk.
+    let rewardCoupons: any RewardCouponStore
+
     /// Whoever takes the money (F13). Protocol-backed so `SimulatedTapGateway` serves the
     /// demo and the tests while `TapPaymentsGateway` / `StoreKitGateway` remain the swap-in
     /// seam that docs/04 §6's App-Store-compliance argument depends on.
@@ -316,6 +338,12 @@ final class AppContainer {
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
         // simulated gateway, no disk, no network, no Firebase project.
         subscriptions: any SubscriptionStore = InMemorySubscriptionStore(),
+        // Defaulted like `subscriptions` above: a preview or a test gets in-memory cards, no disk.
+        savedCards: any SavedCardStore = InMemorySavedCardStore(),
+        // Defaulted for the same reason, and deliberately EMPTY: no star data is shipped, so a real
+        // build shows the rewards screen at zero stars rather than inventing items to fill it.
+        rewardItems: any RewardItemProviding = EmptyRewardItemProvider(),
+        rewardCoupons: any RewardCouponStore = InMemoryRewardCouponStore(),
         payments: (any PaymentGateway)? = nil,
         courses: any CourseStore = InMemoryCourseStore(),
         coach: any CoachStore = InMemoryCoachStore(),
@@ -349,6 +377,9 @@ final class AppContainer {
         self.taxonomy = taxonomy
         self.broadcasts = broadcasts
         self.subscriptions = subscriptions
+        self.savedCards = savedCards
+        self.rewardItems = rewardItems
+        self.rewardCoupons = rewardCoupons
         // Development stays on the deterministic simulator, so the demo and CI never depend on
         // a deployed function or a Tap account. Staging uses Tap; production uses StoreKit (a
         // real App Store release must). See `defaultGateway`.
@@ -364,6 +395,8 @@ final class AppContainer {
         self.onboarding = onboarding
         self.hasResolvedAuth = false
         self.session = auth.currentSession()
+        // The ceiling follows the account from the first frame, not the `.free` default.
+        self.ai.governor.apply(plan: self.session?.plan ?? .free)
     }
 
     /// Pushes the stored admin AI configuration into the live router and governor.
@@ -373,6 +406,22 @@ final class AppContainer {
         guard let configuration = try? await aiConfigurations.configuration() else { return }
         ai.policy = configuration.policy
         ai.governor.limitOverride = configuration.dailyQuotaOverride
+    }
+
+    /// Re-reads the account's plan and applies it to the session and the AI ceiling.
+    ///
+    /// `UserSession.plan` comes from the ID token, and the provider refreshes that token on its own
+    /// schedule — not when a purchase completes — so a student who has just paid is still `free` in
+    /// the claims. The entitlement record is the source of truth, so it decides here; the claim is
+    /// only the fallback for an account with nothing stored or with a lapsed record. The read is
+    /// awaited, so the plan is applied only while the SAME uid is still signed in.
+    func refreshPlan() async {
+        guard let claims = auth.currentSession(), session?.id == claims.id else { return }
+        let stored = try? await subscriptions.subscription(for: claims.id)
+        let plan = (stored?.isPremium == true ? stored?.plan : nil) ?? claims.plan
+        guard let current = session, current.id == claims.id else { return }
+        session = current.withPlan(plan)
+        ai.governor.apply(plan: plan)
     }
 
     /// Asks the catalogue store what the wizard's pickers should offer.
@@ -406,10 +455,16 @@ final class AppContainer {
             for await state in stream {
                 guard let self else { return }
                 self.session = state.session
+                // A different account, or a refreshed claim, moves the ceiling with the session.
+                self.ai.governor.apply(plan: state.session?.plan ?? .free)
                 if state.isResolved { self.hasResolvedAuth = true }
                 // Re-checked on every auth event, not just the first: a sign-out has to
                 // clear the answer, and signing in as somebody else has to re-ask.
                 await self.refreshProfileStatus(for: state.session)
+                // LAST, so launch does not wait for the subscription read: the claim's plan is
+                // already applied above, and this only refines it from the entitlement record. A
+                // no-op when nobody is signed in.
+                await self.refreshPlan()
             }
         }
         authObservation.withLock { $0 = task }
@@ -457,6 +512,30 @@ final class AppContainer {
         // Cancelled explicitly: without this, a container created and discarded, as
         // previews and tests do, would leave a task awaiting a stream forever.
         authObservation.withLock { $0?.cancel() }
+    }
+}
+
+// MARK: - Session plan
+
+/// The same account with a different plan.
+///
+/// `UserSession.plan` is immutable on purpose — a screen must not be able to give itself an
+/// entitlement — but the plan a session carries comes from the ID-token claim, and the provider
+/// refreshes that token on its own schedule rather than when a purchase completes. This is how a
+/// resolved entitlement replaces the claim without rebuilding the session by hand, and it lives
+/// here rather than on `UserSession` because `AppContainer.refreshPlan()` is its only caller.
+private extension UserSession {
+
+    func withPlan(_ plan: SubscriptionPlan) -> UserSession {
+        UserSession(
+            id: id,
+            displayName: displayName,
+            role: role,
+            plan: plan,
+            groupIds: groupIds,
+            email: email,
+            isEmailVerified: isEmailVerified
+        )
     }
 }
 
@@ -596,6 +675,13 @@ extension AppContainer {
             // one until a Tap account exists; swapping it is the one-line change `payments:`
             // exists for.
             subscriptions: FileSubscriptionStore(),
+            // Saved cards persist on device too. Only the brand, the last four digits, the expiry
+            // and the holder's name ever reach this file — see `SavedCard`.
+            savedCards: FileSavedCardStore(),
+            // Reward coupons persist beside them, one uid-scoped file. The star ITEMS stay empty in
+            // every build: there is no aggregate of ratings to read, and inventing one would be fake
+            // data, so `EmptyRewardItemProvider` is the real implementation rather than a stub.
+            rewardCoupons: FileRewardCouponStore(),
             courses: FileCourseStore(),
             coach: FileCoachStore()
         )

@@ -24,10 +24,29 @@ struct PaymentView: View {
 
     @State private var viewModel: PaymentViewModel
 
-    init(container: AppContainer, order: Order, onFinish: @escaping () -> Void = {}) {
+    /// Drives the push into "Card details" from the Card row.
+    @State private var showingCards = false
+
+    /// The reward coupon the order summary applied, if any.
+    ///
+    /// Carried rather than re-derived from `order.promoCode`, because a reward coupon and a typed
+    /// promo code share that field: only the checkout knows which one it applied, and only a coupon
+    /// is a thing this app may mark spent.
+    init(
+        container: AppContainer,
+        order: Order,
+        rewardCoupon: RewardCoupon? = nil,
+        onFinish: @escaping () -> Void = {}
+    ) {
         self.container = container
         self.onFinish = onFinish
-        _viewModel = State(initialValue: PaymentViewModel(order: order, gateway: container.payments))
+        _viewModel = State(initialValue: PaymentViewModel(
+            order: order,
+            gateway: container.payments,
+            savedCards: container.savedCards,
+            rewardCoupons: container.rewardCoupons,
+            rewardCoupon: rewardCoupon
+        ))
     }
 
     var body: some View {
@@ -55,6 +74,22 @@ struct PaymentView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
+        .task { await viewModel.loadSavedCards() }
+        .navigationDestination(isPresented: $showingCards) {
+            // The saved-cards screen is a STEP here, not a detour: either the card it hands back
+            // (Continue, or one just saved) closes it and enables Pay with that card. Paying is
+            // still a separate tap on this screen.
+            SavedCardsView(uid: viewModel.order.uid, store: container.savedCards) { card in
+                showingCards = false
+                viewModel.selectCard(card)
+            }
+        }
+        // A student who changes the default and comes back with the back button gets the list
+        // re-read, so the Card row and Pay cannot name a card the store has stopped defaulting.
+        .onChange(of: showingCards) { _, isPresented in
+            guard !isPresented else { return }
+            Task { await viewModel.loadSavedCards() }
+        }
         .navigationBarBackButtonHidden(viewModel.isProcessing || viewModel.receipt != nil)
     }
 
@@ -81,8 +116,18 @@ struct PaymentView: View {
 
             SFPrimaryButton(
                 title: viewModel.payTitle,
-                action: { Task { await viewModel.pay() } }
+                isEnabled: viewModel.canPay,
+                action: pay
             )
+
+            // Why Pay is disabled, said once. It appears only after the card read has finished and
+            // found nothing, so it never flashes while the screen is still loading.
+            if let hint = viewModel.cardRequiredHint {
+                Text(hint)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             Text(viewModel.secureNote)
                 .font(.sfFootnote)
@@ -96,6 +141,10 @@ struct PaymentView: View {
 
         return Button {
             viewModel.method = method
+            // The Card row is the way into "Card details": the row already names the saved card, so
+            // tapping it goes to the screen that name comes from. The other methods have nothing to
+            // manage, so they only select.
+            if method == .card { showingCards = true }
         } label: {
             HStack(spacing: Spacing.s3) {
                 Image(systemName: method.symbolName)
@@ -103,9 +152,21 @@ struct PaymentView: View {
                     .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textTertiary)
                     .accessibilityHidden(true)
 
-                Text(viewModel.methodName(method))
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(viewModel.methodName(method))
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+
+                    // "Visa •••• 4242 · default" or "Add a card" — the card this payment would use,
+                    // on the row that selects it, so the student does not have to open Card details
+                    // to find out which card is behind the button.
+                    if method == .card {
+                        Text(viewModel.cardRowSummary)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
 
                 Spacer(minLength: 0)
 
@@ -188,6 +249,12 @@ struct PaymentView: View {
                 }
                 .padding(Spacing.s4)
                 .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+
+                EmailReceiptButton(
+                    receipt: receipt,
+                    name: container.session?.displayName ?? "",
+                    email: container.session?.email ?? ""
+                )
             }
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
@@ -215,7 +282,7 @@ struct PaymentView: View {
             if viewModel.canRetrySameMethod {
                 SFPrimaryButton(
                     title: viewModel.retryTitle,
-                    action: { Task { await viewModel.pay() } }
+                    action: pay
                 )
             }
 
@@ -223,6 +290,22 @@ struct PaymentView: View {
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.primary)
                 .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+        }
+    }
+
+    // MARK: - Paying
+
+    /// Charges, then re-reads the account's plan once the charge has gone through.
+    ///
+    /// The gateway writes the ENTITLEMENT; the session and the AI ceiling are derived from it. The
+    /// claim behind `UserSession.plan` is only refreshed when the provider refreshes its token, so
+    /// without this Home would keep saying Free — and the daily AI cap would stay at Free's — until
+    /// that happened. Called by Pay and by the failure screen's Retry, because both can succeed.
+    private func pay() {
+        Task {
+            await viewModel.pay()
+            guard viewModel.receipt != nil else { return }
+            await container.refreshPlan()
         }
     }
 }

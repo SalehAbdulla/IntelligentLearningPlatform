@@ -56,6 +56,9 @@ struct Order: Equatable, Sendable {
     /// The applied promo code, echoed on the receipt.
     let promoCode: String?
 
+    /// Last four digits of the card being charged, for the receipt. Never more than four.
+    var cardLast4: String? = nil
+
     /// The key that makes replaying this order harmless (docs/04 §6 point 4).
     ///
     /// Built the same way as the Cloud Function's key — `uid:plan:term:YYYY-MM-DD` — so a

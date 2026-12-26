@@ -806,34 +806,54 @@
 /* ── F13 Subscription & Payments (L01–L10, B13) ─────────────────────────── */
 "subscription.title"              = "Subscription";
 "subscription.paywallTitle"       = "Choose your plan";
-"subscription.paywallSubtitle"    = "Unlock more AI generations, saved materials and group spaces.";
+"subscription.paywallSubtitle"    = "Unlock more AI generations every day.";
 "subscription.termMonthly"        = "Monthly";
 "subscription.termAnnual"         = "Annual";
 "subscription.savePercent"        = "Save %d%%";
 "subscription.recommended"        = "Recommended";
 "subscription.restore"            = "Restore purchases";
 "subscription.perMonth"           = "per month";
+"subscription.perMonthShort"      = "/ month";
 "subscription.current"            = "Current plan";
+"subscription.continueWith"       = "Continue with %@";
+"subscription.taglineFree"        = "Try StudyForge with 15 AI generations a day.";
+"subscription.taglinePlus"        = "For regular study: 100 AI generations a day.";
+"subscription.taglinePro"         = "For exam season: unlimited AI generations. A fair-use limit may apply.";
+"subscription.orAnnual"           = "or %@ a year, save %d%%";
 "subscription.compareTitle"       = "Compare plans";
-"subscription.featureAI"          = "AI generations / day";
+"subscription.compareNote"        = "Prices are on the plan screen. *A fair-use limit may apply.";
+"subscription.chipAILimitOnly"    = "Today only the AI limit is checked";
+"subscription.chipMembersProposed" = "Member limits coming soon";
+"subscription.leavesOutTitle"     = "%@ leaves out";
+"subscription.leavesOutFree"      = "More than %d AI generations a day, more than %d saved materials, a second group space and groups of more than %d.";
+"subscription.leavesOutPlus"      = "Unlimited AI generations, unlimited saved materials and groups of more than %d members.";
+"subscription.leavesOutPro"       = "Nothing in the limits above. A fair-use limit may apply on unlimited AI generations.";
+"subscription.featureAI"          = "AI generations a day";
 "subscription.featureMaterials"   = "Saved materials";
 "subscription.featureGroups"      = "Group spaces";
+"subscription.featureMembers"     = "Members per group";
 "subscription.unlimited"          = "Unlimited";
-"subscription.choose"             = "Choose %@";
+"subscription.unlimitedMarked"    = "Unlimited*";
+"subscription.proposedMembers"    = "Up to %d members per group (coming soon)";
 "subscription.checkoutTitle"      = "Order summary";
 "subscription.planLabel"          = "Plan";
 "subscription.termLabel"          = "Billing";
-"subscription.subtotal"           = "Subtotal";
-"subscription.discount"           = "Discount";
-"subscription.vat"                = "VAT (%d%%)";
-"subscription.vatIncluded"        = "VAT %d%% is included in the price.";
+"subscription.listPrice"          = "Price (list)";
+"subscription.simulatedPayment"   = "Simulated payment. No money will be charged. VAT %d%% is included in the price.";
 "subscription.total"              = "Total";
+"subscription.includesVat"        = "Includes VAT %d%%: %@";
 "subscription.promoLabel"         = "Promo code";
 "subscription.promoPlaceholder"   = "Enter code";
 "subscription.promoApply"         = "Apply";
 "subscription.promoApplied"       = "Code %@ applied";
 "subscription.promoInvalid"       = "That promo code isn't valid";
+"subscription.promoLine"          = "Promo code (%@)";
+"subscription.promoRemove"        = "Remove";
+"subscription.promoRemoveLabel"   = "Remove promo code";
+"subscription.promoSandboxNote"   = "STUDY20 and WELCOME10 are device-only test codes.";
 "subscription.terms"              = "I agree to the subscription terms";
+"subscription.paymentChoiceNote"  = "You choose how to pay on the next screen: card, BenefitPay or Apple Pay.";
+"subscription.simulatedCharge"    = "Simulated payment. No money will be charged.";
 "subscription.proceed"            = "Proceed to payment";
 "subscription.paymentTitle"       = "Payment";
 "subscription.methodTitle"        = "Payment method";
@@ -842,8 +862,9 @@
 "subscription.methodApplePay"     = "Apple Pay";
 "subscription.methodKnet"         = "KNET";
 "subscription.redirectNote"       = "You'll return to StudyForge automatically.";
+"subscription.cardRequiredHint"   = "Add a card first to pay with Card.";
 "subscription.pay"                = "Pay %@";
-"subscription.secureNote"         = "Card details are handled by the payment provider and never touch StudyForge.";
+"subscription.secureNote"         = "Only the last 4 digits are saved. The full card number and CVV are never stored.";
 "subscription.processing"         = "Processing payment…";
 "subscription.processingNote"     = "Please don't close the app.";
 "subscription.neverDouble"        = "You won't be charged twice.";
@@ -876,6 +897,70 @@
 "subscription.freeBody"           = "You're on the free plan. Upgrade for more AI generations and materials.";
 "subscription.history"            = "Billing history";
 "subscription.noHistory"          = "No payments yet";
+"subscription.rewardCouponOffer"     = "Your reward coupon: %d%% off %@";
+"subscription.rewardCouponApply"     = "Use coupon";
+"subscription.rewardCouponApplied"   = "Reward coupon %@ applied";
+"subscription.rewardCouponExclusive" = "A reward coupon can't be combined with another code. Remove it first.";
+
+/* ── F13 saved cards ("Card details") ─────────────────────────────────────
+ * The saved-card list and its add-card sheet. Every line here is used by
+ * Features/Subscription/SavedCardsView.swift or SavedCardsViewModel.swift.
+ * `savedCards.error.testCard` is fixed wording: the build charges nobody, so
+ * it accepts exactly the one published test number and says so.
+ * `%@` in cardLine is the brand and then the last four digits; `%@` twice in
+ * expiryLine is the "12/28" value and the holder's name.
+ * ──────────────────────────────────────────────────────────────────────── */
+"savedCards.title"               = "Card details";
+"savedCards.add"                 = "Add a card";
+"savedCards.continueToPayment"   = "Continue to payment";
+"savedCards.save"                = "Save card";
+"savedCards.securityNote"        = "Only the last 4 digits of a card are saved. The full number and the CVV are never saved.";
+"savedCards.simulatedNote"       = "Simulated payment. No money will be charged.";
+"savedCards.emptyTitle"          = "No cards saved";
+"savedCards.emptyBody"           = "Add a card to see it here.";
+"savedCards.setDefault"          = "Set as default";
+"savedCards.remove"              = "Remove";
+"savedCards.actions"             = "Card actions";
+"savedCards.cardLine"            = "%@ •••• %@";
+"savedCards.defaultLine"         = "%@ · default";
+"savedCards.expiryLine"          = "Expires %@ · %@";
+"savedCards.expiryValue"         = "%02d/%02d";
+"savedCards.numberLabel"         = "Card number";
+"savedCards.numberPlaceholder"   = "1234 5678 9012 3456";
+"savedCards.expiryLabel"         = "Expiry (MM/YY)";
+"savedCards.expiryPlaceholder"   = "MM/YY";
+"savedCards.cvvLabel"            = "CVV";
+"savedCards.cvvPlaceholder"      = "123";
+"savedCards.holderLabel"         = "Name on card";
+"savedCards.holderPlaceholder"   = "As printed on the card";
+"savedCards.testCardHint"        = "Test mode, no money is taken. Any card number works. Do not enter a real card.";
+"savedCards.error.testCard"      = "Enter the full card number, 12 to 19 digits.";
+"savedCards.error.expiry"        = "Enter the expiry as MM/YY.";
+"savedCards.error.expired"       = "That card has expired. Enter month/year, for example 12/28.";
+"savedCards.error.cvv"           = "Enter the security code: 3 digits, or 4 for American Express.";
+"savedCards.error.holder"        = "Enter the name printed on the card.";
+
+/* ── F13 star rewards and coupons ("My stars & coupons") ───────────────────
+ * A student's stars, the tier they are working toward, and the simulated
+ * coupons those tiers issue. Every line here says a coupon is simulated: it
+ * discounts the in-app checkout and is not a real voucher.
+ * `reward.progressOf` takes the stars earned and the next tier's; `%@` in
+ * `reward.progressRemaining` is the next reward ("20% off Pro").
+ * ──────────────────────────────────────────────────────────────────────── */
+"reward.title"                   = "My stars & coupons";
+"reward.starsLabel"              = "Stars earned";
+"reward.progressOf"              = "%d of %d stars";
+"reward.progressRemaining"       = "%d more to unlock %@";
+"reward.allUnlocked"             = "Every reward is unlocked.";
+"reward.couponsTitle"            = "Coupons";
+"reward.couponLine"              = "%d%% off %@";
+"reward.couponExpiry"            = "Expires %@";
+"reward.couponUsed"              = "Used";
+"reward.couponExpired"           = "Expired";
+"reward.noCoupons"               = "No coupons yet.";
+"reward.simulatedNote"           = "Coupons are simulated. They discount the in-app checkout only, and are not real vouchers.";
+"reward.emptyTitle"              = "No stars yet";
+"reward.emptyBody"               = "Stars come from items other students rate. An item needs enough raters and a 4.0 average before its stars count.";
 
 
 /* ── F11 Tutor content studio (J01–J10) ──────────────────────────────────── */
@@ -1039,3 +1124,18 @@
 "coach.cloudPrivacyNote"          = "The cloud generates the wording, but the passages are found on your device. Your files are never uploaded.";
 "coach.continueOffline"           = "Continue offline";
 
+
+/* F13 emailed receipt */
+"receipt.email.button" = "Email this receipt";
+"receipt.email.hint" = "Your receipt opens ready-made in a mail app. Check your address, then press Send.";
+"receipt.email.sent" = "Receipt sent to %@. Open your mail app to read it.";
+"receipt.email.share" = "Choose your mail app, add your address and press Send.";
+"receipt.email.subject" = "Your StudyForge receipt %@";
+"receipt.heading" = "Payment receipt";
+"receipt.greeting" = "Hi %@,";
+"receipt.thanks" = "Thank you. Your %@ plan is active.";
+"receipt.plan" = "Plan";
+"receipt.subtotal" = "Subtotal";
+"receipt.vat" = "VAT";
+"receipt.total" = "Total paid";
+"receipt.footer" = "Test payment. No money was taken.";

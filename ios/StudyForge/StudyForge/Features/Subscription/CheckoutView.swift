@@ -3,8 +3,18 @@
 //  StudyForge
 //
 //  L03 — `120_Checkout_OrderSummary_BHD_{M3}` (docs/03 §L, P0). The order summary: plan and
-//  term, subtotal / discount / VAT / total in BHD, a promo-code field, the terms checkbox
-//  and the one primary action that opens payment.
+//  term, the list price, the applied code's discount, the total with the VAT portion stated
+//  under it, a promo-code field, the terms checkbox and the one primary action that opens
+//  payment.
+//
+//  WHY THE PRICE ROW IS THE GROSS, AND THE VAT IS A SENTENCE
+//  --------------------------------------------------------
+//  The design's summary reads Price (list) 19.000 → Promo code (STUDY20) −3.800 → Total 15.200,
+//  and that is exactly what `Order.build` computes from the same two numbers, so it adds up on
+//  screen. The VAT is not a row between them because it is INCLUDED in the total, not added to
+//  it; drawing it as a line item made the four numbers look like a sum that does not reconcile
+//  (13.818 − 3.800 + 1.382 is not 15.200). It is now a sentence under the total, which is what
+//  "Includes VAT" means.
 //
 //  WHY TERMS GATE THE BUTTON
 //  -------------------------
@@ -17,7 +27,8 @@ import SwiftUI
 
 // Accessibility: the order-summary rows and the pay button are already covered by the shared
 // components (`SFDetailRow` announces a label and a value; `SFPrimaryButton` announces its working
-// state), so this screen only has to hide the decorative divider between the subtotal and the total.
+// state), so this screen only has to hide the decorative divider between the discount and the
+// total, and give the bare "Remove" control the label that says WHAT it removes.
 
 struct CheckoutView: View {
 
@@ -40,7 +51,8 @@ struct CheckoutView: View {
         _viewModel = State(initialValue: CheckoutViewModel(
             uid: container.session?.id ?? "",
             plan: plan,
-            term: term
+            term: term,
+            rewardCoupons: container.rewardCoupons
         ))
     }
 
@@ -48,8 +60,23 @@ struct CheckoutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 summary
+                rewardCoupon
                 promo
                 terms
+
+                // Where the money goes and what it is, said before the button that starts it.
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Text(viewModel.paymentChoiceNote)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(viewModel.simulatedChargeNote)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 SFPrimaryButton(
                     title: viewModel.proceedTitle,
                     isEnabled: viewModel.canProceed,
@@ -63,9 +90,17 @@ struct CheckoutView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
+        // The account's own coupon, if it has one for this plan. Read once: the offer does not
+        // change while the summary is open, and a failure here simply means no offer.
+        .task { await viewModel.loadCoupons() }
         .navigationDestination(isPresented: $showingPayment) {
             if let order = viewModel.order {
-                PaymentView(container: container, order: order, onFinish: onFinish)
+                PaymentView(
+                    container: container,
+                    order: order,
+                    rewardCoupon: viewModel.appliedRewardCoupon,
+                    onFinish: onFinish
+                )
             }
         }
     }
@@ -76,21 +111,61 @@ struct CheckoutView: View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             SFDetailRow(row: DetailRow(id: "plan", label: viewModel.planLabel, value: viewModel.planValue))
             SFDetailRow(row: DetailRow(id: "term", label: viewModel.termLabel, value: viewModel.termValue))
-            SFDetailRow(row: DetailRow(id: "subtotal", label: viewModel.subtotalLabel, value: viewModel.subtotalValue))
 
-            if viewModel.hasDiscount {
-                SFDetailRow(row: DetailRow(id: "discount", label: viewModel.discountLabel, value: viewModel.discountValue))
+            // The GROSS list price, so the discount below it subtracts from a number that is on
+            // screen: 19.000 − 3.800 = 15.200 is the arithmetic the student can check.
+            SFDetailRow(row: DetailRow(
+                id: "listPrice",
+                label: viewModel.listPriceLabel,
+                value: viewModel.listPriceValue
+            ))
+
+            if let discount = viewModel.appliedDiscountRow {
+                SFDetailRow(row: discount)
             }
-
-            SFDetailRow(row: DetailRow(id: "vat", label: viewModel.vatLabel, value: viewModel.vatValue))
 
             Divider()
                 .accessibilityHidden(true)
 
             SFDetailRow(row: DetailRow(id: "total", label: viewModel.totalLabel, value: viewModel.totalValue))
+
+            // The tax is INSIDE the total, so it is stated under it rather than summed above it.
+            Text(viewModel.includesVatNote)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(Spacing.s4)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+    }
+
+    // MARK: Reward coupon (F13)
+
+    /// The account's own discount, offered ABOVE the code field.
+    ///
+    /// Above rather than beside, because the two are mutually exclusive: sitting them together would
+    /// suggest they can be combined, and the only way to apply the coupon is to take the slot the
+    /// typed code would otherwise hold. The panel disappears once a coupon is applied — the discount
+    /// row in the summary is then the single statement of what was applied.
+    @ViewBuilder
+    private var rewardCoupon: some View {
+        if let offer = viewModel.rewardCouponOffer {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Text(offer)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(viewModel.rewardCouponApplyTitle) { viewModel.applyRewardCoupon() }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                    .accessibilityAddTraits(.isButton)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
+        }
     }
 
     // MARK: Promo (L03)
@@ -112,11 +187,35 @@ struct CheckoutView: View {
                     .frame(minHeight: Layout.minTouchTarget)
             }
 
-            if let message = viewModel.promoMessage {
-                Text(message)
-                    .font(.sfFootnote)
-                    .foregroundStyle(viewModel.promoIsError ? ColorTokens.error : ColorTokens.successText)
-                    .fixedSize(horizontal: false, vertical: true)
+            // Which codes work, said plainly and without a claim the model cannot support: there
+            // is no expiry and no single-use rule behind a `PromoCode`, so neither is mentioned.
+            Text(viewModel.promoSandboxNote)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            // The applied/rejected feedback, with Remove beside it: the code it removes is the one
+            // named in the sentence, and removing is the only thing to do at that point.
+            if viewModel.promoMessage != nil || viewModel.canRemovePromo {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
+                    if let message = viewModel.promoMessage {
+                        Text(message)
+                            .font(.sfFootnote)
+                            .foregroundStyle(viewModel.promoIsError ? ColorTokens.error : ColorTokens.successText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: Spacing.s2)
+
+                    if viewModel.canRemovePromo {
+                        Button(viewModel.promoRemoveTitle) { viewModel.clearPromo() }
+                            .font(.sfBodyEmph)
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(minHeight: Layout.minTouchTarget)
+                            // "Remove" alone does not say what it removes.
+                            .accessibilityLabel(viewModel.promoRemoveAccessibilityLabel)
+                    }
+                }
             }
         }
     }

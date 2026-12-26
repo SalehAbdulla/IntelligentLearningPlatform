@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import PDFKit
 import Testing
 @testable import StudyForge
 
@@ -19,11 +20,47 @@ struct PaymentFlowViewModelTests {
         try Order.build(uid: "u1", plan: plan, term: term)
     }
 
+    /// A saved card exactly as the add-card sheet would have produced it: here with the published test
+    /// number. The holder is a fixture, not a person.
+    private func savedCard(isDefault: Bool = true) -> SavedCard {
+        SavedCard(
+            brand: "Visa",
+            last4: "4242",
+            expiryMonth: 12,
+            expiryYear: 2028,
+            holderName: "Test Student",
+            isDefault: isDefault
+        )
+    }
+
+    /// A card store holding `cards` for the order's account (`u1`). Passing `[]` is "this student
+    /// has saved no card"; leaving it out is "one default card", the state checkout needs.
+    private func cardStore(_ cards: [SavedCard]? = nil) -> InMemorySavedCardStore {
+        InMemorySavedCardStore(seededWith: ["u1": cards ?? [savedCard()]])
+    }
+
+    /// A view model with its saved cards already read — the state the screen is in when Pay first
+    /// becomes usable, so a test asserts the charge rather than the load.
+    private func makeViewModel(
+        plan: SubscriptionPlan = .plus,
+        term: BillingTerm = .monthly,
+        cards: [SavedCard]? = nil,
+        gateway: SimulatedTapGateway
+    ) async throws -> PaymentViewModel {
+        let viewModel = PaymentViewModel(
+            order: try makeOrder(plan: plan, term: term),
+            gateway: gateway,
+            savedCards: cardStore(cards)
+        )
+        await viewModel.loadSavedCards()
+        return viewModel
+    }
+
     @Test("A successful charge leaves an entitlement AND a receipt in the store")
     func successWritesBoth() async throws {
         let store = InMemorySubscriptionStore()
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
-        let viewModel = PaymentViewModel(order: try makeOrder(), gateway: gateway)
+        let viewModel = try await makeViewModel(gateway: gateway)
 
         await viewModel.pay()
 
@@ -39,7 +76,7 @@ struct PaymentFlowViewModelTests {
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
         await gateway.forceFailure(.cardDeclined)
 
-        let viewModel = PaymentViewModel(order: try makeOrder(), gateway: gateway)
+        let viewModel = try await makeViewModel(gateway: gateway)
         await viewModel.pay()
 
         #expect(viewModel.failureReason == .cardDeclined)
@@ -53,12 +90,12 @@ struct PaymentFlowViewModelTests {
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
 
         await gateway.forceFailure(.cardDeclined)
-        let declined = PaymentViewModel(order: try makeOrder(), gateway: gateway)
+        let declined = try await makeViewModel(gateway: gateway)
         await declined.pay()
         #expect(declined.canRetrySameMethod == false)
 
         await gateway.forceFailure(.network)
-        let flaky = PaymentViewModel(order: try makeOrder(), gateway: gateway)
+        let flaky = try await makeViewModel(gateway: gateway)
         await flaky.pay()
         #expect(flaky.canRetrySameMethod)
     }
@@ -68,9 +105,13 @@ struct PaymentFlowViewModelTests {
         let store = InMemorySubscriptionStore()
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
         let order = try makeOrder()
+        let cards = cardStore()
 
-        await PaymentViewModel(order: order, gateway: gateway).pay()
-        await PaymentViewModel(order: order, gateway: gateway).pay()
+        for _ in 0..<2 {
+            let viewModel = PaymentViewModel(order: order, gateway: gateway, savedCards: cards)
+            await viewModel.loadSavedCards()
+            await viewModel.pay()
+        }
 
         #expect(try await store.payments(for: "u1").count == 1)
     }
@@ -81,7 +122,7 @@ struct PaymentFlowViewModelTests {
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
         await gateway.forceFailure(.insufficientFunds)
 
-        let viewModel = PaymentViewModel(order: try makeOrder(), gateway: gateway)
+        let viewModel = try await makeViewModel(gateway: gateway)
         await viewModel.pay()
         #expect(viewModel.failureReason != nil)
 
@@ -94,7 +135,7 @@ struct PaymentFlowViewModelTests {
     func receiptRows() async throws {
         let store = InMemorySubscriptionStore()
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
-        let viewModel = PaymentViewModel(order: try makeOrder(), gateway: gateway)
+        let viewModel = try await makeViewModel(gateway: gateway)
 
         await viewModel.pay()
 
@@ -106,11 +147,30 @@ struct PaymentFlowViewModelTests {
         #expect(values.contains(receipt.tapChargeId))
     }
 
+    @Test("The receipt carries the last four of the card that was saved")
+    func receiptUsesTheSavedCard() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let card = SavedCard(
+            brand: "Mastercard",
+            last4: "4444",
+            expiryMonth: 12,
+            expiryYear: 2028,
+            holderName: "Test Student",
+            isDefault: true
+        )
+        let viewModel = try await makeViewModel(cards: [card], gateway: gateway)
+
+        await viewModel.pay()
+
+        #expect(viewModel.receipt?.last4 == "4444")
+    }
+
     @Test("The unlocked list is the plan's entitlement, with unlimited spelled out")
     func unlockedRows() async throws {
         let store = InMemorySubscriptionStore()
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
-        let viewModel = PaymentViewModel(order: try makeOrder(plan: .pro), gateway: gateway)
+        let viewModel = try await makeViewModel(plan: .pro, gateway: gateway)
 
         await viewModel.pay()
 
@@ -118,5 +178,191 @@ struct PaymentFlowViewModelTests {
         #expect(rows.count == 3)
         // Pro is unlimited on materials and groups.
         #expect(rows.contains { $0.value == L10n.subscriptionUnlimited.string })
+    }
+
+    @Test("KNET is not offered in the method list")
+    func knetIsNotOffered() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = try await makeViewModel(gateway: gateway)
+
+        // The order summary on L03 names these three, so L04 must not offer a fourth.
+        #expect(viewModel.methods == [.card, .benefitPay, .applePay])
+        #expect(viewModel.methods.contains(.knet) == false)
+
+        // …but the CASE survives, and still has its name: a stored KNET receipt from the gateway
+        // (or from a student's history) has to render, and deleting the case would break reading
+        // records the server still understands.
+        #expect(PaymentMethod.allCases.contains(.knet), "the case stays; only the menu omits it")
+        #expect(viewModel.methodName(.knet) == L10n.subscriptionMethodKnet.string)
+    }
+
+    // MARK: - The Card row and the saved card behind Pay (L04)
+
+    @Test("With a saved card the Card row names it as the default")
+    func cardRowNamesTheDefaultCard() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = try await makeViewModel(gateway: gateway)
+
+        let card = try #require(viewModel.defaultCard)
+        #expect(card.last4 == "4242")
+        #expect(card.isDefault)
+
+        // "Visa •••• 4242 · default" — the card line, then the default marker.
+        #expect(viewModel.cardRowSummary == L10n.savedCardsDefaultLine.string(
+            L10n.savedCardsCardLine.string(card.brand, card.last4)
+        ))
+        #expect(viewModel.cardRowSummary.contains("4242"))
+        #expect(viewModel.cardRowSummary.contains("default"))
+
+        // A card exists, so there is nothing to fix and Pay is live.
+        #expect(viewModel.canPay)
+        #expect(viewModel.cardRequiredHint == nil)
+    }
+
+    @Test("With no saved card the Card row offers to add one and Pay is disabled")
+    func withoutACardPayIsDisabled() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = try await makeViewModel(cards: [], gateway: gateway)
+
+        #expect(viewModel.defaultCard == nil)
+        #expect(viewModel.method == .card, "Card is the default method")
+        #expect(viewModel.cardRowSummary == L10n.savedCardsAdd.string)
+        #expect(viewModel.canPay == false)
+        #expect(viewModel.cardRequiredHint == L10n.subscriptionCardRequiredHint.string)
+    }
+
+    @Test("A Card payment with no card is refused before the gateway is asked")
+    func payingWithoutACardChargesNothing() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = try await makeViewModel(cards: [], gateway: gateway)
+
+        await viewModel.pay()
+
+        // Nothing started, nothing written: the screen must not begin a payment with no card.
+        #expect(viewModel.phase == .choosing)
+        #expect(viewModel.receipt == nil)
+        #expect(try await store.payments(for: "u1").isEmpty)
+    }
+
+    // MARK: - The card chosen in the payment flow
+
+    @Test("The card chosen on the saved-cards screen enables Pay and charges nothing")
+    func choosingACardEnablesPayWithoutCharging() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = try await makeViewModel(cards: [], gateway: gateway)
+        #expect(viewModel.canPay == false, "with no card there is nothing to charge")
+
+        let chosen = SavedCard(
+            id: "chosen",
+            brand: "Visa",
+            last4: "4242",
+            expiryMonth: 12,
+            expiryYear: 2028,
+            holderName: "Test Student",
+            isDefault: true
+        )
+        viewModel.selectCard(chosen)
+
+        #expect(viewModel.defaultCard?.id == "chosen")
+        #expect(viewModel.canPay, "a card exists, so Pay is live")
+        #expect(viewModel.cardRequiredHint == nil)
+        #expect(viewModel.cardRowSummary.contains("4242"))
+
+        // Choosing a card is not paying: the charge still needs its own tap.
+        #expect(viewModel.phase == .choosing)
+        #expect(try await store.payments(for: "u1").isEmpty)
+    }
+
+    @Test("A card saved in the payment flow is the default card Pay picks up")
+    func cardSavedInTheFlowIsTheOnePayUses() async throws {
+        // An account that already has a default card. The one entered here must still win, because
+        // that is the card the student has just said they want to pay with.
+        let cardStore = InMemorySavedCardStore(seededWith: ["u1": [savedCard()]])
+        let midMonth = try #require(
+            Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 19))
+        )
+        let cards = SavedCardsViewModel(
+            uid: "u1",
+            store: cardStore,
+            purpose: .checkout,
+            now: { midMonth }
+        )
+        await cards.load()
+
+        let outcome = await cards.add(AddCardDraft(
+            number: "5555 5555 5555 4444",
+            expiry: "12/28",
+            cvv: "123",
+            holderName: "Test Student"
+        ))
+        guard case .saved(let saved) = outcome else {
+            Issue.record("the new card must save, got \(outcome)")
+            return
+        }
+
+        // The screen hands `saved` back to PaymentView…
+        let gateway = SimulatedTapGateway(store: InMemorySubscriptionStore(), latency: .zero)
+        let payment = PaymentViewModel(order: try makeOrder(), gateway: gateway, savedCards: cardStore)
+        await payment.loadSavedCards()
+
+        // …and the store agrees: it is the default, so it is the card a payment would use.
+        #expect(payment.defaultCard?.id == saved.id)
+        #expect(payment.defaultCard?.last4 == "4444")
+        #expect(payment.canPay)
+    }
+
+    @Test("The other methods do not need a saved card")
+    func benefitPayNeedsNoCard() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = try await makeViewModel(cards: [], gateway: gateway)
+
+        #expect(viewModel.canPay == false, "Card is selected, and there is no card")
+
+        viewModel.method = .benefitPay
+        #expect(viewModel.requiresSavedCard == false)
+        #expect(viewModel.canPay)
+        #expect(viewModel.cardRequiredHint == nil)
+
+        await viewModel.pay()
+        #expect(viewModel.receipt != nil, "BenefitPay needs no saved card to succeed")
+    }
+
+    // MARK: - The receipt as a PDF (F13)
+
+    /// The receipt the PDF is built from: a month of Plus with VAT included, so every row on it has
+    /// a value to print.
+    private func receiptFixture() -> PaymentRecord {
+        PaymentRecord(
+            id: "r1",
+            uid: "u1",
+            plan: .plus,
+            term: .monthly,
+            amountFils: 1_150,
+            vatFils: 150,
+            currency: "BHD",
+            method: .card,
+            last4: "4242",
+            tapChargeId: "chg_1",
+            idempotencyKey: "u1:plus:monthly",
+            status: .succeeded,
+            paidAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+    }
+
+    @Test("A short receipt is exactly one PDF page, with no blank page after it")
+    func shortReceiptIsOnePage() throws {
+        let message = ReceiptMessage(receipt: receiptFixture(), name: "Layla")
+
+        let url = try #require(message.pdfFile())
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let document = try #require(PDFDocument(url: url))
+        #expect(document.pageCount == 1, "a one-page receipt must not carry a blank second page")
     }
 }

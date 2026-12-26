@@ -111,6 +111,10 @@ struct L10nTests {
             "import", "summary", "deck", "flashcard", "quiz", "plan", "progress", "folder",
             "bookmark", "group", "notification", "search", "admin", "subscription", "tutor", "coach",
             "media",
+            // F13 — the saved card and emailed receipt strings.
+            "savedCards", "receipt",
+            // F13 — the star rewards screen and the coupons its tiers issue.
+            "reward",
         ]
 
         for key in L10n.allCases {

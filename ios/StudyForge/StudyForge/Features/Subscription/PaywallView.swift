@@ -6,6 +6,15 @@
 //  annual toggle with the saving shown per plan, and the one primary action: continue to
 //  the order summary.
 //
+//  WHAT EACH CARD SAYS, IN ORDER
+//  -----------------------------
+//  Name (plus Current / Recommended badges), the tier's one-line tagline, the price for the
+//  selected term, the annual alternative when the term is monthly, the "save %" badge when it is
+//  annual, the three limits the catalogue grants, and — last and in `warningText` — the member cap
+//  the design only PROPOSES. That last row is the only claim on the card that nothing enforces,
+//  which is why it is worded "Proposed: up to …" and coloured as unsettled rather than as an
+//  entitlement.
+//
 //  WHY THE TOGGLE RE-PRICES EVERY CARD
 //  -----------------------------------
 //  The annual price is not the monthly price times twelve with a footnote, it is a
@@ -48,9 +57,9 @@ struct PaywallView: View {
                 termToggle
                 planList
 
-                // The prices above already contain the tax; saying so here is what the design's
-                // "VAT included" line is for, and the rate comes from the view model.
-                Text(viewModel.vatIncludedNote)
+                // The prices above already contain the tax, and nothing here charges money:
+                // both facts are in this one line, and the rate comes from the view model.
+                Text(viewModel.simulatedPaymentNote)
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -190,16 +199,31 @@ struct PaywallView: View {
                     }
                 }
 
+                // The tagline sits between the name and the price: it says what the tier is FOR,
+                // which is the one thing a row of numbers cannot.
+                Text(viewModel.tagline(plan))
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
                     Text(viewModel.priceLabel(plan) ?? "")
                         .font(.sfTitleM)
                         .foregroundStyle(ColorTokens.textPrimary)
 
-                    if let perMonth = viewModel.perMonthLabel(plan) {
-                        Text("\(perMonth) \(viewModel.perMonthTitle)")
+                    if let suffix = viewModel.priceSuffixLabel(plan) {
+                        Text(suffix)
                             .font(.sfFootnote)
                             .foregroundStyle(ColorTokens.textSecondary)
                     }
+                }
+
+                // Monthly only: the annual alternative with the saving it carries, so the
+                // cheaper term is visible without leaving the screen the student is on.
+                if let alternative = viewModel.annualAlternativeLabel(plan) {
+                    Text(alternative)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
                 }
 
                 if let saving = viewModel.savingLabel(plan) {
@@ -214,6 +238,14 @@ struct PaywallView: View {
                             .font(.sfFootnote)
                             .foregroundStyle(ColorTokens.textSecondary)
                     }
+
+                    // The fourth row is a PROPOSAL, not an entitlement, and is coloured as one:
+                    // `warningText` says "read this as not settled yet" without shouting, and the
+                    // sentence itself starts with "Proposed". The cap is not enforced anywhere.
+                    Text(viewModel.proposedMembersRow(plan))
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.warningText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
