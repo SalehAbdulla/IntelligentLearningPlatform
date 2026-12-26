@@ -43,29 +43,27 @@ struct ManageSubscriptionView: View {
                 // row exists only for a signed-in session: there is no "empty uid" card list to
                 // show, and this screen must never read or write one.
                 if let session = container.session {
-                    NavigationLink {
-                        SavedCardsView(uid: session.id, store: container.savedCards)
-                    } label: {
-                        HStack(spacing: Spacing.s3) {
+                    VStack(alignment: .leading, spacing: Spacing.s3) {
+                        NavigationLink {
+                            SavedCardsView(uid: session.id, store: container.savedCards)
+                        } label: {
                             // The saved-cards screen's own key, reused so the row and the screen
                             // cannot disagree about what the place is called.
-                            Text(L10n.savedCardsTitle.string)
-                                .font(.sfBodyEmph)
-                                .foregroundStyle(ColorTokens.primary)
-                                .multilineTextAlignment(.leading)
-
-                            Spacer(minLength: Spacing.s2)
-
-                            Image(systemName: "chevron.right")
-                                .font(.sfFootnote)
-                                .foregroundStyle(ColorTokens.textSecondary)
-                                .accessibilityHidden(true)
+                            rowLabel(L10n.savedCardsTitle.string)
                         }
-                        .frame(
-                            maxWidth: .infinity,
-                            minHeight: Layout.minTouchTarget,
-                            alignment: .leading
-                        )
+
+                        // The stars this account has earned, and the simulated coupons they issued.
+                        // Beside the cards rather than under the receipts for the same reason: both
+                        // are things the account HOLDS, not payments it has made.
+                        NavigationLink {
+                            RewardCouponsView(
+                                uid: session.id,
+                                items: container.rewardItems,
+                                store: container.rewardCoupons
+                            )
+                        } label: {
+                            rowLabel(L10n.rewardTitle.string)
+                        }
                     }
                 }
 
@@ -95,6 +93,29 @@ struct ManageSubscriptionView: View {
         } message: {
             Text(viewModel.cancelConfirmBody)
         }
+    }
+
+    // MARK: Rows
+
+    /// One row that opens a place the account holds something.
+    ///
+    /// The caller passes the target screen's OWN title key, so the row and the screen it opens cannot
+    /// drift apart, and the whole width is tappable at the 44 pt minimum rather than only the words.
+    private func rowLabel(_ title: String) -> some View {
+        HStack(spacing: Spacing.s3) {
+            Text(title)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.primary)
+                .multilineTextAlignment(.leading)
+
+            Spacer(minLength: Spacing.s2)
+
+            Image(systemName: "chevron.right")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
     }
 
     // MARK: Plan panel (B13)
