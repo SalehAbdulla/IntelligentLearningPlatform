@@ -219,6 +219,17 @@
     Home below is the <b>after</b> state — the full greeting and "3-day streak" both read.
   </p>
 
+  <p>
+    <b>A second AX3 look caught the chrome bloating</b> (26 Dec 2026): the <b>tab bar</b>'s glyphs
+    grew so large they overflowed the pill, the <b>weekday letters</b> of the streak strip collided
+    into "SSMTWTF", the hero's <b>ring caption</b> clipped to "To-day's progr…", and the hero
+    <b>session title</b> clipped to "Data Structures:…". None of that is text a reader reads at
+    length — it is chrome. Fixed: the tab bar is capped at <code>xxLarge</code> (iOS does the same
+    — a tab bar does not scale), the weekday initials and the ring cluster are capped, and the
+    hero's session title now wraps without a 2-line limit at accessibility sizes. The five AX3
+    figures below are re-captured after that pass.
+  </p>
+
   <div class="work">
     <div>
       <p>
@@ -228,7 +239,7 @@
     </div>
     <figure class="shot">
       <img src="assets/ax3-home.png" alt="Student Home at AX3: the greeting stacks over two lines, the streak strip stacks its dots over the 3-day streak label">
-      <figcaption>Student <b>Home at AX3</b> — after the truncation fixes, captured 23 Dec 2026.</figcaption>
+      <figcaption>Student <b>Home at AX3</b> — greeting and streak fixed, and the second AX3 pass capped the tab bar / weekday letters / ring cluster so they no longer bloat; captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
@@ -243,7 +254,7 @@
     </div>
     <figure class="shot">
       <img src="assets/ax3-tutor-studio.png" alt="Tutor Studio at AX3: the greeting wraps over two lines, the bell on its own row, the avatar monogram reads DA">
-      <figcaption>Tutor <b>Studio at AX3</b> — after the header stacking fix; captured 23 Dec 2026.</figcaption>
+      <figcaption>Tutor <b>Studio at AX3</b> — header stacks (title wraps, bell on its own row, monogram “DA”), tab bar normal-sized; captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
@@ -257,7 +268,7 @@
     </div>
     <figure class="shot">
       <img src="assets/ax3-library.png" alt="Library at AX3: the material title wraps over three lines (Big-O cheat sheet) instead of clipping">
-      <figcaption>Library <b>at AX3</b> — the title wraps; captured 23 Dec 2026.</figcaption>
+      <figcaption>Library <b>at AX3</b> — the title wraps in full (“Big-O cheat sheet”); captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
@@ -270,7 +281,7 @@
     </div>
     <figure class="shot">
       <img src="assets/ax3-progress.png" alt="Progress at AX3: the three stat tiles stacked, labels Mastery, Day streak, This week in full">
-      <figcaption>Progress <b>at AX3</b> — the stat tiles stack, labels read in full; captured 23 Dec 2026.</figcaption>
+      <figcaption>Progress <b>at AX3</b> — the stat tiles stack one per line, labels read in full; captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
@@ -285,7 +296,7 @@
     </div>
     <figure class="shot">
       <img src="assets/ax3-study.png" alt="Study at AX3: the inline title Study companion and the scope chip reading 3 materials · 28 pages">
-      <figcaption>Study <b>at AX3</b> — inline title + wrapped scope chip; captured 23 Dec 2026.</figcaption>
+      <figcaption>Study <b>at AX3</b> — inline title + wrapped scope chip (“3 materials · 28 pages”); captured 26 Dec 2026.</figcaption>
     </figure>
   </div>
 
