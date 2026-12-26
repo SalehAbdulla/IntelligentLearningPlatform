@@ -72,9 +72,9 @@ struct StaffAnnouncementFlowTests {
 
         let tutorComposer = composer(tutor)
         await tutorComposer.load()
-        #expect(tutorComposer.audienceOptions.contains { $0.key == "user:\(UserSession.preview.id)" })
+        #expect(tutorComposer.audienceOptions.contains { $0.key == "user:\(UserSession.preview.email)" })
 
-        tutorComposer.selectedAudience = .user(uid: UserSession.preview.id, name: UserSession.preview.displayName)
+        tutorComposer.selectedAudience = .user(uid: UserSession.preview.id, name: UserSession.preview.displayName, email: UserSession.preview.email)
         tutorComposer.title = "Revision clinic on Thursday"
         tutorComposer.message = "Drop in at 4pm if you want help planning your week."
         tutorComposer.target = .plan
@@ -87,7 +87,8 @@ struct StaffAnnouncementFlowTests {
         #expect(row != nil, "the announcement addressed to the student did not reach their inbox")
         #expect(row?.kind == .system)
         #expect(row?.target == .plan)
-        #expect(row?.body == "Drop in at 4pm if you want help planning your week.")
+        #expect(row?.body.hasPrefix("Drop in at 4pm if you want help planning your week.") == true)
+        #expect(row?.body.contains("from") == true)
         #expect(row?.id.hasPrefix("staff-") == true)
         #expect(student.notificationBadge.unread == studentInbox.unreadCount)
     }
@@ -149,7 +150,7 @@ struct StaffAnnouncementFlowTests {
         let tutor = AppContainer.demoOfflineStaff(.tutorBusy, staffAnnouncements: shared)
         let compose = composer(tutor)
         await compose.load()
-        compose.selectedAudience = .user(uid: UserSession.preview.id, name: UserSession.preview.displayName)
+        compose.selectedAudience = .user(uid: UserSession.preview.id, name: UserSession.preview.displayName, email: UserSession.preview.email)
         compose.title = "Only for Saleh"
         compose.message = "Please book a slot."
         await compose.send()
@@ -195,5 +196,34 @@ struct StaffAnnouncementFlowTests {
         let student = inbox(studentContainer(staff: shared))
         await student.load()
         #expect(!student.notifications.contains { $0.id.hasPrefix("staff-") })
+    }
+
+    @Test("Tutor -> the demo ADMIN (picked as a user row): the admin's inbox gets it (was lost by a fake uid)")
+    func tutorToDemoAdminUserArrives() async {
+        let shared = FileStaffAnnouncementStore(directory: tempDir())
+        let tutor = AppContainer.demoOfflineStaff(.tutorBusy, staffAnnouncements: shared)
+        let admin = AppContainer.demoOfflineStaff(.adminBusy, staffAnnouncements: shared)
+
+        // The roster row for the admin seeded account must carry the demo admin session's uid.
+        let adminAccount = DemoAccounts.all.first { $0.email == "admin@studyforge.test" }!
+        let adminUid = DemoAccounts.sessionUid(for: adminAccount)
+        #expect(adminUid == admin.session?.id)
+        let roster = (try? await tutor.adminDirectory.users()) ?? []
+        #expect(roster.contains { $0.id == adminUid && $0.email == "admin@studyforge.test" })
+
+        let compose = composer(tutor)
+        await compose.load()
+        let adminRow = compose.userOptions.first { $0.title == adminAccount.displayName }
+        #expect(adminRow != nil)
+
+        compose.selectedAudience = adminRow
+        compose.title = "Please check the queue"
+        compose.message = "Three reports came in overnight."
+        await compose.send()
+
+        let adminInbox = inbox(admin)
+        await adminInbox.load()
+        #expect(adminInbox.notifications.contains { $0.title == "Please check the queue" },
+                "the admin did not receive the tutor's notification")
     }
 }
