@@ -161,6 +161,10 @@ extension AppError {
         // our defect, so it carries a reference and a retry rather than a generic apology.
         if let planError = error as? StudyPlanError { return planError.asAppError }
 
+        // And for the tutor-request store: a request the student was told was saved must not
+        // disappear behind a generic apology, so it carries its own reference and a retry.
+        if let requestError = error as? TutorRequestError { return requestError.asAppError }
+
         // Same reasoning again for the folder store: a failure to read the student's OWN folders is
         // our defect, so it carries a reference and a retry rather than a generic apology.
         if let folderError = error as? FolderError { return folderError.asAppError }
