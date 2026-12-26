@@ -233,6 +233,26 @@ struct ProgressDashboardView: View {
                 value: snapshot.goalFraction ?? 0,
                 label: viewModel.goalHeading
             )
+
+            // Encouragement, not instruction: the goal is the student's own, so the line below the
+            // bar says where they are against it and nothing more. Both lines are their own Text
+            // elements, so VoiceOver reads them after the heading and the caption.
+            if let message = viewModel.goalMessage(snapshot) {
+                Text(message)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            // A plan that schedules less than the goal is worth mentioning once, in secondary text
+            // with no button and no warning colour: the plan is not wrong, and the goal is not ours
+            // to change.
+            if let planNote = viewModel.goalPlanNote(snapshot) {
+                Text(planNote)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
