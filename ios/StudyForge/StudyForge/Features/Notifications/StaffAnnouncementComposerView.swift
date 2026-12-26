@@ -31,24 +31,28 @@ struct StaffAnnouncementComposerView: View {
         _viewModel = State(initialValue: viewModel)
     }
 
+    /// The scroll id of the message section — picking an audience scrolls you down to it.
+    private static let messageSectionID = "staff-message-section"
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
-                if let error = viewModel.error {
-                    Text(error)
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.error)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    if let error = viewModel.error {
+                        Text(error)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.error)
+                    }
+                    if let sent = viewModel.sentConfirmation {
+                        sentBanner(sent)
+                    }
+                    audienceSection(proxy: proxy)
+                    messageSection
                 }
-                if let sent = viewModel.sentConfirmation {
-                    sentBanner(sent)
-                }
-                audienceSection
-                messageSection
-                targetSection
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
-            .padding(Layout.screenMargin)
-            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(ColorTokens.surface)
@@ -74,13 +78,13 @@ struct StaffAnnouncementComposerView: View {
 
     // MARK: Sections
 
-    private var audienceSection: some View {
+    private func audienceSection(proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             sectionTitle(L10n.staffAudience.string)
 
             // Quick audiences: roles (+ everyone for an admin).
             ForEach(quickAudiences, id: \.key) { option in
-                audienceRow(option)
+                audienceRow(option, proxy: proxy)
             }
 
             // A specific user — search by name or email so a long roster stays usable.
@@ -109,7 +113,7 @@ struct StaffAnnouncementComposerView: View {
                         .foregroundStyle(ColorTokens.textSecondary)
                 }
                 ForEach(viewModel.visibleUserOptions, id: \.key) { option in
-                    audienceRow(option)
+                    audienceRow(option, proxy: proxy)
                 }
                 if viewModel.moreUsersCount > 0 {
                     Button(L10n.staffShowMoreUsers.string(viewModel.moreUsersCount)) {
@@ -125,7 +129,7 @@ struct StaffAnnouncementComposerView: View {
             if !groupAudiences.isEmpty {
                 subsectionTitle(L10n.staffGroups.string)
                 ForEach(groupAudiences, id: \.key) { option in
-                    audienceRow(option)
+                    audienceRow(option, proxy: proxy)
                 }
             }
         }
@@ -147,11 +151,17 @@ struct StaffAnnouncementComposerView: View {
         }
     }
 
-    private func audienceRow(_ option: StaffAudience) -> some View {
+    private func audienceRow(_ option: StaffAudience, proxy: ScrollViewProxy) -> some View {
         let isSelected = viewModel.selectedAudience?.key == option.key
         return Button {
             // Tap to pick; tap the picked row again to un-pick it (change your mind).
+            let wasSelected = viewModel.selectedAudience?.key == option.key
             viewModel.toggle(option)
+            // Choose a recipient → the next thing you need is the message, so move the view down
+            // to it instead of leaving you to scroll a 16-row audience list by hand.
+            if !wasSelected && viewModel.selectedAudience != nil {
+                withAnimation { proxy.scrollTo(Self.messageSectionID, anchor: .top) }
+            }
         } label: {
             HStack(spacing: Spacing.s3) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
@@ -195,63 +205,43 @@ struct StaffAnnouncementComposerView: View {
                 placeholder: L10n.staffTitlePlaceholder.string,
                 autocapitalization: .sentences
             )
-            SFTextField(
-                label: L10n.staffMessage.string,
-                text: $viewModel.message,
-                placeholder: L10n.staffMessagePlaceholder.string,
-                autocapitalization: .sentences
-            )
-        }
-    }
 
-    private var targetSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            sectionTitle(L10n.staffTarget.string)
-            Text(L10n.staffTargetHint.string)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-            targetRow(nil, title: L10n.staffTargetNone.string, detail: L10n.staffTargetNoneDetail.string)
-            ForEach(NotificationTarget.allCases, id: \.self) { target in
-                let label = targetLabel(target)
-                targetRow(target, title: label.title, detail: label.detail)
-            }
-        }
-    }
+            // The message is a TEXT AREA (a `TextEditor`), not a one-line input — it is the body
+            // of the notification and can run a few lines. It wears the same field chrome as
+            // `SFTextField` so it reads as the same kind of control, with a live twitter-style
+            // counter (300 characters, decrements as you type) under it.
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Text(L10n.staffMessage.string)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
 
-    private func targetRow(_ target: NotificationTarget?, title: String, detail: String) -> some View {
-        let isSelected = viewModel.target == target
-        return Button {
-            viewModel.target = target
-        } label: {
-            HStack(alignment: .top, spacing: Spacing.s3) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textSecondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.sfBodyEmph).foregroundStyle(ColorTokens.textPrimary)
-                    Text(detail).font(.sfFootnote).foregroundStyle(ColorTokens.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                TextEditor(text: $viewModel.message)
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .frame(minHeight: Spacing.s12 * 4)
+                    .scrollContentBackground(.hidden)
+                    .sfFieldBackground(hasError: false)
+                    .autocorrectionDisabled(false)
+                    .accessibilityLabel(L10n.staffMessage.string)
+                    .accessibilityValue(viewModel.messageCounter)
+
+                HStack(spacing: Spacing.s2) {
+                    if !viewModel.message.isEmpty {
+                        Text(L10n.staffMessagePlaceholder.string)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textTertiary)
+                    }
+                    Spacer(minLength: 0)
+                    Text(viewModel.messageCounter)
+                        .font(.sfFootnote)
+                        .foregroundStyle(viewModel.messageRemaining == 0
+                            ? ColorTokens.error
+                            : ColorTokens.textSecondary)
+                        .accessibilityLabel(L10n.staffMessageCounterA11y.string(viewModel.messageRemaining))
                 }
-                Spacer(minLength: 0)
             }
-            .padding(.vertical, Spacing.s2)
-            .frame(minHeight: Layout.minTouchTarget)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// One label per destination, matching the screen each target actually opens
-    /// (`NotificationTargetView`): study plan · flashcards · quizzes · study groups · progress.
-    private func targetLabel(_ target: NotificationTarget) -> (title: String, detail: String) {
-        switch target {
-        case .plan: (L10n.staffTargetPlan.string, L10n.staffTargetPlanDetail.string)
-        case .flashcards: (L10n.staffTargetFlashcards.string, L10n.staffTargetFlashcardsDetail.string)
-        case .quiz: (L10n.staffTargetQuiz.string, L10n.staffTargetQuizDetail.string)
-        case .group: (L10n.staffTargetGroups.string, L10n.staffTargetGroupsDetail.string)
-        case .progress: (L10n.staffTargetProgress.string, L10n.staffTargetProgressDetail.string)
-        }
+        .id(Self.messageSectionID)
     }
 
     private var sendBar: some View {
