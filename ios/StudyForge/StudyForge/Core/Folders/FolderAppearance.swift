@@ -80,6 +80,20 @@ enum FolderColor: String, Sendable, CaseIterable, Codable, Identifiable {
     /// identical "button"s and the choice would be unusable without sight. There is no
     /// `folder.color.*` key in the shared catalogue yet (adding one is M1's lane,
     /// `Core/Localisation/`), so the name is derived here from the token's own name and is the
+    /// single place it lives — M1 should add the keys and this should point at them.
+    var spokenName: String {
+        switch self {
+        case .blue: "Blue"
+        case .teal: "Teal"
+        case .rose: "Rose"
+        case .amber: "Amber"
+        case .mint: "Mint"
+        case .cyan: "Cyan"
+        case .lime: "Lime"
+        case .slate: "Slate"
+        }
+    }
+}
 
 /// A folder's icon: a short list of SF Symbols that read as "a folder of study material".
 ///
@@ -128,21 +142,6 @@ enum FolderIcon: String, Sendable, CaseIterable, Codable, Identifiable {
         case .doc: "Document"
         case .pencil: "Pencil"
         case .bookmark: "Bookmark"
-        }
-    }
-}
-
-    /// single place it lives — M1 should add the keys and this should point at them.
-    var spokenName: String {
-        switch self {
-        case .blue: "Blue"
-        case .teal: "Teal"
-        case .rose: "Rose"
-        case .amber: "Amber"
-        case .mint: "Mint"
-        case .cyan: "Cyan"
-        case .lime: "Lime"
-        case .slate: "Slate"
         }
     }
 }
