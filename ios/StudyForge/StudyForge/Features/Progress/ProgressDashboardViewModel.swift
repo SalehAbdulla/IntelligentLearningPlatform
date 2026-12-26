@@ -307,18 +307,24 @@ final class ProgressDashboardViewModel {
             async let materials = materials.all()
             async let decks = decks.all()
             async let quizzes = quizzes.all()
-            async let plans = studyPlans.all()
+            async let storedPlans = studyPlans.all()
 
             // The goal comes from the profile, which may not be readable — a dashboard should still
             // render without it, so the goal bar is simply omitted rather than the screen failing.
             let stored = try? await profile.fetchProfile()
+
+            // ONE read of the plan history: the newest plan is the current one, and everything it
+            // replaced travels with it. Reading only `plans.first` was the bug — a re-plan erased
+            // every session the student had already done under the older plans.
+            let plans = try await storedPlans
 
             let snapshot = ProgressCalculator.snapshot(
                 ProgressInput(
                     materials: try await materials,
                     decks: try await decks,
                     quizzes: try await quizzes,
-                    plan: try await plans.first,
+                    plan: plans.first,
+                    pastPlans: Array(plans.dropFirst()),
                     weeklyGoalHours: stored?.weeklyStudyGoalHours,
                     now: clock()
                 )
