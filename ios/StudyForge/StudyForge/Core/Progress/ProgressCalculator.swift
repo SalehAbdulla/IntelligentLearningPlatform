@@ -162,19 +162,21 @@ enum ProgressCalculator {
     ///
     /// The plans are ordered by `createdAt` here rather than trusting the caller's order: the chain
     /// of "which plan replaced which" is what the cut-off is measured in, and `StudyPlanStore.all()`
-    /// sorts by `updatedAt`. Ids are de-duplicated, so a session carried into a newer plan is never
-    /// counted twice.
+    /// sorts by `updatedAt`.
+    ///
+    /// THE CURRENT PLAN IS TAKEN AS IT STANDS — every session, in order. Its list is the plan the
+    /// student is following, and a plan can legitimately repeat an id (a seeded or hand-built plan
+    /// does exactly that, and dropping the repeats would change the very counts its owner sees).
+    /// De-duplication applies only to the PAST plans, where the point is that a session carried into
+    /// a newer plan is not counted a second time — including one whose id the current plan already
+    /// holds.
     static func recordedSessions(_ input: ProgressInput) -> [StudySession] {
-        var seen: Set<String> = []
-        var recorded: [StudySession] = []
+        var recorded = input.plan?.sessions ?? []
+        var seen = Set(recorded.map(\.id))
 
         func add(_ session: StudySession) {
             guard seen.insert(session.id).inserted else { return }
             recorded.append(session)
-        }
-
-        for session in input.plan?.sessions ?? [] {
-            add(session)
         }
 
         // The moment each past plan was replaced, walking from the newest plan backwards.
