@@ -50,6 +50,17 @@ final class PaymentViewModel {
     /// the money comes from, and a card read for any other account would be a bug.
     private let savedCards: any SavedCardStore
 
+    /// Where the account's reward coupons live, and the coupon this checkout offered.
+    ///
+    /// The coupon is spent HERE and nowhere earlier: applying it to the order summary writes
+    /// nothing, so a decline — or a student who changes their mind on this screen — must leave the
+    /// reward usable. Optional so a payment that carries no coupon needs no store at all.
+    private let rewardCoupons: (any RewardCouponStore)?
+    private let rewardCoupon: RewardCoupon?
+
+    /// The clock the coupon's `usedAt` is stamped with, injected so a test can pin it.
+    private let now: () -> Date
+
     /// The card a Card payment would use, or `nil` when the student has saved none.
     private(set) var defaultCard: SavedCard?
 
@@ -59,10 +70,20 @@ final class PaymentViewModel {
     /// yet": the hint belongs to the first and must not flash during the second.
     private(set) var hasLoadedCards = false
 
-    init(order: Order, gateway: any PaymentGateway, savedCards: any SavedCardStore) {
+    init(
+        order: Order,
+        gateway: any PaymentGateway,
+        savedCards: any SavedCardStore,
+        rewardCoupons: (any RewardCouponStore)? = nil,
+        rewardCoupon: RewardCoupon? = nil,
+        now: @escaping () -> Date = { .now }
+    ) {
         self.order = order
         self.gateway = gateway
         self.savedCards = savedCards
+        self.rewardCoupons = rewardCoupons
+        self.rewardCoupon = rewardCoupon
+        self.now = now
     }
 
     // MARK: Derived
@@ -259,6 +280,9 @@ final class PaymentViewModel {
             switch try await gateway.startCheckout(order: charged, method: method) {
             case .succeeded(let subscription, let receipt):
                 phase = .succeeded(receipt: receipt, subscription: subscription)
+                // Spent LAST, and only now: the reward is consumed by money actually moving, so a
+                // decline below leaves the coupon usable.
+                await spendRewardCoupon()
             case .failed(let reason):
                 phase = .failed(reason: reason)
             case .cancelled:
@@ -270,6 +294,16 @@ final class PaymentViewModel {
             self.error = AppError.from(error)
             phase = .choosing
         }
+    }
+
+    /// Marks the checkout's reward coupon spent, once the payment has succeeded.
+    ///
+    /// A store failure is deliberately swallowed: the payment HAS gone through, and turning a
+    /// successful purchase into a failed screen because a discount marker could not be written would
+    /// be a worse outcome than a coupon that stays usable. No money moves either way.
+    private func spendRewardCoupon() async {
+        guard let coupon = rewardCoupon, let rewardCoupons else { return }
+        try? await rewardCoupons.markUsed(coupon.code, for: order.uid, at: now())
     }
 
     /// L09's "try another method" — back to the picker with the failure cleared.
