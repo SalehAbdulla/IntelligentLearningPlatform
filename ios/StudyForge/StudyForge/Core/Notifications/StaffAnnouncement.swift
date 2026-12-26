@@ -102,6 +102,60 @@ enum StaffAudience: Equatable, Sendable, Codable {
     }
 }
 
+// MARK: - Codable (tolerant of the pre-email `.user` shape)
+
+extension StaffAudience {
+
+    private enum Keys: String, CodingKey { case user, group, role, everyone }
+    private enum UserKeys: String, CodingKey { case uid, name, email }
+
+    /// Decodes the synthesised enum shape, but an OLD `.user` written before the audience carried
+    /// an email (`{"uid":…,"name":…}` with no `email`) reads as `email: ""` instead of failing
+    /// the whole file — otherwise one pre-email entry on a device makes the feed undecodable and
+    /// every send fails silently.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Keys.self)
+        if let user = try? container.nestedContainer(keyedBy: UserKeys.self, forKey: .user) {
+            self = .user(
+                uid: (try? user.decode(String.self, forKey: .uid)) ?? "",
+                name: (try? user.decode(String.self, forKey: .name)) ?? "",
+                email: (try? user.decode(String.self, forKey: .email)) ?? ""
+            )
+        } else if let group = try? container.nestedContainer(keyedBy: UserKeys.self, forKey: .group) {
+            self = .group(
+                id: (try? group.decode(String.self, forKey: .uid)) ?? "",
+                name: (try? group.decode(String.self, forKey: .name)) ?? ""
+            )
+        } else if let role = try? container.decode(AppRole.self, forKey: .role) {
+            self = .role(role)
+        } else if container.contains(.everyone) {
+            self = .everyone
+        } else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath,
+                                                    debugDescription: "Unknown StaffAudience"))
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: Keys.self)
+        switch self {
+        case .user(let uid, let name, let email):
+            var user = container.nestedContainer(keyedBy: UserKeys.self, forKey: .user)
+            try user.encode(uid, forKey: .uid)
+            try user.encode(name, forKey: .name)
+            try user.encode(email, forKey: .email)
+        case .group(let id, let name):
+            var group = container.nestedContainer(keyedBy: UserKeys.self, forKey: .group)
+            try group.encode(id, forKey: .uid)
+            try group.encode(name, forKey: .name)
+        case .role(let role):
+            try container.encode(role, forKey: .role)
+        case .everyone:
+            try container.encodeNil(forKey: .everyone)
+        }
+    }
+}
+
 /// One staff-authored announcement.
 struct StaffAnnouncement: Identifiable, Equatable, Sendable, Codable {
 
