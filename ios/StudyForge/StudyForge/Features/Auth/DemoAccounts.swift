@@ -88,5 +88,17 @@ enum DemoAccounts {
         guard let email else { return nil }
         return all.first { $0.email.caseInsensitiveCompare(email) == .orderedSame }
     }
+
+    /// F14-g — the uid the DEMO session for a seeded account has (`UserSession.demo(role:)`).
+    /// A roster row for a seeded account uses this as its `id` so "send to a specific user"
+    /// (matched by uid or email) reaches the demo login with the same address.
+    static func sessionUid(for account: DemoAccount) -> String {
+        switch account.email.lowercased() {
+        case "student@studyforge.test": UserSession.demo(role: .student).id
+        case "tutor@studyforge.test": UserSession.demo(role: .tutor).id
+        case "admin@studyforge.test": UserSession.demo(role: .admin).id
+        default: "seed_account_\(account.email)"
+        }
+    }
 }
 #endif
