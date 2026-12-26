@@ -75,11 +75,17 @@ struct StudyPlanOutcomeTests {
 
         await model.finish(running)
 
-        #expect(model.outcome(for: running) == .celebration(minutesText: model.durationTitle(30)),
-                "the measured 30 minutes, not the 45-minute estimate")
+        #expect(
+            model.outcome(for: running)
+                == .celebration(
+                    plannedText: model.durationTitle(45),
+                    minutesText: model.durationTitle(30)
+                ),
+            "the planned 45 minutes it added, and the measured 30 it took"
+        )
     }
 
-    @Test("Marking done a session that was never started celebrates without a minutes line")
+    @Test("Marking done a session that was never started celebrates with no measured minutes")
     func markDoneWithoutAStartHasNoMinutes() async {
         let neverStarted = session()
         let model = viewModel(neverStarted, clock: TestClock(start))
@@ -87,8 +93,10 @@ struct StudyPlanOutcomeTests {
 
         await model.markDone(neverStarted)
 
-        #expect(model.outcome(for: neverStarted) == .celebration(minutesText: nil),
-                "no start means no measurement, and the estimate must not stand in for one")
+        #expect(
+            model.outcome(for: neverStarted) == .celebration(plannedText: model.durationTitle(45), minutesText: nil),
+            "the planned length is still added; no start means no MEASUREMENT to print beside it"
+        )
     }
 
     @Test("Reopening a session finished in an earlier run does not celebrate")
@@ -227,6 +235,71 @@ struct StudyPlanOutcomeTests {
 
         await model.markDone(sheetSession)   // default: celebrate
 
-        #expect(model.outcome(for: sheetSession) == .celebration(minutesText: model.durationTitle(30)))
+        #expect(
+            model.outcome(for: sheetSession)
+                == .celebration(plannedText: model.durationTitle(45), minutesText: model.durationTitle(30))
+        )
+    }
+
+    // MARK: Starting early, and starting late
+
+    @Test("Starting a day early still gives the full planned length")
+    func earlyStartKeepsTheFullLength() {
+        let day = 24 * 60 * 60
+        let early = start.addingTimeInterval(TimeInterval(-day))
+        let earlySession = session(startedAt: early)
+        let model = viewModel(earlySession, clock: TestClock(start))
+
+        #expect(
+            earlySession.end == early.addingTimeInterval(TimeInterval(minutes * 60)),
+            "the window runs from the START, not from the slot it was given"
+        )
+        #expect(
+            model.countdown(for: earlySession, at: early.addingTimeInterval(60))?.remainingSeconds
+                == (minutes - 1) * 60,
+            "a minute in, the rest of the planned length is still there"
+        )
+        #expect(
+            model.detailRows(for: earlySession).first { $0.id == "ends" }?.value
+                == earlySession.end.formatted(date: .omitted, time: .shortened),
+            "and the Ends row prints that same instant"
+        )
+    }
+
+    @Test("Starting late gives the full planned length from the late start")
+    func lateStartKeepsTheFullLength() {
+        let late = start.addingTimeInterval(10 * 60)
+        let lateSession = session(startedAt: late)
+        let model = viewModel(lateSession, clock: TestClock(late))
+
+        #expect(lateSession.end == late.addingTimeInterval(TimeInterval(minutes * 60)))
+        #expect(
+            lateSession.end > end,
+            "the SLOT's end is not the session's end: ten minutes late is ten minutes of runway"
+        )
+        #expect(
+            model.countdown(for: lateSession, at: late)?.remainingSeconds == minutes * 60,
+            "the student still has all 45 minutes"
+        )
+        #expect(
+            model.showsFinalMinuteNotice(for: lateSession, at: lateSession.end.addingTimeInterval(-30)),
+            "the last minute follows the session's own end"
+        )
+        #expect(model.statusTitle(for: lateSession) == model.inProgressTitle)
+    }
+
+    @Test("A finish inside the first minute reports the planned length, and no Time studied")
+    func finishInsideTheFirstMinuteHasNoMeasurement() async {
+        let barelyStarted = session(startedAt: start)
+        let model = viewModel(barelyStarted, clock: TestClock(start.addingTimeInterval(20)))
+        await model.load()
+
+        await model.finish(barelyStarted)
+
+        #expect(
+            model.outcome(for: barelyStarted)
+                == .celebration(plannedText: model.durationTitle(45), minutesText: nil),
+            "twenty seconds is not a whole minute to report as a measurement"
+        )
     }
 }
