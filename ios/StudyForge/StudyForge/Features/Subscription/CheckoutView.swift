@@ -51,7 +51,8 @@ struct CheckoutView: View {
         _viewModel = State(initialValue: CheckoutViewModel(
             uid: container.session?.id ?? "",
             plan: plan,
-            term: term
+            term: term,
+            rewardCoupons: container.rewardCoupons
         ))
     }
 
@@ -59,6 +60,7 @@ struct CheckoutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 summary
+                rewardCoupon
                 promo
                 terms
 
@@ -88,9 +90,17 @@ struct CheckoutView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
+        // The account's own coupon, if it has one for this plan. Read once: the offer does not
+        // change while the summary is open, and a failure here simply means no offer.
+        .task { await viewModel.loadCoupons() }
         .navigationDestination(isPresented: $showingPayment) {
             if let order = viewModel.order {
-                PaymentView(container: container, order: order, onFinish: onFinish)
+                PaymentView(
+                    container: container,
+                    order: order,
+                    rewardCoupon: viewModel.appliedRewardCoupon,
+                    onFinish: onFinish
+                )
             }
         }
     }
@@ -127,6 +137,35 @@ struct CheckoutView: View {
         }
         .padding(Spacing.s4)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+    }
+
+    // MARK: Reward coupon (F13)
+
+    /// The account's own discount, offered ABOVE the code field.
+    ///
+    /// Above rather than beside, because the two are mutually exclusive: sitting them together would
+    /// suggest they can be combined, and the only way to apply the coupon is to take the slot the
+    /// typed code would otherwise hold. The panel disappears once a coupon is applied — the discount
+    /// row in the summary is then the single statement of what was applied.
+    @ViewBuilder
+    private var rewardCoupon: some View {
+        if let offer = viewModel.rewardCouponOffer {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Text(offer)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(viewModel.rewardCouponApplyTitle) { viewModel.applyRewardCoupon() }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                    .accessibilityAddTraits(.isButton)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
+        }
     }
 
     // MARK: Promo (L03)
