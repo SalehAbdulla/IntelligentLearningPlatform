@@ -105,6 +105,11 @@
         <td><b>done</b></td>
         <td><code>SFTabBar.onReselect</code> + per-tab root token in <code>SignedInShellView</code> and <code>TutorShellView</code>: Profile tapped inside Notifications lands on Profile.</td>
       </tr>
+      <tr>
+        <td><b>11.</b> F02-g — "Recently deleted": a 14-day recycle bin for library materials</td>
+        <td><b>done</b></td>
+        <td><code>Material.archivedAt</code> + <code>MaterialTrash</code> (14 days) + <code>RecentlyDeletedView</code> (Restore · Delete now) + the Library "…" entry; purge on load. Tests: <code>MaterialTrashTests</code> (10).</td>
+      </tr>
     </tbody>
   </table>
 </section>
@@ -430,6 +435,38 @@
   </div>
 </section>
 
+<!-- ─────────────────────────── 2.8 F02-g RECENTLY DELETED ─────────────────────────── -->
+<section>
+  <h3>2.8 F02-g — "Recently deleted": a 14-day recycle bin for library materials</h3>
+
+  <p>
+    Deleting a material is now a <b>soft delete</b>: the red <b>Delete</b> in the row's "…" menu sets
+    <code>Material.archivedAt</code> and moves the item to <b>Recently deleted</b> for
+    <code>MaterialTrash.retentionDays</code> = <b>14 days</b>, where it can be <b>Restored</b> (it
+    returns to the library) or <b>Deleted now</b> (red, confirmed). Anything still archived when
+    its 14 days are up is really deleted — together with its cover — on the next load of the library
+    or the trash screen. The Library hides archived items; a <b>"Recently deleted (N)"</b> entry
+    appears in its "…" menu only when non-empty, each row showing <b>"Deletes in N days"</b>. The
+    delete confirmation now says it moves to Recently deleted for 14 days. Tests:
+    <code>MaterialTrashTests</code> (10) — the retention/expiry boundary, the days-left rounding,
+    delete→archive leaves the library, restore, purge-on-load, delete-now, the copy.
+  </p>
+
+  <p>
+    <b>Files:</b> <code>Core/Materials/Material.swift</code> (<code>archivedAt</code>),
+    <code>Core/Materials/MaterialTrash.swift</code> (the pure rules), the view model's
+    <code>delete/restore/deleteNow/purgeExpired</code>, and
+    <code>Features/Library/RecentlyDeletedView(+ViewModel)</code>; the entry in the Library "…"
+    menu. Commits:
+    <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0d5735b6"><code>0d5735b6</code></a>,
+    <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/97a3b00f"><code>97a3b00f</code></a>,
+    <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7937949e"><code>7937949e</code></a>,
+    <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/39dda0c4"><code>39dda0c4</code></a>,
+    <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a1772c53"><code>a1772c53</code></a>,
+    <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/aee5caf6"><code>aee5caf6</code></a>.
+  </p>
+</section>
+
 <!-- ─────────────────────────── 3. WHAT BROKE ─────────────────────────── -->
 <section class="newpage">
   <h2>3. What broke, and what fixed it</h2>
@@ -663,6 +700,16 @@
         <td><b>Navigation</b> — tapping the current tab returns to its root</td>
         <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/5858842d"><code>5858842d</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/2b98b5b9"><code>2b98b5b9</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/699fe1c0"><code>699fe1c0</code></a></td>
         <td><code>SFTabBar.onReselect</code> + per-tab root token (<code>.id</code>) in <code>SignedInShellView</code> and <code>TutorShellView</code> — Profile from Notifications lands on Profile</td>
+      </tr>
+      <tr>
+        <td><b>F02-g</b> — "Recently deleted": a 14-day recycle bin for library materials</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/0d5735b6"><code>0d5735b6</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/97a3b00f"><code>97a3b00f</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/7937949e"><code>7937949e</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/39dda0c4"><code>39dda0c4</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/a1772c53"><code>a1772c53</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/aee5caf6"><code>aee5caf6</code></a></td>
+        <td><code>Material.archivedAt</code> + <code>MaterialTrash</code> (14 days) + <code>RecentlyDeletedView</code> (Restore · Delete now) + the Library "…" entry; purge on load; <code>MaterialTrashTests</code> (10)</td>
+      </tr>
+      <tr>
+        <td><b>H-5</b> — the second AX3 pass (chrome no longer bloats)</td>
+        <td><a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/66f8293f"><code>66f8293f</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/6adcfd79"><code>6adcfd79</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/024c03bc"><code>024c03bc</code></a> · <a href="https://github.com/SalehAbdulla/IntelligentLearningPlatform/commit/3f166b7f"><code>3f166b7f</code></a></td>
+        <td>tab bar capped at <code>xxLarge</code>, streak weekday initials + ring cluster capped, hero session title wraps at AX; the five AX3 figures re-captured at standard size</td>
       </tr>
     </tbody>
   </table>
