@@ -1122,12 +1122,14 @@ struct FolderRowExtrasTests {
         #expect(viewModel.lastActivity(for: noLog) == nil, "the creation date is not last activity")
     }
 
-    @Test("The row's labels come from the catalogue")
+    @Test("The row's labels come from the folder copy table")
     func copyIsLocalised() {
         let viewModel = FolderListViewModel(store: InMemoryFolderStore(), me: "Sara Ali")
         #expect(viewModel.lastActivityLabel == L10n.adminAuditHeading.string)
-        #expect(viewModel.colourLabel == L10n.tutorCoverColour.string)
-        #expect(viewModel.visibilityTitle(.shared) == L10n.folderMembersTab.string)
-        #expect(viewModel.visibilityTitle(.privateToOwner) == L10n.folderRoleOwner.string)
+        #expect(viewModel.colourLabel == FolderCopy.colourLabel)
+        #expect(viewModel.iconLabel == FolderCopy.iconLabel)
+        #expect(viewModel.visibilityLabel == FolderCopy.visibilityLabel)
+        #expect(viewModel.visibilityTitle(.shared) == FolderCopy.visibilityPublic)
+        #expect(viewModel.visibilityTitle(.privateToOwner) == FolderCopy.visibilityPrivate)
     }
 }

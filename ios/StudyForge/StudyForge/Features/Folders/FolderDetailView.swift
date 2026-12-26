@@ -109,17 +109,9 @@ struct FolderDetailView: View {
         .sheet(isPresented: $isPickingMembers) { memberPickerSheet }
         .sheet(isPresented: $isEditingAppearance) { appearanceSheet }
         .toolbar {
-            // Sharing the folder and editing its look are WRITES: only an owner or editor sees them,
-            // and each action re-checks the same gate. Hidden while selecting, so selection mode keeps
-            // its own controls.
+            // Editing the folder's look is a WRITE: only an owner or editor sees it, and the action
+            // re-checks the same gate. Hidden while selecting, so selection mode keeps its own controls.
             if viewModel.role.canWrite, !isSelecting {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { openMemberPicker() } label: {
-                        Image(systemName: "person.badge.plus")
-                    }
-                    .accessibilityLabel(viewModel.shareTitle)
-                }
-
                 ToolbarItem(placement: .primaryAction) {
                     Button { beginEditingAppearance() } label: {
                         Image(systemName: "paintpalette")

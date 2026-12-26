@@ -154,24 +154,18 @@ final class FolderDetailViewModel {
     var permissionLabel: String { L10n.folderPermissionLabel.string }
     var ownerRoleTitle: String { L10n.folderRoleOwner.string }
 
-    /// The Share action — the classmate picker, opened from the toolbar and from the Members tab.
-    ///
-    /// `bookmark.share` ("Share") is the catalogue's own word for sharing something with people. M1
-    /// should add `folder.share` and this should point at it.
-    var shareTitle: String { L10n.bookmarkShare.string }
-
     /// The edit-appearance entry point and its sheet title.
     ///
-    /// Reuses the taxonomy edit's copy ("Edit"), the nearest existing word for the action; there is no
-    /// `folder.editAppearance` key yet (M1's lane). M1 should add it.
-    var appearanceEditTitle: String { L10n.adminTaxonomyEdit.string }
+    /// "Edit appearance" lives in the feature-local `Folders.strings` table (see `FolderCopy`); M1
+    /// should move it to `L10n.folder.editAppearance`.
+    var appearanceEditTitle: String { FolderCopy.editAppearance }
 
     /// The appearance rows' labels — the same two the create sheet's pickers use.
     ///
-    /// `tutor.coverColour` ("Cover colour") and `bookmark.select` ("Select"), the same reuse the list
-    /// screen's create sheet makes. M1 should add `folder.colorLabel` / `folder.iconLabel`.
-    var colourLabel: String { L10n.tutorCoverColour.string }
-    var iconLabel: String { L10n.bookmarkSelect.string }
+    /// From the feature-local `Folders.strings` table (see `FolderCopy`); M1 should move them to
+    /// `L10n.folder.colorLabel` / `L10n.folder.iconLabel`.
+    var colourLabel: String { FolderCopy.colourLabel }
+    var iconLabel: String { FolderCopy.iconLabel }
 
     // MARK: Copy — the Activity tab, the rename, and the course line
     //
@@ -226,15 +220,15 @@ final class FolderDetailViewModel {
 
     /// The visibility row's label and its two option titles.
     ///
-    /// Same reuse as the list screen's create sheet — `folder.permissionLabel` ("Permission") for the
-    /// row, "Owner" / "Members" for the answers the rules can enforce. M1 should add
-    /// `folder.visibility*`. See `FolderListViewModel.visibilityLabel`.
-    var visibilityLabel: String { L10n.folderPermissionLabel.string }
+    /// "Visibility" / "Private" / "Public" come from the feature-local `Folders.strings` table (see
+    /// `FolderCopy`); M1 should move them to `L10n.folder.visibility*`. Only the VISIBILITY words are
+    /// changed here — the Members TAB and a member's ROLE still use the catalogue.
+    var visibilityLabel: String { FolderCopy.visibilityLabel }
 
     func visibilityTitle(_ visibility: FolderVisibility) -> String {
         switch visibility {
-        case .shared: L10n.folderMembersTab.string
-        case .privateToOwner: L10n.folderRoleOwner.string
+        case .shared: FolderCopy.visibilityPublic
+        case .privateToOwner: FolderCopy.visibilityPrivate
         }
     }
 

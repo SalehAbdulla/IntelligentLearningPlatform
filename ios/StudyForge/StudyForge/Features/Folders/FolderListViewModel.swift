@@ -139,12 +139,10 @@ final class FolderListViewModel {
 
     /// The create sheet's colour and icon labels.
     ///
-    /// Both reuse existing catalogue copy, because the shared catalogue has no `folder.colorLabel`
-    /// or `folder.iconLabel` yet (M1's lane): the colour row borrows the course cover's
-    /// `tutor.coverColour` ("Cover colour") and the icon row borrows `bookmark.select`
-    /// ("Select"). M1 should add the two folder keys and these should point at them.
-    var colourLabel: String { L10n.tutorCoverColour.string }
-    var iconLabel: String { L10n.bookmarkSelect.string }
+    /// "Colour" / "Icon" come from the feature-local `Folders.strings` table (see `FolderCopy`); M1
+    /// should move them to `L10n.folder.colorLabel` / `L10n.folder.iconLabel`.
+    var colourLabel: String { FolderCopy.colourLabel }
+    var iconLabel: String { FolderCopy.iconLabel }
 
     /// The optional linked-course row: the label, and the "not linked" option's title.
     ///
@@ -162,16 +160,15 @@ final class FolderListViewModel {
 
     /// The visibility row and its two options.
     ///
-    /// A visibility is a statement about PEOPLE — who the folder is for — so its options read as
-    /// the two answers the rules can enforce: "Owner" (the owner alone) and "Members" (shared with
-    /// the members invited). The row's own label borrows `folder.permissionLabel` ("Permission"),
-    /// the catalogue's nearest word for who-may-access. M1 should add `folder.visibility*`.
-    var visibilityLabel: String { L10n.folderPermissionLabel.string }
+    /// "Visibility" / "Private" / "Public" come from the feature-local `Folders.strings` table (see
+    /// `FolderCopy`); M1 should move them to `L10n.folder.visibility*`. Only the VISIBILITY words are
+    /// changed here — the Members TAB and a member's ROLE still use the catalogue.
+    var visibilityLabel: String { FolderCopy.visibilityLabel }
 
     func visibilityTitle(_ visibility: FolderVisibility) -> String {
         switch visibility {
-        case .shared: L10n.folderMembersTab.string
-        case .privateToOwner: L10n.folderRoleOwner.string
+        case .shared: FolderCopy.visibilityPublic
+        case .privateToOwner: FolderCopy.visibilityPrivate
         }
     }
 
