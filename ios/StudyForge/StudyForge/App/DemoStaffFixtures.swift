@@ -98,7 +98,9 @@ enum DemoStaffFixtures {
     static func seededDirectoryAccounts(now: Date = .now) -> [PlatformUser] {
         var accounts = DemoAccounts.all.map { account in
             PlatformUser(
-                id: "seed_account_\(account.email)",
+                // The demo session's own uid — a "specific user" send matches on uid OR email,
+                // so this makes the roster row land on the account you sign in with.
+                id: DemoAccounts.sessionUid(for: account),
                 displayName: account.displayName,
                 email: account.email,
                 role: account.role,
