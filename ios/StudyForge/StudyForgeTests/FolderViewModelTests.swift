@@ -727,6 +727,25 @@ struct FolderDetailAccessTests {
         )
         #expect(viewModel.canAddItems)
     }
+
+    @Test("A legacy folder whose owner has no uid still resolves to Owner for the same user")
+    func legacyOwnerResolvesForAUidSession() async {
+        // The folder predates uids: its owner member carries NO uid, so `role(forMemberUid:name:)`
+        // must fall back to the name for the person who is now identified by a uid. If it did not,
+        // an upgrade would lock the owner out of their own folder.
+        let legacy = SharedFolder(id: "f1", name: "x", members: [
+            FolderMember(name: "Sara Ali", permission: .edit, isOwner: true),   // uid == nil
+        ])
+        let store = InMemoryFolderStore(seededWith: [legacy])
+        let viewModel = FolderDetailViewModel(
+            folderId: "f1", folders: store, materials: InMemoryMaterialStore(),
+            me: "Sara Ali", meUid: "uid_sara"          // the same person, now carrying a uid
+        )
+        await viewModel.load()
+
+        #expect(viewModel.role == .owner, "the legacy name fallback still matches the owner")
+        #expect(viewModel.canAddItems)
+    }
 }
 
 // MARK: - Visibility management

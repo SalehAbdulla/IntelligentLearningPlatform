@@ -39,6 +39,10 @@ struct FolderListView: View {
     /// The classmate directory the invite picker searches, handed down to the detail screen.
     private let directory: any FolderMemberDirectory
 
+    /// The courses on offer, handed down to the detail screen so its course line resolves the same way
+    /// this screen's create sheet does. Defaults to the provider that offers nothing.
+    private let courses: any FolderCourseProvider
+
     init(
         store: any FolderStore,
         materials: any MaterialStore,
@@ -52,6 +56,7 @@ struct FolderListView: View {
         self.ownerName = ownerName
         self.ownerUid = ownerUid
         self.directory = directory
+        self.courses = courses
         _viewModel = State(initialValue: FolderListViewModel(
             store: store, me: ownerName, meUid: ownerUid, courses: courses
         ))
@@ -164,7 +169,8 @@ struct FolderListView: View {
                             materials: materials,
                             me: ownerName,
                             meUid: ownerUid,
-                            directory: directory
+                            directory: directory,
+                            courses: courses
                         )
                     } label: {
                         row(folder)
