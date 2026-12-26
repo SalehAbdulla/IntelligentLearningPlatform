@@ -39,8 +39,12 @@ struct StudyPlanCountdownTests {
     /// The planned length every case uses.
     private let minutes = 45
 
-    /// `scheduledAt` plus the estimate — exactly the instant the sheet's `Ends` row prints.
+    /// `scheduledAt` plus the estimate — the instant an UNSTARTED session's `Ends` row prints.
     private var end: Date { start.addingTimeInterval(TimeInterval(minutes * 60)) }
+
+    /// A STARTED session's end: it began five minutes in, so the full 45 minutes run to 50 past the
+    /// slot. Starting late does not shorten the session the plan granted.
+    private var runningEnd: Date { start.addingTimeInterval(TimeInterval((5 + minutes) * 60)) }
 
     private func session(
         status: StudySessionStatus = .pending,
@@ -81,8 +85,9 @@ struct StudyPlanCountdownTests {
 
     @Test("Halfway through, half the window is left and the clock reads mm:ss")
     func midwayRemainingAndFraction() {
-        // 22.5 minutes after the start: exactly half of the 45-minute window remains.
-        let clock = TestClock(start.addingTimeInterval(22.5 * 60))
+        // 22.5 minutes after the SESSION's start (five minutes in): exactly half of its 45
+        // minutes remain, because the start plus the estimate is the window.
+        let clock = TestClock(start.addingTimeInterval((5 + 22.5) * 60))
         let countdown = viewModel(clock: clock).countdown(for: running, at: clock.now)
 
         #expect(countdown?.remainingSeconds == 1350)
@@ -95,7 +100,7 @@ struct StudyPlanCountdownTests {
 
     @Test("Exactly a minute left is the final minute")
     func exactlyOneMinuteIsTheFinalMinute() {
-        let clock = TestClock(end.addingTimeInterval(-60))
+        let clock = TestClock(runningEnd.addingTimeInterval(-60))
         let countdown = viewModel(clock: clock).countdown(for: running, at: clock.now)
 
         #expect(countdown?.remainingSeconds == 60)
@@ -105,7 +110,7 @@ struct StudyPlanCountdownTests {
 
     @Test("Sixty-one seconds left is still running")
     func sixtyOneSecondsIsStillRunning() {
-        let clock = TestClock(end.addingTimeInterval(-61))
+        let clock = TestClock(runningEnd.addingTimeInterval(-61))
         let countdown = viewModel(clock: clock).countdown(for: running, at: clock.now)
 
         #expect(countdown?.remainingSeconds == 61)
@@ -114,7 +119,7 @@ struct StudyPlanCountdownTests {
 
     @Test("The end itself is time up, with nothing left")
     func theEndIsTimeUp() {
-        let clock = TestClock(end)
+        let clock = TestClock(runningEnd)
         let countdown = viewModel(clock: clock).countdown(for: running, at: clock.now)
 
         #expect(countdown?.remainingSeconds == 0)
@@ -125,7 +130,7 @@ struct StudyPlanCountdownTests {
 
     @Test("A session still open past its end is time up — not hidden, and not missed")
     func startedPastEndIsTimeUp() {
-        let clock = TestClock(end.addingTimeInterval(60 * 60))
+        let clock = TestClock(runningEnd.addingTimeInterval(60 * 60))
         let model = viewModel(clock: clock)
         let countdown = model.countdown(for: running, at: clock.now)
 
@@ -149,7 +154,7 @@ struct StudyPlanCountdownTests {
 
     @Test("Remaining time never goes negative, however far past the end the clock is")
     func remainingNeverGoesNegative() {
-        let clock = TestClock(end.addingTimeInterval(24 * 60 * 60))
+        let clock = TestClock(runningEnd.addingTimeInterval(24 * 60 * 60))
         let countdown = viewModel(clock: clock).countdown(for: running, at: clock.now)
 
         #expect(countdown?.remainingSeconds == 0)
@@ -176,12 +181,12 @@ struct StudyPlanCountdownTests {
         #expect(model.countdownCaption(laterCountdown!) == L10n.planCountdownLeftOf.string(45),
                 "the planned minutes are fixed for the session")
 
-        let finalMinute = model.countdown(for: running, at: end.addingTimeInterval(-60))
+        let finalMinute = model.countdown(for: running, at: runningEnd.addingTimeInterval(-60))
         #expect(model.countdownCaption(finalMinute!) == L10n.planCountdownFinalMinute.string)
         #expect(!model.countdownAccessibilityLabel(finalMinute!).contains(":"),
                 "even the last minute is announced in minutes")
 
-        let timeUp = model.countdown(for: running, at: end)
+        let timeUp = model.countdown(for: running, at: runningEnd)
         #expect(model.countdownCaption(timeUp!) == L10n.planCountdownTimeUp.string)
         #expect(model.countdownAccessibilityLabel(timeUp!) == L10n.planCountdownTimeUp.string)
     }
