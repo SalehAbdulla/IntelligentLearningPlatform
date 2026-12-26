@@ -76,8 +76,8 @@ struct StudySessionDetailView: View {
     @ViewBuilder
     private func content(_ session: StudySession) -> some View {
         // Board 17 takes the whole sheet: a celebration with one way out is the point of it.
-        if case .celebration(let minutesText)? = viewModel.outcome(for: session) {
-            celebration(minutesText: minutesText)
+        if case .celebration(let plannedText, let minutesText)? = viewModel.outcome(for: session) {
+            celebration(plannedText: plannedText, minutesText: minutesText)
         } else {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -181,9 +181,10 @@ struct StudySessionDetailView: View {
     /// The celebration a finish earns, drawn in the sheet the student finished in.
     ///
     /// Confetti is DECORATION and is announced to nobody: the glyph and the falling pieces are
-    /// hidden from accessibility, and the two things that carry meaning — the title and the measured
-    /// minutes — are ordinary text at real Dynamic Type sizes.
-    private func celebration(minutesText: String?) -> some View {
+    /// hidden from accessibility, and the things that carry meaning — the title, what the finish
+    /// added to Progress and (when there is one) the measured minutes — are ordinary text at real
+    /// Dynamic Type sizes.
+    private func celebration(plannedText: String, minutesText: String?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
             ZStack {
                 if reduceMotion {
@@ -209,6 +210,15 @@ struct StudySessionDetailView: View {
                     .font(.sfTitleL)
                     .foregroundStyle(ColorTokens.textPrimary)
                     .accessibilityAddTraits(.isHeader)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                // ALWAYS first, and always present: whatever else is or is not measured, the finish
+                // added the session's planned length to Progress, and that is the fact the student
+                // earned. One sentence, so it reads as a statement rather than as a labelled figure
+                // that could be mistaken for a measurement.
+                Text(viewModel.addedToProgressText(plannedText))
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 // No measurement, no line: a session marked done without a start has no length to
