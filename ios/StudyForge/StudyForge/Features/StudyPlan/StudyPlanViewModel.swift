@@ -50,6 +50,8 @@ final class StudyPlanViewModel {
         self.now = now
         self.activity = activity
         self.reminderPreferences = reminderPreferences
+        // The chips select today when the screen opens: the week is where the student is standing.
+        self.selectedDay = Calendar.current.startOfDay(for: now())
     }
 
     // MARK: Re-plan outcome (G09)
@@ -106,6 +108,307 @@ final class StudyPlanViewModel {
         )
     }
 
+    // MARK: The week view (G06)
+    //
+    // Everything the redesigned screen draws is decided HERE, so the view only lays out values and a
+    // test can assert the words and figures without a screen. The shapes below are deliberately
+    // values rather than `@ViewBuilder`s: "which session is next", "what a chip says" and "how many
+    // hours of this week are done" are RULES, and a rule inside `some View` cannot be checked.
+
+    /// The day whose sessions the list under the chips shows. Today when the screen opens, then
+    /// wherever the student taps.
+    private(set) var selectedDay: Date
+
+    /// Moves the list to `day`. Always a start-of-day, so two taps on one day cannot disagree.
+    func selectDay(_ day: Date) {
+        selectedDay = Calendar.current.startOfDay(for: day)
+    }
+
+    /// The Saturday that begins the week today sits in — this screen's Sat–Fri week.
+    ///
+    /// `Calendar` numbers weekdays Sunday = 1 … Saturday = 7, so `weekday % 7` is exactly the days
+    /// since Saturday: 0 on Saturday, 6 on Friday. Read from the injected clock, so a pinned test
+    /// sees the week a student would.
+    var weekStart: Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now())
+        let daysSinceSaturday = calendar.component(.weekday, from: today) % 7
+        return calendar.date(byAdding: .day, value: -daysSinceSaturday, to: today) ?? today
+    }
+
+    /// That week's seven days, Saturday first — what the chips are.
+    var weekDays: [Date] {
+        let calendar = Calendar.current
+        let start = weekStart
+        return (0..<StudyWeekList.dayCount).compactMap {
+            calendar.date(byAdding: .day, value: $0, to: start)
+        }
+    }
+
+    /// The hours this week planned, and the hours of it that are done.
+    ///
+    /// BOTH SIDES ARE THE PLAN'S OWN ESTIMATES: a finished session contributes the length the plan
+    /// gave it, because that is the part of the week the plan can account for to itself. A session
+    /// outside this Saturday–Friday week is in neither figure — the header is about the week the
+    /// chips below it show, not about the whole plan.
+    private func weekMinutes() -> (done: Int, planned: Int) {
+        let calendar = Calendar.current
+        let start = weekStart
+        guard let end = calendar.date(byAdding: .day, value: StudyWeekList.dayCount, to: start) else {
+            return (0, 0)
+        }
+        let sessions = (plan?.sessions ?? []).filter { $0.scheduledAt >= start && $0.scheduledAt < end }
+        return (
+            done: sessions.filter { $0.status == .completed }.reduce(0) { $0 + $1.estimatedMinutes },
+            planned: sessions.reduce(0) { $0 + $1.estimatedMinutes }
+        )
+    }
+
+    /// "9h of 12h done" — the header's figure, over the current week.
+    var weekHoursText: String {
+        let minutes = weekMinutes()
+        return L10n.planWeekHoursDone.string(durationText(minutes.done), durationText(minutes.planned))
+    }
+
+    /// The header bar's fraction, 0…1. Zero when the week plans nothing: a bar over a zero
+    /// denominator would claim a week the plan does not know about.
+    var weekProgressFraction: Double {
+        let minutes = weekMinutes()
+        guard minutes.planned > 0 else { return 0 }
+        return min(1, Double(minutes.done) / Double(minutes.planned))
+    }
+
+    /// The exam card: the soonest exam still ahead, and the hours of ITS subject before it.
+    struct ExamCard: Equatable {
+        let subject: String
+        /// "Algorithms exam in 5 days"
+        let title: String
+        /// "9h of 12h done for this exam"
+        let progressText: String
+        let fraction: Double
+    }
+
+    /// `nil` when no exam is ahead — the card is not drawn rather than drawn empty.
+    ///
+    /// The hours are taken by SUBJECT and by DATE: what the student has to do to be ready is the
+    /// work planned for that subject before the paper, not the whole plan.
+    var examCard: ExamCard? {
+        guard let plan else { return nil }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now())
+
+        let upcoming = plan.input.examDates
+            .filter { calendar.startOfDay(for: $0.date) >= today }
+            .sorted { $0.date < $1.date }
+        guard let exam = upcoming.first else { return nil }
+
+        let sessions = plan.sessions.filter { $0.subject == exam.subject && $0.scheduledAt < exam.date }
+        let planned = sessions.reduce(0) { $0 + $1.estimatedMinutes }
+        let done = sessions.filter { $0.status == .completed }.reduce(0) { $0 + $1.estimatedMinutes }
+        let days = calendar.dateComponents(
+            [.day], from: today, to: calendar.startOfDay(for: exam.date)
+        ).day ?? 0
+
+        return ExamCard(
+            subject: exam.subject,
+            title: L10n.planExamCardTitle.string(
+                L10n.planDatesExam.string(exam.subject),
+                distanceText(days)
+            ),
+            progressText: L10n.planExamCardHours.string(durationText(done), durationText(planned)),
+            fraction: planned > 0 ? min(1, Double(done) / Double(planned)) : 0
+        )
+    }
+
+    /// The session the screen points at, with the words its card prints.
+    struct NextUp: Identifiable, Equatable {
+        let session: StudySession
+        /// "NEXT · TODAY 19:00"
+        let eyebrow: String
+        /// "45 min"
+        let minutesText: String
+        /// "Start session" or "Continue session"
+        let buttonTitle: String
+        var id: String { session.id }
+    }
+
+    /// The session under way, or the soonest one that has not ended.
+    ///
+    /// A pending session whose END has passed is NOT next — it is missed, and the day rows say so.
+    /// A session that has been STARTED is next whatever the clock says: the student is (or was) in
+    /// it, and "Continue session" is the honest offer. `nil` when there is nothing left to start.
+    var nextUp: NextUp? {
+        guard let plan else { return nil }
+        let pending = plan.sessions.filter { $0.status == .pending }
+
+        let running = pending
+            .filter(\.isInProgress)
+            .min { ($0.startedAt ?? .distantPast) < ($1.startedAt ?? .distantPast) }
+        let soonest = pending
+            .filter { $0.end >= now() }
+            .min { $0.scheduledAt < $1.scheduledAt }
+        guard let session = running ?? soonest else { return nil }
+
+        return NextUp(
+            session: session,
+            eyebrow: L10n.planNextEyebrow.string(
+                dayWord(for: session.scheduledAt).uppercased(),
+                clockText(for: session.scheduledAt)
+            ),
+            minutesText: durationTitle(session.estimatedMinutes),
+            buttonTitle: session.isInProgress ? L10n.planNextContinue.string : L10n.planNextStart.string
+        )
+    }
+
+    /// TODAY / TOMORROW / the weekday — the words the plan's own date rows already use.
+    private func dayWord(for date: Date) -> String {
+        let calendar = Calendar.current
+        let distance = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: now()),
+            to: calendar.startOfDay(for: date)
+        ).day ?? 0
+        switch distance {
+        case 0: return L10n.planDatesToday.string
+        case 1: return L10n.planDatesTomorrow.string
+        default: return date.formatted(.dateTime.weekday(.wide))
+        }
+    }
+
+    /// One chip: the day, and the one figure it can honestly show.
+    struct DayChip: Identifiable, Equatable {
+        let date: Date
+        /// "Sat"
+        let weekdayText: String
+        /// "15"
+        let dayText: String
+        /// "✓ 2", "3h" or "–"
+        let text: String
+        let isSelected: Bool
+        let isToday: Bool
+        let hasSessions: Bool
+        var id: Date { date }
+    }
+
+    /// The seven chips, Saturday first.
+    ///
+    /// The text is the day's own summary, in the order the design asks: every session finished →
+    /// "✓ n" (n = the sessions it took); sessions but not all finished → the day's planned hours;
+    /// nothing → a dash. A day whose sessions were all SKIPPED is not a tick — nothing was done
+    /// there — so it falls through to the hours, which is what it still asks of the student.
+    var dayChips: [DayChip] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now())
+        let sessions = plan?.sessions ?? []
+
+        return weekDays.map { day in
+            let daySessions = sessions.filter { calendar.isDate($0.scheduledAt, inSameDayAs: day) }
+            let allDone = !daySessions.isEmpty && daySessions.allSatisfy { $0.status == .completed }
+
+            let text: String
+            if allDone {
+                text = L10n.planWeekDayDone.string(daySessions.count)
+            } else if !daySessions.isEmpty {
+                text = durationText(daySessions.reduce(0) { $0 + $1.estimatedMinutes })
+            } else {
+                text = L10n.planWeekDayNone.string
+            }
+
+            return DayChip(
+                date: day,
+                weekdayText: day.formatted(.dateTime.weekday(.abbreviated)),
+                dayText: String(calendar.component(.day, from: day)),
+                text: text,
+                isSelected: calendar.isDate(day, inSameDayAs: selectedDay),
+                isToday: calendar.isDate(day, inSameDayAs: today),
+                hasSessions: !daySessions.isEmpty
+            )
+        }
+    }
+
+    /// One row under the chips: the moment, the subject, and what state the session is in.
+    struct DayRow: Identifiable, Equatable {
+        let session: StudySession
+        /// "19:00"
+        let timeText: String
+        let subject: String
+        /// Done / Missed / Planned / Skipped (or In progress).
+        let statusText: String
+        let isMissed: Bool
+        let isStruckThrough: Bool
+        let isDimmed: Bool
+        var id: String { session.id }
+    }
+
+    /// The selected day's sessions, earliest first.
+    var selectedDayRows: [DayRow] {
+        let calendar = Calendar.current
+        return (plan?.sessions ?? [])
+            .filter { calendar.isDate($0.scheduledAt, inSameDayAs: selectedDay) }
+            .sorted { $0.scheduledAt < $1.scheduledAt }
+            .map { session in
+                let status = derivedStatus(for: session)
+                return DayRow(
+                    session: session,
+                    timeText: clockText(for: session.scheduledAt),
+                    subject: session.subject,
+                    statusText: dayStatusText(for: session),
+                    isMissed: status == .missed,
+                    isStruckThrough: status == .completed,
+                    isDimmed: status == .skipped
+                )
+            }
+    }
+
+    /// The word a day row prints: Done / Missed / Planned / Skipped, and "In progress" while the
+    /// session is under way.
+    ///
+    /// "Planned" rather than the sheet's "Not started": on this list the session is something AHEAD,
+    /// and nothing about a session that has not happened has gone wrong.
+    func dayStatusText(for session: StudySession) -> String {
+        switch derivedStatus(for: session) {
+        case .completed: return statusTitle(.completed)
+        case .skipped: return statusTitle(.skipped)
+        case .missed: return missedTitle
+        case .upcoming: return session.isInProgress ? inProgressTitle : L10n.planWeekStatusPlanned.string
+        }
+    }
+
+    /// "19:00" — the 24-hour form the design prints.
+    ///
+    /// ONE formatter for the screen: the rows under the chips, the NEXT card and the session chips
+    /// all read the clock through here, so a session cannot print one time in two places.
+    func clockText(for date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return StudyBlock.clockText(minute: (parts.hour ?? 0) * 60 + (parts.minute ?? 0))
+    }
+
+    /// The plan's days AFTER this Saturday–Friday week — the "Coming up" list.
+    ///
+    /// Taken from the same projection the week list uses, NOT from `remainingDays` alone: that list
+    /// excludes the next seven days, so a session on the Sunday just after this week would be in
+    /// neither place and would fall off the screen. The chips only reach Friday, so everything from
+    /// the following Saturday on belongs here. Free days are dropped: "Coming up" lists what is
+    /// coming up, and a heading with nothing under it would make the student look for something.
+    var laterDays: [StudyWeekList.Day] {
+        let calendar = Calendar.current
+        guard let weekEnd = calendar.date(
+            byAdding: .day, value: StudyWeekList.dayCount, to: weekStart
+        ) else { return [] }
+        return (weekList.days + weekList.remainingDays)
+            .filter { $0.date >= weekEnd && !$0.isFree }
+            .sorted { $0.date < $1.date }
+    }
+
+    /// The plan's days BEFORE this week: history a re-plan or a reschedule kept. Separate from
+    /// "Coming up" because a day that has gone is not coming up.
+    var earlierDays: [StudyWeekList.Day] {
+        let start = weekStart
+        return weekList.remainingDays
+            .filter { $0.date < start }
+            .sorted { $0.date < $1.date }
+    }
+
     // MARK: Copy
 
     var title: String { L10n.planTitle.string }
@@ -117,6 +420,12 @@ final class StudyPlanViewModel {
 
     /// The word a day with nothing planned shows on the week screen.
     var freeDayTitle: String { L10n.planWeekFree.string }
+
+    /// The heading for the plan's days AFTER this week, and for the ones before it. Two headings
+    /// rather than one: a day kept from last week is reachable, but calling it "coming up" would be
+    /// a plain untruth.
+    var comingUpTitle: String { L10n.planComingUp.string }
+    var earlierDaysTitle: String { L10n.planEarlier.string }
 
     // MARK: Week summary (F06 — the study window and the capacity card)
 
