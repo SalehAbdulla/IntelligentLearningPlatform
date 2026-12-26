@@ -305,14 +305,15 @@ struct StudyPlanWizardViewModelTests {
         let saved = try #require(viewModel.savedPlan)
         #expect(saved.input.partHours == AvailabilityPart.evening.hours)
 
-        // 28 h of 45-minute sessions is 37.33 → 37 requested; the evening part holds 5 per day,
-        // so the cap decides: 5 × 7 = 35 sessions, and the deepest slot ends at 20:45.
-        #expect(saved.sessions.count == 35, "min(37 requested, 5 slots × 7 days)")
+        // 28 h of 45-minute sessions is 37.33 → 37 requested; the evening part holds 4 per day once
+        // each session carries its 10-minute break, so the cap decides: 4 × 7 = 28 sessions, and
+        // the deepest slot ends at 20:30.
+        #expect(saved.sessions.count == 28, "min(37 requested, 4 slots × 7 days)")
 
         let latestEnd = saved.sessions
             .map { minutesIntoDay($0.scheduledAt) + $0.estimatedMinutes }
             .max() ?? 0
-        #expect(latestEnd == 20 * 60 + 45, "the deepest slot the evening part can hold")
+        #expect(latestEnd == 20 * 60 + 30, "the deepest slot the evening part can hold")
         #expect(latestEnd <= AvailabilityPart.evening.endHour * 60, "nothing runs past 21:00")
     }
 
