@@ -477,6 +477,10 @@
 "progress.weeklyHeading"  = "This week's activity";
 "progress.goalHeading"    = "Weekly goal";
 "progress.goalCaption"    = "%@ of %d hours";
+"progress.goalMessage.start"    = "Start with one short session. You set the pace.";
+"progress.goalMessage.progress" = "Good progress. %@ left to reach your goal.";
+"progress.goalMessage.reached"  = "You reached your goal. Well done!";
+"progress.goalPlanNote"         = "Your plan has %d h a week. Your goal is %d h.";
 "progress.subjectsHeading" = "Subjects in progress";
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
 "progress.noSessions"     = "No sessions yet";

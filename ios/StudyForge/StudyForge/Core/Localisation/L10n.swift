@@ -503,6 +503,15 @@ enum L10n: String, CaseIterable, Sendable {
     case progressWeeklyHeading  = "progress.weeklyHeading"
     case progressGoalHeading    = "progress.goalHeading"
     case progressGoalCaption    = "progress.goalCaption"
+    /// The encouraging line under the goal caption. The student set this goal, so the app only says
+    /// where they are against it — a week with nothing studied yet gets "you set the pace" rather
+    /// than a scolding. `%@` in `progress` is the PRE-FORMATTED time left ("4h 15m"), never an `Int`.
+    case progressGoalMessageStart    = "progress.goalMessage.start"
+    case progressGoalMessageProgress = "progress.goalMessage.progress"
+    case progressGoalMessageReached  = "progress.goalMessage.reached"
+    /// The secondary note for a plan that schedules FEWER hours a week than the goal. Two `%d`s: the
+    /// plan's hours, then the goal's. A fact to mention, never a warning.
+    case progressGoalPlanNote        = "progress.goalPlanNote"
     case progressSubjectsHeading = "progress.subjectsHeading"
     case progressNoSubjects     = "progress.noSubjects"
     case progressNoSessions     = "progress.noSessions"
