@@ -111,17 +111,25 @@ enum ProgressExportLayout {
 
         // Subject rows are CURRENT plan totals — `SubjectProgress` is not filtered by the export range —
         // so they belong with the current figures, never under the period heading. A subject's
-        // "3/8 · 90" describes the plan as it stands, and the code says so rather than implying that
-        // those 90 minutes fell inside the chosen window.
+        // "1 of 4 sessions · 45 min" describes the plan as it stands, and the code says so rather than
+        // implying that those 45 minutes fell inside the chosen window.
+        //
+        // UNITS ON EVERY NUMBER. The row used to print a bare "1/4 · 45", which is a puzzle on a page
+        // read on its own: the report does not carry the screen's legends, so each figure has to say
+        // what it counts. Both halves come from the catalogue, so neither word is spelled here.
         if let snapshot, !snapshot.subjects.isEmpty {
             if let subjectsHeading, !subjectsHeading.isEmpty {
                 lines.append(.heading(subjectsHeading))
             }
             for subject in snapshot.subjects {
+                let sessions = L10n.progressExportPlanCompletionValue.string(
+                    subject.completedSessions, subject.totalSessions
+                )
+                let minutes = L10n.progressExportSubjectMinutes.string(subject.minutesStudied)
                 lines.append(.row(ProgressExportRow(
                     id: "subject-\(subject.subject)",
                     label: subject.subject,
-                    value: "\(subject.completedSessions)/\(subject.totalSessions) · \(subject.minutesStudied)",
+                    value: L10n.progressExportSubjectValue.string(sessions, minutes),
                     scope: .current
                 )))
             }
