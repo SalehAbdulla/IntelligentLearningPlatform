@@ -44,7 +44,16 @@ final class RecentlyDeletedViewModel {
         self.now = now
     }
 
+    /// Covers already read, so a row does not re-hit the disk on every redraw (same rule as the
+    /// library's `coversById`).
+    private(set) var coversById: [String: Data] = [:]
+
     var isLoading: Bool { items.isEmpty && error == nil }
+
+    /// The cover to draw for a material, or `nil` to fall back to its type icon.
+    func cover(for material: Material) -> Data? {
+        coversById[material.id]
+    }
 
     // MARK: Copy
 
@@ -87,9 +96,22 @@ final class RecentlyDeletedViewModel {
             }
             let fresh = try await store.all()
             items = MaterialTrash.archived(fresh)
+            await loadCovers(for: items)
         } catch {
             self.error = AppError.from(error)
         }
+    }
+
+    /// Reads every cover in one pass, after the list is in hand — the library's own rule.
+    private func loadCovers(for materials: [Material]) async {
+        guard let covers else { return }
+        var found: [String: Data] = [:]
+        for material in materials {
+            if let data = await covers.cover(id: material.id) {
+                found[material.id] = data
+            }
+        }
+        coversById = found
     }
 
     /// Brings a deleted material back to the library.
