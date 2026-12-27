@@ -2,23 +2,26 @@
 //  CoachHomeView.swift
 //  StudyForge
 //
-//  H01, `73_Coach_Home_{M2}` (docs/03 §H, P0). Suggestions, the library-scope chip, the ask bar
+//  H01, `73_Coach_Home_{M2}` (docs/03 §H, P0). The library-scope chip, the ask bar
 //  and the student's conversations.
 //
 
 import SwiftUI
 
 // Accessibility: the header reads as one element (subtitle and the scope chip) and the empty state is
-// announced as one statement. Each suggestion is already a button whose label is its own text.
+// announced as one statement.
 
 struct CoachHomeView: View {
+
+    /// Whether the "Your study path" card (H05) is shown. Hidden for now; set to `true` to restore it.
+    private static let showsStudyPath = false
 
     let container: AppContainer
 
     @State private var viewModel: CoachHomeViewModel
     @State private var askedQuestion: String?
     @State private var showingChat = false
-    @State private var pendingDeletion: CoachThread?
+    @State private var showingHistory = false
     @State private var hasAppeared = false
     @FocusState private var isAskFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,8 +44,7 @@ struct CoachHomeView: View {
 
                 header
                 askBar
-                suggestionList
-                pathLink
+                if Self.showsStudyPath { pathLink }
                 threadList
             }
             .padding(Layout.screenMargin)
@@ -63,29 +65,12 @@ struct CoachHomeView: View {
         .navigationDestination(isPresented: $showingChat) {
             CoachChatView(container: container, thread: nil, initialQuestion: askedQuestion)
         }
-        .confirmationDialog(
-            pendingDeletion?.title ?? "",
-            isPresented: isConfirmingDeletion,
-            titleVisibility: .visible,
-            presenting: pendingDeletion
-        ) { thread in
-            Button(L10n.commonDelete.string, role: .destructive) {
-                Task { await viewModel.delete(thread) }
-            }
-            Button(L10n.commonCancel.string, role: .cancel) {}
+        // Attached here rather than to the "Show more" row, so reloading the list cannot remove the
+        // link that presented the page and pop it.
+        .navigationDestination(isPresented: $showingHistory) {
+            CoachHistoryView(container: container, viewModel: viewModel)
         }
         .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.threads.map(\.id))
-    }
-
-    private var isConfirmingDeletion: Binding<Bool> {
-        Binding(
-            get: { pendingDeletion != nil },
-            set: { isPresented in
-                if !isPresented {
-                    pendingDeletion = nil
-                }
-            }
-        )
     }
 
     // MARK: Header
@@ -168,63 +153,6 @@ struct CoachHomeView: View {
         )
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: isAskFocused)
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: viewModel.canAsk)
-    }
-
-    // MARK: Suggestions (H01)
-
-    private var suggestionList: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            ForEach(Array(viewModel.suggestions.enumerated()), id: \.element) { index, suggestion in
-                let style = suggestionStyle(index)
-                Button {
-                    ask(suggestion)
-                } label: {
-                    HStack(spacing: Spacing.s3) {
-                        Image(systemName: style.icon)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(style.tint)
-                            .frame(width: 36, height: 36)
-                            .background(style.tint.opacity(0.15), in: .rect(cornerRadius: Radius.m))
-                            .accessibilityHidden(true)
-
-                        Text(suggestion)
-                            .font(.sfCallout.weight(.medium))
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        Image(systemName: "arrow.up.right")
-                            .font(.sfFootnote.weight(.semibold))
-                            .foregroundStyle(ColorTokens.textTertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(Spacing.s3)
-                    .frame(minHeight: Layout.minTouchTarget)
-                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
-                            .strokeBorder(style.tint.opacity(0.3))
-                    )
-                    .contentShape(.rect)
-                }
-                .buttonStyle(CoachPressStyle(reduceMotion: reduceMotion))
-                .opacity(hasAppeared ? 1 : 0)
-                .offset(y: hasAppeared || reduceMotion ? 0 : 12)
-                .animation(
-                    Motion.respecting(Motion.standard, reduceMotion: reduceMotion)
-                        .delay(reduceMotion ? 0 : Double(index) * 0.06),
-                    value: hasAppeared
-                )
-            }
-        }
-    }
-
-    private func suggestionStyle(_ index: Int) -> (icon: String, tint: Color) {
-        switch index % 3 {
-        case 0: ("lightbulb.fill", ColorTokens.primary)
-        case 1: ("checklist", ColorTokens.success)
-        default: ("arrow.left.arrow.right", ColorTokens.accent)
-        }
     }
 
     // MARK: Study path (H05)
@@ -313,91 +241,43 @@ struct CoachHomeView: View {
             )
             .accessibilityElement(children: .combine)
         } else {
-            VStack(alignment: .leading, spacing: Spacing.s2) {
-                ForEach(Array(viewModel.threads.enumerated()), id: \.element.id) { index, thread in
-                    NavigationLink {
-                        CoachChatView(container: container, thread: thread, initialQuestion: nil)
-                    } label: {
-                        threadRow(thread)
-                    }
-                    .buttonStyle(CoachPressStyle(reduceMotion: reduceMotion))
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            pendingDeletion = thread
-                        } label: {
-                            Label(L10n.commonDelete.string, systemImage: "trash")
-                        }
-                    }
-                    .accessibilityAction(named: L10n.commonDelete.string) {
-                        pendingDeletion = thread
-                    }
-                    .opacity(hasAppeared ? 1 : 0)
-                    .offset(y: hasAppeared || reduceMotion ? 0 : 12)
-                    .animation(
-                        Motion.respecting(Motion.standard, reduceMotion: reduceMotion)
-                            .delay(reduceMotion ? 0 : Double(min(index, 8)) * 0.05 + 0.15),
-                        value: hasAppeared
-                    )
-                    .transition(.opacity.combined(with: .move(edge: .leading)))
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                if !viewModel.recentThreads.isEmpty {
+                    Text(L10n.coachHistoryTitle.string)
+                        .font(.sfTitleS)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                }
+
+                CoachThreadList(
+                    container: container,
+                    viewModel: viewModel,
+                    threads: viewModel.recentThreads
+                )
+
+                if viewModel.hasMoreThreads {
+                    showMoreButton
                 }
             }
         }
     }
 
-    private func threadRow(_ thread: CoachThread) -> some View {
-        HStack(alignment: .top, spacing: Spacing.s3) {
-            Image(systemName: thread.latestAnswer?.isGrounded == false ? "exclamationmark.bubble.fill" : "bubble.left.fill")
-                .font(.sfBodyEmph)
-                .foregroundStyle(thread.latestAnswer?.isGrounded == false ? ColorTokens.warning : ColorTokens.primary)
-                .frame(width: 36, height: 36)
-                .background(
-                    (thread.latestAnswer?.isGrounded == false ? ColorTokens.warning : ColorTokens.primary).opacity(0.15),
-                    in: .circle
-                )
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(thread.title.isEmpty ? viewModel.newThreadTitle : thread.title)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-
-                if let preview = viewModel.preview(thread) {
-                    Text(preview)
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-
-                HStack(spacing: Spacing.s3) {
-                    Label(viewModel.updatedLabel(thread), systemImage: "clock")
-                    Label("\(thread.messages.count)", systemImage: "text.bubble")
-                    if let sources = viewModel.sourceCount(thread), sources > 0 {
-                        Label("\(sources)", systemImage: "quote.opening")
-                    }
-                }
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textTertiary)
-                .labelStyle(.titleAndIcon)
+    private var showMoreButton: some View {
+        Button {
+            showingHistory = true
+        } label: {
+            HStack(spacing: Spacing.s2) {
+                Text(L10n.coachHistoryShowMore.string)
+                Image(systemName: "chevron.forward")
+                    .font(.sfFootnote.weight(.semibold))
+                    .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Image(systemName: "chevron.right")
-                .font(.sfFootnote.weight(.semibold))
-                .foregroundStyle(ColorTokens.textTertiary)
-                .padding(.top, Spacing.s2)
-                .accessibilityHidden(true)
+            .font(.sfBodyEmph)
+            .foregroundStyle(ColorTokens.primary)
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+            .contentShape(.rect)
         }
-        .padding(Spacing.s3)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
-                .strokeBorder(ColorTokens.outline)
-        )
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(CoachPressStyle(reduceMotion: reduceMotion))
     }
 
     // MARK: Actions
@@ -408,11 +288,6 @@ struct CoachHomeView: View {
         askedQuestion = question
         viewModel.askText = ""
         isAskFocused = false
-        showingChat = true
-    }
-
-    private func ask(_ question: String) {
-        askedQuestion = question
         showingChat = true
     }
 }
