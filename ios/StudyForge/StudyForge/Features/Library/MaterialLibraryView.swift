@@ -313,6 +313,13 @@ struct MaterialLibraryView: View {
             Text(viewModel.deleteConfirmMessage(for: material))
         }
         .task { await viewModel.load() }
+        // F02-g — re-read on every appearance: a material restored from Recently deleted (in
+        // Profile, or from this screen's "…" menu) is written to the store while the library is
+        // still on the stack behind it. `.task` runs once per view identity, so without this the
+        // restored row would only show after a relaunch or a pull-to-refresh.
+        .onAppear {
+            Task { await viewModel.load() }
+        }
         #if DEBUG
         // Seeding or clearing demo data re-runs the library's own load (see DemoDataCenter).
         .onReceive(NotificationCenter.default.publisher(for: .studyForgeDemoDataChanged)) { _ in
