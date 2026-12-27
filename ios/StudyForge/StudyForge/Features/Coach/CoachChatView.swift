@@ -35,7 +35,8 @@ struct CoachChatView: View {
             uid: container.session?.id ?? "",
             thread: thread ?? CoachThread(),
             service: container.coachService,
-            store: container.coach
+            store: container.coach,
+            materials: container.materials
         ))
     }
 
@@ -49,7 +50,10 @@ struct CoachChatView: View {
                     }
 
                     if viewModel.isUnavailable {
-                        CoachUnavailableView(container: container)
+                        CoachUnavailableView {
+                            container.coachSettings.mode = .onDevice
+                            Task { await viewModel.retryUnanswered() }
+                        }
                             .transition(.scale(scale: 0.96).combined(with: .opacity))
                     }
 
@@ -405,9 +409,10 @@ private struct TypingIndicator: View {
 /// Frame 80, what the student sees when no engine could answer.
 struct CoachUnavailableView: View {
 
-    let container: AppContainer
+    /// Switches the companion to answering on this device and asks again.
+    let onAnswerOnDevice: () -> Void
 
-    /// H08's "continue offline": the fallback is dismissible, because a screen that cannot be
+    /// The fallback is dismissible, because a screen that cannot be
     /// closed turns a degradation into a dead end.
     @State private var dismissed = false
 
@@ -434,7 +439,7 @@ struct CoachUnavailableView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Label {
-                    Text(L10n.coachCloudPrivacyNote.string)
+                    Text(L10n.coachOnDevicePrivacyNote.string)
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "lock.shield.fill")
@@ -446,15 +451,13 @@ struct CoachUnavailableView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(ColorTokens.success.opacity(0.1), in: .rect(cornerRadius: Radius.m))
 
-                // The admin's routing policy is the DEFAULT, applied at launch; this is the
-                // student asking for the cloud for the rest of the session because the on-device
-                // engine cannot run here (docs/04 §6's graceful degradation).
-                SFPrimaryButton(title: L10n.coachUseCloud.string) {
-                    container.ai.policy = .cloudFirst
+                // Only an online failure lands here: on-device mode always has the passages to show.
+                SFPrimaryButton(title: L10n.coachUseOnDevice.string) {
                     dismissed = true
+                    onAnswerOnDevice()
                 }
 
-                Button(L10n.coachContinueOffline.string) { dismissed = true }
+                Button(L10n.commonCancel.string) { dismissed = true }
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.primary)
                     .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
