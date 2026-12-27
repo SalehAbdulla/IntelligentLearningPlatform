@@ -170,4 +170,50 @@ struct MaterialFirestoreMapperTests {
         }
         #expect(MaterialSource(storageValue: "hologram") == nil)
     }
+
+    // MARK: F02-g — the recycle-bin stamp
+
+    @Test("A live material writes no archivedAt, and one deleted does")
+    func archivedAtIsWrittenOnlyWhenArchived() throws {
+        let live = material()
+        let liveDocument = MaterialFirestoreMapper.document(for: live, ownerUid: ownerUid)
+        #expect(liveDocument[MaterialDocumentLayout.archivedAt] == nil)
+
+        let deleted = Material(
+            id: "m2",
+            title: "Lecture 5: Indexes",
+            source: .pdf,
+            text: "An index is a lookup structure.",
+            archivedAt: Date(timeIntervalSince1970: 1_765_000_000)
+        )
+        let document = MaterialFirestoreMapper.document(for: deleted, ownerUid: ownerUid)
+        #expect(document[MaterialDocumentLayout.archivedAt] as? Double == 1_765_000_000)
+    }
+
+    @Test("archivedAt round-trips, so a deleted Firestore material leaves the library")
+    func archivedAtRoundTrips() throws {
+        let archivedAt = Date(timeIntervalSince1970: 1_765_000_000)
+        let original = Material(
+            id: "m3",
+            title: "Lecture 5: Indexes",
+            source: .pdf,
+            text: "An index is a lookup structure.",
+            archivedAt: archivedAt
+        )
+
+        let document = MaterialFirestoreMapper.document(for: original, ownerUid: ownerUid)
+        let decoded = try #require(MaterialFirestoreMapper.material(id: "m3", document: document))
+        #expect(decoded.archivedAt == archivedAt)
+        #expect(MaterialTrash.isArchived(decoded))
+
+        // A live one decodes back to nil — the field's absence is not a date.
+        let live = try #require(MaterialFirestoreMapper.material(id: "m4", document: [
+            MaterialDocumentLayout.title: "Live",
+            MaterialDocumentLayout.sourceType: "text",
+            MaterialDocumentLayout.createdAt: 1_764_000_000.0,
+            MaterialDocumentLayout.text: "Body",
+        ]))
+        #expect(live.archivedAt == nil)
+        #expect(!MaterialTrash.isArchived(live))
+    }
 }
