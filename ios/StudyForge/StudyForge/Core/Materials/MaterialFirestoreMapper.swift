@@ -55,6 +55,14 @@ enum MaterialDocumentLayout {
     static let createdAt = "createdAt"
     static let updatedAt = "updatedAt"
 
+    /// F02-g — when the owner deleted the material, so it sits in **Recently deleted** until
+    /// `archivedAt + 14 days`. Absent means a live material.
+    ///
+    /// Without this field on the document the recycle bin could never exist for a Firestore-backed
+    /// library: a delete would write `archivedAt` locally, read the row back without it, and the
+    /// material would reappear in the library exactly where it was. See `Material.archivedAt`.
+    static let archivedAt = "archivedAt"
+
     /// The inline text and the flag that says whether it is there.
     ///
     /// Neither is in docs/05 §3's document shape, which assumes the `chunks` subcollection; the
@@ -117,6 +125,12 @@ struct MaterialFirestoreMapper {
         if let storagePath = material.storagePath, !storagePath.isEmpty {
             document[MaterialDocumentLayout.storagePath] = storagePath
         }
+        // F02-g: the recycle-bin stamp. Omitted while it is live (the same rule as the other
+        // optional fields), written as seconds when the owner has deleted it.
+        if let archivedAt = material.archivedAt {
+            document[MaterialDocumentLayout.archivedAt] = archivedAt.timeIntervalSince1970
+        }
+
         if let pageCount = material.pageCount {
             document[MaterialDocumentLayout.pageCount] = pageCount
         }
@@ -152,6 +166,9 @@ struct MaterialFirestoreMapper {
         }
 
         let text = document[MaterialDocumentLayout.text] as? String ?? ""
+        // F02-g: absent for a live material (a document written before this field existed decodes
+        // exactly as it did), seconds when the material is in Recently deleted.
+        let archivedSeconds = document[MaterialDocumentLayout.archivedAt] as? Double
 
         return Material(
             id: id,
@@ -162,7 +179,8 @@ struct MaterialFirestoreMapper {
             pageCount: document[MaterialDocumentLayout.pageCount] as? Int,
             tags: document[MaterialDocumentLayout.tags] as? [String] ?? [],
             createdAt: Date(timeIntervalSince1970: createdSeconds),
-            storagePath: document[MaterialDocumentLayout.storagePath] as? String
+            storagePath: document[MaterialDocumentLayout.storagePath] as? String,
+            archivedAt: archivedSeconds.map { Date(timeIntervalSince1970: $0) }
         )
     }
 
