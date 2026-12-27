@@ -2,7 +2,7 @@
 //  CoachHomeViewModel.swift
 //  StudyForge
 //
-//  F15 — H01 (`73_Coach_Home_{M2}`): the ask bar, the suggestions, the library scope and the
+//  F15 — H01 (`73_Coach_Home_{M2}`): the ask bar, the library scope and the
 //  student's conversations.
 //
 
@@ -32,6 +32,14 @@ final class CoachHomeViewModel {
     // MARK: Derived
 
     var threads: [CoachThread] { state.value ?? [] }
+
+    /// How many previous chats H01 shows before "Show more".
+    static let recentThreadLimit = 5
+
+    /// The newest chats, for H01. The store returns them newest first.
+    var recentThreads: [CoachThread] { Array(threads.prefix(Self.recentThreadLimit)) }
+    var hasMoreThreads: Bool { threads.count > Self.recentThreadLimit }
+
     var isLoading: Bool { state.isLoading }
     var isEmpty: Bool { if case .empty = state { return true }; return false }
     var hasLibrary: Bool { !materials.isEmpty }
@@ -60,14 +68,6 @@ final class CoachHomeViewModel {
 
     func sourceCount(_ thread: CoachThread) -> Int? {
         thread.latestAnswer.map { Set($0.citations.map(\.materialId)).count }
-    }
-
-    var suggestions: [String] {
-        [
-            L10n.coachSuggestionExplain.string,
-            L10n.coachSuggestionQuiz.string,
-            L10n.coachSuggestionCompare.string,
-        ]
     }
 
     // MARK: Copy
@@ -100,6 +100,17 @@ final class CoachHomeViewModel {
         }
     }
 
+    /// Refreshes the conversations only: no loading state, so a list on screen keeps its place, and
+    /// no re-index, because the library has not changed.
+    func reloadThreads() async {
+        do {
+            state = .from(try await store.threads())
+            error = nil
+        } catch {
+            self.error = AppError.from(error)
+        }
+    }
+
     /// Creates an empty conversation for a question, and returns it so the caller can push the chat.
     func startThread(question: String) -> CoachThread {
         CoachThread(title: "", messages: [], scope: [])
@@ -108,7 +119,7 @@ final class CoachHomeViewModel {
     func delete(_ thread: CoachThread) async {
         do {
             try await store.deleteThread(id: thread.id)
-            await load()
+            await reloadThreads()
         } catch {
             self.error = AppError.from(error)
         }
