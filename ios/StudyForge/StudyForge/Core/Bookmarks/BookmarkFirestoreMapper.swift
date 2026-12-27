@@ -130,17 +130,26 @@ struct BookmarkFirestoreMapper {
 
     /// Decodes a `bookmarks/{id}` document back into a `Bookmark`.
     ///
-    /// Returns `nil` when the document lacks a required field. `savedOffline`
-    /// defaults to `false` when absent, so older documents written before the
-    /// offline flag existed still decode.
+    /// Returns `nil` when the document lacks a required field that carries the reference itself
+    /// (`referenceId`, `title`, `savedAt`) — without those there is no bookmark to show.
+    ///
+    /// The TYPE is deliberately NOT required, and that is the whole point of `.other`:
+    ///
+    ///  · a document written before the `kind` field existed decodes as `.other` rather than
+    ///    failing, so an old bookmark is kept instead of silently dropped;
+    ///  · a document carrying a type this build does not recognise also decodes as `.other`
+    ///    rather than failing, so a newer build adding a kind cannot break an older one.
+    ///
+    /// `savedOffline` still defaults to `false` when absent, for the same backward-compatibility
+    /// reason it always did.
     static func bookmark(from data: [String: Any], id: String) -> Bookmark? {
         guard
-            let kindRaw = data["kind"] as? String,
-            let kind = BookmarkKind(rawValue: kindRaw),
             let referenceId = data["referenceId"] as? String,
             let title = data["title"] as? String,
             let savedAtInterval = data["savedAt"] as? Double
         else { return nil }
+
+        let kind = (data["kind"] as? String).flatMap(BookmarkKind.init(rawValue:)) ?? .other
 
         let savedOffline = data["savedOffline"] as? Bool ?? false
 

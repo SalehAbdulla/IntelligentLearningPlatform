@@ -44,14 +44,22 @@ enum BookmarkKind: String, Sendable, CaseIterable, Codable, Identifiable {
     case quiz
     case folder
 
+    /// A reference whose type is genuinely unknown: a document written before the `kind` field
+    /// existed, or one carrying a type a later build added that this build has never heard of.
+    ///
+    /// It exists so decoding can FAIL OPEN on the type alone: a bookmark we cannot classify is
+    /// still the student's bookmark, and dropping it (or crashing) would lose their data over a
+    /// field they never chose. `BookmarkFirestoreMapper` is where that decision is made.
+    case other
+
     var id: String { rawValue }
 
     /// The source-type icon I16 calls for.
     ///
     /// Deliberately close to `FolderItemKind.symbolName`, plus the `folder` case a bookmark can
-    /// point at but a folder item cannot. Kept as its own switch rather than shared, because the
-    /// two vocabularies are allowed to diverge the moment one screen gains a kind the other has
-    /// no business offering.
+    /// point at but a folder item cannot, and the `other` fallback above. Kept as its own switch
+    /// rather than shared, because the two vocabularies are allowed to diverge the moment one
+    /// screen gains a kind the other has no business offering.
     var symbolName: String {
         switch self {
         case .material: "doc.richtext"
@@ -59,6 +67,7 @@ enum BookmarkKind: String, Sendable, CaseIterable, Codable, Identifiable {
         case .summary: "text.alignleft"
         case .quiz: "checklist"
         case .folder: "folder"
+        case .other: "bookmark"
         }
     }
 }

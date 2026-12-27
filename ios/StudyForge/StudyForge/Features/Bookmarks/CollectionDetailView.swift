@@ -24,8 +24,24 @@ struct CollectionDetailView: View {
     /// The bookmark being moved, which drives the move sheet.
     @State private var movingBookmark: Bookmark?
 
-    init(collectionId: String, store: any BookmarkStore) {
-        _viewModel = State(initialValue: CollectionDetailViewModel(collectionId: collectionId, store: store))
+    /// Presents a resolved destination. `nil` means this build has no integrator yet, and a tap
+    /// then falls back to the friendly unopenable state rather than doing nothing visible. The
+    /// screens that live in other lanes — the material viewer, deck detail, summary and quiz —
+    /// supply this one closure; F10 never reaches into their files.
+    private let onOpen: (@MainActor (BookmarkDestination) -> Void)?
+
+    init(
+        collectionId: String,
+        store: any BookmarkStore,
+        destinations: any BookmarkDestinationProviding = UnavailableBookmarkDestinationProvider(),
+        onOpen: (@MainActor (BookmarkDestination) -> Void)? = nil
+    ) {
+        self.onOpen = onOpen
+        _viewModel = State(initialValue: CollectionDetailViewModel(
+            collectionId: collectionId,
+            store: store,
+            destinations: destinations
+        ))
     }
 
     private var selectedBookmarks: [Bookmark] {
@@ -67,6 +83,20 @@ struct CollectionDetailView: View {
         }
         .task { await viewModel.load() }
         .sheet(item: $movingBookmark) { bookmark in moveSheet(bookmark) }
+        .alert(viewModel.unavailableTitle, isPresented: isShowingUnavailable) {
+            Button(L10n.commonDone.string, role: .cancel) { viewModel.dismissUnavailable() }
+        } message: {
+            Text(viewModel.unavailableBody)
+        }
+    }
+
+    /// Binds the alert to the view model's "could not open" state, so the view model stays a plain
+    /// observable rather than a `Binding` source.
+    private var isShowingUnavailable: Binding<Bool> {
+        Binding(
+            get: { viewModel.unavailableBookmarkTitle != nil },
+            set: { if !$0 { viewModel.dismissUnavailable() } }
+        )
     }
 
     private func content(_ collection: BookmarkCollection) -> some View {
@@ -114,23 +144,42 @@ struct CollectionDetailView: View {
             // checkmark that shows it on screen is decorative and hidden.
             .accessibilityAddTraits(selection.contains(bookmark.id) ? .isSelected : [])
         } else {
-            rowContent(bookmark)
-                .swipeActions(edge: .trailing) {
-                    Button(role: .destructive) {
-                        Task { await viewModel.remove(bookmark) }
-                    } label: {
-                        Label(viewModel.removeTitle, systemImage: "trash")
-                    }
+            Button {
+                open(bookmark)
+            } label: {
+                rowContent(bookmark)
+            }
+            .buttonStyle(.plain)
+            .swipeActions(edge: .trailing) {
+                Button(role: .destructive) {
+                    Task { await viewModel.remove(bookmark) }
+                } label: {
+                    Label(viewModel.removeTitle, systemImage: "trash")
                 }
-                .swipeActions(edge: .leading) {
-                    Button {
-                        movingBookmark = bookmark
-                        Task { await viewModel.loadMoveTargets() }
-                    } label: {
-                        Label(viewModel.moveTitle, systemImage: "folder")
-                    }
-                    .tint(ColorTokens.primary)
+            }
+            .swipeActions(edge: .leading) {
+                Button {
+                    movingBookmark = bookmark
+                    Task { await viewModel.loadMoveTargets() }
+                } label: {
+                    Label(viewModel.moveTitle, systemImage: "folder")
                 }
+                .tint(ColorTokens.primary)
+            }
+        }
+    }
+
+    /// Opens one bookmark: resolve what it points at, then either hand the destination to the
+    /// injected presenter or show the friendly state. Never crashes on a missing artefact.
+    private func open(_ bookmark: Bookmark) {
+        Task {
+            if let destination = await viewModel.destination(for: bookmark), let onOpen {
+                onOpen(destination)
+                return
+            }
+            // Either the artefact is gone, or no presenter is wired in this build: both are the
+            // honest "cannot open this" state rather than a dead tap.
+            viewModel.noteUnavailable(bookmark)
         }
     }
 

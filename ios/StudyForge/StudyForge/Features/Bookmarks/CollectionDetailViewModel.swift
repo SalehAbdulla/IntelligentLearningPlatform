@@ -11,14 +11,14 @@
 //  store rather than mutating a held copy. One source of truth is what keeps the header counts and
 //  the list beneath them from ever disagreeing.
 //
-//  WHY "OPEN" IS NOT WIRED HERE
-//  ----------------------------
-//  I16 lists three swipe actions — remove, move and open. Remove and move are here; opening the
-//  underlying artefact is deliberately not, and the reason is architectural rather than a
-//  shortcut: a bookmark is a REFERENCE (see `BookmarkCollection`), so "open" is a cross-feature
-//  deep link into F02/F04/F05/F07, and deep links are the job of the router that F14's
-//  notifications and M05's global search introduce. F08 left the same seam for the same reason.
-//  The share action below is what demonstrates the reference is useful in the meantime.
+//  HOW "OPEN" IS WIRED (WITHOUT TOUCHING OTHER LANES)
+//  --------------------------------------------------
+//  I16 lists three swipe actions — remove, move and open. Remove and move are here. "Open" is a
+//  cross-feature deep link (F02/F03/F04/F05), so it goes through `BookmarkDestinationProviding`:
+//  the view model asks the provider whether the artefact still exists and, when it does, hands the
+//  resulting `BookmarkDestination` to a closure the presenting screen supplies. That keeps F10 out
+//  of other lanes while still offering a real tap-to-open the moment an owner wires the closure. A
+//  `nil` answer is the honest "it is gone", rendered as a friendly state, never a crash.
 //
 
 import Foundation
@@ -37,12 +37,26 @@ final class CollectionDetailViewModel {
     /// opens, rather than on every entry to the screen.
     private(set) var moveTargets: [BookmarkCollection] = []
 
+    /// The bookmark whose target could not be opened, driving the friendly state. `nil` when there
+    /// is nothing to report.
+    private(set) var unavailableBookmarkTitle: String?
+
     private let collectionId: String
     private let store: any BookmarkStore
 
-    init(collectionId: String, store: any BookmarkStore) {
+    /// Resolves "where does this bookmark open, and is it still there?". Defaulted to the provider
+    /// that resolves nothing, so a screen that has not been wired behaves predictably — it reports
+    /// the item as unopenable — rather than depending on an optional seam.
+    private let destinations: any BookmarkDestinationProviding
+
+    init(
+        collectionId: String,
+        store: any BookmarkStore,
+        destinations: any BookmarkDestinationProviding = UnavailableBookmarkDestinationProvider()
+    ) {
         self.collectionId = collectionId
         self.store = store
+        self.destinations = destinations
     }
 
     // MARK: Derived
@@ -61,6 +75,11 @@ final class CollectionDetailViewModel {
     var selectTitle: String { L10n.bookmarkSelect.string }
     var offlineBadgeTitle: String { L10n.bookmarkOfflineBadge.string }
     var noMoveTargetsTitle: String { L10n.bookmarkNoCollections.string }
+
+    /// F10's own copy (see `BookmarkCopy`): the strings the open path needs, which the shared
+    /// catalogue has no key for yet and which this lane may not add.
+    var unavailableTitle: String { BookmarkCopy.unavailableTitle }
+    var unavailableBody: String { BookmarkCopy.unavailableBody }
 
     func itemCountTitle(_ count: Int) -> String { L10n.bookmarkItemCount.string(count) }
     func offlineCountTitle(_ count: Int) -> String { L10n.bookmarkOfflineCount.string(count) }
@@ -94,6 +113,25 @@ final class CollectionDetailViewModel {
             self.error = AppError.from(error)
             moveTargets = []
         }
+    }
+
+    // MARK: Open
+
+    /// Where this bookmark opens, or `nil` when the artefact is gone (or cannot be resolved).
+    ///
+    /// The caller presents the destination; this only answers the question, so the view stays the
+    /// one place that knows how navigation is done.
+    func destination(for bookmark: Bookmark) async -> BookmarkDestination? {
+        await destinations.destination(for: bookmark)
+    }
+
+    /// Records that a bookmark could not be opened, so the view can show the friendly state.
+    func noteUnavailable(_ bookmark: Bookmark) {
+        unavailableBookmarkTitle = bookmark.title
+    }
+
+    func dismissUnavailable() {
+        unavailableBookmarkTitle = nil
     }
 
     // MARK: Bookmark actions
