@@ -177,6 +177,17 @@ final class QuizTakeViewModel {
     /// The last "Next" opens the confirmation rather than submitting outright, so the design's
     /// submit-confirm is honoured: finishing the questions is not the same as being ready to hand
     /// the quiz in.
+    func next() async {
+        guard phase == .feedback else { return }
+        if currentIndex + 1 >= quiz.questions.count {
+            requestSubmit()
+        } else {
+            currentIndex += 1
+            selectedOption = nil
+            phase = .question
+        }
+    }
+
     func skip() async {
         guard phase == .question, let question = currentQuestion else { return }
         selectedOption = nil
@@ -186,17 +197,6 @@ final class QuizTakeViewModel {
             requestSubmit()
         } else {
             currentIndex += 1
-            phase = .question
-        }
-    }
-
-    func next() async {
-        guard phase == .feedback else { return }
-        if currentIndex + 1 >= quiz.questions.count {
-            requestSubmit()
-        } else {
-            currentIndex += 1
-            selectedOption = nil
             phase = .question
         }
     }

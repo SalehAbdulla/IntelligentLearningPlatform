@@ -99,7 +99,7 @@ struct QuizQuestion: Identifiable, Equatable, Sendable, Codable {
 struct QuizResponse: Identifiable, Equatable, Sendable, Codable {
     let questionId: String
 
-    /// `nil` means the question was skipped — kept optional for the day skipping is added.
+    /// `nil` means the question was skipped.
     var selectedOptionIndex: Int?
 
     var isCorrect: Bool
