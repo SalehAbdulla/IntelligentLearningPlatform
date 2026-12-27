@@ -111,6 +111,8 @@ struct RootView: View {
                     DebugComposerScreen(container: container)
                 } else if showsDebugInbox, container.hasResolvedAuth {
                     DebugInboxScreen(container: container)
+                } else if showsDebugRecentlyDeleted, container.hasResolvedAuth {
+                    DebugRecentlyDeletedScreen(container: container)
                 } else if showsDebugBookmarks, container.hasResolvedAuth {
                     DebugBookmarksScreen(container: container)
                 } else if showsDebugLibrary, container.hasResolvedAuth {
@@ -333,6 +335,20 @@ struct RootView: View {
         return false
         #endif
     }
+
+    /// DEBUG-only: opens Recently deleted (F02-g's 14-day recycle bin) straight from launch.
+    ///
+    ///     xcrun simctl launch <device> com.studyforge.app -openRecentlyDeleted
+    ///
+    /// Same reason as `-openInbox`: no tap automation here, and the bin sits behind Profile.
+    /// It only chooses the screen for a signed-in session; compiled out of Release.
+    private var showsDebugRecentlyDeleted: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-openRecentlyDeleted")
+        #else
+        return false
+        #endif
+    }
 }
 
 // MARK: - DEBUG: library launcher
@@ -358,6 +374,23 @@ private struct DebugLibraryScreen: View {
                 learningStyle: container.learningStyle,
                 targetGrade: container.targetGrade,
                 bookmarkStore: container.bookmarks,
+                covers: container.materialCovers
+            )
+        }
+        .background(ColorTokens.surface)
+    }
+}
+
+/// Opens F02-g's **Recently deleted** bin on launch, so the 14-day bin can be screenshotted
+/// without taps (it sits behind Profile).
+private struct DebugRecentlyDeletedScreen: View {
+
+    let container: AppContainer
+
+    var body: some View {
+        NavigationStack {
+            RecentlyDeletedView(
+                store: container.materials,
                 covers: container.materialCovers
             )
         }
