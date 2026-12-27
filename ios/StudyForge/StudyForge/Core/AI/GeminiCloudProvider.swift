@@ -146,11 +146,15 @@ final class GeminiCloudProvider: AIProvider {
             .map { "[\($0.id)] \($0.text)" }
             .joined(separator: "\n\n")
 
+        let conversation = prompt.history.isEmpty ? "" : "Conversation so far:\n"
+            + prompt.history.map { "\($0.isStudent ? "Student" : "Coach"): \($0.text)" }.joined(separator: "\n")
+            + "\n\n"
+
         let (payload, duration) = try await generate(
             CoachPayload.self,
             schema: Self.coachSchema,
-            instructions: Self.coachInstructions(depth: prompt.depth, language: prompt.language),
-            prompt: "Question: \(prompt.question)\n\nPassages:\n\(passages)"
+            instructions: CoachInstructions.text(depth: prompt.depth, language: prompt.language),
+            prompt: "\(conversation)Question: \(prompt.question)\n\nPassages:\n\(passages)"
         )
 
         // Enforcement, not trust: an id the model was not given is dropped.
@@ -307,7 +311,9 @@ final class GeminiCloudProvider: AIProvider {
             return .generationFailed(String(describing: error))
         }
         switch urlError.code {
-        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed:
+        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed,
+             // Wi-Fi with no internet behind it fails at the name lookup instead.
+             .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
             return .unavailable(.offline)
         case .timedOut:
             return .generationFailed("The AI service took too long to answer.")
@@ -543,21 +549,6 @@ extension GeminiCloudProvider {
         \(request.minutesAvailable) minutes in total. \
         Use only the topics the student's weakness radar listed. Do not introduce new topics. \
         \(request.learningStyle.promptDirective)
-        """
-    }
-
-    /// The coach is grounded by construction: the only knowledge it is given is the passages.
-    ///
-    /// The citation line is the one that matters — the model is told to cite only ids it was
-    /// handed, and `answer(_:)` then drops anything else, so an invented citation cannot survive.
-    private static func coachInstructions(depth: String, language: OutputLanguage) -> String {
-        """
-        Answer the student's question using ONLY the passages provided. \
-        Never introduce outside knowledge. If the passages do not answer the question, say so \
-        plainly and return an empty citedChunkIds. \
-        In citedChunkIds, list only the bracketed ids that were given to you. \
-        Explain at this depth: \(depth). \
-        Write in \(language.rawValue).
         """
     }
 }
