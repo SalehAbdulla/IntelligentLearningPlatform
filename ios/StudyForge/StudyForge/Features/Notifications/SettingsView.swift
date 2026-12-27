@@ -52,6 +52,8 @@ struct SettingsView: View {
                 }
             }
 
+            companionSection
+
             // B13, the subscription row (F13). It leads to the SAME screen L10 defines, so
             // there is one place where plan, renewal and cancellation are described.
             Section {
@@ -82,6 +84,33 @@ struct SettingsView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(L10n.notificationSettingsTitle.string)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// F15: where the companion's answers are written.
+    private var companionSection: some View {
+        @Bindable var settings = container.coachSettings
+        let isLocked = container.ai.policy == .offlineOnly
+        let mode = isLocked ? Binding.constant(CoachAnswerMode.onDevice) : $settings.mode
+
+        return Section {
+            Picker(L10n.coachModeHeading.string, selection: mode) {
+                ForEach(CoachAnswerMode.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            .disabled(isLocked)
+        } header: {
+            Text(L10n.coachModeHeading.string)
+        } footer: {
+            Text(companionNote(for: mode.wrappedValue, isLocked: isLocked))
+        }
+    }
+
+    private func companionNote(for mode: CoachAnswerMode, isLocked: Bool) -> String {
+        guard mode == .onDevice else { return L10n.coachModeOnlineNote.string }
+        let canWrite = container.ai.tierStatus.contains { $0.tier == .onDevice && $0.availability.isAvailable }
+        let note = canWrite ? L10n.coachModeOnDeviceNote.string : L10n.coachModePassagesNote.string
+        return isLocked ? "\(L10n.coachModeLockedNote.string) \(note)" : note
     }
 
     private func signOut() {
