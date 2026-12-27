@@ -70,4 +70,12 @@ struct ProfileVisibilityTests {
         #expect(tutor.email.hasSuffix("@polytechnic.bh") && !tutor.email.contains("student"))
         #expect(admin.email == "admin@polytechnic.bh")
     }
+
+    @Test("F02-g — Recently deleted is a student's row, reached from Profile")
+    func recentlyDeletedRowIsStudentOnly() {
+        #expect(ProfileVisibility.showsRecentlyDeletedRow(for: .student))
+        #expect(!ProfileVisibility.showsRecentlyDeletedRow(for: .tutor))
+        #expect(!ProfileVisibility.showsRecentlyDeletedRow(for: .admin))
+        #expect(!ProfileVisibility.showsRecentlyDeletedRow(for: nil))
+    }
 }
