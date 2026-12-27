@@ -133,4 +133,42 @@ struct MaterialTrashTests {
         let lib = MaterialLibraryViewModel(store: InMemoryMaterialStore(seededWith: [material("b", title: "Notes")]))
         #expect(lib.deleteConfirmMessage(for: material("b", title: "Notes")).contains("14 days"))
     }
+
+    // MARK: Restore against the on-device (JSON) store
+
+    @Test("Restore on the on-device store really clears archivedAt, so it returns to the library")
+    func restoreClearsArchivedAtOnDisk() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("studyforge-trash-tests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        // One shelf, one store — the same arrangement the app has.
+        let store = FileMaterialStore(directory: directory, ownerId: { "student" })
+
+        // Delete through the library's own path (archive), the way the row menu does.
+        let library = MaterialLibraryViewModel(store: store)
+        let original = Material(id: "m1", title: "Lecture 4", source: .pdf, text: "body")
+        try await store.add(original)
+        await library.load()
+        await library.delete(library.visibleMaterials[0], now: now)
+
+        #expect(library.archivedCount == 1)
+        #expect(library.visibleMaterials.isEmpty)
+
+        // A *fresh* store over the same directory proves the stamp was persisted, not just cached.
+        let reopened = FileMaterialStore(directory: directory, ownerId: { "student" })
+        let trash = RecentlyDeletedViewModel(store: reopened, now: { self.now })
+        await trash.load()
+        #expect(trash.items.map(\.id) == ["m1"])
+
+        await trash.restore(trash.items[0])
+        #expect(trash.items.isEmpty)
+
+        // Restored means: back in the library on the next read, with no recycled stamp left behind.
+        let afterRestore = FileMaterialStore(directory: directory, ownerId: { "student" })
+        let stored = try await afterRestore.all()
+        #expect(stored.map(\.id) == ["m1"])
+        #expect(stored.first?.archivedAt == nil)
+        #expect(MaterialTrash.live(stored).map(\.id) == ["m1"])
+    }
 }
