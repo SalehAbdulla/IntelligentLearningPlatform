@@ -39,6 +39,13 @@ enum ProfileVisibility {
         role == .tutor || role == .admin
     }
 
+    /// F02-g — the **Recently deleted** row in the shortcut card: the 14-day recycle bin for
+    /// library materials. A student's library only, so the same rule as the other student rows:
+    /// a tutor and an admin have no materials of their own to restore.
+    static func showsRecentlyDeletedRow(for role: AppRole?) -> Bool {
+        role == .student
+    }
+
     /// The "Teaching" card (active courses · students · pending reviews): staff only.
     static func showsTeachingCard(for role: AppRole?) -> Bool {
         role == .tutor || role == .admin
