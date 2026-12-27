@@ -14,13 +14,22 @@
 //  with the link" — so this app offers no such mode. Presenting one would be a switch the server
 //  does not honour, which is exactly the misleading UI this feature is told to avoid.
 //
-//  What the rules DO make enforceable, precisely:
-//    · `.shared`        — the owner may invite members, and each invited member may read it.
-//    · `.privateToOwner` — the app refuses every invitation, so `memberUids` stays `[owner]` and
-//                          no member document exists, so `isMember()` is false for everybody else
-//                          and the rules deny them the read. This is real enforcement, not a
-//                          label: the client is the only writer of member documents, and the
-//                          rules independently refuse a non-owner's write.
+//  What the rules DO make enforceable, precisely, and what F08 now says they mean:
+//    · `.shared` (Public)  — the folder is DISCOVERABLE: any student may find it by searching
+//                            folders and open a READ-ONLY preview. The OWNER may add members, and
+//                            each member may read it. A non-member sees it read-only.
+//    · `.privateToOwner` (Private) — the folder is NOT discoverable: it appears in nobody's
+//                            search, and is visible only to the owner and the members the owner
+//                            has added. The OWNER may still add members.
+//
+//  IN BOTH CASES, ONLY THE OWNER may add or remove members, and only the owner may change the
+//  visibility. That is a ROLE rule (`FolderRole.owner`), so it holds whatever the visibility is —
+//  see `FolderDetailViewModel.canInvite`. (Before this change a Private folder refused every
+//  invitation; it no longer does, because member management is now the owner's alone rather than
+//  something a visibility switch could turn off.)
+//
+//  Storage note: the STORED raw values are unchanged — `"shared"` and `"private"` — so every
+//  folder written by an earlier build still decodes, and no data is migrated.
 //
 //  SAFE DEFAULT FOR EXISTING FOLDERS
 //  ---------------------------------
@@ -51,10 +60,14 @@ enum FolderVisibility: String, Sendable, CaseIterable, Codable, Identifiable {
     /// The visibility a folder with none stored decodes to — the safe, non-narrowing one.
     static let `default`: FolderVisibility = .shared
 
-    /// Whether members may be invited to a folder with this visibility.
+    /// Whether a folder with this visibility may be FOUND by search.
     ///
-    /// This is the single predicate the "Add member" control and `FolderDetailViewModel.addMember`
-    /// both consult, so the button and the action can never disagree — the same discipline
-    /// `FolderRole.canAddItems` follows for items.
-    var allowsInvitations: Bool { self == .shared }
+    /// Public (`shared`) is discoverable: any student may find it and open a READ-ONLY preview.
+    /// Private (`privateToOwner`) is not: it is invisible to anyone the owner has not added.
+    ///
+    /// Note what is NOT here any more: a per-visibility invitation gate. Under the F08 rules the
+    /// OWNER may add or remove members on BOTH visibilities, so «who may be added» is decided by
+    /// the caller's ROLE (`FolderRole.owner`), never by the visibility. A private folder is
+    /// discoverable-by-nobody but still member-manageable by its owner.
+    var isDiscoverable: Bool { self == .shared }
 }

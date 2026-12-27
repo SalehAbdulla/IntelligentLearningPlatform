@@ -47,6 +47,11 @@ struct FolderColourPicker: View {
                                     lineWidth: selection == colour ? 3 : 1
                                 )
                             }
+                            // The swatch stays 28 pt so eight fit a row at Dynamic Type, but the TAP
+                            // TARGET is a 44 pt box around it — the accessibility minimum — so a
+                            // small-looking swatch is not a small-looking hit area.
+                            .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(colour.spokenName)
@@ -91,6 +96,10 @@ struct FolderIconPicker: View {
                                     : ColorTokens.surfaceVariant,
                                 in: .rect(cornerRadius: Radius.s)
                             )
+                            // The glyph keeps its 28 pt tile; the tap target is a 44 pt box around it,
+                            // the same rule the colour swatches follow.
+                            .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(icon.spokenName)

@@ -17,8 +17,10 @@
 //
 //  M1 SHOULD MIGRATE THESE to `L10n` + `Localizable.strings` as
 //  `folder.visibilityPrivate` / `folder.visibilityPublic` / `folder.visibilityLabel` /
-//  `folder.editAppearance` / `folder.colorLabel` / `folder.iconLabel` / `folder.privateNoMembersHint`,
-//  and this file should then be deleted and the call sites pointed at `L10n`.
+//  `folder.visibilityPublicHelper` / `folder.visibilityPrivateHelper` / `folder.editAppearance` /
+//  `folder.colorLabel` / `folder.iconLabel` / `folder.searchPlaceholder` / `folder.searchEmpty` /
+//  `folder.sectionMine` / `folder.sectionPublic` / `folder.readOnly`, and this file should then be
+//  deleted and the call sites pointed at `L10n`.
 //
 
 import Foundation
@@ -52,6 +54,24 @@ enum FolderCopy {
     /// The icon row's label, shared by the create sheet and the edit-appearance sheet.
     static var iconLabel: String { text("folder.iconLabel") }
 
-    /// The hint shown in place of "Add member" on a Private folder the student owns.
-    static var privateNoMembersHint: String { text("folder.private.noMembersHint") }
+    /// The helper line shown UNDER the visibility picker, for the option currently selected.
+    ///
+    /// Public explains what discoverability actually means; Private explains that it is invisible.
+    /// Both name the owner rule ("only you can add or remove members") once, so a student does not
+    /// have to infer who manages a folder's people from the visibility alone.
+    static var publicHelper: String { text("folder.visibility.publicHelper") }
+    static var privateHelper: String { text("folder.visibility.privateHelper") }
+
+    /// The folder-search field's placeholder — search reaches PUBLIC folders only.
+    static var searchPlaceholder: String { text("folder.search.placeholder") }
+
+    /// Shown when a search matches no public folder (as opposed to "no folders at all").
+    static var noSearchResults: String { text("folder.search.empty") }
+
+    /// The list's two section headers: the student's own folders, then the public results.
+    static var myFoldersSection: String { text("folder.section.mine") }
+    static var publicFoldersSection: String { text("folder.section.public") }
+
+    /// The chip a NON-member sees on a Public folder they opened from search — read-only.
+    static var readOnly: String { text("folder.readOnly") }
 }

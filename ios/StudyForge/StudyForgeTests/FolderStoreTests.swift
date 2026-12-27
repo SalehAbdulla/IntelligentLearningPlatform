@@ -105,6 +105,72 @@ struct FolderStoreTests {
         #expect(FolderError.storageFailed.asAppError == AppError.server(reference: "folder-store-failed"))
     }
 
+    // MARK: Discovery — the public-folder search
+
+    private func owned(_ uid: String, named name: String) -> FolderMember {
+        FolderMember(name: name, permission: .edit, isOwner: true, uid: uid)
+    }
+
+    @Test("A Public folder is discoverable; a Private one never is")
+    func discoveryRespectsVisibility() async throws {
+        let store = InMemoryFolderStore(seededWith: [
+            SharedFolder(id: "pub", name: "Databases",
+                         members: [owned("uid_sara", named: "Sara")], visibility: .shared),
+            SharedFolder(id: "priv", name: "Databases secret",
+                         members: [owned("uid_sara", named: "Sara")], visibility: .privateToOwner),
+        ])
+
+        let found = try await store.discoverableFolders(matching: "databases", excludingOwnerUid: "uid_me")
+        #expect(found.map(\.id) == ["pub"], "the Private folder is not discoverable")
+    }
+
+    @Test("Discovery matches case-insensitively and excludes the caller's own folders")
+    func discoveryExcludesMineAndIgnoresCase() async throws {
+        let store = InMemoryFolderStore(seededWith: [
+            SharedFolder(id: "mine", name: "Databases",
+                         members: [owned("uid_me", named: "Me")], visibility: .shared),
+            SharedFolder(id: "theirs", name: "DATABASES revision",
+                         members: [owned("uid_sara", named: "Sara")], visibility: .shared),
+        ])
+
+        let found = try await store.discoverableFolders(matching: "databases", excludingOwnerUid: "uid_me")
+        #expect(found.map(\.id) == ["theirs"], "my own Public folder is not a result")
+    }
+
+    @Test("An empty query finds nothing — search is deliberate")
+    func discoveryEmptyQueryIsEmpty() async throws {
+        let store = InMemoryFolderStore(seededWith: [
+            SharedFolder(id: "pub", name: "Databases",
+                         members: [owned("uid_sara", named: "Sara")], visibility: .shared),
+        ])
+        #expect(try await store.discoverableFolders(matching: "   ", excludingOwnerUid: "uid_me").isEmpty)
+    }
+
+    @Test("A nil caller uid excludes nobody, so every Public match is returned")
+    func discoveryNilOwnerIncludesAll() async throws {
+        let store = InMemoryFolderStore(seededWith: [
+            SharedFolder(id: "pub", name: "Databases",
+                         members: [owned("uid_sara", named: "Sara")], visibility: .shared),
+        ])
+        #expect(
+            try await store.discoverableFolders(matching: "databases", excludingOwnerUid: nil).map(\.id) == ["pub"]
+        )
+    }
+
+    @Test("The file store answers the same discovery query as the in-memory one")
+    func discoveryWorksOnFileStore() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("folder-discovery-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = FileFolderStore(directory: directory)
+        try await store.add(SharedFolder(id: "pub", name: "Databases",
+                                         members: [owned("uid_sara", named: "Sara")], visibility: .shared))
+
+        let found = try await store.discoverableFolders(matching: "database", excludingOwnerUid: "uid_me")
+        #expect(found.map(\.id) == ["pub"])
+    }
+
 // MARK: - Appearance, visibility and the added fields
 
 @Suite("Shared folder appearance (F08)")
@@ -156,13 +222,13 @@ struct FolderAppearanceTests {
         #expect(decoded.visibility == .privateToOwner)
     }
 
-    @Test("Visibility defaults to the value that narrows nobody, and governs invitations")
+    @Test("Only Public is discoverable, and the stored words are unchanged")
     func visibilityRules() {
         #expect(FolderVisibility.default == .shared)
-        #expect(FolderVisibility.shared.allowsInvitations)
-        #expect(FolderVisibility.privateToOwner.allowsInvitations == false)
+        #expect(FolderVisibility.shared.isDiscoverable, "Public is findable in search")
+        #expect(FolderVisibility.privateToOwner.isDiscoverable == false, "Private never appears in search")
         #expect(FolderVisibility.privateToOwner.rawValue == "private", "the stored word is 'private'")
-        #expect(FolderVisibility.shared.rawValue == "shared")
+        #expect(FolderVisibility.shared.rawValue == "shared", "and 'shared' means Public")
     }
 }
 

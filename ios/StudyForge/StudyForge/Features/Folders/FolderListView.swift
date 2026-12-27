@@ -147,39 +147,92 @@ struct FolderListView: View {
             }
             Button(L10n.commonCancel.string, role: .cancel) {}
         }
+        // The folder search reaches PUBLIC folders only. It is LOCAL for now (see
+        // `FolderDiscovery`): on this device it finds nothing that is not the student's own, because
+        // there is no cross-account folder store yet.
+        .searchable(text: $viewModel.searchQuery, prompt: Text(viewModel.searchPlaceholder))
+        .onChange(of: viewModel.searchQuery) { _, _ in
+            Task { await viewModel.searchPublicFolders() }
+        }
         .task { await viewModel.load() }
     }
 
     private var folderList: some View {
         List {
-            ForEach(viewModel.folders) { folder in
-                if isSelecting {
-                    // A toggle, not a push: in selection mode a tap chooses the folder rather than
-                    // opening it — F10's collection-list behaviour.
-                    Button { toggleSelection(folder) } label: {
-                        row(folder)
+            Section {
+                ForEach(viewModel.folders) { folder in
+                    folderRow(folder)
+                }
+            } header: {
+                Text(viewModel.myFoldersSection)
+            }
+
+            // The results section appears only for a non-empty query.
+            if viewModel.hasSearchQuery {
+                Section {
+                    if viewModel.publicResults.isEmpty {
+                        Text(viewModel.noSearchResults)
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    } else {
+                        ForEach(viewModel.publicResults) { folder in
+                            publicResultRow(folder)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selection.contains(folder.id) ? .isSelected : [])
-                } else {
-                    NavigationLink {
-                        FolderDetailView(
-                            folderId: folder.id,
-                            store: store,
-                            materials: materials,
-                            me: ownerName,
-                            meUid: ownerUid,
-                            directory: directory,
-                            courses: courses
-                        )
-                    } label: {
-                        row(folder)
-                    }
+                } header: {
+                    Text(viewModel.publicFoldersSection)
                 }
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+    }
+
+    /// One of the student's OWN folders: select in selection mode, otherwise push the detail.
+    @ViewBuilder
+    private func folderRow(_ folder: SharedFolder) -> some View {
+        if isSelecting {
+            // A toggle, not a push: in selection mode a tap chooses the folder rather than opening
+            // it — F10's collection-list behaviour.
+            Button { toggleSelection(folder) } label: {
+                row(folder)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selection.contains(folder.id) ? .isSelected : [])
+        } else {
+            NavigationLink {
+                FolderDetailView(
+                    folderId: folder.id,
+                    store: store,
+                    materials: materials,
+                    me: ownerName,
+                    meUid: ownerUid,
+                    directory: directory,
+                    courses: courses
+                )
+            } label: {
+                row(folder)
+            }
+        }
+    }
+
+    /// A PUBLIC folder found by search. It opens the same detail screen, which resolves the student
+    /// as a NON-member and so renders the READ-ONLY preview — no add, no members, no visibility
+    /// change. Nothing extra is needed here to make it read-only; the role does it.
+    private func publicResultRow(_ folder: SharedFolder) -> some View {
+        NavigationLink {
+            FolderDetailView(
+                folderId: folder.id,
+                store: store,
+                materials: materials,
+                me: ownerName,
+                meUid: ownerUid,
+                directory: directory,
+                courses: courses
+            )
+        } label: {
+            row(folder)
+        }
     }
 
     private func row(_ folder: SharedFolder) -> some View {
@@ -418,6 +471,13 @@ struct FolderListView: View {
                 }
             }
             .pickerStyle(.segmented)
+
+            // What the chosen mode means — the same helper the detail screen shows, so the two
+            // screens describe Public/Private identically.
+            Text(viewModel.visibilityHelper(viewModel.newFolderVisibility))
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

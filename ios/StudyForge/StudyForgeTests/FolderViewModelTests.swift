@@ -791,19 +791,66 @@ struct FolderVisibilityTests {
         #expect(try await store.folder(id: "f1")?.activity.isEmpty == true)
     }
 
-    @Test("A Private folder takes no invitations — the ACTION refuses, not only the button")
-    func privateFolderRefusesInvitations() async throws {
+    @Test("The owner of a PRIVATE folder may still add members — visibility no longer gates invitations")
+    func privateOwnerCanInvite() async throws {
         let (viewModel, store) = await model()
         await viewModel.setVisibility(.privateToOwner)
-        #expect(viewModel.canInvite == false, "a Private folder has no members to add")
-        #expect(viewModel.showsPrivateNoMembersHint, "and its owner is told why instead")
+
+        #expect(viewModel.role == .owner)
+        #expect(viewModel.canInvite, "member management is the owner's, whatever the visibility")
 
         await viewModel.invite(
             [FolderMemberCandidate(uid: "uid_layla", name: "Layla")],
             permission: .view
         )
 
-        #expect(try await store.folder(id: "f1")?.members.count == 1, "nobody was invited")
+        #expect(try await store.folder(id: "f1")?.members.count == 2, "the invite landed")
+        #expect(try await store.folder(id: "f1")?.visibility == .privateToOwner, "and it is still Private")
+    }
+
+    @Test("The owner of a PUBLIC folder may add members too — canInvite is role-based")
+    func publicOwnerCanInvite() async {
+        let (viewModel, _) = await model()
+        #expect(viewModel.role == .owner)
+        #expect(viewModel.canInvite)
+    }
+
+    @Test("Switching a Public folder to Private keeps the members already in it")
+    func privateSwitchKeepsMembers() async throws {
+        let (viewModel, store) = await model()
+        await viewModel.invite(
+            [FolderMemberCandidate(uid: "uid_layla", name: "Layla")], permission: .view
+        )
+
+        await viewModel.setVisibility(.privateToOwner)
+
+        #expect(try await store.folder(id: "f1")?.members.count == 2, "nobody is evicted by narrowing")
+    }
+
+    @Test("A non-member opening a Public folder is READ-ONLY — no add, no members, no visibility")
+    func nonMemberIsReadOnly() async {
+        let shared = folder()
+        let store = InMemoryFolderStore(seededWith: [shared])
+        let viewModel = FolderDetailViewModel(
+            folderId: "f1", folders: store, materials: InMemoryMaterialStore(),
+            me: "Stranger", meUid: "uid_stranger"
+        )
+        await viewModel.load()
+
+        #expect(viewModel.role == .none)
+        #expect(viewModel.isReadOnly)
+        #expect(viewModel.canAddItems == false)
+        #expect(viewModel.canInvite == false)
+        #expect(viewModel.role.canWrite == false, "no rename, delete, edit or visibility change either")
+    }
+
+    @Test("The visibility helper line follows the folder's stored visibility")
+    func visibilityHelperFollowsStoredValue() async throws {
+        let (viewModel, _) = await model()
+        #expect(viewModel.visibilityHelper == FolderCopy.publicHelper, "the folder is Public")
+
+        await viewModel.setVisibility(.privateToOwner)
+        #expect(viewModel.visibilityHelper == FolderCopy.privateHelper)
     }
 
     @Test("A viewer cannot invite, whatever the visibility")

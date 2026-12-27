@@ -28,6 +28,16 @@ actor InMemoryFolderStore: FolderStore {
         return folders.sorted { $0.updatedAt > $1.updatedAt }
     }
 
+    /// The public-folder search over the in-memory set, delegating to the one pure rule so the
+    /// filter cannot drift from the store-independent default.
+    func discoverableFolders(
+        matching query: String,
+        excludingOwnerUid ownerUid: String?
+    ) async throws -> [SharedFolder] {
+        try failIfForced()
+        return FolderDiscovery.matches(in: folders, query: query, excludingOwnerUid: ownerUid)
+    }
+
     func folder(id: String) async throws -> SharedFolder? {
         try failIfForced()
         return folders.first { $0.id == id }

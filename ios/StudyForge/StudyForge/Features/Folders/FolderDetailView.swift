@@ -197,11 +197,15 @@ struct FolderDetailView: View {
     /// The folder's own mark, its counts, its optional course line and who it is for — so the detail
     /// screen names the folder exactly the way its list row does.
     private func header(_ folder: SharedFolder) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            HStack(spacing: Spacing.s2) {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            HStack(spacing: Spacing.s3) {
+                // The folder's own mark, on a tinted 52 pt tile, so the detail screen reads as the
+                // same object as its list row.
                 Image(systemName: folder.icon.symbolName)
-                    .font(.sfBody)
+                    .font(.sfTitleM)
                     .foregroundStyle(folder.color.color)
+                    .frame(width: 52, height: 52)
+                    .background(folder.color.color.opacity(0.18), in: .rect(cornerRadius: Radius.l))
                     .accessibilityHidden(true)
 
                 Text("\(viewModel.memberCountTitle(folder.members.count)) · \(viewModel.itemCountTitle(viewModel.items.count))")
@@ -209,20 +213,41 @@ struct FolderDetailView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
             }
 
-            if let course = courseLine(folder) {
-                Label(course.title, systemImage: "graduationcap")
-                    .font(.sfCaption)
-                    .foregroundStyle(
-                        course.isUnavailable ? ColorTokens.textTertiary : ColorTokens.textSecondary
-                    )
-            }
+            // Two chips: the visibility (Public reads as a success tint, Private as neutral) and the
+            // linked course by NAME, plus a Read-only chip for a non-member's Public preview.
+            HStack(spacing: Spacing.s2) {
+                visibilityChip(folder)
 
-            Label(viewModel.visibilityTitle(folder.visibility), systemImage: "person.2")
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .accessibilityLabel(
-                    "\(viewModel.visibilityLabel), \(viewModel.visibilityTitle(folder.visibility))"
-                )
+                if let course = courseLine(folder) {
+                    SFBadge(
+                        title: course.title,
+                        systemImage: "graduationcap",
+                        tint: course.isUnavailable ? ColorTokens.textTertiary : ColorTokens.primary
+                    )
+                }
+
+                if viewModel.isReadOnly {
+                    SFBadge(title: viewModel.readOnlyTitle, systemImage: "eye", tint: ColorTokens.warningText)
+                }
+            }
+        }
+    }
+
+    /// The visibility chip: Public is a discoverable success tint; Private is neutral.
+    private func visibilityChip(_ folder: SharedFolder) -> some View {
+        switch folder.visibility {
+        case .shared:
+            SFBadge(
+                title: viewModel.visibilityTitle(.shared),
+                systemImage: "globe",
+                tint: ColorTokens.successText
+            )
+        case .privateToOwner:
+            SFBadge(
+                title: viewModel.visibilityTitle(.privateToOwner),
+                systemImage: "lock",
+                tint: ColorTokens.textSecondary
+            )
         }
     }
 
@@ -350,21 +375,14 @@ struct FolderDetailView: View {
     @ViewBuilder
     private var membersSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            // Changing who the folder is FOR is a write, so the control is scoped to an owner or
-            // editor — the same gate the row actions and the backend's `canWrite` use.
-            if viewModel.role.canWrite {
-                visibilityControl
-            }
+            // VISIBILITY is the owner's to change; a member or a non-member sees its value read-only.
+            visibilitySection
 
-            // HIDDEN, not disabled, unless the student may add members — only the OWNER of a PUBLIC
-            // folder can. A Private folder the student owns swaps the button for a hint that says why.
+            // Add member is offered to the OWNER, on BOTH visibilities — member management is a role
+            // right, not something a Private folder turns off. HIDDEN rather than disabled for
+            // everyone else, because a control they can never use is worse than none.
             if viewModel.canInvite {
                 SFPrimaryButton(title: viewModel.addMemberTitle) { openMemberPicker() }
-            } else if viewModel.showsPrivateNoMembersHint {
-                Text(viewModel.privateNoMembersHint)
-                    .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             ForEach(viewModel.members) { member in
@@ -373,23 +391,34 @@ struct FolderDetailView: View {
         }
     }
 
-    /// The visibility selector, bound to the folder's stored value.
-    ///
-    /// A `Binding` with a write in its setter, so the segmented control reflects what was STORED
-    /// rather than what was tapped — the same reason every mutation on this screen reloads.
-    private var visibilityControl: some View {
+    /// The VISIBILITY section: its heading, the Public/Private control for the owner (read-only text
+    /// for everyone else), and the helper line that says what the chosen mode means.
+    @ViewBuilder
+    private var visibilitySection: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             Text(viewModel.visibilityLabel)
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .accessibilityHidden(true)
 
-            Picker(viewModel.visibilityLabel, selection: visibilityBinding) {
-                ForEach(FolderVisibility.allCases) { visibility in
-                    Text(viewModel.visibilityTitle(visibility)).tag(visibility)
+            if viewModel.role == .owner {
+                Picker(viewModel.visibilityLabel, selection: visibilityBinding) {
+                    ForEach(FolderVisibility.allCases) { visibility in
+                        Text(viewModel.visibilityTitle(visibility)).tag(visibility)
+                    }
                 }
+                .pickerStyle(.segmented)
+            } else {
+                // Only the owner may change the visibility, so everyone else is told what it is.
+                Text(viewModel.visibilityTitle(viewModel.folder?.visibility ?? .default))
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.textPrimary)
             }
-            .pickerStyle(.segmented)
+
+            Text(viewModel.visibilityHelper)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -402,19 +431,22 @@ struct FolderDetailView: View {
 
     private func memberRow(_ member: FolderMember) -> some View {
         HStack(spacing: Spacing.s3) {
-            Image(systemName: "person.circle.fill")
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.primary)
+            // A 40 pt initials avatar — the same monogram rule `FolderAvatarStack` uses, so a member
+            // looks the same here as on a card.
+            Text(SFMonogram.initials(from: member.name))
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.onPrimaryContainer)
+                .frame(width: 40, height: 40)
+                .background(ColorTokens.primaryContainer, in: .circle)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(member.name)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(2)
 
-                Text(member.isOwner
-                     ? viewModel.ownerRoleTitle
-                     : viewModel.permissionTitle(member.permission))
+                Text(memberSecondary(member))
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
             }
@@ -428,13 +460,25 @@ struct FolderDetailView: View {
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
                     .accessibilityLabel(viewModel.ownerRoleTitle)
-            } else {
+            } else if viewModel.canInvite {
+                // The role pill is the OWNER's control; a Menu with a chevron says it can be changed.
                 permissionMenu(member)
+            } else {
+                // A member or a non-member cannot manage others, so the role is read-only text.
+                Text(viewModel.permissionTitle(member.permission))
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
             }
         }
         .padding(Spacing.s3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+    }
+
+    /// The member's secondary line: "Owner" for the owner, otherwise the role name. The app holds no
+    /// email for a member, so the role is the honest second line rather than an invented address.
+    private func memberSecondary(_ member: FolderMember) -> String {
+        member.isOwner ? viewModel.ownerRoleTitle : viewModel.permissionTitle(member.permission)
     }
 
     private func permissionMenu(_ member: FolderMember) -> some View {
@@ -449,10 +493,17 @@ struct FolderDetailView: View {
                 Task { await viewModel.removeMember(member) }
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .font(.sfBody)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+            HStack(spacing: Spacing.s1) {
+                Text(viewModel.permissionTitle(member.permission))
+                    .font(.sfCaption)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.sfCaption)
+            }
+            .foregroundStyle(ColorTokens.primary)
+            .padding(.horizontal, Spacing.s2)
+            .frame(minHeight: Layout.minTouchTarget)
+            .background(ColorTokens.primaryContainer, in: Capsule())
+            .contentShape(.rect)
         }
         .accessibilityLabel("\(member.name), \(viewModel.permissionTitle(member.permission))")
     }

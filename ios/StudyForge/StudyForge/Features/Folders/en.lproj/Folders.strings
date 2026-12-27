@@ -1,7 +1,14 @@
 "folder.visibility.private" = "Private";
 "folder.visibility.public"  = "Public";
 "folder.visibility.label"   = "Visibility";
+"folder.visibility.publicHelper"  = "Anyone can find this folder in search. Only you can add or remove members.";
+"folder.visibility.privateHelper" = "Only people you add can see this folder. It will not appear in search.";
 "folder.editAppearance"     = "Edit appearance";
 "folder.colourLabel"        = "Colour";
 "folder.iconLabel"          = "Icon";
-"folder.private.noMembersHint" = "A Private folder is only for you. Switch to Public to add people.";
+"folder.search.placeholder" = "Search public folders";
+"folder.search.empty"       = "No public folders match";
+"folder.section.mine"       = "My folders";
+"folder.section.public"     = "Public folders";
+"folder.readOnly"           = "Read-only";
+

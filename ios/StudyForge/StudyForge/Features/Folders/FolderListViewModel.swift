@@ -34,6 +34,17 @@ final class FolderListViewModel {
     var newFolderVisibility: FolderVisibility = .privateToOwner
     var newFolderCourseId: String? = nil
 
+    /// The folder-search field's text. A non-empty query turns the list into "My folders" plus a
+    /// "Public folders" results section.
+    var searchQuery = ""
+
+    /// The PUBLIC folders a search found — always excluding the student's own. Empty until a search
+    /// runs, and empty again when the query is cleared.
+    private(set) var publicResults: [SharedFolder] = []
+
+    /// Whether a search is in flight, so the view can show a spinner in the results section.
+    private(set) var isSearching = false
+
     /// The courses on offer for the create sheet's optional link.
     ///
     /// Empty is a complete state, not a failure: the app has no student-facing course list (see
@@ -172,6 +183,20 @@ final class FolderListViewModel {
         }
     }
 
+    /// The helper line for a visibility — Public explains discoverability, Private invisibility.
+    func visibilityHelper(_ visibility: FolderVisibility) -> String {
+        switch visibility {
+        case .shared: FolderCopy.publicHelper
+        case .privateToOwner: FolderCopy.privateHelper
+        }
+    }
+
+    /// The folder-search field's placeholder, and the two list section headers.
+    var searchPlaceholder: String { FolderCopy.searchPlaceholder }
+    var noSearchResults: String { FolderCopy.noSearchResults }
+    var myFoldersSection: String { FolderCopy.myFoldersSection }
+    var publicFoldersSection: String { FolderCopy.publicFoldersSection }
+
     /// The label in front of a folder's most recent activity time.
     ///
     /// `admin.auditHeading` ("Recent changes") is the catalogue's own name for a list of recorded
@@ -253,6 +278,31 @@ final class FolderListViewModel {
         } catch {
             state = .failed(AppError.from(error))
         }
+    }
+
+    /// Whether a search query is present, so the view can show the results section.
+    var hasSearchQuery: Bool {
+        !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Searches the DISCOVERABLE (Public) folders, excluding the student's own.
+    ///
+    /// LOCAL-ONLY. Folders live in a local store, so this can only see the folders on THIS device
+    /// and will not find another student's Public folder until a Firestore-backed `FolderStore`
+    /// exists — the limit `FolderDiscovery` documents. A failed search leaves the results empty
+    /// rather than surfacing an error: to the student, "found nothing" and "could not look" are the
+    /// same answer here, and a Public folder that cannot be reached is not a fault they can fix.
+    func searchPublicFolders() async {
+        guard hasSearchQuery else {
+            publicResults = []
+            return
+        }
+        isSearching = true
+        defer { isSearching = false }
+        publicResults = (try? await store.discoverableFolders(
+            matching: searchQuery,
+            excludingOwnerUid: meUid
+        )) ?? []
     }
 
     /// Loads the optional linked-course options for the create sheet.
