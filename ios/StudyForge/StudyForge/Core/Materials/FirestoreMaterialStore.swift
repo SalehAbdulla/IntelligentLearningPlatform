@@ -80,13 +80,19 @@ actor FirestoreMaterialStore: MaterialStore {
 
     func add(_ material: Material) async throws {
         let uid = try ownerUid()
+        // F02-g — `add` is the one write path for both archive (Delete) and restore. The mapper
+        // OMITS a nil optional, and `setData(merge: true)` keeps whatever the document already has
+        // for an absent key: a restore would therefore leave the stored `archivedAt` in place and
+        // the material would never leave Recently deleted. When the material is live, the payload
+        // carries an explicit `FieldValue.delete()` for that key so merge removes it.
+        var payload = MaterialFirestoreMapper.document(for: material, ownerUid: uid)
+        if material.archivedAt == nil {
+            payload[MaterialDocumentLayout.archivedAt] = FieldValue.delete()
+        }
         do {
             try await collection()
                 .document(material.id)
-                .setData(
-                    MaterialFirestoreMapper.document(for: material, ownerUid: uid),
-                    merge: true
-                )
+                .setData(payload, merge: true)
         } catch {
             throw MaterialError.storageFailed
         }
