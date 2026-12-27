@@ -523,6 +523,22 @@ struct ProfileView: View {
                 systemImage: "calendar.badge.clock"
             )
 
+            // F02-g — Recently deleted: the 14-day recycle bin for library materials. Deleting a
+            // material no longer removes it for good; it waits here, restorable, until its 14 days
+            // are up. Reached from Profile as well as the Library's "…" menu, because a student who
+            // has just deleted a material thinks of their ACCOUNT (where is it kept?), not of the
+            // list it disappeared from. Student-only: a tutor or admin has no library of their own.
+            if ProfileVisibility.showsRecentlyDeletedRow(for: container.session?.role) {
+                shortcut(
+                    RecentlyDeletedView(
+                        store: container.materials,
+                        covers: container.materialCovers
+                    ),
+                    title: L10n.libraryRecentlyDeleted.string,
+                    systemImage: "trash"
+                )
+            }
+
             // F14-g — staff (tutor / admin) can send a notification to a user, a group, a role or
             // everyone. A student has no one to address, so the row is staff-only.
             if ProfileVisibility.canSendNotifications(for: container.session?.role) {
