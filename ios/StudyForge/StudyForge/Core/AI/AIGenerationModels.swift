@@ -151,6 +151,12 @@ struct AICoachChunk: Sendable, Equatable {
     let page: Int?
 }
 
+/// One earlier turn of the conversation. Prompt input, like `AICoachChunk`.
+struct AICoachTurn: Sendable, Equatable {
+    let isStudent: Bool
+    let text: String
+}
+
 /// A grounded question: the query plus ONLY the passages retrieval selected.
 struct AICoachPrompt: Sendable, Equatable {
     let question: String
@@ -162,6 +168,9 @@ struct AICoachPrompt: Sendable, Equatable {
     let depth: String
 
     let language: OutputLanguage
+
+    /// Recent turns, oldest first, so a follow-up's "it" and "that" resolve. Context, never evidence.
+    var history: [AICoachTurn] = []
 }
 
 /// The model's grounded reply.
