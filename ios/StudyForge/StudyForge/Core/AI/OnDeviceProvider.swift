@@ -120,6 +120,54 @@ final class OnDeviceProvider: AIProvider {
         )
     }
 
+    // MARK: - Grounded answering (F15)
+
+    /// Answers from only the retrieved passages, with no connection.
+    ///
+    /// The passages are numbered for the model, because a small model does not copy a long id back
+    /// reliably; the numbers are then mapped to the real ids, and any it made up are dropped.
+    func answer(_ prompt: AICoachPrompt) async throws -> AIGenerated<AICoachAnswer> {
+        let (value, duration) = try await respond(
+            AICoachAnswer.self,
+            instructions: CoachInstructions.text(depth: prompt.depth, language: prompt.language),
+            prompt: Self.coachPrompt(prompt)
+        )
+
+        return AIGenerated(
+            value: AICoachAnswer(
+                answer: value.answer,
+                citedChunkIds: Self.chunkIds(citedAs: value.citedChunkIds, in: prompt.chunks)
+            ),
+            provenance: AIProvenance(
+                materialId: prompt.chunks.first?.materialId ?? "coach",
+                pageNumbers: Array(Set(prompt.chunks.compactMap(\.page))).sorted(),
+                confidence: .medium
+            ),
+            tier: tier,
+            duration: duration
+        )
+    }
+
+    static func coachPrompt(_ prompt: AICoachPrompt) -> String {
+        let passages = prompt.chunks.enumerated()
+            .map { "[\($0.offset + 1)] \($0.element.text)" }
+            .joined(separator: "\n\n")
+        let conversation = prompt.history.isEmpty ? "" : "Conversation so far:\n"
+            + prompt.history.map { "\($0.isStudent ? "Student" : "Coach"): \($0.text)" }.joined(separator: "\n")
+            + "\n\n"
+        return "\(conversation)Question: \(prompt.question)\n\nPassages:\n\(passages)"
+    }
+
+    /// "1", "[1]" and "[1, 2]" all name passages by number.
+    static func chunkIds(citedAs labels: [String], in chunks: [AICoachChunk]) -> [String] {
+        var ids: [String] = []
+        for number in labels.flatMap({ $0.split { !$0.isNumber } }).compactMap({ Int($0) })
+        where chunks.indices.contains(number - 1) && !ids.contains(chunks[number - 1].id) {
+            ids.append(chunks[number - 1].id)
+        }
+        return ids
+    }
+
     // MARK: - Plumbing
 
     /// Runs one guided generation and measures it.
