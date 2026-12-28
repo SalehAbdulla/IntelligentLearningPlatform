@@ -581,7 +581,7 @@ extension AppContainer {
                 reminderScheduler: SystemStudyReminderScheduler()
             ),
             folders: FileFolderStore(),
-            bookmarks: FirestoreBookmarkStore(auth: auth),
+            bookmarks: BookmarkDebugSeed.store() ?? FirestoreBookmarkStore(auth: auth),
             groups: FileGroupStore(),
             notifications: sharedNotificationStore,
             notificationAuthorizer: sharedNotificationAuthorizer,
