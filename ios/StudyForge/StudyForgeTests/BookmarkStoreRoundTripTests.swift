@@ -211,3 +211,176 @@ struct CollectionDetailOpenTests {
         #expect(destination == .material(id: material.id))
     }
 }
+
+/// A checker whose answer is scripted, so the prune tests do not depend on any store's error type.
+private struct ScriptedExistenceChecker: BookmarkExistenceChecking {
+    let result: BookmarkExistence
+    func existence(of bookmark: Bookmark) async -> BookmarkExistence { result }
+}
+
+@Suite("Bookmark delete semantics (F10)")
+@MainActor
+struct BookmarkDeleteSemanticsTests {
+
+    private func collection(_ bookmarks: [Bookmark]) -> BookmarkCollection {
+        BookmarkCollection(id: "c1", name: "Exam revision", bookmarks: bookmarks)
+    }
+
+    private func deck(id: String) -> Deck {
+        Deck(id: id, title: "Deck \(id)", createdAt: .now, updatedAt: .now)
+    }
+
+    private func quiz(id: String) -> Quiz {
+        Quiz(id: id, title: "Quiz \(id)", questionType: .mixed, questions: [], createdAt: .now)
+    }
+
+    @Test("Removing deck and quiz bookmarks leaves both sources untouched")
+    func removingBookmarksKeepsSources() async throws {
+        let decks = InMemoryDeckStore()
+        let quizzes = InMemoryQuizStore()
+        try await decks.add(deck(id: "d1"))
+        try await quizzes.add(quiz(id: "q1"))
+
+        let store = InMemoryBookmarkStore(seededWith: [collection([
+            Bookmark(kind: .deck, referenceId: "d1", title: "Deck d1"),
+            Bookmark(kind: .quiz, referenceId: "q1", title: "Quiz q1"),
+        ])])
+        let viewModel = CollectionDetailViewModel(collectionId: "c1", store: store)
+        await viewModel.load()
+        #expect(viewModel.bookmarks.count == 2)
+
+        for bookmark in viewModel.bookmarks {
+            await viewModel.remove(bookmark)
+        }
+
+        #expect(viewModel.bookmarks.isEmpty, "the bookmarks are gone from the collection")
+        #expect(try await decks.deck(id: "d1") != nil, "the deck is untouched")
+        #expect(try await quizzes.quiz(id: "q1") != nil, "the quiz is untouched")
+    }
+
+    @Test("Removing a material bookmark leaves the Library material untouched")
+    func removingMaterialBookmarkKeepsMaterial() async throws {
+        let materials = InMemoryMaterialStore(seededWith: [
+            Material(id: "m1", title: "Lecture 4", source: .text, text: "body"),
+        ])
+        let store = InMemoryBookmarkStore(seededWith: [collection([
+            Bookmark(kind: .material, referenceId: "m1", title: "Lecture 4"),
+        ])])
+        let viewModel = CollectionDetailViewModel(collectionId: "c1", store: store)
+        await viewModel.load()
+
+        await viewModel.remove(viewModel.bookmarks[0])
+
+        #expect(viewModel.bookmarks.isEmpty)
+        #expect(try await materials.material(id: "m1")?.title == "Lecture 4")
+    }
+
+    // MARK: R3b — lazy prune, on a definite not-found ONLY
+
+    @Test("A bookmark whose deck is definitely missing is pruned on load, with a note")
+    func prunesMissingDeckOnLoad() async throws {
+        let store = InMemoryBookmarkStore(seededWith: [collection([
+            Bookmark(kind: .deck, referenceId: "gone", title: "Deleted deck"),
+        ])])
+        let viewModel = CollectionDetailViewModel(
+            collectionId: "c1",
+            store: store,
+            exists: StoreBackedBookmarkExistenceChecker(decks: InMemoryDeckStore(), quizzes: nil)
+        )
+        await viewModel.load()
+
+        #expect(viewModel.bookmarks.isEmpty, "the missing deck's bookmark is pruned")
+        #expect(viewModel.prunedNote != nil, "and a one-time note explains it")
+        #expect(try await store.collection(id: "c1")?.bookmarks.isEmpty == true, "the prune is persisted")
+    }
+
+    @Test("A present deck is NOT pruned")
+    func doesNotPrunePresentDeck() async throws {
+        let decks = InMemoryDeckStore()
+        try await decks.add(deck(id: "d1"))
+        let store = InMemoryBookmarkStore(seededWith: [collection([
+            Bookmark(kind: .deck, referenceId: "d1", title: "Deck d1"),
+        ])])
+        let viewModel = CollectionDetailViewModel(
+            collectionId: "c1",
+            store: store,
+            exists: StoreBackedBookmarkExistenceChecker(decks: decks, quizzes: nil)
+        )
+        await viewModel.load()
+
+        #expect(viewModel.bookmarks.count == 1)
+        #expect(viewModel.prunedNote == nil)
+    }
+
+    @Test("Nothing is pruned when the check is indeterminate (a failed read or an unwired store)")
+    func doesNotPruneOnUnknown() async throws {
+        let store = InMemoryBookmarkStore(seededWith: [collection([
+            Bookmark(kind: .deck, referenceId: "d1", title: "Deck d1"),
+        ])])
+        let viewModel = CollectionDetailViewModel(
+            collectionId: "c1",
+            store: store,
+            exists: ScriptedExistenceChecker(result: .unknown)
+        )
+        await viewModel.load()
+
+        #expect(viewModel.bookmarks.count == 1, "an indeterminate check never deletes a bookmark")
+        #expect(viewModel.prunedNote == nil)
+    }
+
+    @Test("Nothing is pruned when no checker is wired")
+    func doesNotPruneWithoutChecker() async throws {
+        let store = InMemoryBookmarkStore(seededWith: [collection([
+            Bookmark(kind: .deck, referenceId: "gone", title: "Deleted deck"),
+        ])])
+        let viewModel = CollectionDetailViewModel(collectionId: "c1", store: store)
+        await viewModel.load()
+
+        #expect(viewModel.bookmarks.count == 1)
+    }
+
+    @Test("A quiz bookmark is not pruned when there is no quiz store to check it")
+    func doesNotPruneQuizWithoutStore() async throws {
+        let store = InMemoryBookmarkStore(seededWith: [collection([
+            Bookmark(kind: .quiz, referenceId: "q1", title: "Quiz q1"),
+        ])])
+        let viewModel = CollectionDetailViewModel(
+            collectionId: "c1",
+            store: store,
+            exists: StoreBackedBookmarkExistenceChecker(decks: InMemoryDeckStore(), quizzes: nil)
+        )
+        await viewModel.load()
+
+        #expect(viewModel.bookmarks.count == 1, "a nil quiz store leaves quiz bookmarks alone")
+    }
+
+    @Test("An .other bookmark is never pruned")
+    func doesNotPruneOther() async throws {
+        let store = InMemoryBookmarkStore(seededWith: [collection([
+            Bookmark(kind: .other, referenceId: "z1", title: "Unknown"),
+        ])])
+        let viewModel = CollectionDetailViewModel(
+            collectionId: "c1",
+            store: store,
+            exists: StoreBackedBookmarkExistenceChecker(decks: InMemoryDeckStore(), quizzes: nil)
+        )
+        await viewModel.load()
+
+        #expect(viewModel.bookmarks.count == 1, "a kind this build cannot check is never pruned")
+    }
+
+    @Test("A folder bookmark is never pruned (its rule depends on F08 ownerUid/visibility)")
+    func doesNotPruneFolder() async throws {
+        let store = InMemoryBookmarkStore(seededWith: [collection([
+            Bookmark(kind: .folder, referenceId: "f1", title: "Shared folder"),
+        ])])
+        let viewModel = CollectionDetailViewModel(
+            collectionId: "c1",
+            store: store,
+            exists: StoreBackedBookmarkExistenceChecker(decks: InMemoryDeckStore(), quizzes: nil)
+        )
+        await viewModel.load()
+
+        #expect(viewModel.bookmarks.count == 1)
+    }
+}

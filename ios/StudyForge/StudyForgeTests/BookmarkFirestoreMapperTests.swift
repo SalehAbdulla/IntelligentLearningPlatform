@@ -75,6 +75,62 @@ struct BookmarkFirestoreMapperTests {
         #expect(decoded == collection)
     }
 
+    // MARK: Appearance (colour + icon) — R4
+
+    @Test("A collection's colour and icon round-trip through the mapper")
+    func collectionAppearanceRoundTrips() throws {
+        let collection = BookmarkCollection(
+            id: "c1", name: "Exam revision", colorName: "teal", iconName: "flask"
+        )
+
+        let document = BookmarkFirestoreMapper.collectionDocument(collection, ownerUid: owner)
+        #expect(document["colorName"] as? String == "teal")
+        #expect(document["iconName"] as? String == "flask")
+
+        let decoded = try #require(BookmarkFirestoreMapper.collection(from: document, id: "c1"))
+        #expect(decoded.colorName == "teal")
+        #expect(decoded.iconName == "flask")
+        #expect(decoded == collection)
+    }
+
+    @Test("Appearance fields are written only when a look was chosen")
+    func appearanceWritesOnlyWhenChosen() {
+        let document = BookmarkFirestoreMapper.collectionDocument(
+            BookmarkCollection(id: "c1", name: "Plain"), ownerUid: owner
+        )
+        #expect(document["colorName"] == nil)
+        #expect(document["iconName"] == nil)
+    }
+
+    // MARK: Backward compatibility — R4
+
+    @Test("A collection document written before the appearance fields still decodes")
+    func legacyCollectionDocumentDecodes() throws {
+        let document: [String: Any] = [
+            "name": "Old collection",
+            "ownerUid": owner,
+            "createdAt": 1_600_000_000.0,
+            "updatedAt": 1_600_003_600.0,
+        ]
+
+        let decoded = try #require(BookmarkFirestoreMapper.collection(from: document, id: "c1"))
+        #expect(decoded.name == "Old collection")
+        #expect(decoded.colorName == nil)
+        #expect(decoded.iconName == nil)
+    }
+
+    @Test("Old stored JSON without the appearance keys still decodes")
+    func legacyCollectionJSONDecodes() throws {
+        let json = Data("""
+        { "id": "c1", "name": "Old", "bookmarks": [], "createdAt": 0, "updatedAt": 0 }
+        """.utf8)
+
+        let decoded = try JSONDecoder().decode(BookmarkCollection.self, from: json)
+        #expect(decoded.name == "Old")
+        #expect(decoded.colorName == nil)
+        #expect(decoded.iconName == nil)
+    }
+
     @Test("The offline flag defaults to false when the field is absent")
     func savedOfflineDefaultsFalse() throws {
         let document: [String: Any] = [
