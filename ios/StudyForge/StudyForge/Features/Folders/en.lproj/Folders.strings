@@ -11,4 +11,10 @@
 "folder.section.mine"       = "My folders";
 "folder.section.public"     = "Public folders";
 "folder.readOnly"           = "Read-only";
+"folder.kind.material"      = "File";
+"folder.kind.deck"          = "Deck";
+"folder.kind.summary"       = "Summary";
+"folder.kind.quiz"          = "Quiz";
+"folder.empty.createAction" = "Create folder";
+"folder.items.emptyHelp"    = "Add a material, deck, summary or quiz to share it here.";
 

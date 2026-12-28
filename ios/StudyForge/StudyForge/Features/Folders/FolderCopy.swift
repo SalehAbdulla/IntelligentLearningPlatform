@@ -74,4 +74,23 @@ enum FolderCopy {
 
     /// The chip a NON-member sees on a Public folder they opened from search — read-only.
     static var readOnly: String { text("folder.readOnly") }
+
+    /// A folder item's kind, for the muted line under an item's title on the Items tab.
+    ///
+    /// `FolderItemKind` lives in `Core/` and is copy-free, so the mapping from its cases to words
+    /// lives here with the rest of the feature's wording.
+    static func itemKindTitle(_ kind: FolderItemKind) -> String {
+        switch kind {
+        case .material: text("folder.kind.material")
+        case .deck:     text("folder.kind.deck")
+        case .summary:  text("folder.kind.summary")
+        case .quiz:     text("folder.kind.quiz")
+        }
+    }
+
+    /// The empty list's primary action.
+    static var createFolderAction: String { text("folder.empty.createAction") }
+
+    /// The Items tab's empty-state help line.
+    static var itemsEmptyHelp: String { text("folder.items.emptyHelp") }
 }

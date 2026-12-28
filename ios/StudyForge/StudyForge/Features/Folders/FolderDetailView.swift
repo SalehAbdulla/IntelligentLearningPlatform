@@ -109,9 +109,10 @@ struct FolderDetailView: View {
         .sheet(isPresented: $isPickingMembers) { memberPickerSheet }
         .sheet(isPresented: $isEditingAppearance) { appearanceSheet }
         .toolbar {
-            // Editing the folder's look is a WRITE: only an owner or editor sees it, and the action
-            // re-checks the same gate. Hidden while selecting, so selection mode keeps its own controls.
-            if viewModel.role.canWrite, !isSelecting {
+            // Editing the folder's look is the OWNER's, matching the mockup; the write itself is
+            // still gated in the view model. Hidden while selecting, so selection mode keeps its own
+            // controls.
+            if viewModel.role == .owner, !isSelecting {
                 ToolbarItem(placement: .primaryAction) {
                     Button { beginEditingAppearance() } label: {
                         Image(systemName: "paintpalette")
@@ -187,6 +188,9 @@ struct FolderDetailView: View {
                 case .activity: activitySection
                 case .members: membersSection
                 }
+
+                // Lets the last row of any tab scroll fully clear of the floating tab bar.
+                FolderBottomClearance()
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -216,7 +220,7 @@ struct FolderDetailView: View {
             // Two chips: the visibility (Public reads as a success tint, Private as neutral) and the
             // linked course by NAME, plus a Read-only chip for a non-member's Public preview.
             HStack(spacing: Spacing.s2) {
-                visibilityChip(folder)
+                visibilityChip(folder.visibility)
 
                 if let course = courseLine(folder) {
                     SFBadge(
@@ -227,15 +231,15 @@ struct FolderDetailView: View {
                 }
 
                 if viewModel.isReadOnly {
-                    SFBadge(title: viewModel.readOnlyTitle, systemImage: "eye", tint: ColorTokens.warningText)
+                    SFBadge(title: viewModel.readOnlyTitle, systemImage: "eye", tint: ColorTokens.textSecondary)
                 }
             }
         }
     }
 
     /// The visibility chip: Public is a discoverable success tint; Private is neutral.
-    private func visibilityChip(_ folder: SharedFolder) -> some View {
-        switch folder.visibility {
+    private func visibilityChip(_ visibility: FolderVisibility) -> some View {
+        switch visibility {
         case .shared:
             SFBadge(
                 title: viewModel.visibilityTitle(.shared),
@@ -276,9 +280,26 @@ struct FolderDetailView: View {
             }
 
             if viewModel.items.isEmpty {
-                Text(viewModel.noItemsTitle)
-                    .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.textSecondary)
+                // A friendly, centred empty state rather than a bare sentence — the same shape the
+                // folder list's empty state uses.
+                VStack(spacing: Spacing.s2) {
+                    Image(systemName: "folder")
+                        .font(.sfTitleM)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .accessibilityHidden(true)
+                    Text(viewModel.noItemsTitle)
+                        .font(.sfTitleM)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(FolderCopy.itemsEmptyHelp)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, Spacing.s6)
+                .accessibilityElement(children: .combine)
             } else {
                 ForEach(viewModel.items) { item in
                     if isSelecting {
@@ -319,21 +340,29 @@ struct FolderDetailView: View {
             }
 
             Image(systemName: item.kind.symbolName)
-                .font(.sfBody)
+                .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.primary)
-                .frame(minWidth: Spacing.s6, alignment: .leading)
+                .frame(width: 36, height: 36)
+                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s))
                 .accessibilityHidden(true)
 
-            Text(item.title)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .lineLimit(2)
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(item.title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(FolderCopy.itemKindTitle(item.kind))
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             Spacer(minLength: Spacing.s2)
         }
         .padding(Spacing.s3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
         .swipeActions(edge: .trailing) {
             // Deleting an item is a write, so it carries the owner/editor gate the Add-item button
             // uses — `canAddItems` is the predicate the backend rules call `canWrite`. A Viewer or
@@ -396,28 +425,24 @@ struct FolderDetailView: View {
     @ViewBuilder
     private var visibilitySection: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.visibilityLabel)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .accessibilityHidden(true)
+            FolderSectionLabel(text: viewModel.visibilityLabel)
 
             if viewModel.role == .owner {
+                // Public first, as the mockup draws it.
                 Picker(viewModel.visibilityLabel, selection: visibilityBinding) {
-                    ForEach(FolderVisibility.allCases) { visibility in
-                        Text(viewModel.visibilityTitle(visibility)).tag(visibility)
-                    }
+                    Text(viewModel.visibilityTitle(.shared)).tag(FolderVisibility.shared)
+                    Text(viewModel.visibilityTitle(.privateToOwner)).tag(FolderVisibility.privateToOwner)
                 }
                 .pickerStyle(.segmented)
             } else {
-                // Only the owner may change the visibility, so everyone else is told what it is.
-                Text(viewModel.visibilityTitle(viewModel.folder?.visibility ?? .default))
-                    .font(.sfBody)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                // Only the owner may change the visibility, so everyone else is shown its value as a
+                // read-only chip rather than a control.
+                visibilityChip(viewModel.folder?.visibility ?? .default)
             }
 
             Text(viewModel.visibilityHelper)
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textTertiary)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -434,9 +459,9 @@ struct FolderDetailView: View {
             // A 40 pt initials avatar — the same monogram rule `FolderAvatarStack` uses, so a member
             // looks the same here as on a card.
             Text(SFMonogram.initials(from: member.name))
-                .font(.sfCaption)
+                .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.onPrimaryContainer)
-                .frame(width: 40, height: 40)
+                .frame(width: FolderLayout.avatar, height: FolderLayout.avatar)
                 .background(ColorTokens.primaryContainer, in: .circle)
                 .accessibilityHidden(true)
 
@@ -444,11 +469,12 @@ struct FolderDetailView: View {
                 Text(member.name)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(memberSecondary(member))
-                    .font(.sfCaption)
+                    .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: Spacing.s2)
@@ -464,15 +490,41 @@ struct FolderDetailView: View {
                 // The role pill is the OWNER's control; a Menu with a chevron says it can be changed.
                 permissionMenu(member)
             } else {
-                // A member or a non-member cannot manage others, so the role is read-only text.
-                Text(viewModel.permissionTitle(member.permission))
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textSecondary)
+                // A member or a non-member cannot manage others, so the role is a read-only pill.
+                rolePill(
+                    title: viewModel.permissionTitle(member.permission),
+                    permission: member.permission,
+                    interactive: false
+                )
             }
         }
         .padding(Spacing.s3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+    }
+
+    /// The role pill: blue-tinted for an editor, neutral for everyone else, with a chevron when it
+    /// opens the owner's menu.
+    private func rolePill(title: String, permission: FolderPermission, interactive: Bool) -> some View {
+        let isEditor = permission == .edit
+        return HStack(spacing: Spacing.s1) {
+            Text(title)
+                .font(.sfSubhead.weight(.semibold))
+                .lineLimit(1)
+            if interactive {
+                Image(systemName: "chevron.down")
+                    .font(.sfCaption.weight(.semibold))
+            }
+        }
+        .foregroundStyle(isEditor ? ColorTokens.onPrimaryContainer : ColorTokens.textSecondary)
+        .padding(.horizontal, Spacing.s3)
+        .frame(minHeight: 36)
+        .background(
+            isEditor ? ColorTokens.primaryContainer : ColorTokens.outline,
+            in: .capsule
+        )
+        .contentShape(.rect)
+        .accessibilityLabel(title)
     }
 
     /// The member's secondary line: "Owner" for the owner, otherwise the role name. The app holds no
@@ -493,17 +545,11 @@ struct FolderDetailView: View {
                 Task { await viewModel.removeMember(member) }
             }
         } label: {
-            HStack(spacing: Spacing.s1) {
-                Text(viewModel.permissionTitle(member.permission))
-                    .font(.sfCaption)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.sfCaption)
-            }
-            .foregroundStyle(ColorTokens.primary)
-            .padding(.horizontal, Spacing.s2)
-            .frame(minHeight: Layout.minTouchTarget)
-            .background(ColorTokens.primaryContainer, in: Capsule())
-            .contentShape(.rect)
+            rolePill(
+                title: viewModel.permissionTitle(member.permission),
+                permission: member.permission,
+                interactive: true
+            )
         }
         .accessibilityLabel("\(member.name), \(viewModel.permissionTitle(member.permission))")
     }

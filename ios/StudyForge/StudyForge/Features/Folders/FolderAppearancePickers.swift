@@ -29,9 +29,7 @@ struct FolderColourPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(label)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            FolderSectionLabel(text: label)
 
             HStack(spacing: Spacing.s3) {
                 ForEach(FolderColor.allCases) { colour in
@@ -73,9 +71,7 @@ struct FolderIconPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(label)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            FolderSectionLabel(text: label)
 
             HStack(spacing: Spacing.s3) {
                 ForEach(FolderIcon.allCases) { icon in
@@ -107,5 +103,69 @@ struct FolderIconPicker: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Shared chrome
+
+/// Feature-local layout constants for the folder screens.
+///
+/// THE BOTTOM CLEARANCE CONSTANT
+/// The custom tab bar (`SFTabBar`, mounted with `.safeAreaInset(edge: .bottom)` in `SignedInShellView`)
+/// floats over pushed content and covers the last rows of a scroll view. There is NO shared
+/// tab-bar-height / bottom-inset constant anywhere in the repository, so this is a FEATURE-LOCAL
+/// stand-in; it should become a `Layout` token so no screen carries its own number.
+enum FolderLayout {
+
+    /// Trailing clearance so the last row of a folder scroll view clears the floating tab bar.
+    static let tabBarClearance: CGFloat = 88
+
+    /// The tinted tile at the leading edge of a folder row.
+    static let rowTile: CGFloat = 44
+
+    /// The circular avatar on a member row.
+    static let avatar: CGFloat = 40
+}
+
+/// The trailing spacer that clears the floating tab bar. Placed as the last element inside a scroll
+/// view's content, so the last real row can scroll fully above the bar.
+struct FolderBottomClearance: View {
+
+    var body: some View {
+        Color.clear
+            .frame(height: FolderLayout.tabBarClearance)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A folder's visibility as a chip: Public reads as a success tint, Private as neutral.
+struct FolderVisibilityChip: View {
+
+    /// The localised word for the visibility (the caller supplies it from its own copy source).
+    let title: String
+    let visibility: FolderVisibility
+
+    var body: some View {
+        SFBadge(
+            title: title,
+            systemImage: visibility == .shared ? "globe" : "lock",
+            tint: visibility == .shared ? ColorTokens.successText : ColorTokens.textSecondary
+        )
+    }
+}
+
+/// An UPPERCASE grouped-section heading — "VISIBILITY", "FOLDER NAME".
+struct FolderSectionLabel: View {
+
+    let text: String
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.sfFootnote.weight(.semibold))
+            .tracking(0.4)
+            .foregroundStyle(ColorTokens.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
     }
 }

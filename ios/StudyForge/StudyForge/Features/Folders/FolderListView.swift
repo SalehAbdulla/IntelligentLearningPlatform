@@ -183,6 +183,12 @@ struct FolderListView: View {
                     Text(viewModel.publicFoldersSection)
                 }
             }
+
+            // Lets the last folder scroll fully clear of the floating tab bar.
+            FolderBottomClearance()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -246,23 +252,25 @@ struct FolderListView: View {
                     .accessibilityHidden(true)
             }
 
-            // The folder's own icon, tinted with its own colour — the mark the create sheet chose, so
-            // a folder is recognisable at a glance and the card matches its detail screen.
+            // The folder's own icon on a tinted tile — the mark the create sheet chose, so a folder is
+            // recognisable at a glance and the row matches its detail screen.
             Image(systemName: folder.icon.symbolName)
-                .font(.sfBody)
+                .font(.sfSubhead)
                 .foregroundStyle(folder.color.color)
-                .frame(minWidth: Spacing.s6, alignment: .leading)
+                .frame(width: FolderLayout.rowTile, height: FolderLayout.rowTile)
+                .background(folder.color.color.opacity(0.18), in: .rect(cornerRadius: Radius.m))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(folder.name)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Text("\(viewModel.memberCount(folder)) · \(viewModel.itemCount(folder))")
+                Text("\(viewModel.itemCount(folder)) · \(viewModel.memberCount(folder))")
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if let course = courseLine(folder) {
                     Label(course.title, systemImage: "graduationcap")
@@ -272,8 +280,10 @@ struct FolderListView: View {
                 }
 
                 HStack(spacing: Spacing.s2) {
-                    // Real members, initials only — see `FolderAvatarStack` for why there is no photo.
-                    FolderAvatarStack(names: viewModel.avatarMembers(for: folder).map(\.name))
+                    FolderVisibilityChip(
+                        title: viewModel.visibilityTitle(folder.visibility),
+                        visibility: folder.visibility
+                    )
 
                     // Only when the folder has actually recorded something: a legacy folder with no
                     // log shows nothing rather than its creation date dressed up as activity.
@@ -382,18 +392,27 @@ struct FolderListView: View {
     }
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
+        VStack(spacing: Spacing.s3) {
+            Image(systemName: "folder")
+                .font(.sfDisplayL)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityHidden(true)
             Text(viewModel.emptyTitle)
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
             Text(viewModel.emptyBody)
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+
+            SFPrimaryButton(title: FolderCopy.createFolderAction) { isCreating = true }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
         .padding(Layout.screenMargin)
-        .accessibilityElement(children: .combine)
+        // `.contain`, not `.combine`: the Create button stays a reachable control.
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Create
@@ -460,23 +479,20 @@ struct FolderListView: View {
     /// `FolderVisibility`.
     private var visibilityRow: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.visibilityLabel)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .accessibilityHidden(true)
+            FolderSectionLabel(text: viewModel.visibilityLabel)
 
             Picker(viewModel.visibilityLabel, selection: $viewModel.newFolderVisibility) {
-                ForEach(FolderVisibility.allCases) { visibility in
-                    Text(viewModel.visibilityTitle(visibility)).tag(visibility)
-                }
+                // Private first (the default), as the mockup draws it.
+                Text(viewModel.visibilityTitle(.privateToOwner)).tag(FolderVisibility.privateToOwner)
+                Text(viewModel.visibilityTitle(.shared)).tag(FolderVisibility.shared)
             }
             .pickerStyle(.segmented)
 
             // What the chosen mode means — the same helper the detail screen shows, so the two
             // screens describe Public/Private identically.
             Text(viewModel.visibilityHelper(viewModel.newFolderVisibility))
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textTertiary)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -488,9 +504,7 @@ struct FolderListView: View {
     /// instead of showing an empty control — see `FolderCourseProvider`.
     private var courseRow: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.courseLabel)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            FolderSectionLabel(text: viewModel.courseLabel)
 
             if viewModel.courseOptions.isEmpty {
                 Text(viewModel.courseUnavailableTitle)
