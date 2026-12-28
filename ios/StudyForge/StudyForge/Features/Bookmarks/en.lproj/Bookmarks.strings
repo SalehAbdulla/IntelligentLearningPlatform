@@ -10,3 +10,10 @@
 "bookmark.offline.hint"      = "Saves the list only on this device. It uses a little storage; the item’s own contents are not downloaded.";
 "bookmark.offline.storage"   = "Saves the list only";
 "bookmark.pruned"           = "Removed %lld item that no longer exists.";
+"bookmark.filter.all"        = "All";
+"bookmark.kind.material"     = "File";
+"bookmark.kind.deck"         = "Deck";
+"bookmark.kind.summary"      = "Summary";
+"bookmark.kind.quiz"         = "Quiz";
+"bookmark.kind.folder"       = "Folder";
+"bookmark.kind.other"        = "Item";

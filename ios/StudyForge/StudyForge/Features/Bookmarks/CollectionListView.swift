@@ -9,6 +9,35 @@
 
 import SwiftUI
 
+// MARK: - Layout
+
+/// Feature-local layout constants for the bookmark screens.
+///
+/// THE BOTTOM CLEARANCE CONSTANT
+/// The custom tab bar (`SFTabBar`, mounted with `.safeAreaInset(edge: .bottom)` in
+/// `SignedInShellView`) floats over pushed content and covers the last rows of a scroll view. There is
+/// NO shared tab-bar-height / bottom-inset constant anywhere in the repository, so this is a
+/// FEATURE-LOCAL stand-in. It should become a `Layout` token so no screen has to carry its own number.
+enum BookmarkLayout {
+
+    /// Trailing clearance so the last row of a bookmark scroll view clears the floating tab bar.
+    static let tabBarClearance: CGFloat = 88
+
+    /// The tinted icon tile at the leading edge of a collection row (the design's 36–44 pt band).
+    static let collectionTile: CGFloat = Spacing.s10
+}
+
+/// The trailing spacer that clears the floating tab bar. Placed as the last element inside a scroll
+/// view's content, so the last real row can scroll fully above the bar.
+struct BookmarkBottomClearance: View {
+
+    var body: some View {
+        Color.clear
+            .frame(height: BookmarkLayout.tabBarClearance)
+            .accessibilityHidden(true)
+    }
+}
+
 // Accessibility: the create button is named, the empty state is one statement, and each collection is a
 // navigation link that reads its name, item count and offline badge together.
 
@@ -106,6 +135,12 @@ struct CollectionListView: View {
                     row(collection)
                 }
             }
+
+            // Lets the last collection scroll fully clear of the floating tab bar.
+            BookmarkBottomClearance()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -113,21 +148,25 @@ struct CollectionListView: View {
 
     private func row(_ collection: BookmarkCollection) -> some View {
         HStack(spacing: Spacing.s3) {
-            // The collection's own icon, tinted with its own colour — the mark the create sheet
-            // chose, so a collection is recognisable at a glance and the card matches its detail.
+            // The collection's own icon on a tinted tile — the mark the create sheet chose, so a
+            // collection is recognisable at a glance and the row matches its detail header.
             Image(systemName: BookmarkIcon.named(collection.iconName).symbolName)
-                .font(.sfBody)
+                .font(.sfSubhead)
                 .foregroundStyle(BookmarkColor.named(collection.colorName).color)
-                .frame(minWidth: Spacing.s6, alignment: .leading)
+                .frame(width: BookmarkLayout.collectionTile, height: BookmarkLayout.collectionTile)
+                .background(
+                    BookmarkColor.named(collection.colorName).color.opacity(0.18),
+                    in: .rect(cornerRadius: Radius.m)
+                )
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(collection.name)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Text("\(viewModel.itemCount(collection)) · \(viewModel.offlineCount(collection))")
+                Text(viewModel.itemCount(collection))
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
             }

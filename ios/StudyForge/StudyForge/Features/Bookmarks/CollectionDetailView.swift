@@ -24,6 +24,10 @@ struct CollectionDetailView: View {
     /// The bookmark being moved, which drives the move sheet.
     @State private var movingBookmark: Bookmark?
 
+    /// The kind filter. `nil` shows every bookmark in the collection. Held here, not in the view
+    /// model, because it is presentation state over the already-loaded list.
+    @State private var kindFilter: BookmarkKind?
+
     /// R4c — whether the Edit-appearance sheet is up, and the two draft values it edits.
     @State private var isEditingAppearance = false
     @State private var appearanceColor: BookmarkColor = .default
@@ -143,15 +147,22 @@ struct CollectionDetailView: View {
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: Spacing.s1) {
+                        Text(collection.name)
+                            .font(.sfTitleS)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+
                         Text("\(viewModel.itemCountTitle(collection.bookmarks.count)) · \(viewModel.offlineCountTitle(collection.offlineCount))")
                             .font(.sfFootnote)
                             .foregroundStyle(ColorTokens.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         // R6 — the honest line: offline saves the LIST only, not the item's contents.
                         if collection.hasOffline {
                             Text(viewModel.offlineStorageNote)
                                 .font(.sfCaption)
                                 .foregroundStyle(ColorTokens.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
@@ -167,18 +178,62 @@ struct CollectionDetailView: View {
                     }
                 }
 
-                if viewModel.bookmarks.isEmpty {
+                // The kind filter: one row of chips, horizontally scrollable so it never clips — at the
+                // default size or at accessibility sizes.
+                if !viewModel.bookmarks.isEmpty {
+                    kindFilterRow
+                }
+
+                if visibleBookmarks.isEmpty {
                     emptyState
                 } else {
-                    ForEach(viewModel.bookmarks) { bookmark in
+                    ForEach(visibleBookmarks) { bookmark in
                         bookmarkRow(bookmark)
                     }
                 }
+
+                // Lets the last bookmark scroll fully clear of the floating tab bar.
+                BookmarkBottomClearance()
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    /// The bookmarks the current kind filter leaves visible.
+    private var visibleBookmarks: [Bookmark] {
+        guard let kindFilter else { return viewModel.bookmarks }
+        return viewModel.bookmarks.filter { $0.kind == kindFilter }
+    }
+
+    /// The kinds that actually appear, so the filter never offers an empty chip.
+    private var kindsPresent: [BookmarkKind] {
+        BookmarkKind.allCases.filter { kind in
+            viewModel.bookmarks.contains { $0.kind == kind }
+        }
+    }
+
+    /// One row of kind chips over the collection: an "All" chip plus a chip per kind present. It
+    /// scrolls horizontally rather than wrapping, so the row is always a single line and never clips.
+    private var kindFilterRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Spacing.s2) {
+                SFChoiceChip(title: BookmarkCopy.filterAll, isSelected: kindFilter == nil) {
+                    kindFilter = nil
+                }
+                ForEach(kindsPresent) { kind in
+                    SFChoiceChip(
+                        title: BookmarkCopy.kindTitle(kind),
+                        isSelected: kindFilter == kind
+                    ) {
+                        kindFilter = kind
+                    }
+                }
+            }
+            .padding(.vertical, Spacing.s1)
+        }
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
@@ -258,11 +313,12 @@ struct CollectionDetailView: View {
                 Text(bookmark.title)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Text(viewModel.savedOnTitle(bookmark.savedAt))
+                Text("\(BookmarkCopy.kindTitle(bookmark.kind)) · \(viewModel.savedOnTitle(bookmark.savedAt))")
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: Spacing.s2)

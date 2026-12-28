@@ -42,4 +42,23 @@ enum BookmarkCopy {
     static func prunedNote(_ count: Int) -> String {
         String(format: text("bookmark.pruned"), count)
     }
+
+    /// The kind-filter row's "show everything" chip.
+    static var filterAll: String { text("bookmark.filter.all") }
+
+    /// A bookmark kind's display name, for the kind chip on a row and the filter chips.
+    ///
+    /// `BookmarkKind` lives in `Core/` and is deliberately copy-free, so the mapping from its cases
+    /// to words lives here with the rest of the feature's wording — the same arrangement
+    /// `AdminCopy.auditOutcome` uses for `AuditOutcome`.
+    static func kindTitle(_ kind: BookmarkKind) -> String {
+        switch kind {
+        case .material: text("bookmark.kind.material")
+        case .deck:     text("bookmark.kind.deck")
+        case .summary:  text("bookmark.kind.summary")
+        case .quiz:     text("bookmark.kind.quiz")
+        case .folder:   text("bookmark.kind.folder")
+        case .other:    text("bookmark.kind.other")
+        }
+    }
 }
