@@ -106,6 +106,36 @@ struct RecallSettings: Equatable, Sendable, Codable {
     /// How many learning steps a card must clear before it graduates.
     var stepCount: Int { learningStepMinutes.count }
 
+ private enum CodingKeys: String, CodingKey {
+        case learningStepMinutes
+        case newCardsPerDay
+        case maxReviewsPerDay
+        case graduatingIntervalDays
+        case matureAfterDays
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+
+        self.init(
+            learningStepMinutes: try container.decodeIfPresent(
+                [Int].self, forKey: .learningStepMinutes
+            ) ?? [1, 10],
+            newCardsPerDay: try container.decodeIfPresent(
+                Int.self, forKey: .newCardsPerDay
+            ) ?? 20,
+            maxReviewsPerDay: try container.decodeIfPresent(
+                Int.self, forKey: .maxReviewsPerDay
+            ) ?? 200,
+            graduatingIntervalDays: try container.decodeIfPresent(
+                Int.self, forKey: .graduatingIntervalDays
+            ) ?? 1,
+            matureAfterDays: try container.decodeIfPresent(
+                Int.self, forKey: .matureAfterDays
+            ) ?? 21
+        )
+    }
+
     /// The state a card is in, given its SM-2 state and whether it is still learning.
     ///
     /// - Parameters:
