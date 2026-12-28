@@ -184,6 +184,9 @@ struct GroupDetailView: View {
 
                 resourcesSection
                 membersSection(group)
+
+                // Lets the last row scroll fully clear of the floating tab bar.
+                GroupBottomClearance()
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -210,9 +213,7 @@ struct GroupDetailView: View {
     private var resourcesSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             HStack {
-                Text(viewModel.boardHeading)
-                    .font(.sfTitleS)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                GroupSectionLabel(text: viewModel.boardHeading)
                 Spacer(minLength: Spacing.s2)
                 Button {
                     isPinning = true
@@ -288,9 +289,7 @@ struct GroupDetailView: View {
 
     private func membersSection(_ group: StudyGroup) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.membersHeading)
-                .font(.sfTitleS)
-                .foregroundStyle(ColorTokens.textPrimary)
+            GroupSectionLabel(text: viewModel.membersHeading)
 
             ForEach(group.members) { member in
                 memberRow(member)

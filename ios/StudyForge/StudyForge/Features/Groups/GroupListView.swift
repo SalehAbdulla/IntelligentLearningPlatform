@@ -15,6 +15,51 @@
 
 import SwiftUI
 
+// MARK: - Layout
+
+/// Feature-local layout constants for the group screens.
+///
+/// THE BOTTOM CLEARANCE CONSTANT
+/// The custom tab bar (`SFTabBar`, mounted with `.safeAreaInset(edge: .bottom)` in `SignedInShellView`)
+/// floats over pushed content and covers the last rows of a scroll view. There is NO shared
+/// tab-bar-height / bottom-inset constant anywhere in the repository, so this is a FEATURE-LOCAL
+/// stand-in; it should become a `Layout` token so no screen carries its own number.
+enum GroupLayout {
+
+    /// Trailing clearance so the last row of a group scroll view clears the floating tab bar.
+    static let tabBarClearance: CGFloat = 88
+
+    /// The tinted initial tile at the leading edge of a group row.
+    static let rowTile: CGFloat = 44
+}
+
+/// The trailing spacer that clears the floating tab bar. Placed as the last element inside a scroll
+/// view's content, so the last real row can scroll fully above the bar.
+struct GroupBottomClearance: View {
+
+    var body: some View {
+        Color.clear
+            .frame(height: GroupLayout.tabBarClearance)
+            .accessibilityHidden(true)
+    }
+}
+
+/// An UPPERCASE grouped-section heading — "BOARD", "MEMBERS". Deliberately NOT full width, so it sits
+/// inside an `HStack` beside a trailing action without pushing it off the edge.
+struct GroupSectionLabel: View {
+
+    let text: String
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.sfFootnote.weight(.semibold))
+            .tracking(0.4)
+            .foregroundStyle(ColorTokens.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 // Accessibility: the create button is labelled, and the join-code field announces its label and value.
 
 struct GroupListView: View {
@@ -116,6 +161,12 @@ struct GroupListView: View {
                     row(group)
                 }
             }
+
+            // Lets the last group scroll fully clear of the floating tab bar.
+            GroupBottomClearance()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -125,17 +176,15 @@ struct GroupListView: View {
         HStack(spacing: Spacing.s4) {
             // I08's cover gradient, seeded from the name so a group never changes colour between
             // launches.
+            // A tinted initial tile in the group's own cover colour, so a group is recognisable at a
+            // glance and the row matches its board.
             RoundedRectangle(cornerRadius: Radius.m)
-                .fill(LinearGradient(
-                    colors: coverColors(group),
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ))
-                .frame(width: Spacing.s10, height: Spacing.s10)
+                .fill(tileTint(group).opacity(0.18))
+                .frame(width: GroupLayout.rowTile, height: GroupLayout.rowTile)
                 .overlay(
                     Text(String(group.name.prefix(1)).uppercased())
                         .font(.sfTitleS)
-                        .foregroundStyle(ColorTokens.onError)
+                        .foregroundStyle(tileTint(group))
                 )
                 .accessibilityHidden(true)
 
@@ -144,7 +193,7 @@ struct GroupListView: View {
                     Text(group.name)
                         .font(.sfBodyEmph)
                         .foregroundStyle(ColorTokens.textPrimary)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     // Unread chat, from this group's own read markers. Decorative: the row already names
                     // the group, and the badge below carries the state the student needs to act on.
@@ -156,15 +205,16 @@ struct GroupListView: View {
                     }
                 }
 
-                Text("\(viewModel.memberCount(group)) · \(viewModel.onlineCount(group))")
+                Text(viewModel.memberCount(group))
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if let session = viewModel.nextSessionText(group) {
                     Text(session)
                         .font(.sfCaption)
                         .foregroundStyle(ColorTokens.textTertiary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -199,23 +249,60 @@ struct GroupListView: View {
         return [first, second]
     }
 
+    /// The flat colour a group's initial tile is tinted with — the first of its cover colours.
+    private func tileTint(_ group: StudyGroup) -> Color {
+        coverColors(group).first ?? ColorTokens.primary
+    }
+
     // MARK: Empty state
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
+        VStack(spacing: Spacing.s3) {
             Text(viewModel.emptyTitle)
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
             Text(viewModel.emptyBody)
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
-            SFPrimaryButton(title: viewModel.newGroupTitle) { isCreating = true }
-                .padding(.top, Spacing.s2)
+            // The two ways in, side by side: create a group, or join one with a code.
+            HStack(spacing: Spacing.s3) {
+                SFPrimaryButton(title: viewModel.newGroupTitle) { isCreating = true }
+                secondaryButton(title: viewModel.joinButtonTitle) { isJoining = true }
+            }
+            .padding(.top, Spacing.s2)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
         .padding(Layout.screenMargin)
+        // `.contain`, not `.combine`: the two buttons stay reachable controls.
+        .accessibilityElement(children: .contain)
+    }
+
+    /// A secondary, bordered action — the design system has no secondary button, so this composes one
+    /// from tokens rather than shipping a second filled button that competes with Create.
+    private func secondaryButton(title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Spacing.s3)
+                .frame(minHeight: Layout.minTouchTarget)
+                .background(
+                    ColorTokens.surfaceVariant,
+                    in: .rect(cornerRadius: Radius.m)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.m)
+                        .stroke(ColorTokens.outline, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Create
