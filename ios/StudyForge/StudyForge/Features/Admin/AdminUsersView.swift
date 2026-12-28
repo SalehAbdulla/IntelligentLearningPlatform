@@ -92,6 +92,12 @@ struct AdminUsersView: View {
                     Button { selectedUserId = user.id } label: { row(user) }
                         .buttonStyle(.plain)
                 }
+
+                // Lets the last account scroll clear of the floating tab bar.
+                AdminBottomClearance()
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -119,38 +125,18 @@ struct AdminUsersView: View {
             Spacer(minLength: Spacing.s2)
 
             VStack(alignment: .trailing, spacing: Spacing.s1) {
-                pill(user.role.displayName, systemImage: roleSymbol(user.role), tinted: false)
-                pill(
-                    viewModel.statusTitle(user),
-                    systemImage: user.status == .suspended ? "pause.circle.fill" : "checkmark.circle.fill",
-                    tinted: user.isSuspended
+                // Blue = informational, so the role reads as context rather than a warning.
+                AdminChip(text: user.role.displayName, tint: ColorTokens.onPrimaryContainer)
+                // Red = suspended, green = the account is fine.
+                AdminChip(
+                    text: viewModel.statusTitle(user),
+                    tint: user.isSuspended ? ColorTokens.error : ColorTokens.successText
                 )
             }
         }
         .padding(.vertical, Spacing.s2)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-    }
-
-    private func roleSymbol(_ role: AppRole) -> String {
-        switch role {
-        case .student: "person.fill"
-        case .tutor:   "person.crop.rectangle.stack.fill"
-        case .admin:   "person.badge.key.fill"
-        }
-    }
-
-    private func pill(_ text: String, systemImage: String, tinted: Bool) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.sfCaption)
-            .foregroundStyle(tinted ? ColorTokens.error : ColorTokens.onPrimaryContainer)
-            .padding(.horizontal, Spacing.s2)
-            .padding(.vertical, Spacing.s1)
-            .background(
-                tinted ? ColorTokens.error.opacity(0.15) : ColorTokens.primaryContainer,
-                in: .capsule
-            )
-            .accessibilityLabel(text)
     }
 
     private var emptyState: some View {
