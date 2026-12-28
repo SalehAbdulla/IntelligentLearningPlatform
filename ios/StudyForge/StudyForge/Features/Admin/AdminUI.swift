@@ -48,6 +48,9 @@ enum AdminMetrics {
 
     /// The segmented filter's track height.
     static let segmentedHeight: CGFloat = 40
+
+    /// The height of a bar chart inside an admin card.
+    static let chartHeight: CGFloat = 160
 }
 
 // MARK: - Section label

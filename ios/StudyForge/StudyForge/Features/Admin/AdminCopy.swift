@@ -390,4 +390,22 @@ enum AdminCopy {
 
     static var systemHealthHealthy: String { text("admin.system.health.healthy") }
     static var systemHealthCheck: String { text("admin.system.health.check") }
+
+    // MARK: F12 restyle — charts
+    //
+    // Each chart's title, its empty-state line, and the VoiceOver label that reads the values aloud.
+
+    static var paymentChartTitle: String { text("admin.payment.chart.title") }
+    static var paymentChartEmpty: String { text("admin.payment.chart.empty") }
+
+    static func paymentChartAccessibility(_ values: String) -> String {
+        format("admin.payment.chart.a11y", values)
+    }
+
+    static var systemChartTitle: String { text("admin.system.chart.title") }
+    static var systemChartEmpty: String { text("admin.system.chart.empty") }
+
+    static func systemChartAccessibility(_ values: String) -> String {
+        format("admin.system.chart.a11y", values)
+    }
 }

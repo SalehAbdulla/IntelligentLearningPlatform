@@ -213,3 +213,11 @@
 "admin.security.severity.warning"      = "Warning";
 "admin.system.health.healthy"          = "Healthy";
 "admin.system.health.check"            = "Check";
+
+/* F12 restyle — charts */
+"admin.payment.chart.title"            = "Charges by status, last 30 days";
+"admin.payment.chart.empty"            = "No charges recorded in the last 30 days.";
+"admin.payment.chart.a11y"             = "Bar chart of charges by status over the last 30 days: %1$@.";
+"admin.system.chart.title"             = "Recorded errors by source";
+"admin.system.chart.empty"             = "No errors recorded.";
+"admin.system.chart.a11y"              = "Bar chart of recorded errors by source: %1$@.";

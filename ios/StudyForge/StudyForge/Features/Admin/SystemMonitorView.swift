@@ -6,7 +6,15 @@
 //  has logged, with the coverage limit stated on the screen.
 //
 
+import Charts
 import SwiftUI
+
+/// One bar in the errors chart: a source and how many recorded errors it holds.
+private struct SystemChartItem: Identifiable {
+    let source: String
+    let count: Int
+    var id: String { source }
+}
 
 struct SystemMonitorView: View {
 
@@ -67,6 +75,8 @@ struct SystemMonitorView: View {
                 AdminSectionLabel(text: viewModel.errorsHeading)
 
                 errorsContent
+
+                errorChartCard
 
                 // The limit, on the screen rather than in a comment: an operator reading this must know
                 // what it does NOT cover.
@@ -210,6 +220,47 @@ struct SystemMonitorView: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Chart
+
+    /// The recorded errors grouped by source. Derived from the entries the screen already loaded, so
+    /// the chart needs no query of its own.
+    private var errorChartItems: [SystemChartItem] {
+        Dictionary(grouping: viewModel.entries, by: \.source)
+            .map { SystemChartItem(source: $0.key, count: $0.value.count) }
+            .sorted { $0.source < $1.source }
+    }
+
+    private var errorChartCard: some View {
+        AdminCard {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                Text(AdminCopy.systemChartTitle)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if errorChartItems.isEmpty {
+                    Text(AdminCopy.systemChartEmpty)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Chart(errorChartItems) { item in
+                        BarMark(
+                            x: .value("Source", item.source),
+                            y: .value("Errors", item.count)
+                        )
+                        .foregroundStyle(ColorTokens.error)
+                    }
+                    .frame(height: AdminMetrics.chartHeight)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(AdminCopy.systemChartAccessibility(
+                        errorChartItems.map { "\($0.source) \($0.count)" }.joined(separator: ", ")
+                    ))
+                }
+            }
+        }
     }
 
     private func message(title: String, body: String) -> some View {
