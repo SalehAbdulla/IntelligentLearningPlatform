@@ -18,9 +18,48 @@ import SwiftUI
 // Accessibility: the export button and the actor/action filters are labelled, the type glyph is hidden, and
 // each log row reads as one element.
 
+/// The audit log's segmented filter: All / Roles / Content.
+///
+/// A coarse, presentation-only reading of the trail's actions, layered over the exact filters the toolbar
+/// already offers. "Roles" covers the account and role actions; "Content" the moderation and taxonomy
+/// ones; the remainder (AI settings, broadcasts) appear under All only.
+private enum AuditCategoryFilter: Hashable, CaseIterable {
+    case all
+    case roles
+    case content
+
+    var title: String {
+        switch self {
+        case .all:     AdminCopy.auditFilterAll
+        case .roles:   AdminCopy.auditFilterRoles
+        case .content: AdminCopy.auditFilterContent
+        }
+    }
+
+    func matches(_ action: AuditAction) -> Bool {
+        switch self {
+        case .all:
+            return true
+        case .roles:
+            return action == .roleChanged
+                || action == .accountSuspended
+                || action == .accountRecoveryActioned
+                || action == .accountRecoveryRefused
+        case .content:
+            return action == .moderationApproved
+                || action == .moderationRemoved
+                || action == .moderationEscalated
+                || action == .taxonomyChanged
+        }
+    }
+}
+
 struct AuditLogView: View {
 
     @State private var viewModel: AuditLogViewModel
+
+    /// Which tab is showing. Held here, not in the view model, because it is presentation state.
+    @State private var categoryFilter: AuditCategoryFilter = .all
 
     init(audit: any AIConfigurationStore) {
         _viewModel = State(initialValue: AuditLogViewModel(audit: audit))
@@ -36,8 +75,6 @@ struct AuditLogView: View {
                     .padding(Layout.screenMargin)
             } else if viewModel.entries.isEmpty {
                 emptyState
-            } else if viewModel.isFilteredEmpty {
-                filteredEmptyState
             } else {
                 list
             }
@@ -106,30 +143,84 @@ struct AuditLogView: View {
     }
 
     private var list: some View {
-        List {
-            ForEach(viewModel.visibleEntries) { entry in
-                row(entry)
+        VStack(spacing: 0) {
+            AdminFilterSegmented(
+                selection: $categoryFilter,
+                options: AuditCategoryFilter.allCases,
+                title: { $0.title }
+            )
+            .padding(Layout.screenMargin)
+
+            List {
+                if filteredEntries.isEmpty {
+                    filteredEmptyState
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                } else {
+                    ForEach(filteredEntries) { entry in
+                        row(entry)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(
+                                top: Spacing.s1,
+                                leading: Layout.screenMargin,
+                                bottom: Spacing.s1,
+                                trailing: Layout.screenMargin
+                            ))
+                    }
+                }
+
+                // Lets the last entry scroll fully clear of the floating tab bar.
+                AdminBottomClearance()
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// The entries the toolbar's exact filters leave visible, narrowed further by the segmented tab.
+    private var filteredEntries: [AuditEntry] {
+        viewModel.visibleEntries.filter { categoryFilter.matches($0.action) }
     }
 
     private func row(_ entry: AuditEntry) -> some View {
-        HStack(alignment: .top, spacing: Spacing.s3) {
-            Image(systemName: entry.action.symbolName)
-                .font(.sfBody)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minWidth: Spacing.s6, alignment: .leading)
-                .accessibilityHidden(true)
+        AdminCard {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                HStack(alignment: .top, spacing: Spacing.s2) {
+                    Text(entry.action.title)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(viewModel.entryTitle(entry))
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                    Spacer(minLength: Spacing.s2)
+
+                    // K05's lifecycle badge as the card's result chip. It appears ONLY for an entry
+                    // that carries an outcome, so a legacy entry or a non-moderation action keeps the
+                    // card it always had — and an attempt or a failure can never read as a completed
+                    // decision.
+                    if let outcome = viewModel.outcomeTitle(entry) {
+                        AdminChip(
+                            text: outcome,
+                            tint: outcomeTint(entry),
+                            systemImage: viewModel.outcomeSymbol(entry)
+                        )
+                    }
+                }
+
                 Text(entry.detail)
-                    .font(.sfCaption)
+                    .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("\(entry.actorName) · \(viewModel.timestampTitle(entry))")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 // The structured target, on its own line so the stable identifier is readable apart
@@ -141,23 +232,8 @@ struct AuditLogView: View {
                         .lineLimit(1)
                 }
 
-                Text(viewModel.timestampTitle(entry))
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textTertiary)
-
-                // K05's lifecycle badge. It appears ONLY for an entry that carries an outcome, so a
-                // legacy entry or a non-moderation action renders exactly as it always did — and an
-                // attempt or a failure can never be read as a completed decision.
-                if let outcome = viewModel.outcomeTitle(entry) {
-                    Label(outcome, systemImage: viewModel.outcomeSymbol(entry))
-                        .font(.sfCaption)
-                        .foregroundStyle(outcomeTint(entry))
-                        .accessibilityLabel(outcome)
-                }
-
                 // K08's redacted-fields indicator, shown ONLY when the entry explicitly records
-                // redacted fields. An ordinary entry renders exactly as it did before, and no stored
-                // value is altered: the marker states THAT fields were redacted, not which.
+                // redacted fields.
                 if viewModel.hasRedactedFields(entry) {
                     Label(viewModel.redactedIndicatorTitle, systemImage: "eye.slash")
                         .font(.sfCaption)
@@ -165,10 +241,7 @@ struct AuditLogView: View {
                         .accessibilityLabel(viewModel.redactedIndicatorAccessibility)
                 }
             }
-
-            Spacer(minLength: Spacing.s2)
         }
-        .padding(.vertical, Spacing.s2)
         .accessibilityElement(children: .combine)
     }
 

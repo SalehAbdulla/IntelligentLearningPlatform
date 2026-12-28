@@ -367,4 +367,27 @@ enum AdminCopy {
     static var moderationFilterPending: String { text("admin.moderation.filter.pending") }
     static var moderationFilterResolved: String { text("admin.moderation.filter.resolved") }
     static var moderationFilterEscalated: String { text("admin.moderation.filter.escalated") }
+
+    // MARK: F12 restyle — monitoring filters
+    //
+    // The coarse segmented tabs on the monitoring screens. Each is a presentation-only view of the
+    // data the screen already loaded, so they live here with the rest of the feature's wording.
+
+    static var paymentFilterAll: String { text("admin.payment.filter.all") }
+    static var paymentFilterFailed: String { text("admin.payment.filter.failed") }
+    static var paymentFilterNeedsCheck: String { text("admin.payment.filter.needsCheck") }
+
+    static var securityFilterAll: String { text("admin.security.filter.all") }
+    static var securityFilterSignIn: String { text("admin.security.filter.signIn") }
+    static var securityFilterRoles: String { text("admin.security.filter.roles") }
+
+    static var auditFilterAll: String { text("admin.audit.filter.all") }
+    static var auditFilterRoles: String { text("admin.audit.filter.roles") }
+    static var auditFilterContent: String { text("admin.audit.filter.content") }
+
+    static var securitySeverityHigh: String { text("admin.security.severity.high") }
+    static var securitySeverityWarning: String { text("admin.security.severity.warning") }
+
+    static var systemHealthHealthy: String { text("admin.system.health.healthy") }
+    static var systemHealthCheck: String { text("admin.system.health.check") }
 }

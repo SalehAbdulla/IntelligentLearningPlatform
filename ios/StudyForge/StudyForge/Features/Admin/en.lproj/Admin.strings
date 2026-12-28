@@ -198,3 +198,18 @@
 "admin.moderation.filter.pending"      = "Pending";
 "admin.moderation.filter.resolved"     = "Resolved";
 "admin.moderation.filter.escalated"    = "Escalated";
+
+/* F12 restyle — monitoring segmented filters */
+"admin.payment.filter.all"             = "All";
+"admin.payment.filter.failed"          = "Failed";
+"admin.payment.filter.needsCheck"      = "Needs check";
+"admin.security.filter.all"            = "All";
+"admin.security.filter.signIn"         = "Sign-in";
+"admin.security.filter.roles"          = "Roles";
+"admin.audit.filter.all"               = "All";
+"admin.audit.filter.roles"             = "Roles";
+"admin.audit.filter.content"           = "Content";
+"admin.security.severity.high"         = "High";
+"admin.security.severity.warning"      = "Warning";
+"admin.system.health.healthy"          = "Healthy";
+"admin.system.health.check"            = "Check";

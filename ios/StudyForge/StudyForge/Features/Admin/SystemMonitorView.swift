@@ -58,66 +58,107 @@ struct SystemMonitorView: View {
     }
 
     private var list: some View {
-        List {
-            healthSection
-            errorsSection
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                AdminSectionLabel(text: viewModel.healthHeading)
 
-            Section {
+                healthCard
+
+                AdminSectionLabel(text: viewModel.errorsHeading)
+
+                errorsContent
+
+                // The limit, on the screen rather than in a comment: an operator reading this must know
+                // what it does NOT cover.
                 Text(viewModel.limitationNotice)
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                // Lets the last row scroll fully clear of the floating tab bar.
+                AdminBottomClearance()
             }
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
     }
 
     // MARK: Server jobs
 
-    @ViewBuilder
-    private var healthSection: some View {
-        Section {
-            if let run = viewModel.run {
-                Label(
-                    run.didSucceed ? viewModel.successNotice : viewModel.failureNotice,
-                    systemImage: run.didSucceed ? "checkmark.circle.fill" : "xmark.octagon.fill"
-                )
-                .font(.sfCallout)
-                .foregroundStyle(run.didSucceed ? ColorTokens.successText : ColorTokens.error)
-                .accessibilityElement(children: .combine)
+    /// The nightly roll-up's card: a status dot, the job's name and a Healthy / Check chip.
+    ///
+    /// The design shows three job cards, but this project's monitoring watches exactly ONE job — the
+    /// nightly roll-up (`aiConfig/rollupStatus`) — so there is one card. Inventing a second and third
+    /// would be worse than showing the single real one.
+    private var healthCard: some View {
+        AdminCard {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                HStack(spacing: Spacing.s2) {
+                    Circle()
+                        .fill(healthDotTint)
+                        .frame(width: Spacing.s3, height: Spacing.s3)
+                        .accessibilityHidden(true)
 
-                SFDetailRow(row: DetailRow(id: "started", label: viewModel.startedLabel, value: viewModel.startedTitle(run)))
-                SFDetailRow(row: DetailRow(id: "duration", label: viewModel.durationLabel, value: viewModel.durationTitle(run)))
-                SFDetailRow(row: DetailRow(id: "users", label: viewModel.usersLabel, value: viewModel.usersTitle(run)))
+                    Text(viewModel.runLabel)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textPrimary)
 
-                if viewModel.isStale() {
-                    Text(viewModel.staleNotice)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.warningText)
+                    Spacer(minLength: Spacing.s2)
+
+                    AdminChip(text: healthChipTitle, tint: healthChipTint)
+                }
+
+                if let run = viewModel.run {
+                    SFDetailRow(row: DetailRow(id: "started", label: viewModel.startedLabel, value: viewModel.startedTitle(run)))
+                    SFDetailRow(row: DetailRow(id: "duration", label: viewModel.durationLabel, value: viewModel.durationTitle(run)))
+                    SFDetailRow(row: DetailRow(id: "users", label: viewModel.usersLabel, value: viewModel.usersTitle(run)))
+
+                    if viewModel.isStale() {
+                        Text(viewModel.staleNotice)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.warningText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    // No document means the job has never reported — the honest state for a backend that
+                    // is written but not deployed, and one an operator needs to be able to see.
+                    Text(viewModel.neverRunNotice)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            } else {
-                // No document means the job has never reported — the honest state for a backend that is
-                // written but not deployed, and one an operator needs to be able to see.
-                Text(viewModel.neverRunNotice)
-                    .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-        } header: {
-            Text(viewModel.healthHeading)
-                .font(.sfSubhead)
-                .textCase(nil)
         }
+    }
+
+    /// Whether the roll-up counts as healthy: it reported, its last run succeeded, and it is not stale.
+    private var isHealthy: Bool {
+        guard let run = viewModel.run else { return false }
+        return run.didSucceed && !viewModel.isStale()
+    }
+
+    private var healthChipTitle: String {
+        isHealthy ? AdminCopy.systemHealthHealthy : AdminCopy.systemHealthCheck
+    }
+
+    private var healthChipTint: Color {
+        isHealthy ? ColorTokens.successText : ColorTokens.warningText
+    }
+
+    private var healthDotTint: Color {
+        // The raw fill token, not the *Text token: the dot is a graphic, not a label.
+        isHealthy ? ColorTokens.success : ColorTokens.warning
     }
 
     // MARK: Recorded errors
 
+    /// The most recent recorded errors. Empty states stay friendly: the "nothing recorded" card is
+    /// calm and explanatory, and a filtered-empty keeps the same words without alarm.
     @ViewBuilder
-    private var errorsSection: some View {
-        Section {
-            if viewModel.entries.isEmpty {
+    private var errorsContent: some View {
+        if viewModel.entries.isEmpty {
+            AdminCard {
                 VStack(alignment: .leading, spacing: Spacing.s1) {
                     Text(viewModel.errorsEmptyTitle)
                         .font(.sfCallout)
@@ -127,42 +168,47 @@ struct SystemMonitorView: View {
                         .foregroundStyle(ColorTokens.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .accessibilityElement(children: .combine)
-            } else if viewModel.isFilteredEmpty {
+            }
+            .accessibilityElement(children: .combine)
+        } else if viewModel.visibleEntries.isEmpty {
+            AdminCard {
                 Text(viewModel.errorsEmptyTitle)
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textSecondary)
-            } else {
-                ForEach(viewModel.visibleEntries) { entry in
-                    errorRow(entry)
-                }
             }
-        } header: {
-            Text(viewModel.errorsHeading)
-                .font(.sfSubhead)
-                .textCase(nil)
+        } else {
+            ForEach(viewModel.visibleEntries) { entry in
+                errorCard(entry)
+            }
         }
     }
 
-    private func errorRow(_ entry: SystemErrorEntry) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Text(entry.code)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+    private func errorCard(_ entry: SystemErrorEntry) -> some View {
+        AdminCard {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                HStack(alignment: .top, spacing: Spacing.s2) {
+                    Text(entry.code)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
 
-            Text("\(viewModel.sourceLabel): \(entry.source) · \(viewModel.occurredTitle(entry))")
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textTertiary)
+                    Spacer(minLength: Spacing.s2)
 
-            if let reference = entry.reference {
-                Text("\(viewModel.referenceLabel): \(reference)")
+                    AdminChip(text: entry.source, tint: ColorTokens.onPrimaryContainer)
+                }
+
+                Text(viewModel.occurredTitle(entry))
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
+
+                if let reference = entry.reference {
+                    Text("\(viewModel.referenceLabel): \(reference)")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, Spacing.s1)
         .accessibilityElement(children: .combine)
     }
 

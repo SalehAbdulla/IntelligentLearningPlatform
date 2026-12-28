@@ -88,9 +88,11 @@ struct TaxonomyManageView: View {
     private var content: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: Spacing.s4) {
-                SFSegmentedField(
-                    label: viewModel.title,
-                    selection: kindBinding,
+                AdminFilterSegmented(
+                    selection: Binding(
+                        get: { viewModel.kind },
+                        set: { viewModel.kind = $0 }
+                    ),
                     options: TaxonomyKind.allCases,
                     title: { viewModel.kindTitle($0) }
                 )
@@ -100,21 +102,17 @@ struct TaxonomyManageView: View {
 
             if viewModel.isKindEmpty {
                 emptyState
+            } else if viewModel.kind == .tag {
+                tagFlow
             } else {
                 list
             }
         }
     }
 
-    private var kindBinding: Binding<TaxonomyKind?> {
-        Binding(
-            get: { viewModel.kind },
-            set: { viewModel.kind = $0 ?? viewModel.kind }
-        )
-    }
-
+    /// The add control: the name field over a primary button that names the action.
     private var addRow: some View {
-        HStack(alignment: .top, spacing: Spacing.s3) {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
             SFTextField(
                 label: viewModel.kindTitle(viewModel.kind),
                 text: $viewModel.newName,
@@ -122,18 +120,51 @@ struct TaxonomyManageView: View {
                 error: viewModel.formError
             )
 
-            Button {
+            SFPrimaryButton(
+                title: viewModel.addButton,
+                isEnabled: !viewModel.newName.trimmingCharacters(in: .whitespaces).isEmpty
+            ) {
                 Task { await viewModel.add() }
-            } label: {
-                Image(systemName: "plus.circle.fill")
-                    .font(.sfTitleM)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
             }
-            .buttonStyle(.plain)
-            .disabled(viewModel.newName.trimmingCharacters(in: .whitespaces).isEmpty)
-            .accessibilityLabel(viewModel.addButton)
         }
+    }
+
+    /// Tags as a wrapping flow of pills, each still carrying the rename / merge context menu.
+    private var tagFlow: some View {
+        ScrollView {
+            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
+                ForEach(viewModel.visibleTerms) { term in
+                    tagChip(term)
+                }
+            }
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+
+            // Lets the last chip scroll fully clear of the floating tab bar.
+            AdminBottomClearance()
+        }
+    }
+
+    private func tagChip(_ term: TaxonomyTerm) -> some View {
+        Text(term.name)
+            .font(.sfCaption.weight(.semibold))
+            .foregroundStyle(ColorTokens.onPrimaryContainer)
+            .lineLimit(1)
+            .padding(.horizontal, Spacing.s3)
+            .frame(minHeight: Spacing.s8)
+            .background(ColorTokens.primaryContainer, in: .capsule)
+            .contentShape(.capsule)
+            .contextMenu {
+                Button(viewModel.renameTitle) {
+                    renameText = term.name
+                    renameTerm = term
+                }
+                if !viewModel.mergeTargets(for: term).isEmpty {
+                    Button(viewModel.mergeTitle) { mergingTermId = term.id }
+                }
+            }
+            .accessibilityElement(children: .combine)
     }
 
     private var list: some View {
@@ -150,9 +181,17 @@ struct TaxonomyManageView: View {
                 let terms = offsets.map { viewModel.visibleTerms[$0] }
                 Task { for term in terms { await viewModel.delete(term) } }
             }
+
+            // Lets the last subject scroll fully clear of the floating tab bar.
+            AdminBottomClearance()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     private func row(_ term: TaxonomyTerm) -> some View {

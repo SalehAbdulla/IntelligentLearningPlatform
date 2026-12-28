@@ -19,9 +19,38 @@
 
 import SwiftUI
 
+/// The payment screen's segmented filter: All / Failed / Needs check.
+///
+/// "Needs check" is the in-flight state (`pending`) — the only one that changes on its own. This is a
+/// view-level mapping onto `PaymentMonitorViewModel.statusFilter`, so the model is untouched.
+private enum PaymentCheckFilter: Hashable, CaseIterable {
+    case all
+    case failed
+    case needsCheck
+
+    var title: String {
+        switch self {
+        case .all:        AdminCopy.paymentFilterAll
+        case .failed:     AdminCopy.paymentFilterFailed
+        case .needsCheck: AdminCopy.paymentFilterNeedsCheck
+        }
+    }
+
+    var status: PaymentMonitorStatus? {
+        switch self {
+        case .all:        nil
+        case .failed:     .failed
+        case .needsCheck: .pending
+        }
+    }
+}
+
 struct PaymentMonitorView: View {
 
     @State private var viewModel: PaymentMonitorViewModel
+
+    /// Which tab is showing. Held here, not in the view model, because it is presentation state.
+    @State private var checkFilter: PaymentCheckFilter = .all
 
     /// The charge whose detail sheet is open, by id so the sheet reads the live row.
     @State private var selectedPaymentId: String?
@@ -42,8 +71,6 @@ struct PaymentMonitorView: View {
                     .padding(Layout.screenMargin)
             } else if viewModel.payments.isEmpty {
                 message(title: viewModel.emptyTitle, body: viewModel.emptyBody)
-            } else if viewModel.isFilteredEmpty {
-                filteredEmptyState
             } else {
                 list
             }
@@ -52,9 +79,6 @@ struct PaymentMonitorView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPlaceholder))
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) { statusMenu }
-        }
         .task { await viewModel.load() }
         .sheet(isPresented: isShowingDetail) {
             if let paymentId = selectedPaymentId {
@@ -72,109 +96,119 @@ struct PaymentMonitorView: View {
         )
     }
 
-    /// One control for the status filter, labelled with what it currently means.
-    private var statusMenu: some View {
-        Menu {
-            Button(viewModel.allStatusesTitle) { viewModel.statusFilter = nil }
-            ForEach(PaymentMonitorStatus.allCases) { status in
-                Button(viewModel.statusTitle(status)) { viewModel.statusFilter = status }
-            }
-        } label: {
-            Image(systemName: "line.3.horizontal.decrease.circle")
-        }
-        .accessibilityLabel("\(viewModel.statusFilterLabel): \(viewModel.statusMenuTitle())")
-    }
-
     // MARK: List
 
     private var list: some View {
-        List {
-            summarySection
+        VStack(spacing: 0) {
+            header
+                .padding(Layout.screenMargin)
 
-            Section {
-                ForEach(viewModel.visiblePayments) { payment in
-                    Button { selectedPaymentId = payment.id } label: { row(payment) }
-                        .buttonStyle(.plain)
+            List {
+                if viewModel.visiblePayments.isEmpty {
+                    filteredEmptyState
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                } else {
+                    ForEach(viewModel.visiblePayments) { payment in
+                        Button { selectedPaymentId = payment.id } label: { row(payment) }
+                            .buttonStyle(.plain)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(
+                                top: Spacing.s1,
+                                leading: Layout.screenMargin,
+                                bottom: Spacing.s1,
+                                trailing: Layout.screenMargin
+                            ))
+                    }
                 }
+
+                // Lets the last charge scroll fully clear of the floating tab bar.
+                AdminBottomClearance()
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
-    /// How many charges sit in each status, over the WHOLE set rather than the filtered view, so
-    /// the summary keeps describing the platform while the admin narrows the list.
-    @ViewBuilder
-    private var summarySection: some View {
-        let present = PaymentMonitorStatus.allCases.filter { viewModel.count(of: $0) > 0 }
-        if !present.isEmpty {
-            Section {
-                ForEach(present) { status in
-                    HStack(spacing: Spacing.s3) {
-                        Image(systemName: status.symbolName)
-                            .font(.sfCaption)
-                            .foregroundStyle(tint(status))
-                            .accessibilityHidden(true)
-                        Text(viewModel.statusTitle(status))
-                            .font(.sfCallout)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                        Spacer(minLength: Spacing.s2)
-                        Text("\(viewModel.count(of: status))")
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            } header: {
-                Text(viewModel.pendingCountTitle())
-                    .font(.sfCaption)
-                    .foregroundStyle(viewModel.pendingCount > 0 ? ColorTokens.warningText : ColorTokens.textSecondary)
-                    .textCase(nil)
+    /// The three summary tiles and the segmented filter, above the list.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            HStack(spacing: Spacing.s3) {
+                AdminStatTile(
+                    value: "\(viewModel.count(of: .succeeded))",
+                    label: viewModel.statusTitle(.succeeded),
+                    systemImage: "checkmark.circle.fill"
+                )
+                AdminStatTile(
+                    value: "\(viewModel.count(of: .failed))",
+                    label: viewModel.statusTitle(.failed),
+                    systemImage: "xmark.octagon.fill"
+                )
+                AdminStatTile(
+                    value: "\(viewModel.count(of: .refunded))",
+                    label: viewModel.statusTitle(.refunded),
+                    systemImage: "arrow.uturn.backward.circle.fill"
+                )
             }
+
+            AdminFilterSegmented(
+                selection: Binding(
+                    get: { checkFilter },
+                    set: { checkFilter = $0; viewModel.statusFilter = $0.status }
+                ),
+                options: PaymentCheckFilter.allCases,
+                title: { $0.title }
+            )
         }
     }
 
     private func row(_ payment: MonitoredPayment) -> some View {
-        HStack(alignment: .top, spacing: Spacing.s3) {
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(viewModel.amountTitle(payment))
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
+        AdminCard {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                HStack(alignment: .top, spacing: Spacing.s2) {
+                    Text(viewModel.amountTitle(payment))
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textPrimary)
+
+                    Spacer(minLength: Spacing.s2)
+
+                    AdminChip(
+                        text: viewModel.statusTitle(payment.status),
+                        tint: tint(payment.status),
+                        systemImage: payment.status.symbolName
+                    )
+                }
 
                 Text("\(viewModel.planTitle(payment)) · \(viewModel.termTitle(payment))")
-                    .font(.sfCaption)
+                    .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text("\(payment.uid) · \(viewModel.createdTitle(payment))")
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
                     .lineLimit(1)
             }
-
-            Spacer(minLength: Spacing.s2)
-
-            Label(viewModel.statusTitle(payment.status), systemImage: payment.status.symbolName)
-                .font(.sfCaption)
-                .foregroundStyle(tint(payment.status))
-                .padding(.horizontal, Spacing.s2)
-                .padding(.vertical, Spacing.s1)
-                .background(
-                    (payment.status.isOpen ? ColorTokens.warning : ColorTokens.primaryContainer).opacity(0.15),
-                    in: .capsule
-                )
-                .accessibilityLabel(viewModel.statusTitle(payment.status))
         }
-        .padding(.vertical, Spacing.s2)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 
+    /// The status chip's colour: green for a succeeded charge, red for a failure, amber for the
+    /// in-flight "needs check", blue for a refund (the one informational state).
     private func tint(_ status: PaymentMonitorStatus) -> Color {
         switch status {
-        case .pending: ColorTokens.warningText
+        case .pending:   ColorTokens.warningText
         case .succeeded: ColorTokens.successText
-        case .failed: ColorTokens.error
-        case .refunded: ColorTokens.textTertiary
+        case .failed:    ColorTokens.error
+        case .refunded:  ColorTokens.onPrimaryContainer
         }
     }
 
