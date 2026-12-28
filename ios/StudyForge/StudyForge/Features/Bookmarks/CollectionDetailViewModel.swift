@@ -49,14 +49,20 @@ final class CollectionDetailViewModel {
     /// the item as unopenable — rather than depending on an optional seam.
     private let destinations: any BookmarkDestinationProviding
 
+    /// R3 — checks whether a bookmark's source still exists. OPTIONAL and defaulted to `nil`, so a
+    /// caller that wires no checker leaves every bookmark alone (nothing is ever pruned on a guess).
+    private let exists: (any BookmarkExistenceChecking)?
+
     init(
         collectionId: String,
         store: any BookmarkStore,
-        destinations: any BookmarkDestinationProviding = UnavailableBookmarkDestinationProvider()
+        destinations: any BookmarkDestinationProviding = UnavailableBookmarkDestinationProvider(),
+        exists: (any BookmarkExistenceChecking)? = nil
     ) {
         self.collectionId = collectionId
         self.store = store
         self.destinations = destinations
+        self.exists = exists
     }
 
     // MARK: Derived
@@ -114,9 +120,47 @@ final class CollectionDetailViewModel {
                 return
             }
             state = .loaded(collection)
+            // R3 — after the collection is shown, prune bookmarks whose source is DEFINITELY gone.
+            // Done here, on open, because F10 cannot hook another lane's delete.
+            await pruneGoneBookmarks()
         } catch {
             self.error = AppError.from(error)
         }
+    }
+
+    // MARK: Lazy prune (R3)
+
+    /// How many bookmarks the last load removed because their source no longer exists. Drives the
+    /// one-time note; reset by the view once shown.
+    private(set) var prunedCount = 0
+
+    /// The note to show, or `nil` when nothing was pruned.
+    var prunedNote: String? {
+        prunedCount > 0 ? BookmarkCopy.prunedNote(prunedCount) : nil
+    }
+
+    func dismissPrunedNote() { prunedCount = 0 }
+
+    /// Removes bookmarks whose artefact is DEFINITELY missing.
+    ///
+    /// Only a definite `.missing` prunes. A lookup that THROWS, a kind this build cannot check
+    /// (material/summary/folder/other), or no checker at all is left entirely alone — a transient
+    /// failure must never destroy a bookmark whose target is fine. Cleanup happens when the
+    /// collection is OPENED, not the instant the source is deleted elsewhere.
+    private func pruneGoneBookmarks() async {
+        guard let checker = exists, let collection = state.value, !collection.bookmarks.isEmpty
+        else { return }
+
+        var goneIDs: Set<String> = []
+        for bookmark in collection.bookmarks where await checker.existence(of: bookmark) == .missing {
+            goneIDs.insert(bookmark.id)
+        }
+        guard !goneIDs.isEmpty else { return }
+
+        await mutate { changed in
+            changed.bookmarks.removeAll { goneIDs.contains($0.id) }
+        }
+        prunedCount = goneIDs.count
     }
 
     /// The collections this one's bookmarks can be moved into — everything except this one.

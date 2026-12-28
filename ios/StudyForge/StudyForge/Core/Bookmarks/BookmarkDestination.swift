@@ -70,6 +70,21 @@ enum BookmarkDestination: Hashable, Sendable, Identifiable {
         case .other: "other:\(referenceId)"
         }
     }
+
+    /// Whether THIS build can actually present this destination.
+    ///
+    /// Only QUIZ and DECK have an integrator — F05's `QuizTakeView(quiz:store:)` and F04's
+    /// `DeckDetailView(deckId:store:)`. Summary and material need inputs this lane cannot build
+    /// (`SummaryScreensView` wants a `Material`, not a summary id; `SummaryMaterialViewer` wants a
+    /// `SummarySource`), and FOLDER is deliberately out of scope — its rule depends on F08's
+    /// `ownerUid`/`visibility`, which are not on this branch. All of those fall to the friendly
+    /// "Can't open this item" state rather than a sheet that shows nothing.
+    var isOpenable: Bool {
+        switch self {
+        case .quiz, .deck: true
+        case .material, .summary, .folder, .other: false
+        }
+    }
 }
 
 /// Answers "where does this bookmark open, and is the artefact still there?".
@@ -128,6 +143,91 @@ struct StoreBackedBookmarkDestinationProvider: BookmarkDestinationProviding {
             return .folder(id: bookmark.referenceId)
         case .other:
             return .other(id: bookmark.referenceId)
+        }
+    }
+}
+
+/// What an existence check found, so a caller can tell "definitely gone" from "could not tell".
+///
+/// The distinction is the whole point of R3: a bookmark may only be PRUNED on a definite `.missing`.
+/// A failed read (offline, permission denied, a store that is not wired) is `.unknown` and is left
+/// exactly as it is — a transient failure must never delete a student's bookmark.
+enum BookmarkExistence: Equatable, Sendable {
+    case present
+    case missing
+    case unknown
+}
+
+/// Answers "does this bookmark's artefact still exist?", distinguishing absent from unknown.
+///
+/// F10 owns this seam so the lazy prune (R3) never depends on another lane's screens. Only the kinds
+/// F10 can check are implemented; everything else reports `.unknown` and is never pruned.
+protocol BookmarkExistenceChecking: Sendable {
+    func existence(of bookmark: Bookmark) async -> BookmarkExistence
+}
+
+/// Checks decks and quizzes against their real stores; every other kind is `.unknown`.
+///
+/// FOLDER IS DELIBERATELY UNKNOWN: its eligibility depends on F08's `ownerUid`/`visibility`, which
+/// are not on this branch, so a folder bookmark is never pruned — the same reason a bookmark of kind
+/// `.other` is never pruned by a guess.
+///
+/// A read that THROWS is `.unknown`, NEVER `.missing` — the rule that keeps a network or permission
+/// failure from deleting a bookmark whose target is perfectly fine.
+struct StoreBackedBookmarkExistenceChecker: BookmarkExistenceChecking {
+
+    let decks: any DeckStore
+
+    /// OPTIONAL: with no quiz store, a quiz bookmark is `.unknown` and is NEVER pruned — exactly
+    /// because F10 cannot tell whether it exists.
+    let quizzes: (any QuizStore)?
+
+    func existence(of bookmark: Bookmark) async -> BookmarkExistence {
+        switch bookmark.kind {
+        case .deck:
+            do {
+                let deck: Deck? = try await decks.deck(id: bookmark.referenceId)
+                return deck == nil ? .missing : .present
+            } catch {
+                return .unknown
+            }
+        case .quiz:
+            guard let quizzes else { return .unknown }
+            do {
+                let quiz: Quiz? = try await quizzes.quiz(id: bookmark.referenceId)
+                return quiz == nil ? .missing : .present
+            } catch {
+                return .unknown
+            }
+        case .material, .summary, .folder, .other:
+            return .unknown
+        }
+    }
+}
+
+/// The provider the collection screen actually uses: it resolves the only two kinds this build can
+/// present — DECK and QUIZ — and reports every other kind as unresolved, so the screen shows its
+/// friendly "Can't open this item" state instead of a dead tap.
+///
+/// Deck is always available (the collection screen always holds a deck store); quiz is OPTIONAL, so a
+/// build without a quiz store simply cannot open quiz bookmarks and says so. Material, summary and
+/// folder are deliberately unresolved: they need inputs or an F08 rule this lane cannot supply.
+struct OpenableBookmarkDestinationProvider: BookmarkDestinationProviding {
+
+    let decks: any DeckStore
+    let quizzes: (any QuizStore)?
+
+    func destination(for bookmark: Bookmark) async -> BookmarkDestination? {
+        switch bookmark.kind {
+        case .deck:
+            let found: Deck? = try? await decks.deck(id: bookmark.referenceId)
+            return found == nil ? nil : .deck(id: bookmark.referenceId)
+        case .quiz:
+            guard let quizzes else { return nil }
+            let found: Quiz? = try? await quizzes.quiz(id: bookmark.referenceId)
+            return found == nil ? nil : .quiz(id: bookmark.referenceId)
+        case .material, .summary, .folder, .other:
+            return nil
         }
     }
 }

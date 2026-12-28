@@ -39,13 +39,15 @@ struct CollectionDetailView: View {
         collectionId: String,
         store: any BookmarkStore,
         destinations: any BookmarkDestinationProviding = UnavailableBookmarkDestinationProvider(),
-        onOpen: (@MainActor (BookmarkDestination) -> Void)? = nil
+        onOpen: (@MainActor (BookmarkDestination) -> Void)? = nil,
+        exists: (any BookmarkExistenceChecking)? = nil
     ) {
         self.onOpen = onOpen
         _viewModel = State(initialValue: CollectionDetailViewModel(
             collectionId: collectionId,
             store: store,
-            destinations: destinations
+            destinations: destinations,
+            exists: exists
         ))
     }
 
@@ -118,6 +120,15 @@ struct CollectionDetailView: View {
     private func content(_ collection: BookmarkCollection) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
+                // R3 — a one-time note when a load pruned bookmarks whose source is definitely gone.
+                if let note = viewModel.prunedNote {
+                    Text(note)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .combine)
+                }
+
                 HStack(spacing: Spacing.s3) {
                     // The collection's own icon on a tinted 52 pt tile, so the detail screen reads as
                     // the same object as its list row.
@@ -219,12 +230,14 @@ struct CollectionDetailView: View {
     /// injected presenter or show the friendly state. Never crashes on a missing artefact.
     private func open(_ bookmark: Bookmark) {
         Task {
-            if let destination = await viewModel.destination(for: bookmark), let onOpen {
+            if let destination = await viewModel.destination(for: bookmark),
+               destination.isOpenable,
+               let onOpen {
                 onOpen(destination)
                 return
             }
-            // Either the artefact is gone, or no presenter is wired in this build: both are the
-            // honest "cannot open this" state rather than a dead tap.
+            // The artefact is gone, this build cannot present that kind, or no presenter is wired:
+            // all three are the honest "cannot open this" state rather than a dead tap.
             viewModel.noteUnavailable(bookmark)
         }
     }

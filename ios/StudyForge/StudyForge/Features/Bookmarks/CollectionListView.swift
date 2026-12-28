@@ -30,7 +30,15 @@ struct CollectionListView: View {
 
     private let summaries: any SummaryStore
     private let decks: any DeckStore
+
+    /// R2 — the quiz store, OPTIONAL so a call site that has none still compiles and the screen
+    /// simply cannot open quiz bookmarks (the friendly state shows instead).
+    private let quizzes: (any QuizStore)?
+
     private let router: AIRouter
+
+    /// R2 — the destination a row tap resolved, presented as a sheet. `nil` when nothing is open.
+    @State private var openedDestination: BookmarkDestination?
 
     init(
         store: any BookmarkStore,
@@ -38,6 +46,7 @@ struct CollectionListView: View {
         media: any MediaStorageService = InMemoryMediaStorageService(),
         summaries: any SummaryStore = InMemorySummaryStore(),
         decks: any DeckStore = InMemoryDeckStore(),
+        quizzes: (any QuizStore)? = nil,
         router: AIRouter = AIRouter.standard(governor: AICostGovernor())
     ) {
         self.store = store
@@ -45,6 +54,7 @@ struct CollectionListView: View {
         self.media = media
         self.summaries = summaries
         self.decks = decks
+        self.quizzes = quizzes
         self.router = router
         _viewModel = State(initialValue: CollectionListViewModel(store: store))
     }
@@ -75,6 +85,9 @@ struct CollectionListView: View {
             }
         }
         .sheet(isPresented: $isCreating) { createSheet }
+        .sheet(item: $openedDestination) { destination in
+            BookmarkDestinationView(destination: destination, decks: decks, quizzes: quizzes)
+        }
         .task { await viewModel.load() }
     }
 
@@ -82,7 +95,13 @@ struct CollectionListView: View {
         List {
             ForEach(viewModel.collections) { collection in
                 NavigationLink {
-                    CollectionDetailView(collectionId: collection.id, store: store)
+                    CollectionDetailView(
+                        collectionId: collection.id,
+                        store: store,
+                        destinations: OpenableBookmarkDestinationProvider(decks: decks, quizzes: quizzes),
+                        onOpen: { openedDestination = $0 },
+                        exists: StoreBackedBookmarkExistenceChecker(decks: decks, quizzes: quizzes)
+                    )
                 } label: {
                     row(collection)
                 }

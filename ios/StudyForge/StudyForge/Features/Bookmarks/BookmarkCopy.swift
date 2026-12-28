@@ -37,4 +37,9 @@ enum BookmarkCopy {
     static var offlineToggleTitle: String { text("bookmark.offline.label") }
     static var offlineHonestHint: String { text("bookmark.offline.hint") }
     static var offlineStorageNote: String { text("bookmark.offline.storage") }
+
+    /// R3 — the one-time note when the lazy prune removed bookmarks whose source is definitely gone.
+    static func prunedNote(_ count: Int) -> String {
+        String(format: text("bookmark.pruned"), count)
+    }
 }

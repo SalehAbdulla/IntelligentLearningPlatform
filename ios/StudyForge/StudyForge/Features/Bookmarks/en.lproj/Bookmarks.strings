@@ -9,3 +9,4 @@
 "bookmark.offline.label"     = "Available offline";
 "bookmark.offline.hint"      = "Saves the list only on this device. It uses a little storage; the item’s own contents are not downloaded.";
 "bookmark.offline.storage"   = "Saves the list only";
+"bookmark.pruned"           = "Removed %lld item that no longer exists.";
