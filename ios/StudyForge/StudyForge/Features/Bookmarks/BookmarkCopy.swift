@@ -23,4 +23,18 @@ enum BookmarkCopy {
     /// build has no integrator for its type.
     static var unavailableTitle: String { text("bookmark.unavailable.title") }
     static var unavailableBody: String { text("bookmark.unavailable.body") }
+
+    /// R4c — the appearance vocabulary and the Edit-appearance entry point.
+    static var appearanceEditTitle: String { text("bookmark.appearance.edit") }
+    static var colourLabel: String { text("bookmark.appearance.colour") }
+    static var iconLabel: String { text("bookmark.appearance.icon") }
+
+    /// R1 — a collection with no items (or a filter that matched nothing) is never a blank screen.
+    static var emptyTitle: String { text("bookmark.empty.title") }
+    static var emptyBody: String { text("bookmark.empty.body") }
+
+    /// R6 — offline is HONEST: a flag that keeps the list on the device, not the item's contents.
+    static var offlineToggleTitle: String { text("bookmark.offline.label") }
+    static var offlineHonestHint: String { text("bookmark.offline.hint") }
+    static var offlineStorageNote: String { text("bookmark.offline.storage") }
 }

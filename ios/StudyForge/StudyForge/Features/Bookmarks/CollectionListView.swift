@@ -94,6 +94,14 @@ struct CollectionListView: View {
 
     private func row(_ collection: BookmarkCollection) -> some View {
         HStack(spacing: Spacing.s3) {
+            // The collection's own icon, tinted with its own colour — the mark the create sheet
+            // chose, so a collection is recognisable at a glance and the card matches its detail.
+            Image(systemName: BookmarkIcon.named(collection.iconName).symbolName)
+                .font(.sfBody)
+                .foregroundStyle(BookmarkColor.named(collection.colorName).color)
+                .frame(minWidth: Spacing.s6, alignment: .leading)
+                .accessibilityHidden(true)
+
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(collection.name)
                     .font(.sfBodyEmph)
@@ -179,6 +187,9 @@ struct CollectionListView: View {
                         autocorrectionDisabled: false,
                         onSubmit: { Task { await create() } }
                     )
+
+                    BookmarkColourPicker(label: viewModel.colourLabel, selection: $viewModel.newCollectionColor)
+                    BookmarkIconPicker(label: viewModel.iconLabel, selection: $viewModel.newCollectionIcon)
 
                     SFPrimaryButton(
                         title: viewModel.createTitle,

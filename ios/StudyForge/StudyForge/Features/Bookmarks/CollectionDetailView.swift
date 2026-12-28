@@ -24,6 +24,11 @@ struct CollectionDetailView: View {
     /// The bookmark being moved, which drives the move sheet.
     @State private var movingBookmark: Bookmark?
 
+    /// R4c — whether the Edit-appearance sheet is up, and the two draft values it edits.
+    @State private var isEditingAppearance = false
+    @State private var appearanceColor: BookmarkColor = .default
+    @State private var appearanceIcon: BookmarkIcon = .default
+
     /// Presents a resolved destination. `nil` means this build has no integrator yet, and a tap
     /// then falls back to the friendly unopenable state rather than doing nothing visible. The
     /// screens that live in other lanes — the material viewer, deck detail, summary and quiz —
@@ -64,6 +69,16 @@ struct CollectionDetailView: View {
         .navigationTitle(viewModel.collection?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // R4c — Edit appearance is a write to the collection's look, offered unless selecting.
+            if !isSelecting {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { beginEditingAppearance() } label: {
+                        Image(systemName: "paintpalette")
+                    }
+                    .accessibilityLabel(viewModel.appearanceEditTitle)
+                }
+            }
+
             if !viewModel.bookmarks.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
                     Button(isSelecting ? L10n.commonDone.string : viewModel.selectTitle) {
@@ -83,6 +98,7 @@ struct CollectionDetailView: View {
         }
         .task { await viewModel.load() }
         .sheet(item: $movingBookmark) { bookmark in moveSheet(bookmark) }
+        .sheet(isPresented: $isEditingAppearance) { appearanceSheet }
         .alert(viewModel.unavailableTitle, isPresented: isShowingUnavailable) {
             Button(L10n.commonDone.string, role: .cancel) { viewModel.dismissUnavailable() }
         } message: {
@@ -103,9 +119,32 @@ struct CollectionDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 HStack(spacing: Spacing.s3) {
-                    Text("\(viewModel.itemCountTitle(collection.bookmarks.count)) · \(viewModel.offlineCountTitle(collection.offlineCount))")
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textSecondary)
+                    // The collection's own icon on a tinted 52 pt tile, so the detail screen reads as
+                    // the same object as its list row.
+                    Image(systemName: BookmarkIcon.named(collection.iconName).symbolName)
+                        .font(.sfTitleM)
+                        .foregroundStyle(BookmarkColor.named(collection.colorName).color)
+                        .frame(width: 52, height: 52)
+                        .background(
+                            BookmarkColor.named(collection.colorName).color.opacity(0.18),
+                            in: .rect(cornerRadius: Radius.l)
+                        )
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: Spacing.s1) {
+                        Text("\(viewModel.itemCountTitle(collection.bookmarks.count)) · \(viewModel.offlineCountTitle(collection.offlineCount))")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+
+                        // R6 — the honest line: offline saves the LIST only, not the item's contents.
+                        if collection.hasOffline {
+                            Text(viewModel.offlineStorageNote)
+                                .font(.sfCaption)
+                                .foregroundStyle(ColorTokens.textTertiary)
+                        }
+                    }
+
+                    Spacer(minLength: Spacing.s2)
 
                     if collection.hasOffline {
                         SFBadge(
@@ -118,9 +157,7 @@ struct CollectionDetailView: View {
                 }
 
                 if viewModel.bookmarks.isEmpty {
-                    Text(viewModel.noItemsTitle)
-                        .font(.sfCallout)
-                        .foregroundStyle(ColorTokens.textSecondary)
+                    emptyState
                 } else {
                     ForEach(viewModel.bookmarks) { bookmark in
                         bookmarkRow(bookmark)
@@ -158,6 +195,15 @@ struct CollectionDetailView: View {
                 }
             }
             .swipeActions(edge: .leading) {
+                // R6 — the offline toggle. It keeps the LIST entry on the device; the item's own
+                // contents are not downloaded, and the header says so.
+                Button {
+                    Task { await viewModel.setOffline(bookmark, to: !bookmark.savedOffline) }
+                } label: {
+                    Label(viewModel.offlineToggleTitle, systemImage: "arrow.down.circle")
+                }
+                .tint(ColorTokens.successText)
+
                 Button {
                     movingBookmark = bookmark
                     Task { await viewModel.loadMoveTargets() }
@@ -219,6 +265,75 @@ struct CollectionDetailView: View {
         } else {
             selection.insert(bookmark.id)
         }
+    }
+
+    // MARK: Empty state (R1)
+
+    /// A tidy empty state for a collection with no items — an icon, a short title and one helpful
+    /// line, so the screen is never blank.
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Image(systemName: "bookmark")
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityHidden(true)
+
+            Text(viewModel.emptyTitle)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textPrimary)
+
+            Text(viewModel.emptyBody)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Spacing.s6)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Edit appearance (R4c)
+
+    /// The appearance sheet: the SAME pickers the create sheet draws, so a collection's look is
+    /// chosen the one way on both screens.
+    private var appearanceSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    BookmarkColourPicker(label: viewModel.colourLabel, selection: $appearanceColor)
+                    BookmarkIconPicker(label: viewModel.iconLabel, selection: $appearanceIcon)
+
+                    SFPrimaryButton(title: L10n.commonDone.string) {
+                        Task { await saveAppearance() }
+                    }
+                }
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .background(ColorTokens.surface)
+            .navigationTitle(viewModel.appearanceEditTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.commonCancel.string) { isEditingAppearance = false }
+                }
+            }
+        }
+    }
+
+    /// Seeds the draft from the collection as it is NOW, so the sheet opens on the current look.
+    private func beginEditingAppearance() {
+        guard let collection = viewModel.collection else { return }
+        appearanceColor = BookmarkColor.named(collection.colorName)
+        appearanceIcon = BookmarkIcon.named(collection.iconName)
+        isEditingAppearance = true
+    }
+
+    private func saveAppearance() async {
+        await viewModel.setAppearance(color: appearanceColor, icon: appearanceIcon)
+        guard viewModel.error == nil else { return }
+        isEditingAppearance = false
     }
 
     // MARK: Move sheet

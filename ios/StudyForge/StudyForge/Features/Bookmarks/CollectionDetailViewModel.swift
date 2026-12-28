@@ -81,6 +81,20 @@ final class CollectionDetailViewModel {
     var unavailableTitle: String { BookmarkCopy.unavailableTitle }
     var unavailableBody: String { BookmarkCopy.unavailableBody }
 
+    /// R1 — the empty state for a collection with no items (or a filter that matched nothing).
+    var emptyTitle: String { BookmarkCopy.emptyTitle }
+    var emptyBody: String { BookmarkCopy.emptyBody }
+
+    /// R4c — the Edit-appearance entry point and its sheet labels.
+    var appearanceEditTitle: String { BookmarkCopy.appearanceEditTitle }
+    var colourLabel: String { BookmarkCopy.colourLabel }
+    var iconLabel: String { BookmarkCopy.iconLabel }
+
+    /// R6 — the offline toggle and its HONEST note: only the list is stored on this device.
+    var offlineToggleTitle: String { BookmarkCopy.offlineToggleTitle }
+    var offlineHonestHint: String { BookmarkCopy.offlineHonestHint }
+    var offlineStorageNote: String { BookmarkCopy.offlineStorageNote }
+
     func itemCountTitle(_ count: Int) -> String { L10n.bookmarkItemCount.string(count) }
     func offlineCountTitle(_ count: Int) -> String { L10n.bookmarkOfflineCount.string(count) }
 
@@ -178,6 +192,36 @@ final class CollectionDetailViewModel {
         let heading = collection?.name ?? ""
         let lines = bookmarks.map { "• \($0.title)" }
         return ([heading] + lines).filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    // MARK: Appearance + offline (R4c, R6)
+
+    /// Changes the collection's colour and icon (R4c). A no-op when neither value changed, so
+    /// re-picking the same look does not bump `updatedAt`.
+    func setAppearance(color: BookmarkColor, icon: BookmarkIcon) async {
+        guard let collection,
+              collection.colorName != color.rawValue || collection.iconName != icon.rawValue
+        else { return }
+        await mutate { changed in
+            changed.colorName = color.rawValue
+            changed.iconName = icon.rawValue
+        }
+    }
+
+    /// Toggles one bookmark's offline flag (R6).
+    ///
+    /// THIS IS THE WHOLE OF OFFLINE: a flag that keeps the bookmark's LIST entry on the device. No
+    /// item contents are downloaded — the UI states that plainly rather than implying a cached file.
+    func setOffline(_ bookmark: Bookmark, to isOffline: Bool) async {
+        guard let collection,
+              let current = collection.bookmarks.first(where: { $0.id == bookmark.id }),
+              current.savedOffline != isOffline
+        else { return }
+        await mutate { changed in
+            if let index = changed.bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                changed.bookmarks[index].savedOffline = isOffline
+            }
+        }
     }
 
     // MARK: Mutation

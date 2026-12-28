@@ -118,18 +118,51 @@ struct BookmarkCollection: Identifiable, Equatable, Sendable, Codable {
     let createdAt: Date
     var updatedAt: Date
 
+    /// The chosen swatch colour's name (e.g. `"blue"`), or `nil` for the default look.
+    ///
+    /// Stored as a NAME, not a hex value, so a collection's colour can only ever be one the app's
+    /// palette defines — the same discipline F08's `FolderColor` follows. OPTIONAL, so every
+    /// collection written before this field existed still decodes.
+    var colorName: String?
+
+    /// The chosen icon's SF Symbol name, or `nil` for the default. Optional for the same reason.
+    var iconName: String?
+
     init(
         id: String = UUID().uuidString,
         name: String,
         bookmarks: [Bookmark] = [],
         createdAt: Date = .now,
-        updatedAt: Date = .now
+        updatedAt: Date = .now,
+        colorName: String? = nil,
+        iconName: String? = nil
     ) {
         self.id = id
         self.name = name
         self.bookmarks = bookmarks
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.colorName = colorName
+        self.iconName = iconName
+    }
+
+    /// Explicit keys plus a hand-written decoder, so the two NEW fields are read with
+    /// `decodeIfPresent` and default to `nil`. An older stored collection — or an older Firestore
+    /// document — therefore still decodes: no existing data is lost. `encode(to:)` stays
+    /// synthesized from these same keys.
+    private enum CodingKeys: String, CodingKey {
+        case id, name, bookmarks, createdAt, updatedAt, colorName, iconName
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.bookmarks = try container.decode([Bookmark].self, forKey: .bookmarks)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+        self.updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        self.colorName = try container.decodeIfPresent(String.self, forKey: .colorName)
+        self.iconName = try container.decodeIfPresent(String.self, forKey: .iconName)
     }
 
     /// How many bookmarks are saved for offline use.

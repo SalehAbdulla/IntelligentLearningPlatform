@@ -74,12 +74,17 @@ struct BookmarkFirestoreMapper {
         _ collection: BookmarkCollection,
         ownerUid: String
     ) -> [String: Any] {
-        [
+        var data: [String: Any] = [
             "name": collection.name,
             ownerUidField: ownerUid,
             "createdAt": collection.createdAt.timeIntervalSince1970,
             "updatedAt": collection.updatedAt.timeIntervalSince1970,
         ]
+        // The appearance fields are written ONLY when chosen, so a default-looking collection's
+        // document does not carry empty strings that would read back as a chosen colour.
+        if let colorName = collection.colorName { data["colorName"] = colorName }
+        if let iconName = collection.iconName { data["iconName"] = iconName }
+        return data
     }
 
     /// Decodes a `collections/{id}` document back into a `BookmarkCollection`.
@@ -100,7 +105,10 @@ struct BookmarkFirestoreMapper {
             name: name,
             bookmarks: [],   // bookmarks live in `bookmarks/{id}`, fetched separately
             createdAt: Date(timeIntervalSince1970: createdAtInterval),
-            updatedAt: Date(timeIntervalSince1970: updatedAtInterval)
+            updatedAt: Date(timeIntervalSince1970: updatedAtInterval),
+            // Absent in documents written before these fields existed — read as `nil`, not an error.
+            colorName: data["colorName"] as? String,
+            iconName: data["iconName"] as? String
         )
     }
 
