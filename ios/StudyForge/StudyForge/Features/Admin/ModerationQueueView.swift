@@ -12,14 +12,46 @@
 //  account detail does, so the sheet shows what was stored.
 //
 
+import Foundation
 import SwiftUI
 
 // Accessibility: the reason filter is labelled, each report row reads as one element, and each decision
 // announces its outcome as a hint.
 
+/// The queue's segmented filter: Pending / Resolved / Escalated.
+///
+/// A VIEW-LEVEL narrowing of the already-loaded reports. It deliberately does not touch the view
+/// model: `ModerationQueueViewModel` still owns the reason filter and the decision lifecycle, and
+/// this only decides which cards the queue draws.
+private enum ModerationStatusFilter: Hashable, CaseIterable {
+    case pending
+    case resolved
+    case escalated
+
+    var title: String {
+        switch self {
+        case .pending:   AdminCopy.moderationFilterPending
+        case .resolved:  AdminCopy.moderationFilterResolved
+        case .escalated: AdminCopy.moderationFilterEscalated
+        }
+    }
+
+    /// Whether a report belongs under this tab. "Resolved" is any decision that is not an escalation.
+    func matches(_ report: ContentReport) -> Bool {
+        switch self {
+        case .pending:   report.isPending
+        case .resolved:  report.status == .approved || report.status == .removed
+        case .escalated: report.status == .escalated
+        }
+    }
+}
+
 struct ModerationQueueView: View {
 
     @State private var viewModel: ModerationQueueViewModel
+
+    /// Which tab is showing. Held here, not in the view model, because it is presentation state.
+    @State private var statusFilter: ModerationStatusFilter = .pending
 
     /// The report whose detail sheet is open, by id so the sheet always reads the live row.
     @State private var selectedReportId: String?
@@ -43,8 +75,6 @@ struct ModerationQueueView: View {
                     .padding(Layout.screenMargin)
             } else if viewModel.reports.isEmpty {
                 emptyState
-            } else if viewModel.isFilteredEmpty {
-                filteredEmptyState
             } else {
                 list
             }
@@ -86,101 +116,147 @@ struct ModerationQueueView: View {
         .accessibilityLabel(viewModel.allReasonsTitle)
     }
 
-    @ViewBuilder
     private var list: some View {
-        List {
-            // Outstanding audit records, so the work stays discoverable after the sheet is closed. The
-            // report itself remains in the list below, because `visibleReports` keeps a report with a
-            // pending recovery visible even though it is decided.
-            if viewModel.pendingAuditRecoveryCount > 0 {
-                Section {
-                    Label(
-                        viewModel.auditRecoveryQueueNoticeTitle(),
-                        systemImage: "exclamationmark.triangle.fill"
-                    )
-                    .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.warningText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityElement(children: .combine)
-                }
-            }
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                countTile
 
-            Section {
-                ForEach(viewModel.visibleReports) { report in
-                    Button { selectedReportId = report.id } label: { row(report) }
-                        .buttonStyle(.plain)
+                AdminFilterSegmented(
+                    selection: $statusFilter,
+                    options: ModerationStatusFilter.allCases,
+                    title: { $0.title }
+                )
+
+                // Outstanding audit records, so the work stays discoverable after the sheet is
+                // closed. A decided report with a pending recovery stays visible below, because the
+                // filter always keeps it — the same exception `visibleReports` makes.
+                if viewModel.pendingAuditRecoveryCount > 0 {
+                    auditRecoveryNotice
                 }
-            } header: {
-                Text(viewModel.openCountTitle())
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .textCase(nil)
+
+                if filteredReports.isEmpty {
+                    message(title: viewModel.filteredEmptyTitle, body: viewModel.filteredEmptyBody)
+                } else {
+                    ForEach(filteredReports) { report in
+                        Button { selectedReportId = report.id } label: { reportCard(report) }
+                            .buttonStyle(.plain)
+                    }
+                }
+
+                // Lets the last card scroll fully clear of the floating tab bar.
+                AdminBottomClearance()
             }
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
     }
 
-    private func row(_ report: ContentReport) -> some View {
-        HStack(alignment: .top, spacing: Spacing.s3) {
+    /// The reports the current tab and reason filter leave visible.
+    ///
+    /// Reads the model's full load rather than `visibleReports`, because `visibleReports` hides
+    /// decided reports unless `showsDecided` is on, and the tabs need to reach them. A report with a
+    /// pending audit recovery is always kept, so the one-tap retry in its sheet stays reachable.
+    private var filteredReports: [ContentReport] {
+        viewModel.reports.filter { report in
+            if viewModel.hasPendingAuditRecovery(report.id) { return true }
+            guard statusFilter.matches(report) else { return false }
+            return viewModel.reasonFilter == nil || report.reason == viewModel.reasonFilter
+        }
+    }
+
+    /// The queue's count tile: how many reports still need a decision, and how long the oldest has waited.
+    private var countTile: some View {
+        AdminCard {
             VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(report.contentTitle)
-                    .font(.sfBodyEmph)
+                Text(AdminCopy.moderationAwaitingReview(viewModel.openCount))
+                    .font(.sfTitleM)
                     .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Text(report.contentPreview)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .lineLimit(2)
-
-                Text("\(viewModel.reporterTitle(report)) · \(viewModel.ageTitle(report))")
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textTertiary)
-            }
-
-            Spacer(minLength: Spacing.s2)
-
-            VStack(alignment: .trailing, spacing: Spacing.s1) {
-                pill(viewModel.reasonTitle(report), systemImage: "flag.fill", tinted: true)
-                if !report.isPending {
-                    pill(viewModel.statusTitle(report), systemImage: statusSymbol(report.status), tinted: false)
+                if let oldest = oldestPendingAgeTitle {
+                    Text(AdminCopy.moderationOldestIs(oldest))
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-        .padding(.vertical, Spacing.s2)
-        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 
-    private func statusSymbol(_ status: ReportStatus) -> String {
-        switch status {
-        case .pending:   "clock.fill"
-        case .approved:  "checkmark.circle.fill"
-        case .removed:   "trash.fill"
-        case .escalated: "arrow.up.circle.fill"
-        }
+    /// The age of the oldest still-pending report, or `nil` when none are pending.
+    private var oldestPendingAgeTitle: String? {
+        let oldest = viewModel.reports
+            .filter(\.isPending)
+            .max { $0.ageDays(now: .now) < $1.ageDays(now: .now) }
+        return oldest.map { viewModel.ageTitle($0) }
     }
 
-    private func pill(_ text: String, systemImage: String, tinted: Bool) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.sfCaption)
-            .foregroundStyle(tinted ? ColorTokens.accentText : ColorTokens.onPrimaryContainer)
-            .padding(.horizontal, Spacing.s2)
-            .padding(.vertical, Spacing.s1)
-            .background(
-                tinted ? ColorTokens.accent.opacity(0.15) : ColorTokens.primaryContainer,
-                in: .capsule
-            )
-            .accessibilityLabel(text)
+    private var auditRecoveryNotice: some View {
+        Label(viewModel.auditRecoveryQueueNoticeTitle(), systemImage: "exclamationmark.triangle.fill")
+            .font(.sfCallout)
+            .foregroundStyle(ColorTokens.warningText)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.warning.opacity(0.15), in: .rect(cornerRadius: Radius.l))
+            .accessibilityElement(children: .combine)
+    }
+
+    private func reportCard(_ report: ContentReport) -> some View {
+        AdminCard {
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                HStack(alignment: .top, spacing: Spacing.s2) {
+                    Text(report.contentTitle)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Spacer(minLength: Spacing.s2)
+
+                    AdminChip(
+                        text: viewModel.reasonTitle(report),
+                        tint: ColorTokens.warningText,
+                        systemImage: "flag.fill"
+                    )
+                }
+
+                Text(report.contentPreview)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
+                    Text("\(viewModel.reporterTitle(report)) · \(viewModel.ageTitle(report))")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Spacer(minLength: Spacing.s2)
+
+                    if !report.isPending {
+                        AdminChip(text: viewModel.statusTitle(report), tint: statusTint(report))
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The status chip's colour: green for a decision that kept the content, red for a removal,
+    /// amber for an escalation, blue for anything still pending.
+    private func statusTint(_ report: ContentReport) -> Color {
+        switch report.status {
+        case .pending:   ColorTokens.secondaryText
+        case .approved:  ColorTokens.successText
+        case .removed:   ColorTokens.error
+        case .escalated: ColorTokens.warningText
+        }
     }
 
     private var emptyState: some View {
         message(title: viewModel.emptyTitle, body: viewModel.emptyBody)
-    }
-
-    private var filteredEmptyState: some View {
-        message(title: viewModel.filteredEmptyTitle, body: viewModel.filteredEmptyBody)
     }
 
     private func message(title: String, body: String) -> some View {

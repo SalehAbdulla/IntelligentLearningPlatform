@@ -156,6 +156,12 @@ struct AdminUsersView: View {
                     Button { selectedUserId = user.id } label: { row(user) }
                         .buttonStyle(.plain)
                 }
+
+                // Lets the last account scroll fully clear of the floating tab bar.
+                AdminBottomClearance()
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -183,11 +189,15 @@ struct AdminUsersView: View {
             Spacer(minLength: Spacing.s2)
 
             VStack(alignment: .trailing, spacing: Spacing.s1) {
-                pill(user.role.displayName, systemImage: roleSymbol(user.role), tinted: false)
-                pill(
-                    viewModel.statusTitle(user),
-                    systemImage: user.status == .suspended ? "pause.circle.fill" : "checkmark.circle.fill",
-                    tinted: user.isSuspended
+                AdminChip(
+                    text: user.role.displayName,
+                    tint: ColorTokens.onPrimaryContainer,
+                    systemImage: roleSymbol(user.role)
+                )
+                AdminChip(
+                    text: viewModel.statusTitle(user),
+                    tint: user.isSuspended ? ColorTokens.error : ColorTokens.successText,
+                    systemImage: user.status == .suspended ? "pause.circle.fill" : "checkmark.circle.fill"
                 )
             }
         }
@@ -202,19 +212,6 @@ struct AdminUsersView: View {
         case .tutor:   "person.crop.rectangle.stack.fill"
         case .admin:   "person.badge.key.fill"
         }
-    }
-
-    private func pill(_ text: String, systemImage: String, tinted: Bool) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.sfCaption)
-            .foregroundStyle(tinted ? ColorTokens.error : ColorTokens.onPrimaryContainer)
-            .padding(.horizontal, Spacing.s2)
-            .padding(.vertical, Spacing.s1)
-            .background(
-                tinted ? ColorTokens.error.opacity(0.15) : ColorTokens.primaryContainer,
-                in: .capsule
-            )
-            .accessibilityLabel(text)
     }
 
     private var emptyState: some View {
@@ -425,9 +422,7 @@ struct AdminUserDetailSheet: View {
 
     private func roleSection(_ user: PlatformUser) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.roleLabel)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            AdminSectionLabel(text: viewModel.roleLabel)
 
             ForEach(AppRole.allCases, id: \.self) { role in
                 Button {
@@ -480,9 +475,7 @@ struct AdminUserDetailSheet: View {
     private func supportActionsSection(_ user: PlatformUser) -> some View {
         if let recovery, let auth, actorRole == .admin, !viewModel.isSelf(user) {
             VStack(alignment: .leading, spacing: Spacing.s3) {
-                Text(viewModel.supportHeading)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textSecondary)
+                AdminSectionLabel(text: viewModel.supportHeading)
 
                 Text(viewModel.supportScopeNotice)
                     .font(.sfCaption)
@@ -543,9 +536,7 @@ struct AdminUserDetailSheet: View {
     private func activitySection(_ user: PlatformUser) -> some View {
         let entries = viewModel.activityLog(for: user)
         return VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.activityHeading)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            AdminSectionLabel(text: viewModel.activityHeading)
 
             if entries.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.s1) {

@@ -177,3 +177,24 @@
 "admin.security.unauthorizedDetail"    = "A session without the administrator role opened this console; access was refused.";
 "admin.security.kind.unauthorized"     = "Unauthorized access attempt";
 "admin.security.kind.refused"          = "Sensitive operation refused";
+
+/* F12 restyle — admin home tiles and manage rows */
+"admin.kpi.awaitingReview"             = "Awaiting review";
+"admin.kpi.paymentToCheck"             = "Payment to check";
+"admin.manage.accounts.subtitle"       = "Roles, suspension and account recovery";
+"admin.manage.moderation.subtitle"     = "Reported content awaiting a decision";
+"admin.manage.payment.subtitle"        = "Charges, failures and refunds";
+"admin.manage.security.subtitle"       = "Refused access and sensitive operations";
+"admin.manage.system.subtitle"         = "Job health and recorded errors";
+"admin.manage.ai.subtitle"             = "Routing policy, quota and cost";
+"admin.manage.recovery.subtitle"       = "Locked-out users and reset links";
+"admin.manage.taxonomy.subtitle"       = "Subjects and tags";
+"admin.manage.audit.subtitle"          = "Every recorded admin action";
+"admin.manage.broadcast.subtitle"      = "Send a message to the platform";
+
+/* F12 restyle — moderation queue */
+"admin.moderation.awaitingReview"      = "%1$d awaiting review";
+"admin.moderation.oldestIs"            = "Oldest: %1$@";
+"admin.moderation.filter.pending"      = "Pending";
+"admin.moderation.filter.resolved"     = "Resolved";
+"admin.moderation.filter.escalated"    = "Escalated";

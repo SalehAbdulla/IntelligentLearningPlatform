@@ -328,4 +328,43 @@ enum AdminCopy {
         case .sensitiveOperationRefused: text("admin.security.kind.refused")
         }
     }
+
+    // MARK: F12 restyle — dashboard tiles and manage rows
+    //
+    // The restyle's own wording. A tile label is not a sentence, so it is its own key rather than a
+    // reuse of the count messages ("N awaiting review") that the queue already owns.
+
+    /// The admin home's "Awaiting review" stat tile.
+    static var kpiAwaitingReview: String { text("admin.kpi.awaitingReview") }
+
+    /// The admin home's "Payment to check" tile. Unused while the dashboard view model carries no
+    /// payment count; the tile is omitted until one exists.
+    static var kpiPaymentToCheck: String { text("admin.kpi.paymentToCheck") }
+
+    static var manageAccountsSubtitle: String { text("admin.manage.accounts.subtitle") }
+    static var manageModerationSubtitle: String { text("admin.manage.moderation.subtitle") }
+    static var managePaymentSubtitle: String { text("admin.manage.payment.subtitle") }
+    static var manageSecuritySubtitle: String { text("admin.manage.security.subtitle") }
+    static var manageSystemSubtitle: String { text("admin.manage.system.subtitle") }
+    static var manageAISubtitle: String { text("admin.manage.ai.subtitle") }
+    static var manageRecoverySubtitle: String { text("admin.manage.recovery.subtitle") }
+    static var manageTaxonomySubtitle: String { text("admin.manage.taxonomy.subtitle") }
+    static var manageAuditSubtitle: String { text("admin.manage.audit.subtitle") }
+    static var manageBroadcastSubtitle: String { text("admin.manage.broadcast.subtitle") }
+
+    // MARK: F12 restyle — moderation queue
+
+    /// The queue's count tile headline. Takes the count so the sentence needs no second plural form.
+    static func moderationAwaitingReview(_ count: Int) -> String {
+        format("admin.moderation.awaitingReview", count)
+    }
+
+    /// The queue's count tile subtitle — how long the oldest pending report has waited.
+    static func moderationOldestIs(_ age: String) -> String {
+        format("admin.moderation.oldestIs", age)
+    }
+
+    static var moderationFilterPending: String { text("admin.moderation.filter.pending") }
+    static var moderationFilterResolved: String { text("admin.moderation.filter.resolved") }
+    static var moderationFilterEscalated: String { text("admin.moderation.filter.escalated") }
 }

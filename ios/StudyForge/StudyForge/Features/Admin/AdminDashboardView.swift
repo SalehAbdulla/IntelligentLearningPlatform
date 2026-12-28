@@ -45,10 +45,13 @@ struct AdminDashboardView: View {
                     attentionBanner
                 }
 
-                kpiGrid
+                statTiles
                 storageCard
                 contentSummary
                 manageLinks
+
+                // Lets the last manage row scroll fully clear of the floating tab bar.
+                AdminBottomClearance()
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -124,36 +127,24 @@ struct AdminDashboardView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: KPIs
+    // MARK: Stat tiles (K01)
 
-    private var kpiGrid: some View {
+    /// The dashboard tiles, in the restyle's two-column grid.
+    ///
+    /// Every figure the view model actually carries is shown; nothing is invented. The design's
+    /// "Payment to check" tile is omitted because the dashboard view model loads no payment store,
+    /// so there is no number behind it. The restyle's new tile is "Awaiting review"; the figures the
+    /// screen already showed (accounts, DAU, active this week, at risk, AI today) are kept so a
+    /// restyle does not drop information.
+    private var statTiles: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Spacing.s3) {
-            kpi(viewModel.kpiUsers, "\(viewModel.accountCount)", "person.3")
-            kpi(viewModel.kpiDAU, "\(viewModel.dailyActiveCount())", "calendar")
-            kpi(viewModel.kpiActive, "\(viewModel.activeThisWeek)", "clock.arrow.circlepath")
-            kpi(viewModel.kpiAtRisk, "\(viewModel.atRiskCount)", "exclamationmark.triangle")
-            kpi(viewModel.kpiAIToday, "\(viewModel.usedToday) / \(viewModel.aiLimit)", "bolt")
+            AdminStatTile(value: "\(viewModel.accountCount)", label: viewModel.kpiUsers, systemImage: "person.3")
+            AdminStatTile(value: "\(viewModel.openReportCount)", label: AdminCopy.kpiAwaitingReview, systemImage: "exclamationmark.bubble")
+            AdminStatTile(value: "\(viewModel.dailyActiveCount())", label: viewModel.kpiDAU, systemImage: "calendar")
+            AdminStatTile(value: "\(viewModel.activeThisWeek)", label: viewModel.kpiActive, systemImage: "clock.arrow.circlepath")
+            AdminStatTile(value: "\(viewModel.atRiskCount)", label: viewModel.kpiAtRisk, systemImage: "exclamationmark.triangle")
+            AdminStatTile(value: "\(viewModel.usedToday) / \(viewModel.aiLimit)", label: viewModel.kpiAIToday, systemImage: "bolt")
         }
-    }
-
-    private func kpi(_ label: String, _ value: String, _ symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Image(systemName: symbol)
-                .font(.sfBody)
-                .foregroundStyle(ColorTokens.primary)
-                .accessibilityHidden(true)
-            Text(value)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-            Text(label)
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Content
@@ -222,9 +213,7 @@ struct AdminDashboardView: View {
 
     private var manageLinks: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.manageHeading)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            AdminSectionLabel(text: viewModel.manageHeading)
 
             NavigationLink {
                 AdminUsersView(
@@ -237,7 +226,11 @@ struct AdminDashboardView: View {
                     actorRole: container.session?.role ?? .student
                 )
             } label: {
-                manageRow(viewModel.usersTitle, "person.3")
+                AdminManageRow(
+                    title: viewModel.usersTitle,
+                    subtitle: AdminCopy.manageAccountsSubtitle,
+                    systemImage: "person.3"
+                )
             }
 
             NavigationLink {
@@ -248,7 +241,11 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                manageRow(viewModel.aiTitle, "slider.horizontal.3")
+                AdminManageRow(
+                    title: viewModel.aiTitle,
+                    subtitle: AdminCopy.manageAISubtitle,
+                    systemImage: "slider.horizontal.3"
+                )
             }
 
             NavigationLink {
@@ -259,7 +256,12 @@ struct AdminDashboardView: View {
                     actorRole: container.session?.role ?? .student
                 )
             } label: {
-                manageRow(viewModel.moderationTitle, "exclamationmark.bubble")
+                AdminManageRow(
+                    title: viewModel.moderationTitle,
+                    subtitle: AdminCopy.manageModerationSubtitle,
+                    systemImage: "exclamationmark.bubble",
+                    count: viewModel.openReportCount
+                )
             }
 
             NavigationLink {
@@ -268,7 +270,11 @@ struct AdminDashboardView: View {
                     actorRole: container.session?.role ?? .student
                 )
             } label: {
-                manageRow(viewModel.paymentTitle, "creditcard")
+                AdminManageRow(
+                    title: viewModel.paymentTitle,
+                    subtitle: AdminCopy.managePaymentSubtitle,
+                    systemImage: "creditcard"
+                )
             }
 
             NavigationLink {
@@ -280,7 +286,11 @@ struct AdminDashboardView: View {
                     actorRole: container.session?.role ?? .student
                 )
             } label: {
-                manageRow(viewModel.recoveryTitle, "key.horizontal")
+                AdminManageRow(
+                    title: viewModel.recoveryTitle,
+                    subtitle: AdminCopy.manageRecoverySubtitle,
+                    systemImage: "key.horizontal"
+                )
             }
 
             NavigationLink {
@@ -290,7 +300,11 @@ struct AdminDashboardView: View {
                     actorRole: container.session?.role ?? .student
                 )
             } label: {
-                manageRow(viewModel.systemTitle, "waveform.path.ecg")
+                AdminManageRow(
+                    title: viewModel.systemTitle,
+                    subtitle: AdminCopy.manageSystemSubtitle,
+                    systemImage: "waveform.path.ecg"
+                )
             }
 
             NavigationLink {
@@ -299,7 +313,11 @@ struct AdminDashboardView: View {
                     actorRole: container.session?.role ?? .student
                 )
             } label: {
-                manageRow(viewModel.securityTitle, "lock.shield")
+                AdminManageRow(
+                    title: viewModel.securityTitle,
+                    subtitle: AdminCopy.manageSecuritySubtitle,
+                    systemImage: "lock.shield"
+                )
             }
 
             NavigationLink {
@@ -309,13 +327,21 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                manageRow(viewModel.taxonomyTitle, "tag")
+                AdminManageRow(
+                    title: viewModel.taxonomyTitle,
+                    subtitle: AdminCopy.manageTaxonomySubtitle,
+                    systemImage: "tag"
+                )
             }
 
             NavigationLink {
                 AuditLogView(audit: container.aiConfigurations)
             } label: {
-                manageRow(viewModel.auditLogTitle, "list.bullet.rectangle")
+                AdminManageRow(
+                    title: viewModel.auditLogTitle,
+                    subtitle: AdminCopy.manageAuditSubtitle,
+                    systemImage: "list.bullet.rectangle"
+                )
             }
 
             NavigationLink {
@@ -326,27 +352,13 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                manageRow(viewModel.broadcastTitle, "megaphone")
+                AdminManageRow(
+                    title: viewModel.broadcastTitle,
+                    subtitle: AdminCopy.manageBroadcastSubtitle,
+                    systemImage: "megaphone"
+                )
             }
         }
-    }
-
-    private func manageRow(_ title: String, _ symbol: String) -> some View {
-        HStack(spacing: Spacing.s3) {
-            Image(systemName: symbol)
-                .font(.sfBody)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minWidth: Spacing.s6, alignment: .leading)
-            Text(title)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-            Spacer(minLength: Spacing.s2)
-            Image(systemName: "chevron.right")
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textTertiary)
-        }
-        .frame(minHeight: Layout.minTouchTarget)
-        .contentShape(.rect)
     }
 }
 
