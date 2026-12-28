@@ -87,105 +87,75 @@ struct ModerationQueueView: View {
 
     @ViewBuilder
     private var list: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s3) {
-                summaryTile
-
+        List {
+            Section {
                 ForEach(viewModel.visibleReports) { report in
                     Button { selectedReportId = report.id } label: { row(report) }
                         .buttonStyle(.plain)
                 }
-
-                // Lets the last report scroll clear of the floating tab bar.
-                AdminBottomClearance()
-            }
-            .padding(Layout.screenMargin)
-            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    /// "N awaiting review" over "oldest is X days old" — the queue's headline.
-    private var summaryTile: some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Text(AdminCopy.awaitingReview(viewModel.openCount))
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            // Omitted when nothing is pending: "oldest is 0 days old" would be noise.
-            if let oldest = oldestPendingAgeDays {
-                Text(AdminCopy.oldestIs(oldest))
-                    .font(.sfFootnote)
+            } header: {
+                Text(viewModel.openCountTitle())
+                    .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .textCase(nil)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-        .accessibilityElement(children: .combine)
-    }
-
-    /// How long the longest-waiting pending report has waited. `nil` when nothing is pending.
-    private var oldestPendingAgeDays: Int? {
-        viewModel.reports
-            .filter(\.isPending)
-            .map { $0.ageDays(now: .now) }
-            .max()
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
     }
 
     private func row(_ report: ContentReport) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            HStack(alignment: .top, spacing: Spacing.s3) {
+        HStack(alignment: .top, spacing: Spacing.s3) {
+            VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(report.contentTitle)
-                    .font(.sfTitleS)
+                    .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(1)
+
+                Text(report.contentPreview)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
                     .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
 
-                Spacer(minLength: Spacing.s2)
-
-                // Amber = needs attention, the reason the report is in the queue at all.
-                AdminChip(text: viewModel.reasonTitle(report), tint: ColorTokens.warningText)
+                Text("\(viewModel.reporterTitle(report)) · \(viewModel.ageTitle(report))")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
             }
 
-            Text(report.contentPreview)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Spacing.s2)
 
-            HStack(spacing: Spacing.s2) {
-                Text("\(viewModel.reporterTitle(report)) · \(viewModel.ageTitle(report))")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: Spacing.s2)
-
-                // A pending report is described by its reason chip alone; a decided one also says how.
+            VStack(alignment: .trailing, spacing: Spacing.s1) {
+                pill(viewModel.reasonTitle(report), systemImage: "flag.fill", tinted: true)
                 if !report.isPending {
-                    AdminChip(text: viewModel.statusTitle(report), tint: statusTint(report.status))
+                    pill(viewModel.statusTitle(report), systemImage: statusSymbol(report.status), tinted: false)
                 }
             }
         }
-        .padding(.horizontal, Spacing.s4)
-        .padding(.vertical, Spacing.s3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .padding(.vertical, Spacing.s2)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 
-    /// The chip hue for a decided report: green = succeeded, red = removed, blue = escalated.
-    private func statusTint(_ status: ReportStatus) -> Color {
+    private func statusSymbol(_ status: ReportStatus) -> String {
         switch status {
-        case .pending:   ColorTokens.warningText
-        case .approved:  ColorTokens.successText
-        case .removed:   ColorTokens.error
-        case .escalated: ColorTokens.onPrimaryContainer
+        case .pending:   "clock.fill"
+        case .approved:  "checkmark.circle.fill"
+        case .removed:   "trash.fill"
+        case .escalated: "arrow.up.circle.fill"
         }
+    }
+
+    private func pill(_ text: String, systemImage: String, tinted: Bool) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(.sfCaption)
+            .foregroundStyle(tinted ? ColorTokens.accentText : ColorTokens.onPrimaryContainer)
+            .padding(.horizontal, Spacing.s2)
+            .padding(.vertical, Spacing.s1)
+            .background(
+                tinted ? ColorTokens.accent.opacity(0.15) : ColorTokens.primaryContainer,
+                in: .capsule
+            )
+            .accessibilityLabel(text)
     }
 
     private var emptyState: some View {

@@ -57,9 +57,6 @@ struct AIAdminView: View {
                 }
 
                 auditSection
-
-                // Lets the trail scroll clear of the floating tab bar.
-                AdminBottomClearance()
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -125,7 +122,9 @@ struct AIAdminView: View {
 
     private var costSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            AdminSectionLabel(text: viewModel.costHeading)
+            Text(viewModel.costHeading)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
 
             Text(viewModel.costUsedTitle(used: viewModel.usedToday, limit: viewModel.effectiveQuota))
                 .font(.sfBodyEmph)
@@ -160,7 +159,9 @@ struct AIAdminView: View {
     // this list stays here as the "what just changed" glance next to the settings that produced it.
     private var auditSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            AdminSectionLabel(text: viewModel.auditHeading)
+            Text(viewModel.auditHeading)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
 
             if viewModel.auditLog.isEmpty {
                 Text(viewModel.auditEmptyTitle)

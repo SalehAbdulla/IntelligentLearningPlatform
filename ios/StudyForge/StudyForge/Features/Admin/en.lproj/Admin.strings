@@ -1,8 +1,0 @@
-"admin.manage.accounts.subtitle"    = "Roles, suspension and access";
-"admin.manage.moderation.subtitle"  = "Reports waiting for a decision";
-"admin.manage.ai.subtitle"          = "Routing policy and daily allowance";
-"admin.manage.taxonomy.subtitle"    = "Subjects and tags for every picker";
-"admin.manage.audit.subtitle"       = "What admins changed, and when";
-"admin.manage.broadcast.subtitle"   = "Send a notice to the cohort";
-"admin.moderation.awaitingReview"   = "%d awaiting review";
-"admin.moderation.oldestIs"         = "oldest is %d days old";

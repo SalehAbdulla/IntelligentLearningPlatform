@@ -43,9 +43,6 @@ struct AdminDashboardView: View {
                 kpiGrid
                 contentSummary
                 manageLinks
-
-                // Lets the last manage row scroll clear of the floating tab bar.
-                AdminBottomClearance()
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -88,27 +85,31 @@ struct AdminDashboardView: View {
 
     private var kpiGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Spacing.s3) {
-            AdminStatTile(
-                value: "\(viewModel.accountCount)",
-                label: viewModel.kpiUsers,
-                systemImage: "person.3"
-            )
-            AdminStatTile(
-                value: "\(viewModel.activeThisWeek)",
-                label: viewModel.kpiActive,
-                systemImage: "clock.arrow.circlepath"
-            )
-            AdminStatTile(
-                value: "\(viewModel.atRiskCount)",
-                label: viewModel.kpiAtRisk,
-                systemImage: "exclamationmark.triangle"
-            )
-            AdminStatTile(
-                value: "\(viewModel.usedToday) / \(viewModel.aiLimit)",
-                label: viewModel.kpiAIToday,
-                systemImage: "bolt"
-            )
+            kpi(viewModel.kpiUsers, "\(viewModel.accountCount)", "person.3")
+            kpi(viewModel.kpiActive, "\(viewModel.activeThisWeek)", "clock.arrow.circlepath")
+            kpi(viewModel.kpiAtRisk, "\(viewModel.atRiskCount)", "exclamationmark.triangle")
+            kpi(viewModel.kpiAIToday, "\(viewModel.usedToday) / \(viewModel.aiLimit)", "bolt")
         }
+    }
+
+    private func kpi(_ label: String, _ value: String, _ symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Image(systemName: symbol)
+                .font(.sfBody)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+            Text(value)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textPrimary)
+            Text(label)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Content
@@ -126,8 +127,10 @@ struct AdminDashboardView: View {
     // MARK: Manage
 
     private var manageLinks: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            AdminSectionLabel(text: viewModel.manageHeading)
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.manageHeading)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
 
             NavigationLink {
                 AdminUsersView(
@@ -136,11 +139,7 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                AdminManageRow(
-                    title: viewModel.usersTitle,
-                    subtitle: AdminCopy.manageAccountsSubtitle,
-                    systemImage: "person.3"
-                )
+                manageRow(viewModel.usersTitle, "person.3")
             }
 
             NavigationLink {
@@ -151,11 +150,7 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                AdminManageRow(
-                    title: viewModel.aiTitle,
-                    subtitle: AdminCopy.manageAISubtitle,
-                    systemImage: "slider.horizontal.3"
-                )
+                manageRow(viewModel.aiTitle, "slider.horizontal.3")
             }
 
             NavigationLink {
@@ -165,11 +160,7 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                AdminManageRow(
-                    title: viewModel.moderationTitle,
-                    subtitle: AdminCopy.manageModerationSubtitle,
-                    systemImage: "exclamationmark.bubble"
-                )
+                manageRow(viewModel.moderationTitle, "exclamationmark.bubble")
             }
 
             NavigationLink {
@@ -179,21 +170,13 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                AdminManageRow(
-                    title: viewModel.taxonomyTitle,
-                    subtitle: AdminCopy.manageTaxonomySubtitle,
-                    systemImage: "tag"
-                )
+                manageRow(viewModel.taxonomyTitle, "tag")
             }
 
             NavigationLink {
                 AuditLogView(audit: container.aiConfigurations)
             } label: {
-                AdminManageRow(
-                    title: viewModel.auditLogTitle,
-                    subtitle: AdminCopy.manageAuditSubtitle,
-                    systemImage: "list.bullet.rectangle"
-                )
+                manageRow(viewModel.auditLogTitle, "list.bullet.rectangle")
             }
 
             NavigationLink {
@@ -204,13 +187,27 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                AdminManageRow(
-                    title: viewModel.broadcastTitle,
-                    subtitle: AdminCopy.manageBroadcastSubtitle,
-                    systemImage: "megaphone"
-                )
+                manageRow(viewModel.broadcastTitle, "megaphone")
             }
         }
+    }
+
+    private func manageRow(_ title: String, _ symbol: String) -> some View {
+        HStack(spacing: Spacing.s3) {
+            Image(systemName: symbol)
+                .font(.sfBody)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(minWidth: Spacing.s6, alignment: .leading)
+            Text(title)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+            Spacer(minLength: Spacing.s2)
+            Image(systemName: "chevron.right")
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textTertiary)
+        }
+        .frame(minHeight: Layout.minTouchTarget)
+        .contentShape(.rect)
     }
 }
 
