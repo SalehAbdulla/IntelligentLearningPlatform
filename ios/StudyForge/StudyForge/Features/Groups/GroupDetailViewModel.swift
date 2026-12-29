@@ -525,11 +525,18 @@ final class GroupDetailViewModel {
         group?.canDelete(task, uid: uid, name: name) ?? false
     }
 
-    /// The group's revision streak: consecutive days with a completed shared task.
+    /// The group's revision streak: consecutive days on which the group TALKED.
     ///
-    /// Derived from the planner's real completion days — never from chat, presence or a made-up number.
+    /// Counted in days of discussion now — a private revision group is a conversation first — read from
+    /// the message dates the board already holds, so this needs no extra store read and touches no chat
+    /// file. The rule itself lives in `StudyGroup.discussionStreak(sentAt:from:calendar:)`, a pure
+    /// function the tests drive directly.
     func revisionStreakDays(from now: Date = .now, calendar: Calendar = .current) -> Int {
-        group?.revisionStreakDays(from: now, calendar: calendar) ?? 0
+        StudyGroup.discussionStreak(
+            sentAt: group?.messages.map(\.sentAt) ?? [],
+            from: now,
+            calendar: calendar
+        )
     }
 
     // MARK: Mutation

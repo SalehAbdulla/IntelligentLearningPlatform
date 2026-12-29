@@ -564,15 +564,19 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
 
     // MARK: Revision streak
 
-    /// The days on which the group genuinely revised.
+    /// The days on which the group's shared TASKS were completed — the planner's own contribution,
+    /// kept as the model's other half.
     ///
-    /// REAL EVENTS ONLY: the days its shared tasks were completed. A chat message is something a group does
-    /// AROUND revising, not revising; a presence ping is neither. A completed focus session will add its day
-    /// here when that feature lands — nothing else will.
+    /// SUPERSEDED AS THE BOARD'S STREAK. The group's displayed streak is now counted in days of
+    /// DISCUSSION — see `discussionStreak(sentAt:from:calendar:)` — because a private revision group
+    /// is a conversation before it is a checklist. This accessor is still the honest reading of the
+    /// PLANNER's data and its tests still hold; nothing on the board reads it any more.
     var revisionDays: [Date] { tasks.compactMap(\.completedAt) }
 
-    /// The group's revision streak: consecutive calendar days, ending today or yesterday, each with at least
-    /// one completed task.
+    /// The group's REVISION streak: consecutive calendar days, ending today or yesterday, each with at
+    /// least one completed task.
+    ///
+    /// Superseded as the board's streak by `discussionStreakDays(from:calendar:)`; see `revisionDays`.
     ///
     /// WHY TODAY **OR YESTERDAY**
     /// -------------------------
@@ -584,6 +588,54 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
     /// Several completions on one day count ONCE, which is what counting DAYS means.
     func revisionStreakDays(from now: Date = .now, calendar: Calendar = .current) -> Int {
         let days = Set(revisionDays.map { calendar.startOfDay(for: $0) })
+        guard !days.isEmpty else { return 0 }
+
+        var cursor = calendar.startOfDay(for: now)
+        if !days.contains(cursor) {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: cursor),
+                  days.contains(yesterday) else { return 0 }
+            cursor = yesterday
+        }
+
+        var streak = 0
+        while days.contains(cursor) {
+            streak += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
+            cursor = previous
+        }
+        return streak
+    }
+
+    // MARK: Discussion streak
+
+    /// The group's streak, counted in DAYS OF DISCUSSION.
+    ///
+    /// Reads the group's own message dates, so it needs no chat screen and no second store: the
+    /// messages are already on the group the board loaded. The rule itself is the pure function below.
+    func discussionStreakDays(from now: Date = .now, calendar: Calendar = .current) -> Int {
+        Self.discussionStreak(sentAt: messages.map(\.sentAt), from: now, calendar: calendar)
+    }
+
+    /// The streak rule, as a PURE function: message dates in, a number of days out.
+    ///
+    /// THE RULE
+    /// --------
+    ///  · A day COUNTS when at least one message was sent on it, in the group member's own calendar.
+    ///  · The streak is the run of consecutive counting days ending TODAY, or ending YESTERDAY when
+    ///    nothing has been sent yet today — so an evening's streak does not vanish at midnight, and a
+    ///    group that talked on Monday and Tuesday still reads 2 on Wednesday morning. It does not drop
+    ///    until a full day has been missed.
+    ///  · A day with no message breaks the run, so the next day the group talks starts a new run of 1.
+    ///  · Several messages on one day count ONCE, which is what counting DAYS means.
+    ///
+    /// `now` and `calendar` are injected so a test can pin a day rather than depend on when the suite
+    /// runs — the same reason `examState(from:calendar:)` takes them.
+    static func discussionStreak(
+        sentAt dates: [Date],
+        from now: Date = .now,
+        calendar: Calendar = .current
+    ) -> Int {
+        let days = Set(dates.map { calendar.startOfDay(for: $0) })
         guard !days.isEmpty else { return 0 }
 
         var cursor = calendar.startOfDay(for: now)
