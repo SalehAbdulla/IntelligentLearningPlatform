@@ -2,8 +2,10 @@
 //  GroupDetailView.swift
 //  StudyForge
 //
-//  I10 — `90_GroupSpace_Detail_Board_{M4}` (docs/03 §I, P0). The shared board: pinned resources, the
-//  member list with presence, and the way into the chat (I11) and the live quiz (I12–I14).
+//  I10 — `90_GroupSpace_Detail_Board_{M4}` (docs/03 §I, P0), restyled to the "F09 Group board" mockup:
+//  a centred title with the member/online line, the exam countdown card, the shared study plan, the
+//  Chat / Start group quiz actions, the pinned resources and the overlapping member stack — plus the
+//  way into the chat (I11) and the live quiz (I12–I14).
 //
 //  WHERE PRESENCE COMES FROM
 //  -------------------------
@@ -18,6 +20,10 @@ import SwiftUI
 // reads as one element.
 
 struct GroupDetailView: View {
+
+    /// Dismisses the board. The mockup draws its own circular back button in the header, so the
+    /// system navigation bar is hidden below and this is what that button calls.
+    @Environment(\.dismiss) private var dismiss
 
     @State private var viewModel: GroupDetailViewModel
     @State private var isPinning = false
@@ -102,8 +108,11 @@ struct GroupDetailView: View {
             }
         }
         .background(ColorTokens.surface)
-        .navigationTitle(viewModel.group?.name ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        // The mockup draws its own header — a circular back button and a centred title — so the
+        // system bar is hidden and the title lives inside the content instead. Back is a real
+        // `dismiss()`, so only the chrome is gone.
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
         // ONE task for both, deliberately: the presence watch has to be cancelled with the screen, so
         // it belongs to the same lifecycle as loading rather than to a second, parallel modifier.
         .task {
@@ -128,113 +137,172 @@ struct GroupDetailView: View {
     }
 
     private func content(_ group: StudyGroup) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
-                Text("\(viewModel.memberCountTitle(group.members.count)) · \(viewModel.onlineTitle(viewModel.onlineCount))")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
+        VStack(spacing: 0) {
+            header(group)
 
-                if let session = group.nextSessionAt {
-                    nextSessionCard(session)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    examCard(group)
+                    plannerSection(group)
+                    actionRow(group)
+                    resourcesSection
+                    membersSection(group)
+
+                    // Lets the last row scroll fully clear of the floating tab bar.
+                    GroupBottomClearance()
                 }
-
-                examCard(group)
-
-                plannerSection(group)
-
-                // The two primaries I10 names. Chat is a push; the quiz is a sheet, because it runs
-                // to its own completion and then hands back.
-                HStack(spacing: Spacing.s3) {
-                    NavigationLink {
-                        // Marking read happens when the chat actually APPEARS — the one moment the app
-                        // knows the messages were looked at. Doing it on the tap would clear the dot for
-                        // someone who navigated straight back, and doing it on the board's `.task` would
-                        // clear it before the chat was ever opened.
-                        GroupChatView(groupId: group.id, store: store, me: me)
-                            .onAppear {
-                                Task { await viewModel.markChatRead(uid: meUid, name: me) }
-                            }
-                    } label: {
-                        HStack(spacing: Spacing.s2) {
-                            Label(viewModel.chatTitle, systemImage: "bubble.left.and.bubble.right")
-                            if group.hasUnreadChat(uid: meUid, named: me) {
-                                Circle()
-                                    .fill(ColorTokens.error)
-                                    .frame(width: Spacing.s2, height: Spacing.s2)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                        .font(.sfBodyEmph)
-                        .foregroundStyle(ColorTokens.primary)
-                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
-                        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        isStartingQuiz = true
-                    } label: {
-                        Label(viewModel.startQuizTitle, systemImage: "bolt.fill")
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.primary)
-                            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                resourcesSection
-                membersSection(group)
-
-                // Lets the last row scroll fully clear of the floating tab bar.
-                GroupBottomClearance()
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
-            .padding(Layout.screenMargin)
-            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
     }
 
-    private func nextSessionCard(_ date: Date) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
-            Text(L10n.groupNextSession.string)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-            Text(date.formatted(date: .abbreviated, time: .shortened))
+    // MARK: Header
+
+    /// The mockup's header: a circular back button on the left, the group's name centred and bold,
+    /// and the presence line beneath it. Pinned above the scroll so the way back is always reachable.
+    private func header(_ group: StudyGroup) -> some View {
+        ZStack {
+            VStack(spacing: Spacing.s1) {
+                Text(group.name)
+                    .font(.sfTitleM.weight(.bold))
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                membersSummary
+            }
+            // Room either side so a long name cannot run under the back button.
+            .padding(.horizontal, Spacing.s12)
+            .frame(maxWidth: .infinity)
+
+            HStack {
+                backButton
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.horizontal, Layout.screenMargin)
+        .padding(.vertical, Spacing.s3)
+        .frame(maxWidth: Layout.maxContentWidth)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var backButton: some View {
+        Button { dismiss() } label: {
+            Image(systemName: "chevron.left")
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.textPrimary)
+                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                .background(ColorTokens.surfaceVariant, in: .circle)
+                .overlay(Circle().stroke(ColorTokens.outline, lineWidth: 1))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
+        .buttonStyle(.plain)
+        .accessibilityLabel(viewModel.backLabel)
     }
+
+    /// "3 members" · a green dot · "1 online" — the two counts the header carries, both from the
+    /// provider-backed `onlineCount` the board already reads.
+    private var membersSummary: some View {
+        HStack(spacing: Spacing.s1) {
+            Text(viewModel.memberCountTitle(viewModel.members.count))
+            Text("·")
+            Circle()
+                .fill(ColorTokens.success)
+                .frame(width: Spacing.s2, height: Spacing.s2)
+                .accessibilityHidden(true)
+            Text(viewModel.onlineTitle(viewModel.onlineCount))
+        }
+        .font(.sfFootnote)
+        .foregroundStyle(ColorTokens.textSecondary)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Actions
+
+    /// The mockup's two primaries, side by side. Chat is a push; the quiz is a sheet, because it runs
+    /// to its own completion and then hands back.
+    private func actionRow(_ group: StudyGroup) -> some View {
+        HStack(spacing: Spacing.s3) {
+            NavigationLink {
+                // Marking read happens when the chat actually APPEARS — the one moment the app knows
+                // the messages were looked at. Doing it on the tap would clear the dot for someone who
+                // navigated straight back, and doing it on the board's `.task` would clear it before
+                // the chat was ever opened.
+                GroupChatView(groupId: group.id, store: store, me: me)
+                    .onAppear {
+                        Task { await viewModel.markChatRead(uid: meUid, name: me) }
+                    }
+            } label: {
+                HStack(spacing: Spacing.s2) {
+                    Image(systemName: "bubble.left.and.bubble.right")
+                    Text(viewModel.chatTitle)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: GroupLayout.boardAction)
+                .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                // A hairline edge is what reads as "raised" against the cards behind it, in both
+                // appearances — the token set has no separate raised surface.
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.m)
+                        .stroke(ColorTokens.outline, lineWidth: 1)
+                )
+                .overlay(alignment: .topTrailing) {
+                    if group.hasUnreadChat(uid: meUid, named: me) {
+                        Circle()
+                            .fill(ColorTokens.error)
+                            .frame(width: Spacing.s2, height: Spacing.s2)
+                            .padding(Spacing.s2)
+                            .accessibilityLabel(viewModel.unreadMessagesLabel)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                isStartingQuiz = true
+            } label: {
+                HStack(spacing: Spacing.s2) {
+                    Image(systemName: "bolt.fill")
+                    Text(viewModel.startQuizTitle)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.onError)
+                .frame(maxWidth: .infinity, minHeight: GroupLayout.boardAction)
+                .background(ColorTokens.primary, in: .rect(cornerRadius: Radius.m))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
 
     // MARK: Resources
 
     private var resourcesSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            HStack {
-                GroupSectionLabel(text: viewModel.boardHeading)
+            HStack(spacing: Spacing.s2) {
+                // Sentence case and 13 pt, per the mockup — not the uppercase grouped heading the
+                // rest of the board used before.
+                Text(viewModel.resourcesHeading)
+                    .font(.sfFootnote.weight(.bold))
+                    .foregroundStyle(ColorTokens.textPrimary)
+
                 Spacer(minLength: Spacing.s2)
-                Button {
-                    isPinning = true
-                    isLoadingPins = true
-                    Task {
-                        // The four reads are sequential rather than concurrent: each one hops to the
-                        // main actor's store, and a `Task` here is already on it, so this keeps the
-                        // whole sheet on one actor instead of fanning out to four.
-                        availableMaterials = await viewModel.availableMaterials()
-                        availableDecks = await viewModel.availableDecks()
-                        availableSummaries = await viewModel.availableSummaries()
-                        availableQuizzes = await viewModel.availableQuizzes()
-                        isLoadingPins = false
-                    }
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.sfBody)
+
+                Button { openPinSheet() } label: {
+                    Text(viewModel.pinNewTitle)
+                        .font(.sfSubhead)
                         .foregroundStyle(ColorTokens.primary)
-                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                        .frame(minHeight: Layout.minTouchTarget)
                 }
-                .accessibilityLabel(viewModel.addResourceTitle)
+                .buttonStyle(.plain)
+                .accessibilityLabel(viewModel.pinNewTitle)
             }
 
             if viewModel.resources.isEmpty {
@@ -249,22 +317,51 @@ struct GroupDetailView: View {
         }
     }
 
+    /// Opens the pin picker and reads the four artefact stores it offers from.
+    private func openPinSheet() {
+        isPinning = true
+        isLoadingPins = true
+        Task {
+            // The four reads are sequential rather than concurrent: each one hops to the main
+            // actor's store, and a `Task` here is already on it, so this keeps the whole sheet on
+            // one actor instead of fanning out to four.
+            availableMaterials = await viewModel.availableMaterials()
+            availableDecks = await viewModel.availableDecks()
+            availableSummaries = await viewModel.availableSummaries()
+            availableQuizzes = await viewModel.availableQuizzes()
+            isLoadingPins = false
+        }
+    }
+
     private func resourceRow(_ resource: GroupResource) -> some View {
         HStack(spacing: Spacing.s3) {
-            Image(systemName: resource.kind.symbolName)
-                .font(.sfBody)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minWidth: Spacing.s6, alignment: .leading)
+            // A tinted tile in the artefact's own colour, so the kind is recognisable before the
+            // title is read.
+            RoundedRectangle(cornerRadius: Radius.s)
+                .fill(kindTint(resource.kind).opacity(0.18))
+                .frame(width: GroupLayout.resourceTile, height: GroupLayout.resourceTile)
+                .overlay(
+                    Image(systemName: resource.kind.symbolName)
+                        .font(.sfBody)
+                        .foregroundStyle(kindTint(resource.kind))
+                )
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(resource.title)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
-                Text(resource.pinnedBy)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textSecondary)
+                    .lineLimit(1)
+
+                // The only subtitle the model carries is who pinned it. A rating is deliberately
+                // NOT drawn: `GroupResource` has no rating field, and inventing one would be worse
+                // than the honest absence.
+                if !resource.pinnedBy.isEmpty {
+                    Text(GroupCopy.pinnedBy(resource.pinnedBy))
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .lineLimit(1)
+                }
             }
 
             Spacer(minLength: Spacing.s2)
@@ -285,43 +382,69 @@ struct GroupDetailView: View {
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
     }
 
+    /// A per-kind tint from the subject palette, so the four kinds read apart at a glance.
+    private func kindTint(_ kind: GroupResourceKind) -> Color {
+        switch kind {
+        case .material: ColorTokens.primary
+        case .deck:     ColorTokens.secondary
+        case .summary:  ColorTokens.Subject.cyan
+        case .quiz:     ColorTokens.Subject.amber
+        }
+    }
+
     // MARK: Members
 
+    /// The overlapping avatar stack: up to three initials circles, a "+N" when there are more, then
+    /// the word "Members". Non-interactive — the board has no separate member-list screen to open.
     private func membersSection(_ group: StudyGroup) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            GroupSectionLabel(text: viewModel.membersHeading)
+        HStack(spacing: Spacing.s3) {
+            if !group.members.isEmpty {
+                avatarStack(group.members)
+            }
 
-            ForEach(group.members) { member in
-                memberRow(member)
+            Text(viewModel.membersWord)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func avatarStack(_ members: [GroupMember]) -> some View {
+        let shown = Array(members.prefix(3))
+        let extra = members.count - shown.count
+
+        return HStack(spacing: -GroupLayout.boardAvatarOverlap) {
+            ForEach(shown) { member in
+                avatar(member)
+            }
+            if extra > 0 {
+                extraAvatar(extra)
             }
         }
     }
 
-    private func memberRow(_ member: GroupMember) -> some View {
-        HStack(spacing: Spacing.s3) {
-            // A presence dot. The view model answers — not the flag the group happened to load with —
-            // so the provider is the single source, and the dot is the only thing the row needs beyond
-            // the name.
-            Circle()
-                .fill(viewModel.isOnline(member) ? ColorTokens.success : ColorTokens.textTertiary)
-                .frame(width: Spacing.s2, height: Spacing.s2)
-                .accessibilityHidden(true)
+    private func avatar(_ member: GroupMember) -> some View {
+        // The initials rule is `SFMonogram`'s, so a name reads the same here as it does everywhere
+        // else in the app rather than being re-derived.
+        Text(SFMonogram.initials(from: member.name))
+            .font(.sfCaption.weight(.semibold))
+            .foregroundStyle(ColorTokens.onAccent)
+            .frame(width: GroupLayout.boardAvatar, height: GroupLayout.boardAvatar)
+            .background(ColorTokens.Subject.color(for: member.name), in: .circle)
+            // The ring is the screen colour, so overlapping circles stay readable as separate people.
+            .overlay(Circle().stroke(ColorTokens.surface, lineWidth: 2))
+            .accessibilityHidden(true)
+    }
 
-            Image(systemName: "person.circle.fill")
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.primary)
-                .accessibilityHidden(true)
-
-            Text(member.name)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-
-            Spacer(minLength: Spacing.s2)
-        }
-        .padding(Spacing.s3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
-        .accessibilityElement(children: .combine)
+    private func extraAvatar(_ count: Int) -> some View {
+        Text(GroupCopy.moreMembers(count))
+            .font(.sfCaption.weight(.semibold))
+            .foregroundStyle(ColorTokens.textSecondary)
+            .frame(width: GroupLayout.boardAvatar, height: GroupLayout.boardAvatar)
+            .background(ColorTokens.surfaceVariant, in: .circle)
+            .overlay(Circle().stroke(ColorTokens.surface, lineWidth: 2))
     }
 
     // MARK: Pin sheet
@@ -422,63 +545,80 @@ struct GroupDetailView: View {
 
     // MARK: Exam countdown
 
-    /// The date the group is revising towards.
+    /// The date the group is revising towards, in the mockup's card: a blue-tinted panel with an
+    /// EXAM COUNTDOWN overline, the big "N days", the date · title line, and a pencil to edit it.
     ///
-    /// Deliberately NOT the next-session card above it: a session is when this group meets, an exam is
-    /// what they are all aiming at, and a group can have either without the other. The countdown comes
-    /// from `StudyGroup.examState(from:)`, so the four cases — none, today, ahead, passed — are decided
-    /// in one place and the card only renders them.
+    /// Deliberately NOT the same thing as a session: a session is when this group meets, an exam is
+    /// what they are all aiming at, and a group can have either without the other. The four cases —
+    /// none, today, ahead, passed — are decided by `StudyGroup.examState(from:)`; this only renders
+    /// them.
     private func examCard(_ group: StudyGroup) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             HStack(spacing: Spacing.s2) {
-                Text(viewModel.examHeading)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textSecondary)
+                Text(viewModel.examCountdownLabel.uppercased())
+                    .font(.sfCaption.weight(.semibold))
+                    .tracking(0.6)
+                    .foregroundStyle(ColorTokens.primary)
 
                 Spacer(minLength: Spacing.s2)
 
-                Button {
-                    beginEditingExam(group)
-                } label: {
-                    Image(systemName: group.hasExam ? "pencil" : "plus")
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.primary)
-                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                if group.hasExam {
+                    Button { beginEditingExam(group) } label: {
+                        Image(systemName: "pencil")
+                            .font(.sfCaption.weight(.semibold))
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                            .background(ColorTokens.primary.opacity(0.14), in: .circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(viewModel.editExamLabel)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(viewModel.examHeading)
             }
 
-            if let at = group.examAt {
-                if let title = viewModel.examTitle {
-                    Text(title)
-                        .font(.sfBodyEmph)
-                        .foregroundStyle(ColorTokens.textPrimary)
-                }
-
-                Text(at.formatted(date: .abbreviated, time: .omitted))
-                    .font(.sfBodyEmph)
+            if group.hasExam {
+                Text(viewModel.examCountdownTitle())
+                    .font(.sfTitleL)
                     .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                // A passed exam keeps its line and reads "…ago" rather than vanishing, because "the
-                // exam has been and gone" is itself worth knowing.
-                if let relative = viewModel.examRelativeText() {
-                    Text(relative)
-                        .font(.sfFootnote)
-                        .foregroundStyle(
-                            viewModel.examState.isAhead ? ColorTokens.warningText : ColorTokens.textTertiary
-                        )
+                if let line = viewModel.examDateLine() {
+                    Text(line)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text(viewModel.noExamTitle)
+                Text(viewModel.noExamDateTitle)
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button { beginEditingExam(group) } label: {
+                    Text(viewModel.setDateTitle)
+                        .font(.sfSubhead.weight(.semibold))
+                        .foregroundStyle(ColorTokens.onError)
+                        .padding(.horizontal, Spacing.s4)
+                        .frame(minHeight: Layout.minTouchTarget)
+                        .background(ColorTokens.primary, in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(viewModel.setDateTitle)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-        .accessibilityElement(children: .combine)
+        // The tint the mockup asks for: the accent at low opacity fading into the card colour.
+        .background {
+            LinearGradient(
+                colors: [ColorTokens.primary.opacity(0.16), ColorTokens.surfaceVariant],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Radius.l))
+        // `.contain`, not `.combine`: the pencil and the Set date button stay reachable controls.
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Exam sheet
@@ -557,25 +697,35 @@ struct GroupDetailView: View {
 
     // MARK: Shared planner
 
-    /// The group's shared revision tasks, open first, with the revision streak beneath them.
+    /// The group's shared revision tasks, in the mockup's study-plan card: a bold title with the
+    /// "X of Y done" progress and the add action in the header, a 22 pt checkbox per row, and — kept
+    /// from the previous layout — the group's revision streak as a compact footer when there is one.
     private func plannerSection(_ group: StudyGroup) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            HStack {
+            HStack(spacing: Spacing.s2) {
                 Text(viewModel.plannerHeading)
-                    .font(.sfTitleS)
+                    .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
+
                 Spacer(minLength: Spacing.s2)
+
+                if viewModel.hasTasks {
+                    Text(viewModel.planProgressTitle())
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+
                 Button {
                     taskTitleDraft = ""
                     isAddingTask = true
                 } label: {
                     Image(systemName: "plus")
-                        .font(.sfBody)
+                        .font(.sfBodyEmph)
                         .foregroundStyle(ColorTokens.primary)
-                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                        .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(viewModel.plannerHeading)
+                .accessibilityLabel(viewModel.addTaskLabel)
             }
 
             if viewModel.hasTasks {
@@ -588,49 +738,58 @@ struct GroupDetailView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
             }
 
-            streakCard
+            streakFooter
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
     }
 
     private func taskRow(_ task: GroupTask) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
-            // Completing is open to every member: it is the point of a shared planner. Reopening clears the
-            // completion day, so the streak below cannot rest on work that was taken back.
+        HStack(alignment: .top, spacing: Spacing.s3) {
+            // Completing is open to every member: it is the point of a shared planner. Reopening clears
+            // the completion day, so work that was taken back stops counting as done.
             Button {
                 Task { await viewModel.toggleTask(task) }
             } label: {
-                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .font(.sfBody)
-                    .foregroundStyle(task.isCompleted ? ColorTokens.successText : ColorTokens.textTertiary)
-                    .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                HStack(alignment: .top, spacing: Spacing.s3) {
+                    checkbox(task.isCompleted)
+
+                    VStack(alignment: .leading, spacing: Spacing.s1) {
+                        Text(task.title)
+                            .font(.sfBody)
+                            .foregroundStyle(task.isCompleted ? ColorTokens.textSecondary : ColorTokens.textPrimary)
+                            .strikethrough(task.isCompleted, color: ColorTokens.textSecondary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        if !task.detail.isEmpty {
+                            Text(task.detail)
+                                .font(.sfCaption)
+                                .foregroundStyle(ColorTokens.textSecondary)
+                                .lineLimit(3)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        if let due = task.dueAt {
+                            Text(due.formatted(date: .abbreviated, time: .omitted))
+                                .font(.sfCaption)
+                                .foregroundStyle(task.isOverdue() ? ColorTokens.error : ColorTokens.textTertiary)
+                        }
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: Layout.minTouchTarget)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(L10n.commonDone.string)
+            .accessibilityLabel(task.title)
             .accessibilityAddTraits(task.isCompleted ? .isSelected : [])
 
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(task.title)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .strikethrough(task.isCompleted)
-                    .lineLimit(2)
-
-                if !task.detail.isEmpty {
-                    Text(task.detail)
-                        .font(.sfCallout)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                        .lineLimit(3)
-                }
-
-                if let due = task.dueAt {
-                    Text(due.formatted(date: .abbreviated, time: .omitted))
-                        .font(.sfCaption)
-                        .foregroundStyle(task.isOverdue() ? ColorTokens.error : ColorTokens.textTertiary)
-                }
-            }
-
-            Spacer(minLength: Spacing.s2)
-
+            // Deletion stays with the author or the owner, exactly as before. A plain control rather
+            // than a swipe action, because these rows sit in a `VStack` and `swipeActions` needs a `List`.
             if viewModel.canDelete(task, uid: meUid, name: me) {
                 Button(role: .destructive) {
                     Task { await viewModel.removeTask(task, uid: meUid, name: me) }
@@ -644,41 +803,49 @@ struct GroupDetailView: View {
                 .accessibilityLabel(L10n.commonDelete.string)
             }
         }
-        .padding(Spacing.s3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
     }
 
-    /// The group's revision streak — consecutive days with a completed shared task.
+    // MARK: Revision streak
+
+    /// The group's revision streak — consecutive days with a completed shared task — kept from the
+    /// previous layout as a compact footer on the study-plan card.
     ///
-    /// Shown only when there IS a streak: "Day streak 0" reads as a telling-off, and the catalogue has no copy
-    /// for "nothing yet" (M1's lane).
+    /// Shown only when there IS a streak: "Day streak 0" reads as a telling-off, and the catalogue has
+    /// no copy for "nothing yet" (M1's lane).
     @ViewBuilder
-    private var streakCard: some View {
+    private var streakFooter: some View {
         let days = viewModel.revisionStreakDays()
 
         if days > 0 {
-            HStack(spacing: Spacing.s3) {
+            HStack(spacing: Spacing.s2) {
                 Image(systemName: "flame.fill")
-                    .font(.sfTitleM)
+                    .font(.sfCallout)
                     .foregroundStyle(ColorTokens.accentGold)
                     .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: Spacing.s1) {
-                    Text(viewModel.streakLabel)
-                        .font(.sfSubhead)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                    Text(viewModel.streakValueTitle(days))
-                        .font(.sfTitleM)
-                        .foregroundStyle(ColorTokens.textPrimary)
-                }
-
-                Spacer(minLength: Spacing.s2)
+                Text("\(viewModel.streakLabel) \(viewModel.streakValueTitle(days))")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                Spacer(minLength: 0)
             }
-            .padding(Spacing.s4)
-            .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// The 22 pt plan checkbox: a filled accent circle with a white check when done, an empty ring
+    /// when not.
+    private func checkbox(_ isOn: Bool) -> some View {
+        ZStack {
+            if isOn {
+                Circle().fill(ColorTokens.primary)
+                Image(systemName: "checkmark")
+                    .font(.sfCaption.weight(.bold))
+                    .foregroundStyle(ColorTokens.onError)
+            } else {
+                Circle().strokeBorder(ColorTokens.textTertiary, lineWidth: 1.5)
+            }
+        }
+        .frame(width: GroupLayout.planCheckbox, height: GroupLayout.planCheckbox)
+        .accessibilityHidden(true)
     }
 
     private func addTask() async {

@@ -131,6 +131,57 @@ final class GroupDetailViewModel {
     func memberCountTitle(_ count: Int) -> String { L10n.groupMemberCount.string(count) }
     func onlineTitle(_ count: Int) -> String { L10n.groupPresenceOnline.string(count) }
 
+    // MARK: Board restyle copy (F09)
+
+    /// The pinned-resources header. Reuses `group.boardHeading`, which already reads exactly
+    /// "Pinned resources", so no new key is needed.
+    var resourcesHeading: String { L10n.groupBoardHeading.string }
+    var membersWord: String { L10n.groupMembersHeading.string }
+    var backLabel: String { L10n.commonBack.string }
+
+    var examCountdownLabel: String { GroupCopy.examCountdownLabel }
+    var noExamDateTitle: String { GroupCopy.noExamDate }
+    var setDateTitle: String { GroupCopy.setDate }
+    var editExamLabel: String { GroupCopy.editExam }
+    var addTaskLabel: String { GroupCopy.addTask }
+    var pinNewTitle: String { GroupCopy.pinNew }
+    var unreadMessagesLabel: String { GroupCopy.unreadMessages }
+
+    /// "X of Y done" — the study plan's progress line, from the planner's real counts.
+    func planProgressTitle() -> String {
+        GroupCopy.planProgress(done: completedTaskCount, total: tasks.count)
+    }
+
+    /// The big countdown line: "Today", "1 day", "N days" ahead, or "N days ago" once it has passed.
+    func examCountdownTitle() -> String {
+        examCountdownTitle(for: examState)
+    }
+
+    /// The same phrase for an explicit state.
+    ///
+    /// Split out from the computed value so the rule is a PURE function a test can drive without a
+    /// clock. `.none` answers with an empty string, because the card renders its own "no date"
+    /// state rather than a countdown.
+    func examCountdownTitle(for state: StudyGroup.ExamState) -> String {
+        switch state {
+        case .none:               ""
+        case .today:              GroupCopy.countdownToday
+        case .upcoming(let days): days == 1 ? GroupCopy.countdownOneDay : GroupCopy.countdownDays(days)
+        case .passed(let days):   days == 1 ? GroupCopy.countdownOneDayAgo : GroupCopy.countdownDaysAgo(days)
+        }
+    }
+
+    /// "Fri 8 Jan · Trees revision" — the exam's date, and its title when one was recorded.
+    ///
+    /// Built from the group's own `examAt` and `examTitle`; when no title was stored it is just the
+    /// date, so the line never trails a separator with nothing after it.
+    func examDateLine() -> String? {
+        guard let examAt = group?.examAt else { return nil }
+        let day = examAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        guard let title = examTitle else { return day }
+        return "\(day) · \(title)"
+    }
+
     // MARK: Loading
 
     func load() async {

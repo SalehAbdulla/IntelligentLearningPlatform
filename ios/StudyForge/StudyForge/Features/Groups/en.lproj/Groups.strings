@@ -1,1 +1,30 @@
+/* F09 Group revision spaces — feature-local copy, read through `GroupCopy`.
+   Keys the shared `Localizable.strings` already carries (Pinned resources, Chat, Study plan,
+   Members, Nothing pinned yet., Nothing shared here yet., Start group quiz) are NOT repeated
+   here; they stay in `L10n`. */
+
+/* The question count beside a quiz in the host's start-quiz picker. */
 "group.quiz.questions" = "%1$d questions";
+
+/* The board's exam countdown card. */
+"group.examCountdown" = "Exam countdown";
+"group.noExamDate" = "No exam date yet";
+"group.setDate" = "Set date";
+"group.editExam" = "Edit exam date";
+"group.countdown.today" = "Today";
+"group.countdown.day" = "1 day";
+"group.countdown.days" = "%1$d days";
+"group.countdown.dayAgo" = "1 day ago";
+"group.countdown.daysAgo" = "%1$d days ago";
+
+/* The shared study plan card. */
+"group.plan.progress" = "%1$d of %2$d done";
+"group.addTask" = "Add task";
+
+/* Pinned resources. */
+"group.pinNew" = "Pin new";
+"group.pinnedBy" = "Pinned by %1$@";
+
+/* The members stack and the chat button's unread dot. */
+"group.members.more" = "+%1$d";
+"group.unreadMessages" = "Unread messages";

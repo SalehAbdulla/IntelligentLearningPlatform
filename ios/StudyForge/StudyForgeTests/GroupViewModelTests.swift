@@ -202,8 +202,8 @@ struct GroupDetailViewModelTests {
         )
         await viewModel.load()
 
-        #expect(viewModel.isHost("Sara"))
-        #expect(viewModel.isHost("Omar") == false)
+        #expect(viewModel.isHost(uid: nil, name: "Sara"))
+        #expect(viewModel.isHost(uid: nil, name: "Omar") == false)
     }
 
     // MARK: Presence
@@ -784,6 +784,7 @@ struct GroupMemberIdentityTests {
         #expect(board.isHost(uid: "uid_omar", named: "Omar") == false)
         #expect(board.hostNeedsMigration == false, "no owner is not a migration case")
     }
+}
 
 // MARK: - Board resources
 
@@ -1237,4 +1238,127 @@ struct GroupPlannerTests {
     }
 }
 
+// MARK: - Board restyle copy (F09)
+
+@Suite("Group board restyle copy (F09)")
+@MainActor
+struct GroupBoardCopyTests {
+
+    /// A board with nothing loaded — the copy and countdown rules below read no state.
+    private func board() -> GroupDetailViewModel {
+        GroupDetailViewModel(
+            groupId: "g1",
+            store: InMemoryGroupStore(),
+            materials: InMemoryMaterialStore()
+        )
+    }
+
+    // MARK: Exam countdown
+
+    @Test("The countdown reads 'Today' on the day, and never '0 days'")
+    func countdownToday() {
+        #expect(board().examCountdownTitle(for: .today) == "Today")
+    }
+
+    @Test("One day ahead is singular, and more is plural")
+    func countdownAhead() {
+        #expect(board().examCountdownTitle(for: .upcoming(days: 1)) == "1 day")
+        #expect(board().examCountdownTitle(for: .upcoming(days: 5)) == "5 days")
+    }
+
+    @Test("A passed exam counts backwards, singular for one day")
+    func countdownPassed() {
+        #expect(board().examCountdownTitle(for: .passed(days: 1)) == "1 day ago")
+        #expect(board().examCountdownTitle(for: .passed(days: 3)) == "3 days ago")
+    }
+
+    @Test("No exam date returns no countdown, because the card shows its own empty state")
+    func countdownWithoutADate() {
+        #expect(board().examCountdownTitle(for: .none) == "")
+    }
+
+    @Test("The countdown phrases resolve from the feature's own copy table")
+    func countdownCopyIsLocalised() {
+        #expect(GroupCopy.countdownToday == "Today")
+        #expect(GroupCopy.countdownOneDay == "1 day")
+        #expect(GroupCopy.countdownDays(4) == "4 days")
+        #expect(GroupCopy.countdownDaysAgo(4) == "4 days ago")
+    }
+
+    // MARK: Study plan progress
+
+    @Test("The plan progress counts completed out of the total")
+    func planProgress() async {
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(id: "g1", name: "Group", tasks: [
+                GroupTask(title: "Done", isCompleted: true, completedAt: .now, createdByName: "Sara Ali"),
+                GroupTask(title: "Open", createdByName: "Sara Ali"),
+                GroupTask(title: "Also open", createdByName: "Sara Ali"),
+            ])
+        ])
+        let viewModel = GroupDetailViewModel(
+            groupId: "g1", store: store, materials: InMemoryMaterialStore()
+        )
+        await viewModel.load()
+
+        #expect(viewModel.planProgressTitle() == "1 of 3 done")
+    }
+
+    @Test("An empty plan reads '0 of 0 done'")
+    func planProgressEmpty() async {
+        let store = InMemoryGroupStore(seededWith: [StudyGroup(id: "g1", name: "Group")])
+        let viewModel = GroupDetailViewModel(
+            groupId: "g1", store: store, materials: InMemoryMaterialStore()
+        )
+        await viewModel.load()
+
+        #expect(viewModel.planProgressTitle() == "0 of 0 done")
+    }
+
+    // MARK: Exam date line
+
+    @Test("The date line carries the title when there is one")
+    func examDateLineWithTitle() async throws {
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(
+                id: "g1",
+                name: "Group",
+                examTitle: "Trees revision",
+                examAt: Date(timeIntervalSince1970: 1_767_225_600)
+            )
+        ])
+        let viewModel = GroupDetailViewModel(
+            groupId: "g1", store: store, materials: InMemoryMaterialStore()
+        )
+        await viewModel.load()
+
+        let line = try #require(viewModel.examDateLine())
+        #expect(line.hasSuffix("Trees revision"))
+        #expect(line.contains("·"), "the date and the title are separated")
+    }
+
+    @Test("With no title the line is just the date, with no dangling separator")
+    func examDateLineWithoutTitle() async throws {
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(id: "g1", name: "Group", examAt: Date(timeIntervalSince1970: 1_767_225_600))
+        ])
+        let viewModel = GroupDetailViewModel(
+            groupId: "g1", store: store, materials: InMemoryMaterialStore()
+        )
+        await viewModel.load()
+
+        let line = try #require(viewModel.examDateLine())
+        #expect(line.contains("·") == false)
+    }
+
+    @Test("No exam date means no date line at all")
+    func examDateLineWithoutADate() async {
+        let store = InMemoryGroupStore(seededWith: [StudyGroup(id: "g1", name: "Group")])
+        let viewModel = GroupDetailViewModel(
+            groupId: "g1", store: store, materials: InMemoryMaterialStore()
+        )
+        await viewModel.load()
+
+        #expect(viewModel.examDateLine() == nil)
+    }
 }

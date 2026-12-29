@@ -31,6 +31,23 @@ enum GroupLayout {
 
     /// The tinted initial tile at the leading edge of a group row.
     static let rowTile: CGFloat = 44
+
+    // MARK: Board (I10 restyle)
+
+    /// The overlapping member-stack circle on the board.
+    static let boardAvatar: CGFloat = 32
+
+    /// How far each member circle overlaps the one before it.
+    static let boardAvatarOverlap: CGFloat = 10
+
+    /// The study-plan row's checkbox diameter.
+    static let planCheckbox: CGFloat = 22
+
+    /// The pinned-resource type tile.
+    static let resourceTile: CGFloat = 40
+
+    /// The Chat / Start-group-quiz action height.
+    static let boardAction: CGFloat = 48
 }
 
 /// The trailing spacer that clears the floating tab bar. Placed as the last element inside a scroll

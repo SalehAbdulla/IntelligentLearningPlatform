@@ -26,4 +26,63 @@ enum GroupCopy {
     static func questionCount(_ count: Int) -> String {
         String(format: text("group.quiz.questions"), count)
     }
+
+    // MARK: Board restyle (F09)
+
+    /// "Exam countdown" — the board's exam card overline (the view uppercases it).
+    static var examCountdownLabel: String { text("group.examCountdown") }
+
+    /// "No exam date yet" — the exam card's line when no date is set.
+    static var noExamDate: String { text("group.noExamDate") }
+
+    /// "Set date" — the exam card's action when no date is set.
+    static var setDate: String { text("group.setDate") }
+
+    /// "Edit exam date" — the pencil button's accessibility label.
+    static var editExam: String { text("group.editExam") }
+
+    /// "1 of 3 done" — the study plan's progress line.
+    static func planProgress(done: Int, total: Int) -> String {
+        String(format: text("group.plan.progress"), done, total)
+    }
+
+    /// "Add task" — the planner's add button.
+    static var addTask: String { text("group.addTask") }
+
+    /// "Pin new" — the pinned-resources header action.
+    static var pinNew: String { text("group.pinNew") }
+
+    /// "Pinned by Sara Ali" — a pinned resource's one-line subtitle.
+    static func pinnedBy(_ name: String) -> String {
+        String(format: text("group.pinnedBy"), name)
+    }
+
+    /// "Unread messages" — the chat button's unread dot.
+    static var unreadMessages: String { text("group.unreadMessages") }
+
+    /// "+2" — the members stack's overflow badge.
+    static func moreMembers(_ count: Int) -> String {
+        String(format: text("group.members.more"), count)
+    }
+
+    // MARK: Exam countdown phrases
+
+    /// "Today" — the exam is today.
+    static var countdownToday: String { text("group.countdown.today") }
+
+    /// "1 day" — one whole calendar day ahead.
+    static var countdownOneDay: String { text("group.countdown.day") }
+
+    /// "3 days" — `days` whole calendar days ahead.
+    static func countdownDays(_ days: Int) -> String {
+        String(format: text("group.countdown.days"), days)
+    }
+
+    /// "1 day ago" — one whole calendar day past.
+    static var countdownOneDayAgo: String { text("group.countdown.dayAgo") }
+
+    /// "3 days ago" — `days` whole calendar days past.
+    static func countdownDaysAgo(_ days: Int) -> String {
+        String(format: text("group.countdown.daysAgo"), days)
+    }
 }
