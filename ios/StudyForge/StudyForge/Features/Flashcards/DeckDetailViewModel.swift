@@ -22,10 +22,16 @@ final class DeckDetailViewModel {
     private(set) var actionError: AppError?
     private(set) var isUpdating = false
 
+    /// Where each card came from, by card id.
+    private(set) var sources: [String: FlashcardSource] = [:]
+    var query = ""
+
     private let deckId: String
     private let store: any DeckStore
+    private let materials: (any MaterialStore)?
 
-    init(deckId: String, store: any DeckStore) {
+    init(deckId: String, store: any DeckStore, materials: (any MaterialStore)? = nil) {
+        self.materials = materials
         self.deckId = deckId
         self.store = store
     }
@@ -34,6 +40,9 @@ final class DeckDetailViewModel {
 
     var deck: Deck? { state.value }
     var cards: [Flashcard] { state.value?.cards ?? [] }
+    var visibleCards: [Flashcard] {
+        cards.filter { FlashcardSearch.matches(query, in: [$0.front, $0.back]) }
+    }
     var isLoading: Bool { state.isLoading }
     var error: AppError? { if case .failed(let error) = state { return error }; return nil }
 
@@ -84,6 +93,13 @@ final class DeckDetailViewModel {
         } catch {
             actionError = AppError.from(error)
         }
+    }
+
+    func loadSources() async {
+        guard let materials else { return }
+        let found = await FlashcardSource.sources(for: cards, in: materials)
+        guard !Task.isCancelled else { return }
+        sources = found
     }
 
     func load() async {
