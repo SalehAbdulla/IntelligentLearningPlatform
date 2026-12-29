@@ -37,8 +37,8 @@ enum AppError: Error, Equatable, Identifiable {
 
     // MARK: - Domain
 
-    /// The user's daily AI generation budget is exhausted.
-    case aiQuotaExceeded(resetsAt: Date)
+    /// The user's monthly AI generation budget is exhausted.
+    case aiQuotaExceeded(renewsAt: Date)
 
     /// On-device Apple Intelligence is unavailable and the cloud path is unavailable too.
     case onDeviceAIUnavailable
@@ -67,7 +67,7 @@ enum AppError: Error, Equatable, Identifiable {
         case .server: "Something went wrong on our side"
         case .authInvalidInput: "Check your details"
         case .authFailed: "We couldn't sign you in"
-        case .aiQuotaExceeded: "You've reached today's AI limit"
+        case .aiQuotaExceeded: "You've reached this month's AI limit"
         case .onDeviceAIUnavailable: "On-device AI isn't available"
         case .materialUnreadable: "We couldn't read that file"
         case .paymentFailed: "Payment didn't go through"
@@ -89,8 +89,8 @@ enum AppError: Error, Equatable, Identifiable {
             reason
         case .authFailed(let reason):
             reason
-        case .aiQuotaExceeded(let resetsAt):
-            "Your free AI generations reset at \(resetsAt.formatted(date: .omitted, time: .shortened))."
+        case .aiQuotaExceeded(let renewsAt):
+            "Your free AI generations renew on \(renewsAt.formatted(date: .abbreviated, time: .omitted))."
         case .onDeviceAIUnavailable:
             "This device can't run the private on-device model. You can use the cloud model instead, or keep working offline."
         case .materialUnreadable(let reason):
