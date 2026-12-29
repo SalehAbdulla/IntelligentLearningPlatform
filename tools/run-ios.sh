@@ -86,13 +86,13 @@ xcrun simctl install "$UDID" "$APP_PATH"
 if [[ -f .env.local ]]; then
   while IFS='=' read -r key value; do
     case "$key" in
-      GEMINI_API_KEY|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)
+      GEMINI_API_KEY|GEMINI_MODEL|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)
         if [[ -n "${value:-}" ]]; then
           export "SIMCTL_CHILD_$key=$value"
         fi
         ;;
     esac
-  done < <(grep -E '^(GEMINI_API_KEY|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)=' .env.local || true)
+  done < <(grep -E '^(GEMINI_API_KEY|GEMINI_MODEL|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)=' .env.local || true)
 fi
 
 step "Launching $BUNDLE_ID"
