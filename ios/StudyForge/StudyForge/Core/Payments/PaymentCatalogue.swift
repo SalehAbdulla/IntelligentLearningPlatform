@@ -142,6 +142,6 @@ extension SubscriptionPlan {
     /// The plans strictly below this one (cheapest first), the tiers a receipt's
     /// "unlocked features" delta is measured against (L08).
     var upgradedFrom: [SubscriptionPlan] {
-        SubscriptionPlan.allCases.filter { $0.dailyAIGenerationLimit < dailyAIGenerationLimit }
+        SubscriptionPlan.allCases.filter { $0.monthlyAIGenerationLimit < monthlyAIGenerationLimit }
     }
 }
