@@ -364,25 +364,7 @@ struct SummaryResultView: View {
 
     private var actions: some View {
         VStack(spacing: Spacing.s2) {
-            Button(SummaryCopy.makeCards) {
-                if container != nil {
-                    isMakingCards = true
-                } else {
-                    isShowingCardsUnavailable = true
-                }
-            }
-            .buttonStyle(SummaryPrimaryButtonStyle())
-            .disabled(viewModel.isDeleting)
-            .accessibilityLabel(L10n.libraryMakeCards.string)
-
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: Spacing.s2))
-                : AnyLayout(HStackLayout(spacing: Spacing.s2))
-            layout {
-                Button(SummaryCopy.edit) { isEditing = true }
-                    .buttonStyle(SummaryActionButtonStyle())
-                    .disabled(viewModel.isSaving || viewModel.isDeleting)
-
+            HStack(spacing: Spacing.s2) {
                 Button {
                     Task {
                         await viewModel.save()
@@ -393,20 +375,42 @@ struct SummaryResultView: View {
                 } label: {
                     if viewModel.isSaving {
                         ProgressView()
-                            .tint(ColorTokens.primary)
+                            .tint(SummaryInk.onSuccess)
                     } else {
-                        Text(viewModel.isSaved ? SummaryCopy.saved : SummaryCopy.save)
+                        Label(
+                            viewModel.isSaved ? SummaryCopy.saved : SummaryCopy.save,
+                            systemImage: viewModel.isSaved ? "checkmark" : "square.and.arrow.down"
+                        )
                     }
                 }
-                .buttonStyle(SummaryActionButtonStyle())
+                .buttonStyle(SummarySaveButtonStyle())
                 .disabled(viewModel.isSaved || viewModel.isSaving || viewModel.isDeleting)
                 .accessibilityLabel(viewModel.isSaving ? L10n.summarySaving.string : (viewModel.isSaved ? SummaryCopy.saved : SummaryCopy.save))
 
-                ShareLink(item: summary.shareText, subject: Text(summary.title)) {
-                    Text(SummaryCopy.share)
+                Button { isEditing = true } label: {
+                    Image(systemName: "pencil")
                 }
-                .buttonStyle(SummaryActionButtonStyle())
+                .buttonStyle(SummaryIconButtonStyle())
+                .disabled(viewModel.isSaving || viewModel.isDeleting)
+                .accessibilityLabel(SummaryCopy.edit)
+
+                ShareLink(item: summary.shareText, subject: Text(summary.title)) {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .buttonStyle(SummaryIconButtonStyle())
+                .accessibilityLabel(SummaryCopy.share)
             }
+
+            Button(SummaryCopy.makeCards) {
+                if container != nil {
+                    isMakingCards = true
+                } else {
+                    isShowingCardsUnavailable = true
+                }
+            }
+            .buttonStyle(SummaryPrimaryButtonStyle())
+            .disabled(viewModel.isDeleting)
+            .accessibilityLabel(L10n.libraryMakeCards.string)
         }
     }
 
@@ -436,6 +440,35 @@ struct SummaryResultView: View {
             .foregroundStyle(ColorTokens.textPrimary)
             .padding(.top, Spacing.s1)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct SummarySaveButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.sfBodyEmph)
+            .foregroundStyle(SummaryInk.onSuccess)
+            .padding(.horizontal, Spacing.s4)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(ColorTokens.success, in: .rect(cornerRadius: Radius.m))
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.7 : (isEnabled ? 1 : 0.5))
+    }
+}
+
+struct SummaryIconButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.sfBodyEmph)
+            .foregroundStyle(ColorTokens.primary)
+            .frame(minWidth: 52, minHeight: 52)
+            .summaryGlass(strong: true)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : (isEnabled ? 1 : 0.5))
     }
 }
 
