@@ -143,42 +143,45 @@ struct AuditLogView: View {
     }
 
     private var list: some View {
-        VStack(spacing: 0) {
+        // The `List` is the root again, with the category filter riding above it as a top inset
+        // rather than as a sibling in a `VStack` — the shape that left the F09 group board with
+        // nothing to draw.
+        List {
+            if filteredEntries.isEmpty {
+                filteredEmptyState
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            } else {
+                ForEach(filteredEntries) { entry in
+                    row(entry)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(
+                            top: Spacing.s1,
+                            leading: Layout.screenMargin,
+                            bottom: Spacing.s1,
+                            trailing: Layout.screenMargin
+                        ))
+                }
+            }
+
+            // Lets the last entry scroll fully clear of the floating tab bar.
+            AdminBottomClearance()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .safeAreaInset(edge: .top, spacing: 0) {
             AdminFilterSegmented(
                 selection: $categoryFilter,
                 options: AuditCategoryFilter.allCases,
                 title: { $0.title }
             )
             .padding(Layout.screenMargin)
-
-            List {
-                if filteredEntries.isEmpty {
-                    filteredEmptyState
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                } else {
-                    ForEach(filteredEntries) { entry in
-                        row(entry)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(
-                                top: Spacing.s1,
-                                leading: Layout.screenMargin,
-                                bottom: Spacing.s1,
-                                trailing: Layout.screenMargin
-                            ))
-                    }
-                }
-
-                // Lets the last entry scroll fully clear of the floating tab bar.
-                AdminBottomClearance()
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .background(ColorTokens.surface)
         }
         .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
         .frame(maxWidth: .infinity)
