@@ -31,17 +31,17 @@ final class GroupDetailViewModel {
 
     private let groupId: String
     private let store: any GroupStore
-    private let materials: any MaterialStore
 
-    /// The three other artefact stores the board can pin from.
+    /// The two artefact stores the board shares from: the member's own flashcard sets and AI summaries.
+    ///
+    /// NOTHING ELSE is offered. A private revision group trades flashcards and summaries — the two
+    /// things a group revises WITH — so materials and quizzes are deliberately absent from the picker.
     ///
     /// Read-only seams: F09 adds a REFERENCE to the group and never writes to another feature's store,
-    /// so M2's data stays M2's. They are defaulted so every existing construction — the board's own
-    /// initialiser, a test, a preview — keeps compiling; a caller that has the real stores passes them
-    /// and the pin sheet offers that kind.
+    /// so M2's data stays M2's. Defaulted so every existing construction — the board's own initialiser,
+    /// a test, a preview — keeps compiling.
     private let decks: any DeckStore
     private let summaries: any SummaryStore
-    private let quizzes: any QuizStore
 
     /// Where the member dots get their answer. Optional at the call site and defaulted from the store
     /// above, so an existing call site keeps the behaviour it had and a test — or a future realtime
@@ -80,10 +80,16 @@ final class GroupDetailViewModel {
     /// handle belonging to the observation that replaced it.
     private var presenceInterrupt: AsyncStream<Void>.Continuation?
 
+    /// `materials` and `quizzes` are RETAINED as parameters but no longer read.
+    ///
+    /// The board's call site — `GroupDetailView`, and `GroupListView` above it — is built by
+    /// `SignedInHomeView`, which this lane may not edit, so dropping the labels here would break a file
+    /// nobody in this lane owns. They are defaulted so a new construction can simply omit them, and
+    /// they can be deleted the day that call site is updated.
     init(
         groupId: String,
         store: any GroupStore,
-        materials: any MaterialStore,
+        materials: any MaterialStore = InMemoryMaterialStore(),
         decks: any DeckStore = InMemoryDeckStore(),
         summaries: any SummaryStore = InMemorySummaryStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
@@ -92,10 +98,8 @@ final class GroupDetailViewModel {
     ) {
         self.groupId = groupId
         self.store = store
-        self.materials = materials
         self.decks = decks
         self.summaries = summaries
-        self.quizzes = quizzes
         self.subscriptions = subscriptions
         // Resolved HERE rather than as a default argument, because a default value cannot reference
         // another parameter — and the store is the only thing the default provider needs.
@@ -117,7 +121,7 @@ final class GroupDetailViewModel {
     /// never claim more people online than it has rows for.
     var onlineCount: Int { members.filter { isOnline($0) }.count }
 
-    /// Whether the signed-in student owns this group — and so hosts its quizzes.
+    /// Whether the signed-in student owns this group — and so may name it, restyle it or delete it.
     ///
     /// UID FIRST, because a display name is not a credential: two classmates can share one, and the
     /// previous `{ $0.name == me && $0.isOwner }` handed the second one the owner's rights. The name
@@ -184,6 +188,7 @@ final class GroupDetailViewModel {
     var addTaskLabel: String { GroupCopy.addTask }
     var pinNewTitle: String { GroupCopy.pinNew }
     var unreadMessagesLabel: String { GroupCopy.unreadMessages }
+    var unshareLabel: String { GroupCopy.unshare }
 
     // MARK: Group options copy
 
@@ -251,19 +256,6 @@ final class GroupDetailViewModel {
             let appError = AppError.from(error)
             self.error = appError
             state = .failed(appError)
-        }
-    }
-
-    /// Materials not already pinned here, for the pin picker.
-    func availableMaterials() async -> [Material] {
-        guard let group else { return [] }
-        do {
-            return try await materials.all().filter {
-                !group.contains(resourceReferenceId: $0.id, kind: .material)
-            }
-        } catch {
-            self.error = AppError.from(error)
-            return []
         }
     }
 
@@ -346,28 +338,40 @@ final class GroupDetailViewModel {
         onlineMemberIds = ids
     }
 
-    // MARK: Actions
+    // MARK: Sharing
 
-    func pin(_ material: Material, by me: String) async {
-        await mutate { group in
-            guard !group.contains(resourceReferenceId: material.id, kind: .material) else { return }
-            group.resources.append(
-                GroupResource(kind: .material, referenceId: material.id, title: material.title, pinnedBy: me)
-            )
-        }
+    /// Shares a flashcard set with the group, keeping the deck itself in the member's own store.
+    func pin(_ deck: Deck, by me: String) async {
+        await pin(referenceId: deck.id, kind: .deck, title: deck.title, by: me)
     }
 
-    func unpin(_ resource: GroupResource) async {
+    /// Shares an AI summary with the group, keeping the summary itself in the member's own store.
+    func pin(_ summary: Summary, by me: String) async {
+        await pin(referenceId: summary.id, kind: .summary, title: summary.title, by: me)
+    }
+
+    /// Records that a shared item is off the board, when this person may remove it.
+    ///
+    /// Gated on `StudyGroup.canRemove`: the sharer or the group's owner. The artefacts themselves are
+    /// untouched — the board holds references — so this removes the group's copy of the pointer, not
+    /// anybody's deck or summary.
+    func unpin(_ resource: GroupResource, uid: String?, name: String) async {
+        guard group?.canRemove(resource, uid: uid, named: name) == true else { return }
         await mutate { $0.resources.removeAll { $0.id == resource.id } }
     }
 
-    // MARK: The board takes every kind of artefact, not only materials
+    /// Whether this person may remove this shared item.
+    func canRemove(_ resource: GroupResource, uid: String?, name: String) -> Bool {
+        group?.canRemove(resource, uid: uid, named: name) ?? false
+    }
 
-    /// Decks not already pinned here, for the pin picker.
+    // MARK: What may be shared
+
+    /// Decks not already on the board, for the share sheet.
     ///
-    /// Same shape as `availableMaterials()`: a read through the store the app already keeps, filtered
-    /// by what is already on the board. Never a fabricated list — an unreadable store answers with an
-    /// empty one, which the sheet renders as "nothing to pin".
+    /// A read through the store the app already keeps, filtered by what is already shared. Never a
+    /// fabricated list — an unreadable store answers with an empty one, which the sheet renders as
+    /// "nothing to pin".
     func availableDecks() async -> [Deck] {
         guard let group else { return [] }
         do {
@@ -393,39 +397,11 @@ final class GroupDetailViewModel {
         }
     }
 
-    /// Quizzes not already pinned here, for the pin picker.
-    func availableQuizzes() async -> [Quiz] {
-        guard let group else { return [] }
-        do {
-            return try await quizzes.all().filter {
-                !group.contains(resourceReferenceId: $0.id, kind: .quiz)
-            }
-        } catch {
-            self.error = AppError.from(error)
-            return []
-        }
-    }
-
-    /// Pins a deck, keeping the deck itself in the flashcard store.
-    func pin(_ deck: Deck, by me: String) async {
-        await pin(referenceId: deck.id, kind: .deck, title: deck.title, by: me)
-    }
-
-    /// Pins a summary, keeping the summary itself in the summary store.
-    func pin(_ summary: Summary, by me: String) async {
-        await pin(referenceId: summary.id, kind: .summary, title: summary.title, by: me)
-    }
-
-    /// Pins a quiz, keeping the quiz itself in the quiz store.
-    func pin(_ quiz: Quiz, by me: String) async {
-        await pin(referenceId: quiz.id, kind: .quiz, title: quiz.title, by: me)
-    }
-
     /// The one place a resource is added.
     ///
     /// A new kind reaches this rather than growing its own copy of the rules, so duplicate prevention
     /// and the `pinnedBy` stamp cannot be forgotten by one of them: the board records a REFERENCE, and
-    /// pinning the same deck twice is the same mistake as pinning the same material twice.
+    /// sharing the same deck twice is the same mistake as sharing the same summary twice.
     private func pin(
         referenceId: String,
         kind: GroupResourceKind,

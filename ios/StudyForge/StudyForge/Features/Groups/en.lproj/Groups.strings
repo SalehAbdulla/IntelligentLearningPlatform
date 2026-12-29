@@ -29,6 +29,9 @@
 "group.members.more" = "+%1$d";
 "group.unreadMessages" = "Unread messages";
 
+/* Removing a shared item from the board — a reference, not the artefact. */
+"group.unshare" = "Remove from group";
+
 /* Group options: delete (owner) and leave (member). */
 "group.options" = "Group options";
 "group.deleteGroup" = "Delete group";

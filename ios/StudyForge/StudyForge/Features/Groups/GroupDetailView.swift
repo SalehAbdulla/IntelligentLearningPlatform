@@ -37,10 +37,8 @@ struct GroupDetailView: View {
 
     /// Whether the pin sheet is still reading its artefact stores.
     @State private var isLoadingPins = false
-    @State private var availableMaterials: [Material] = []
     @State private var availableDecks: [Deck] = []
     @State private var availableSummaries: [Summary] = []
-    @State private var availableQuizzes: [Quiz] = []
 
     /// The exam editor: whether it is open, and the two values being edited.
     @State private var isEditingExam = false
@@ -346,18 +344,15 @@ struct GroupDetailView: View {
         }
     }
 
-    /// Opens the pin picker and reads the four artefact stores it offers from.
+    /// Opens the share sheet and reads the two stores it offers from.
     private func openPinSheet() {
         isPinning = true
         isLoadingPins = true
         Task {
-            // The four reads are sequential rather than concurrent: each one hops to the main
-            // actor's store, and a `Task` here is already on it, so this keeps the whole sheet on
-            // one actor instead of fanning out to four.
-            availableMaterials = await viewModel.availableMaterials()
+            // The two reads are sequential rather than concurrent: each one hops to the main actor's
+            // store, and a `Task` here is already on it, so this keeps the sheet on one actor.
             availableDecks = await viewModel.availableDecks()
             availableSummaries = await viewModel.availableSummaries()
-            availableQuizzes = await viewModel.availableQuizzes()
             isLoadingPins = false
         }
     }
@@ -395,8 +390,21 @@ struct GroupDetailView: View {
 
             Spacer(minLength: Spacing.s2)
 
+            removeControl(resource)
+        }
+        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+    }
+
+    /// Only the member who shared it, or the group's owner, gets the remove control — the same rule the
+    /// view model enforces, so the control and the action cannot disagree. Everyone can still OPEN a
+    /// shared item: the artefact itself stays in the sharer's own store.
+    @ViewBuilder
+    private func removeControl(_ resource: GroupResource) -> some View {
+        if viewModel.canRemove(resource, uid: meUid, name: me) {
             Button(role: .destructive) {
-                Task { await viewModel.unpin(resource) }
+                Task { await viewModel.unpin(resource, uid: meUid, name: me) }
             } label: {
                 Image(systemName: "pin.slash")
                     .font(.sfBody)
@@ -404,11 +412,8 @@ struct GroupDetailView: View {
                     .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(L10n.commonDelete.string)
+            .accessibilityLabel(viewModel.unshareLabel)
         }
-        .padding(Spacing.s3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
     }
 
     /// A per-kind tint from the subject palette, so the four kinds read apart at a glance.
@@ -491,14 +496,10 @@ struct GroupDetailView: View {
                             .font(.sfCallout)
                             .foregroundStyle(ColorTokens.textSecondary)
                     } else {
-                        // One flat list, each row carrying its kind's own glyph: materials, decks,
-                        // summaries and quizzes are all pinnable, and the icon is what tells them apart
-                        // without four section headers the catalogue has no copy for.
-                        ForEach(availableMaterials) { material in
-                            pinRow(symbol: material.source.symbolName, title: material.title) {
-                                await viewModel.pin(material, by: me)
-                            }
-                        }
+                        // One flat list, each row carrying its kind's own glyph. Exactly TWO kinds are
+                        // offered — the member's own flashcard sets and AI summaries — which is what a
+                        // private revision group trades, so the icon tells them apart and the sheet
+                        // needs no section headers the catalogue has no copy for.
                         ForEach(availableDecks) { deck in
                             pinRow(symbol: GroupResourceKind.deck.symbolName, title: deck.title) {
                                 await viewModel.pin(deck, by: me)
@@ -507,11 +508,6 @@ struct GroupDetailView: View {
                         ForEach(availableSummaries) { summary in
                             pinRow(symbol: GroupResourceKind.summary.symbolName, title: summary.title) {
                                 await viewModel.pin(summary, by: me)
-                            }
-                        }
-                        ForEach(availableQuizzes) { quiz in
-                            pinRow(symbol: GroupResourceKind.quiz.symbolName, title: quiz.title) {
-                                await viewModel.pin(quiz, by: me)
                             }
                         }
                     }
@@ -531,18 +527,15 @@ struct GroupDetailView: View {
         }
     }
 
-    /// Whether there is nothing to offer, across every kind the board accepts.
+    /// Whether there is nothing to offer, across both kinds the board accepts.
     private var pinCandidatesAreEmpty: Bool {
-        availableMaterials.isEmpty
-            && availableDecks.isEmpty
-            && availableSummaries.isEmpty
-            && availableQuizzes.isEmpty
+        availableDecks.isEmpty && availableSummaries.isEmpty
     }
 
-    /// One pinnable artefact.
+    /// One shareable artefact.
     ///
-    /// A shared row rather than four near-identical buttons, so the four kinds cannot drift apart in
-    /// layout or accessibility — and so a fifth kind is one `ForEach`, not a third copy of this chrome.
+    /// A shared row rather than two near-identical buttons, so the two kinds cannot drift apart in
+    /// layout or accessibility — and so a third kind is one `ForEach`, not another copy of this chrome.
     private func pinRow(
         symbol: String,
         title: String,

@@ -89,6 +89,9 @@ enum GroupCopy {
     /// Why the owner cannot leave.
     static var leaveBlockedBody: String { text("group.leaveBlockedBody") }
 
+    /// "Remove from group" — the remove control on a shared item.
+    static var unshare: String { text("group.unshare") }
+
     // MARK: Plan limits
 
     /// "Private groups used: 1 of 3" — the group list's accounting line.

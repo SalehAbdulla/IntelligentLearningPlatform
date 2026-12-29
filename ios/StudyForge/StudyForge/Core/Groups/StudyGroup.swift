@@ -683,6 +683,25 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         return !leaving.isOwner
     }
 
+    // MARK: Removing a shared item
+
+    /// Whether this person may remove `resource` from the board.
+    ///
+    /// The OWNER may remove anything; otherwise only the member who shared it. Any member may OPEN a
+    /// shared item — the artefact itself stays in the sharer's own store, so a reference on the board
+    /// is not a copy and removing it takes nothing away from the person who shared it.
+    ///
+    /// `GroupResource.pinnedBy` records a display NAME and not a uid, so the sharer test is a name
+    /// comparison — the same weaker guarantee every legacy member path makes. That is exactly why the
+    /// owner's path is here and is checked first: a uid-backed owner does not rely on names at all.
+    func canRemove(_ resource: GroupResource, uid: String?, named name: String) -> Bool {
+        if isHost(uid: uid, named: name) { return true }
+        let needle = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return false }
+        let sharer = resource.pinnedBy.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return sharer == needle
+    }
+
     // MARK: Cover seed
 
     /// A deterministic seed from the name, so the same group always draws the same cover.
