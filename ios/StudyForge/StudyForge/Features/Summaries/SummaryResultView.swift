@@ -409,7 +409,7 @@ struct SummaryResultView: View {
                 }
             }
             .buttonStyle(SummaryPrimaryButtonStyle())
-            .disabled(viewModel.isDeleting)
+            .disabled(viewModel.isDeleting || viewModel.materialError != nil)
             .accessibilityLabel(L10n.libraryMakeCards.string)
         }
     }
