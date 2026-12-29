@@ -37,11 +37,11 @@ struct PaymentCatalogueTests {
 
     @Test("Plan entitlements match the documented tiers")
     func entitlements() {
-        #expect(SubscriptionPlan.free.dailyAIGenerationLimit == 15)
+        #expect(SubscriptionPlan.free.monthlyAIGenerationLimit == 15)
         #expect(SubscriptionPlan.free.includedMaterials == 20)
         #expect(SubscriptionPlan.free.includedGroupSpaces == 1)
 
-        #expect(SubscriptionPlan.plus.dailyAIGenerationLimit == 100)
+        #expect(SubscriptionPlan.plus.monthlyAIGenerationLimit == 100)
         #expect(SubscriptionPlan.plus.includedMaterials == 200)
         #expect(SubscriptionPlan.plus.includedGroupSpaces == 5)
 
