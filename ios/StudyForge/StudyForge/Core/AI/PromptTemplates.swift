@@ -70,6 +70,8 @@ enum PromptTemplates {
     // MARK: - Per task
 
     static func summarize(_ request: SummaryRequest) -> String {
+        if !request.keptKeyPoints.isEmpty { return summarizeKeptPoints(request) }
+
         let lengthGuidance = switch request.length {
         case .short: "a single takeaway sentence, then three key points"
         case .standard: "a takeaway sentence, then five to seven key points"
@@ -91,6 +93,25 @@ enum PromptTemplates {
         Summarise the material below.
 
         Produce \(lengthGuidance). \(styleGuidance)\(focusGuidance)
+
+        \(source(request.context))
+        """
+    }
+
+    /// Rewrites a summary around the points the student kept, so nothing about a removed point
+    /// survives in the takeaway or the glossary.
+    private static func summarizeKeptPoints(_ request: SummaryRequest) -> String {
+        let points = request.keptKeyPoints.enumerated()
+            .map { "\($0.offset + 1). \($0.element)" }
+            .joined(separator: "\n")
+
+        return """
+        Rewrite a summary of the material below so that it covers ONLY these key points:
+        \(points)
+
+        Write a takeaway sentence about these points alone. Return the key points unchanged and in the same order. \
+        Include a glossary term only if one of these points relies on it. \
+        Do not mention any other topic from the material.
 
         \(source(request.context))
         """
