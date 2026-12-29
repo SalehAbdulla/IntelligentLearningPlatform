@@ -25,7 +25,6 @@ enum SummaryCopy {
     static var editTitleError: String { text("summary.edit.error.title") }
     static var editTldrError: String { text("summary.edit.error.tldr") }
     static var editPointsError: String { text("summary.edit.error.points") }
-    static func reset(hours: Int, minutes: Int) -> String { format("summary.reset", hours, minutes) }
     static var timedOut: String { text("summary.timedOut") }
 
     static var generatingHeading: String { text("summary.generating.heading") }
