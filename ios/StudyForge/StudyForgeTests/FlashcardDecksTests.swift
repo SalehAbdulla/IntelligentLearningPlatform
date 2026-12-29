@@ -121,13 +121,30 @@ struct FlashcardDecksTests {
         #expect(viewModel.sessionDuration == 372)
     }
 
-    @Test("Studied share counts learning and mastered cards")
-    func studiedFraction() {
-        let learned = SpacedRepetitionState(interval: 6, reps: 2)
-        let deck = Deck(title: "Deck", cards: [card(id: "a", sr: learned), card(id: "b", sr: SpacedRepetitionState())])
+    @Test("Strength follows the ratings, and a card that was never studied has none")
+    func strength() throws {
+        func rated(_ ratings: ReviewRating...) -> Flashcard {
+            card(id: "c", sr: ratings.reduce(SpacedRepetitionState()) {
+                SpacedRepetition.nextState($0, rating: $1, now: created)
+            })
+        }
+        func value(_ card: Flashcard) throws -> Double { try #require(card.strength) }
 
-        #expect(DeckListViewModel.studiedFraction(deck) == 0.5)
-        #expect(DeckListViewModel.studiedFraction(Deck(title: "Empty")) == 0)
+        let unstudied = rated()
+        #expect(unstudied.strength == nil)
+        #expect(try value(rated(.again)) < value(rated(.hard)))
+        #expect(try value(rated(.hard)) < value(rated(.good)))
+        #expect(try value(rated(.good)) < value(rated(.easy)))
+        #expect(try value(rated(.good)) < value(rated(.good, .good)))
+        #expect(StrengthLevel(try value(rated(.good, .good, .again))) == .weak)
+        #expect(StrengthLevel(try value(rated(.hard))) == .weak)
+        #expect(StrengthLevel(try value(rated(.good))) == .learning)
+        #expect(StrengthLevel(try value(rated(.good, .good, .good))) == .strong)
+        #expect(try value(rated(.easy, .easy, .easy, .easy, .easy)) == 1)
+
+        let good = rated(.good)
+        #expect(Deck(title: "Half done", cards: [good, unstudied]).strength == good.strength)
+        #expect(Deck(title: "New", cards: [unstudied]).strength == nil)
     }
 
     @Test("Card counts read naturally in the singular and plural")
