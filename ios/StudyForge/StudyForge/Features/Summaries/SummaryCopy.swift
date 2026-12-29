@@ -125,6 +125,11 @@ enum SummaryCopy {
     static var listTitle: String { text("summary.list.title") }
     static var listEmptyTitle: String { text("summary.list.emptyTitle") }
     static var listEmptyBody: String { text("summary.list.emptyBody") }
+    static var listClearSearch: String { text("summary.list.clearSearch") }
+    static var listSearchPrompt: String { text("summary.list.searchPrompt") }
+    static func listPoints(_ count: Int) -> String {
+        count == 1 ? text("summary.list.pointsOne") : format("summary.list.pointsOther", count)
+    }
     static var listOpenLibrary: String { text("summary.list.openLibrary") }
     static var savedHeading: String { text("summary.saved.heading") }
     static var savedLoadFailed: String { text("summary.saved.loadFailed") }
