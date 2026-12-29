@@ -130,3 +130,7 @@
 "summary.recreate.confirmNone"     = "Recreate summary";
 "summary.recreate.confirmOne"      = "Recreate without 1 point";
 "summary.recreate.confirmOther"    = "Recreate without %lld points";
+"summary.list.title"               = "Summaries";
+"summary.list.emptyTitle"          = "No summaries yet";
+"summary.list.emptyBody"           = "Summaries you save appear here. To create one, open your library and choose Summarise on a material.";
+"summary.list.openLibrary"         = "Open library";
