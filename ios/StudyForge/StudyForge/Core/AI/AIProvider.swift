@@ -130,6 +130,8 @@ enum AIError: Error, Equatable {
     case unavailable(AIUnavailableReason)
     /// The engine ran but failed.
     case generationFailed(String)
+    /// The engine is overloaded and stayed so after a retry.
+    case busy
     /// Nothing worth generating from.
     case emptySource
     /// The source exceeds the engine's context window.
@@ -158,6 +160,8 @@ enum AIError: Error, Equatable {
             .notPermitted
         case .unavailable(.notImplemented), .generationFailed, .invalidOutput:
             .server(reference: "ai-\(UUID().uuidString.prefix(6))")
+        case .busy:
+            .aiBusy
         case .emptySource:
             .materialUnreadable(reason: "There wasn't enough text in that material to work with.")
         case .sourceTooLong:
