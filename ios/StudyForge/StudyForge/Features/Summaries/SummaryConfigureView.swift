@@ -58,7 +58,7 @@ struct SummaryConfigureView: View {
                     languageRow
                 }
 
-                focusField
+                SummaryFocusPointsEditor(viewModel: viewModel, isFieldFocused: $isFocusFieldActive)
 
                 if let error = viewModel.error {
                     SFErrorBanner(
@@ -154,49 +154,5 @@ struct SummaryConfigureView: View {
                 .foregroundStyle(ColorTokens.textSecondary)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private var focusField: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(SummaryCopy.focusOptionalLabel)
-                .font(.sfFootnote.weight(.semibold))
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            TextField(
-                "",
-                text: $viewModel.focusTopics,
-                prompt: Text(L10n.summaryFocusPlaceholder.string).foregroundStyle(ColorTokens.textTertiary)
-            )
-            .font(.sfCallout)
-            .foregroundStyle(ColorTokens.textPrimary)
-            .focused($isFocusFieldActive)
-            .submitLabel(.done)
-            .onSubmit { isFocusFieldActive = false }
-            .onChange(of: viewModel.focusTopics) {
-                viewModel.limitFocusTopics()
-            }
-            .padding(.horizontal, Spacing.s4)
-            .frame(minHeight: 52)
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
-                    .strokeBorder(viewModel.focusError == nil ? ColorTokens.outline : ColorTokens.error, lineWidth: 1)
-            )
-            .accessibilityLabel(L10n.summaryFocusLabel.string)
-
-            HStack(alignment: .top) {
-                if let focusError = viewModel.focusError {
-                    Label(focusError, systemImage: "exclamationmark.circle.fill")
-                        .foregroundStyle(ColorTokens.error)
-                } else {
-                    Text(SummaryCopy.focusHint)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                }
-                Spacer()
-                Text(verbatim: "\(viewModel.focusTopics.count)/\(SummaryLimits.focusMaxCharacters)")
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .monospacedDigit()
-            }
-            .font(.sfFootnote)
-        }
     }
 }
