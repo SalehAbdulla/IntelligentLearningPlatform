@@ -12,14 +12,15 @@ struct FlashcardReviewView: View {
     @State private var viewModel: FlashcardReviewViewModel
     @State private var hasCelebrated = false
     @State private var showsStats = false
+    @State private var sourceCard: Flashcard?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var checkSize: CGFloat = 64
 
-    init(deck: Deck, store: any DeckStore) {
+    init(deck: Deck, store: any DeckStore, materialStore: any MaterialStore) {
         _viewModel = State(
-            initialValue: FlashcardReviewViewModel(deck: deck, store: store)
+            initialValue: FlashcardReviewViewModel(deck: deck, store: store, materials: materialStore)
         )
     }
 
@@ -50,6 +51,12 @@ struct FlashcardReviewView: View {
                     }
                 }
             }
+            .sheet(item: $sourceCard) { card in
+                if let source = viewModel.sources[card.id] {
+                    FlashcardSourceSheet(card: card, source: source)
+                }
+            }
+            .task { await viewModel.loadSources() }
             .sensoryFeedback(.selection, trigger: viewModel.isShowingAnswer)
             .sensoryFeedback(.success, trigger: viewModel.phase) { _, newPhase in
                 newPhase == .summary
@@ -78,9 +85,22 @@ struct FlashcardReviewView: View {
             Spacer(minLength: 0)
 
             if let card = viewModel.currentCard {
-                cardView(card)
-                    .id(card.id)
-                    .transition(cardTransition)
+                VStack(spacing: Spacing.s3) {
+                    cardView(card)
+
+                    // Below the card rather than on its face, so it stays a control of its own:
+                    // the face turns in 3D and reads as one element. Its space is kept while the
+                    // answer is hidden, so revealing does not move the card.
+                    if let source = viewModel.sources[card.id] {
+                        FlashcardSourceChip(source: source) { sourceCard = card }
+                            .opacity(viewModel.isShowingAnswer ? 1 : 0)
+                            .allowsHitTesting(viewModel.isShowingAnswer)
+                            .accessibilityHidden(!viewModel.isShowingAnswer)
+                            .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.isShowingAnswer)
+                    }
+                }
+                .id(card.id)
+                .transition(cardTransition)
             }
 
             Spacer(minLength: 0)
@@ -143,7 +163,6 @@ struct FlashcardReviewView: View {
                 text: promptText(card),
                 tint: ColorTokens.primary,
                 systemImage: "questionmark.circle.fill",
-                citation: nil,
                 badge: badge
             )
             .opacity(isShowingAnswer ? 0 : 1)
@@ -152,7 +171,6 @@ struct FlashcardReviewView: View {
                 text: answerText(card),
                 tint: ColorTokens.success,
                 systemImage: "lightbulb.fill",
-                citation: viewModel.citationLabel,
                 badge: badge
             )
             .opacity(isShowingAnswer ? 1 : 0)
@@ -208,7 +226,7 @@ struct FlashcardReviewView: View {
         return text
     }
 
-    private func cardFace(text: AttributedString, tint: Color, systemImage: String, citation: String?, badge: String?) -> some View {
+    private func cardFace(text: AttributedString, tint: Color, systemImage: String, badge: String?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s4) {
             HStack {
                 Image(systemName: systemImage)
@@ -234,25 +252,6 @@ struct FlashcardReviewView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-
-            if let citation {
-                HStack(spacing: Spacing.s2) {
-                    Image(systemName: "quote.opening")
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.primary)
-                        .accessibilityHidden(true)
-
-                    Text(citation)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.onPrimaryContainer)
-                        .padding(.horizontal, Spacing.s2)
-                        .padding(.vertical, Spacing.s1)
-                        .background(
-                            ColorTokens.primaryContainer,
-                            in: .capsule
-                        )
-                }
-            }
         }
         .frame(maxWidth: .infinity, minHeight: Spacing.s12 * 4)
         .padding(Spacing.s4)
@@ -577,6 +576,7 @@ private struct RatingPressStyle: ButtonStyle {
                 )
             ]
         ),
-        store: InMemoryDeckStore()
+        store: InMemoryDeckStore(),
+        materialStore: InMemoryMaterialStore(seededWith: Material.samples)
     )
 }
