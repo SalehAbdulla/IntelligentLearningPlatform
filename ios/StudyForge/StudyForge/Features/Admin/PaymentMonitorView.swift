@@ -108,50 +108,55 @@ struct PaymentMonitorView: View {
     // MARK: List
 
     private var list: some View {
-        VStack(spacing: 0) {
+        // The `List` is the root again. The tall summary header (stat tiles + segmented filter) is
+        // its FIRST ROW rather than a sibling above it in a `VStack` — the shape that left the F09
+        // group board with nothing to draw. Pinned with `safeAreaInset` it would eat the screen, so
+        // it scrolls with the content instead.
+        List {
             header
                 .padding(Layout.screenMargin)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
 
-            List {
-                chartCard
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(
-                        top: Spacing.s2,
-                        leading: Layout.screenMargin,
-                        bottom: Spacing.s2,
-                        trailing: Layout.screenMargin
-                    ))
+            chartCard
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(
+                    top: Spacing.s2,
+                    leading: Layout.screenMargin,
+                    bottom: Spacing.s2,
+                    trailing: Layout.screenMargin
+                ))
 
-                if viewModel.visiblePayments.isEmpty {
-                    filteredEmptyState
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                } else {
-                    ForEach(viewModel.visiblePayments) { payment in
-                        Button { selectedPaymentId = payment.id } label: { row(payment) }
-                            .buttonStyle(.plain)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(
-                                top: Spacing.s1,
-                                leading: Layout.screenMargin,
-                                bottom: Spacing.s1,
-                                trailing: Layout.screenMargin
-                            ))
-                    }
-                }
-
-                // Lets the last charge scroll fully clear of the floating tab bar.
-                AdminBottomClearance()
+            if viewModel.visiblePayments.isEmpty {
+                filteredEmptyState
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
+            } else {
+                ForEach(viewModel.visiblePayments) { payment in
+                    Button { selectedPaymentId = payment.id } label: { row(payment) }
+                        .buttonStyle(.plain)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(
+                            top: Spacing.s1,
+                            leading: Layout.screenMargin,
+                            bottom: Spacing.s1,
+                            trailing: Layout.screenMargin
+                        ))
+                }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+
+            // Lets the last charge scroll fully clear of the floating tab bar.
+            AdminBottomClearance()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
         .frame(maxWidth: .infinity)
     }
