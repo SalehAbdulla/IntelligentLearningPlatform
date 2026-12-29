@@ -81,9 +81,4 @@ final class DeckListViewModel {
     func dismissDeletionError() {
         deletionError = nil
     }
-
-    static func studiedFraction(_ deck: Deck) -> Double {
-        guard !deck.cards.isEmpty else { return 0 }
-        return Double(deck.learningCount + deck.masteredCount) / Double(deck.cards.count)
-    }
 }
