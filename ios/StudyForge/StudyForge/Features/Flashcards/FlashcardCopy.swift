@@ -22,8 +22,15 @@ enum FlashcardCopy {
         return format("deck.lastReviewed", relative)
     }
 
-    static func studied(_ fraction: Double) -> String {
-        format("deck.studied", fraction.formatted(.percent.precision(.fractionLength(0))))
+    static func strength(_ level: String, _ value: Double) -> String {
+        format("strength.value", level, value.formatted(.percent.precision(.fractionLength(0))))
+    }
+    static var strengthWeak: String { text("strength.weak") }
+    static var strengthLearning: String { text("strength.learning") }
+    static var strengthStrong: String { text("strength.strong") }
+    static var cardNotStudied: String { text("card.notStudied") }
+    static func deckNotStudied(_ deck: Deck) -> String {
+        deck.newCount == deck.cards.count ? text("deck.notStarted") : format("deck.notStudied", deck.newCount)
     }
 
     static var deleteAction: String { text("deck.delete.action") }
