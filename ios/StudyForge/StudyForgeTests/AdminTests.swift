@@ -60,19 +60,19 @@ struct AIConfigurationTests {
     @Test("The default is the shipped behaviour")
     func defaults() {
         #expect(AIConfiguration.default.policy == .onDeviceFirst)
-        #expect(AIConfiguration.default.dailyQuotaOverride == nil)
+        #expect(AIConfiguration.default.monthlyQuotaOverride == nil)
         #expect(AIConfiguration.default.isDefault)
     }
 
     @Test("An override wins, and no override falls back to the plan")
     func effectiveQuota() {
         #expect(AIConfiguration().effectiveQuota(planLimit: 20) == 20)
-        #expect(AIConfiguration(policy: .cloudFirst, dailyQuotaOverride: 50).effectiveQuota(planLimit: 20) == 50)
+        #expect(AIConfiguration(policy: .cloudFirst, monthlyQuotaOverride: 50).effectiveQuota(planLimit: 20) == 50)
     }
 
     @Test("A configuration round-trips through JSON")
     func codableRoundTrip() throws {
-        let original = AIConfiguration(policy: .offlineOnly, dailyQuotaOverride: 5)
+        let original = AIConfiguration(policy: .offlineOnly, monthlyQuotaOverride: 5)
         let data = try JSONEncoder().encode(original)
         let decoded = try JSONDecoder().decode(AIConfiguration.self, from: data)
         #expect(decoded == original)
@@ -94,9 +94,9 @@ struct AIConfigurationStoreTests {
     @Test("Saving the configuration reads back")
     func saveReadsBack() async throws {
         let store = InMemoryAIConfigurationStore()
-        try await store.save(AIConfiguration(policy: .cloudFirst, dailyQuotaOverride: 10))
+        try await store.save(AIConfiguration(policy: .cloudFirst, monthlyQuotaOverride: 10))
         #expect(try await store.configuration().policy == .cloudFirst)
-        #expect(try await store.configuration().dailyQuotaOverride == 10)
+        #expect(try await store.configuration().monthlyQuotaOverride == 10)
     }
 
     @Test("The audit trail grows and reads newest first")
@@ -130,12 +130,12 @@ struct AIConfigurationStoreTests {
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let writer = FileAIConfigurationStore(directory: directory)
-        try await writer.save(AIConfiguration(policy: .offlineOnly, dailyQuotaOverride: 5))
+        try await writer.save(AIConfiguration(policy: .offlineOnly, monthlyQuotaOverride: 5))
         try await writer.record(AuditEntry(action: .aiConfigChanged, actorName: "A", detail: "changed"))
 
         let reader = FileAIConfigurationStore(directory: directory)
         #expect(try await reader.configuration().policy == .offlineOnly)
-        #expect(try await reader.configuration().dailyQuotaOverride == 5)
+        #expect(try await reader.configuration().monthlyQuotaOverride == 5)
         #expect(try await reader.auditLog().count == 1)
     }
 
@@ -216,7 +216,7 @@ struct AIAdminViewModelTests {
 
         // Persisted.
         #expect(try await store.configuration().policy == .cloudFirst)
-        #expect(try await store.configuration().dailyQuotaOverride == 10)
+        #expect(try await store.configuration().monthlyQuotaOverride == 10)
 
         // Applied to the objects that actually enforce them.
         #expect(router.policy == .cloudFirst)
@@ -233,7 +233,7 @@ struct AIAdminViewModelTests {
 
     @Test("The plan default clears the override rather than freezing today's number")
     func planDefaultClearsTheOverride() async throws {
-        let store = InMemoryAIConfigurationStore(configuration: AIConfiguration(dailyQuotaOverride: 50))
+        let store = InMemoryAIConfigurationStore(configuration: AIConfiguration(monthlyQuotaOverride: 50))
         let (viewModel, _, governor) = model(store: store)
         await viewModel.load()
         #expect(viewModel.usesPlanDefaultQuota == false)
@@ -241,9 +241,9 @@ struct AIAdminViewModelTests {
         viewModel.usesPlanDefaultQuota = true
         await viewModel.save()
 
-        #expect(try await store.configuration().dailyQuotaOverride == nil)
+        #expect(try await store.configuration().monthlyQuotaOverride == nil)
         #expect(governor.limitOverride == nil)
-        #expect(governor.limit == governor.plan.dailyAIGenerationLimit)
+        #expect(governor.limit == governor.plan.monthlyAIGenerationLimit)
     }
 
     @Test("The cost readout follows the ceiling that would apply")
@@ -251,8 +251,8 @@ struct AIAdminViewModelTests {
         let (viewModel, _, governor) = model()
         await viewModel.load()
 
-        #expect(viewModel.effectiveQuota == governor.plan.dailyAIGenerationLimit)
-        #expect(viewModel.usedToday == 0)
+        #expect(viewModel.effectiveQuota == governor.plan.monthlyAIGenerationLimit)
+        #expect(viewModel.usedThisMonth == 0)
 
         viewModel.usesPlanDefaultQuota = false
         viewModel.quotaOverride = 5
