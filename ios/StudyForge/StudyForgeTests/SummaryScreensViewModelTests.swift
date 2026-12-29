@@ -240,17 +240,76 @@ struct SummaryScreensViewModelTests {
         #expect(SummaryLimits.wordCount(of: "Tree has one root") == 4)
     }
 
-    @Test("Invalid focus topics block generation", arguments: [
-        "a, b, c, d, e, f",
-        "trees, Trees",
-        "!!!",
-    ])
-    func invalidFocusTopicsBlockGeneration(_ topics: String) {
+    @Test("Focus points are added one at a time, trimmed, and the field is cleared")
+    func addFocusPoints() {
         let viewModel = model()
-        viewModel.focusTopics = topics
+        #expect(viewModel.canAddFocusPoint == false)
 
+        viewModel.focusDraft = "  Binary trees "
+        #expect(viewModel.canAddFocusPoint)
+        #expect(viewModel.addFocusPoint())
+        viewModel.focusDraft = "Traversal"
+        #expect(viewModel.addFocusPoint())
+
+        #expect(viewModel.focusPoints == ["Binary trees", "Traversal"])
+        #expect(viewModel.focusDraft.isEmpty)
+    }
+
+    @Test("A repeated or symbol-only focus point is refused, and typing clears the error", arguments: ["TREES", "!!!"])
+    func invalidFocusPointIsRefused(_ draft: String) {
+        let viewModel = model()
+        viewModel.focusDraft = "Trees"
+        viewModel.addFocusPoint()
+
+        viewModel.focusDraft = draft
+        #expect(viewModel.addFocusPoint() == false)
         #expect(viewModel.focusError != nil)
-        #expect(viewModel.canGenerate == false)
+        #expect(viewModel.focusPoints == ["Trees"])
+        #expect(viewModel.generate() == nil, "an invalid typed point is not silently dropped")
+        #expect(viewModel.step == .configure)
+
+        viewModel.focusDraft = "Roots"
+        #expect(viewModel.focusError == nil)
+    }
+
+    @Test("Ten focus points is the maximum, and removing one makes room")
+    func focusPointLimit() {
+        let viewModel = model()
+        for index in 1...10 {
+            viewModel.focusDraft = "Point \(index)"
+            #expect(viewModel.addFocusPoint())
+        }
+        #expect(viewModel.hasReachedFocusLimit)
+
+        viewModel.focusDraft = "Point 11"
+        #expect(viewModel.canAddFocusPoint == false)
+        #expect(viewModel.addFocusPoint() == false)
+        #expect(viewModel.focusPoints.count == 10)
+
+        viewModel.removeFocusPoint("Point 3")
+        #expect(viewModel.focusPoints.contains("Point 3") == false)
+        #expect(viewModel.addFocusPoint())
+        #expect(viewModel.focusPoints.last == "Point 11")
+    }
+
+    @Test("A long focus point is cut to the character limit")
+    func focusPointLength() {
+        let viewModel = model()
+        viewModel.focusDraft = String(repeating: "a", count: 60)
+        #expect(viewModel.focusDraft.count == SummaryLimits.focusMaxPointCharacters)
+    }
+
+    @Test("Focus points are optional, and one left in the field is included when generating")
+    func focusPointsAreOptionalAndPendingDraftCounts() async {
+        let plain = model()
+        await plain.generate()?.value
+        #expect(plain.step == .result)
+
+        let pending = model()
+        pending.focusDraft = "Traversal"
+        await pending.generate()?.value
+        #expect(pending.step == .result)
+        #expect(pending.focusPoints == ["Traversal"])
     }
 
     @Test("Saving writes the summary to the store, and saving again after an edit updates it")
