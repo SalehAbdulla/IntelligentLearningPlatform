@@ -167,7 +167,7 @@ final class PaywallViewModel {
     }
 
     /// The three limits the card lists under the price, as "label value" rows: AI generations
-    /// per day, saved materials and group spaces.
+    /// a month, saved materials and group spaces.
     ///
     /// WHY THE WORDS COME FROM `L10n` AND NOT A NEW STRING
     /// ---------------------------------------------------
@@ -185,7 +185,7 @@ final class PaywallViewModel {
     /// would make one list hold two different kinds of claim.
     func limitRows(_ plan: SubscriptionPlan) -> [String] {
         [
-            "\(L10n.subscriptionFeatureAI.string) \(capLabel(plan.dailyAIGenerationLimit))",
+            "\(L10n.subscriptionFeatureAI.string) \(capLabel(plan.monthlyAIGenerationLimit))",
             "\(L10n.subscriptionFeatureMaterials.string) \(capLabel(plan.includedMaterials))",
             "\(L10n.subscriptionFeatureGroups.string) \(capLabel(plan.includedGroupSpaces))",
         ]
@@ -234,9 +234,9 @@ final class PaywallViewModel {
     /// The compare table's AI cell: "Unlimited*" on Pro, where the asterisk points at the
     /// fair-use footnote under the table. Every other tier is the plain number.
     func compareAIText(_ plan: SubscriptionPlan) -> String {
-        plan.dailyAIGenerationLimit == .max
+        plan.monthlyAIGenerationLimit == .max
             ? L10n.subscriptionUnlimitedMarked.string
-            : "\(plan.dailyAIGenerationLimit)"
+            : "\(plan.monthlyAIGenerationLimit)"
     }
 
     /// The body of one tier's "leaves out" card on L02.
@@ -249,7 +249,7 @@ final class PaywallViewModel {
         switch plan {
         case .free:
             return L10n.subscriptionLeavesOutFree.string(
-                plan.dailyAIGenerationLimit,
+                plan.monthlyAIGenerationLimit,
                 plan.includedMaterials ?? 0,
                 proposedMemberCap(plan)
             )
