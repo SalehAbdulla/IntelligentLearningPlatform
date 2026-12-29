@@ -13,7 +13,6 @@ struct DeckListView: View {
     @State private var viewModel: DeckListViewModel
     @State private var isCreating = false
     @State private var pendingDeletion: Deck?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasAppeared = false
 
@@ -158,90 +157,50 @@ struct DeckListView: View {
     }
 
     private func row(_ deck: Deck) -> some View {
-        let due = deck.dueCount()
-        let studied = DeckListViewModel.studiedFraction(deck)
-        let tint = ColorTokens.Subject.color(for: deck.id)
-        return HStack(spacing: Spacing.s3) {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
             VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(deck.title)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
                     .lineLimit(2)
 
-                Text(FlashcardCopy.cardCount(deck.cards.count))
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-
-                let meta = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s1))
-                    : AnyLayout(HStackLayout(spacing: Spacing.s2))
-                meta {
-                    dueBadge(due)
-                    lastReviewed(deck)
+                SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s1) {
+                    Text(FlashcardCopy.cardCount(deck.cards.count))
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                    if let strength = deck.strength {
+                        StrengthLabel(strength: strength)
+                    }
                 }
             }
 
-            Spacer(minLength: Spacing.s2)
-
-            ZStack {
-                Circle()
-                    .fill(tint.opacity(0.12))
-                Circle()
-                    .stroke(tint.opacity(0.25), lineWidth: 4)
-                Circle()
-                    .trim(from: 0, to: hasAppeared ? studied : 0)
-                    .stroke(tint, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(
-                        Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion).delay(reduceMotion ? 0 : 0.2),
-                        value: hasAppeared
-                    )
-                    .animation(Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion), value: studied)
-                Text(studied.formatted(.percent.precision(.fractionLength(0))))
-                    .font(.sfCaption.weight(.semibold))
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
+            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s1) {
+                dueBadge(deck.dueCount())
+                if deck.newCount > 0 {
+                    NotStudiedBadge(title: FlashcardCopy.deckNotStudied(deck))
+                }
             }
-            .frame(width: 52, height: 52)
-            .accessibilityHidden(true)
+
+            if deck.strength != nil {
+                lastReviewed(deck)
+            }
         }
-        .padding(.vertical, Spacing.s3)
-        .padding(.leading, Spacing.s4)
-        .padding(.trailing, Spacing.s3)
-        .background {
-            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
-                .fill(ColorTokens.surfaceVariant)
-            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [tint.opacity(0.14), .clear],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-        }
-        .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: Radius.l, bottomLeadingRadius: Radius.l)
-                .fill(tint)
-                .frame(width: 5)
-        }
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
-                .strokeBorder(due > 0 ? tint.opacity(0.5) : ColorTokens.outline)
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .strengthCard(deck.strength)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(FlashcardCopy.studied(studied))
     }
 
     private func dueBadge(_ due: Int) -> some View {
-        Label(FlashcardCopy.due(due), systemImage: due > 0 ? "flame.fill" : "checkmark")
-            .labelStyle(.titleAndIcon)
-            .font(.sfCaption.weight(.semibold))
-            .foregroundStyle(due > 0 ? ColorTokens.onAccent : ColorTokens.textSecondary)
-            .padding(.horizontal, Spacing.s2)
-            .padding(.vertical, 2)
-            .background(due > 0 ? ColorTokens.warning : ColorTokens.surface, in: .capsule)
+        HStack(spacing: Spacing.s1) {
+            Image(systemName: due > 0 ? "flame.fill" : "checkmark")
+                .accessibilityHidden(true)
+            Text(FlashcardCopy.due(due))
+        }
+        .font(.sfCaption.weight(.semibold))
+        .foregroundStyle(due > 0 ? ColorTokens.warningText : ColorTokens.textSecondary)
+        .padding(.horizontal, Spacing.s2)
+        .padding(.vertical, 2)
+        .background(due > 0 ? ColorTokens.warning.opacity(0.16) : ColorTokens.surface, in: .capsule)
     }
 
     private func lastReviewed(_ deck: Deck) -> some View {
