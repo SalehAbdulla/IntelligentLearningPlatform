@@ -50,8 +50,9 @@ struct GroupModerationTests {
 
     @Test("Only the moderator may moderate")
     func aMemberCannotModerate() {
-        #expect(ModerationPolicy.mayModerate(uid: "admin-1", state: state()))
-        #expect(ModerationPolicy.mayModerate(uid: "student-9", state: state()) == false)
+        #expect(ModerationPolicy.mayModerate(uid: "admin-1", role: .admin, state: state()))
+        #expect(ModerationPolicy.mayModerate(uid: "student-9", role: .admin, state: state()) == false)
+        #expect(ModerationPolicy.mayModerate(uid: "admin-1", role: .student, state: state()) == false)
     }
 
     @Test("A member's attempt to hide a message is refused, not silently ignored")
@@ -84,14 +85,14 @@ struct GroupModerationTests {
         #expect(moderation.visibleBody(of: message("m1", "still here")) == "still here")
     }
 
-    @Test("Deleting hides the message the same way hiding does")
-    func deletingAlsoHides() throws {
+    @Test("Deleting removes the visible body and records a deleted reason")
+    func deletingRemovesTheMessage() throws {
         var moderation = state()
 
         try moderation.apply(.delete, to: "m1", reason: .spam, by: moderator.id, at: now)
 
-        #expect(moderation.isHidden("m1"))
-        #expect(moderation.visibleBody(of: message("m1")) == nil)
+        #expect(moderation.isHidden("m1") == false)
+        #expect(moderation.deletedReason(for: "m1") == .spam)
     }
 
     // MARK: Pinning

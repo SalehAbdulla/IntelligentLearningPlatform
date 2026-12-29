@@ -25,6 +25,7 @@ struct ContentStudioView: View {
     @State private var materials: [Material] = []
     @State private var selectedMaterial: Material?
     @State private var showingSuccess = false
+    @State private var materialLoadError: AppError?
 
     init(container: AppContainer, courseId: String) {
         self.container = container
@@ -48,6 +49,14 @@ struct ContentStudioView: View {
                 generatingView
             } else if let error = viewModel.generationError {
                 errorView(error)
+            } else if let error = materialLoadError {
+                SFErrorBanner(
+                    error: error,
+                    onRecover: { Task { await loadMaterials() } },
+                    recoverTitle: L10n.commonRetry.string
+                )
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else if showingSuccess {
                 successView
             } else {
@@ -108,6 +117,7 @@ struct ContentStudioView: View {
                         store: container.courses,
                         ai: container.ai
                     )
+                    showingSuccess = false
                 } label: {
                     HStack(spacing: Spacing.s3) {
                         Image(systemName: material.source.symbolName)
@@ -157,19 +167,19 @@ struct ContentStudioView: View {
             SFPrimaryButton(
                 title: L10n.tutorContentStudioGenerateSummary.string,
                 isEnabled: canGenerate,
-                action: { Task { await viewModel.generateSummary() } }
+                action: { Task { await generateSummary() } }
             )
 
             SFPrimaryButton(
                 title: L10n.tutorContentStudioGenerateFlashcards.string,
                 isEnabled: canGenerate,
-                action: { Task { await viewModel.generateFlashcards() } }
+                action: { Task { await generateFlashcards() } }
             )
 
             SFPrimaryButton(
                 title: L10n.tutorContentStudioGenerateQuiz.string,
                 isEnabled: canGenerate,
-                action: { Task { await viewModel.generateQuiz() } }
+                action: { Task { await generateQuiz() } }
             )
         }
     }
@@ -252,7 +262,30 @@ private func errorView(_ error: AppError) -> some View {
     // MARK: Actions
 
     private func loadMaterials() async {
-        materials = (try? await container.materials.all()) ?? []
+        do {
+            materials = try await container.materials.all().filter {
+                $0.courseId == courseId
+            }
+            materialLoadError = nil
+        } catch {
+            materials = []
+            materialLoadError = AppError.from(error)
+        }
+    }
+
+    private func generateSummary() async {
+        await viewModel.generateSummary()
+        showingSuccess = viewModel.generationError == nil && viewModel.lastGeneratedItem != nil
+    }
+
+    private func generateFlashcards() async {
+        await viewModel.generateFlashcards()
+        showingSuccess = viewModel.generationError == nil && viewModel.lastGeneratedItem != nil
+    }
+
+    private func generateQuiz() async {
+        await viewModel.generateQuiz()
+        showingSuccess = viewModel.generationError == nil && viewModel.lastGeneratedItem != nil
     }
 }
 

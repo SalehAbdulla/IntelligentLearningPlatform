@@ -46,11 +46,13 @@ final class LiveQuizViewModel {
     private let group: StudyGroup?
     private let quizStore: any QuizStore
     private let myPlayerId: String
+    private let initialQuizId: String?
 
-    init(group: StudyGroup?, me: String, quizStore: any QuizStore) {
+    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil) {
         self.group = group
         self.me = me
         self.quizStore = quizStore
+        self.initialQuizId = initialQuizId
         self.groupName = group?.name ?? ""
         self.isHost = group?.members.contains { $0.name == me && $0.isOwner } ?? true
         self.myPlayerId = group?.members.first { $0.name == me }?.id ?? "me"
@@ -103,7 +105,11 @@ final class LiveQuizViewModel {
     func load() async {
         do {
             quizzes = try await quizStore.all()
-            if selectedQuizId == nil { selectedQuizId = quizzes.first?.id }
+            if let initialQuizId, quizzes.contains(where: { $0.id == initialQuizId }) {
+                selectedQuizId = initialQuizId
+            } else if selectedQuizId == nil {
+                selectedQuizId = quizzes.first?.id
+            }
         } catch {
             self.error = AppError.from(error)
         }

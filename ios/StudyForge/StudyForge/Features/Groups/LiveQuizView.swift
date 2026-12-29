@@ -21,13 +21,21 @@ import SwiftUI
 struct LiveQuizView: View {
 
     @State private var viewModel: LiveQuizViewModel
+    @State private var selectedRating: Int?
     @Environment(\.dismiss) private var dismiss
 
     /// Drives both clocks: the lobby filling in, and the per-question countdown.
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    init(group: StudyGroup?, me: String, quizStore: any QuizStore) {
-        _viewModel = State(initialValue: LiveQuizViewModel(group: group, me: me, quizStore: quizStore))
+    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil) {
+        _viewModel = State(
+            initialValue: LiveQuizViewModel(
+                group: group,
+                me: me,
+                quizStore: quizStore,
+                initialQuizId: initialQuizId
+            )
+        )
     }
 
     private var title: String {
@@ -38,6 +46,8 @@ struct LiveQuizView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
+                    simulationNotice
+
                     switch viewModel.phase {
                     case .lobby: lobby
                     case .question: question
@@ -329,13 +339,64 @@ struct LiveQuizView: View {
             }
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
-                SFPrimaryButton(title: viewModel.rematchTitle) { viewModel.rematch() }
+                ratingSection
+                SFPrimaryButton(title: viewModel.rematchTitle) {
+                    selectedRating = nil
+                    viewModel.rematch()
+                }
                 Button(viewModel.reviewTitle) { viewModel.toggleReview() }
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.primary)
                     .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
             }
         }
+    }
+
+    private var simulationNotice: some View {
+        Label(
+            "Opponents are simulated locally · shared multiplayer is Planned.",
+            systemImage: "info.circle"
+        )
+        .font(.sfCaption)
+        .foregroundStyle(ColorTokens.textSecondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s3)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+    }
+
+    private var ratingSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Text("Rate this quiz")
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textPrimary)
+
+            HStack(spacing: Spacing.s2) {
+                ForEach(1...5, id: \.self) { rating in
+                    Button {
+                        selectedRating = rating
+                    } label: {
+                        Image(systemName: (selectedRating ?? 0) >= rating ? "star.fill" : "star")
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Rate \(rating) out of 5")
+                }
+            }
+
+            if let selectedRating {
+                Text("Selected \(selectedRating)/5 locally; it is not saved.")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+
+            Text("Saved ratings and author self-rating checks are Planned; quiz authorship is not stored.")
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s3)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
     }
 
     private func leaderboardRow(rank: Int, player: LiveQuizPlayer) -> some View {

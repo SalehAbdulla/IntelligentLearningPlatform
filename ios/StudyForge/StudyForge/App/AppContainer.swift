@@ -596,7 +596,9 @@ extension AppContainer {
             // one until a Tap account exists; swapping it is the one-line change `payments:`
             // exists for.
             subscriptions: FileSubscriptionStore(),
-            courses: FileCourseStore(),
+            courses: source == .skippedForTests
+                ? InMemoryCourseStore()
+                : FirestoreCourseStore(),
             coach: FileCoachStore()
         )
     }

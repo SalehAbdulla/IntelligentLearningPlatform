@@ -112,10 +112,12 @@ final class ReviewQueueViewModel {
         error = nil
 
         do {
+            var approved: [ReviewItem] = []
             for var item in items {
                 try item.decide(.approve)
-                try await store.upsert(item)
+                approved.append(item)
             }
+            try await store.approveReviewItems(approved)
             await load()
         } catch {
             self.error = AppError.from(error)

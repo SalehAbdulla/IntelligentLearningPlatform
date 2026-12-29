@@ -65,6 +65,7 @@ struct RecallSpaceView: View {
     /// The learning steps still in progress when the sitting closed. Held here so the rebuild on
     /// dismiss puts those cards back in the queue instead of forgetting that they are mid-step.
     @State private var sessionSteps: [String: Int] = [:]
+    @State private var isSettingsPresented = false
 
     private let deckStore: any DeckStore
 
@@ -95,9 +96,24 @@ struct RecallSpaceView: View {
         .background(ColorTokens.surface)
         .navigationTitle(L10n.flashcardReviewTitle.string)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    isSettingsPresented = true
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                }
+                .accessibilityLabel("Recall settings")
+            }
+        }
         .task { await viewModel.load() }
         .sheet(isPresented: $isSessionPresented, onDismiss: { onSessionClosed() }) {
             session
+        }
+        .sheet(isPresented: $isSettingsPresented) {
+            RecallSettingsView(settings: viewModel.settings) { newSettings in
+                await viewModel.saveSettings(newSettings)
+            }
         }
     }
 
@@ -292,7 +308,10 @@ struct RecallSpaceView: View {
             store: deckStore,
             settings: viewModel.settings,
             learningSteps: viewModel.learningSteps,
-            onClose: { steps in sessionSteps = steps }
+            onClose: { steps in sessionSteps = steps },
+            onSaveSettings: { newSettings in
+                await viewModel.saveSettings(newSettings)
+            }
         )
     }
 
@@ -306,6 +325,140 @@ struct RecallSpaceView: View {
         Task {
             viewModel.setLearningSteps(sessionSteps)
             await viewModel.reload()
+        }
+    }
+}
+
+/// O04's settings form. It is also presented from an active session so changed ceilings and
+/// learning steps take effect before the next card is rated.
+struct RecallSettingsView: View {
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var stepMinutesText: String
+    @State private var newCardsPerDay: Int
+    @State private var maxReviewsPerDay: Int
+    @State private var graduatingIntervalDays: Int
+    @State private var matureAfterDays: Int
+    @State private var saveError: AppError?
+    @State private var validationMessage: String?
+    @State private var isSaving = false
+
+    private let onSave: (RecallSettings) async -> AppError?
+
+    init(
+        settings: RecallSettings,
+        onSave: @escaping (RecallSettings) async -> AppError?
+    ) {
+        _stepMinutesText = State(initialValue: settings.learningStepMinutes.map(String.init).joined(separator: ", "))
+        _newCardsPerDay = State(initialValue: settings.newCardsPerDay)
+        _maxReviewsPerDay = State(initialValue: settings.maxReviewsPerDay)
+        _graduatingIntervalDays = State(initialValue: settings.graduatingIntervalDays)
+        _matureAfterDays = State(initialValue: settings.matureAfterDays)
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Learning steps") {
+                    TextField("Minutes, separated by commas", text: $stepMinutesText)
+                        .keyboardType(.numbersAndPunctuation)
+                        .accessibilityLabel("Learning steps in minutes")
+                    Text("Example: 1, 10")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+
+                Section("Daily limits") {
+                    Stepper("New cards: \(newCardsPerDay)", value: $newCardsPerDay, in: 0...500)
+                    Stepper("Reviews: \(maxReviewsPerDay)", value: $maxReviewsPerDay, in: 0...5000)
+                }
+
+                Section("Graduation") {
+                    Stepper(
+                        "Graduate after: \(graduatingIntervalDays) days",
+                        value: $graduatingIntervalDays,
+                        in: 1...365
+                    )
+                    Stepper(
+                        "Mature after: \(matureAfterDays) days",
+                        value: $matureAfterDays,
+                        in: graduatingIntervalDays...365
+                    )
+                }
+
+                if let validationMessage {
+                    Section {
+                        Text(validationMessage)
+                            .foregroundStyle(ColorTokens.error)
+                    }
+                }
+
+                if let saveError {
+                    Section {
+                        Text(saveError.title)
+                            .font(.sfBodyEmph)
+                            .foregroundStyle(ColorTokens.error)
+                        Text(saveError.message)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    }
+                }
+            }
+            .disabled(isSaving)
+            .navigationTitle("Recall settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.commonCancel.string) { dismiss() }
+                        .disabled(isSaving)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.profileEditSave.string) {
+                        Task { await save() }
+                    }
+                    .disabled(isSaving)
+                }
+            }
+            .onChange(of: graduatingIntervalDays) { _, newValue in
+                matureAfterDays = max(matureAfterDays, newValue)
+            }
+        }
+    }
+
+    private var parsedStepMinutes: [Int]? {
+        let parts = stepMinutesText.split(separator: ",", omittingEmptySubsequences: false)
+        let values = parts.compactMap {
+            Int($0.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        guard !parts.isEmpty, values.count == parts.count, values.allSatisfy({ $0 > 0 }) else {
+            return nil
+        }
+        return values
+    }
+
+    private func save() async {
+        guard let steps = parsedStepMinutes else {
+            validationMessage = "Enter one or more positive minute values, separated by commas."
+            return
+        }
+
+        validationMessage = nil
+        saveError = nil
+        isSaving = true
+        defer { isSaving = false }
+
+        let settings = RecallSettings(
+            learningStepMinutes: steps,
+            newCardsPerDay: newCardsPerDay,
+            maxReviewsPerDay: maxReviewsPerDay,
+            graduatingIntervalDays: graduatingIntervalDays,
+            matureAfterDays: matureAfterDays
+        )
+        if let error = await onSave(settings) {
+            saveError = error
+        } else {
+            dismiss()
         }
     }
 }

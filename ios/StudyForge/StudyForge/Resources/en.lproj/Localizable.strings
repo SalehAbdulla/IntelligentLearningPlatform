@@ -352,7 +352,7 @@
 "flashcard.source"                = "Source";
 
 /* ── F04 Review (docs/03 §E, E05–E07) ────────────────────────────────── */
-"flashcard.reviewTitle"          = "Study";
+"flashcard.reviewTitle"          = "Recall Space";
 "flashcard.progress"             = "%d of %d";
 "flashcard.tapToReveal"          = "Tap to reveal the answer";
 "flashcard.rating.again"         = "Again";
@@ -1038,3 +1038,14 @@
 "coach.cloudPrivacyNote"          = "The cloud generates the wording, but the passages are found on your device. Your files are never uploaded.";
 "coach.continueOffline"           = "Continue offline";
 
+
+
+// F011 Tutor Content Studio
+"tutor.contentStudio.title" = "Content Studio";
+"tutor.contentStudio.materialLabel" = "Source material";
+"tutor.contentStudio.generateSummary" = "Generate Summary";
+"tutor.contentStudio.generateFlashcards" = "Generate Flashcards";
+"tutor.contentStudio.generateQuiz" = "Generate Quiz";
+"tutor.contentStudio.generating" = "Generating…";
+"tutor.contentStudio.success" = "Saved to review queue.";
+"tutor.contentStudio.noMaterials" = "No materials available to generate from.";

@@ -86,6 +86,10 @@ struct SignedInHomeView: View {
                         linkDivider
                         groupsLink
                         linkDivider
+                        if let session {
+                            recallLink(for: session)
+                            linkDivider
+                        }
                         notificationsLink
                         linkDivider
                         searchLink
@@ -492,16 +496,31 @@ struct SignedInHomeView: View {
     // MARK: Groups
 
     /// The way into group revision spaces (I08).
-    private var groupsLink: some View {
+private var groupsLink: some View {
+    NavigationLink {
+        GroupListView(
+            store: container.groups,
+            materials: container.materials,
+            quizzes: container.quizzes,
+            me: session?.displayName ?? "",
+            currentUserID: session?.id ?? "",
+            currentUserRole: session?.role ?? .student
+        )
+    } label: {
+        linkRow(L10n.groupTitle.string, systemImage: "person.3")
+    }
+}
+
+    // MARK: Recall Space (F17)
+
+    private func recallLink(for session: UserSession) -> some View {
         NavigationLink {
-            GroupListView(
-                store: container.groups,
-                materials: container.materials,
-                quizzes: container.quizzes,
-                me: session?.displayName ?? ""
+            RecallSpaceView(
+                deckStore: container.decks,
+                settingsStore: FileRecallSettingsStore(userID: session.id)
             )
         } label: {
-            linkRow(L10n.groupTitle.string, systemImage: "person.3")
+            linkRow(L10n.flashcardReviewTitle.string, systemImage: "brain.head.profile")
         }
     }
 

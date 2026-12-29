@@ -124,7 +124,7 @@ final class RecallSessionViewModel {
     private var decks: [Deck]
 
     private let store: any DeckStore
-    private var settings: RecallSettings
+    private(set) var settings: RecallSettings
 
     /// The clock, injected so a test can pin "now" instead of waiting a day for an interval.
     private let now: @Sendable () -> Date

@@ -42,12 +42,14 @@ struct RecallSessionView: View {
 
     /// True while a rating is being written, so a double tap cannot schedule the same card twice.
     @State private var isRating = false
+    @State private var isSettingsPresented = false
 
     @Environment(\.dismiss) private var dismiss
 
     /// Called with the learning steps still in progress when the sitting closes, so the Recall
     /// Space can put those cards back in its queue rather than forget them.
     private let onClose: (([String: Int]) -> Void)?
+    private let onSaveSettings: ((RecallSettings) async -> AppError?)?
 
     init(
         items: [RecallQueueItem],
@@ -55,9 +57,11 @@ struct RecallSessionView: View {
         store: any DeckStore,
         settings: RecallSettings,
         learningSteps: [String: Int] = [:],
-        onClose: (([String: Int]) -> Void)? = nil
+        onClose: (([String: Int]) -> Void)? = nil,
+        onSaveSettings: ((RecallSettings) async -> AppError?)? = nil
     ) {
         self.onClose = onClose
+        self.onSaveSettings = onSaveSettings
         _viewModel = State(initialValue: RecallSessionViewModel(
             items: items,
             decks: decks,
@@ -84,6 +88,27 @@ struct RecallSessionView: View {
                     // "Close with progress saved" (O02): every rating is already written, so
                     // closing only hands the in-progress steps back and dismisses.
                     Button(L10n.commonClose.string) { close() }
+                }
+                if onSaveSettings != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            isSettingsPresented = true
+                        } label: {
+                            Image(systemName: "slider.horizontal.3")
+                        }
+                        .accessibilityLabel("Recall settings")
+                    }
+                }
+            }
+            .sheet(isPresented: $isSettingsPresented) {
+                if let onSaveSettings {
+                    RecallSettingsView(settings: viewModel.settings) { newSettings in
+                        let error = await onSaveSettings(newSettings)
+                        if error == nil {
+                            viewModel.update(settings: newSettings)
+                        }
+                        return error
+                    }
                 }
             }
         }

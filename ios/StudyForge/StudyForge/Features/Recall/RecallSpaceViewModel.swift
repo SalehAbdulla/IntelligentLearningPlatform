@@ -171,16 +171,20 @@ final class RecallSpaceViewModel {
     ///
     /// A failed save restores the previous values: showing a ceiling the app did not persist
     /// would make the next launch contradict the screen.
-    func saveSettings(_ newSettings: RecallSettings) async {
+    @discardableResult
+    func saveSettings(_ newSettings: RecallSettings) async -> AppError? {
         let previous = settings
         settings = newSettings
 
         do {
             try await settingsStore.save(newSettings)
             if hasLoaded { rebuild() }
+            return nil
         } catch {
             settings = previous
-            state = .failed(Self.appError(error))
+            let appError = Self.appError(error)
+            state = .failed(appError)
+            return appError
         }
     }
 
