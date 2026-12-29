@@ -76,6 +76,10 @@ struct GroupDetailView: View {
     private let decks: any DeckStore
     private let summaries: any SummaryStore
 
+    /// Where the plan limits are read from. Defaulted to the on-device file store — the same file
+    /// `AppContainer` wires — so every existing call site keeps compiling unchanged.
+    private let subscriptions: any SubscriptionStore
+
     init(
         groupId: String,
         store: any GroupStore,
@@ -84,7 +88,8 @@ struct GroupDetailView: View {
         me: String,
         meUid: String? = nil,
         decks: any DeckStore = InMemoryDeckStore(),
-        summaries: any SummaryStore = InMemorySummaryStore()
+        summaries: any SummaryStore = InMemorySummaryStore(),
+        subscriptions: any SubscriptionStore = FileSubscriptionStore()
     ) {
         self.store = store
         self.materials = materials
@@ -93,13 +98,15 @@ struct GroupDetailView: View {
         self.meUid = meUid
         self.decks = decks
         self.summaries = summaries
+        self.subscriptions = subscriptions
         _viewModel = State(initialValue: GroupDetailViewModel(
             groupId: groupId,
             store: store,
             materials: materials,
             decks: decks,
             summaries: summaries,
-            quizzes: quizzes
+            quizzes: quizzes,
+            subscriptions: subscriptions
         ))
     }
 
@@ -209,7 +216,7 @@ struct GroupDetailView: View {
     /// provider-backed `onlineCount` the board already reads.
     private var membersSummary: some View {
         HStack(spacing: Spacing.s1) {
-            Text(viewModel.memberCountTitle(viewModel.members.count))
+            Text(viewModel.membersTitle())
             Text("·")
             Circle()
                 .fill(ColorTokens.success)

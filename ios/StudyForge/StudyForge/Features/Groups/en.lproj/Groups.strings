@@ -39,3 +39,9 @@
 "group.leaveConfirmBody" = "You will stop seeing its chat and shared items. You can join again with the invite code.";
 "group.leaveBlockedTitle" = "The owner cannot leave";
 "group.leaveBlockedBody" = "You own this group. Delete it instead, or hand it on to someone else.";
+
+/* Plan limits: how many groups a plan allows, and how full a group may be. */
+"group.groupsUsed" = "Private groups used: %1$d of %2$d";
+"group.membersOfLimit" = "%1$d of %2$d members";
+"group.limitCreate" = "Your %1$@ plan allows %2$d private groups at once. Delete one, or move up a plan, to make another.";
+"group.limitJoin" = "This group is full: %1$d members is the limit on the owner's %2$@ plan.";

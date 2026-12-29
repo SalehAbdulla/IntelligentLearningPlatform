@@ -48,6 +48,17 @@ final class GroupDetailViewModel {
     /// source — passes its own.
     private let presence: any PresenceProvider
 
+    /// Where the OWNER's plan is read from, for the member ceiling the header shows.
+    ///
+    /// Defaulted to the on-device file store — the same file `AppContainer` wires for
+    /// `subscriptions` — so the ceiling is the student's real entitlement without this lane reaching
+    /// into the container. A test passes its own.
+    private let subscriptions: any SubscriptionStore
+
+    /// The owner's member ceiling, read with the group. `nil` until that read lands, which renders as
+    /// the plain "5 members" rather than inventing a limit.
+    private(set) var memberLimit: Int?
+
     /// The ids the provider last reported online. Empty until it has spoken, which the UI renders the
     /// same way it renders "nobody online": no dot lit.
     private(set) var onlineMemberIds: Set<String> = []
@@ -76,7 +87,8 @@ final class GroupDetailViewModel {
         decks: any DeckStore = InMemoryDeckStore(),
         summaries: any SummaryStore = InMemorySummaryStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
-        presence: (any PresenceProvider)? = nil
+        presence: (any PresenceProvider)? = nil,
+        subscriptions: any SubscriptionStore = FileSubscriptionStore()
     ) {
         self.groupId = groupId
         self.store = store
@@ -84,6 +96,7 @@ final class GroupDetailViewModel {
         self.decks = decks
         self.summaries = summaries
         self.quizzes = quizzes
+        self.subscriptions = subscriptions
         // Resolved HERE rather than as a default argument, because a default value cannot reference
         // another parameter — and the store is the only thing the default provider needs.
         self.presence = presence ?? StoredPresenceProvider(store: store)
@@ -129,6 +142,32 @@ final class GroupDetailViewModel {
 
     func memberCountTitle(_ count: Int) -> String { L10n.groupMemberCount.string(count) }
     func onlineTitle(_ count: Int) -> String { L10n.groupPresenceOnline.string(count) }
+
+    /// "5 of 7 members" while the OWNER's ceiling is known, and the plain "5 members" otherwise.
+    ///
+    /// The ceiling is the owner's, because the seats in a group are theirs to give — the same rule the
+    /// join path applies, so what the header shows and what refuses a join agree.
+    func membersTitle() -> String {
+        guard let memberLimit else { return memberCountTitle(members.count) }
+        return GroupCopy.membersOfLimit(members.count, limit: memberLimit)
+    }
+
+    /// Reads the owner's member ceiling, beside the group.
+    ///
+    /// A legacy owner with no uid, or a failed read, leaves the limit UNSET rather than inventing one:
+    /// the header then reads the plain count, and nothing is blocked on a number the app cannot know.
+    private func loadMemberLimit() async {
+        guard let ownerUid = group?.ownerUid else {
+            memberLimit = nil
+            return
+        }
+        do {
+            let plan = GroupLimits.effectivePlan(try await subscriptions.subscription(for: ownerUid))
+            memberLimit = GroupLimits(plan: plan).maxMembers
+        } catch {
+            memberLimit = nil
+        }
+    }
 
     // MARK: Board restyle copy (F09)
 
@@ -207,6 +246,7 @@ final class GroupDetailViewModel {
                 return
             }
             state = .loaded(group)
+            await loadMemberLimit()
         } catch {
             let appError = AppError.from(error)
             self.error = appError

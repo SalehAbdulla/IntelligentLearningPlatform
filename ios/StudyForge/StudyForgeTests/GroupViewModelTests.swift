@@ -1507,3 +1507,69 @@ struct GroupDeleteCascadeTests {
         #expect(try await store.all().map(\.id) == ["g2"], "only the other group is left")
     }
 }
+
+// MARK: - Plan limits
+
+@Suite("Group plan limits (F09)")
+struct GroupLimitsTests {
+
+    @Test("Each plan's ceilings are the brief's numbers")
+    func ceilings() {
+        #expect(GroupLimits(plan: .free) == GroupLimits(maxGroups: 1, maxMembers: 5))
+        #expect(GroupLimits(plan: .plus) == GroupLimits(maxGroups: 3, maxMembers: 7))
+        #expect(GroupLimits(plan: .pro) == GroupLimits(maxGroups: 5, maxMembers: 10))
+    }
+
+    @Test("Creating is allowed up to the ceiling and refused at it, for every plan")
+    func createBoundaries() {
+        #expect(GroupLimits.canCreateGroup(ownedCount: 0, plan: .free))
+        #expect(GroupLimits.canCreateGroup(ownedCount: 1, plan: .free) == false)
+        #expect(GroupLimits.canCreateGroup(ownedCount: 2, plan: .plus))
+        #expect(GroupLimits.canCreateGroup(ownedCount: 3, plan: .plus) == false)
+        #expect(GroupLimits.canCreateGroup(ownedCount: 4, plan: .pro))
+        #expect(GroupLimits.canCreateGroup(ownedCount: 5, plan: .pro) == false)
+    }
+
+    @Test("Deleting a group frees a slot, because the count is CURRENT")
+    func deletingFreesASlot() {
+        #expect(GroupLimits.canCreateGroup(ownedCount: 3, plan: .plus) == false)
+        #expect(GroupLimits.canCreateGroup(ownedCount: 2, plan: .plus),
+                "one fewer group is one free slot, with no lifetime total to burn")
+    }
+
+    @Test("Joining is allowed below the ceiling and refused at it, for every plan")
+    func memberBoundaries() {
+        #expect(GroupLimits.canAddMember(currentCount: 4, plan: .free))
+        #expect(GroupLimits.canAddMember(currentCount: 5, plan: .free) == false)
+        #expect(GroupLimits.canAddMember(currentCount: 6, plan: .plus))
+        #expect(GroupLimits.canAddMember(currentCount: 7, plan: .plus) == false)
+        #expect(GroupLimits.canAddMember(currentCount: 9, plan: .pro))
+        #expect(GroupLimits.canAddMember(currentCount: 10, plan: .pro) == false)
+    }
+
+    @Test("A member leaving frees a seat, because the count is CURRENT")
+    func leavingFreesASeat() {
+        #expect(GroupLimits.canAddMember(currentCount: 7, plan: .plus) == false)
+        #expect(GroupLimits.canAddMember(currentCount: 6, plan: .plus),
+                "one fewer member is one free seat")
+    }
+
+    @Test("Only an ENTITLED subscription hands over its plan; anything else is Free")
+    func effectivePlan() {
+        #expect(GroupLimits.effectivePlan(nil) == .free, "never bought anything")
+        #expect(GroupLimits.effectivePlan(
+            Subscription(id: "u1", plan: .pro, status: .active)
+        ) == .pro)
+        #expect(GroupLimits.effectivePlan(
+            Subscription(id: "u1", plan: .pro, status: .expired)
+        ) == .free, "a lapsed subscription is not a plan the student holds")
+        #expect(GroupLimits.effectivePlan(
+            Subscription(id: "u1", plan: .plus, status: .cancelled,
+                         periodEnd: Date(timeIntervalSinceNow: 86_400))
+        ) == .plus, "cancelled, but still inside the paid period")
+        #expect(GroupLimits.effectivePlan(
+            Subscription(id: "u1", plan: .plus, status: .cancelled,
+                         periodEnd: Date(timeIntervalSinceNow: -86_400))
+        ) == .free, "cancelled, and the period has run out")
+    }
+}

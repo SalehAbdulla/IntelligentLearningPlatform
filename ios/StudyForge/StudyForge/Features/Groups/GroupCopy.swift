@@ -89,6 +89,28 @@ enum GroupCopy {
     /// Why the owner cannot leave.
     static var leaveBlockedBody: String { text("group.leaveBlockedBody") }
 
+    // MARK: Plan limits
+
+    /// "Private groups used: 1 of 3" — the group list's accounting line.
+    static func groupsUsed(ownedCount: Int, limit: Int) -> String {
+        String(format: text("group.groupsUsed"), ownedCount, limit)
+    }
+
+    /// "5 of 7 members" — the board header, while the owner's ceiling is known.
+    static func membersOfLimit(_ count: Int, limit: Int) -> String {
+        String(format: text("group.membersOfLimit"), count, limit)
+    }
+
+    /// Why a new group was refused: this plan's ceiling, reached.
+    static func groupsLimit(limit: Int, plan: String) -> String {
+        String(format: text("group.limitCreate"), plan, limit)
+    }
+
+    /// Why a join was refused: the group is full on the OWNER's plan.
+    static func membersLimit(limit: Int, plan: String) -> String {
+        String(format: text("group.limitJoin"), limit, plan)
+    }
+
     /// "+2" — the members stack's overflow badge.
     static func moreMembers(_ count: Int) -> String {
         String(format: text("group.members.more"), count)

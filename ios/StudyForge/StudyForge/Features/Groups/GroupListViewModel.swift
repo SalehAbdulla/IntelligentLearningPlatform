@@ -52,13 +52,42 @@ final class GroupListViewModel {
     /// source — passes its own.
     private let presence: any PresenceProvider
 
+    /// The signed-in student's display label, when the app knows it.
+    ///
+    /// Defaulted for the same reason as `meUid`: `GroupListView` is built by `SignedInHomeView`, which
+    /// this lane does not own. It is used ONLY for the legacy name match when a group's owner has no
+    /// uid, and for counting the groups this student owns.
+    private let me: String
+
+    /// Where the OWNER's plan is read from, for the group and member limits.
+    ///
+    /// Defaulted to the on-device file store, which is the SAME file `AppContainer` wires for
+    /// `subscriptions: FileSubscriptionStore()` — so the limits see the student's real entitlement
+    /// without this lane reaching into the container. A test passes its own.
+    private let subscriptions: any SubscriptionStore
+
     /// The ids the provider last reported online, per group id. Empty until a load has read them, which
     /// renders as "0 online" — the same thing an all-offline group renders as.
     private(set) var onlineMemberIdsByGroup: [String: Set<String>] = [:]
 
-    init(store: any GroupStore, meUid: String? = nil, presence: (any PresenceProvider)? = nil) {
+    /// The plan the limits are decided by: this student's own, read while `.isEntitled` and Free
+    /// otherwise. Free until the first load has asked, which is the honest default.
+    private(set) var plan: SubscriptionPlan = .free
+
+    /// The message shown when a CREATE was refused by the plan's ceiling, or `nil`.
+    private(set) var limitMessage: String?
+
+    init(
+        store: any GroupStore,
+        meUid: String? = nil,
+        me: String = "",
+        presence: (any PresenceProvider)? = nil,
+        subscriptions: any SubscriptionStore = FileSubscriptionStore()
+    ) {
         self.store = store
         self.meUid = meUid
+        self.me = me
+        self.subscriptions = subscriptions
         // Resolved HERE rather than as a default argument, because a default value cannot reference
         // another parameter — and the store is the only thing the default provider needs.
         self.presence = presence ?? StoredPresenceProvider(store: store)
@@ -125,6 +154,9 @@ final class GroupListViewModel {
 
     func load() async {
         state = .loading
+        // The plan is read WITH the list, so the usage line and the create gate are right on the
+        // first render rather than correcting themselves a moment later.
+        await loadPlan()
         do {
             let groups = try await store.all()
             // Presence is read BEFORE the list is published, so the counts are right on the first
@@ -157,6 +189,15 @@ final class GroupListViewModel {
     func create(ownerName: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isCreating else { return }
+
+        // The PLAN's ceiling, checked against what this student owns RIGHT NOW, so a group they
+        // deleted a moment ago has already freed the slot. A plan downgraded below what exists keeps
+        // every group it has — this only refuses the NEXT one.
+        guard canCreateAnotherGroup else {
+            limitMessage = GroupCopy.groupsLimit(limit: limits.maxGroups, plan: plan.displayName)
+            return
+        }
+        limitMessage = nil
 
         isCreating = true
         defer { isCreating = false }
@@ -196,6 +237,15 @@ final class GroupListViewModel {
                 joinError = L10n.groupJoinAlreadyMember.string
                 return
             }
+            // The seats in a group are the OWNER's to give, so their plan decides — not the joiner's.
+            let seats = await ownerPlan(of: group)
+            guard GroupLimits.canAddMember(currentCount: group.members.count, plan: seats) else {
+                joinError = GroupCopy.membersLimit(
+                    limit: GroupLimits(plan: seats).maxMembers,
+                    plan: seats.displayName
+                )
+                return
+            }
             group.members.append(GroupMember(name: me, isOnline: true, uid: meUid))
             group.updatedAt = .now
             try await store.add(group)
@@ -224,4 +274,51 @@ final class GroupListViewModel {
     }
 
     func clearJoinError() { joinError = nil }
+
+    // MARK: Plan limits
+
+    /// How many groups this student OWNS — a CURRENT count, so deleting one frees a slot at once.
+    ///
+    /// Resolved through the same ownership rule the board uses (`isHost`), so the count and the
+    /// controls that appear on each row cannot disagree about which groups are this student's.
+    var ownedCount: Int {
+        groups.filter { $0.isHost(uid: meUid, named: me) }.count
+    }
+
+    /// What this student's plan allows.
+    var limits: GroupLimits { GroupLimits(plan: plan) }
+
+    /// "Private groups used: 1 of 3".
+    var usageTitle: String { GroupCopy.groupsUsed(ownedCount: ownedCount, limit: limits.maxGroups) }
+
+    /// Whether the plan has room for one more group.
+    var canCreateAnotherGroup: Bool { limits.canCreateGroup(ownedCount: ownedCount) }
+
+    func clearLimitMessage() { limitMessage = nil }
+
+    /// Reads this student's plan — the one that decides how many groups they may own.
+    ///
+    /// A read that fails leaves the plan at FREE rather than assuming an upgrade: an unreadable
+    /// entitlement must never widen access.
+    private func loadPlan() async {
+        guard let meUid else { return }
+        do {
+            plan = GroupLimits.effectivePlan(try await subscriptions.subscription(for: meUid))
+        } catch {
+            plan = .free
+        }
+    }
+
+    /// The OWNER's plan for a group this student is trying to join.
+    ///
+    /// A group whose owner is a legacy member with no uid answers Free: the most the app can prove
+    /// about that account, and the same fallback the ownership check makes.
+    private func ownerPlan(of group: StudyGroup) async -> SubscriptionPlan {
+        guard let ownerUid = group.ownerUid else { return .free }
+        do {
+            return GroupLimits.effectivePlan(try await subscriptions.subscription(for: ownerUid))
+        } catch {
+            return .free
+        }
+    }
 }

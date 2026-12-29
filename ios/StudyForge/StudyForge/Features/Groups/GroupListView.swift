@@ -104,6 +104,10 @@ struct GroupListView: View {
     private let decks: any DeckStore
     private let summaries: any SummaryStore
 
+    /// Where the plan limits are read from. Defaulted to the on-device file store, which is the same
+    /// file `AppContainer` wires, so `SignedInHomeView`'s call site keeps compiling unchanged.
+    private let subscriptions: any SubscriptionStore
+
     /// The provider is optional and defaulted so every existing call site — `SignedInHomeView`'s
     /// included — keeps compiling unchanged: without one, the view model builds
     /// `StoredPresenceProvider(store:)` from the store it is already given.
@@ -115,7 +119,8 @@ struct GroupListView: View {
         meUid: String? = nil,
         decks: any DeckStore = InMemoryDeckStore(),
         summaries: any SummaryStore = InMemorySummaryStore(),
-        presence: (any PresenceProvider)? = nil
+        presence: (any PresenceProvider)? = nil,
+        subscriptions: any SubscriptionStore = FileSubscriptionStore()
     ) {
         self.store = store
         self.materials = materials
@@ -124,8 +129,9 @@ struct GroupListView: View {
         self.meUid = meUid
         self.decks = decks
         self.summaries = summaries
+        self.subscriptions = subscriptions
         _viewModel = State(initialValue: GroupListViewModel(
-            store: store, meUid: meUid, presence: presence
+            store: store, meUid: meUid, me: me, presence: presence, subscriptions: subscriptions
         ))
     }
 
@@ -151,7 +157,7 @@ struct GroupListView: View {
                 Button(viewModel.joinButtonTitle) { isJoining = true }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button { isCreating = true } label: { Image(systemName: "plus") }
+                Button { beginCreating() } label: { Image(systemName: "plus") }
                     .accessibilityLabel(viewModel.newGroupTitle)
             }
         }
@@ -162,6 +168,21 @@ struct GroupListView: View {
 
     private var groupList: some View {
         List {
+            // The plan's own accounting, on the screen where groups are made. A first ROW rather than a
+            // bar above the `List`, deliberately: a bare container around a `List` is the shape that
+            // left the F09 board with nothing to draw.
+            Text(viewModel.usageTitle)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(
+                    top: Spacing.s1,
+                    leading: Layout.screenMargin,
+                    bottom: Spacing.s1,
+                    trailing: Layout.screenMargin
+                ))
+
             ForEach(viewModel.groups) { group in
                 NavigationLink {
                     GroupDetailView(
@@ -172,7 +193,8 @@ struct GroupListView: View {
                         me: me,
                         meUid: meUid,
                         decks: decks,
-                        summaries: summaries
+                        summaries: summaries,
+                        subscriptions: subscriptions
                     )
                 } label: {
                     row(group)
@@ -291,9 +313,14 @@ struct GroupListView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
+            Text(viewModel.usageTitle)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
             // The two ways in, side by side: create a group, or join one with a code.
             HStack(spacing: Spacing.s3) {
-                SFPrimaryButton(title: viewModel.newGroupTitle) { isCreating = true }
+                SFPrimaryButton(title: viewModel.newGroupTitle) { beginCreating() }
                 secondaryButton(title: viewModel.joinButtonTitle) { isJoining = true }
             }
             .padding(.top, Spacing.s2)
@@ -343,10 +370,18 @@ struct GroupListView: View {
                         onSubmit: { Task { await create() } }
                     )
 
+                    if let limitMessage = viewModel.limitMessage {
+                        Text(limitMessage)
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.warningText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
                     SFPrimaryButton(
                         title: viewModel.createTitle,
                         isLoading: viewModel.isCreating,
-                        isEnabled: !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                        isEnabled: viewModel.canCreateAnotherGroup
+                            && !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                         action: { Task { await create() } },
                         loadingTitle: viewModel.creatingTitle
                     )
@@ -366,9 +401,18 @@ struct GroupListView: View {
         }
     }
 
+    /// Opens the create sheet with any previous refusal cleared, so the message a student sees is
+    /// about the attempt in front of them rather than an older one.
+    private func beginCreating() {
+        viewModel.clearLimitMessage()
+        isCreating = true
+    }
+
     private func create() async {
         await viewModel.create(ownerName: me)
-        if viewModel.error == nil { isCreating = false }
+        // The sheet closes only when a group was actually made: a refusal by the plan's ceiling keeps
+        // it open, with the message beside the field the student was filling in.
+        if viewModel.error == nil && viewModel.limitMessage == nil { isCreating = false }
     }
 
     // MARK: Join (I09)
