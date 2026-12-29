@@ -28,3 +28,12 @@
 "card.delete.message"       = "Its review history will be removed too.";
 "card.delete.confirm"       = "Delete card";
 "flashcard.reversed"        = "Reversed";
+"card.source.page"          = "%1$@ · p. %2$lld";
+"card.source.hint"          = "Shows where this answer comes from.";
+"card.source.title"         = "Source";
+"card.source.missing"       = "Material not on this device";
+"card.source.noPassage"     = "No passage in this material closely matches this card. Check the answer against the material.";
+"card.source.note"          = "The highlighted text is the closest match to this card in your material.";
+"deck.search.prompt"        = "Search decks and cards";
+"card.search.prompt"        = "Search cards";
+"search.clear"              = "Clear search";
