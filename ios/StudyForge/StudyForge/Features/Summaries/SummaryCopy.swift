@@ -11,13 +11,20 @@ enum SummaryCopy {
     }
 
     static var configureTitle: String { text("summary.configure.title") }
-    static var focusOptionalLabel: String { text("summary.focus.optionalLabel") }
+    static var focusTitle: String { text("summary.focus.title") }
+    static var focusOptional: String { text("summary.focus.optional") }
     static var focusHint: String { text("summary.focus.hint") }
+    static var focusPlaceholder: String { text("summary.focus.placeholder") }
+    static var focusAdd: String { text("summary.focus.add") }
+    static var focusAddAccessibility: String { text("summary.focus.addA11y") }
+    static func focusCount(_ count: Int, limit: Int) -> String { format("summary.focus.count", count, limit) }
+    static func focusRemove(_ point: String) -> String { format("summary.focus.removeA11y", point) }
+    static func focusAdded(_ point: String) -> String { format("summary.focus.addedA11y", point) }
+    static func focusRemoved(_ point: String) -> String { format("summary.focus.removedA11y", point) }
+    static func focusLimitReached(_ limit: Int) -> String { format("summary.focus.limitReached", limit) }
     static var tldr: String { text("summary.tldr") }
     static func allowance(remaining: Int, limit: Int) -> String { format("summary.allowance", remaining, limit) }
 
-    static func focusTooMany(_ limit: Int) -> String { format("summary.focus.error.tooMany", limit) }
-    static func focusTooLong(_ limit: Int) -> String { format("summary.focus.error.tooLong", limit) }
     static var focusSymbols: String { text("summary.focus.error.symbols") }
     static var focusRepeated: String { text("summary.focus.error.repeated") }
     static var materialEmpty: String { text("summary.material.error.empty") }
@@ -130,6 +137,20 @@ enum SummaryCopy {
     static var regeneratePartTitle: String { text("summary.regenerate.partTitle") }
     static var regeneratePartMessage: String { text("summary.regenerate.partMessage") }
     static var regenerateConfirm: String { text("summary.regenerate.confirm") }
+
+    static var recreate: String { text("summary.recreate.action") }
+    static var recreateHint: String { text("summary.recreate.hint") }
+    static var recreateTitle: String { text("summary.recreate.title") }
+    static var recreateInstructions: String { text("summary.recreate.instructions") }
+    static var recreateFooter: String { text("summary.recreate.footer") }
+    static var recreateMinimum: String { text("summary.recreate.minimum") }
+    static func recreateConfirm(removing count: Int) -> String {
+        switch count {
+        case 0: text("summary.recreate.confirmNone")
+        case 1: text("summary.recreate.confirmOne")
+        default: format("summary.recreate.confirmOther", count)
+        }
+    }
 
     static func folderItems(_ count: Int) -> String {
         count == 1 ? text("summary.folder.itemsOne") : format("summary.folder.itemsOther", count)
