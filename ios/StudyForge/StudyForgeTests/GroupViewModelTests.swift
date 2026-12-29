@@ -1518,3 +1518,160 @@ struct GroupLimitsTests {
         ) == .free, "cancelled, and the period has run out")
     }
 }
+
+// MARK: - Who may remove a shared item
+
+@Suite("Group shared-item removal (F09)")
+struct GroupRemoveTests {
+
+    private func group(resources: [GroupResource]) -> StudyGroup {
+        StudyGroup(
+            id: "g1",
+            name: "Database revision",
+            members: [
+                GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara"),
+                GroupMember(name: "Omar", uid: "uid_omar"),
+                GroupMember(name: "Lina", uid: "uid_lina"),
+            ],
+            resources: resources
+        )
+    }
+
+    @Test("The member who shared it may remove it")
+    func sharerMayRemove() {
+        let shared = GroupResource(kind: .deck, referenceId: "d1", title: "Hashing", pinnedBy: "Omar")
+
+        #expect(group(resources: [shared]).canRemove(shared, uid: "uid_omar", named: "Omar"))
+    }
+
+    @Test("The owner may remove anybody's share")
+    func ownerMayRemove() {
+        let shared = GroupResource(kind: .summary, referenceId: "s1", title: "Trees", pinnedBy: "Omar")
+        let board = group(resources: [shared])
+
+        #expect(board.canRemove(shared, uid: "uid_sara", named: "Sara Ali"),
+                "the owner's own group, whoever shared the item")
+        // UID first, so a uid-backed owner is recognised whatever name is passed.
+        #expect(board.canRemove(shared, uid: "uid_sara", named: "Whoever"))
+    }
+
+    @Test("Another member may not remove a share they did not make")
+    func anotherMemberMayNotRemove() {
+        let shared = GroupResource(kind: .deck, referenceId: "d1", title: "Hashing", pinnedBy: "Omar")
+        let board = group(resources: [shared])
+
+        #expect(board.canRemove(shared, uid: "uid_lina", named: "Lina") == false)
+        #expect(board.canRemove(shared, uid: "uid_stranger", named: "Someone") == false,
+                "a non-member is not the sharer either")
+    }
+
+    @Test("An empty name is nobody, so it matches no share")
+    func emptyNameMatchesNothing() {
+        let byNobody = GroupResource(kind: .deck, referenceId: "d1", title: "Hashing", pinnedBy: "")
+        let board = group(resources: [byNobody])
+
+        #expect(board.canRemove(byNobody, uid: nil, named: "") == false,
+                "an empty name must not match a share recorded with an empty name")
+    }
+}
+
+// MARK: - Appearance
+
+@Suite("Group appearance (F09)")
+@MainActor
+struct GroupAppearanceTests {
+
+    @Test("A group stored before the icon and colour existed still decodes, with neither")
+    func legacyGroupHasNoAppearance() throws {
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [],
+          "messages": [],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let board = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(board.iconName == nil)
+        #expect(board.colorName == nil)
+        #expect(GroupAppearance.icon(for: board) == GroupAppearance.defaultIcon,
+                "nothing is invented: the group wears the default mark")
+    }
+
+    @Test("The icon and the colour survive a JSON round-trip")
+    func appearanceRoundTrips() throws {
+        let original = StudyGroup(
+            id: "g1",
+            name: "Database revision",
+            iconName: "atom",
+            colorName: "teal"
+        )
+
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(StudyGroup.self, from: data)
+
+        #expect(decoded.iconName == "atom")
+        #expect(decoded.colorName == "teal")
+    }
+
+    @Test("A chosen colour is used; an unknown one falls back to the name's own hue")
+    func tintResolution() {
+        let chosen = StudyGroup(id: "g1", name: "Group", colorName: "rose")
+        #expect(GroupAppearance.tint(for: chosen) == GroupAppearance.color(named: "rose"))
+
+        #expect(GroupAppearance.color(named: "chartreuse") == nil, "a name outside the palette is not a colour")
+        let unknown = StudyGroup(id: "g1", name: "Group", colorName: "chartreuse")
+        let unstyled = StudyGroup(id: "g2", name: "Group")
+        #expect(GroupAppearance.tint(for: unknown) == GroupAppearance.tint(for: unstyled),
+                "an unknown name falls back to the seeded hue rather than drawing nothing")
+    }
+
+    @Test("A rename trims, and an empty name is refused")
+    func renameValidation() {
+        #expect(StudyGroup.normalisedName("  Database revision  ") == "Database revision")
+        #expect(StudyGroup.normalisedName("") == nil)
+        #expect(StudyGroup.normalisedName("   \n ") == nil)
+    }
+
+    @Test("The owner's rename trims and stores, and refuses an empty name")
+    func ownerRenameStores() async {
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(
+                id: "g1",
+                name: "Old name",
+                members: [GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara")]
+            )
+        ])
+        let viewModel = GroupDetailViewModel(groupId: "g1", store: store)
+        await viewModel.load()
+
+        let saved = await viewModel.setAppearance(
+            name: "  New name  ",
+            iconName: "atom",
+            colorName: "teal",
+            byUid: "uid_sara",
+            byName: "Sara Ali"
+        )
+        #expect(saved)
+        #expect(viewModel.group?.name == "New name", "trimmed before it is stored")
+        #expect(viewModel.group?.iconName == "atom")
+        #expect(viewModel.group?.colorName == "teal")
+
+        let refused = await viewModel.setAppearance(
+            name: "   ",
+            iconName: nil,
+            colorName: nil,
+            byUid: "uid_sara",
+            byName: "Sara Ali"
+        )
+        #expect(refused == false)
+        #expect(viewModel.group?.name == "New name", "an empty name is refused, not stored")
+    }
+}
