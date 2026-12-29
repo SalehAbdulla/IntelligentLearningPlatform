@@ -232,7 +232,7 @@ struct PaywallViewModelTests {
 
         // The figures are the catalogue's and the proposed caps', not a second copy.
         let free = viewModel.leavesOutBody(.free)
-        #expect(free.contains("\(SubscriptionPlan.free.dailyAIGenerationLimit)"))
+        #expect(free.contains("\(SubscriptionPlan.free.monthlyAIGenerationLimit)"))
         #expect(free.contains("\(SubscriptionPlan.free.includedMaterials ?? 0)"))
         #expect(free.contains("\(viewModel.proposedMemberCap(.free))"))
 
