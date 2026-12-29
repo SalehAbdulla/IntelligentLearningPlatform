@@ -70,7 +70,53 @@ struct SecurityMonitorView: View {
     }
 
     private var list: some View {
-        VStack(spacing: 0) {
+        // The `List` is the root again, with the category filter riding above it as a top inset
+        // rather than as a sibling in a `VStack` — the shape that left the F09 group board with
+        // nothing to draw.
+        List {
+            if viewModel.visibleEvents.isEmpty {
+                filteredEmptyState
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            } else {
+                ForEach(viewModel.visibleEvents) { event in
+                    row(event)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(
+                            top: Spacing.s1,
+                            leading: Layout.screenMargin,
+                            bottom: Spacing.s1,
+                            trailing: Layout.screenMargin
+                        ))
+                }
+            }
+
+            // The limit, on the screen rather than in a comment: an operator reading this must know
+            // what it does NOT cover.
+            Text(viewModel.coverageNotice)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(
+                    top: Spacing.s2,
+                    leading: Layout.screenMargin,
+                    bottom: Spacing.s2,
+                    trailing: Layout.screenMargin
+                ))
+
+            // Lets the last event scroll fully clear of the floating tab bar.
+            AdminBottomClearance()
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .safeAreaInset(edge: .top, spacing: 0) {
             AdminFilterSegmented(
                 selection: Binding(
                     get: { categoryFilter },
@@ -80,50 +126,7 @@ struct SecurityMonitorView: View {
                 title: { $0.title }
             )
             .padding(Layout.screenMargin)
-
-            List {
-                if viewModel.visibleEvents.isEmpty {
-                    filteredEmptyState
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
-                } else {
-                    ForEach(viewModel.visibleEvents) { event in
-                        row(event)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(
-                                top: Spacing.s1,
-                                leading: Layout.screenMargin,
-                                bottom: Spacing.s1,
-                                trailing: Layout.screenMargin
-                            ))
-                    }
-                }
-
-                // The limit, on the screen rather than in a comment: an operator reading this must know
-                // what it does NOT cover.
-                Text(viewModel.coverageNotice)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(
-                        top: Spacing.s2,
-                        leading: Layout.screenMargin,
-                        bottom: Spacing.s2,
-                        trailing: Layout.screenMargin
-                    ))
-
-                // Lets the last event scroll fully clear of the floating tab bar.
-                AdminBottomClearance()
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .background(ColorTokens.surface)
         }
         .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
         .frame(maxWidth: .infinity)
