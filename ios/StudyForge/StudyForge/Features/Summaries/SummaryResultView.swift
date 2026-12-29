@@ -22,6 +22,8 @@ struct SummaryResultView: View {
     @State private var isConfirmingDelete = false
     @State private var pendingRegeneration: SummaryRegeneration?
     @State private var addedFolderName: String?
+    @State private var isRecreating = false
+    @State private var pendingKeptPoints: Set<Int>?
 
     var body: some View {
         ScrollView {
@@ -77,7 +79,7 @@ struct SummaryResultView: View {
 
                 tldrCard
 
-                sectionTitle(L10n.summaryKeyPointsHeading.string)
+                keyPointsHeader
                 keyPoints
 
                 if !summary.glossary.isEmpty {
@@ -174,6 +176,21 @@ struct SummaryResultView: View {
                 pendingRegeneration = scope
             }
         }
+        .sheet(isPresented: $isRecreating, onDismiss: {
+            if let kept = pendingKeptPoints {
+                pendingKeptPoints = nil
+                viewModel.recreate(keeping: kept)
+            }
+        }) {
+            SummaryRecreateSheet(
+                keyPoints: summary.keyPoints,
+                allowance: viewModel.showsCloudAllowance
+                    ? SummaryCopy.allowance(remaining: viewModel.remainingToday, limit: viewModel.dailyLimit)
+                    : nil
+            ) { kept in
+                pendingKeptPoints = kept
+            }
+        }
         .sheet(isPresented: $isMakingCards) {
             if let container {
                 FlashcardGenerateView(
@@ -242,6 +259,32 @@ struct SummaryResultView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: 14))
         .accessibilityElement(children: .combine)
+    }
+
+    private var keyPointsHeader: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s1))
+            : AnyLayout(HStackLayout(spacing: Spacing.s3))
+        return layout {
+            sectionTitle(L10n.summaryKeyPointsHeading.string)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            // With a single point there is nothing that may be removed, so there is nothing to offer.
+            if summary.keyPoints.count > 1 {
+                Button {
+                    isRecreating = true
+                } label: {
+                    Label(SummaryCopy.recreate, systemImage: "arrow.clockwise")
+                        .font(.sfFootnote.weight(.semibold))
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(minHeight: Layout.minTouchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isSaving || viewModel.isDeleting || viewModel.materialError != nil)
+                .accessibilityHint(SummaryCopy.recreateHint)
+            }
+        }
     }
 
     @ViewBuilder
