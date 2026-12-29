@@ -104,9 +104,9 @@ struct DeckListView: View {
                     .listRowSeparator(.hidden)
             }
 
-            ForEach(Array(viewModel.decks.enumerated()), id: \.element.id) { index, deck in
+            ForEach(Array(viewModel.visibleDecks.enumerated()), id: \.element.id) { index, deck in
                 NavigationLink {
-                    DeckDetailView(deckId: deck.id, store: deckStore)
+                    DeckDetailView(deckId: deck.id, store: deckStore, materialStore: materialStore)
                 } label: {
                     row(deck)
                         .opacity(hasAppeared ? 1 : 0)
@@ -134,8 +134,24 @@ struct DeckListView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.immediately)
+        .overlay {
+            if viewModel.visibleDecks.isEmpty {
+                ContentUnavailableView.search(text: viewModel.query)
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            SFSearchField(
+                prompt: FlashcardCopy.deckSearchPrompt,
+                clearLabel: FlashcardCopy.clearSearch,
+                query: $viewModel.query
+            )
+            .padding(.horizontal, Layout.screenMargin)
+            .padding(.vertical, Spacing.s2)
+            .background(ColorTokens.surface)
+        }
         .refreshable { await viewModel.load() }
-        .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.decks.map(\.id))
+        .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.visibleDecks.map(\.id))
         .onAppear {
             hasAppeared = true
         }
