@@ -95,7 +95,6 @@
 "summary.saved.loadFailed"         = "Your saved summaries couldn't be loaded.";
 "summary.saved.openHint"           = "Opens this saved summary.";
 "summary.saved.row"                = "%1$@ · %2$@";
-"summary.language.note"            = "Summaries are written in English for now.";
 "summary.edit.saveChanges"         = "Save changes";
 "summary.edit.regeneratePart"      = "Regenerate part";
 "summary.edit.regenerateAll"       = "Regenerate all";
