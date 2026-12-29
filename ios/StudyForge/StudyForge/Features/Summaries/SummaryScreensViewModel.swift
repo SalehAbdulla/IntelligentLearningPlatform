@@ -9,7 +9,21 @@ final class SummaryScreensViewModel {
     var length: SummaryLength = .standard
     var style: SummaryStyle = .bullets
     var language: OutputLanguage = .english
-    var focusTopics = ""
+    var focusDraft = "" {
+        didSet {
+            guard focusDraft != oldValue else { return }
+            focusError = nil
+            let limited = String(
+                focusDraft.replacingOccurrences(of: "\n", with: " ").prefix(SummaryLimits.focusMaxPointCharacters)
+            )
+            if limited != focusDraft {
+                focusDraft = limited
+            }
+        }
+    }
+
+    private(set) var focusPoints: [String] = []
+    private(set) var focusError: String?
 
     private(set) var step: SummaryStep = .configure
     private(set) var engine: SummaryEngine = .onDevice
@@ -63,28 +77,16 @@ final class SummaryScreensViewModel {
             : material.title
     }
 
-    var topics: [String] {
-        focusTopics
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+    var canAddFocusPoint: Bool {
+        !hasReachedFocusLimit && !trimmedFocusDraft.isEmpty
     }
 
-    var focusError: String? {
-        let topics = self.topics
-        if topics.count > SummaryLimits.focusMaxTopics {
-            return SummaryCopy.focusTooMany(SummaryLimits.focusMaxTopics)
-        }
-        if topics.contains(where: { $0.count > SummaryLimits.focusMaxTopicCharacters }) {
-            return SummaryCopy.focusTooLong(SummaryLimits.focusMaxTopicCharacters)
-        }
-        if topics.contains(where: { $0.rangeOfCharacter(from: .alphanumerics) == nil }) {
-            return SummaryCopy.focusSymbols
-        }
-        if Set(topics.map { $0.lowercased() }).count != topics.count {
-            return SummaryCopy.focusRepeated
-        }
-        return nil
+    var hasReachedFocusLimit: Bool {
+        focusPoints.count >= SummaryLimits.focusMaxPoints
+    }
+
+    private var trimmedFocusDraft: String {
+        focusDraft.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     var materialWordCount: Int {
@@ -117,7 +119,7 @@ final class SummaryScreensViewModel {
     }
 
     var canGenerate: Bool {
-        step == .configure && focusError == nil && materialError == nil
+        step == .configure && materialError == nil
     }
 
     var isSaved: Bool {
@@ -162,19 +164,38 @@ final class SummaryScreensViewModel {
         onDeviceUnavailableReason == nil
     }
 
-    func limitFocusTopics() {
-        var cleaned = focusTopics.replacingOccurrences(of: "\n", with: " ")
-        if cleaned.count > SummaryLimits.focusMaxCharacters {
-            cleaned = String(cleaned.prefix(SummaryLimits.focusMaxCharacters))
+    @discardableResult
+    func addFocusPoint() -> Bool {
+        let point = trimmedFocusDraft
+        guard !point.isEmpty else { return false }
+        guard !hasReachedFocusLimit else {
+            focusError = SummaryCopy.focusLimitReached(SummaryLimits.focusMaxPoints)
+            return false
         }
-        if cleaned != focusTopics {
-            focusTopics = cleaned
+        guard point.rangeOfCharacter(from: .alphanumerics) != nil else {
+            focusError = SummaryCopy.focusSymbols
+            return false
         }
+        guard !focusPoints.contains(where: { $0.caseInsensitiveCompare(point) == .orderedSame }) else {
+            focusError = SummaryCopy.focusRepeated
+            return false
+        }
+        focusPoints.append(point)
+        focusDraft = ""
+        focusError = nil
+        return true
+    }
+
+    func removeFocusPoint(_ point: String) {
+        focusPoints.removeAll { $0 == point }
+        focusError = nil
     }
 
     @discardableResult
     func generate() -> Task<Void, Never>? {
         guard canGenerate else { return nil }
+        // A point that was typed but never added is still something the student asked for.
+        if !trimmedFocusDraft.isEmpty, !addFocusPoint() { return nil }
         return start(forceOnDevice: false)
     }
 
@@ -203,6 +224,16 @@ final class SummaryScreensViewModel {
         )
         regeneration = scope
         return start(forceOnDevice: false, bypassCache: true)
+    }
+
+    /// Recreates the summary around the key points at `indices`, dropping the others.
+    /// Refused when nothing would be left, or when nothing would be removed.
+    @discardableResult
+    func recreate(keeping indices: Set<Int>) -> Task<Void, Never>? {
+        guard let points = summary?.keyPoints else { return nil }
+        let kept = points.enumerated().filter { indices.contains($0.offset) }.map(\.element)
+        guard !kept.isEmpty, kept.count < points.count else { return nil }
+        return regenerate(.keeping(kept))
     }
 
     func cancelGeneration() {
@@ -376,6 +407,11 @@ final class SummaryScreensViewModel {
         engine = forceOnDevice ? .onDevice : predictedEngine
         step = .generating
 
+        var keptKeyPoints: [String] = []
+        if case .keeping(let kept) = regeneration {
+            keptKeyPoints = kept
+        }
+
         let request = SummaryRequest(
             context: AIGenerationContext(
                 materialId: material.id,
@@ -385,7 +421,8 @@ final class SummaryScreensViewModel {
             ),
             length: length,
             style: style,
-            focusTopics: topics.joined(separator: ", ")
+            focusTopics: focusPoints.joined(separator: ", "),
+            keptKeyPoints: keptKeyPoints
         )
 
         let task = Task { [weak self] in
@@ -464,7 +501,7 @@ final class SummaryScreensViewModel {
             summary = base.summary.regenerated(with: fresh, scope: scope)
             savedSummaryID = base.savedSummaryID
             savedCreatedAt = base.savedCreatedAt
-            hasUnsavedChanges = base.savedSummaryID != nil || (scope == .keyPoints && base.hasUnsavedChanges)
+            hasUnsavedChanges = base.savedSummaryID != nil || (scope != .all && base.hasUnsavedChanges)
         } else {
             summary = fresh
         }
