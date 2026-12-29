@@ -17,12 +17,15 @@ struct DeckDetailView: View {
     @State private var hasAppeared = false
     @State private var editingCard: Flashcard?
     @State private var pendingCardDeletion: Flashcard?
+    @State private var sourceCard: Flashcard?
 
     private let store: any DeckStore
+    private let materialStore: any MaterialStore
 
-    init(deckId: String, store: any DeckStore) {
+    init(deckId: String, store: any DeckStore, materialStore: any MaterialStore) {
         self.store = store
-        _viewModel = State(initialValue: DeckDetailViewModel(deckId: deckId, store: store))
+        self.materialStore = materialStore
+        _viewModel = State(initialValue: DeckDetailViewModel(deckId: deckId, store: store, materials: materialStore))
     }
 
     var body: some View {
@@ -56,12 +59,17 @@ struct DeckDetailView: View {
             Task { await viewModel.load() }
         }) {
             if let deck = viewModel.deck {
-                FlashcardReviewView(deck: deck, store: store)
+                FlashcardReviewView(deck: deck, store: store, materialStore: materialStore)
             }
         }
         .sheet(item: $editingCard) { card in
             CardEditSheet(card: card) { front, back in
                 Task { await viewModel.updateCard(id: card.id, front: front, back: back) }
+            }
+        }
+        .sheet(item: $sourceCard) { card in
+            if let source = viewModel.sources[card.id] {
+                FlashcardSourceSheet(card: card, source: source)
             }
         }
         .confirmationDialog(
@@ -78,6 +86,7 @@ struct DeckDetailView: View {
             Text(FlashcardCopy.deleteCardMessage)
         }
         .task { await viewModel.load() }
+        .task(id: viewModel.cards) { await viewModel.loadSources() }
     }
 
     private var isConfirmingCardDeletion: Binding<Bool> {
@@ -123,9 +132,10 @@ struct DeckDetailView: View {
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
-            .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: deck.cards.map(\.id))
+            .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.visibleCards.map(\.id))
             .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: viewModel.actionError != nil)
         }
+        .scrollDismissesKeyboard(.immediately)
     }
 
     private var counters: some View {
@@ -181,8 +191,18 @@ struct DeckDetailView: View {
                 .font(.sfTitleS)
                 .foregroundStyle(ColorTokens.textPrimary)
 
+            SFSearchField(
+                prompt: FlashcardCopy.cardSearchPrompt,
+                clearLabel: FlashcardCopy.clearSearch,
+                query: $viewModel.query
+            )
+
+            if viewModel.visibleCards.isEmpty {
+                ContentUnavailableView.search(text: viewModel.query)
+            }
+
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                ForEach(Array(viewModel.cards.enumerated()), id: \.element.id) { index, card in
+                ForEach(Array(viewModel.visibleCards.enumerated()), id: \.element.id) { index, card in
                     let isDue = card.sr.isDue()
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
                         Circle()
@@ -199,6 +219,9 @@ struct DeckDetailView: View {
                                 .font(.sfCallout)
                                 .foregroundStyle(ColorTokens.textSecondary)
                                 .lineLimit(2)
+                            if let source = viewModel.sources[card.id] {
+                                FlashcardSourceChip(source: source) { sourceCard = card }
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -273,7 +296,8 @@ struct DeckDetailView: View {
                                   provenance: AIProvenance(materialId: "m", pageNumbers: [1], confidence: .high)),
                     ]
                 )
-            ])
+            ]),
+            materialStore: InMemoryMaterialStore(seededWith: Material.samples)
         )
     }
 }
