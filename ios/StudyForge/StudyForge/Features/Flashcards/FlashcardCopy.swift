@@ -45,6 +45,17 @@ enum FlashcardCopy {
     static var deleteCardTitle: String { text("card.delete.title") }
     static var deleteCardMessage: String { text("card.delete.message") }
     static var deleteCardConfirm: String { text("card.delete.confirm") }
+    static func sourceLabel(_ title: String, page: Int?) -> String {
+        page.map { format("card.source.page", title, $0) } ?? title
+    }
+    static var sourceHint: String { text("card.source.hint") }
+    static var sourceTitle: String { text("card.source.title") }
+    static var sourceMissing: String { text("card.source.missing") }
+    static var sourceNoPassage: String { text("card.source.noPassage") }
+    static var sourceNote: String { text("card.source.note") }
+    static var deckSearchPrompt: String { text("deck.search.prompt") }
+    static var cardSearchPrompt: String { text("card.search.prompt") }
+    static var clearSearch: String { text("search.clear") }
     static var reversed: String { text("flashcard.reversed") }
 
     static func generateCount(_ count: Int) -> String { format("flashcard.generateCount", count) }
