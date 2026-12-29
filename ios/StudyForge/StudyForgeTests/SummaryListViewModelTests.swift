@@ -32,6 +32,23 @@ struct SummaryListViewModelTests {
         #expect(Set(viewModel.summaries.map(\.id)) == ["a", "b"])
     }
 
+    @Test("Search matches every word, in any order and case, across the title and key points")
+    func search() async throws {
+        let store = InMemorySummaryStore()
+        try await store.add(summary("Trees", materialID: "m1"))
+        try await store.add(summary("Databases", materialID: "m2"))
+        let viewModel = SummaryListViewModel(store: store, materials: InMemoryMaterialStore(seededWith: []))
+        await viewModel.load()
+
+        viewModel.query = "  "
+        #expect(viewModel.visibleSummaries.count == 2)
+        viewModel.query = "LEAF trees"
+        #expect(viewModel.visibleSummaries.map(\.id) == ["Trees"])
+        viewModel.query = "photosynthesis"
+        #expect(viewModel.visibleSummaries.isEmpty)
+        #expect(viewModel.summaries.count == 2)
+    }
+
     @Test("A summary opens with its material, or read-only when the material was deleted")
     func materialLookup() async throws {
         let store = InMemorySummaryStore()
