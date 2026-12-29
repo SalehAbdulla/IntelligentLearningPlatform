@@ -1145,67 +1145,13 @@ struct GroupPlannerTests {
         #expect(board.canDelete(byOmar, uid: "uid_nobody", name: "Layla") == false)
     }
 
-    // MARK: Revision streak
+    // MARK: Streak
 
-    @Test("A group that has never completed anything has no streak")
-    func noCompletionsNoStreak() {
-        #expect(group(tasks: [task("Open")]).revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 0)
-    }
-
-    @Test("Consecutive days count, and a streak earned yesterday is not lost this morning")
-    func consecutiveDays() {
-        let board = group(tasks: [
-            task("a", completedOn: day(2026, 5, 8)),
-            task("b", completedOn: day(2026, 5, 9)),
-            task("c", completedOn: day(2026, 5, 10)),
-        ])
-
-        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 3)
-        #expect(board.revisionStreakDays(from: day(2026, 5, 11), calendar: calendar) == 3,
-                "yesterday counts, so the streak survives until a day is missed")
-        #expect(board.revisionStreakDays(from: day(2026, 5, 12), calendar: calendar) == 0,
-                "two days with nothing ends it")
-    }
-
-    @Test("Several completions on one day count once")
-    func sameDayCountsOnce() {
-        let board = group(tasks: [
-            task("a", completedOn: day(2026, 5, 10, hour: 9)),
-            task("b", completedOn: day(2026, 5, 10, hour: 17)),
-        ])
-
-        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 1)
-    }
-
-    @Test("A gap in the middle stops the streak at the gap")
-    func gapEndsTheStreak() {
-        let board = group(tasks: [
-            task("old", completedOn: day(2026, 5, 1)),
-            task("yesterday", completedOn: day(2026, 5, 9)),
-            task("today", completedOn: day(2026, 5, 10)),
-        ])
-
-        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 2,
-                "the 1st is before the gap, so it is a different run")
-    }
-
-    @Test("Chat and presence are not revision: only completions feed the streak")
-    func chatIsNotRevision() {
-        let board = StudyGroup(
-            id: "g1",
-            name: "Database revision",
-            messages: [
-                GroupMessage(senderName: "Omar", text: "Anyone free?", sentAt: day(2026, 5, 10)),
-                GroupMessage(senderName: "Sara Ali", text: "Yes", sentAt: day(2026, 5, 10)),
-            ],
-            readMarkers: [
-                GroupReadMarker(memberUid: "uid_sara", memberName: "Sara Ali", lastReadAt: day(2026, 5, 10))
-            ]
-        )
-
-        #expect(board.revisionDays.isEmpty)
-        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 0)
-    }
+    // The group's streak is counted in DAYS OF DISCUSSION and has its own suite —
+    // `GroupDiscussionStreakTests`. The planner's task-completion streak was deleted with
+    // `StudyGroup.revisionStreakDays`: the board shows the discussion streak, so keeping a second
+    // streak rule alive here — with a test asserting that chat does NOT feed it — would have left a
+    // test that contradicted the feature.
 
     @Test("Tasks survive a JSON round-trip, and a legacy group decodes with none")
     func tasksRoundTripAndLegacyDecode() throws {
@@ -1234,7 +1180,6 @@ struct GroupPlannerTests {
         let board = try JSONDecoder().decode(StudyGroup.self, from: legacy)
 
         #expect(board.tasks.isEmpty, "no task is invented for an existing group")
-        #expect(board.revisionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 0)
     }
 }
 

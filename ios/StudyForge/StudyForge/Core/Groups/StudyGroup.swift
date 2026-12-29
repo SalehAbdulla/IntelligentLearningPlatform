@@ -562,50 +562,6 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         return task.createdByUid == nil && task.createdByName.lowercased() == needle
     }
 
-    // MARK: Revision streak
-
-    /// The days on which the group's shared TASKS were completed — the planner's own contribution,
-    /// kept as the model's other half.
-    ///
-    /// SUPERSEDED AS THE BOARD'S STREAK. The group's displayed streak is now counted in days of
-    /// DISCUSSION — see `discussionStreak(sentAt:from:calendar:)` — because a private revision group
-    /// is a conversation before it is a checklist. This accessor is still the honest reading of the
-    /// PLANNER's data and its tests still hold; nothing on the board reads it any more.
-    var revisionDays: [Date] { tasks.compactMap(\.completedAt) }
-
-    /// The group's REVISION streak: consecutive calendar days, ending today or yesterday, each with at
-    /// least one completed task.
-    ///
-    /// Superseded as the board's streak by `discussionStreakDays(from:calendar:)`; see `revisionDays`.
-    ///
-    /// WHY TODAY **OR YESTERDAY**
-    /// -------------------------
-    /// A streak that insisted on TODAY would read zero every morning until somebody finished something —
-    /// punishing the group for the hour rather than for a missed day. Counting from today when there is
-    /// something today, and from yesterday otherwise, is the rule `ProgressCalculator.streak` already uses
-    /// for the personal streak.
-    ///
-    /// Several completions on one day count ONCE, which is what counting DAYS means.
-    func revisionStreakDays(from now: Date = .now, calendar: Calendar = .current) -> Int {
-        let days = Set(revisionDays.map { calendar.startOfDay(for: $0) })
-        guard !days.isEmpty else { return 0 }
-
-        var cursor = calendar.startOfDay(for: now)
-        if !days.contains(cursor) {
-            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: cursor),
-                  days.contains(yesterday) else { return 0 }
-            cursor = yesterday
-        }
-
-        var streak = 0
-        while days.contains(cursor) {
-            streak += 1
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
-            cursor = previous
-        }
-        return streak
-    }
-
     // MARK: Discussion streak
 
     /// The group's streak, counted in DAYS OF DISCUSSION.
