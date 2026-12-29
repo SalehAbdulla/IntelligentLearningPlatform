@@ -54,6 +54,12 @@ struct GroupDetailView: View {
     @State private var isConfirmingLeave = false
     @State private var isShowingOwnerLeaveNotice = false
 
+    /// The owner's edit sheet, and the three values being edited.
+    @State private var isEditingGroup = false
+    @State private var groupNameDraft = ""
+    @State private var iconDraft: String?
+    @State private var colorDraft: String?
+
     private let store: any GroupStore
     private let materials: any MaterialStore
     private let quizzes: any QuizStore
@@ -139,6 +145,7 @@ struct GroupDetailView: View {
         }
         .sheet(isPresented: $isPinning) { pinSheet }
         .sheet(isPresented: $isEditingExam) { examSheet }
+        .sheet(isPresented: $isEditingGroup) { editSheet }
         .alert(viewModel.plannerHeading, isPresented: $isAddingTask) {
             TextField("", text: $taskTitleDraft)
             Button(L10n.commonCancel.string, role: .cancel) { taskTitleDraft = "" }
@@ -203,11 +210,27 @@ struct GroupDetailView: View {
 
     // MARK: Header
 
-    /// The presence line under the system title, centred. The navigation bar draws the group's name
-    /// and the way back, so this is the only thing the header has to render.
+    /// The group's mark and its presence line, centred. The navigation bar draws the group's name and
+    /// the way back; this is what makes the board recognisably THIS group's — the icon and colour its
+    /// owner chose, or the name's own mark and seeded hue when nobody has restyled it.
     private var header: some View {
-        membersSummary
-            .frame(maxWidth: .infinity, alignment: .center)
+        VStack(spacing: Spacing.s2) {
+            if let group = viewModel.group {
+                RoundedRectangle(cornerRadius: Radius.m)
+                    .fill(GroupAppearance.tint(for: group).opacity(0.18))
+                    .frame(width: GroupLayout.headerMark, height: GroupLayout.headerMark)
+                    .overlay(
+                        Image(systemName: GroupAppearance.icon(for: group))
+                            .font(.sfTitleS)
+                            .foregroundStyle(GroupAppearance.tint(for: group))
+                    )
+                    // Decorative: the name is in the bar above, so the mark adds no word.
+                    .accessibilityHidden(true)
+            }
+
+            membersSummary
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 
     /// "3 members" · a green dot · "1 online" — the two counts the header carries, both from the
@@ -286,6 +309,10 @@ struct GroupDetailView: View {
     private var groupMenu: some View {
         Menu {
             if viewModel.canManage(uid: meUid, name: me) {
+                Button { beginEditingGroup() } label: {
+                    Label(viewModel.editTitle, systemImage: "pencil")
+                }
+
                 Button(role: .destructive) { isConfirmingDelete = true } label: {
                     Label(viewModel.deleteTitle, systemImage: "trash")
                 }
@@ -307,6 +334,145 @@ struct GroupDetailView: View {
         } else {
             isShowingOwnerLeaveNotice = true
         }
+    }
+
+    // MARK: Edit sheet (owner)
+
+    /// Opens the edit sheet seeded with what the group looks like NOW, so the controls show the truth
+    /// rather than three empty choices.
+    private func beginEditingGroup() {
+        groupNameDraft = viewModel.group?.name ?? ""
+        iconDraft = viewModel.group?.iconName
+        colorDraft = viewModel.group?.colorName
+        isEditingGroup = true
+    }
+
+    private var editSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s6) {
+                    SFTextField(
+                        label: viewModel.nameFieldLabel,
+                        text: $groupNameDraft,
+                        placeholder: "",
+                        submitLabel: .done,
+                        autocorrectionDisabled: false,
+                        onSubmit: {}
+                    )
+
+                    iconPicker
+                    colourPicker
+
+                    // Disabled on an empty name — the same rule the create sheet applies, so the two
+                    // sheets cannot disagree about what the app will store.
+                    SFPrimaryButton(
+                        title: L10n.commonDone.string,
+                        isEnabled: StudyGroup.normalisedName(groupNameDraft) != nil,
+                        action: { Task { await saveAppearance() } }
+                    )
+                }
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .background(ColorTokens.surface)
+            .navigationTitle(viewModel.editTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.commonCancel.string) { isEditingGroup = false }
+                }
+            }
+        }
+    }
+
+    /// The icon grid: a wrapping flow rather than a fixed grid, so eight choices reflow instead of
+    /// crowding at a large Dynamic Type size.
+    private var iconPicker: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.iconHeading)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+
+            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
+                ForEach(GroupAppearance.icons, id: \.symbol) { option in
+                    iconChoice(option.symbol, labelKey: option.labelKey)
+                }
+            }
+        }
+    }
+
+    private func iconChoice(_ symbol: String, labelKey: String) -> some View {
+        let isSelected = (iconDraft ?? GroupAppearance.defaultIcon) == symbol
+        return Button {
+            iconDraft = symbol
+        } label: {
+            Image(systemName: symbol)
+                .font(.sfBody)
+                .foregroundStyle(isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textPrimary)
+                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                .background(
+                    isSelected ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
+                    in: .rect(cornerRadius: Radius.m)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.m)
+                        .stroke(isSelected ? ColorTokens.primary : ColorTokens.outline, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(GroupCopy.iconLabel(labelKey))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    /// The colour swatches, from the design-system subject palette — no raw hex anywhere.
+    private var colourPicker: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.colourHeading)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+
+            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
+                ForEach(GroupAppearance.colors, id: \.name) { option in
+                    colourChoice(option)
+                }
+            }
+        }
+    }
+
+    private func colourChoice(_ option: (name: String, value: Color)) -> some View {
+        let isSelected = colorDraft == option.name
+        return Button {
+            colorDraft = option.name
+        } label: {
+            Circle()
+                .fill(option.value)
+                .frame(width: 28, height: 28)
+                .overlay(
+                    Circle().strokeBorder(
+                        isSelected ? ColorTokens.textPrimary : ColorTokens.outline,
+                        lineWidth: isSelected ? 3 : 1
+                    )
+                )
+                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(GroupCopy.colorLabel(option.name))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func saveAppearance() async {
+        let saved = await viewModel.setAppearance(
+            name: groupNameDraft,
+            iconName: iconDraft,
+            colorName: colorDraft,
+            byUid: meUid,
+            byName: me
+        )
+        if saved { isEditingGroup = false }
     }
 
     // MARK: Resources

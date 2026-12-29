@@ -187,8 +187,7 @@ final class GroupListViewModel {
 
     /// Creates a group owned by `ownerName`, who is the first member and the host of its quizzes.
     func create(ownerName: String) async {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isCreating else { return }
+        guard let trimmed = StudyGroup.normalisedName(name), !isCreating else { return }
 
         // The PLAN's ceiling, checked against what this student owns RIGHT NOW, so a group they
         // deleted a moment ago has already freed the slot. A plan downgraded below what exists keeps

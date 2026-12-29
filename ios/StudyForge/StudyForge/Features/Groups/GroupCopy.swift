@@ -92,6 +92,23 @@ enum GroupCopy {
     /// "Remove from group" — the remove control on a shared item.
     static var unshare: String { text("group.unshare") }
 
+    // MARK: Appearance (owner)
+
+    /// "Edit group" — the owner's menu item, and the sheet's title.
+    static var editGroup: String { text("group.editGroup") }
+
+    /// "Icon" — the icon grid's heading.
+    static var iconHeading: String { text("group.iconHeading") }
+
+    /// "Colour" — the swatch row's heading.
+    static var colourHeading: String { text("group.colourHeading") }
+
+    /// The name of a palette colour, for a swatch's accessibility label.
+    static func colorLabel(_ name: String) -> String { text("group.color.\(name)") }
+
+    /// The name of a choosable icon, for its accessibility label.
+    static func iconLabel(_ key: String) -> String { text("group.icon.\(key)") }
+
     // MARK: Plan limits
 
     /// "Private groups used: 1 of 3" — the group list's accounting line.

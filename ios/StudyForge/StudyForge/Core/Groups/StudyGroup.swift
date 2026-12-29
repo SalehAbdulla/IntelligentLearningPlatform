@@ -303,6 +303,20 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
     /// the streak will accept.
     var tasks: [GroupTask]
 
+    /// The board's icon, chosen by the owner. `nil` means "the group's own default mark", which is what
+    /// a group created before this field existed renders as.
+    ///
+    /// OPTIONAL for the same backward-compatibility reason `examTitle` is: a synthesized decoder treats a
+    /// missing non-optional key as a hard failure, which would lose every existing group in
+    /// `groups.json`.
+    var iconName: String?
+
+    /// The group's tint, chosen by the owner and stored as one of the design-system palette's NAMES
+    /// (`blue`, `teal`, …) rather than a colour value: the palette belongs to the design system, and a
+    /// stored hex would drift the moment a token changed. `nil` means "derive it from the name", which
+    /// is exactly what the list has always done.
+    var colorName: String?
+
     let createdAt: Date
     var updatedAt: Date
 
@@ -319,6 +333,8 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         examAt: Date? = nil,
         readMarkers: [GroupReadMarker] = [],
         tasks: [GroupTask] = [],
+        iconName: String? = nil,
+        colorName: String? = nil,
         createdAt: Date = .now,
         updatedAt: Date = .now
     ) {
@@ -334,6 +350,8 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         self.examAt = examAt
         self.readMarkers = readMarkers
         self.tasks = tasks
+        self.iconName = iconName
+        self.colorName = colorName
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -367,6 +385,10 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         examAt = try container.decodeIfPresent(Date.self, forKey: .examAt)
         readMarkers = try container.decodeIfPresent([GroupReadMarker].self, forKey: .readMarkers) ?? []
         tasks = try container.decodeIfPresent([GroupTask].self, forKey: .tasks) ?? []
+        // Both default to `nil`, which is the honest "nobody has restyled this group": the tile then
+        // falls back to the name's own mark and its seeded hue, exactly as it did before these fields.
+        iconName = try container.decodeIfPresent(String.self, forKey: .iconName)
+        colorName = try container.decodeIfPresent(String.self, forKey: .colorName)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)
     }
@@ -656,6 +678,18 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         guard !needle.isEmpty else { return false }
         let sharer = resource.pinnedBy.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return sharer == needle
+    }
+
+    // MARK: Naming
+
+    /// A storable group name from what somebody typed: trimmed, and `nil` when nothing is left.
+    ///
+    /// ONE rule, used by the create sheet and the owner's rename, so the two cannot disagree about what
+    /// the app accepts — which is the only way "the edit field takes what create takes" can be true
+    /// rather than merely asserted. There is no length limit: create never had one.
+    static func normalisedName(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     // MARK: Cover seed

@@ -46,6 +46,9 @@ enum GroupLayout {
     /// The pinned-resource type tile.
     static let resourceTile: CGFloat = 40
 
+    /// The group's mark at the top of its board.
+    static let headerMark: CGFloat = 44
+
     /// The Chat / Start-group-quiz action height.
     static let boardAction: CGFloat = 48
 }
@@ -213,17 +216,26 @@ struct GroupListView: View {
 
     private func row(_ group: StudyGroup) -> some View {
         HStack(spacing: Spacing.s4) {
-            // I08's cover gradient, seeded from the name so a group never changes colour between
-            // launches.
-            // A tinted initial tile in the group's own cover colour, so a group is recognisable at a
-            // glance and the row matches its board.
+            // The group's tile: the colour its owner chose, or the hue its own name seeds — so a group
+            // nobody has restyled looks exactly as it did before an owner could restyle it.
+            // A tinted tile in the group's own colour, so a group is recognisable at a glance and the
+            // row matches its board.
             RoundedRectangle(cornerRadius: Radius.m)
-                .fill(tileTint(group).opacity(0.18))
+                .fill(GroupAppearance.tint(for: group).opacity(0.18))
                 .frame(width: GroupLayout.rowTile, height: GroupLayout.rowTile)
                 .overlay(
-                    Text(String(group.name.prefix(1)).uppercased())
-                        .font(.sfTitleS)
-                        .foregroundStyle(tileTint(group))
+                    // The owner's chosen icon, or the group's initial — which is what this row showed
+                    // before a group could be restyled.
+                    Group {
+                        if let icon = group.iconName, !icon.isEmpty {
+                            Image(systemName: GroupAppearance.icon(for: group))
+                                .font(.sfTitleS)
+                        } else {
+                            Text(String(group.name.prefix(1)).uppercased())
+                                .font(.sfTitleS)
+                        }
+                    }
+                    .foregroundStyle(GroupAppearance.tint(for: group))
                 )
                 .accessibilityHidden(true)
 
@@ -283,20 +295,6 @@ struct GroupListView: View {
                 }
             }
         }
-    }
-
-    private func coverColors(_ group: StudyGroup) -> [Color] {
-        let palette = ColorTokens.Subject.all
-        guard !palette.isEmpty else { return [ColorTokens.primary, ColorTokens.secondary] }
-        let seed = abs(group.coverSeed)
-        let first = palette[seed % palette.count]
-        let second = palette[(seed / palette.count + 1) % palette.count]
-        return [first, second]
-    }
-
-    /// The flat colour a group's initial tile is tinted with — the first of its cover colours.
-    private func tileTint(_ group: StudyGroup) -> Color {
-        coverColors(group).first ?? ColorTokens.primary
     }
 
     // MARK: Empty state

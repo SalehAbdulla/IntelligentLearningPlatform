@@ -190,6 +190,13 @@ final class GroupDetailViewModel {
     var unreadMessagesLabel: String { GroupCopy.unreadMessages }
     var unshareLabel: String { GroupCopy.unshare }
 
+    // MARK: Appearance copy
+
+    var editTitle: String { GroupCopy.editGroup }
+    var nameFieldLabel: String { L10n.groupNameLabel.string }
+    var iconHeading: String { GroupCopy.iconHeading }
+    var colourHeading: String { GroupCopy.colourHeading }
+
     // MARK: Group options copy
 
     var optionsTitle: String { GroupCopy.options }
@@ -614,6 +621,42 @@ final class GroupDetailViewModel {
         do {
             try await store.add(group.removingMember(uid: uid, named: name))
             state = .empty
+            return true
+        } catch {
+            self.error = AppError.from(error)
+            return false
+        }
+    }
+
+    // MARK: Appearance
+
+    /// Saves the owner's name, icon and colour in one write, so the sheet cannot half-apply.
+    ///
+    /// The name goes through `StudyGroup.normalisedName` — the SAME rule the create sheet uses — and an
+    /// empty name is REFUSED rather than stored, so a group can never lose its name to a stray
+    /// backspace. Gated on ownership: a member cannot rename the group out from under its owner.
+    ///
+    /// - Returns: `true` when the change was stored, so the sheet can close.
+    @discardableResult
+    func setAppearance(
+        name newName: String,
+        iconName: String?,
+        colorName: String?,
+        byUid uid: String?,
+        byName name: String
+    ) async -> Bool {
+        guard canManage(uid: uid, name: name),
+              let trimmed = StudyGroup.normalisedName(newName),
+              var group else { return false }
+
+        group.name = trimmed
+        group.iconName = iconName
+        group.colorName = colorName
+        group.updatedAt = .now
+
+        do {
+            try await store.add(group)
+            state = .loaded(group)
             return true
         } catch {
             self.error = AppError.from(error)

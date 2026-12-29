@@ -32,6 +32,27 @@
 /* Removing a shared item from the board — a reference, not the artefact. */
 "group.unshare" = "Remove from group";
 
+/* The owner's edit sheet: name, icon and colour. */
+"group.editGroup" = "Edit group";
+"group.iconHeading" = "Icon";
+"group.colourHeading" = "Colour";
+"group.color.blue" = "Blue";
+"group.color.teal" = "Teal";
+"group.color.rose" = "Rose";
+"group.color.amber" = "Amber";
+"group.color.mint" = "Mint";
+"group.color.cyan" = "Cyan";
+"group.color.lime" = "Lime";
+"group.color.slate" = "Slate";
+"group.icon.people" = "People";
+"group.icon.books" = "Books";
+"group.icon.study" = "Study";
+"group.icon.maths" = "Maths";
+"group.icon.science" = "Science";
+"group.icon.mind" = "Mind";
+"group.icon.world" = "World";
+"group.icon.music" = "Music";
+
 /* Group options: delete (owner) and leave (member). */
 "group.options" = "Group options";
 "group.deleteGroup" = "Delete group";
