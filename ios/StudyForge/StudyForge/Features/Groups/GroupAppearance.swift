@@ -27,40 +27,58 @@ enum GroupAppearance {
     /// a group, so nothing changes for a group nobody has edited.
     static let defaultIcon = "person.3"
 
-    /// The icons the owner may choose: the SF Symbol, and the word its accessibility label comes from.
+    /// One icon the owner may pick.
+    ///
+    /// A small type rather than a tuple, deliberately: Swift has no key path to a tuple element, so
+    /// `ForEach` over tuples cannot name a stable id — and a grid of options needs one.
+    struct IconOption: Identifiable {
+        /// The SF Symbol name, which is also the identity: the grid must not draw one twice.
+        let id: String
+        /// The key the accessibility label is resolved from.
+        let labelKey: String
+    }
+
+    /// One colour the owner may pick, named so the choice can be stored on the group.
+    struct ColorOption: Identifiable {
+        /// The name stored on the group, which is also the identity.
+        let id: String
+        let value: Color
+    }
+
+    /// The icons the owner may choose.
     ///
     /// A SYMBOL NAME, never a glyph or an image: the app draws every icon this way, and a symbol keeps
     /// its own scaling behaviour at every Dynamic Type size.
-    static let icons: [(symbol: String, labelKey: String)] = [
-        ("person.3", "people"),
-        ("book.closed", "books"),
-        ("graduationcap", "study"),
-        ("function", "maths"),
-        ("atom", "science"),
-        ("brain.head.profile", "mind"),
-        ("globe", "world"),
-        ("music.note", "music"),
+    static let icons: [IconOption] = [
+        IconOption(id: "person.3", labelKey: "people"),
+        IconOption(id: "book.closed", labelKey: "books"),
+        IconOption(id: "graduationcap", labelKey: "study"),
+        IconOption(id: "function", labelKey: "maths"),
+        IconOption(id: "atom", labelKey: "science"),
+        IconOption(id: "brain.head.profile", labelKey: "mind"),
+        IconOption(id: "globe", labelKey: "world"),
+        IconOption(id: "music.note", labelKey: "music"),
     ]
 
-    /// The colours the owner may choose, each with the NAME that is stored on the group.
+    /// The colours the owner may choose.
     ///
     /// The values are the design-system subject palette — the same eight hues the list already tints a
     /// group's tile with — so a chosen colour and a derived one can never be different colours.
-    static let colors: [(name: String, value: Color)] = [
-        ("blue", ColorTokens.Subject.blue),
-        ("teal", ColorTokens.Subject.teal),
-        ("rose", ColorTokens.Subject.rose),
-        ("amber", ColorTokens.Subject.amber),
-        ("mint", ColorTokens.Subject.mint),
-        ("cyan", ColorTokens.Subject.cyan),
-        ("lime", ColorTokens.Subject.lime),
-        ("slate", ColorTokens.Subject.slate),
+    static let colors: [ColorOption] = [
+        ColorOption(id: "blue", value: ColorTokens.Subject.blue),
+        ColorOption(id: "teal", value: ColorTokens.Subject.teal),
+        ColorOption(id: "rose", value: ColorTokens.Subject.rose),
+        ColorOption(id: "amber", value: ColorTokens.Subject.amber),
+        ColorOption(id: "mint", value: ColorTokens.Subject.mint),
+        ColorOption(id: "cyan", value: ColorTokens.Subject.cyan),
+        ColorOption(id: "lime", value: ColorTokens.Subject.lime),
+        ColorOption(id: "slate", value: ColorTokens.Subject.slate),
     ]
 
     /// The colour stored under `name`, or `nil` when nothing is stored or the name is unknown.
     static func color(named name: String?) -> Color? {
         guard let name else { return nil }
-        return colors.first { $0.name == name }?.value
+        return colors.first { $0.id == name }?.value
     }
 
     /// The colour a group draws with: its owner's choice when there is one, and otherwise the hue its
@@ -75,7 +93,7 @@ enum GroupAppearance {
     /// The symbol a group draws: its owner's choice when it is one of the offered icons, and otherwise
     /// the default mark — so a symbol a later build dropped falls back rather than drawing nothing.
     static func icon(for group: StudyGroup) -> String {
-        guard let chosen = group.iconName, icons.contains(where: { $0.symbol == chosen }) else {
+        guard let chosen = group.iconName, icons.contains(where: { $0.id == chosen }) else {
             return defaultIcon
         }
         return chosen
@@ -83,6 +101,6 @@ enum GroupAppearance {
 
     /// The key an icon's accessibility label is resolved from, for a symbol this build offers.
     static func labelKey(forSymbol symbol: String) -> String {
-        icons.first { $0.symbol == symbol }?.labelKey ?? "people"
+        icons.first { $0.id == symbol }?.labelKey ?? "people"
     }
 }

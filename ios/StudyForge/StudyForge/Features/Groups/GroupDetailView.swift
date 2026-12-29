@@ -396,19 +396,19 @@ struct GroupDetailView: View {
                 .accessibilityAddTraits(.isHeader)
 
             SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
-                ForEach(GroupAppearance.icons, id: \.symbol) { option in
-                    iconChoice(option.symbol, labelKey: option.labelKey)
+                ForEach(GroupAppearance.icons) { option in
+                    iconChoice(option)
                 }
             }
         }
     }
 
-    private func iconChoice(_ symbol: String, labelKey: String) -> some View {
-        let isSelected = (iconDraft ?? GroupAppearance.defaultIcon) == symbol
+    private func iconChoice(_ option: GroupAppearance.IconOption) -> some View {
+        let isSelected = (iconDraft ?? GroupAppearance.defaultIcon) == option.id
         return Button {
-            iconDraft = symbol
+            iconDraft = option.id
         } label: {
-            Image(systemName: symbol)
+            Image(systemName: option.id)
                 .font(.sfBody)
                 .foregroundStyle(isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textPrimary)
                 .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
@@ -422,7 +422,7 @@ struct GroupDetailView: View {
                 )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(GroupCopy.iconLabel(labelKey))
+        .accessibilityLabel(GroupCopy.iconLabel(option.labelKey))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -435,17 +435,17 @@ struct GroupDetailView: View {
                 .accessibilityAddTraits(.isHeader)
 
             SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
-                ForEach(GroupAppearance.colors, id: \.name) { option in
+                ForEach(GroupAppearance.colors) { option in
                     colourChoice(option)
                 }
             }
         }
     }
 
-    private func colourChoice(_ option: (name: String, value: Color)) -> some View {
-        let isSelected = colorDraft == option.name
+    private func colourChoice(_ option: GroupAppearance.ColorOption) -> some View {
+        let isSelected = colorDraft == option.id
         return Button {
-            colorDraft = option.name
+            colorDraft = option.id
         } label: {
             Circle()
                 .fill(option.value)
@@ -460,7 +460,7 @@ struct GroupDetailView: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(GroupCopy.colorLabel(option.name))
+        .accessibilityLabel(GroupCopy.colorLabel(option.id))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
