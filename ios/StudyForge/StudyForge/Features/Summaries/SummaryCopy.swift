@@ -122,6 +122,10 @@ enum SummaryCopy {
     static var savedAnnouncement: String { text("summary.a11y.saved") }
     static var cancelledAnnouncement: String { text("summary.a11y.cancelled") }
 
+    static var listTitle: String { text("summary.list.title") }
+    static var listEmptyTitle: String { text("summary.list.emptyTitle") }
+    static var listEmptyBody: String { text("summary.list.emptyBody") }
+    static var listOpenLibrary: String { text("summary.list.openLibrary") }
     static var savedHeading: String { text("summary.saved.heading") }
     static var savedLoadFailed: String { text("summary.saved.loadFailed") }
     static var savedOpenHint: String { text("summary.saved.openHint") }
