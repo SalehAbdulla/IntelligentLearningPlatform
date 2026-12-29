@@ -28,6 +28,10 @@ import SwiftUI
 
 struct GroupDetailView: View {
 
+    /// Used once the group is gone — the owner deleted it, or this member left. There is no board
+    /// left to show, so the screen pops back to the list rather than sitting on an empty state.
+    @Environment(\.dismiss) private var dismiss
+
     @State private var viewModel: GroupDetailViewModel
     @State private var isPinning = false
 
@@ -46,6 +50,11 @@ struct GroupDetailView: View {
     /// The planner's "add a task" alert, and the title being typed into it.
     @State private var isAddingTask = false
     @State private var taskTitleDraft = ""
+
+    /// The two destructive confirmations, and the notice an owner gets instead of leaving.
+    @State private var isConfirmingDelete = false
+    @State private var isConfirmingLeave = false
+    @State private var isShowingOwnerLeaveNotice = false
 
     private let store: any GroupStore
     private let materials: any MaterialStore
@@ -114,6 +123,9 @@ struct GroupDetailView: View {
         // restyle. Hiding it was what left the board laid out with nothing to draw.
         .navigationTitle(viewModel.group?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { groupMenu }
+        }
         // ONE task for both, deliberately: the presence watch has to be cancelled with the screen, so
         // it belongs to the same lifecycle as loading rather than to a second, parallel modifier.
         .task {
@@ -126,6 +138,39 @@ struct GroupDetailView: View {
             TextField("", text: $taskTitleDraft)
             Button(L10n.commonCancel.string, role: .cancel) { taskTitleDraft = "" }
             Button(L10n.commonDone.string) { Task { await addTask() } }
+        }
+        // Both are confirmations rather than a single tap: one destroys the group for everyone, the
+        // other removes this student's own seat, and neither is recoverable by tapping "back".
+        .confirmationDialog(
+            viewModel.deleteConfirmTitle,
+            isPresented: $isConfirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button(viewModel.deleteActionTitle, role: .destructive) {
+                Task {
+                    if await viewModel.deleteGroup(uid: meUid, name: me) { dismiss() }
+                }
+            }
+        } message: {
+            Text(viewModel.deleteConfirmBody)
+        }
+        .confirmationDialog(
+            viewModel.leaveConfirmTitle,
+            isPresented: $isConfirmingLeave,
+            titleVisibility: .visible
+        ) {
+            Button(viewModel.leaveActionTitle, role: .destructive) {
+                Task {
+                    if await viewModel.leave(uid: meUid, name: me) { dismiss() }
+                }
+            }
+        } message: {
+            Text(viewModel.leaveConfirmBody)
+        }
+        .alert(viewModel.leaveBlockedTitle, isPresented: $isShowingOwnerLeaveNotice) {
+            Button(L10n.commonDone.string, role: .cancel) {}
+        } message: {
+            Text(viewModel.leaveBlockedBody)
         }
     }
 
@@ -223,6 +268,41 @@ struct GroupDetailView: View {
         }
     }
 
+
+    // MARK: Group menu
+
+    /// The board's one menu: what the OWNER may do to the group, and what anyone may do about their
+    /// own membership.
+    ///
+    /// "Delete group" is offered only to the owner, because deleting is the owner's act — a member
+    /// leaving is a different thing entirely. "Leave group" is offered to everyone, and the OWNER's
+    /// tap explains why it cannot work rather than the control being silently absent: a control that
+    /// is missing reads as a bug, and an explanation is one line.
+    private var groupMenu: some View {
+        Menu {
+            if viewModel.canManage(uid: meUid, name: me) {
+                Button(role: .destructive) { isConfirmingDelete = true } label: {
+                    Label(viewModel.deleteTitle, systemImage: "trash")
+                }
+            }
+
+            Button { leaveTapped() } label: {
+                Label(viewModel.leaveTitle, systemImage: "rectangle.portrait.and.arrow.right")
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel(viewModel.optionsTitle)
+    }
+
+    /// Leaves when this student may, and says why when they may not — the owner's case.
+    private func leaveTapped() {
+        if viewModel.canLeave(uid: meUid, name: me) {
+            isConfirmingLeave = true
+        } else {
+            isShowingOwnerLeaveNotice = true
+        }
+    }
 
     // MARK: Resources
 

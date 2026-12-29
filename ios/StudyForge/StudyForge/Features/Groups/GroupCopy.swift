@@ -60,6 +60,35 @@ enum GroupCopy {
     /// "Unread messages" — the chat button's unread dot.
     static var unreadMessages: String { text("group.unreadMessages") }
 
+    // MARK: Group options, delete and leave
+
+    /// "Group options" — the board's menu button.
+    static var options: String { text("group.options") }
+
+    /// "Delete group" — the owner's menu action.
+    static var deleteGroup: String { text("group.deleteGroup") }
+
+    /// "Delete this group?" — the confirmation's title.
+    static var deleteConfirmTitle: String { text("group.deleteConfirmTitle") }
+
+    /// The confirmation's body: what a delete takes with it.
+    static var deleteConfirmBody: String { text("group.deleteConfirmBody") }
+
+    /// "Leave group" — a member's menu action.
+    static var leaveGroup: String { text("group.leaveGroup") }
+
+    /// "Leave this group?" — the confirmation's title.
+    static var leaveConfirmTitle: String { text("group.leaveConfirmTitle") }
+
+    /// The confirmation's body: what leaving does and does not do.
+    static var leaveConfirmBody: String { text("group.leaveConfirmBody") }
+
+    /// The notice an owner gets instead of leaving.
+    static var leaveBlockedTitle: String { text("group.leaveBlockedTitle") }
+
+    /// Why the owner cannot leave.
+    static var leaveBlockedBody: String { text("group.leaveBlockedBody") }
+
     /// "+2" — the members stack's overflow badge.
     static func moreMembers(_ count: Int) -> String {
         String(format: text("group.members.more"), count)

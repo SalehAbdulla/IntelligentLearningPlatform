@@ -659,6 +659,30 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         resources.contains { $0.referenceId == referenceId && $0.kind == kind }
     }
 
+    // MARK: Leaving
+
+    /// The group without `uid`/`name` in it — a leave, as a value.
+    ///
+    /// Resolved through `member(uid:named:)`, so the person who leaves is the SAME person the
+    /// ownership check resolved: a uid match first, and a name only for a uid-less legacy member.
+    func removingMember(uid: String?, named name: String) -> StudyGroup {
+        guard let leaving = member(uid: uid, named: name) else { return self }
+        var copy = self
+        copy.members.removeAll { $0.id == leaving.id }
+        copy.updatedAt = .now
+        return copy
+    }
+
+    /// Whether this person may LEAVE: a member who is not the owner.
+    ///
+    /// The owner cannot leave. A group with no owner has nobody who can delete it or hand it on, so
+    /// the owner either deletes the group or transfers it — never a silent orphan. Membership is
+    /// required as well, so a non-member is not "leaving" anything.
+    func canLeave(uid: String?, named name: String) -> Bool {
+        guard let leaving = member(uid: uid, named: name) else { return false }
+        return !leaving.isOwner
+    }
+
     // MARK: Cover seed
 
     /// A deterministic seed from the name, so the same group always draws the same cover.

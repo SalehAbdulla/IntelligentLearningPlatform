@@ -146,6 +146,19 @@ final class GroupDetailViewModel {
     var pinNewTitle: String { GroupCopy.pinNew }
     var unreadMessagesLabel: String { GroupCopy.unreadMessages }
 
+    // MARK: Group options copy
+
+    var optionsTitle: String { GroupCopy.options }
+    var deleteTitle: String { GroupCopy.deleteGroup }
+    var deleteConfirmTitle: String { GroupCopy.deleteConfirmTitle }
+    var deleteConfirmBody: String { GroupCopy.deleteConfirmBody }
+    var deleteActionTitle: String { L10n.commonDelete.string }
+    var leaveTitle: String { GroupCopy.leaveGroup }
+    var leaveConfirmTitle: String { GroupCopy.leaveConfirmTitle }
+    var leaveConfirmBody: String { GroupCopy.leaveConfirmBody }
+    var leaveBlockedTitle: String { GroupCopy.leaveBlockedTitle }
+    var leaveBlockedBody: String { GroupCopy.leaveBlockedBody }
+
     /// "X of Y done" — the study plan's progress line, from the planner's real counts.
     func planProgressTitle() -> String {
         GroupCopy.planProgress(done: completedTaskCount, total: tasks.count)
@@ -537,6 +550,59 @@ final class GroupDetailViewModel {
             from: now,
             calendar: calendar
         )
+    }
+
+    /// Whether the signed-in student may delete this group — the owner, and nobody else.
+    func canManage(uid: String?, name: String) -> Bool {
+        group?.isHost(uid: uid, named: name) ?? false
+    }
+
+    /// Whether this person may leave — a member who is not the owner.
+    func canLeave(uid: String?, name: String) -> Bool {
+        group?.canLeave(uid: uid, named: name) ?? false
+    }
+
+    /// Deletes the group — and with it everything the group owns.
+    ///
+    /// ONE call, because the deletion IS the cascade: the chat messages, the pinned resources, the
+    /// planner's tasks and every read marker all live ON the group record, so removing the record
+    /// leaves none of them behind for anyone. Presence is read from this same store
+    /// (`StoredPresenceProvider`), so it goes with the record too — there is no second place holding
+    /// a member's dots, a message or a pin.
+    ///
+    /// Gated on ownership, so a member cannot delete the group out from under its owner.
+    ///
+    /// - Returns: `true` when the group was removed, so the screen can pop.
+    @discardableResult
+    func deleteGroup(uid: String?, name: String) async -> Bool {
+        guard canManage(uid: uid, name: name), let group else { return false }
+        do {
+            try await store.delete(id: group.id)
+            state = .empty
+            return true
+        } catch {
+            self.error = AppError.from(error)
+            return false
+        }
+    }
+
+    /// Leaves the group, freeing this member's seat.
+    ///
+    /// Refused for the owner — see `StudyGroup.canLeave` — and refused for someone who is not a
+    /// member at all, so the call cannot be a way to edit a group the student has no part in.
+    ///
+    /// - Returns: `true` when the membership was removed, so the screen can pop.
+    @discardableResult
+    func leave(uid: String?, name: String) async -> Bool {
+        guard canLeave(uid: uid, name: name), let group else { return false }
+        do {
+            try await store.add(group.removingMember(uid: uid, named: name))
+            state = .empty
+            return true
+        } catch {
+            self.error = AppError.from(error)
+            return false
+        }
     }
 
     // MARK: Mutation

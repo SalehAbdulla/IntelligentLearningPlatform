@@ -42,6 +42,11 @@ actor InMemoryGroupStore: GroupStore {
         }
     }
 
+    /// Removes a group — AND everything the group owns, because everything it owns is a field of it.
+    ///
+    /// The cascade is the record: `messages`, `resources`, `tasks` and `readMarkers` live on the
+    /// group, so dropping the group drops all of them. See `FileGroupStore.delete(id:)` for the same
+    /// rule on the file side; there is no second collection to clean up.
     func delete(id: String) async throws {
         try failIfForced()
         groups.removeAll { $0.id == id }

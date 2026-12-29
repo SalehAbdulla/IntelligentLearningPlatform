@@ -28,3 +28,14 @@
 /* The members stack and the chat button's unread dot. */
 "group.members.more" = "+%1$d";
 "group.unreadMessages" = "Unread messages";
+
+/* Group options: delete (owner) and leave (member). */
+"group.options" = "Group options";
+"group.deleteGroup" = "Delete group";
+"group.deleteConfirmTitle" = "Delete this group?";
+"group.deleteConfirmBody" = "This removes the group, its chat and everything shared in it, for everyone. It cannot be undone.";
+"group.leaveGroup" = "Leave group";
+"group.leaveConfirmTitle" = "Leave this group?";
+"group.leaveConfirmBody" = "You will stop seeing its chat and shared items. You can join again with the invite code.";
+"group.leaveBlockedTitle" = "The owner cannot leave";
+"group.leaveBlockedBody" = "You own this group. Delete it instead, or hand it on to someone else.";

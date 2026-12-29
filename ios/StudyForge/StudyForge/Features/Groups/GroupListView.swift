@@ -248,11 +248,17 @@ struct GroupListView: View {
             }
         }
         .padding(.vertical, Spacing.s2)
+        // Deleting a group is the OWNER's act — it destroys the chat and everything shared in it for
+        // every member — so the swipe is offered only where `isHost` says this student owns it. A
+        // member's way out is "Leave group" on the board, which leaves the group standing for
+        // everyone else.
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                Task { await viewModel.delete(group) }
-            } label: {
-                Label(L10n.commonDelete.string, systemImage: "trash")
+            if group.isHost(uid: meUid, named: me) {
+                Button(role: .destructive) {
+                    Task { await viewModel.delete(group) }
+                } label: {
+                    Label(L10n.commonDelete.string, systemImage: "trash")
+                }
             }
         }
     }
