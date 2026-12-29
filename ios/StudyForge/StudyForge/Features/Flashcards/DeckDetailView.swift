@@ -187,18 +187,13 @@ struct DeckDetailView: View {
 
     @ViewBuilder
     private func status(_ card: Flashcard, isDue: Bool) -> some View {
-        if let strength = card.strength {
-            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s1) {
-                StrengthLabel(strength: strength)
-                if isDue {
-                    Text(FlashcardCopy.cardDue)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                        .accessibilityHidden(true)
-                }
-            }
-        } else {
+        if !card.isStudied {
             NotStudiedBadge(title: FlashcardCopy.cardNotStudied)
+        } else if isDue {
+            Text(FlashcardCopy.cardDue)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityHidden(true)
         }
     }
 
