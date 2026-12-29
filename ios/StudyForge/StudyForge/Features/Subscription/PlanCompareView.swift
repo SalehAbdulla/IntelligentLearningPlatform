@@ -24,7 +24,7 @@
 import SwiftUI
 
 // Accessibility: this screen is a comparison table with three prose cards under it, so each ROW is
-// combined into a single element a student swipes through, reading "AI generations a day, 15, 100,
+// combined into a single element a student swipes through, reading "AI generations a month, 15, 100,
 // Unlimited*" per tier, and each card is combined into one element of its own.
 
 struct PlanCompareView: View {
