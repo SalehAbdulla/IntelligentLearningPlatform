@@ -10,6 +10,7 @@ enum SummaryStep: Equatable {
 enum SummaryRegeneration: Equatable {
     case all
     case keyPoints
+    case keeping([String])
 }
 
 enum SummaryResultFailure: Equatable {
@@ -53,9 +54,8 @@ enum SummaryLimits {
     static let maximumSourceWords = 20_000
     static let maximumSourcePages = 150
     static let generationTimeout: Duration = .seconds(60)
-    static let focusMaxCharacters = 120
-    static let focusMaxTopics = 5
-    static let focusMaxTopicCharacters = 40
+    static let focusMaxPoints = 10
+    static let focusMaxPointCharacters = 40
     static let titleMaxCharacters = 80
     static let tldrMaxCharacters = 300
     static let keyPointMaxCharacters = 160
@@ -161,6 +161,12 @@ struct GeneratedSummary: Equatable {
                 provenance: fresh.provenance,
                 tier: fresh.tier
             )
+        case .keeping(let kept):
+            var recreated = fresh
+            recreated.title = title
+            recreated.keyPoints = kept
+            recreated.showsAIDraftLabel = showsAIDraftLabel
+            return recreated
         }
     }
 }
