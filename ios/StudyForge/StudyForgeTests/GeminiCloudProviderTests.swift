@@ -99,7 +99,8 @@ private func makeProvider(key: String?) -> GeminiCloudProvider {
     sessionConfiguration.protocolClasses = [StubURLProtocol.self]
     return GeminiCloudProvider(
         configuration: configuration,
-        session: URLSession(configuration: sessionConfiguration)
+        session: URLSession(configuration: sessionConfiguration),
+        busyRetryDelay: .milliseconds(1)
     )
 }
 
@@ -262,6 +263,49 @@ struct GeminiCloudProviderTests {
         await #expect(throws: AIError.unavailable(.quotaExhausted)) {
             _ = try await makeProvider(key: "k").summarize(summaryRequest())
         }
+    }
+
+    @Test("An overloaded service is retried once, and the second answer is used")
+    func busyIsRetriedOnce() async throws {
+        let recorder = RequestRecorder()
+        StubURLProtocol.set { request in
+            recorder.record(request)
+            return recorder.captured.count == 1
+                ? (httpResponse(503), Data())
+                : (httpResponse(200), envelope(#"{"tldr":"T","keyPoints":["A"],"glossary":[]}"#))
+        }
+
+        let result = try await makeProvider(key: "k").summarize(summaryRequest())
+
+        #expect(result.value.tldr == "T")
+        #expect(recorder.captured.count == 2)
+    }
+
+    @Test("A service that stays overloaded says it is busy, after exactly one retry")
+    func stillBusyIsNamed() async {
+        let recorder = RequestRecorder()
+        StubURLProtocol.set { request in
+            recorder.record(request)
+            return (httpResponse(503), Data())
+        }
+
+        await #expect(throws: AIError.busy) {
+            _ = try await makeProvider(key: "k").summarize(summaryRequest())
+        }
+        #expect(recorder.captured.count == 2)
+        #expect(AppError.from(AIError.busy) == .aiBusy)
+    }
+
+    @Test("Other failures are not retried", arguments: [429, 401, 404, 500])
+    func otherFailuresAreNotRetried(_ status: Int) async {
+        let recorder = RequestRecorder()
+        StubURLProtocol.set { request in
+            recorder.record(request)
+            return (httpResponse(status), Data())
+        }
+
+        _ = try? await makeProvider(key: "k").summarize(summaryRequest())
+        #expect(recorder.captured.count == 1)
     }
 
     @Test("A rejected key names itself, so a wrong setting is diagnosable from the message")
