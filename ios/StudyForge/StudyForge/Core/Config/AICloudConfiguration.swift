@@ -59,7 +59,7 @@ struct AICloudConfiguration: Sendable {
 
     init(
         apiKey: String? = AICloudConfiguration.readValue(for: "GEMINI_API_KEY"),
-        model: String = AICloudConfiguration.readValue(for: "GEMINI_MODEL") ?? "gemini-2.5-flash",
+        model: String = AICloudConfiguration.readValue(for: "GEMINI_MODEL") ?? "gemini-flash-lite-latest",
         baseURL: URL = URL(string: "https://generativelanguage.googleapis.com/v1beta")!
     ) {
         self.apiKey = apiKey
