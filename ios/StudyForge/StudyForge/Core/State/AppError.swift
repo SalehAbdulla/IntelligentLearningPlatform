@@ -40,6 +40,9 @@ enum AppError: Error, Equatable, Identifiable {
     /// The user's daily AI generation budget is exhausted.
     case aiQuotaExceeded(resetsAt: Date)
 
+    /// The AI service is overloaded for the moment. Nothing is wrong on either side; waiting helps.
+    case aiBusy
+
     /// On-device Apple Intelligence is unavailable and the cloud path is unavailable too.
     case onDeviceAIUnavailable
 
@@ -68,6 +71,7 @@ enum AppError: Error, Equatable, Identifiable {
         case .authInvalidInput: "Check your details"
         case .authFailed: "We couldn't sign you in"
         case .aiQuotaExceeded: "You've reached today's AI limit"
+        case .aiBusy: "The AI service is busy"
         case .onDeviceAIUnavailable: "On-device AI isn't available"
         case .materialUnreadable: "We couldn't read that file"
         case .paymentFailed: "Payment didn't go through"
@@ -91,6 +95,8 @@ enum AppError: Error, Equatable, Identifiable {
             reason
         case .aiQuotaExceeded(let resetsAt):
             "Your free AI generations reset at \(resetsAt.formatted(date: .omitted, time: .shortened))."
+        case .aiBusy:
+            "Too many people are using it right now. Wait a moment and try again."
         case .onDeviceAIUnavailable:
             "This device can't run the private on-device model. You can use the cloud model instead, or keep working offline."
         case .materialUnreadable(let reason):
@@ -107,7 +113,7 @@ enum AppError: Error, Equatable, Identifiable {
     /// The primary recovery affordance, or `nil` when there is nothing useful to offer.
     var recoveryAction: String? {
         switch self {
-        case .offline, .timedOut, .server, .unknown: "Try again"
+        case .offline, .timedOut, .server, .aiBusy, .unknown: "Try again"
         case .authInvalidInput: "Edit and try again"
         case .authFailed: "Try again"
         case .aiQuotaExceeded: "Use on-device instead"
