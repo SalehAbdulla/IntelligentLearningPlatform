@@ -1362,3 +1362,148 @@ struct GroupBoardCopyTests {
         #expect(viewModel.examDateLine() == nil)
     }
 }
+
+// MARK: - Discussion streak
+
+@Suite("Group discussion streak (F09)")
+struct GroupDiscussionStreakTests {
+
+    private let calendar = Calendar(identifier: .gregorian)
+
+    private func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))
+            ?? Date(timeIntervalSince1970: 0)
+    }
+
+    @Test("A group that has never talked has no streak")
+    func noMessages() {
+        #expect(StudyGroup.discussionStreak(sentAt: [], from: day(2026, 5, 10), calendar: calendar) == 0)
+    }
+
+    @Test("One message today is a streak of one")
+    func oneDay() {
+        let streak = StudyGroup.discussionStreak(
+            sentAt: [day(2026, 5, 10)], from: day(2026, 5, 10), calendar: calendar
+        )
+        #expect(streak == 1)
+    }
+
+    @Test("Three days of discussion in a row show three")
+    func threeConsecutive() {
+        let dates = [day(2026, 5, 8), day(2026, 5, 9), day(2026, 5, 10)]
+        #expect(StudyGroup.discussionStreak(sentAt: dates, from: day(2026, 5, 10), calendar: calendar) == 3)
+    }
+
+    @Test("A missed day resets the streak to one")
+    func gapResets() {
+        let dates = [day(2026, 5, 6), day(2026, 5, 7), day(2026, 5, 10)]
+        #expect(StudyGroup.discussionStreak(sentAt: dates, from: day(2026, 5, 10), calendar: calendar) == 1)
+    }
+
+    @Test("Today with nothing sent yet still shows the run up to yesterday")
+    func todayNotYetSent() {
+        let dates = [day(2026, 5, 8), day(2026, 5, 9)]
+        let streak = StudyGroup.discussionStreak(
+            sentAt: dates, from: day(2026, 5, 10, hour: 9), calendar: calendar
+        )
+        #expect(streak == 2, "the streak does not drop until a full day is missed")
+    }
+
+    @Test("A whole day missed ends the streak")
+    func twoDaysMissed() {
+        let dates = [day(2026, 5, 7), day(2026, 5, 8)]
+        #expect(StudyGroup.discussionStreak(sentAt: dates, from: day(2026, 5, 10), calendar: calendar) == 0)
+    }
+
+    @Test("Several messages on one day count once")
+    func sameDayCountsOnce() {
+        let dates = [day(2026, 5, 10, hour: 9), day(2026, 5, 10, hour: 17)]
+        #expect(StudyGroup.discussionStreak(sentAt: dates, from: day(2026, 5, 10), calendar: calendar) == 1)
+    }
+
+    @Test("The group's own messages are what the instance counts")
+    func instanceReadsItsOwnMessages() {
+        let group = StudyGroup(id: "g1", name: "Group", messages: [
+            GroupMessage(senderName: "Sara Ali", text: "Ready?", sentAt: day(2026, 5, 9)),
+            GroupMessage(senderName: "Omar", text: "Yes", sentAt: day(2026, 5, 10)),
+        ])
+
+        #expect(group.discussionStreakDays(from: day(2026, 5, 10), calendar: calendar) == 2)
+        #expect(group.discussionStreakDays(from: day(2026, 5, 12), calendar: calendar) == 0)
+    }
+}
+
+// MARK: - Leaving
+
+@Suite("Group leaving (F09)")
+struct GroupLeavingTests {
+
+    private func group(members: [GroupMember]) -> StudyGroup {
+        StudyGroup(id: "g1", name: "Database revision", members: members)
+    }
+
+    @Test("The owner cannot leave; a member can; a stranger is not leaving anything")
+    func whoMayLeave() {
+        let board = group(members: [
+            GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara"),
+            GroupMember(name: "Omar", uid: "uid_omar"),
+        ])
+
+        #expect(board.canLeave(uid: "uid_sara", named: "Sara Ali") == false, "the owner deletes instead")
+        #expect(board.canLeave(uid: "uid_omar", named: "Omar"))
+        #expect(board.canLeave(uid: "uid_stranger", named: "Someone") == false)
+    }
+
+    @Test("Leaving removes that member, frees the seat and touches nobody else")
+    func leavingFreesTheSeat() {
+        let board = group(members: [
+            GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara"),
+            GroupMember(name: "Omar", uid: "uid_omar"),
+            GroupMember(name: "Lina", uid: "uid_lina"),
+        ])
+
+        let left = board.removingMember(uid: "uid_omar", named: "Omar")
+
+        #expect(left.members.count == 2, "the seat is free again")
+        #expect(left.contains(memberWithUid: "uid_omar", named: "Omar") == false)
+        #expect(left.contains(memberWithUid: "uid_lina", named: "Lina"), "nobody else is affected")
+        #expect(left.isHost(uid: "uid_sara", named: "Sara Ali"), "the owner is unchanged")
+    }
+
+    @Test("A non-member leaving changes nothing")
+    func strangerLeavesNothing() {
+        let board = group(members: [GroupMember(name: "Omar", uid: "uid_omar")])
+        #expect(board.removingMember(uid: "uid_stranger", named: "Someone").members.count == 1)
+    }
+}
+
+// MARK: - Delete cascade
+
+@Suite("Group delete cascade (F09)")
+struct GroupDeleteCascadeTests {
+
+    @Test("Deleting a group takes its chat, its pins and its planner with it")
+    func deleteRemovesEverything() async throws {
+        let doomed = StudyGroup(
+            id: "g1",
+            name: "Database revision",
+            inviteCode: "ABC234",
+            members: [GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara")],
+            messages: [GroupMessage(senderName: "Omar", text: "Anyone free at 6?")],
+            resources: [GroupResource(kind: .deck, referenceId: "d1", title: "Hashing", pinnedBy: "Omar")],
+            readMarkers: [GroupReadMarker(memberName: "Sara Ali", lastReadAt: .now)],
+            tasks: [GroupTask(title: "Read chapter 4", createdByName: "Sara Ali")]
+        )
+        let store = InMemoryGroupStore(seededWith: [doomed, StudyGroup(id: "g2", name: "Another group")])
+
+        let before = try #require(try await store.group(id: "g1"))
+        #expect(before.messages.count == 1 && before.resources.count == 1,
+                "the group really does own the chat and the pins before the delete")
+
+        try await store.delete(id: "g1")
+
+        #expect(try await store.group(id: "g1") == nil, "the record is gone")
+        #expect(try await store.group(withInviteCode: "ABC234") == nil, "and nothing answers by its code")
+        #expect(try await store.all().map(\.id) == ["g2"], "only the other group is left")
+    }
+}
