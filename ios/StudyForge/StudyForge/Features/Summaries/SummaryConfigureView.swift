@@ -47,17 +47,6 @@ struct SummaryConfigureView: View {
                     optionTitle: { $0.optionTitle }
                 )
 
-                if OutputLanguage.allCases.count > 1 {
-                    SummaryOptionPicker(
-                        title: L10n.summaryLanguageLabel.string,
-                        options: OutputLanguage.allCases,
-                        selection: $viewModel.language,
-                        optionTitle: { $0.optionTitle }
-                    )
-                } else {
-                    languageRow
-                }
-
                 SummaryFocusPointsEditor(viewModel: viewModel, isFieldFocused: $isFocusFieldActive)
 
                 if let error = viewModel.error {
@@ -137,22 +126,5 @@ struct SummaryConfigureView: View {
         default:
             return nil
         }
-    }
-
-    private var languageRow: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(L10n.summaryLanguageLabel.string)
-                .font(.sfFootnote.weight(.semibold))
-                .foregroundStyle(ColorTokens.textSecondary)
-            Text(viewModel.language.optionTitle)
-                .font(.sfFootnote.weight(.semibold))
-                .foregroundStyle(ColorTokens.textPrimary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
-                .summaryGlass(cornerRadius: 10)
-            Text(SummaryCopy.languageNote)
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textSecondary)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
