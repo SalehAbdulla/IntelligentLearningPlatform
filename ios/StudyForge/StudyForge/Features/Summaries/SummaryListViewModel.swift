@@ -8,6 +8,18 @@ final class SummaryListViewModel {
     private(set) var summaries: [Summary] = []
     private(set) var isLoading = true
     private(set) var error: AppError?
+    var query = ""
+
+    /// The summaries that contain every word of the search, in any order. All of them when it is empty.
+    var visibleSummaries: [Summary] {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return summaries }
+        return summaries.filter { summary in
+            let text = ([summary.title, summary.tldr] + summary.keyPoints + summary.glossary.map(\.term))
+                .joined(separator: "\n")
+            return words.allSatisfy { text.localizedStandardContains($0) }
+        }
+    }
 
     private var materialsByID: [String: Material] = [:]
     private let store: any SummaryStore
