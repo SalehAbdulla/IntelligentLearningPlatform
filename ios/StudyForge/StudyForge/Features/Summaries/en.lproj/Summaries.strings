@@ -134,3 +134,7 @@
 "summary.list.emptyTitle"          = "No summaries yet";
 "summary.list.emptyBody"           = "Summaries you save appear here. To create one, open your library and choose Summarise on a material.";
 "summary.list.openLibrary"         = "Open library";
+"summary.list.searchPrompt"        = "Search summaries";
+"summary.list.pointsOne"           = "1 key point";
+"summary.list.pointsOther"         = "%lld key points";
+"summary.list.clearSearch"         = "Clear search";
