@@ -228,8 +228,8 @@ final class PaymentViewModel {
         let unlimited = L10n.subscriptionUnlimited.string
         func count(_ value: Int?) -> String { value.map(String.init) ?? unlimited }
 
-        // `dailyAIGenerationLimit` uses `Int.max` for unlimited, so it is masked here.
-        let ai = plan.dailyAIGenerationLimit == .max ? unlimited : "\(plan.dailyAIGenerationLimit)"
+        // `monthlyAIGenerationLimit` uses `Int.max` for unlimited, so it is masked here.
+        let ai = plan.monthlyAIGenerationLimit == .max ? unlimited : "\(plan.monthlyAIGenerationLimit)"
 
         return [
             DetailRow(id: "ai", label: L10n.subscriptionFeatureAI.string, value: ai),
