@@ -185,6 +185,23 @@ struct DeckDetailView: View {
         .accessibilityValue("\(value)")
     }
 
+    @ViewBuilder
+    private func status(_ card: Flashcard, isDue: Bool) -> some View {
+        if let strength = card.strength {
+            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s1) {
+                StrengthLabel(strength: strength)
+                if isDue {
+                    Text(FlashcardCopy.cardDue)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .accessibilityHidden(true)
+                }
+            }
+        } else {
+            NotStudiedBadge(title: FlashcardCopy.cardNotStudied)
+        }
+    }
+
     private var cardList: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             Text(viewModel.cardsHeading)
@@ -205,11 +222,6 @@ struct DeckDetailView: View {
                 ForEach(Array(viewModel.visibleCards.enumerated()), id: \.element.id) { index, card in
                     let isDue = card.sr.isDue()
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
-                        Circle()
-                            .fill(isDue ? ColorTokens.success : ColorTokens.outline)
-                            .frame(width: 8, height: 8)
-                            .shadow(color: isDue ? ColorTokens.success.opacity(0.7) : .clear, radius: 4)
-                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: Spacing.s1) {
                             Text(card.front)
                                 .font(.sfBodyEmph)
@@ -219,6 +231,8 @@ struct DeckDetailView: View {
                                 .font(.sfCallout)
                                 .foregroundStyle(ColorTokens.textSecondary)
                                 .lineLimit(2)
+                            status(card, isDue: isDue)
+                                .padding(.top, Spacing.s1)
                             if let source = viewModel.sources[card.id] {
                                 FlashcardSourceChip(source: source) { sourceCard = card }
                             }
@@ -247,17 +261,7 @@ struct DeckDetailView: View {
                         .accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(Spacing.s3)
-                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
-                    .overlay(alignment: .leading) {
-                        UnevenRoundedRectangle(topLeadingRadius: Radius.m, bottomLeadingRadius: Radius.m)
-                            .fill(isDue ? ColorTokens.success : ColorTokens.primary.opacity(0.5))
-                            .frame(width: 4)
-                    }
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
-                            .strokeBorder(ColorTokens.outline)
-                    )
+                    .strengthCard(card.strength)
                     .opacity(hasAppeared ? 1 : 0)
                     .offset(y: hasAppeared || reduceMotion ? 0 : 14)
                     .animation(
