@@ -56,10 +56,16 @@ final class GeminiCloudProvider: AIProvider {
 
     private let configuration: AICloudConfiguration
     private let session: URLSession
+    private let busyRetryDelay: Duration
 
-    init(configuration: AICloudConfiguration = .shared, session: URLSession = .shared) {
+    init(
+        configuration: AICloudConfiguration = .shared,
+        session: URLSession = .shared,
+        busyRetryDelay: Duration = .seconds(2)
+    ) {
         self.configuration = configuration
         self.session = session
+        self.busyRetryDelay = busyRetryDelay
     }
 
     /// Available exactly when a key is configured.
@@ -167,9 +173,10 @@ final class GeminiCloudProvider: AIProvider {
 
     /// One call, one measured generation.
     ///
-    /// Deliberately not retried: a retry that doubles a free-tier request is how a quota disappears
-    /// mid-demo, and `AICostGovernor` already owns the decision about whether a call should happen
-    /// at all.
+    /// Retried once, and only for a 503: the service is overloaded and usually recovers in seconds.
+    /// Nothing else is retried, because a retry that doubles a free-tier request is how a quota
+    /// disappears mid-demo, and `AICostGovernor` already owns the decision about whether a call
+    /// should happen at all.
     private func generate<T: Decodable>(
         _ type: T.Type,
         schema: [String: Any],
@@ -206,7 +213,12 @@ final class GeminiCloudProvider: AIProvider {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            var answer = try await session.data(for: request)
+            if (answer.1 as? HTTPURLResponse)?.statusCode == 503 {
+                try await Task.sleep(for: busyRetryDelay)
+                answer = try await session.data(for: request)
+            }
+            (data, response) = answer
         } catch {
             throw mapTransport(error)
         }
@@ -277,6 +289,8 @@ final class GeminiCloudProvider: AIProvider {
             // The free tier is rate-limited by RPM/RPD/TPM. `.quotaExhausted` is the reason the
             // governor already knows how to explain, including when the allowance resets.
             return .unavailable(.quotaExhausted)
+        case 503:
+            return .busy
         case 401, 403:
             return .generationFailed("The AI key was rejected. Check GEMINI_API_KEY.")
         default:
