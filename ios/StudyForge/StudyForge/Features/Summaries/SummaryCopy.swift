@@ -126,7 +126,6 @@ enum SummaryCopy {
     static var savedLoadFailed: String { text("summary.saved.loadFailed") }
     static var savedOpenHint: String { text("summary.saved.openHint") }
     static func savedRow(settings: String, date: String) -> String { format("summary.saved.row", settings, date) }
-    static var languageNote: String { text("summary.language.note") }
 
     static var saveChanges: String { text("summary.edit.saveChanges") }
     static var regeneratePart: String { text("summary.edit.regeneratePart") }
