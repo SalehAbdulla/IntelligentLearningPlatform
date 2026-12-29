@@ -20,11 +20,12 @@ actor SummaryResponseCache {
             .filter { !$0.isEmpty }
             .sorted()
             .joined(separator: ",")
+        let kept = request.keptKeyPoints.isEmpty ? "" : "|keep:" + request.keptKeyPoints.joined(separator: "\n")
         return AICostGovernor.cacheKey(
             text: request.context.text,
             language: request.context.language,
             learningStyle: request.context.learningStyle,
-            variant: "summary|\(request.length.rawValue)|\(request.style.rawValue)|\(focus)"
+            variant: "summary|\(request.length.rawValue)|\(request.style.rawValue)|\(focus)\(kept)"
         )
     }
 
