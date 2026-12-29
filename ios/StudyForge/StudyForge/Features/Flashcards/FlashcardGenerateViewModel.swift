@@ -58,6 +58,9 @@ final class FlashcardGenerateViewModel {
     private let router: AIRouter
     private let learningStyle: LearningStyle
 
+    /// Where each generated card came from, by card id.
+    private(set) var sources: [String: FlashcardSource] = [:]
+
     init(
         initialMaterial: Material?,
         materialStore: any MaterialStore,
@@ -166,6 +169,13 @@ final class FlashcardGenerateViewModel {
         } catch {
             self.error = AppError.from(error)
         }
+    }
+
+    func loadSources() async {
+        guard let material = selectedMaterial else { return }
+        let found = await FlashcardSource.sources(for: cards, in: material)
+        guard !Task.isCancelled else { return }
+        sources = found
     }
 
     func updateCard(id: String, front: String, back: String) {
