@@ -316,9 +316,13 @@ final class AppContainer {
         // tier 0 cannot run, so a mock here would make every summary, card and quiz stand-in
         // content. `GeminiCloudProvider` reports unavailable until a key is configured, and the
         // router then falls through with a NAMED reason instead of failing at the tap.
+        //
+        // The governor is built over `FileAIUsageStore` and NOT the in-memory default, because the
+        // real app is the one place the month's count has to survive being killed: relaunching must
+        // not hand the account a fresh monthly allowance.
         ai: AIRouter = AIRouter(
             providers: [.onDevice: OnDeviceProvider(), .firebaseAI: GeminiCloudProvider()],
-            governor: AICostGovernor()
+            governor: AICostGovernor(usageStore: FileAIUsageStore())
         ),
         decks: any DeckStore = InMemoryDeckStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
@@ -395,8 +399,10 @@ final class AppContainer {
         self.onboarding = onboarding
         self.hasResolvedAuth = false
         self.session = auth.currentSession()
-        // The ceiling follows the account from the first frame, not the `.free` default.
-        self.ai.governor.apply(plan: self.session?.plan ?? .free)
+        // The ceiling follows the account from the first frame, not the `.free` default — and so
+        // does the month's count, read from disk, so a relaunch continues the allowance rather than
+        // restoring it.
+        Task { await self.ai.governor.adopt(uid: self.session?.id, plan: self.session?.plan ?? .free) }
     }
 
     /// Pushes the stored admin AI configuration into the live router and governor.
@@ -405,7 +411,7 @@ final class AppContainer {
     func applyAIConfiguration() async {
         guard let configuration = try? await aiConfigurations.configuration() else { return }
         ai.policy = configuration.policy
-        ai.governor.limitOverride = configuration.dailyQuotaOverride
+        ai.governor.limitOverride = configuration.monthlyQuotaOverride
     }
 
     /// Re-reads the account's plan and applies it to the session and the AI ceiling.
@@ -455,8 +461,11 @@ final class AppContainer {
             for await state in stream {
                 guard let self else { return }
                 self.session = state.session
-                // A different account, or a refreshed claim, moves the ceiling with the session.
-                self.ai.governor.apply(plan: state.session?.plan ?? .free)
+                // A different account, or a refreshed claim, moves the ceiling with the session —
+                // and the counter moves to THAT account's stored row, so switching accounts on one
+                // device neither inherits the previous student's spent allowance nor shares it.
+                await self.ai.governor.adopt(uid: state.session?.id,
+                                             plan: state.session?.plan ?? .free)
                 if state.isResolved { self.hasResolvedAuth = true }
                 // Re-checked on every auth event, not just the first: a sign-out has to
                 // clear the answer, and signing in as somebody else has to re-ask.
