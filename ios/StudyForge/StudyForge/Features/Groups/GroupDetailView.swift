@@ -4,8 +4,15 @@
 //
 //  I10 — `90_GroupSpace_Detail_Board_{M4}` (docs/03 §I, P0), restyled to the "F09 Group board" mockup:
 //  a centred title with the member/online line, the exam countdown card, the shared study plan, the
-//  Chat / Start group quiz actions, the pinned resources and the overlapping member stack — plus the
-//  way into the chat (I11) and the live quiz (I12–I14).
+//  chat action, the pinned resources and the overlapping member stack.
+//
+//  A PRIVATE REVISION GROUP HAS NO QUIZ
+//  -----------------------------------
+//  The group board used to offer "Start group quiz", a sheet that ran `LiveQuizView` and gave it
+//  `quizzes` to host from. Groups are for revision TOGETHER — a shared planner, a chat, pinned
+//  flashcards and summaries — so the entry point has gone. `LiveQuizView`, `LiveQuizViewModel` and
+//  `LiveQuizSession` are untouched: the live quiz is still a subject-level screen, and the F16 work
+//  builds on it.
 //
 //  WHERE PRESENCE COMES FROM
 //  -------------------------
@@ -30,7 +37,6 @@ struct GroupDetailView: View {
     @State private var availableDecks: [Deck] = []
     @State private var availableSummaries: [Summary] = []
     @State private var availableQuizzes: [Quiz] = []
-    @State private var isStartingQuiz = false
 
     /// The exam editor: whether it is open, and the two values being edited.
     @State private var isEditingExam = false
@@ -121,14 +127,6 @@ struct GroupDetailView: View {
             Button(L10n.commonCancel.string, role: .cancel) { taskTitleDraft = "" }
             Button(L10n.commonDone.string) { Task { await addTask() } }
         }
-        .sheet(isPresented: $isStartingQuiz) {
-            LiveQuizView(
-                group: viewModel.group,
-                me: me,
-                meUid: meUid,
-                quizStore: quizzes
-            )
-        }
     }
 
     private func content(_ group: StudyGroup) -> some View {
@@ -181,8 +179,8 @@ struct GroupDetailView: View {
 
     // MARK: Actions
 
-    /// The mockup's two primaries, side by side. Chat is a push; the quiz is a sheet, because it runs
-    /// to its own completion and then hands back.
+    /// The chat action, filling the row. Chat is a push; a private revision group has no quiz, so this
+    /// is the only action the row carries.
     private func actionRow(_ group: StudyGroup) -> some View {
         HStack(spacing: Spacing.s3) {
             NavigationLink {
@@ -220,22 +218,6 @@ struct GroupDetailView: View {
                             .accessibilityLabel(viewModel.unreadMessagesLabel)
                     }
                 }
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                isStartingQuiz = true
-            } label: {
-                HStack(spacing: Spacing.s2) {
-                    Image(systemName: "bolt.fill")
-                    Text(viewModel.startQuizTitle)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.onError)
-                .frame(maxWidth: .infinity, minHeight: GroupLayout.boardAction)
-                .background(ColorTokens.primary, in: .rect(cornerRadius: Radius.m))
             }
             .buttonStyle(.plain)
         }

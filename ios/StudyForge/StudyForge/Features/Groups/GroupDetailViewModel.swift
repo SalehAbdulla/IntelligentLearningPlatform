@@ -125,7 +125,6 @@ final class GroupDetailViewModel {
     var addResourceTitle: String { L10n.groupBoardHeading.string }
     var inviteCodeLabel: String { L10n.groupInviteCodeLabel.string }
     var chatTitle: String { L10n.groupChatTitle.string }
-    var startQuizTitle: String { L10n.groupStartQuiz.string }
     var liveNowTitle: String { L10n.groupLiveNow.string }
 
     func memberCountTitle(_ count: Int) -> String { L10n.groupMemberCount.string(count) }
