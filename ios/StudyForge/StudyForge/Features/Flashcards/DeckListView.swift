@@ -164,14 +164,9 @@ struct DeckListView: View {
                     .foregroundStyle(ColorTokens.textPrimary)
                     .lineLimit(2)
 
-                SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s1) {
-                    Text(FlashcardCopy.cardCount(deck.cards.count))
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                    if let strength = deck.strength {
-                        StrengthLabel(strength: strength)
-                    }
-                }
+                Text(FlashcardCopy.cardCount(deck.cards.count))
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
             }
 
             SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s1) {
