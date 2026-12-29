@@ -21,10 +21,6 @@ import SwiftUI
 
 struct GroupDetailView: View {
 
-    /// Dismisses the board. The mockup draws its own circular back button in the header, so the
-    /// system navigation bar is hidden below and this is what that button calls.
-    @Environment(\.dismiss) private var dismiss
-
     @State private var viewModel: GroupDetailViewModel
     @State private var isPinning = false
 
@@ -108,11 +104,10 @@ struct GroupDetailView: View {
             }
         }
         .background(ColorTokens.surface)
-        // The mockup draws its own header — a circular back button and a centred title — so the
-        // system bar is hidden and the title lives inside the content instead. Back is a real
-        // `dismiss()`, so only the chrome is gone.
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationBarBackButtonHidden(true)
+        // The system bar carries the title and the back button, exactly as it did before the
+        // restyle. Hiding it was what left the board laid out with nothing to draw.
+        .navigationTitle(viewModel.group?.name ?? "")
+        .navigationBarTitleDisplayMode(.inline)
         // ONE task for both, deliberately: the presence watch has to be cancelled with the screen, so
         // it belongs to the same lifecycle as loading rather than to a second, parallel modifier.
         .task {
@@ -137,69 +132,34 @@ struct GroupDetailView: View {
     }
 
     private func content(_ group: StudyGroup) -> some View {
-        VStack(spacing: 0) {
-            header(group)
+        // A `ScrollView` root, deliberately: it fills whatever the navigation container gives it,
+        // where a bare `VStack` sizes to its children and can collapse to nothing.
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                header
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s6) {
-                    examCard(group)
-                    plannerSection(group)
-                    actionRow(group)
-                    resourcesSection
-                    membersSection(group)
+                examCard(group)
+                plannerSection(group)
+                actionRow(group)
+                resourcesSection
+                membersSection(group)
 
-                    // Lets the last row scroll fully clear of the floating tab bar.
-                    GroupBottomClearance()
-                }
-                .padding(Layout.screenMargin)
-                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                // Lets the last row scroll fully clear of the floating tab bar.
+                GroupBottomClearance()
             }
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
     }
 
     // MARK: Header
 
-    /// The mockup's header: a circular back button on the left, the group's name centred and bold,
-    /// and the presence line beneath it. Pinned above the scroll so the way back is always reachable.
-    private func header(_ group: StudyGroup) -> some View {
-        ZStack {
-            VStack(spacing: Spacing.s1) {
-                Text(group.name)
-                    .font(.sfTitleM.weight(.bold))
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                membersSummary
-            }
-            // Room either side so a long name cannot run under the back button.
-            .padding(.horizontal, Spacing.s12)
-            .frame(maxWidth: .infinity)
-
-            HStack {
-                backButton
-                Spacer(minLength: 0)
-            }
-        }
-        .padding(.horizontal, Layout.screenMargin)
-        .padding(.vertical, Spacing.s3)
-        .frame(maxWidth: Layout.maxContentWidth)
-        .frame(maxWidth: .infinity)
-    }
-
-    private var backButton: some View {
-        Button { dismiss() } label: {
-            Image(systemName: "chevron.left")
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
-                .background(ColorTokens.surfaceVariant, in: .circle)
-                .overlay(Circle().stroke(ColorTokens.outline, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(viewModel.backLabel)
+    /// The presence line under the system title, centred. The navigation bar draws the group's name
+    /// and the way back, so this is the only thing the header has to render.
+    private var header: some View {
+        membersSummary
+            .frame(maxWidth: .infinity, alignment: .center)
     }
 
     /// "3 members" · a green dot · "1 online" — the two counts the header carries, both from the
