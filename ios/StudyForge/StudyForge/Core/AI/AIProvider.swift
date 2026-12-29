@@ -81,6 +81,9 @@ struct SummaryRequest: Sendable {
     /// the behaviour the app shipped with. `var` rather than `let` for the reason `FlashcardRequest`
     /// documents: a `let` with a default is dropped from the memberwise initialiser.
     var focusTopics: String = ""
+
+    /// The key points the student kept when recreating a summary. Empty means a normal summary.
+    var keptKeyPoints: [String] = []
 }
 
 struct FlashcardRequest: Sendable {
