@@ -22,13 +22,22 @@ final class FlashcardReviewViewModel {
     private(set) var isSaving = false
     private(set) var error: AppError?
 
+    private(set) var sources: [String: FlashcardSource] = [:]
+
     private var deck: Deck
     private let store: any DeckStore
+    private let materials: (any MaterialStore)?
     private let clock: () -> Date
     private var sessionStartedAt: Date
     private var pendingRating: ReviewRating?
 
-    init(deck: Deck, store: any DeckStore, clock: @escaping () -> Date = { .now }) {
+    init(
+        deck: Deck,
+        store: any DeckStore,
+        materials: (any MaterialStore)? = nil,
+        clock: @escaping () -> Date = { .now }
+    ) {
+        self.materials = materials
         self.deck = deck
         self.store = store
         self.clock = clock
@@ -54,13 +63,6 @@ final class FlashcardReviewViewModel {
 
     var accuracyPercent: Int {
         Int((accuracy * 100).rounded())
-    }
-
-    var citationLabel: String? {
-        guard let card = currentCard else { return nil }
-        return card.provenance.pageNumbers.isEmpty
-            ? L10n.flashcardSource.string
-            : card.provenance.citationLabel
     }
 
     // MARK: Copy
@@ -109,6 +111,11 @@ final class FlashcardReviewViewModel {
     }
 
     // MARK: Actions
+
+    func loadSources() async {
+        guard let materials else { return }
+        sources = await FlashcardSource.sources(for: deck.cards, in: materials)
+    }
 
     func reveal() {
         guard !isSaving else { return }
