@@ -16,6 +16,7 @@ struct FlashcardGenerateView: View {
     @State private var viewModel: FlashcardGenerateViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var editingCard: Flashcard?
+    @State private var sourceCard: Flashcard?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
@@ -189,6 +190,9 @@ struct FlashcardGenerateView: View {
                                 .font(.sfCallout)
                                 .foregroundStyle(ColorTokens.textSecondary)
                                 .lineLimit(2)
+                            if let source = viewModel.sources[card.id] {
+                                FlashcardSourceChip(source: source) { sourceCard = card }
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
@@ -219,6 +223,12 @@ struct FlashcardGenerateView: View {
                 }
             }
             .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.cards.map(\.id))
+            .task(id: viewModel.cards) { await viewModel.loadSources() }
+            .sheet(item: $sourceCard) { card in
+                if let source = viewModel.sources[card.id] {
+                    FlashcardSourceSheet(card: card, source: source)
+                }
+            }
             .sheet(item: $editingCard) { card in
                 CardEditSheet(card: card) { front, back in
                     viewModel.updateCard(id: card.id, front: front, back: back)
