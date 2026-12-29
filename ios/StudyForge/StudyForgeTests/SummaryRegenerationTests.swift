@@ -8,6 +8,7 @@ private final class RotatingSummaryProvider: AIProvider {
     var availability: AIAvailability { .available }
 
     private let calls = Mutex(0)
+    private let lastKept = Mutex<[String]>([])
     private let laterLatency: Duration
 
     init(laterLatency: Duration = .zero) {
@@ -15,8 +16,10 @@ private final class RotatingSummaryProvider: AIProvider {
     }
 
     var callCount: Int { calls.withLock { $0 } }
+    var lastKeptKeyPoints: [String] { lastKept.withLock { $0 } }
 
     func summarize(_ request: SummaryRequest) async throws -> AIGenerated<AISummary> {
+        lastKept.withLock { $0 = request.keptKeyPoints }
         let round: Int = calls.withLock { value in
             value += 1
             return value
@@ -196,6 +199,63 @@ struct SummaryRegenerationTests {
         await viewModel.regenerate(.keyPoints)?.value
 
         #expect(viewModel.completedGenerations == 2)
+    }
+
+    @Test("Recreating keeps the chosen points word for word and rewrites the TL;DR")
+    func recreateKeepsChosenPoints() async throws {
+        let provider = RotatingSummaryProvider()
+        let store = InMemorySummaryStore()
+        let viewModel = model(provider: provider, store: store)
+        await viewModel.generate()?.value
+        await viewModel.save()
+        let savedID = try #require(viewModel.savedSummaryID)
+
+        await viewModel.recreate(keeping: [0, 2])?.value
+
+        let kept = ["Round 1 point about roots", "Round 1 point about height"]
+        #expect(provider.lastKeptKeyPoints == kept)
+        #expect(viewModel.summary?.keyPoints == kept)
+        #expect(viewModel.summary?.tldr == "Round 2 takeaway about trees.")
+        #expect(viewModel.savedSummaryID == savedID)
+        #expect(viewModel.hasUnsavedChanges)
+    }
+
+    @Test("Recreating needs one point left and one point removed")
+    func recreateLimits() async {
+        let provider = RotatingSummaryProvider()
+        let viewModel = model(provider: provider)
+        await viewModel.generate()?.value
+
+        #expect(viewModel.recreate(keeping: []) == nil)
+        #expect(viewModel.recreate(keeping: [0, 1, 2]) == nil)
+        #expect(viewModel.step == .result)
+
+        await viewModel.recreate(keeping: [1])?.value
+        #expect(viewModel.summary?.keyPoints == ["Round 1 point about leaves"])
+        #expect(viewModel.recreate(keeping: []) == nil)
+        #expect(provider.callCount == 2)
+    }
+
+    @Test("A failed recreate puts the removed points back")
+    func failedRecreateRestores() async throws {
+        let viewModel = model(provider: RotatingSummaryProvider(laterLatency: .seconds(5)), timeout: .milliseconds(80))
+        await viewModel.generate()?.value
+        let before = try #require(viewModel.summary)
+
+        await viewModel.recreate(keeping: [0])?.value
+
+        #expect(viewModel.summary == before)
+        #expect(viewModel.error == .timedOut)
+    }
+
+    @Test("The recreate prompt names only the kept points")
+    func recreatePrompt() {
+        let context = AIGenerationContext(materialId: "m", text: sampleText, language: .english, learningStyle: .visual)
+        let prompt = PromptTemplates.summarize(
+            SummaryRequest(context: context, length: .standard, style: .bullets, focusTopics: "leaves", keptKeyPoints: ["Trees have a root"])
+        )
+        #expect(prompt.contains("1. Trees have a root"))
+        #expect(prompt.contains("Focus especially on:") == false)
     }
 
     @Test("Regenerating is refused before there is a result")
