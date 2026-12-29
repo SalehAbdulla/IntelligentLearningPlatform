@@ -81,7 +81,7 @@ struct SessionPlanRefreshTests {
         #expect(container.session?.plan == .plus, "Home reads the session's plan")
         #expect(container.ai.governor.plan == .plus, "and the AI ceiling follows it")
         #expect(
-            container.ai.governor.limit == SubscriptionPlan.plus.dailyAIGenerationLimit,
+            container.ai.governor.limit == SubscriptionPlan.plus.monthlyAIGenerationLimit,
             "the allowance the student paid for, not Free's"
         )
         #expect(
@@ -100,7 +100,7 @@ struct SessionPlanRefreshTests {
 
         #expect(container.session?.plan == .free, "a lapsed Plus record entitles nobody")
         #expect(container.ai.governor.plan == .free)
-        #expect(container.ai.governor.limit == SubscriptionPlan.free.dailyAIGenerationLimit)
+        #expect(container.ai.governor.limit == SubscriptionPlan.free.monthlyAIGenerationLimit)
     }
 
     @Test("An account with no record at all keeps the claim's plan")
