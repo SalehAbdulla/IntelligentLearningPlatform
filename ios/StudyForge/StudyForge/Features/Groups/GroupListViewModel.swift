@@ -77,6 +77,11 @@ final class GroupListViewModel {
     /// The message shown when a CREATE was refused by the plan's ceiling, or `nil`.
     private(set) var limitMessage: String?
 
+    /// Whether the FIRST load has finished, so the view can tell the first appearance (already handled
+    /// by the screen's `.task`) from a return to the screen, which is when a group deleted from its
+    /// board — or a slot freed by a delete or a leave — has to be noticed.
+    private(set) var hasLoadedOnce = false
+
     init(
         store: any GroupStore,
         meUid: String? = nil,
@@ -159,7 +164,22 @@ final class GroupListViewModel {
     // MARK: Actions
 
     func load() async {
-        state = .loading
+        await read(showingLoading: true)
+    }
+
+    /// Re-reads the list WITHOUT blanking it first.
+    ///
+    /// What the screen calls when it comes BACK — returning from a group's board, or the app becoming
+    /// active again. `load()` shows the spinner, which is right on a first read and wrong on a return to a
+    /// list that is already on screen.
+    func reload() async {
+        await read(showingLoading: false)
+    }
+
+    /// The one read, shared by both entry points above.
+    private func read(showingLoading: Bool) async {
+        defer { hasLoadedOnce = true }
+        if showingLoading { state = .loading }
         // The plan is read WITH the list, so the usage line and the create gate are right on the
         // first render rather than correcting themselves a moment later.
         await loadPlan()

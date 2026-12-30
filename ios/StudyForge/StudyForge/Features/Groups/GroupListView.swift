@@ -80,6 +80,34 @@ struct GroupSectionLabel: View {
     }
 }
 
+/// The list's lifecycle: re-read on returning to the screen, and on coming back to the foreground.
+///
+/// The SAME rule as the board's lifecycle — no timer and no polling loop; a read happens when the
+/// student looks, and not otherwise. It is what drops a group that was deleted from its board, and what
+/// makes "Private groups used: N of M" right again after a delete or a leave.
+private struct GroupListLifecycle: ViewModifier {
+
+    /// Whether the first load has already finished, so the first appearance does not read twice.
+    let hasLoaded: Bool
+    /// Re-reads the list without blanking it.
+    let reload: () async -> Void
+
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            // Coming BACK to the list — from a board, or by switching to this tab — re-reads it.
+            .onAppear {
+                guard hasLoaded else { return }
+                Task { await reload() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { await reload() }
+            }
+    }
+}
+
 /// The notice a member sees when their board popped because the owner deleted the group.
 ///
 /// A modifier rather than a third `.sheet`-style link on the screen's chain, and applied to the
@@ -170,7 +198,12 @@ struct GroupListView: View {
     }
 
     var body: some View {
-        screen.modifier(deletedNotice)
+        screen
+            .modifier(deletedNotice)
+            .modifier(GroupListLifecycle(
+                hasLoaded: viewModel.hasLoadedOnce,
+                reload: { await viewModel.reload() }
+            ))
     }
 
     /// The screen itself — the four states and the chrome — named rather than inlined.
