@@ -19,9 +19,11 @@
 //  still contribute:
 //
 //  - done / skipped → always counted;
-//  - pending BEFORE the newer plan was created → missed (nothing recorded it, and the newer plan had
-//    already taken over);
-//  - pending at or after that moment → replaced, so it counts nowhere;
+//  - pending under a REPLACED plan → counts nowhere. It is not carried over, and it is NOT reported
+//    as missed either: the newer plan took its slot over, so the student was never asked to keep it,
+//    and no recorded artefact supports calling it a miss;
+//  - a pending session on the CURRENT plan is still missed by the clock — that half is re-asserted
+//    here so the two halves of the rule cannot drift apart;
 //  - the plan RING is the current plan alone: it describes the plan being followed now.
 //
 //  The clock is pinned below; no case reads `Date.now` (house rule, CONTRIBUTING §7).
@@ -155,7 +157,10 @@ struct ProgressPlanHistoryTests {
             subjects: ["Networks"],
             created: day(-5),
             sessions: [
-                // After the current plan existed: the newer plan replaced this scheduling.
+                // After the current plan existed. This used to be the ONLY pending case left out —
+                // the old cutoff was the replacing plan's `createdAt`; the exclusion no longer
+                // depends on when the session was scheduled. Kept as written because it is still
+                // the case a cutoff-based rule would have admitted.
                 session(id: "replaced", subject: "Networks", at: moment(hour: 19, on: day(3)), status: .pending),
             ]
         )
@@ -172,32 +177,59 @@ struct ProgressPlanHistoryTests {
         #expect(progress.itemsCompleted == 0)
     }
 
-    // MARK: (d) a genuinely missed pending session
+    // MARK: (d) a genuinely overdue pending session under a replaced plan
 
-    @Test("An old pending session scheduled before the newer plan was created counts as missed")
-    func pendingSessionBeforeTheReplanCountsAsMissed() {
+    @Test("An old pending session the student had every chance to do is still left out")
+    func pendingSessionBeforeTheReplanIsLeftOutToo() {
         let old = plan(
             id: "old",
             subjects: ["Networks"],
             created: day(-12),
             sessions: [
                 // Ten days ago, and the current plan did not exist until yesterday: the student had
-                // every chance to do it, so it is a miss rather than a replaced plan.
-                session(id: "missed", subject: "Networks", at: moment(hour: 19, on: day(-10)), status: .pending),
+                // every chance to do it — and it is STILL left out. An activity record holds what
+                // happened, and a plan that replaced this one took the slot over. Counted as missed
+                // it charged the student for the replan, which was the app's decision, not theirs.
+                session(id: "overdue", subject: "Networks", at: moment(hour: 19, on: day(-10)), status: .pending),
             ]
         )
         let current = plan(id: "new", subjects: ["Databases"], created: day(-1), sessions: [])
 
-        let progress = snapshot(current: current, past: [old])
         let kept = ProgressCalculator.recordedSessions(input(current: current, past: [old]))
-            .first { $0.id == "missed" }
+        let progress = snapshot(current: current, past: [old])
 
-        #expect(kept != nil, "it happened on the calendar and was never done")
-        #expect(kept.map { ProgressCalculator.sessionBucket($0, now: now) } == .missed)
-        #expect(progress.subjects.first { $0.subject == "Networks" }?.missedSessions == 1)
+        #expect(!kept.map(\.id).contains("overdue"), "an unfinished session of a replaced plan is not carried over")
+        #expect(
+            progress.subjects.first { $0.subject == "Networks" } == nil,
+            "and it leaves no row behind to carry a miss the student never had"
+        )
+        #expect(progress.itemsCompleted == 0)
     }
 
-    // MARK: (e) the plan ring
+    // MARK: (e) the contrast — the same session under the plan being followed
+
+    @Test("A pending session on the current plan is still missed once its window has gone")
+    func currentPlanPendingSessionIsStillMissed() {
+        let current = plan(
+            id: "new",
+            subjects: ["Databases"],
+            created: day(-3),
+            sessions: [
+                // Two days ago, under the plan the student IS following: nobody started it and its
+                // window has gone. The rule above must not reach this one.
+                session(id: "overdue", subject: "Databases", at: moment(hour: 19, on: day(-2)), status: .pending),
+            ]
+        )
+
+        let progress = snapshot(current: current, past: [])
+        let databases = progress.subjects.first { $0.subject == "Databases" }
+
+        #expect(databases?.missedSessions == 1, "the rule is about REPLACED plans, not about pending sessions")
+        #expect(databases?.upcomingSessions == 0)
+        #expect(progress.planCompletion?.missed == 1, "and the ring agrees with the row beneath it")
+    }
+
+    // MARK: (f) the plan ring
 
     @Test("The plan ring counts the current plan only")
     func planRingIsTheCurrentPlanOnly() {
