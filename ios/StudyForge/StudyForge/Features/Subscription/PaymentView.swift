@@ -97,19 +97,34 @@ struct PaymentView: View {
 
     private var choosing: some View {
         VStack(alignment: .leading, spacing: Spacing.s5) {
-            Text(viewModel.methodTitle)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            // A wallet that covers the order needs no method at all: the design says so, and asking
+            // for a card to charge BHD 0.000 would be theatre.
+            if viewModel.requiresPaymentMethod {
+                Text(viewModel.methodTitle)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
 
-            VStack(spacing: Spacing.s3) {
-                ForEach(viewModel.methods, id: \.self) { method in
-                    methodRow(method)
+                VStack(spacing: Spacing.s3) {
+                    ForEach(viewModel.methods, id: \.self) { method in
+                        methodRow(method)
+                    }
                 }
-            }
 
-            if viewModel.method.isRedirect {
-                Text(viewModel.redirectNote)
+                if viewModel.method.isRedirect {
+                    Text(viewModel.redirectNote)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                // Which card the sandbox refuses, said before it is used rather than after.
+                Text(viewModel.sandboxDeclineHint)
                     .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(viewModel.walletCoversNote)
+                    .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -305,6 +320,8 @@ struct PaymentView: View {
         Task {
             await viewModel.pay()
             guard viewModel.receipt != nil else { return }
+            // The plan, the AI ceiling and the wallet all move together after a purchase: the
+            // entitlement is re-read from the gateway, which is the only thing that decides it.
             await container.refreshPlan()
         }
     }
