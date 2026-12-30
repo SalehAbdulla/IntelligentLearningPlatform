@@ -14,7 +14,7 @@ struct StudyPlanView: View {
     @State private var isCreating = false
     @State private var isPlanningDay = false
     @State private var showsReplanDone = false
-    @State private var showsCalendar = false
+    @State private var tab = PlanTab.week
 
     /// The session whose detail sheet is open (G08).
     @State private var selectedSession: StudySession?
@@ -33,41 +33,37 @@ struct StudyPlanView: View {
         _viewModel = State(initialValue: StudyPlanViewModel(store: store, activity: activity))
     }
 
+    /// The two halves of the screen: the week the plan laid out, and the calendar of everything else.
+    private enum PlanTab {
+        case week
+        case calendar
+    }
+
     var body: some View {
-        Group {
-            if viewModel.isLoading {
-                ProgressView()
+        VStack(spacing: 0) {
+            tabPicker
+            switch tab {
+            case .week:
+                weekTab
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error = viewModel.error {
-                SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
-                    .padding(Layout.screenMargin)
-            } else if let plan = viewModel.plan {
-                weekView(plan)
-            } else {
-                emptyState
+            case .calendar:
+                // Carries its own "+", so the bar never shows two add buttons at once.
+                CalendarView(planStore: store)
             }
         }
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showsCalendar = true
-                } label: {
-                    Label(L10n.calendarTitle.string, systemImage: "calendar")
+            if tab == .week {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        isCreating = true
+                    } label: {
+                        Label(viewModel.newPlanTitle, systemImage: "plus")
+                    }
                 }
             }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    isCreating = true
-                } label: {
-                    Label(viewModel.newPlanTitle, systemImage: "plus")
-                }
-            }
-        }
-        .navigationDestination(isPresented: $showsCalendar) {
-            CalendarView(planStore: store)
         }
         .sheet(isPresented: $isCreating) {
             StudyPlanWizardView(store: store) {
@@ -82,7 +78,11 @@ struct StudyPlanView: View {
                 Task { await viewModel.updateBlocks(blocks) }
             }
         }
-        .task { await viewModel.load() }
+        // Keyed on the tab so the week is read again after something was ticked on the calendar.
+        .task(id: tab) {
+            guard tab == .week else { return }
+            await viewModel.load()
+        }
         // Coming back to the app is the moment a session may have earned its automatic Done while
         // the student was away: reconcile once, on activation, and only while this screen is up.
         .onChange(of: scenePhase) { _, phase in
@@ -92,6 +92,32 @@ struct StudyPlanView: View {
     }
 
     // MARK: Week
+
+    private var tabPicker: some View {
+        Picker(viewModel.title, selection: $tab) {
+            Text(L10n.planTabWeek.string).tag(PlanTab.week)
+            Text(L10n.calendarTitle.string).tag(PlanTab.calendar)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .padding(.horizontal, Layout.screenMargin)
+        .padding(.vertical, Spacing.s2)
+        .frame(maxWidth: Layout.maxContentWidth)
+    }
+
+    @ViewBuilder
+    private var weekTab: some View {
+        if viewModel.isLoading {
+            ProgressView()
+        } else if let error = viewModel.error {
+            SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
+                .padding(Layout.screenMargin)
+        } else if let plan = viewModel.plan {
+            weekView(plan)
+        } else {
+            emptyState
+        }
+    }
 
     private func weekView(_ plan: StudyPlan) -> some View {
         return ScrollView {
