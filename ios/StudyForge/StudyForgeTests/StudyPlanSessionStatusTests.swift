@@ -79,6 +79,10 @@ struct StudyPlanSessionStatusTests {
         #expect(model.badgeTitle(for: started) == model.inProgressTitle)
         #expect(model.sessionActions(for: started).canFinish)
         #expect(!model.sessionActions(for: started).canStart, "it has already been started")
+        #expect(
+            !model.sessionActions(for: started).canMarkDone,
+            "a running session finishes from Finish session, not from a second look-alike finish"
+        )
     }
 
     @Test("Past its end and never started, a session reads Missed")
@@ -103,7 +107,10 @@ struct StudyPlanSessionStatusTests {
         #expect(model.statusTitle(for: started) == model.inProgressTitle, "a start is never missed")
         #expect(model.badgeTitle(for: started) == model.inProgressTitle)
         #expect(model.sessionActions(for: started).canFinish)
-        #expect(model.sessionActions(for: started).canMarkDone, "it is not missed, so Mark done stays")
+        #expect(!model.sessionActions(for: started).canMarkDone,
+                "Finish session is the one finish while it runs, however late the clock is")
+        #expect(model.sessionActions(for: started).canReschedule)
+        #expect(model.sessionActions(for: started).canSkip)
     }
 
     // MARK: Ends row
