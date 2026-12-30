@@ -56,8 +56,20 @@ final class LiveQuizViewModel {
         self.quizStore = quizStore
         self.initialQuizId = initialQuizId
         self.groupName = group?.name ?? ""
-        self.isHost = group?.members.contains { $0.name == me && $0.isOwner } ?? true
+        // A PUBLIC subject group is hosted by whoever opened the competition: the plan gate already
+        // decided they may compete, and in a class of thirty waiting for the tutor to appear would
+        // leave everyone in a lobby nobody can start. A PRIVATE revision group keeps its owner as the
+        // host, because there the group is that person's own space.
+        self.isHost = Self.hostsCompetition(group: group, me: me)
         self.myPlayerId = group?.members.first { $0.name == me }?.id ?? "me"
+    }
+
+    /// Whether `me` may start the competition in `group`.
+    private static func hostsCompetition(group: StudyGroup?, me: String) -> Bool {
+        // No group at all is a solo run: there is nobody else to wait for.
+        guard let group else { return true }
+        if group.isPublicSubject { return true }
+        return group.members.contains { $0.name == me && $0.isOwner }
     }
 
     // MARK: Derived
