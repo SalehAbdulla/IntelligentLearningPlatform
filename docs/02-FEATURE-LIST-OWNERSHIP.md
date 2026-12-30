@@ -40,8 +40,8 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 | Handle | Name | Student ID | Role in team | Features owned | Frame suffix | Count |
 |---|---|---|---|---|---|---|
 | **M1** | **Saleh Abdulla** | `202300540` | Data, Auth & Admin lead | F01, F02, F14 | `Saleh_202300540` | 3 |
-| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F04, F05, **F15 (co)** | `Mohammed_202401702` | 3 + shared |
-| **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, **F13**, **F15 (co)** | `Tasbeeh_202305409` | 3 + shared |
+| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F04, F05, **F15** | `Mohammed_202401702` | 4 |
+| **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, **F13** | `Tasbeeh_202305409` | 3 |
 
 > **M3's student ID — the one value to read carefully.** Her ID was recorded as `202300549` until
 > **23 Oct 2026**, when two digits were found transposed and it was corrected to **`202305409`** at
@@ -57,7 +57,7 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 
 **How the assignment was made:** the two heaviest workstreams (the F01/F02 data foundation and the F15 advanced feature) were matched to technical fit rather than spread evenly, and the two members sharing F15 (M2 + M3) were deliberately given **disjoint** feature areas so neither can block the other. Every member owns at least two features, above the rubric's minimum, and the four feature areas map cleanly onto the four rubric roles (Student = M1, Tutor = M2, Admin = M1/M4, Study Group Member = M4/M5).
 
-**Why M5 owns exactly two, and why that is still fair.** M5 joined mid-project and both of her features are **net-new**: each one brings its own Swift module, its own security rules and its own tests, so there is no existing polished code to inherit. Counted by code she owns **two new modules** (`Core/Groups/Moderation/` and `Core/Recall/`), and by testing she carries a full **three-feature rotation** (F01, F05, F13). **The F16/F17 Figma frames are not counted to her:** the brief requires frames to be named *by developer*, and the 13 screens, their 13 dark variants and the 13 wireframes were drawn by M1 (F16) and M3 (F17), so those frames carry those two names. Effort, not feature count, is the fairness metric here, and §3 makes that auditable.
+**Why M5 owns three, and why that is still fair.** M5 joined mid-project; **F16 and F17 are net-new** — each brings its own Swift module, its own security rules and its own tests — while **F11 is inherited from M2** with its code already written. Counted by code she owns **two new modules** (`Core/Groups/Moderation/` and `Core/Recall/`), and by testing she carries a **two-feature rotation** (F06, F07). **The F16/F17 Figma frames are not counted to her:** the brief requires frames to be named *by developer*, and the 13 screens, their 13 dark variants and the 13 wireframes were drawn by M1 (F16) and M3 (F17), so those frames carry those two names. Effort, not feature count, is the fairness metric here, and §3 makes that auditable.
 
 ### 2.1 The fifth seat: redistributed while empty, then filled on 14 Oct
 
@@ -86,25 +86,25 @@ Counted the way the rubric counts it:
 
 | Handle | Member | Features as **developer** | Tests (count) | Screens authored | Figma pages | Weighted effort |
 |---|---|---|---|---|---|---|
-| **M1** | Saleh Abdulla | 3 | 4 | 54 | 4 (A, B, C, M) | ~3.2 |
-| **M2** | Mohammed Almadhoon | 3 + F15 (co) | 3 | 41 | 4 (D, E, F, J) | ~3.3 |
-| **M3** | Tasbeeh Saeed | 3 + F15 (co) | 4 | 32 | 2 (G, L) | ~3.1 |
+| **M1** | Saleh Abdulla | 3 | 3 | 54 | 4 (A, B, C, M) | ~3.2 |
+| **M2** | Mohammed Almadhoon | 4 | 4 | 41 | 4 (D, E, F, J) | ~3.3 |
+| **M3** | Tasbeeh Saeed | 3 | 5 | 32 | 2 (G, L) | ~3.1 |
 | **M4** | Shahad Ashoor | 4 | 3 | 27 | 2 (I, K) | ~3.0 |
-| **M5** | Fatema Ghareeb | 3 | 3 | 0 | 2 (N, O) — features only; the frames were drawn by M1 and M3 | ~3.1 |
+| **M5** | Fatema Ghareeb | 3 | 2 | 0 | 2 (N, O) — features only; the frames were drawn by M1 and M3 | ~3.1 |
 
-**Balance rationale (state this in the document, markers reward the reasoning):** feature counts run 3/3/3/4/3 and frame counts 54/41/32/27/0, counted **by who drew each frame** as the brief's naming rule requires. The spread is intentional rather than accidental:
+**Balance rationale (state this in the document, markers reward the reasoning):** feature counts run 3/4/3/4/3 and frame counts 54/41/32/27/0, counted **by who drew each frame** as the brief's naming rule requires. The spread is intentional rather than accidental:
 
 - **M1** carries the most frames (54) because Groups A, B, C and M are the most interconnected, **plus the six F16 frames he drew**; **13 of those (Group B) are settings forms and 14 (Group M) are shared state/kit frames**, both low-complexity. Excluding them, M1's genuinely bespoke screens number ~27.
-- **M2** carries three features (F03, F04, F05) plus a share of F15, so their frame count (41) is held moderate by keeping their individual feature groups (D, E, F, J) mid-sized, the largest of which is 10 frames. Two of those three (F03, F05) share **one** AI generation pipeline, so the marginal cost of the third is small.
-- **M3** carries 32 frames and co-owns F15, the highest-risk workstream, and owns F13, the only feature with an external financial dependency and the only one requiring server-side payment verification; the seven F17 frames are hers.
+- **M2** carries four features (F03, F04, F05, F15), so their frame count (41) is held moderate by keeping their individual feature groups (D, E, F, J) mid-sized, the largest of which is 10 frames. Two of those (F03, F05) share **one** AI generation pipeline, so the marginal cost of the fourth is small.
+- **M3** carries 32 frames and owns F13, the only feature with an external financial dependency and the only one requiring server-side payment verification; the seven F17 frames are hers.
 - **M4** owns the most interaction-heavy group (I: 18 frames with realtime and permission states) plus the admin moderation surface (K).
-- **M5** owns three features (F11, F16, F17) and drew none of the frames; F16 and F17 are **net-new** — a new Swift module, new security rules and new tests — and F11 is inherited from M2 with its code already written. She carries a full three-feature testing rotation, and the frame column deliberately does not inflate her load: the frames are credited to whoever drew them.
+- **M5** owns three features (F11, F16, F17) and drew none of the frames; F16 and F17 are **net-new** — a new Swift module, new security rules and new tests — and F11 is inherited from M2 with its code already written. She carries a two-feature testing rotation (F06, F07), and the frame column deliberately does not inflate her load: the frames are credited to whoever drew them.
 
 **The honest statement for the document:** *feature count alone is not the fairness metric.* Effort is balanced across feature count, frame count, risk ownership (F15, F13), interaction complexity and how much of the work is net-new, and the weighting column above makes that auditable rather than a claim.
 
 **Optional rebalance if the team wants a tighter frame split:** move **Group M (14 cross-cutting state frames)** from M1 to M5, giving M1 = 40 and M5 = 14. Group M contains no feature logic, only shared states, so the swap is clean. Record the decision in [doc 09 §2](09-RISKS-OPEN-QUESTIONS.md) if taken.
 
-**Testing rotation principle:** nobody tests a feature they developed, and every member tests at least three features owned by someone else. See the matrix in §7.
+**Testing rotation principle:** nobody tests a feature they developed; every feature is tested by a member who did not build it. See the matrix in §7.
 
 
 
@@ -116,22 +116,22 @@ Counted the way the rubric counts it:
 
 | ID | Feature | Role | Main task | Flow | Dev | Tester |
 |---|---|---|---|---|---|---|
-| **F01** | Authentication & Role-Based Onboarding | All | Get a verified user onto the correct role-specific home screen | Launch → Splash → Onboarding (3) → Sign up email → Verify email → Role select → Profile wizard → Role home | M1 | M5 |
+| **F01** | Authentication & Role-Based Onboarding | All | Get a verified user onto the correct role-specific home screen | Launch → Splash → Onboarding (3) → Sign up email → Verify email → Role select → Profile wizard → Role home | M1 | M3 |
 | **F02** | Material Upload & Course Library | Student, Tutor | Turn a PDF / photo / scan / link into a searchable, tagged, offline-available library item | Pick source → on-device compress + OCR → upload to Storage → write metadata → item appears in Library → open viewer | M1 | M3 |
 | **F03** | AI Summary & Notes Generation | Student | Produce an accurate, cited summary of a chosen material | Open material → Generate sheet → choose length / style / language → grounded generation → TL;DR + key points + glossary → provenance chips → save to folder | M2 | M1 |
 | **F04** | Flashcard Generation & Spaced Repetition | Student | Convert material into reviewable cards and have them scheduled automatically | Generate config (count / difficulty / card type) → review + edit cards → start session → flip → rate Again/Hard/Good/Easy → SM-2 writes next due date → session summary | M2 | M4 |
-| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Test recall and expose weak topics | Configure (MCQ / true-false / short answer, count, timer) → generate → answer with immediate feedback → submit → scorecard → review explanations → attempts feed `topicMastery` | M2 | M5 |
-| **F06** | Study Plan Scheduling & Adaptive Re-planning | Student | Get a realistic, exam-aware revision calendar that fixes itself | Wizard (subjects → availability → deadlines → intensity) → AI plan → week/month calendar → session reminders → missed session → offer AI re-plan → accept | M3 | M2 |
-| **F07** | Progress Tracking & Analytics | Student, Tutor | See mastery, streaks and weak areas over time | Activity events recorded → nightly aggregation → dashboard (streak, mastery %, time) → subject breakdown → weakness radar → achievements → export PDF | M3 | M1 |
+| **F05** | Quiz Generation & Attempt Analytics | Student, Tutor | Test recall and expose weak topics | Configure (MCQ / true-false / short answer, count, timer) → generate → answer with immediate feedback → submit → scorecard → review explanations → attempts feed `topicMastery` | M2 | M4 |
+| **F06** | Study Plan Scheduling & Adaptive Re-planning | Student | Get a realistic, exam-aware revision calendar that fixes itself | Wizard (subjects → availability → deadlines → intensity) → AI plan → week/month calendar → session reminders → missed session → offer AI re-plan → accept | M3 | M5 |
+| **F07** | Progress Tracking & Analytics | Student, Tutor | See mastery, streaks and weak areas over time | Activity events recorded → nightly aggregation → dashboard (streak, mastery %, time) → subject breakdown → weakness radar → achievements → export PDF | M3 | M5 |
 | **F08** | Shared Study Folders | Study Group Member | Share resources with a study group, with real permissions | Create folder → invite by code / link / picker → assign view / comment / edit → members add materials and AI artefacts → folder activity feed | M4 | M3 |
-| **F09** | Group Revision Spaces | Study Group Member | Revise together, synchronously, in real time | Join by code → shared board + pinned resources → group chat → launch live group quiz → real-time progress + leaderboard → results summary | M4 | M1 |
-| **F10** | Resource Bookmarking & Collections | Student | Save anything for later and actually revisit it | Bookmark from any screen (long-press or toolbar) → choose / create collection → offline cache → collection view → resume navigation via deep link | M4 | M3 |
-| **F11** | Tutor Content Studio | Tutor | Publish and manage course material for a cohort | Create course → build roster → publish material → AI content review queue → approve / edit / reject → cohort progress view → send announcement → export gradebook | M5 | M4 |
+| **F09** | Group Revision Spaces | Study Group Member | Revise together, synchronously, in real time | Join by code → shared board + pinned resources → group chat → launch live group quiz → real-time progress + leaderboard → results summary | M4 | M3 |
+| **F10** | Resource Bookmarking & Collections | Student | Save anything for later and actually revisit it | Bookmark from any screen (long-press or toolbar) → choose / create collection → offline cache → collection view → resume navigation via deep link | M4 | M2 |
+| **F11** | Tutor Content Studio | Tutor | Publish and manage course material for a cohort | Create course → build roster → publish material → AI content review queue → approve / edit / reject → cohort progress view → send announcement → export gradebook | M5 | M3 |
 | **F12** | Admin Content Management & Moderation | Admin | Keep content correct, safe and compliant | Admin home KPIs → user list → user detail (role change / suspend) → moderation queue → flagged reports → taxonomy manage → AI config → audit log | M4 | M2 |
-| **F13** | Subscription & Payments | Student | Buy and manage a premium tier securely | Paywall → plan select → compare → order summary (BHD) → Tap card / BenefitPay → processing → server-side verification → entitlement written → receipt → manage / cancel | M3 | M5 |
-| **F14** | Notifications & Reminders | All | Bring the user back at exactly the right moment | Server event or local schedule → relevance / quiet-hours filter → FCM push or local notification → tap → deep link → inbox → preferences | M1 | M3 |
-| **F15** | **ADVANCED** · AI Study Companion (RAG + Adaptive Coach) | Student | Ask anything grounded in *your own* materials and receive a personalised study path | Ask → on-device embedding search over own library → grounded answer with citation chips → adjust explanation level → get recommended study path → rate the response | **M2 + M3** | M1 + M4 |
-| **F16** | Admin-Moderated Group Chat | Admin, Study Group Member | Talk to a study group inside a chat that an admin moderates and is **always present in** | Open group chat → admin presence banner → post / read messages → moderator pins an announcement → any message can be hidden, deleted or flagged with a reason → member sees a tombstone → the action lands in the admin audit log | M5 | M4 |
+| **F13** | Subscription & Payments | Student | Buy and manage a premium tier securely | Paywall → plan select → compare → order summary (BHD) → Tap card / BenefitPay → processing → server-side verification → entitlement written → receipt → manage / cancel | M3 | M1 |
+| **F14** | Notifications & Reminders | All | Bring the user back at exactly the right moment | Server event or local schedule → relevance / quiet-hours filter → FCM push or local notification → tap → deep link → inbox → preferences | M1 | M4 |
+| **F15** | **ADVANCED** · AI Study Companion (RAG + Adaptive Coach) | Student | Ask anything grounded in *your own* materials and receive a personalised study path | Ask → on-device embedding search over own library → grounded answer with citation chips → adjust explanation level → get recommended study path → rate the response | **M2** | M1 |
+| **F16** | Admin-Moderated Group Chat | Admin, Study Group Member | Talk to a study group inside a chat that an admin moderates and is **always present in** | Open group chat → admin presence banner → post / read messages → moderator pins an announcement → any message can be hidden, deleted or flagged with a reason → member sees a tombstone → the action lands in the admin audit log | M5 | M2 |
 | **F17** | Active Recall Space (Anki-style spaced repetition) | Student | Review everything due across **every** deck in one place, the way Anki does | Recall Space home → due-today counts by card state → filter by deck or tag → start session → flip → rate Again/Hard/Good/Easy with the next interval shown → learning steps graduate the card → session summary → retention, heatmap and streak update | M5 | M2 |
 
 ---
@@ -211,33 +211,33 @@ The rubric asks for *"Sub-Tasks/Steps: Describe a brief flow or individual steps
 
 ## 7. Testing rotation matrix (rubric: *"Tester: another team member responsible for testing the feature"*)
 
-| Feature | Developer | Primary tester | Secondary tester (cross-check) |
-|---|---|---|---|
-| F01 Authentication & Onboarding | M1 | **M5** | M3 |
-| F02 Material Upload & Library | M1 | **M3** | M2 |
-| F03 AI Summary & Notes | M2 | **M1** | M4 |
-| F04 Flashcards & Spaced Repetition | M2 | **M4** | M1 |
-| F05 Quiz Generation & Analytics | M2 | **M5** | M3 |
-| F06 Study Plan & Adaptive Re-planning | M3 | **M2** | M1 |
-| F07 Progress Tracking | M3 | **M1** | M2 |
-| F08 Shared Study Folders | M4 | **M3** | M1 |
-| F09 Group Revision Spaces | M4 | **M1** | M2 |
-| F10 Resource Bookmarking | M4 | **M3** | M2 |
-| F11 Tutor Content Studio | M5 | **M4** | M3 |
-| F12 Admin Content Management | M4 | **M2** | M3 |
-| F13 Subscription & Payments | M3 | **M5** | M4 |
-| F14 Notifications & Reminders | M1 | **M3** | M2 |
-| F15 AI Study Companion *(advanced)* | M2 + M3 | **M1** | M4 |
-| F16 Admin-Moderated Group Chat | M5 | **M4** | M2 |
-| F17 Active Recall Space | M5 | **M2** | M4 |
+| Feature | Developer | Primary tester |
+|---|---|---|
+| F01 Authentication & Onboarding | M1 | **M3** |
+| F02 Material Upload & Library | M1 | **M3** |
+| F03 AI Summary & Notes | M2 | **M1** |
+| F04 Flashcards & Spaced Repetition | M2 | **M4** |
+| F05 Quiz Generation & Analytics | M2 | **M4** |
+| F06 Study Plan & Adaptive Re-planning | M3 | **M5** |
+| F07 Progress Tracking | M3 | **M5** |
+| F08 Shared Study Folders | M4 | **M3** |
+| F09 Group Revision Spaces | M4 | **M3** |
+| F10 Resource Bookmarking | M4 | **M2** |
+| F11 Tutor Content Studio | M5 | **M3** |
+| F12 Admin Content Management | M4 | **M2** |
+| F13 Subscription & Payments | M3 | **M1** |
+| F14 Notifications & Reminders | M1 | **M4** |
+| F15 AI Study Companion *(advanced)* | M2 | **M1** |
+| F16 Admin-Moderated Group Chat | M5 | **M2** |
+| F17 Active Recall Space | M5 | **M2** |
 
-**Coverage check:** **M1 (Saleh) tests 4** · **M2 (Mohammed) tests 3** · **M3 (Tasbeeh) tests 4** · **M4 (Shahad) tests 3** · **M5 (Fatema) tests 3** = all 17 features covered. **Nobody tests a feature they developed**, and every member tests at least three features owned by someone else.
+**Coverage check:** **M1 (Saleh) tests 3** · **M2 (Mohammed) tests 4** · **M3 (Tasbeeh) tests 5** · **M4 (Shahad) tests 3** · **M5 (Fatema) tests 2** = all 17 features covered. **Nobody tests a feature they developed.**
 
-**Why the three changes when M5 joined.** M5 must test at least three features (the rotation principle below), so three primary-testerships moved to her: **F01** and **F05** from M4, and **F13** from M2. That leaves M4 on three (F04, F11, F16) and M2 on three (F06, F12, F17), so no member is left with a disproportionately large testing load, and the two features M5 develops (F16, F17) are tested by M4 and M2 respectively, never by her.
+**Why changes were made when M5 joined.** Primary-testerships moved to her at the time — **F01** and **F05** from M4, and **F13** from M2 — so the rotation could include her. The matrix above is the current list: **M5 tests two features (F06, F07)**, and the two features she develops (F16, F17) are tested by M2, never by her.
 
 **Handle → name legend for the matrix above:** M1 = Saleh Abdulla · M2 = Mohammed Almadhoon · M3 = Tasbeeh Saeed · M4 = Shahad Ashoor · M5 = Fatema Ghareeb.
 
-**Cross-check rule:** for every feature, the primary tester, the secondary tester and the developer are three different people, so each feature is independently read by at least three team members before it counts as done. This is deliberate: the brief requires *"all members of the team must have a strong understanding of the entire application"*, and rotation is how that is actually achieved rather than assumed.
+**Cross-check rule:** for every feature, the primary tester and the developer are two different people, so every feature is independently read by at least two team members before it counts as done. This is deliberate: the brief requires *"all members of the team must have a strong understanding of the entire application"*, and rotation is how that is actually achieved rather than assumed.
 
 
 
@@ -268,6 +268,182 @@ This is the table that goes in the Design Document appendix. It lets a marker fo
 | **F17** **Active Recall Space** | O01–O07 (frames 148–154), E01–E09 | `decks/{id}/cards`, `recallSettings` | §7, §13 | a (revisit) · b · c |
 
 **Reading it as a checklist:** every feature maps to at least one screen, at least one collection, one document section and at least two rubric areas. A feature that maps to only one of those is under-specified.
+
+---
+
+## 9. Proposed additions after the Final Feature List — pending approval
+
+> **Status: PROPOSED, not agreed.** Everything in this section was written **after** the Final Feature
+> List was signed off. **Nothing in §4–§8 was changed**: those tables (master list, sub-tasks, testing
+> rotation, traceability) still describe the agreed features exactly as before, so they can still be
+> read as the frozen list. Every item below is marked **Proposed (added after the Final Feature List;
+> pending Dr Ghassan's approval)** and must not be presented as delivered or agreed until he approves
+> it. If an item is refused, it is deleted from this section; the "code required" lists name the files
+> the code lives in, so the corresponding commits can be reverted as a group.
+
+### 9.1 F06 · Study Plan Scheduling & Adaptive Re-planning (developer **M3**, tester **M5**)
+
+**Proposed (added after the Final Feature List; pending Dr Ghassan's approval)** — the §4 row above
+describes the wizard → calendar → reminder → re-plan flow and is unchanged. These behaviours were
+built on `feat/F06-plan-your-day` afterwards:
+
+- **Missed status, derived.** A session that was never started and whose end has passed reads
+  *Missed*. It is computed from the clock at read time and **never stored**, the same rule F07's
+  `derivedStatus` uses, so one session cannot be "missed" on one screen and "not started" on another.
+- **Planned "Ends" time.** The planned finish (`scheduledAt` + `estimatedMinutes`), derived rather
+  than stored, shown in the session sheet next to *Scheduled*.
+- **Live countdown ring.** A ring for a running session with a final-minute state and a time-up state,
+  driven by `TimelineView` — no background timer is scheduled.
+- **Finish celebration and Missed card.** Confetti on finish (a still image under Reduce Motion, one
+  haptic), and a Missed card whose **Try again** moves the session to the next occurrence of its own
+  time.
+- **Automatic Done.** If study activity is recorded **inside the session's window** — a quiz attempt,
+  the **student's own** AI coach message, a new summary, a flashcard deck update — the session is
+  recorded Done silently and the sheet shows a *Recorded automatically* chip. No activity means it
+  stays Missed. Only timestamps are read; no stems, answers, card fronts or coach text.
+- **Session-end notifications.** "1 minute left" (end − 60 s) and "Time is up" (at end) as local
+  notifications for a **started** session, through the existing F06 reminder seam. They carry their
+  own id prefixes, are derived from the saved plan like the 30-minute reminders (so Finish, Mark done,
+  Skip, Reschedule, Try again and the automatic Done remove them with no extra code), **F06 never
+  requests notification permission**, and quiet hours deliberately do not apply to these two.
+- **English only.** Every new string in this section is English only; `ar.lproj` was not extended.
+
+**Code required to implement** (files as they exist on `feat/F06-plan-your-day`):
+
+| File | What it carries |
+|---|---|
+| `Core/Planning/StudyPlan.swift` | `derivedStatus` (Missed), `end` (planned finish), `recordedAutomatically` (automatic-Done flag) |
+| `Core/Planning/StudyActivitySource.swift` | the read-only seam that answers "was there activity inside this window?" |
+| `Core/Planning/StoreStudyActivitySource.swift` | reads timestamps only, from the quiz, coach, summary and deck stores |
+| `Features/StudyPlan/StudyPlanViewModel.swift` | `reconcileActivity` (automatic Done), finish / skip / try-again paths |
+| `Features/StudyPlan/StudySessionDetailView.swift` | Ends row, countdown ring, *Recorded automatically* chip, the on-open reconcile |
+| `Features/StudyPlan/StudyPlanView.swift` | the scene-active reconcile trigger |
+| `Core/Planning/ReminderSyncingStudyPlanStore.swift` | the session-end notification family and prefix-scoped cancellation |
+| `App/AppContainer.swift` | wiring: shared store instances plus the `studyActivity` seam |
+
+### 9.2 F09 · Group Revision Spaces (developer **M4**, tester **M3**)
+
+**Proposed (added after the Final Feature List; pending Dr Ghassan's approval).** This is a
+**proposal for the feature owner (M4) to confirm** — it is not scheduled, not built, and the §4 row
+above is unchanged:
+
+- **A star rating for a group.** Members can rate a group with 1–5 stars. When a rating is allowed,
+  whether it can be changed, and how the average is shown are for the feature owner (M4) to decide;
+  none of that is specified here.
+- **A member limit per group.** A join is refused once the group is full, with the limit shown before
+  the student tries.
+  - **Proposed limits by plan: Free 5 · Plus 15 · Pro 30.**
+  - **NOT confirmed by the team.** Dr Ghassan asked how many students a group may hold; these three
+    numbers are a starting proposal for him to confirm or replace, and the plan names are the existing
+    F13 tiers.
+
+**Code required to implement** — described at the level of what must exist, because nothing is built
+yet. Only files that really exist are named:
+
+| What must exist | Where it would live |
+|---|---|
+| Group model fields for the rating and the member limit | `Core/Groups/StudyGroup.swift` (existing) |
+| A rule that **rejects a join above the limit**, and the rating write | `Core/Groups/GroupStore.swift` (existing), `Core/Groups/FileGroupStore.swift` and `Core/Groups/InMemoryGroupStore.swift` (existing) |
+| A rating UI (and the "group is full" state) | `Features/Groups/GroupDetailView.swift` with `GroupDetailViewModel.swift` (existing). A dedicated rating sheet does **not** exist yet — file name **to be decided by the owner** |
+| Tests | `ios/StudyForge/StudyForgeTests/` (existing directory). Test file name **to be decided by the owner** |
+
+The plan→limit mapping would also need the F13 entitlement, which exists in `Core/Payments/`; the
+owner should confirm the tier source before any of this is scheduled.
+
+### 9.3 F14 · Notifications & Reminders (developer **M1**, tester **M4**)
+
+**Proposed (added after the Final Feature List; pending Dr Ghassan's approval).** This is a
+**proposal for the feature owner (M1) to confirm**; the §4 row above is unchanged:
+
+- **Notification events for the study-session end** — "1 minute left" and "Time is up", raised for a
+  started study session. **F06 only schedules them through the existing reminder seam and never asks
+  for permission**; the permission flow and the copy stay F14's.
+- **A `UNUserNotificationCenterDelegate`** so a banner is shown while the app is in the foreground
+  (today the two session-end notifications are only seen when the app is backgrounded).
+- **Tap routing** from a session-end notification to that session's sheet, instead of only opening
+  the app.
+
+**Code required to implement** — only files that really exist are named:
+
+| What must exist | Where it would live |
+|---|---|
+| The dated schedule/cancel/query seam F06 already calls | `Core/Planning/StudyReminderScheduler.swift` (existing, F06) |
+| Immediate delivery and the inbox row the two views share | `Core/Notifications/NotificationScheduler.swift`, `Core/Notifications/StudyNotification.swift`, `Core/Notifications/NotificationStore.swift` with `FileNotificationStore.swift` (existing) |
+| Permission — already owned here, and **not** requested by F06 | `Core/Notifications/NotificationAuthorizer.swift` (existing) |
+| Inbox + preferences surface for the new event kinds | `Features/Notifications/NotificationsInboxView.swift` and `NotificationsInboxViewModel.swift`, `Features/Notifications/NotificationPreferencesView.swift` (existing) |
+| The delegate itself and the tap router | none exists yet — it belongs in `App/`; file name **to be decided by the owner** |
+
+Until the delegate exists, the two session-end notifications are delivered by iOS only while the app
+is not in the foreground, and the in-app final-minute and time-up states in the session sheet cover
+the foreground case.
+
+### 9.4 F13 · Subscription & Payments, two proposals (developer **M3**, tester **M1**)
+
+**Proposed (added after the Final Feature List; pending Dr Ghassan's approval).** The §4 row above
+describes the paywall → checkout → server-side verification → receipt flow and is unchanged. Neither
+item below was in the Final Feature List: the first is built as a draft, the second is not built.
+
+**9.4.1 Card details screen for saved test cards.**
+
+- **What it is.** A screen, reached from *Manage subscription*, that lists the cards saved for this
+  student, plus an add-card sheet that validates and saves one. One card is the default and checkout
+  preselects it; the Card row in the payment screen shows that card, and Pay stays disabled while
+  there is none. The list rules — at most one default, always one while the list is not empty, first
+  saved card becomes the default, removing the default promotes the next — live in `SavedCardRules`,
+  so the two screens cannot disagree about which card is the default.
+- **Sandbox/test card only.** `SavedCard` has **no field for a card number, a CVV or an encrypted
+  blob**, and it is not stored masked either: what is persisted is the brand, the **last four digits
+  only**, the expiry, the holder's name and the default flag. The full number and the CVV exist only
+  inside `AddCardDraft`, which is deliberately **not** `Codable`, so they cannot reach disk. The one
+  number this build accepts is a test card.
+- **Status.** Built as a **DRAFT in PR #205**, whose base is `feat/F13-price-vat`, not `develop`. It
+  was proposed **after** the Final Feature List, so it is **pending the tutor's approval** and **has
+  not been tested on a device**.
+- **If declined.** Revert the Card-details commits **as a group** — `48a769a8..4f6a2ec2`, 13 commits
+  on `feat/F13-design-match` — and delete this item. F01–F17 are otherwise unaffected: no other
+  feature reads `SavedCard` or `SavedCardStore`. The shared files inside that range are
+  `AppContainer.swift`, `L10n.swift` and `en.lproj/Localizable.strings`, and their hunks only provide
+  the saved-card store and its strings.
+
+**Code required to implement** (files as they exist on `feat/F13-design-match`):
+
+| File | What it carries |
+|---|---|
+| `Core/Payments/SavedCard.swift` (new) | the saved-card value, with no field for a number or CVV, and `SavedCardRules` |
+| `Core/Payments/SavedCardStore.swift` (new) | the store protocol |
+| `Core/Payments/FileSavedCardStore.swift` (new) | the per-user local file store, so the list survives a relaunch |
+| `Core/Payments/InMemorySavedCardStore.swift` (new) | the in-memory store the tests use |
+| `Features/Subscription/SavedCardsViewModel.swift` (new) | test-card validation, default selection, removal |
+| `Features/Subscription/SavedCardsView.swift` (new) | the Card details screen and the add-card sheet |
+| `Features/Subscription/PaymentViewModel.swift` (existing, changed) | the default card, the disabled Pay state, the Card row summary |
+| `Features/Subscription/PaymentView.swift` (existing, changed) | the Card row that opens Card details |
+| `Features/Subscription/ManageSubscriptionView.swift` (existing, changed) | the way into Card details for a signed-in student |
+| `App/AppContainer.swift` (shared, changed) | provides the saved-card store |
+| `Core/Localisation/L10n.swift`, `Resources/en.lproj/Localizable.strings` (existing, changed) | the new strings — English only, because this branch carries `en.lproj` only |
+
+**9.4.2 Receipt email after a payment.**
+
+- **What it is.** Once a payment succeeds, the student would receive the receipt by email, composed
+  from the payment the **server** has already verified — not from anything the app claims happened.
+- **Status.** **NOT built.** It needs a **server-side Cloud Function**, and deploying functions needs
+  the **Firebase Blaze plan** with a budget alert and spend cap (docs/04 §5). Whether the team takes
+  that plan is **the team leader's decision**, so nothing here is scheduled and no copy is written.
+- **Where the key lives.** The email-service API key must **never be in the repo**. It would be a
+  Cloud Function secret — the pattern `backend/functions/.env.example` already documents
+  (`firebase functions:secrets:set …`, "never commit real values").
+- **App side.** **Nothing** would be sent from the app until that decision is made: the iOS app has no
+  mail path today, and the existing functions already own the charge and the entitlement.
+- **If declined.** Nothing to revert — delete this item.
+
+**Code required to implement** — described at the level of what must exist, because nothing is built
+yet. Only files that really exist are named:
+
+| What must exist | Where it would live |
+|---|---|
+| The receipt sender: a Cloud Function that composes and sends the mail | `backend/functions/src/` (existing; the functions are exported from `index.ts`) |
+| The payment facts the receipt quotes | already server-side: `createCharge` and `tapWebhook` in `backend/functions/src/index.ts`, with the price and VAT decisions in `backend/functions/src/payments.ts` (both existing) |
+| The email-service API key | a Cloud Function secret (`firebase functions:secrets:set …`) — the pattern in `backend/functions/.env.example` (existing). Never in the repo, never in the app |
+| The app-side trigger | none until the plan decision is made; the app has no mail path today |
 
 
 

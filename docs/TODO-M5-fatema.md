@@ -37,7 +37,7 @@ Then **post the link in the group chat**: `develop` requires **one approving rev
 
 **Then, in the same week:**
 - `research/sprints/sprint-2/fatema-contribution.md` is still an **empty template**. One row per session, each pointing at the real commit - that file is what the **10% Sprints mark** is read from, and it cannot be back-filled at the end without reading as fabricated.
-- You are the **named tester** for **F01, F05 and F13**, and `research/testing/` holds **no log from you**. One log per feature, from a real run.
+- You are the **named tester** for **F06 and F07**, and `research/testing/` holds **no log from you**. One log per feature, from a real run.
 - Your cheat sheet (`research/cheatsheets/fatema.md`) is **already filled and dated** - the only one that is. Keep it current to the freeze.
 
 ---
@@ -185,14 +185,13 @@ Exit 0 = safe to commit and push. Exit 1 = stop and fix.
 |---|---|
 | **Handle** | M5 |
 | **Features** | **F11** Tutor Content Studio · **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
-| **Primary tester for** | **F01** (M1's auth) · **F05** (M2's quiz) · **F13** (M3's payments) |
+| **Primary tester for** | **F06** (M3's study plan) · **F07** (M3's progress) |
 | **Figma frames** | **None carry your name.** The F16/F17 frames - screens `142`–`154`, their dark variants and their wireframes - were drawn by **M1 (F16)** and **M3 (F17)** on 24 Oct 2026 and are named for them. You own all three features; the frames are credited to whoever drew them |
 | **Team role** | Collaboration & Recall lead |
 
 You own **three** features: F16 and F17 are **net-new** — each brings its own
 Swift module, its own Figma frame group, its own security rules and its own tests — and F11 is inherited from M2, its code already written. You also
-carry a full three-feature testing rotation. Effort, not feature count, is what is balanced -
-see [doc 02 §3](02-FEATURE-LIST-OWNERSHIP.md).
+carry a two-feature testing rotation (F06, F07). See [doc 02 §3](02-FEATURE-LIST-OWNERSHIP.md).
 
 ### F16 · Admin-Moderated Group Chat (P0)
 
@@ -338,7 +337,7 @@ Tests use **Swift Testing** (`@Suite` / `@Test`), never XCTest. Follow the exist
 | Artefact | What goes in it |
 |---|---|
 | `research/sprints/sprint-2/fatema-contribution.md` | one row per work session, with the commit hash. Fill it in within 24 hours of the work. **Never back-fill a whole sprint in one go**, and never claim more than the commits show |
-| `research/testing/F01-fatema.md`, `F05-fatema.md`, `F13-fatema.md` | test logs. **You are the primary tester for F01, F05 and F13** - nobody tests a feature they developed. Record the exact steps you ran, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
+| `research/testing/F06-fatema.md`, `F07-fatema.md` | test logs. **You are the primary tester for F06 and F07** - nobody tests a feature they developed. Record the exact steps you ran, the observed result, any defect found, and whether it is fixed. Finding a real defect beats a clean pass, but never invent one |
 | `research/reviews/*` | notes on the AI-generated code you reviewed and corrected |
 | `research/cheatsheets/fatema.md` | keep the quick-reference current for F16 and F17 |
 | The Figma file | frames **142–154** (groups N and O) carry **M1's and M3's** names, not yours - you own the features, they drew the frames |
@@ -390,6 +389,6 @@ distinctly (e.g. `F01-fatema.md`) so nobody collides.
 [ ] The satisfied TODO markers were deleted, in their own commit
 [ ] `bash tools/todos.sh M5` shows a lower open count for M5
 [ ] My contribution log has a row per session, with commit hashes
-[ ] Test logs exist for F01, F05 and F13
+[ ] Test logs exist for F06 and F07
 [ ] I have told the team anything in this checklist that was NOT achieved
 ```
