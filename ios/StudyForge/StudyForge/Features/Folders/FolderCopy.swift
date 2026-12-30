@@ -91,6 +91,27 @@ enum FolderCopy {
     /// The empty list's primary action.
     static var createFolderAction: String { text("folder.empty.createAction") }
 
+    // MARK: Courses (a folder with `kind == .course`)
+
+    /// The `Folders | Courses` filter: its label, and the two side names.
+    static var kindFilterLabel: String { text("folder.kindFilter.label") }
+    static var kindFolder: String { text("folder.kindFilter.folder") }
+    static var kindCourse: String { text("folder.kindFilter.course") }
+
+    /// The action that opens the create sheet on the Courses side, and the sheet's own primary button.
+    static var newCourseAction: String { text("folder.course.new") }
+    static var createCourseAction: String { text("folder.course.create") }
+
+    /// The create sheet's field, for a course.
+    static var courseNameLabel: String { text("folder.course.nameLabel") }
+    static var courseNamePlaceholder: String { text("folder.course.namePlaceholder") }
+
+    /// The Courses empty state. Two bodies, because the honest sentence differs: a tutor can create one,
+    /// a student is waiting for theirs.
+    static var coursesEmptyTitle: String { text("folder.course.emptyTitle") }
+    static var coursesEmptyBodyTutor: String { text("folder.course.emptyBodyTutor") }
+    static var coursesEmptyBodyStudent: String { text("folder.course.emptyBodyStudent") }
+
     /// The Items tab's empty-state help line.
     static var itemsEmptyHelp: String { text("folder.items.emptyHelp") }
 }

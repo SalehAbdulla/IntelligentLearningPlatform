@@ -108,6 +108,69 @@ final class FolderListViewModel {
 
     var folders: [SharedFolder] { state.value ?? [] }
     var isEmpty: Bool { if case .empty = state { return true }; return false }
+
+    /// Which kind the screen is showing: ordinary folders, or courses.
+    ///
+    /// Stored here rather than in the view, so the filter, the create sheet's wording and the "what may I
+    /// create" answer all read ONE value and cannot drift apart.
+    var kindFilter: FolderKind = .folder
+
+    /// The records the filter shows — the folder list, narrowed to the chosen kind.
+    ///
+    /// A filter over what is already loaded, so switching sides costs no read and nothing about the
+    /// existing folder path changes: with `.folder` selected, this is every folder on the device.
+    var visibleFolders: [SharedFolder] { folders.filter { $0.kind == kindFilter } }
+
+    /// Whether the screen draws its empty state: nothing is stored at all, or nothing of THIS kind is.
+    ///
+    /// The second case is why this exists rather than reusing `isEmpty`: a tutor with three folders and
+    /// no courses must see the Courses empty state, not an empty list.
+    var showsEmptyState: Bool { folders.isEmpty || visibleFolders.isEmpty }
+
+    /// Whether this student may create the kind the filter is on: any folder, but a course only as a
+    /// tutor or an admin.
+    var canCreateForCurrentKind: Bool { kindFilter == .folder || canCreateCourse }
+
+    /// The filter's own label — "Show", in front of the two sides.
+    var kindFilterLabel: String { FolderCopy.kindFilterLabel }
+
+    /// The filter's own words, and the create affordance's, resolved by kind.
+    func kindFilterTitle(_ kind: FolderKind) -> String {
+        kind == .course ? FolderCopy.kindCourse : FolderCopy.kindFolder
+    }
+
+    func newTitle(for kind: FolderKind) -> String {
+        kind == .course ? FolderCopy.newCourseAction : newFolderTitle
+    }
+
+    func createActionTitle(for kind: FolderKind) -> String {
+        kind == .course ? FolderCopy.createCourseAction : createTitle
+    }
+
+    func nameFieldLabel(for kind: FolderKind) -> String {
+        kind == .course ? FolderCopy.courseNameLabel : nameLabel
+    }
+
+    func nameFieldPlaceholder(for kind: FolderKind) -> String {
+        kind == .course ? FolderCopy.courseNamePlaceholder : namePlaceholder
+    }
+
+    /// The toolbar's create action, named for the side the student is on.
+    var currentNewTitle: String { newTitle(for: kindFilter) }
+
+    /// The empty state's words for the side the student is on.
+    var emptyStateTitle: String {
+        kindFilter == .course ? FolderCopy.coursesEmptyTitle : emptyTitle
+    }
+
+    /// The empty state's body. A course's sentence differs by role because the truth does: a tutor can
+    /// make one, a student is waiting for theirs — and telling a student to create a course would be
+    /// offering an action the model refuses.
+    var emptyStateBody: String {
+        guard kindFilter == .course else { return emptyBody }
+        return canCreateCourse ? FolderCopy.coursesEmptyBodyTutor : FolderCopy.coursesEmptyBodyStudent
+    }
+
     var isLoading: Bool { state.isLoading }
     var error: AppError? { if case .failed(let error) = state { return error }; return nil }
 

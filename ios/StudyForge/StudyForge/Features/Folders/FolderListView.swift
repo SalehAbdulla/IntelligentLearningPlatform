@@ -80,7 +80,7 @@ struct FolderListView: View {
             } else if let error = viewModel.error {
                 SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                     .padding(Layout.screenMargin)
-            } else if viewModel.isEmpty {
+            } else if viewModel.showsEmptyState {
                 emptyState
             } else {
                 folderList
@@ -90,7 +90,7 @@ struct FolderListView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if !viewModel.folders.isEmpty {
+            if !viewModel.visibleFolders.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
                     Button(isSelecting ? viewModel.doneTitle : viewModel.selectTitle) {
                         isSelecting.toggle()
@@ -114,12 +114,19 @@ struct FolderListView: View {
                 }
             }
 
-            if !isSelecting {
+            if !isSelecting, viewModel.canCreateForCurrentKind {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { isCreating = true } label: {
-                        Image(systemName: "plus")
+                    // ONE control per side, named for what it makes: the "+" on Folders, and a "New course"
+                    // action on Courses — which a student never sees, because the view model's rule hides
+                    // it here and refuses the write there.
+                    if viewModel.kindFilter == .course {
+                        Button(viewModel.currentNewTitle) { beginCreate(kind: .course) }
+                    } else {
+                        Button { beginCreate(kind: .folder) } label: {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel(viewModel.currentNewTitle)
                     }
-                    .accessibilityLabel(viewModel.newFolderTitle)
                 }
             }
         }
@@ -169,8 +176,20 @@ struct FolderListView: View {
 
     private var folderList: some View {
         List {
+            // The kind filter, as the list's first row: it is never hidden behind a scroll or a state, so
+            // a student always has a way back to the other side.
             Section {
-                ForEach(viewModel.folders) { folder in
+                kindFilterRow
+                    .listRowInsets(EdgeInsets(
+                        top: Spacing.s2, leading: Layout.screenMargin,
+                        bottom: Spacing.s2, trailing: Layout.screenMargin
+                    ))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+
+            Section {
+                ForEach(viewModel.visibleFolders) { folder in
                     folderRow(folder)
                 }
             } header: {
@@ -406,21 +425,31 @@ struct FolderListView: View {
 
     private var emptyState: some View {
         VStack(spacing: Spacing.s3) {
-            Image(systemName: "folder")
+            // The filter again, so the two sides are reachable even when one of them has nothing in it —
+            // which is exactly the state a student lands in when they switch to an empty Courses side.
+            kindFilterRow
+
+            Image(systemName: viewModel.kindFilter.symbolName)
                 .font(.sfDisplayL)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .accessibilityHidden(true)
-            Text(viewModel.emptyTitle)
+            Text(viewModel.emptyStateTitle)
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(viewModel.emptyBody)
+            Text(viewModel.emptyStateBody)
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
-            SFPrimaryButton(title: FolderCopy.createFolderAction) { isCreating = true }
+            // Offered only where it can work: a folder always, a course only for a tutor or an admin — the
+            // same rule the toolbar's action and the view model's write gate use.
+            if viewModel.canCreateForCurrentKind {
+                SFPrimaryButton(title: viewModel.createActionTitle(for: viewModel.kindFilter)) {
+                    beginCreate(kind: viewModel.kindFilter)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(Layout.screenMargin)
@@ -439,14 +468,41 @@ struct FolderListView: View {
 
     // MARK: Create
 
+    /// The `Folders | Courses` filter.
+    ///
+    /// Drawn as the list's first row AND above the empty state, so it is reachable in both — a filter a
+    /// student could not switch back would be a trap. The selection lives on the view model, so the
+    /// screen, the create sheet's wording and the write gate all read one value.
+    private var kindFilterRow: some View {
+        Picker(viewModel.kindFilterLabel, selection: $viewModel.kindFilter) {
+            Text(viewModel.kindFilterTitle(.folder)).tag(FolderKind.folder)
+            Text(viewModel.kindFilterTitle(.course)).tag(FolderKind.course)
+        }
+        .pickerStyle(.segmented)
+        // Fills the column explicitly, so the control can never size to its two labels and end up
+        // narrower — or wider — than the list row around it.
+        .frame(maxWidth: .infinity)
+        .accessibilityLabel(viewModel.kindFilterLabel)
+    }
+
+    /// Opens the create sheet for a KIND, recording what it will make before it opens.
+    ///
+    /// One entry point for both sides, so the sheet's title, its field label and its primary button can
+    /// never disagree with the control that opened it.
+    private func beginCreate(kind: FolderKind) {
+        viewModel.newFolderKind = kind
+        isCreating = true
+    }
+
     private var createSheet: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     SFTextField(
-                        label: viewModel.nameLabel,
+                        // The field is named for what is being made: a folder's name, or a course's.
+                        label: viewModel.nameFieldLabel(for: viewModel.newFolderKind),
                         text: $viewModel.name,
-                        placeholder: viewModel.namePlaceholder,
+                        placeholder: viewModel.nameFieldPlaceholder(for: viewModel.newFolderKind),
                         submitLabel: .done,
                         autocorrectionDisabled: false,
                         onSubmit: { Task { await create() } }
@@ -457,10 +513,14 @@ struct FolderListView: View {
                     colourRow
                     iconRow
                     visibilityRow
-                    courseRow
+                    // NOT offered for a course: a course already IS the course, and asking it to link to
+                    // another would be a control with no meaning.
+                    if viewModel.newFolderKind == .folder {
+                        courseRow
+                    }
 
                     SFPrimaryButton(
-                        title: viewModel.createTitle,
+                        title: viewModel.createActionTitle(for: viewModel.newFolderKind),
                         isLoading: viewModel.isCreating,
                         isEnabled: !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                         action: { Task { await create() } },
@@ -472,7 +532,7 @@ struct FolderListView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(ColorTokens.surface)
-            .navigationTitle(viewModel.newFolderTitle)
+            .navigationTitle(viewModel.newTitle(for: viewModel.newFolderKind))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
