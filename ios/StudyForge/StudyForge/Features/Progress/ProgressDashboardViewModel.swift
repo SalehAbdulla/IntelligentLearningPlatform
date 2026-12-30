@@ -42,12 +42,47 @@ final class ProgressDashboardViewModel {
     /// The calendar every date on this screen is computed with — again, one value, injected.
     let calendar: Calendar
 
+    private let summaries: (any SummaryStore)?
+
+    /// "Your contributions", grouped by month then course. Derived on load; never stored.
+    private(set) var contributionMonths: [ContributionMonthGroup] = []
+
+    /// Every contribution, newest first — the flat list behind `contributionMonths`, and the one the
+    /// export report prints.
+    ///
+    /// `nil` until `loadContributions()` has read the stores, which is a different fact from an empty
+    /// list: "not read yet" leaves the report's section out, while an empty list is a real answer the
+    /// report states in words. Handing the report `[]` before the load has run would be a claim about
+    /// stores nobody opened.
+    private(set) var contributions: [Contribution]?
+
+    /// Correct and wrong per quiz topic, from the attempt each quiz last recorded.
+    private(set) var quizTopicRows: [QuizTopicRow] = []
+
+    /// "Forgotten N times" per deck, from the cards' SM-2 lapse counts — the only failure figure the
+    /// stored data supports, because no per-card correct/wrong is recorded.
+    private(set) var deckForgottenRows: [DeckForgottenRow] = []
+
+    struct QuizTopicRow: Identifiable, Equatable {
+        let id: String
+        let quizTitle: String
+        let topic: String
+        let line: String
+    }
+
+    struct DeckForgottenRow: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let line: String
+    }
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
         quizzes: any QuizStore,
         studyPlans: any StudyPlanStore,
         profile: any ProfileService,
+        summaries: (any SummaryStore)? = nil,
         clock: @escaping () -> Date = { Date() },
         calendar: Calendar = .current
     ) {
@@ -56,6 +91,7 @@ final class ProgressDashboardViewModel {
         self.quizzes = quizzes
         self.studyPlans = studyPlans
         self.profile = profile
+        self.summaries = summaries
         self.clock = clock
         self.calendar = calendar
     }
@@ -72,6 +108,77 @@ final class ProgressDashboardViewModel {
 
     /// True only when the stores loaded but there is genuinely nothing to show.
     var showsEmpty: Bool { state.value?.hasData == false }
+
+    // MARK: Contributions
+
+    /// Loads "Your contributions" alongside the snapshot.
+    ///
+    /// Separate from `load()` on purpose: the list is independent of the metrics, so a summary store
+    /// that cannot be read leaves the dashboard's numbers intact rather than blanking the screen.
+    /// Nothing is persisted — every row is an artefact that already exists (see `ContributionLog`).
+    func loadContributions() async {
+        let summaryList = (try? await summaries?.all()) ?? []
+        let deckList = (try? await decks.all()) ?? []
+        let quizList = (try? await quizzes.all()) ?? []
+        let materialList = (try? await materials.all()) ?? []
+
+        let created = ContributionLog.all(
+            summaries: summaryList,
+            decks: deckList,
+            quizzes: quizList,
+            materials: materialList
+        )
+
+        // Kept flat as well as grouped: the screen wants the months, the export report wants one row
+        // per artefact, and both come from this ONE derivation so the two cannot disagree.
+        contributions = created
+        contributionMonths = ContributionLog.byMonth(created, calendar: calendar)
+
+        // The two per-artefact breakdowns. Both come straight from the stores — no stored totals.
+        quizTopicRows = quizList.flatMap { quiz in
+            ContributionLog.topicScores(for: quiz).map { score in
+                QuizTopicRow(
+                    id: "\(quiz.id):\(score.topic)",
+                    quizTitle: quiz.title,
+                    topic: score.topic,
+                    line: topicLine(score)
+                )
+            }
+        }
+
+        deckForgottenRows = deckList.map { deck in
+            DeckForgottenRow(
+                id: deck.id,
+                title: deck.title,
+                line: forgottenLine(ContributionLog.forgottenCount(deck))
+            )
+        }
+    }
+
+    var hasContributions: Bool { !contributionMonths.isEmpty }
+    var contributionsTitle: String { L10n.progressContributions.string }
+    var contributionsEmptyTitle: String { L10n.progressContributionsEmpty.string }
+
+    /// A month's heading, in the screen's own locale.
+    func monthTitle(_ month: Date) -> String {
+        month.formatted(.dateTime.month(.wide).year())
+    }
+
+    /// One contribution's second line: when it was made.
+    func contributionDateText(_ item: Contribution) -> String {
+        item.date.formatted(date: .abbreviated, time: .omitted)
+    }
+
+    /// "Forgotten 4 times" for a deck — the failure count the stored SM-2 state supports.
+    func forgottenLine(_ count: Int) -> String { L10n.progressForgottenCount.string(count) }
+
+    /// "3 correct · 1 wrong" for one quiz topic.
+    func topicLine(_ score: QuizTopicScore) -> String {
+        L10n.progressTopicCorrectWrong.string(score.correct, score.total - score.correct)
+    }
+
+    var quizTopicsTitle: String { L10n.progressQuizTopics.string }
+    var deckForgottenTitle: String { L10n.progressDeckForgotten.string }
 
     /// True when there is a plan with sessions in it, whether or not the student has any activity.
     ///
