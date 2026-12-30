@@ -2,7 +2,7 @@
 //  Embedding.swift
 //  StudyForge
 //
-//  F15 — text vectors and the similarity between them (docs/02 §5, technique 1).
+//  F15, text vectors and the similarity between them (docs/02 §5, technique 1).
 //
 //  WHY A PROTOCOL, AND WHY THE DEFAULT IS NOT `NLEmbedding`
 //  ------------------------------------------------------
@@ -11,8 +11,8 @@
 //  would make the advanced feature undemonstrable exactly where every demo is rehearsed.
 //
 //  So the vectorizer is a protocol and the default is `HashingEmbedder`: a deterministic feature
-//  hash over word tokens. It is a real, working vectorizer — it retrieves relevant passages by
-//  cosine similarity — and because it is pure and deterministic it is also testable, which
+//  hash over word tokens. It is a real, working vectorizer, it retrieves relevant passages by
+//  cosine similarity, and because it is pure and deterministic it is also testable, which
 //  `NLEmbedding` is not. Swapping in the framework embedder is one line in `AppContainer`.
 //
 //  WHY THE HASH IS HAND-WRITTEN
@@ -65,7 +65,7 @@ struct EmbeddingVector: Equatable, Sendable, Codable {
 /// Turns text into a vector.
 protocol EmbeddingProvider: Sendable {
 
-    /// The vector width. Two providers may not be compared — the retrieval index records this so
+    /// The vector width. Two providers may not be compared, the retrieval index records this so
     /// a stored index built by one embedder is discarded when another is swapped in.
     var dimensions: Int { get }
 
@@ -91,7 +91,7 @@ struct HashingEmbedder: EmbeddingProvider {
             let bucket = Int(hash % UInt64(dimensions))
 
             // A second bit chooses the sign, so two colliding words cancel as often as they
-            // reinforce — the standard trick that keeps collisions from inflating similarity.
+            // reinforce, the standard trick that keeps collisions from inflating similarity.
             let sign: Float = (hash & 0x1_0000) == 0 ? 1 : -1
             buckets[bucket] += sign
         }
@@ -102,7 +102,7 @@ struct HashingEmbedder: EmbeddingProvider {
     // MARK: Tokenising
 
     /// Words worth hashing: lower-cased, alphabetic, at least two characters, and not a word so
-    /// common it appears in every passage. Stop-words matter here — without them "the" would be
+    /// common it appears in every passage. Stop-words matter here, without them "the" would be
     /// the strongest signal in the corpus.
     static func tokens(in text: String) -> [String] {
         text.lowercased()
@@ -111,12 +111,11 @@ struct HashingEmbedder: EmbeddingProvider {
             .filter { $0.count >= 2 && !stopWords.contains($0) }
     }
 
-    /// A deliberately small list: English function words plus the Arabic definite article and a
-    /// few of the same class, since the catalogue ships Arabic content.
+    /// A deliberately small list of English function words. Stop-words matter here:
+    /// without them "the" would be the strongest signal in the corpus.
     static let stopWords: Set<String> = [
         "the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "has", "have",
         "not", "but", "you", "your", "can", "its", "into", "than", "then", "when", "which", "their",
-        "ال", "في", "من", "على", "هذا", "هذه", "التي", "الذي", "مع", "عن", "الى", "إلى",
     ]
 
     // MARK: Hashing

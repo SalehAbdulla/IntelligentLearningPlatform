@@ -1,7 +1,7 @@
 # 00, Master Plan
 
 > **StudyForge** · IT8108 Project Brief 2 (Intelligent Learning Platform) · Semester A 2026–2027
-> Companion docs: [Feature List](02-FEATURE-LIST-OWNERSHIP.md) · [Screen Inventory](03-SCREEN-INVENTORY.md) · [Tech Architecture](04-TECH-ARCHITECTURE-COST.md) · [Roadmap](01-ROADMAP-PHASES-TODOLIST.md) · [Rubric Matrix](08-RUBRIC-COVERAGE-MATRIX.md)
+> Companion docs: [Feature List](02-FEATURE-LIST-OWNERSHIP.md) · [Screen Inventory](03-SCREEN-INVENTORY.md) · [Tech Architecture](04-TECH-ARCHITECTURE-COST.md) · [Roadmap](01-ROADMAP-PHASES-TODOLIST.md) · [Rubric Matrix](08-RUBRIC-COVERAGE-MATRIX.md) · [**Final Sprint Plan**](21-FINAL-SPRINT-PLAN.md)
 
 ---
 
@@ -109,11 +109,11 @@ These are the items most groups miss. Each one is a task in [the roadmap](01-ROA
 |---|---|
 | **Name** | **StudyForge** |
 | **Tagline** | *Turn any material into mastery.* |
-| **Why this name** | "Forge" is the exact brief metaphor: raw material (PDFs, scans, slides) is *forged* into study tools (summaries, cards, quizzes). It is unique in the education app space, memorable, one word, and reads identically in English and Arabic transliteration (*ستادي فورج*). |
+| **Why this name** | "Forge" is the exact brief metaphor: raw material (PDFs, scans, slides) is *forged* into study tools (summaries, cards, quizzes). It is unique in the education app space, memorable, one word, and reads clearly in English. |
 | **Logo concept** | A hexagon "anvil" mark built from three overlapping rounded rectangles representing a **summary**, a **flashcard** and a **quiz**. Filled with an ember→gold gradient (`#F97316 → #FACC15`) on a deep blue field. Reads clearly at 20 px on the home screen. |
 | **Alternate names** (if StudyForge is taken) | **MindFold** (ties to shared folders) · **Zamil** (زميل, "classmate", local flavour) · **Mishkat** (مشكاة, "niche of light") |
 | **Tone of voice** | Calm, encouraging, never gamified-guilt-tripping. "Let's turn this into 20 flashcards" not "You're falling behind!" |
-| **Visual identity** | Apple system blue primary `#0062CC`, Ember accent `#F97316`, teal success `#14B8A6`, on a glassmorphic light canvas. No purple anywhere in the palette, because violet-to-pink ramps read as generic AI output. SF Pro (system) with Dynamic Type. Full light + dark mode. See [Design System](06-DESIGN-SYSTEM.md). |
+| **Visual identity** | Apple system blue primary `#0062CC` in the archived light palette and `#0A84FF` in the supported dark palette, Ember accent `#F97316`, teal success `#14B8A6`, on a dark glass canvas. No purple anywhere in the palette, because violet-to-pink ramps read as generic AI output. SF Pro (system) with Dynamic Type. Dark mode only; light values are retained as reference. See [Design System](06-DESIGN-SYSTEM.md). |
 
 ---
 
@@ -127,7 +127,7 @@ These are the items most groups miss. Each one is a task in [the roadmap](01-ROA
 |---|---|
 | **SDG 4, Quality Education** | Turns passive material into active-recall resources; measurable mastery improvement |
 | **SDG 9, Industry, Innovation & Infrastructure** | On-device AI + offline-first architecture means quality tools that work on low-quality infrastructure |
-| **SDG 10, Reduced Inequalities** | Bilingual EN/AR with full RTL, dyslexia-friendly typography, free tier that is genuinely useful (not crippled), offline mode, and accessibility-first design |
+| **SDG 10, Reduced Inequalities** | English-only interface, dyslexia-friendly typography, free tier that is genuinely useful (not crippled), offline mode, and accessibility-first design |
 
 ---
 
@@ -169,7 +169,7 @@ Three supporting differentiators:
 
 1. **Grounded-by-default AI with visible provenance**, every summary line and quiz answer traces back to the page it came from. No hallucinated quiz answers.
 2. **Works without a network**, on-device extraction and on-device generation mean the core loop runs on a bus with no data.
-3. **Bilingual EN/AR with true RTL**, designed for the GCC market that every listed competitor treats as an afterthought.
+3. **Accessibility-first typography with a dyslexia-friendly option**, which most listed competitors do not offer.
 
 ---
 
@@ -185,7 +185,7 @@ Ten concrete, feasible, user-focused innovations. Items **1–3 are the headline
 | **4** | **Weakness radar → auto-replanned study plan** | Closes the loop: quiz failures rewrite the calendar. Competitors stop at "here is your score" | Quiz attempts write `topicMastery`; the planner reads it |
 | **5** | **AI cost governor**, per-user daily AI budget, content-hash response caching, honest "resets in 3 h" quota UX | Makes a free-tier-only product *viable*. A real engineering constraint that most student projects ignore entirely | SHA-256 of extracted text as the cache key |
 | **6** | **Graceful AI degradation**, when on-device Apple Intelligence is unavailable (Simulator, older iPhone) the app explains why and offers the cloud path | Honest, accessible failure design instead of a dead end | `SystemLanguageModel.availability` + the `80_Coach_OnDeviceUnavailable_Fallback` screen |
-| **7** | **True RTL Arabic + dyslexia-friendly typography + Dynamic Type proof** | SDG 10 credibility. Almost never done properly, usually translated overlays that break layout | SwiftUI `layoutDirection`, custom font scale, `138`/`139` proof screens |
+| **7** | **Dyslexia-friendly typography + Dynamic Type proof** | SDG 10 credibility, designed rather than bolted on | Custom font scale, `138` proof screen |
 | **8** | **Offline-first core loop** | Commute-friendly; SDG 9 credibility; a genuinely different architecture, not a caching afterthought | SwiftData + Firebase offline persistence + write queue |
 | **9** | **Live group revision arena** with real-time leaderboard | The brief says only *"possible collaboration"*. Synchronous competitive revision is a real leap | Firestore realtime listeners (no extra service, no extra cost) |
 | **10** | **Payment abstraction with a professional-ethics note**, one `PaymentGateway` protocol implemented by both Tap Payments *and* StoreKit, documenting Apple Guideline 3.1.1 | Demonstrates **LO3 professional ethics** by surfacing a genuine compliance conflict and resolving it architecturally, instead of ignoring it | Two thin adapters behind one protocol |
@@ -239,7 +239,7 @@ Ordered to map 1:1 onto the rubric, so a marker can find every mark without hunt
 | 18 | **References**, Harvard style | 1 | Background Research (4) | M2 |
 | 19 | **Appendix**, Figma link, prototype `.fig` note, feature-to-screen traceability matrix | 1.5 | Organisation (2) | M3, with **M5** for the F16/F17 traceability |
 
-> **The fifth member, M5 Fatema Ghareeb, joined on 14 Oct 2026.** The section ownership above was set when the group had four members, so it predates her. She owns **F16** and **F17**; the **Figma groups N and O** frames (142–154) were drawn by M1 and M3, who are named on them. Where a section above covers her features, she **co-owns** it rather than being written in as a sole author of work she did not do — the traceability row above is the first of those. See [doc 02 §2.1](02-FEATURE-LIST-OWNERSHIP.md).
+> **The fifth member, M5 Fatema Ghareeb, joined on 14 Oct 2026.** The section ownership above was set when the group had four members, so it predates her. She owns **F16** and **F17**; the **Figma groups N and O** frames (142–154) were drawn by M1 and M3, who are named on them. Where a section above covers her features, she **co-owns** it rather than being written in as a sole author of work she did not do - the traceability row above is the first of those. See [doc 02 §2.1](02-FEATURE-LIST-OWNERSHIP.md).
 
 **Formatting contract** (rubric: *"consistent formatting throughout"*):
 one heading style ladder used everywhere · one body font · one accent colour · numbered captions (`Figure 7, ...`, `Table 3, ...`) · page numbers in the footer · **app name + logo in the header of every page** · Harvard referencing throughout · no orphan headings · all figures at ≥150 dpi.

@@ -20,7 +20,7 @@
 "summary.action.saved"             = "Saved";
 "summary.action.share"             = "Share";
 "summary.action.cards"             = "Cards";
-"summary.edited"                   = "Edited — save to keep your changes.";
+"summary.edited"                   = "Edited. Save to keep your changes.";
 "summary.discard.title"            = "Discard this summary?";
 "summary.discard.message"          = "It hasn't been saved yet.";
 "summary.discard.confirm"          = "Discard";
@@ -29,7 +29,7 @@
 "summary.aiDrafted"                = "AI-drafted";
 "summary.share.watermark"          = "AI-drafted with StudyForge";
 "summary.share.source"             = "%1$@: %2$@, %3$@";
-"summary.title.suffix"             = "%@ — Summary";
+"summary.title.suffix"             = "%@: Summary";
 "summary.page"                     = "p.%lld";
 "summary.chip.cite"                = "p.%lld cite";
 "summary.sourcePage"               = "%1$@ · p.%2$lld";

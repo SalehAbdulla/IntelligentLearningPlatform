@@ -2,14 +2,14 @@
 //  ReviewQueueView.swift
 //  StudyForge
 //
-//  J06 — `104_Tutor_AI_Content_ReviewQueue_{M2}` (docs/03 §J, P0). The list of AI-drafted
+//  J06, `104_Tutor_AI_Content_ReviewQueue_{M2}` (docs/03 §J, P0). The list of AI-drafted
 //  artefacts awaiting approval, with the confidence filter and the bulk approve.
 //
 //  WHY THE FILTER AND THE BULK ACTION SIT TOGETHER
 //  -----------------------------------------------
 //  They are one control in two parts: the filter decides what "approve all" means. Presented
 //  apart, a tutor could filter to the uncertain drafts, tap approve, and believe they had
-//  approved only those — so the confirmation names the count, and the list is short enough to
+//  approved only those, so the confirmation names the count, and the list is short enough to
 //  read before it is confirmed.
 //
 
@@ -112,12 +112,11 @@ struct ReviewQueueView: View {
                 Spacer(minLength: Spacing.s2)
 
                 if item.isLowConfidence {
-                    Text(viewModel.lowConfidenceBadge)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.warningText)
-                        .padding(.horizontal, Spacing.s2)
-                        .padding(.vertical, Spacing.s1)
-                        .background(ColorTokens.warning.opacity(0.14), in: Capsule())
+                    SFBadge(
+                        title: viewModel.lowConfidenceBadge,
+                        systemImage: "exclamationmark.triangle.fill",
+                        tint: ColorTokens.warningText
+                    )
                 }
             }
 

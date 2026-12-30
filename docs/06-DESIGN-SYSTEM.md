@@ -2,6 +2,8 @@
 
 > **One source of truth for Figma and SwiftUI.** The Figma variables and `DesignSystem.swift` are generated from the same token list, which is how we guarantee the prototype and the app can never visually drift. This parity is itself an Innovation talking point.
 
+> **Theme scope: dark mode only.** The app forces dark appearance and the dark Figma page is the production set. The light values are retained below as an archived reference; no screen ships in light mode.
+
 ---
 
 ## 1. Foundations
@@ -10,7 +12,7 @@
 
 Contrast ratios below are computed against the WCAG 2.2 relative-luminance formula. **Ratios are stated deliberately**, a marker checking UI/UX practice can verify them.
 
-**Light mode**
+**Light mode (archived reference)**
 
 | Token | Hex | Usage | Contrast on `surface` | WCAG |
 |---|---|---|---|---|
@@ -28,7 +30,7 @@ Contrast ratios below are computed against the WCAG 2.2 relative-luminance formu
 | `warningText` | `#B45309` | Amber **text** (quota, at-risk stats) | 5.0:1 | ✅ AA |
 | `warning` | `#F59E0B` | Quota warnings, low-confidence flags | 2.2:1 | ⚠️ fill only |
 | `error` | `#DC2626` | Destructive actions, incorrect answers | 4.8:1 | ✅ AA |
-| `onError` | `#FFFFFF` | Label on filled buttons and the loading spinner. **Named `onError` but used on `primary`, not on `error`** — see [docs/09 R24](../docs/09-RISKS-OPEN-QUESTIONS.md) | 5.8:1 on `primary` | ✅ AA |
+| `onError` | `#FFFFFF` | Label on filled buttons and the loading spinner. **Named `onError` but used on `primary`, not on `error`** - see [docs/09 R24](../docs/09-RISKS-OPEN-QUESTIONS.md) | 5.8:1 on `primary` | ✅ AA |
 | `surface` | `#FFFFFF` | Base background | - | - |
 | `surfaceVariant` | `#F8FAFC` | Cards, grouped sections | - | - |
 | `outline` | `#E2E8F0` | Dividers, input borders | - | - |
@@ -42,6 +44,16 @@ Contrast ratios below are computed against the WCAG 2.2 relative-luminance formu
 >
 > **When the hue itself is the text, use its text-safe variant, never the fill.** As text, `secondary`, `accent` and `warning` measure 2.1:1 to 2.8:1, below even the 3:1 large-text bar. `secondaryText` `#0F766E`, `accentText` `#C2410C` and `warningText` `#B45309` are the same hues darkened to clear AA: 5.5:1, 5.2:1 and 5.0:1 on `surface`, and 5.2:1, 4.9:1 and 4.8:1 on the worst case (a `glass/surface` layout card over the most tinted point of the canvas). This mirrors the existing `success`/`successText` pair, and the fix was applied to the five dashboard statistics that used a fill hue as text and to the ten text labels across the app that did the same.
 
+**`textTertiary` has to be a per-theme value, and the prototype currently has the two crossed.** The row
+above measures `#94A3B8` on white and is right that it must not carry body text. But the dark screens do not
+sit on white: measured on the dark card `#0B1220`, `#94A3B8` is **7.3:1** and `#64748B` collapses to **3.9:1**.
+On white the judgement reverses: `#64748B` is **4.76:1** (AA at 13 pt and above) and `#94A3B8` is **2.6:1**.
+The file uses `#64748B` on the dark screens and `#94A3B8` on the light ones - the wrong one of the pair in both
+themes - which is why placeholder copy reads 2.6–3.9:1 in 246 Dark and 135 Light text nodes
+(`tools/figma-hig-audit.js`, 13 Nov 2026). The rule that follows: **`textTertiary` dark = `#94A3B8`,
+`textTertiary` light = `#64748B`**, and placeholder copy should use `textSecondary` in both themes, because a
+placeholder is content the user is meant to read and replace, not decoration.
+
 **Why blue, and why no purple (Apple system palette)**
 
 The brief asks for an iOS-native feel, so the palette is built on the Apple system-blue family rather than a bespoke gradient palette. The previous revision used an indigo/violet brand palette, and a violet-to-pink ramp is the visual signature of generic AI-generated UI, which is exactly how it read on the light canvas.
@@ -50,7 +62,7 @@ Brand blue is `#0062CC`. Apple's showcase blues were measured and rejected on co
 
 The decorative backdrop glows are restricted to one cool family (blue `#0062CC` / sky `#32ADE6` / teal `#30B0C7`) at **24% alpha**, so the canvas reads as neutral glass rather than a tinted wash. No hue anywhere in the product sits between 215° and 350°, which is the band that makes an interface read as "AI purple".
 
-**Dark mode**
+**Dark mode (the supported theme)**
 
 | Token | Hex | Contrast on `#0B1220` | WCAG |
 |---|---|---|---|
@@ -72,7 +84,7 @@ The decorative backdrop glows are restricted to one cool family (blue `#0062CC` 
 
 ### 1.2 Typography
 
-System font (SF Pro) so Dynamic Type and Arabic glyph shaping come free. **No custom font for Latin text**, a deliberate accessibility decision.
+System font (SF Pro) so Dynamic Type and glyph shaping come free. **No custom font for Latin text**, a deliberate accessibility decision.
 
 | Style | Size / Line | Weight | Tracking | Usage |
 |---|---|---|---|---|
@@ -88,7 +100,7 @@ System font (SF Pro) so Dynamic Type and Arabic glyph shaping come free. **No cu
 | `caption` | 12 / 16 | Regular | +0.1 | Chips, badges |
 | `mono` | 15 / 20 | Regular (SF Mono) | 0 | OTP codes, invite codes, charge refs |
 
-**Rules:** minimum body size **17 pt** · minimum tappable label **13 pt** · never below 11 pt anywhere · all text scales with Dynamic Type up to **AX5** · the dyslexia-friendly option increases line-height by 40% and letter-spacing by 5% while keeping the same size ladder · for Arabic, line-height increases by 15% and tracking is set to 0 (Arabic must never be negatively tracked).
+**Rules:** minimum body size **17 pt** · minimum tappable label **13 pt** · never below 11 pt anywhere · all text scales with Dynamic Type up to **AX5** · the dyslexia-friendly option increases line-height by 40% and letter-spacing by 5% while keeping the same size ladder.
 
 ### 1.3 Spacing, radius, elevation
 
@@ -150,14 +162,16 @@ Built once in Figma with variables, mirrored once in SwiftUI. Every component de
 | Group | Components |
 |---|---|
 | **Actions** | Primary button · Secondary button · Ghost/tertiary · Destructive · Icon button · FAB · Inline text link · Segmented control |
-| **Input** | Text field (with helper + error) · Secure field · Search bar · OTP field · Text area · Number stepper · Slider · Date/time picker · Multi-select chips · Toggle · Checkbox · Radio card |
+| **Input** | Text field (with helper + error) · Secure field · Search bar · OTP field · Text area · Number stepper · Slider · Date/time picker · Multi-select chips · Toggle (**`B2 / Toggle Switch`**, Off/On variants, 48x28) · Checkbox · Radio card |
 | **Containment** | Card (e1) · Hero card (e2) · List row (3 variants: navigation, toggle, value) · Grouped section · Sheet · Full-screen modal · Popover · Banner / inline alert · Toast |
 | **Data display** | Stat tile · Progress ring · Progress bar · Bar chart · Radar chart · Heatmap · Badge · Chip / tag · Avatar · Avatar stack · Table row · Key-value row |
 | **Learning-specific** | **Flashcard** (front/back/rated) · **Quiz option row** (default/correct/incorrect/flagged) · **Due-count badge** · **Mastery dot** · **Provenance citation chip** · **Confidence band** · **Streak flame** · **Subject colour tag** · **Calendar session block** · **AI engine badge** ("On-device · private") · **Timer ring** |
 | **Feedback** | Loading skeleton (list/card/chart/reader) · Progress overlay · Empty state · Error state (retry) · Offline banner · Success confirmation · Confirmation dialog · Quota-exceeded state |
-| **Navigation** | Tab bar · Nav bar (large + inline title) · Back button · Breadcrumb-free (mobile) · Page dots · Stepper indicator (wizard) |
+| **Navigation** | **Floating bottom nav** (`B2 / Floating Bottom Nav`: 358x82 glass pill, 24 pt radius, five `Active` variants, one instance per nav screen) · Tab bar (legacy full-width) · Nav bar (large + inline title) · Back button · Breadcrumb-free (mobile) · Page dots · Stepper indicator (wizard) |
 
 **Why the learning-specific group matters:** these are the components that make StudyForge feel like a study app rather than a generic CRUD app, and they are the ones markers will look at when judging *"meaningful enhancement of the selected brief"*.
+
+The floating nav and the toggle switch are the components the screens consume rather than redraw: twelve nav screens hold a `B2 / Floating Bottom Nav` instance and differ only by the `Active` property, and every settings switch is a `B2 / Toggle Switch` instance, so a change to either master propagates and neither can drift screen by screen (docs/20 §9.8, §9.11).
 
 ---
 
@@ -222,7 +236,6 @@ Because the module assesses *"UI and UX best practice"* (LO1), the document incl
 | VoiceOver | Every control has a label, value and hint; logical focus order; charts expose a summary | A recorded VoiceOver walkthrough is a Phase 8 gate item |
 | Reduce Motion | All animation degrades to cross-fade | Toggle test |
 | Colour independence | No information conveyed by colour alone, every status also carries an icon or text label | Review of all state components |
-| RTL | Full mirroring via `layoutDirection`; icons that imply direction are flipped; numbers use Arabic-Indic digits where the locale expects it | `139_RTL_Arabic_Example` |
 | Dyslexia support | Optional increased line-height (+40%) and letter-spacing (+5%) | Toggle in `20_Settings_Accessibility` |
 | Plain language | No jargon in user-facing copy; 8th-grade reading level for error messages | Copy review pass |
 | Language | Full EN + AR localisation, no hard-coded strings | `Localizable.strings` completeness check in CI |
@@ -247,10 +260,10 @@ The design system exists in exactly two places and they are kept mechanically in
 
 | Checked by the script | Not checked by the script, and why |
 |---|---|
-| **Colour tokens**, name for name, between this document's section 1.1 tables and `DesignSystem/ColorTokens.swift`. It fails in **either** direction: a token in the code but not documented is drift, and so is a documented token that does not exist | **The other groups.** Type, spacing, radius, elevation and motion carry a **different name on each side by design** — Figma holds the grouped name (`Space/4`, `Radius/M`, `Type/body`) and Swift holds the Swift name (`s4`, `m`, `sfBody`). A name-grep across those would compare `space4` against `s4` and fail on every row, so their parity is verified against sections 1.2–1.4 at each freeze instead |
+| **Colour tokens**, name for name, between this document's section 1.1 tables and `DesignSystem/ColorTokens.swift`. It fails in **either** direction: a token in the code but not documented is drift, and so is a documented token that does not exist | **The other groups.** Type, spacing, radius, elevation and motion carry a **different name on each side by design** - Figma holds the grouped name (`Space/4`, `Radius/M`, `Type/body`) and Swift holds the Swift name (`s4`, `m`, `sfBody`). A name-grep across those would compare `space4` against `s4` and fail on every row, so their parity is verified against sections 1.2–1.4 at each freeze instead |
 | | **The Figma variables themselves.** They live in Figma, not in the repository, and reading them needs the Figma API. The Figma side is checked by hand at each freeze, against the list the script prints |
 
-> **Corrected on 15 Oct 2026.** This section previously claimed that the script "greps the token names in both files and fails the build if they diverge", while the script was a five-line stub that printed `TODO` and exited **0**. The claim was false in two ways: the check did not exist, and no build step ran it (there is no CI workflow in this repository). The script is now implemented, it fails closed if it cannot read its inputs, and the table above states its real scope. **It is run automatically** as part of `bash tools/check-submission.sh`, alongside `verify-docs`, `check-strings` and `check-release` — so the claim that it gates a submission is now true rather than aspirational.
+> **Corrected on 15 Oct 2026.** This section previously claimed that the script "greps the token names in both files and fails the build if they diverge", while the script was a five-line stub that printed `TODO` and exited **0**. The claim was false in two ways: the check did not exist, and no build step ran it (there is no CI workflow in this repository). The script is now implemented, it fails closed if it cannot read its inputs, and the table above states its real scope. **It is run automatically** as part of `bash tools/check-submission.sh`, alongside `verify-docs`, `check-strings` and `check-release` - so the claim that it gates a submission is now true rather than aspirational.
 
 ```swift
 // DesignSystem/ColorTokens.swift  (shape reference, full file in Phase 6)

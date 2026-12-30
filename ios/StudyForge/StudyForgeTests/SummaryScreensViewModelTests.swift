@@ -24,7 +24,7 @@ struct SummaryScreensViewModelTests {
     }
 
     private func material(text: String? = nil) -> Material {
-        Material(title: "Lecture 4 — Trees", source: .pdf, text: text ?? sampleText, pageCount: 20)
+        Material(title: "Lecture 4, Trees", source: .pdf, text: text ?? sampleText, pageCount: 20)
     }
 
     private func router(
@@ -63,7 +63,7 @@ struct SummaryScreensViewModelTests {
 
         #expect(viewModel.step == .result)
         let summary = try #require(viewModel.summary)
-        #expect(summary.title == SummaryCopy.summaryTitle("Lecture 4 — Trees"))
+        #expect(summary.title == SummaryCopy.summaryTitle("Lecture 4, Trees"))
         #expect(summary.tier == .firebaseAI)
         #expect(!summary.keyPoints.isEmpty)
         #expect(summary.showsAIDraftLabel)
@@ -82,7 +82,7 @@ struct SummaryScreensViewModelTests {
         #expect(source?.page == viewModel.summary?.provenance.pageNumbers.min())
         #expect(source.map { material.text.contains($0.excerpt) } == true)
         #expect(source.map { (0...1).contains($0.relevance) } == true)
-        #expect(source?.fileName == "Lecture 4 — Trees.pdf")
+        #expect(source?.fileName == "Lecture 4, Trees.pdf")
     }
 
     @Test("A cloud generation spends one of today's free generations")
@@ -237,7 +237,7 @@ struct SummaryScreensViewModelTests {
     func wordCounting() {
         #expect(SummaryLimits.wordCount(of: "one two\nthree\t four  ") == 4)
         #expect(SummaryLimits.wordCount(of: "   ") == 0)
-        #expect(SummaryLimits.wordCount(of: "الشجرة لها جذر واحد") == 4)
+        #expect(SummaryLimits.wordCount(of: "Tree has one root") == 4)
     }
 
     @Test("Invalid focus topics block generation", arguments: [

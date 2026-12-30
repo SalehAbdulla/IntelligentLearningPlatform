@@ -55,8 +55,6 @@ enum PromptTemplates {
         switch language {
         case .english:
             "Write in clear academic English at roughly a second-year undergraduate level."
-        case .arabic:
-            "Write in Modern Standard Arabic. Keep established technical terms in English where a direct translation would confuse the reader."
         }
     }
 
@@ -101,7 +99,7 @@ enum PromptTemplates {
     static func flashcards(_ request: FlashcardRequest) -> String {
         let difficultyGuidance = switch request.difficulty {
         case .recall: "Test direct recall of facts and definitions."
-        case .understanding: "Test understanding — why something is true, or how two ideas relate."
+        case .understanding: "Test understanding: why something is true, or how two ideas relate."
         case .mixed: "Mix direct recall with understanding and application."
         }
 
@@ -136,7 +134,7 @@ enum PromptTemplates {
 
         \(typeGuidance)
         Exactly one option must be correct. The explanation must justify the answer using the material.
-        Set the topic to a short label such as "third normal form" — it is used to build a revision weakness map.
+        Set the topic to a short label such as "third normal form". It is used to build a revision weakness map.
 
         \(source(request.context))
         """

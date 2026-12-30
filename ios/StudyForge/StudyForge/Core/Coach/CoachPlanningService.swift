@@ -2,12 +2,12 @@
 //  CoachPlanningService.swift
 //  StudyForge
 //
-//  F15 — the adaptive study path: the frozen contract, its step, and the deterministic planner
+//  F15, the adaptive study path: the frozen contract, its step, and the deterministic planner
 //  (docs/03 §H H05; docs/02 §5, technique 3).
 //
 //  WHY THE PLANNER IS LOCAL AND DETERMINISTIC
 //  ------------------------------------------
-//  docs/02 §5 is explicit: the path is *"ordered by the planner, not the model's prose — so the
+//  docs/02 §5 is explicit: the path is *"ordered by the planner, not the model's prose, so the
 //  sequence is inspectable and testable."* That is the whole point of calling this an adaptive
 //  feature rather than a chat wrapper. A model asked for "a study plan" returns a plausible
 //  paragraph nobody can inspect; a planner reading mastery scores and emitting read → cards →
@@ -18,7 +18,7 @@
 //  -------------------------------
 //  A step stores WHAT to do and to WHICH topic; the sentence shown to the student is composed by
 //  the view through `L10n`. Storing prose would bake an output language into the record, so a
-//  student switching to Arabic would keep an English plan.
+//  an output-language change would otherwise leave a stale plan.
 //
 
 import Foundation
@@ -78,7 +78,7 @@ struct StudyStep: Identifiable, Equatable, Sendable, Codable {
     }
 }
 
-/// Turns weak topics into an ordered path. **Frozen contract — see docs/02 §5.**
+/// Turns weak topics into an ordered path. **Frozen contract, see docs/02 §5.**
 protocol CoachPlanningService: Sendable {
 
     /// A path for one student, weakest topic first.
@@ -110,7 +110,7 @@ struct LocalCoachPlanner: CoachPlanningService {
             for activity in Self.progression {
                 let minutes = estimatedMinutes(for: activity, mastery: topic.mastery)
 
-                // A step shorter than the floor is not worth scheduling — "study for 2 minutes" is
+                // A step shorter than the floor is not worth scheduling, "study for 2 minutes" is
                 // noise, and a plan padded with them is one a student stops reading.
                 guard minutes <= budget, minutes >= Self.minimumStepMinutes else { break }
 

@@ -2,13 +2,13 @@
 //  CourseDetailView.swift
 //  StudyForge
 //
-//  J04 + J05 + J10 — `102_Tutor_Course_Roster_{M2}`, `103_Tutor_Material_Publish_{M2}` and
+//  J04 + J05 + J10, `102_Tutor_Course_Roster_{M2}`, `103_Tutor_Material_Publish_{M2}` and
 //  `108_Tutor_Gradebook_Export_{M2}` (docs/03 §J).
 //
 //  WHY THE GRADEBOOK IS A SHARE LINK AND NOT AN "EXPORT" BUTTON
 //  ------------------------------------------------------------
 //  J10 says "Export CSV / PDF". The honest iOS way to hand a file to another app is the system
-//  share sheet — it reaches Files, Mail, Numbers and AirDrop without the app writing to a
+//  share sheet, it reaches Files, Mail, Numbers and AirDrop without the app writing to a
 //  location it does not own. So the CSV is written to a temporary file and offered through
 //  `ShareLink`, and the row says what has to happen first when there is nothing to export.
 //
@@ -97,7 +97,7 @@ struct CourseDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: Tutor actions — the way into J06, J07, J09 and J03
+    // MARK: Tutor actions, the way into J06, J07, J09 and J03
 
     private var tutorActions: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -133,7 +133,7 @@ struct CourseDetailView: View {
     /// The swipe on the dashboard's course card is the gesture docs/03 §J asks for, but a swipe
     /// is invisible to VoiceOver and undiscoverable to anyone who has not been told it exists.
     /// This is the same action, named in words, and it is the only caller of
-    /// `CourseDetailViewModel.setArchived` — which was written for J02 and, until this row
+    /// `CourseDetailViewModel.setArchived`, which was written for J02 and, until this row
     /// existed, was dead code.
     @ViewBuilder
     private var archiveRow: some View {
@@ -271,11 +271,19 @@ struct CourseDetailView: View {
                     .foregroundStyle(ColorTokens.textPrimary)
 
                 if enrollment.status == .pending {
-                    badge(L10n.tutorPendingBadge.string, tint: ColorTokens.secondary)
+                    SFBadge(
+                        title: L10n.tutorPendingBadge.string,
+                        systemImage: "clock.fill",
+                        tint: ColorTokens.secondaryText
+                    )
                 }
 
                 if enrollment.isAtRisk {
-                    badge(L10n.tutorAtRiskBadge.string, tint: ColorTokens.warning)
+                    SFBadge(
+                        title: L10n.tutorAtRiskBadge.string,
+                        systemImage: "exclamationmark.triangle.fill",
+                        tint: ColorTokens.warningText
+                    )
                 }
 
                 Spacer(minLength: 0)
@@ -292,15 +300,6 @@ struct CourseDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Spacing.s2)
         .accessibilityElement(children: .combine)
-    }
-
-    private func badge(_ text: String, tint: Color) -> some View {
-        Text(text)
-            .font(.sfCaption)
-            .foregroundStyle(tint)
-            .padding(.horizontal, Spacing.s2)
-            .padding(.vertical, Spacing.s1)
-            .background(tint.opacity(0.14), in: Capsule())
     }
 
     // MARK: Publish sheet (J05)

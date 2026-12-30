@@ -2,17 +2,17 @@
 //  EmailVerificationView.swift
 //  StudyForge
 //
-//  A06 — the verification step, designed as `06_SignUp_OTP_Verify_{M1}` (docs/03 §A, P0).
+//  A06, the verification step, designed as `06_SignUp_OTP_Verify_{M1}` (docs/03 §A, P0).
 //
 //  DEVIATION FROM THE DESIGN, RECORDED HERE
 //  ----------------------------------------
 //  The frame specifies a **6-box OTP input**. Firebase email/password authentication has no
-//  OTP step — it sends a link, not a code — and a real code would mean either phone auth
+//  OTP step, it sends a link, not a code, and a real code would mean either phone auth
 //  (SMS, per-message cost, a Billable dependency) or a custom service on Cloud Functions
 //  (Blaze, which D24 exists to avoid).
 //
-//  So this screen keeps the *purpose* of A06 — prove the user controls the address before
-//  letting them through — and changes the mechanism to the one Firebase actually provides.
+//  So this screen keeps the *purpose* of A06, prove the user controls the address before
+//  letting them through, and changes the mechanism to the one Firebase actually provides.
 //  docs/02 and docs/03 should be updated to match rather than left contradicting the app.
 //
 //  It is deliberately a STATUS screen with a refresh action rather than an input screen:
@@ -31,51 +31,44 @@ struct EmailVerificationView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+        SFAuthScaffold {
+            Image(systemName: "envelope.badge.fill")
+                .font(.system(size: 48, weight: .semibold))
+                .foregroundStyle(ColorTokens.primary)
+                .padding(.top, Spacing.s10)
+                .accessibilityHidden(true)
 
-                Image(systemName: "envelope.badge.fill")
-                    .font(.system(size: 48, weight: .semibold))
-                    .foregroundStyle(ColorTokens.primary)
-                    .padding(.top, Spacing.s10)
-                    .accessibilityHidden(true)
+            heading
 
-                heading
-
-                if let error = viewModel.error {
-                    SFErrorBanner(
-                        error: error,
-                        onRecover: { Task { await viewModel.checkVerification() } }
-                    )
-                }
-
-                // Shown when a check came back negative, so the button does not appear to
-                // have done nothing at all.
-                if viewModel.isStillUnverified {
-                    stillUnverifiedNotice
-                }
-
-                if viewModel.didSend {
-                    Label(L10n.verifyResendSent.string, systemImage: "checkmark.circle.fill")
-                        .font(.sfCallout)
-                        .foregroundStyle(ColorTokens.successText)
-                        .accessibilityElement(children: .combine)
-                }
-
-                actions
-
-                Text(L10n.verifySpamHint.string)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                signOutButton
+            if let error = viewModel.error {
+                SFErrorBanner(
+                    error: error,
+                    onRecover: { Task { await viewModel.checkVerification() } }
+                )
             }
-            .padding(Layout.screenMargin)
-            .frame(maxWidth: Layout.maxContentWidth)
-            .frame(maxWidth: .infinity)
+
+            // Shown when a check came back negative, so the button does not appear to
+            // have done nothing at all.
+            if viewModel.isStillUnverified {
+                stillUnverifiedNotice
+            }
+
+            if viewModel.didSend {
+                Label(L10n.verifyResendSent.string, systemImage: "checkmark.circle.fill")
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.successText)
+                    .accessibilityElement(children: .combine)
+            }
+
+            actions
+
+            Text(L10n.verifySpamHint.string)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            signOutButton
         }
-        .background(ColorTokens.surface)
     }
 
     // MARK: Sections
@@ -87,7 +80,7 @@ struct EmailVerificationView: View {
                 .foregroundStyle(ColorTokens.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            // The address is interpolated so a typo is immediately VISIBLE — a mistyped
+            // The address is interpolated so a typo is immediately VISIBLE, a mistyped
             // address is the most common reason a verification email never arrives, and it
             // is invisible if the screen just says "check your inbox".
             Text(L10n.verifyBody.string(viewModel.email))
@@ -121,7 +114,7 @@ struct EmailVerificationView: View {
             )
 
             // Secondary. During the cooldown the LABEL carries the remaining time rather
-            // than a separate warning line — one element, one message, and the disabled
+            // than a separate warning line, one element, one message, and the disabled
             // state explains itself without extra copy.
             Button {
                 Task { await viewModel.sendVerification() }
@@ -164,7 +157,7 @@ struct EmailVerificationView: View {
     )
 }
 
-#Preview("A06 Verify email — rate limited") {
+#Preview("A06 Verify email: rate limited") {
     let auth = MockAuthService(latency: .zero)
     auth.forceFailure(.tooManyRequests)
 

@@ -2,11 +2,11 @@
 //  ForgotPasswordView.swift
 //  StudyForge
 //
-//  A08 — `08_ForgotPassword_Request_{M1}` (docs/03 §A, P0).
+//  A08, `08_ForgotPassword_Request_{M1}` (docs/03 §A, P0).
 //
 //  Two states in one screen: the request form, and the confirmation panel. Kept in one
 //  view rather than pushed as a second screen so the back gesture does not return to a
-//  form the user has already submitted — which invites a duplicate send.
+//  form the user has already submitted, which invites a duplicate send.
 //
 
 import SwiftUI
@@ -23,20 +23,13 @@ struct ForgotPasswordView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
-                if viewModel.didSend {
-                    confirmation
-                } else {
-                    requestForm
-                }
+        SFAuthScaffold {
+            if viewModel.didSend {
+                confirmation
+            } else {
+                requestForm
             }
-            .padding(Layout.screenMargin)
-            .frame(maxWidth: Layout.maxContentWidth)
-            .frame(maxWidth: .infinity)
         }
-        .background(ColorTokens.surface)
-        .scrollDismissesKeyboard(.interactively)
     }
 
     // MARK: Request state
@@ -44,19 +37,10 @@ struct ForgotPasswordView: View {
     private var requestForm: some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
 
-            VStack(alignment: .leading, spacing: Spacing.s2) {
-                Text(L10n.forgotTitle.string)
-                    .font(.sfTitleL)
-                    .foregroundStyle(ColorTokens.textPrimary)
-
-                Text(L10n.forgotSubtitle.string)
-                    .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.top, Spacing.s8)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+            SFAuthHeader(
+                title: L10n.forgotTitle.string,
+                subtitle: L10n.forgotSubtitle.string
+            )
 
             if let error = viewModel.error {
                 SFErrorBanner(
@@ -84,6 +68,14 @@ struct ForgotPasswordView: View {
                 action: { Task { await viewModel.submit() } },
                 loadingTitle: L10n.forgotSubmitting.string
             )
+
+            // The same cross-link every other signed-out form carries. The navigation
+            // back button alone is easy to miss on a form reached from a text link.
+            SFAuthFooter(
+                prompt: L10n.forgotRemembered.string,
+                actionTitle: L10n.signUpLogIn.string,
+                action: onBackToLogin
+            )
         }
     }
 
@@ -101,7 +93,7 @@ struct ForgotPasswordView: View {
                 .font(.sfTitleL)
                 .foregroundStyle(ColorTokens.textPrimary)
 
-            // Worded conditionally on purpose — see ForgotPasswordViewModel.
+            // Worded conditionally on purpose, see ForgotPasswordViewModel.
             Text(L10n.forgotSuccessBody.string(viewModel.confirmationEmail))
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)

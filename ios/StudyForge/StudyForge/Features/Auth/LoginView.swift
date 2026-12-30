@@ -2,14 +2,14 @@
 //  LoginView.swift
 //  StudyForge
 //
-//  A07 — `07_Login_{M1}` (docs/03 §A, P0).
+//  A07, `07_Login_{M1}` (docs/03 §A, P0).
 //
 //  Deferred from the design, deliberately:
-//   · **"Continue with Apple"** — shipping a third-party sign-in obliges us to offer
+//   · **"Continue with Apple"**, shipping a third-party sign-in obliges us to offer
 //     Sign in with Apple under App Store Guideline 4.8, which needs a paid Apple
 //     Developer account. Omitted rather than shown disabled: a dead social button is a
 //     visible defect in a demo, and this app currently has no social sign-in at all.
-//   · **Face ID** — needs `LocalAuthentication` plus Keychain credential storage, and a
+//   · **Face ID**, needs `LocalAuthentication` plus Keychain credential storage, and a
 //     considered decision about what is stored. Deferred to P1; the design's intent is
 //     recorded here so it is not silently dropped.
 //
@@ -37,58 +37,40 @@ struct LoginView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+        SFAuthScaffold {
+            SFAuthHeader(
+                title: L10n.loginTitle.string,
+                subtitle: L10n.loginSubtitle.string
+            )
 
-                header
-
-                if let error = viewModel.error {
-                    SFErrorBanner(
-                        error: error,
-                        // Only offer a retry where retrying could plausibly work. The
-                        // banner itself decides, via AppError.recoveryAction.
-                        onRecover: { Task { await viewModel.submit() } }
-                    )
-                }
-
-                form
-
-                SFPrimaryButton(
-                    title: L10n.loginSubmit.string,
-                    isLoading: viewModel.isSubmitting,
-                    isEnabled: viewModel.isSubmitEnabled,
-                    action: { Task { await viewModel.submit() } },
-                    loadingTitle: L10n.loginSubmitting.string
+            if let error = viewModel.error {
+                SFErrorBanner(
+                    error: error,
+                    // Only offer a retry where retrying could plausibly work. The
+                    // banner itself decides, via AppError.recoveryAction.
+                    onRecover: { Task { await viewModel.submit() } }
                 )
-
-                footer
             }
-            .padding(Layout.screenMargin)
-            .frame(maxWidth: Layout.maxContentWidth)
-            .frame(maxWidth: .infinity)
+
+            form
+
+            SFPrimaryButton(
+                title: L10n.loginSubmit.string,
+                isLoading: viewModel.isSubmitting,
+                isEnabled: viewModel.isSubmitEnabled,
+                action: { Task { await viewModel.submit() } },
+                loadingTitle: L10n.loginSubmitting.string
+            )
+
+            SFAuthFooter(
+                prompt: L10n.loginNoAccount.string,
+                actionTitle: L10n.loginCreateAccount.string,
+                action: onCreateAccount
+            )
         }
-        .background(ColorTokens.surface)
-        .scrollDismissesKeyboard(.interactively)
     }
 
     // MARK: Sections
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(L10n.loginTitle.string)
-                .font(.sfTitleL)
-                .foregroundStyle(ColorTokens.textPrimary)
-
-            Text(L10n.loginSubtitle.string)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, Spacing.s8)
-        // One heading announcement instead of two loose lines.
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
 
     private var form: some View {
         VStack(alignment: .leading, spacing: Spacing.s5) {
@@ -122,21 +104,6 @@ struct LoginView: View {
                 .accessibilityAddTraits(.isButton)
         }
     }
-
-    private var footer: some View {
-        HStack(spacing: Spacing.s1) {
-            Text(L10n.loginNoAccount.string)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            Button(L10n.loginCreateAccount.string, action: onCreateAccount)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget)
-                .accessibilityAddTraits(.isButton)
-        }
-        .padding(.bottom, Spacing.s6)
-    }
 }
 
 // MARK: - Previews
@@ -149,14 +116,14 @@ struct LoginView: View {
     )
 }
 
-#Preview("A07 Log in — wrong credentials") {
+#Preview("A07 Log in: wrong credentials") {
     let auth = MockAuthService(latency: .zero)
     auth.forceFailure(.wrongCredentials)
 
     return LoginView(auth: auth, onForgotPassword: {}, onCreateAccount: {})
 }
 
-#Preview("A07 Log in — offline") {
+#Preview("A07 Log in: offline") {
     let auth = MockAuthService(latency: .zero)
     auth.forceFailure(.networkUnavailable)
 

@@ -1,0 +1,49 @@
+F06 — commit-diff composition and replay verification
+Generated 2026-11-30 for branch feat/F06-wizard-clock-consistency
+Base: 4a7ab1b31c2bf67f181890d9968e40afe1a89c5a
+
+METHOD
+  Final files were read from the branch. Sixteen intermediate states were rebuilt from the BASE
+  blobs by applying, per commit, the exact block that commit adds (or the exact replacement it
+  makes). Consecutive states were diffed with a unified diff (3 lines of context) to produce the
+  sixteen per-commit diffs in ../diffs/f06-commit-diffs.txt. Two assertions then ran.
+
+ASSERTION 1 — RECONSTRUCTION
+  question: does the final file, rebuilt from the base plus its commit blocks, equal the file on disk?
+RECONSTRUCT_OK   VM   len=11448
+RECONSTRUCT_OK   TEST len=13483
+RECONSTRUCT_OK   DOC  len=21601
+
+ASSERTION 2 — REPLAY
+  question: starting from the base and applying commits 1..16 in order, does each diff's "before"
+  state equal the running state, and does the end state equal the file on disk?
+REPLAY_CHAIN_OK  VM=True TEST=True DOC=True
+
+PER-COMMIT INTEGRITY (added / deleted lines)
+COMMIT 1  StudyPlanWizardViewModel.swift        +8   -2
+COMMIT 2  StudyPlanWizardViewModel.swift        +3   -1
+COMMIT 3  StudyPlanWizardViewModel.swift        +28  -6
+COMMIT 4  StudyPlanWizardViewModelTests.swift   +53  -0
+COMMIT 5  StudyPlanWizardViewModelTests.swift   +14  -0
+COMMIT 6  StudyPlanWizardViewModelTests.swift   +12  -0
+COMMIT 7  StudyPlanWizardViewModelTests.swift   +40  -0
+COMMIT 8  StudyPlanWizardViewModelTests.swift   +17  -0
+COMMIT 9  StudyPlanWizardViewModelTests.swift   +76  -0
+COMMIT 10 StudyPlanWizardViewModelTests.swift   +19  -0
+COMMIT 11 F06-CLOCK-CONSISTENCY-EVIDENCE-2026-11-30.md +44 -0
+COMMIT 12 F06-CLOCK-CONSISTENCY-EVIDENCE-2026-11-30.md +63 -0
+COMMIT 13 F06-CLOCK-CONSISTENCY-EVIDENCE-2026-11-30.md +32 -0
+COMMIT 14 F06-CLOCK-CONSISTENCY-EVIDENCE-2026-11-30.md +14 -0
+COMMIT 15 F06-CLOCK-CONSISTENCY-EVIDENCE-2026-11-30.md +44 -0
+COMMIT 16 F06-CLOCK-CONSISTENCY-EVIDENCE-2026-11-30.md +82 -0
+
+TOTALS  added 549, deleted 9
+  code   +39 / -9   (matches the branch)
+  tests  +231 / -0  (matches the branch)
+  doc    +279 / -0  (matches the file length)
+
+NOTES
+  - The reconstruction ran in a temporary directory outside the repository; no repository file was
+    modified to produce it.
+  - The diffs use relative paths (a/... and b/...). No absolute local path and no credential appears
+    in them; the only occurrence of the word "token" is "Design tokens" in a documentation table.

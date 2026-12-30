@@ -16,18 +16,16 @@
 //  ---------------------------------------
 //  It looks like a custom `Layout` should need the environment's `layoutDirection`, since
 //  a `Layout` is not a `View` and cannot read the environment directly. It does not:
-//  SwiftUI mirrors the coordinate space it hands to `placeSubviews`, so an RTL build lays
-//  the chips out from the trailing edge on its own. Mirroring by hand as well cancels the
-//  framework's, and the chips come out in REVERSE order — which is what the first version
-//  of this file did, and what the Arabic simulator screenshot caught: the row read
-//  "Databases → Data Structures → Introduction to Programming".
+//  SwiftUI mirrors the coordinate space it hands to `placeSubviews`, so a mirrored build
+//  lays the chips out from the trailing edge on its own. Mirroring by hand as well cancels
+//  the framework's, and the chips come out in REVERSE order.
 //
 
 import SwiftUI
 
 /// - Note: `SwiftUI.Layout` is spelled out deliberately. This target also declares its own
 ///   `Layout` (the screen-margin/touch-target token enum in `DesignSystem/Spacing.swift`),
-///   which shadows the protocol name inside the module — an unqualified `Layout` here
+///   which shadows the protocol name inside the module, an unqualified `Layout` here
 ///   resolves to the token type and the file will not compile.
 struct SFChipFlow: SwiftUI.Layout {
 
@@ -68,13 +66,10 @@ struct SFChipFlow: SwiftUI.Layout {
             for index in line.indices {
                 let size = subviews[index].sizeThatFits(.unspecified)
 
-                // Placed leading-to-trailing inside the bounds we were given. RTL needs no
-                // special case here: SwiftUI mirrors the coordinate space it hands a
-                // custom layout, so flipping x by hand as well would mirror TWICE — which
-                // reverses the chip order in Arabic. Verified on the simulator, not
-                // assumed: the first version of this file did that flip, and the Arabic
-                // screenshot read "Databases → Data Structures → Introduction to
-                // Programming" where it should read the opposite.
+                // Placed leading-to-trailing inside the bounds we were given. A mirrored
+                // build needs no special case here: SwiftUI mirrors the coordinate space it
+                // hands a custom layout, so flipping x by hand as well would mirror TWICE
+                // and reverse the chip order.
                 subviews[index].place(
                     at: CGPoint(x: bounds.minX + offset, y: y),
                     proposal: ProposedViewSize(size)
@@ -96,7 +91,7 @@ struct SFChipFlow: SwiftUI.Layout {
         var height: CGFloat = 0
     }
 
-    /// Greedy first-fit line breaking — the same rule a text layout engine uses, and the
+    /// Greedy first-fit line breaking, the same rule a text layout engine uses, and the
     /// simplest one that never reorders the chips.
     private func lines(for subviews: LayoutSubviews, maxWidth: CGFloat) -> [Line] {
         var lines: [Line] = []
@@ -109,7 +104,7 @@ struct SFChipFlow: SwiftUI.Layout {
                 : current.width + spacing + size.width
 
             // A chip wider than the container still gets its own line rather than being
-            // dropped — an overflowing chip is a data problem, a missing one is a bug.
+            // dropped, an overflowing chip is a data problem, a missing one is a bug.
             if !current.indices.isEmpty && widthWithChip > maxWidth {
                 lines.append(current)
                 current = Line()

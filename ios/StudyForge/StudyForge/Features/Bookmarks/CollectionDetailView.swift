@@ -2,7 +2,7 @@
 //  CollectionDetailView.swift
 //  StudyForge
 //
-//  I16 — `96_Bookmark_Collection_Detail_{M4}` (docs/03 §I, P0). The bookmarks in one collection,
+//  I16, `96_Bookmark_Collection_Detail_{M4}` (docs/03 §I, P0). The bookmarks in one collection,
 //  each with a source-type icon and saved date, under swipe actions (remove / move) and a
 //  select-and-share toolbar mode.
 //
@@ -78,12 +78,12 @@ struct CollectionDetailView: View {
                         .foregroundStyle(ColorTokens.textSecondary)
 
                     if collection.hasOffline {
-                        Text(viewModel.offlineBadgeTitle)
-                            .font(.sfCaption)
-                            .foregroundStyle(ColorTokens.onPrimaryContainer)
-                            .padding(.horizontal, Spacing.s2)
-                            .padding(.vertical, Spacing.s1)
-                            .background(ColorTokens.primaryContainer, in: .capsule)
+                        SFBadge(
+                            title: viewModel.offlineBadgeTitle,
+                            systemImage: "arrow.down.circle.fill",
+                            tint: ColorTokens.onPrimaryContainer,
+                            emphasis: .container
+                        )
                     }
                 }
 
@@ -233,7 +233,7 @@ struct CollectionDetailView: View {
                     id: "preview",
                     name: "Exam revision",
                     bookmarks: [
-                        Bookmark(kind: .material, referenceId: "m1", title: "Lecture 4 — Normalisation", savedOffline: true),
+                        Bookmark(kind: .material, referenceId: "m1", title: "Lecture 4: Normalisation", savedOffline: true),
                         Bookmark(kind: .summary, referenceId: "s1", title: "Big-O summary"),
                         Bookmark(kind: .quiz, referenceId: "q1", title: "Databases quiz"),
                     ]

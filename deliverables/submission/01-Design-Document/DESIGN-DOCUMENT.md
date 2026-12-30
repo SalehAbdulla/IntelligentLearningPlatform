@@ -71,7 +71,7 @@ commitment to the marker rather than a gate the script enforces.
 | 8.1 | The RAG pipeline: index, retrieve, ground, answer, adapt | [mockups/figures/PIPE_RAGPipeline_StudyForge.png](mockups/figures/PIPE_RAGPipeline_StudyForge.png) | ✅ exported |
 | 9.1 to 9.17 | The 17 per-feature flow diagrams (F01 to F17), one per feature | [mockups/figures/](mockups/figures/) `FLOW_F01` to `FLOW_F17` | ✅ all 17 exported |
 | 10.1 | The cross-cutting state set (loading, empty, error, offline, success) | [figures/03_States_StudyForge.png](figures/03_States_StudyForge.png) | ✅ exported |
-| 10.2 to 10.131 | The 130 low-fidelity wireframes in screen order, each with its numbered callouts and legend panel | [mockups/figures/](mockups/figures/) `LF_01` to `LF_179` | ✅ exported |
+| 10.2 to 10.131 | The 129 low-fidelity wireframes in screen order, each with its numbered callouts and legend panel | [mockups/figures/](mockups/figures/) `LF_01` to `LF_179` | ✅ exported |
 | 11.1 | The global navigation map | [mockups/figures/02_NavigationMap_StudyForge.png](mockups/figures/02_NavigationMap_StudyForge.png) | ✅ exported |
 | 11.2 | The core learning loop, restated in the navigation context (same artwork as Figure 5.1) | [mockups/figures/LOOP_CoreLearningLoop_StudyForge.png](mockups/figures/LOOP_CoreLearningLoop_StudyForge.png) | ✅ exported |
 | 12.1 | The design system sheet: colour variables, type ramp, spacing, radius, elevation | [figures/01_DesignSystem_Saleh_202300540.png](figures/01_DesignSystem_Saleh_202300540.png) | ✅ exported |
@@ -105,10 +105,10 @@ per-screen figure index is §10.4.
 | 8.3 | The two protocols forming the interface between F15's halves |
 | 8.4 | The features F15 depends on, and what breaks in F15 if each changes |
 | 9.1 | Every feature expanded into its ordered sub-tasks and steps |
-| 10.1 | The 123 screens grouped by feature area, with the owning member |
+| 10.1 | The 122 screens grouped by feature area, with the owning member |
 | 10.2 | The labelled-element standard, worked example (student home) |
 | 10.3 | The screens that implement each feature, with a one-line purpose each |
-| 10.4 | The figure index for the 130 wireframes |
+| 10.4 | The figure index for the 129 wireframes |
 | 11.1 | The five-tab spine and what each tab holds per role |
 | 12.1 | The light-mode colour tokens with their measured contrast ratios |
 | 13.1 | The ten innovations, each with its problem, idea, feasibility and evidence |
@@ -142,7 +142,7 @@ template."*
 | | Feature Summary | §7 Feature list, whose first table is the 17-feature summary |
 | | Feature Details | §7 and §8 Advanced feature specification (F15, AI Study Companion) |
 | **Mockups** | Navigation Flow | §11 Navigation map; §9 Feature flows carries the per-feature flows |
-| | Feature and Screen mockups | §10 Low-fidelity mockups: the 123 designed screens and the 130 exported wireframes |
+| | Feature and Screen mockups | §10 Low-fidelity mockups: the 122 designed screens and the 129 exported wireframes |
 | **Innovation** | the section itself | §13 Innovation |
 | **References** | the section itself | §18 References |
 
@@ -156,9 +156,9 @@ the five-member Student ID and Name table.
 
 University students accumulate large volumes of unstructured study material (lecture slides, PDFs, photographs of whiteboards) but have no systematic way to convert it into the active-recall practice that research shows produces durable learning. The default behaviour, rereading and highlighting, is among the least effective techniques available, yet it remains the most common.
 
-**StudyForge** turns any study material into summaries, flashcards, quizzes and a spaced-repetition plan, and closes the loop between them: **upload, generate, schedule, practise, measure, adapt**. It is an iPhone-first, bilingual (English and Arabic) application built on Apple's on-device intelligence where possible, so the core loop works offline and at no cloud cost, and every AI artefact carries a visible source citation.
+**StudyForge** turns any study material into summaries, flashcards, quizzes and a spaced-repetition plan, and closes the loop between them: **upload, generate, schedule, practise, measure, adapt**. It is an iPhone-first, English-language application built on Apple's on-device intelligence where possible, so the core loop works offline and at no cloud cost, and every AI artefact carries a visible source citation.
 
-The design is documented end to end in this document: 4 user roles, 17 features, 123 designed screens, a bilingual design system, a 3-tier AI router, and a security model that keeps authorisation server-side. The system is built against a hard client constraint, **minimal cost**, and runs entirely inside free tiers. (The **154-frame** inventory in [doc 03](../../docs/03-SCREEN-INVENTORY.md) is the full plan, and the **123 built screens** are those drawn in Figma — all 17 features, including groups N and O for F16 and F17.)
+The design is documented end to end in this document: 4 user roles, 17 features, 122 designed screens, a design system, a 3-tier AI router, and a security model that keeps authorisation server-side. The system is built against a hard client constraint, **minimal cost**, and runs entirely inside free tiers. (The **153-frame** inventory in [doc 03](../../docs/03-SCREEN-INVENTORY.md) is the full plan, and the **122 built screens** are those drawn in Figma - all 17 features, including groups N and O for F16 and F17.)
 
 ## 2. Background research: the problem, who is affected, and why it matters
 
@@ -182,29 +182,29 @@ The primary users are undergraduates, and the design is deliberately shaped by t
 - Many pay for **mobile data by the gigabyte**, so an architecture that generates on-device, rather than uploading everything to a server, is both cheaper and more private.
 - Commercial AI study tools are largely **Western-market, subscription-gated, English-only and cloud-only**, which excludes precisely the students who would benefit most.
 
-This is where the module's **SDG 10 (Reduced Inequalities)** alignment becomes concrete rather than decorative: a genuinely useful free tier, full Arabic with true right-to-left layout, dyslexia-friendly typography, and offline operation are inclusivity decisions, not features bolted on.
+This is where the module's **SDG 10 (Reduced Inequalities)** alignment becomes concrete rather than decorative: a genuinely useful free tier, dyslexia-friendly typography, and offline operation are inclusivity decisions, not features bolted on.
 
 | SDG | How StudyForge contributes |
 |---|---|
 | **SDG 4, Quality Education** | Turns passive material into active-recall resources, with measurable mastery over time. |
 | **SDG 9, Industry, Innovation & Infrastructure** | On-device AI plus offline-first architecture means quality tools that work on low-quality or intermittent connectivity. |
-| **SDG 10, Reduced Inequalities** | Bilingual English and Arabic with full RTL, dyslexia-friendly typography, a free tier that is genuinely useful rather than crippled, offline mode, and accessibility-first design. |
+| **SDG 10, Reduced Inequalities** | English-only interface, dyslexia-friendly typography, a free tier that is genuinely useful rather than crippled, offline mode, and accessibility-first design. |
 
 *Table 2.1, the SDG alignment, one contribution per goal.*
 
 ### 2.3 Why now
 
-On-device language models shipped to consumer phones in the last platform cycle, which means grounded, private generation can run without a server bill. That changes the economics: a student app can summarise and generate cards on the device, at zero marginal cost, and only escalate to the cloud when a task genuinely needs more reasoning or multimodal input. StudyForge is designed around exactly that shift. Locally, Bahrain's move toward digital payments is a matter of regulation rather than fashion: **Ministerial Resolution No. (43) of 2024** (Official Gazette No. 3753, 13 June 2024) requires commercial establishments to hold a dedicated business bank account and to process their payments through licensed financial institutions, and directs them to adopt electronic payment systems — the same licensed rails F13 builds on. Regionally, the GCC e-learning market reached **USD 7.7 billion in 2025 and is forecast to grow at 13.46% a year to 2034** (IMARC Group, *GCC E-Learning Market, 2026–2034*, published May 2026). Together, those make this a well-timed context rather than a speculative one.
+On-device language models shipped to consumer phones in the last platform cycle, which means grounded, private generation can run without a server bill. That changes the economics: a student app can summarise and generate cards on the device, at zero marginal cost, and only escalate to the cloud when a task genuinely needs more reasoning or multimodal input. StudyForge is designed around exactly that shift. Locally, Bahrain's move toward digital payments is a matter of regulation rather than fashion: **Ministerial Resolution No. (43) of 2024** (Official Gazette No. 3753, 13 June 2024) requires commercial establishments to hold a dedicated business bank account and to process their payments through licensed financial institutions, and directs them to adopt electronic payment systems - the same licensed rails F13 builds on. Regionally, the GCC e-learning market reached **USD 7.7 billion in 2025 and is forecast to grow at 13.46% a year to 2034** (IMARC Group, *GCC E-Learning Market, 2026–2034*, published May 2026). Together, those make this a well-timed context rather than a speculative one.
 
-> **Note for the final export — carried out on 23 Oct 2026.** Every market-context figure in this section was re-checked against its cited source, and each is recorded with its source and retrieval date in [`research/dossier.md`](../../research/dossier.md) §2.1. **V1–V5 are all verified; nothing was removed and nothing is approximated.** Two of them carry an explicit caveat rather than a silent one — the penetration figure is **mobile lines**, not smartphones (V2), and the market-size figure is **GCC-wide**, not Bahrain-specific (V3). The learning-science findings above are stable and peer-reviewed.
+> **Note for the final export - carried out on 23 Oct 2026.** Every market-context figure in this section was re-checked against its cited source, and each is recorded with its source and retrieval date in [`research/dossier.md`](../../research/dossier.md) §2.1. **V1–V5 are all verified; nothing was removed and nothing is approximated.** Two of them carry an explicit caveat rather than a silent one - the penetration figure is **mobile lines**, not smartphones (V2), and the market-size figure is **GCC-wide**, not Bahrain-specific (V3). The learning-science findings above are stable and peer-reviewed.
 
 **Evidence base for this section.** Every claim above is traced to its source, each design consequence is recorded, and the market figures that are still unverified are listed, in [`research/dossier.md`](../../research/dossier.md) sections 1, 2 and 6. Section 4 of that file is the stage-by-stage competitor coverage behind the "one closed loop" claim.
 
 ## 3. Tutor interview: questions asked and summary of responses
 
-> ✅ **Status: the interview HAS taken place — Tuesday 13 October 2026, 2:40 pm, all five members present.** **Five questions** were put to the supervisor, and they are transcribed **verbatim** in [`research/interviews/tutor-interview-transcript.md`](../../research/interviews/tutor-interview-transcript.md), with the team's original capture beside it as `tutor-interview-notes.docx`. The rubric requires **both** halves — the questions asked *and* the summary of responses — and the interview guidelines make the transcript and the summary graded parts in their own right. §3.2 holds the questions, §3.3 holds the summary of responses **and what changed in the design as a result**.
+> ✅ **Status: the interview HAS taken place - Tuesday 13 October 2026, 2:40 pm, all five members present.** **Five questions** were put to the supervisor, and they are transcribed **verbatim** in [`research/interviews/tutor-interview-transcript.md`](../../research/interviews/tutor-interview-transcript.md), with the team's original capture beside it as `tutor-interview-notes.docx`. The rubric requires **both** halves - the questions asked *and* the summary of responses - and the interview guidelines make the transcript and the summary graded parts in their own right. §3.2 holds the questions, §3.3 holds the summary of responses **and what changed in the design as a result**.
 >
-> ✅ **The written F15 approval has been obtained** (§3.4) — approved by Ghassan AlShajjar on 15 Oct 2026, and it closed the last rubric item the interview had left open. The five interview questions did not request it, so it was requested separately by email, which the tutor confirmed was sufficient.
+> ✅ **The written F15 approval has been obtained** (§3.4) - approved by Ghassan AlShajjar on 15 Oct 2026, and it closed the last rubric item the interview had left open. The five interview questions did not request it, so it was requested separately by email, which the tutor confirmed was sufficient.
 
 ### 3.1 Interview record
 
@@ -215,17 +215,17 @@ On-device language models shipped to consumer phones in the last platform cycle,
 | Slot | 15 minutes, allocated by the tutor |
 | Interviewer(s) | **Three members asked**, as the guidelines require (the notes do not record which three) |
 | Supervisor | Haetham Alhaddad (module coordinator) |
-| Group attendance | **All five members attended** — F01–F17's owners: Saleh, Mohammed, Tasbeeh, Shahad and Fatema |
+| Group attendance | **All five members attended** - F01–F17's owners: Saleh, Mohammed, Tasbeeh, Shahad and Fatema |
 | Scribe | Not recorded in the team's notes |
 | Format | Semi-structured. **Five questions were asked**; the ten-question bank in §3.2 was the prepared set |
-| Notes | ✅ **`research/interviews/tutor-interview-transcript.md`** — the five questions and the supervisor's answers, **verbatim**; the team's original capture is beside it as `tutor-interview-notes.docx` |
+| Notes | ✅ **`research/interviews/tutor-interview-transcript.md`** - the five questions and the supervisor's answers, **verbatim**; the team's original capture is beside it as `tutor-interview-notes.docx` |
 | Consent | Not recorded in the team's notes |
 
 *Table 3.1, the interview record (date, location, attendees).*
 
 > **What is recorded and what is not.** The **five questions and the supervisor's answers are
 > verbatim and complete** in `research/interviews/tutor-interview-transcript.md`, and the interview
-> record above is complete for the fields the guidelines require — **date, location, attendees**.
+> record above is complete for the fields the guidelines require - **date, location, attendees**.
 > Two non-required fields (the scribe, and the recording-consent answer) were not written down in
 > the team's notes and are marked as such rather than filled in afterwards.
 
@@ -240,7 +240,7 @@ On-device language models shipped to consumer phones in the last platform cycle,
 >
 > The **ten-question bank** that follows was the *prepared* set, ordered by rubric weight and each
 > mapped to the rubric bullet it serves. It is retained because it shows the interview was planned
-> against the rubric rather than improvised, and because it is the bank for the **follow-up** — which
+> against the rubric rather than improvised, and because it is the bank for the **follow-up** - which
 > has now been sent and answered: the F15 approval was obtained by email on 15 Oct 2026 (§3.4).
 
 Ten questions, in plain words, so they can be read out exactly as they stand. The order is deliberate: the questions that move the most marks, and the one that needs a written answer, come first, so a shortened slot still protects them. Three members ask, as the guidelines require, and the rubric bullet each question serves is named, so nothing asked is wasted. Full wording, timings and the buffer questions are in `research/interviews/README.md`.
@@ -253,7 +253,7 @@ Ten questions, in plain words, so they can be read out exactly as they stand. Th
 | 4 | "We have 17 features across 4 user roles, so each of us builds 2 to 4 features, and the minimum is 2. Is 17 the right number, or would you prefer fewer features with more detail in each one?" | Features List: *"Each student must develop at least two features"* and the workload-balance clause. Mockups: coverage. | M4 |
 | 5 | "Phase 1 asks for low-fidelity mockups, but the brief says we may use Figma. Our document shows finished, high-fidelity Figma screens. Could showing finished screens cost us mockup marks, or is it fine as long as we cover every screen and label everything?" | Mockups: *"Submit low-fidelity mockups for assigned features."* | M4 |
 | 6 | "Brief 2 does not mention payment at all. We added a paid subscription (F13) using Tap, and we wrote down that the App Store would require Apple's own payment system instead. Is that a good extra idea, or is it outside the brief and better left as a note for future work?" | Innovation: *"meaningful enhancement of the selected brief"* and *"relevance."* | M2 |
-| 7 | "Innovation is marked on whether the idea is relevant, realistic and adds value. Our main ideas are: the AI runs on the phone first and only uses the cloud when needed, every AI answer shows its source, the app finds weak topics and rebuilds the study plan, and full Arabic right to left with easy-to-read fonts for dyslexia. For full marks, does each idea need a screen or a piece of code to prove it, or is a written explanation enough?" | Innovation: *"Demonstrate original, user-focused improvements"* and *"feasibility."* | M1 |
+| 7 | "Innovation is marked on whether the idea is relevant, realistic and adds value. Our main ideas are: the AI runs on the phone first and only uses the cloud when needed, every AI answer shows its source, the app finds weak topics and rebuilds the study plan, and easy-to-read fonts for dyslexia. For full marks, does each idea need a screen or a piece of code to prove it, or is a written explanation enough?" | Innovation: *"Demonstrate original, user-focused improvements"* and *"feasibility."* | M1 |
 | 8 | "The brief lists Study Group Member as a role. In our design it is not a separate account: a student joins a group and then gets the group features. Does that still count as 4 roles for the rubric?" | Features List: *"Use at least three user roles."* | M2 |
 | 9 | "The transcript and the summary are graded parts of the document. Do you want the transcript word for word and complete? Should it go inside the main document or in an appendix? May we quote your answers directly?" | Background Research: *"Include questions asked and summary of responses."* Document Organization: structure and consistency. | M4 |
 | 10 | "We plan to test the app with 5 classmates and give them a standard usability questionnaire, the SUS. What permission and privacy rules do you need from us, and should we avoid asking them to upload their real study files?" | Background Research: supporting research. Mockups: usability of layout. | M1 |
@@ -273,17 +273,17 @@ Ten questions, in plain words, so they can be read out exactly as they stand. Th
 | # | Question topic | Summary of response | What changed in the design as a result |
 |---|---|---|---|
 | 1 | API keys and security | API keys must **never** be given to users; only developers hold them. Because the app runs locally on development devices rather than in production, enterprise-grade server hardening is not expected at this stage. **Best practice:** keep keys in **environment variables** on the development device, so they are never stored in plain text and never published to GitHub. | **Confirms the existing architecture rather than changing it**, and turns an assumption into evidenced practice. The AI already runs **on-device first** (`D3`), so no key ships inside the app; `tools/commit.sh` already refuses key-shaped values and `.env` files; and `GoogleService-Info.plist` stays in `.gitignore`. The supervisor's "best practice" is therefore the practice the repository already **enforces**, which is the stronger claim to make in the document. |
-| 2 | AI accuracy and material verification | An **AI disclaimer is mandatory** for any application featuring AI. Source linking is good, but students may blindly trust a link without verifying it. A tutor approval flow is strong but does not scale to a large student base. There is **no single standard fix** — weigh each option's drawbacks, pick the one with the fewest limitations, and consider pre-verifying a curated set of materials. | The design **already carries all three**, which the answer endorses: a disclaimer, **provenance on every generated artefact**, and the **tutor review queue** (F11). One concrete addition follows from the answer: the **low-confidence band routes generated items to the tutor queue first** (`AIConfidence.isReviewRecommended`), which is the "pick the option with the fewest limitations" instruction applied rather than quoted. The "curate reliable materials yourself" point is met by the tutor-published course catalogue in F11. |
+| 2 | AI accuracy and material verification | An **AI disclaimer is mandatory** for any application featuring AI. Source linking is good, but students may blindly trust a link without verifying it. A tutor approval flow is strong but does not scale to a large student base. There is **no single standard fix** - weigh each option's drawbacks, pick the one with the fewest limitations, and consider pre-verifying a curated set of materials. | The design **already carries all three**, which the answer endorses: a disclaimer, **provenance on every generated artefact**, and the **tutor review queue** (F11). One concrete addition follows from the answer: the **low-confidence band routes generated items to the tutor queue first** (`AIConfidence.isReviewRecommended`), which is the "pick the option with the fewest limitations" instruction applied rather than quoted. The "curate reliable materials yourself" point is met by the tutor-published course catalogue in F11. |
 | 3 | Group chat and study communities | **Group chat is in scope and expected** when multiple users interact and have profiles. Real-time chat is straightforward with a backend such as Firebase. Subject-scoped versus user-created groups is a design choice; **prioritise UX above everything**, even at extra cost. | **Directly validates F16.** Group chat had been treated as an optional collaboration extra; the supervisor makes it **expected**, which is why **F16 (admin-moderated group chat)** was promoted into the feature list on 14 Oct with its own frame group, security rules and tests. The "prioritise UX" instruction is visible in one design decision inside F16: a moderated message becomes a **tombstone that keeps the reason**, not a silent deletion. |
-| 4 | Paid subscriptions and monetisation (F13) | Monetisation is a good addition **provided the paid tier offers clear, tangible benefits** over free — higher AI limits, extra group sessions — rather than simply covering developer costs. Live transactions and real profitability are **not** expected; a **simulated/demo card** in the presentation is fully acceptable. Documenting App Store and Google Play policies demonstrates industry awareness. | **Removes the open risk on F13** and confirms `D5` (Tap sandbox only, StoreKit behind the same protocol). One concrete change: the paywall must **name tangible benefits** — AI-usage limits, extra group sessions — instead of a generic "premium" tier, and the App Store 3.1.1 discussion stays in the document as future production work. The demo flow is explicitly a **simulated card**, which is what the payment screens already show. |
-| 5 | Mockup coverage and UI states | **Every screen assigned to a feature must be shown**, and members should **take ownership of the mockups for their own features**. Mockups are expected to be **low-fidelity** — layout, structure and interface, without fine detail such as exact colours, final copy or granular data. Loading and error states may be shown, but exact error strings are **not** required at this stage. | **Confirms the per-member frame ownership rule** already in force (`NN_ScreenName_FirstName_StudentID`), and **removes a needless worry**: the team built **high-fidelity** screens where low-fidelity was required — more than asked, not off-brief. The low-fidelity wireframes on Figma page 5 satisfy the stated requirement exactly, so both are kept: the wireframes as the required low-fidelity set, the finished screens as the visual target. Exact error copy is **not** required, so the state screens stay schematic. |
+| 4 | Paid subscriptions and monetisation (F13) | Monetisation is a good addition **provided the paid tier offers clear, tangible benefits** over free - higher AI limits, extra group sessions - rather than simply covering developer costs. Live transactions and real profitability are **not** expected; a **simulated/demo card** in the presentation is fully acceptable. Documenting App Store and Google Play policies demonstrates industry awareness. | **Removes the open risk on F13** and confirms `D5` (Tap sandbox only, StoreKit behind the same protocol). One concrete change: the paywall must **name tangible benefits** - AI-usage limits, extra group sessions - instead of a generic "premium" tier, and the App Store 3.1.1 discussion stays in the document as future production work. The demo flow is explicitly a **simulated card**, which is what the payment screens already show. |
+| 5 | Mockup coverage and UI states | **Every screen assigned to a feature must be shown**, and members should **take ownership of the mockups for their own features**. Mockups are expected to be **low-fidelity** - layout, structure and interface, without fine detail such as exact colours, final copy or granular data. Loading and error states may be shown, but exact error strings are **not** required at this stage. | **Confirms the per-member frame ownership rule** already in force (`NN_ScreenName_FirstName_StudentID`), and **removes a needless worry**: the team built **high-fidelity** screens where low-fidelity was required - more than asked, not off-brief. The low-fidelity wireframes on Figma page 5 satisfy the stated requirement exactly, so both are kept: the wireframes as the required low-fidelity set, the finished screens as the visual target. Exact error copy is **not** required, so the state screens stay schematic. |
 
 *Table 3.3, the supervisor's answers and what changed in the design as a result.*
 
 **Two items the interview did not settle**, recorded so they are not mistaken for answered:
 
-- ~~**The F15 advanced-feature approval was not requested**~~ — ✅ **RESOLVED 15 Oct 2026.** The five questions did not ask for it, so it was requested separately by email and **approved in writing the same day** by Ghassan AlShajjar. See §3.4 and [`research/interviews/f15-advanced-feature-approval.md`](../../research/interviews/f15-advanced-feature-approval.md). Kept here, struck through rather than deleted, so the record shows the interview genuinely did not settle it and the gap was closed afterwards
-- **The usability test and its consent rules were not asked about** (prepared question 10). The plan is unchanged: five consenting classmates, a standard SUS questionnaire, and no real study files uploaded — but it is an assumption the document still states rather than an answer it can cite.
+- ~~**The F15 advanced-feature approval was not requested**~~ - ✅ **RESOLVED 15 Oct 2026.** The five questions did not ask for it, so it was requested separately by email and **approved in writing the same day** by Ghassan AlShajjar. See §3.4 and [`research/interviews/f15-advanced-feature-approval.md`](../../research/interviews/f15-advanced-feature-approval.md). Kept here, struck through rather than deleted, so the record shows the interview genuinely did not settle it and the gap was closed afterwards
+- **The usability test and its consent rules were not asked about** (prepared question 10). The plan is unchanged: five consenting classmates, a standard SUS questionnaire, and no real study files uploaded - but it is an assumption the document still states rather than an answer it can cite.
 
 ### 3.4 Written approval of the advanced feature (F15)
 
@@ -297,9 +297,9 @@ Ten questions, in plain words, so they can be read out exactly as they stand. Th
 |---|---|
 | **Approved by** | Ghassan AlShajjar, Tutor, EDICT Programming |
 | **Date** | **Thursday 15 October 2026, 2:14 pm** |
-| **Method** | Email — the supervisor confirmed a written reply is sufficient |
+| **Method** | Email - the supervisor confirmed a written reply is sufficient |
 | **Feature** | **F15, AI Study Companion** (RAG + adaptive coach) |
-| **Developers** | **M2** Mohammed Almadhoon + **M3** Tasbeeh Saeed — exactly two, the brief's maximum |
+| **Developers** | **M2** Mohammed Almadhoon + **M3** Tasbeeh Saeed - exactly two, the brief's maximum |
 
 **The approval is conditional**, and the tutor named three conditions. Each is a requirement rather
 than a suggestion, so each is tracked to the place that satisfies it:
@@ -346,7 +346,7 @@ Three supporting differentiators:
 
 1. **Grounded by default, with visible provenance.** Every summary line and every quiz answer traces back to the page it came from, so a generated quiz answer is never a hallucination with no source.
 2. **Works without a network.** On-device extraction and on-device generation mean the core loop runs on a bus with no data.
-3. **Bilingual English and Arabic with true RTL**, designed for the GCC market that every listed competitor treats as an afterthought.
+3. **Accessibility-first typography with a dyslexia-friendly option**, which most listed competitors do not offer.
 
 ## 5. App purpose, goals, intended impact and success metrics
 
@@ -451,8 +451,8 @@ that it cannot be read that way.
 | **Main task** | Ask anything grounded in your own materials, and receive a personalised study path |
 | **Flow** | Ask → on-device embedding search over own library → grounded answer with citation chips → adjust explanation level → recommended study path → rate response |
 | **Screens** | `73`–`80` (8 frames, group H) |
-| **Developer(s)** | **M2 + M3** — exactly two, the brief's maximum |
-| **Tester** | **M1** — independent; neither developer tests it |
+| **Developer(s)** | **M2 + M3** - exactly two, the brief's maximum |
+| **Tester** | **M1** - independent; neither developer tests it |
 | **Tutor approval** | ✅ **Approved in writing, 15 Oct 2026** (§3.4) |
 
 *Table 7.2, the advanced feature's identity, kept out of the master feature table so it cannot read as an eighteenth core feature.*
@@ -462,8 +462,8 @@ stated here as well as in §8.4:
 
 | Developer | Owns | Delivers |
 |---|---|---|
-| **M2** Mohammed Almadhoon | **Retrieval and generation layer** — the half that decides *what the model is allowed to see* | Chunking with page and offset, the on-device `NLEmbedding` index, cosine-similarity retrieval, the prompt contract, citation enforcement, and the `AIProvider` routing seam. Screens `73`, `74`, `75`, `76`, `79`, `80` |
-| **M3** Tasbeeh Saeed | **Planner and router integration** — the half that decides *what the student should do next* | The adaptive study path over `topicMastery`, the tier-selection policy, the cost governor integration, and graceful degradation when on-device intelligence is unavailable. Screens `77`, `78` |
+| **M2** Mohammed Almadhoon | **Retrieval and generation layer** - the half that decides *what the model is allowed to see* | Chunking with page and offset, the on-device `NLEmbedding` index, cosine-similarity retrieval, the prompt contract, citation enforcement, and the `AIProvider` routing seam. Screens `73`, `74`, `75`, `76`, `79`, `80` |
+| **M3** Tasbeeh Saeed | **Planner and router integration** - the half that decides *what the student should do next* | The adaptive study path over `topicMastery`, the tier-selection policy, the cost governor integration, and graceful degradation when on-device intelligence is unavailable. Screens `77`, `78` |
 
 *Table 7.3, which developer is responsible for which part of F15, as the tutor's approval required.*
 
@@ -475,7 +475,7 @@ deliverables and the interface contract are in **§8.4**; the dependencies this 
 | F16 | Admin-Moderated Group Chat | Admin, Study Group Member | Talk to a study group inside a chat an admin moderates and is always present in | Open group chat → admin presence banner → post and read messages → moderator pins an announcement → hide, delete or flag any message with a reason → tombstone shown → action written to the audit log | M5 | M4 |
 | F17 | Active Recall Space (Anki-style spaced repetition) | Student | Review everything due across every deck in one place, the way Anki does | Recall Space home → due-today counts by card state → filter by deck or tag → session → flip → rate Again/Hard/Good/Easy with the next interval shown → learning steps graduate the card → summary → retention, heatmap and streak | M5 | M2 |
 
-**Workload balance:** every member owns at least two features (M1: 3, M2: 4 plus shared F15, M3: 3 plus shared F15, M4: 4, M5: 2), meeting the rubric minimum of two per student. M5's two are both **net-new** — a new module, its own security rules and tests each — and she also carries a three-feature testing rotation (F01, F05 and F13, the primary testership of each, per [doc 02 §7](../../docs/02-FEATURE-LIST-OWNERSHIP.md)), so effort is balanced even though feature count is not; the 13 F16/F17 frames were drawn by M1 and M3 and are credited to them, not to her. The full frames-and-testers view is in [doc 02 §3](../../docs/02-FEATURE-LIST-OWNERSHIP.md). **Advanced feature:** F15, co-owned by M2 and M3, whose feature areas are deliberately disjoint so neither can block the other.
+**Workload balance:** every member owns at least two features (M1: 3, M2: 4 plus shared F15, M3: 3 plus shared F15, M4: 4, M5: 2), meeting the rubric minimum of two per student. M5's two are both **net-new** - a new module, its own security rules and tests each - and she also carries a three-feature testing rotation (F01, F05 and F13, the primary testership of each, per [doc 02 §7](../../docs/02-FEATURE-LIST-OWNERSHIP.md)), so effort is balanced even though feature count is not; the 13 F16/F17 frames were drawn by M1 and M3 and are credited to them, not to her. The full frames-and-testers view is in [doc 02 §3](../../docs/02-FEATURE-LIST-OWNERSHIP.md). **Advanced feature:** F15, co-owned by M2 and M3, whose feature areas are deliberately disjoint so neither can block the other.
 
 **Sub-tasks and edge cases.** Each of the 17 features is expanded into an ordered sub-task list with explicit edge cases and error handling, and the Firestore collections it touches. These expansions are what the prototype's error and feedback states are built from. The full expansion is maintained in `docs/02-FEATURE-LIST-OWNERSHIP.md` §6 and is reproduced feature by feature alongside the mockups in §10.
 
@@ -520,8 +520,8 @@ here, because the split is the reason a two-developer advanced feature is safe r
 
 | Developer | Scope | Deliverables | Screens |
 |---|---|---|---|
-| **M2** Mohammed Almadhoon | **Retrieval and generation** — *what the model is allowed to see* | Text chunking carrying page and character offsets; the on-device `NLEmbedding` index held in SwiftData; cosine-similarity top-k retrieval; the prompt contract that admits only retrieved chunk ids; citation enforcement, where a claim with no supporting chunk is **dropped rather than emitted**; the `AIProvider` routing seam | `73`, `74`, `75`, `76`, `79`, `80` |
-| **M3** Tasbeeh Saeed | **Planner and router integration** — *what the student should do next* | The adaptive study path built over `topicMastery`; the tier-selection policy across on-device, cloud and server; `AICostGovernor` integration and the daily allowance; graceful degradation when on-device intelligence is unavailable | `77`, `78` |
+| **M2** Mohammed Almadhoon | **Retrieval and generation** - *what the model is allowed to see* | Text chunking carrying page and character offsets; the on-device `NLEmbedding` index held in SwiftData; cosine-similarity top-k retrieval; the prompt contract that admits only retrieved chunk ids; citation enforcement, where a claim with no supporting chunk is **dropped rather than emitted**; the `AIProvider` routing seam | `73`, `74`, `75`, `76`, `79`, `80` |
+| **M3** Tasbeeh Saeed | **Planner and router integration** - *what the student should do next* | The adaptive study path built over `topicMastery`; the tier-selection policy across on-device, cloud and server; `AICostGovernor` integration and the daily allowance; graceful degradation when on-device intelligence is unavailable | `77`, `78` |
 
 *Table 8.2, the F15 ownership split with deliverables, expanded from Table 7.3.*
 
@@ -548,8 +548,8 @@ code.
 
 | Depends on | What F15 takes from it | If it changes, what breaks in F15 |
 |---|---|---|
-| **F02 · Material Upload & Course Library** (M1) | The **corpus**. Extraction produces the text; chunking and embedding run over it, and a citation points at a **page and offset within the extracted text**. F15 retrieves nothing if there is no library | A change to extraction or to the stored text shape invalidates **every existing vector**, so the index must be rebuilt — and a citation that referenced an offset no longer opens the right page. **F15 has no corpus of its own**; it is entirely a function of F02's output |
-| **F05 · Quiz Generation & Attempt Analytics** (M2) | The **mastery signal**. Quiz attempts write `topicMastery`, and the adaptive planner reads it to order the path and to pick what to revise first | The planner degrades to a **generic path** — read → cards → quiz → review — in a fixed order with no personalisation. **F15 still functions, but stops being adaptive**, which is the half of the feature that makes it advanced. Note the awkwardness and own it: **F05's developer is also F15's M2**, so a change to the mastery shape is a change one person makes in two places |
+| **F02 · Material Upload & Course Library** (M1) | The **corpus**. Extraction produces the text; chunking and embedding run over it, and a citation points at a **page and offset within the extracted text**. F15 retrieves nothing if there is no library | A change to extraction or to the stored text shape invalidates **every existing vector**, so the index must be rebuilt - and a citation that referenced an offset no longer opens the right page. **F15 has no corpus of its own**; it is entirely a function of F02's output |
+| **F05 · Quiz Generation & Attempt Analytics** (M2) | The **mastery signal**. Quiz attempts write `topicMastery`, and the adaptive planner reads it to order the path and to pick what to revise first | The planner degrades to a **generic path** - read → cards → quiz → review - in a fixed order with no personalisation. **F15 still functions, but stops being adaptive**, which is the half of the feature that makes it advanced. Note the awkwardness and own it: **F05's developer is also F15's M2**, so a change to the mastery shape is a change one person makes in two places |
 | **F03, F04** (M2) | Not a hard dependency, but the **shared generation pipeline**. F15 routes through the same `AIProvider` seam and the same tier policy | A change to the router's tier policy or the `AIProvider` protocol affects F03, F04, F05 and F15 together. This is a strength (one policy, one place) and a coupling (one mistake, four features) |
 
 *Table 8.4, the features F15 depends on, and what breaks in F15 if each one changes.*
@@ -557,7 +557,7 @@ code.
 **Why this note is worth having in the document rather than in someone's head.** Both dependencies
 point **inward**, at features owned by other people: F02 is M1's, and F05 is M2's. That means the
 critical path for the advanced feature runs through work that is *not* the advanced feature's own.
-Recording it here is what makes that visible to a reader — and to us, when planning the freeze.
+Recording it here is what makes that visible to a reader - and to us, when planning the freeze.
 
 **The honest statement to make in the VIVA:** F15 is the most technically ambitious feature in the
 project and it **sits on top of two features it does not own**. That is a normal and acceptable
@@ -593,7 +593,7 @@ Each feature is broken into an ordered set of steps (the brief's "sub-tasks or i
 
 Every step above has at least one designed error or empty state, since the brief requires error and feedback states. Representative examples: F05, the timer expiring auto-submits; F04, rating a card then closing early saves partially; F08, an expired invite code shows a recovery action; F13, a declined card and a 3-D Secure timeout both resolve to a clear next step.
 
-**Figures 9.1 to 9.17, one flow diagram per feature.** Each diagram is drawn on Figma page `2 · Flow Overview`, named `FLOW_Fnn_…` with its owner, and exported at 2× into `deliverables/design-document/mockups/figures/`. Every diagram ends with the error or edge case the flow must survive, which is how the brief's error and feedback requirement is evidenced per feature. `FLOW_F13` is titled *Subscription & Payments (Demo)* and ends by stating that the prototype involves **no real charges, no payment-provider handoff and no payment webhook** — the same limitation the wireframes and §16.1 carry.
+**Figures 9.1 to 9.17, one flow diagram per feature.** Each diagram is drawn on Figma page `2 · Flow Overview`, named `FLOW_Fnn_…` with its owner, and exported at 2× into `deliverables/design-document/mockups/figures/`. Every diagram ends with the error or edge case the flow must survive, which is how the brief's error and feedback requirement is evidenced per feature. `FLOW_F13` is titled *Subscription & Payments (Demo)* and ends by stating that the prototype involves **no real charges, no payment-provider handoff and no payment webhook** - the same limitation the wireframes and §16.1 carry.
 
 | Figure | Feature | Diagram file |
 |---|---|---|
@@ -619,7 +619,7 @@ Every step above has at least one designed error or empty state, since the brief
 
 ### 10.1 Organisation and naming
 
-The prototype is built in a single Figma file with one **page per owner**, so authorship is visible at a glance. Every frame is named to the brief's rule, `NN_ScreenName_FirstName_StudentID`, for example `03_Onboarding_HowItWorks_Saleh_202300540` and `142_GroupChat_Moderator_Presence_Banner_Saleh_202300540`. The file holds **123 frames** across the feature groups below, plus **130 low-fidelity wireframes** on page `5 · Low-Fi Wireframes` and **17 per-feature flow diagrams** on page `2 · Flow Overview` (all 17 exported). The full per-screen inventory with descriptions lives in `docs/03-SCREEN-INVENTORY.md` and is attached at export as Appendix A. Every wireframe and every flow diagram is exported at 2× into `deliverables/design-document/mockups/figures/` (154 PNGs, plus the page headers and the navigation map) and is numbered in the List of figures and in §10.4.
+The prototype is built in a single Figma file with one **page per owner**, so authorship is visible at a glance. Every frame is named to the brief's rule, `NN_ScreenName_FirstName_StudentID`, for example `03_Onboarding_HowItWorks_Saleh_202300540` and `142_GroupChat_Moderator_Presence_Banner_Saleh_202300540`. The file holds **122 frames** across the feature groups below, plus **129 low-fidelity wireframes** on page `5 · Low-Fi Wireframes` and **17 per-feature flow diagrams** on page `2 · Flow Overview` (all 17 exported). The full per-screen inventory with descriptions lives in `docs/03-SCREEN-INVENTORY.md` and is attached at export as Appendix A. Every wireframe and every flow diagram is exported at 2× into `deliverables/design-document/mockups/figures/` (154 PNGs, plus the page headers and the navigation map) and is numbered in the List of figures and in §10.4.
 
 | Group | Area | Owner | Frames | Count |
 |---|---|---|---|---|
@@ -635,26 +635,26 @@ The prototype is built in a single Figma file with one **page per owner**, so au
 | J | Tutor Content Studio | M2 | 99, 101–105 | 6 |
 | K | Admin Content Management | M4 | 109–112, 115 | 5 |
 | L | Subscription & Payments | M3 | 155–157, 172–179 | 11 |
-| M | System, States & Feedback | M1 | 128, 129, 132–134, 138, 139, 141 | 8 |
+| M | System, States & Feedback | M1 | 128, 129, 132–134, 138, 141 | 7 |
 | N | Admin-Moderated Group Chat (F16) | M5 | 142–147 | 6 |
 | O | Active Recall Space (F17) | M5 | 148–154 | 7 |
 | | **Total** | | | **123** |
 
-*Table 10.1, the 123 screens grouped by feature area, with the owning member.*
+*Table 10.1, the 122 screens grouped by feature area, with the owning member.*
 
 **Group L, superseded 24 October 2026.** The seven first-cut F13 screens (`118`, `120`–`122`, `124`–`126`) were replaced by eleven subscription-state screens (`155`–`157`, `172`–`179`) as the feature was reworked around an explicitly **simulated** payment flow: study-to-unlock and trial activation, the Exam Boost one-time purchase, the Pro monthly checkout, the processing-then-failure state, and subscription management through to cancellation. The wireframes for the retired seven (`LF_118`, `LF_120`–`LF_122`, `LF_124`–`LF_126`) are **kept on page 5 as the design record of that first pass**, and the eleven current screens each have a wireframe of their own.
 
 
-**Groups N and O — built 15 October 2026.** The two features added with the fifth member are drawn and named to the brief's rule, taking page `3 · Screens` from **106 to 119 frames**, and then to **123** once group L was reworked. The frames carry the members who drew them (`Saleh_202300540` for F16, `Tasbeeh_202305409` for F17) while the **features** remain M5's:
+**Groups N and O - built 15 October 2026.** The two features added with the fifth member are drawn and named to the brief's rule, taking page `3 · Screens` from **106 to 119 frames**, and then to **123** once group L was reworked. The frames carry the members who drew them (`Saleh_202300540` for F16, `Tasbeeh_202305409` for F17) while the **features** remain M5's:
 
 | Group | Area | Owner | Frames | Count |
 |---|---|---|---|---|
 | N | Admin-Moderated Group Chat (F16) | M5 | 142–147 | 6 |
 | O | Active Recall Space (F17) | M5 | 148–154 | 7 |
 
-**The low-fidelity gap is closed (24 October 2026).** Page `5 · Low-Fi Wireframes` now carries **130 wireframes**, so every built screen has a low-fidelity counterpart. The original 106 are joined by the **13 F16/F17 wireframes** (`LF_142`–`LF_147`, `LF_148`–`LF_154`) that the 15 October audit recorded as missing, and by the **11 F13 subscription-state wireframes** (`LF_155`–`LF_157`, `LF_172`–`LF_179`) drawn from the current prototype screens. The supervisor's answer at §3.3 (question 5) was explicit that **low-fidelity is what the mockup component expects**, which is why the 24 new screens were given low-fidelity counterparts rather than left as finished screens only. The two N and O rows above are therefore no longer a stated gap. Because the brief names every frame **by developer**, the whole F16/F17 Figma set — the 13 screens, their 13 dark variants and the 13 wireframes — carries `Saleh_202300540` for F16 and `Tasbeeh_202305409` for F17, the two members who drew it; M5 owns both features and her contribution is recorded where it lies, in the two Swift modules and her three-feature testing rotation.
+**The low-fidelity gap is closed (24 October 2026).** Page `5 · Low-Fi Wireframes` now carries **130 wireframes**, so every built screen has a low-fidelity counterpart. The original 106 are joined by the **13 F16/F17 wireframes** (`LF_142`–`LF_147`, `LF_148`–`LF_154`) that the 15 October audit recorded as missing, and by the **11 F13 subscription-state wireframes** (`LF_155`–`LF_157`, `LF_172`–`LF_179`) drawn from the current prototype screens. The supervisor's answer at §3.3 (question 5) was explicit that **low-fidelity is what the mockup component expects**, which is why the 24 new screens were given low-fidelity counterparts rather than left as finished screens only. The two N and O rows above are therefore no longer a stated gap. Because the brief names every frame **by developer**, the whole F16/F17 Figma set - the 13 screens, their 13 dark variants and the 13 wireframes - carries `Saleh_202300540` for F16 and `Tasbeeh_202305409` for F17, the two members who drew it; M5 owns both features and her contribution is recorded where it lies, in the two Swift modules and her three-feature testing rotation.
 
-Frames per developer: **M1 Saleh 42 · M2 Mohammed 31 · M3 Tasbeeh 29 · M4 Shahad 21 · M5 Fatema 0** — **123** in total. The split follows the brief's *named-by-developer* rule, so it counts who drew each frame rather than who owns the feature: M5 owns F16 and F17 and her contribution is their two Swift modules and her three-feature testing rotation, while the 13 F16/F17 frames were drawn by M1 (F16) and M3 (F17). The per-screen purpose-and-layout descriptions, the coverage audit against all 17 features and the state-coverage audit are in `deliverables/design-document/mockups/SCREEN-DESCRIPTIONS.md`.
+Frames per developer: **M1 Saleh 42 · M2 Mohammed 31 · M3 Tasbeeh 29 · M4 Shahad 21 · M5 Fatema 0** - **123** in total. The split follows the brief's *named-by-developer* rule, so it counts who drew each frame rather than who owns the feature: M5 owns F16 and F17 and her contribution is their two Swift modules and her three-feature testing rotation, while the 13 F16/F17 frames were drawn by M1 (F16) and M3 (F17). The per-screen purpose-and-layout descriptions, the coverage audit against all 17 features and the state-coverage audit are in `deliverables/design-document/mockups/SCREEN-DESCRIPTIONS.md`.
 
 ### 10.2 The description standard (worked example)
 
@@ -711,9 +711,9 @@ The brief requires success, error and feedback states. A dedicated state set exi
 
 *Figure 10.1, the cross-cutting state set as built, exported from Figma page `4 · States & Prototype Wiring`: [figures/03_States_StudyForge.png](figures/03_States_StudyForge.png).*
 
-### 10.4 Figure index, the 130 wireframes
+### 10.4 Figure index, the 129 wireframes
 
-Figures 10.2 to 10.131 are the 130 wireframes, numbered in screen order. Each figure is the
+Figures 10.2 to 10.131 are the 129 wireframes, numbered in screen order. Each figure is the
 Figma frame for that screen, exported at 2×, and contains the greyscale wireframe with its
 numbered callout badges beside the legend panel that names every element and its function.
 The written half of Appendix A is `mockups/SCREEN-DESCRIPTIONS.md`.
@@ -824,7 +824,6 @@ The written half of Appendix A is `mockups/SCREEN-DESCRIPTIONS.md`.
 | 10.103 | `133` | [LF_133_Error_NoInternet_OfflineBanner_Saleh_202300540.png](mockups/figures/LF_133_Error_NoInternet_OfflineBanner_Saleh_202300540.png) |
 | 10.104 | `134` | [LF_134_Error_Server_Retry_Saleh_202300540.png](mockups/figures/LF_134_Error_Server_Retry_Saleh_202300540.png) |
 | 10.105 | `138` | [LF_138_Accessibility_LargeText_Example_Saleh_202300540.png](mockups/figures/LF_138_Accessibility_LargeText_Example_Saleh_202300540.png) |
-| 10.106 | `139` | [LF_139_RTL_Arabic_Example_Saleh_202300540.png](mockups/figures/LF_139_RTL_Arabic_Example_Saleh_202300540.png) |
 | 10.107 | `141` | [LF_141_Logout_Confirm_Saleh_202300540.png](mockups/figures/LF_141_Logout_Confirm_Saleh_202300540.png) |
 | 10.108 | `142` | [LF_142_GroupChat_Moderator_Presence_Banner_Saleh_202300540.png](mockups/figures/LF_142_GroupChat_Moderator_Presence_Banner_Saleh_202300540.png) |
 | 10.109 | `143` | [LF_143_GroupChat_Message_Moderation_Menu_Saleh_202300540.png](mockups/figures/LF_143_GroupChat_Message_Moderation_Menu_Saleh_202300540.png) |
@@ -851,7 +850,7 @@ The written half of Appendix A is `mockups/SCREEN-DESCRIPTIONS.md`.
 | 10.130 | `178` | [LF_178_Subscription_Cancelled_Tasbeeh_202305409.png](mockups/figures/LF_178_Subscription_Cancelled_Tasbeeh_202305409.png) |
 | 10.131 | `179` | [LF_179_Checkout_Pro_Tasbeeh_202305409.png](mockups/figures/LF_179_Checkout_Pro_Tasbeeh_202305409.png) |
 
-*Table 10.4, the figure index for the 130 wireframes, in screen order.*
+*Table 10.4, the figure index for the 129 wireframes, in screen order.*
 
 Two further exports are page furniture rather than figures and carry no number: `LF_00_PageHeader_StudyForge.png` (the header on the wireframe page) and `F00_FlowDiagrams_Header_StudyForge.png` (the header on the flow diagrams page).
 
@@ -907,11 +906,11 @@ The palette is built on the **Apple system-blue family** rather than a bespoke g
 
 *Table 12.1, the light-mode colour tokens with their measured contrast ratios.*
 
-**The rule most teams get wrong:** the saturated hues (`accent`, `secondary`, `warning`) are *fill* colours, not text colours. Where the hue itself carries text, the paired `*Text` token is used instead, a change made specifically to fix a measured AA failure on five dashboard statistics. Full light and dark values, with contrast ratios, are in Appendix B. Eight subject colours (blue, teal, rose, amber, mint, cyan, lime, slate) tag courses and calendar blocks, deliberately excluding violet and pink.
+**The rule most teams get wrong:** the saturated hues (`accent`, `secondary`, `warning`) are *fill* colours, not text colours. Where the hue itself carries text, the paired `*Text` token is used instead, a change made specifically to fix a measured AA failure on five dashboard statistics. Dark values are the shipped theme; light values are retained as an archived reference. The full dark table is in Appendix B. Eight subject colours (blue, teal, rose, amber, mint, cyan, lime, slate) tag courses and calendar blocks, deliberately excluding violet and pink.
 
 ### 12.2 Typography
 
-SF Pro (the system font), so Dynamic Type and Arabic glyph shaping come free, with no custom Latin font, a deliberate accessibility decision. The ladder runs from `displayL` (34 pt bold) to `caption` (12 pt), with `body` at 17 pt. Minimum body size is 17 pt; nothing user-facing drops below 11 pt; everything scales to AX5; the dyslexia-friendly option increases line height by 40 percent and letter spacing by 5 percent; Arabic increases line height by 15 percent and never uses negative tracking.
+SF Pro (the system font), so Dynamic Type and glyph shaping come free, with no custom Latin font, a deliberate accessibility decision. The ladder runs from `displayL` (34 pt bold) to `caption` (12 pt), with `body` at 17 pt. Minimum body size is 17 pt; nothing user-facing drops below 11 pt; everything scales to AX5; the dyslexia-friendly option increases line height by 40 percent and letter spacing by 5 percent.
 
 ### 12.3 Spacing, radius, elevation, motion
 
@@ -940,14 +939,14 @@ Ten concrete, feasible, user-focused innovations, each stated as **Problem, Idea
 | 4 | **Weakness radar to auto-replanned plan** | Competitors stop at "here is your score" | Quiz failures rewrite the revision calendar | Quiz attempts write `topicMastery`; the planner reads it | F05, F06, G-15 |
 | 5 | **AI cost governor** | A free tier is only viable if the cost is bounded | Per-user daily budget, content-hash response caching, honest quota UX | SHA-256 of extracted text as the cache key | F03, `aiUsage` |
 | 6 | **Graceful AI degradation** | On-device AI is unavailable on some devices and simulators | Explain why and offer the cloud path, instead of a dead end | `SystemLanguageModel.availability` | `80_Coach_OnDeviceUnavailable_Fallback` |
-| 7 | **True RTL Arabic and dyslexia-friendly type** | Most apps ship translated overlays that break layout | Real RTL layout plus accessibility typography and a Dynamic Type proof | SwiftUI `layoutDirection`, custom type scale | `138`/`139` proof screens |
+| 7 | **Dyslexia-friendly type and a Dynamic Type proof** | Accessible typography is designed, not an afterthought | Accessibility typography and a Dynamic Type proof | Custom type scale | `138` proof screen |
 | 8 | **Offline-first core loop** | Students commute without data | Browse, review cards and take a cached quiz with the radio off | SwiftData plus Firebase offline persistence and a write queue | F04, offline states |
 | 9 | **Live group revision arena** | The brief says only "possible collaboration" | Synchronous competitive revision with a real-time leaderboard | Firestore realtime listeners, no extra service or cost | F09, I-10 to I-17 |
 | 10 | **Payment abstraction with an ethics note** | Apple Guideline 3.1.1 conflicts with a third-party gateway | One `PaymentGateway` protocol implemented by both Tap and StoreKit, with the conflict documented | Two thin adapters behind one protocol | §16, F13 |
 
 *Table 13.1, the ten innovations, each with its problem, idea, feasibility and evidence.*
 
-*Figure 13.1, the provenance citation chip and its confidence band, captured from the two prototype screens that carry it: `38_Summary_Provenance_Citation` (the chip beside `Relevance 0.92`, the confidence band) and `59_Quiz_Review_Answers_Explanations` (the same chip on a generated quiz answer). The component is implemented in the app under F03 and F05; these captures are from the Figma prototype because the app's summary screen cannot be driven from the command line — there is no tap automation in this environment — and that limitation is stated here rather than glossed over.*
+*Figure 13.1, the provenance citation chip and its confidence band, captured from the two prototype screens that carry it: `38_Summary_Provenance_Citation` (the chip beside `Relevance 0.92`, the confidence band) and `59_Quiz_Review_Answers_Explanations` (the same chip on a generated quiz answer). The component is implemented in the app under F03 and F05; these captures are from the Figma prototype because the app's summary screen cannot be driven from the command line - there is no tap automation in this environment - and that limitation is stated here rather than glossed over.*
 
 ## 14. Technical architecture
 
@@ -1004,7 +1003,7 @@ Accessibility is where SDG 10 becomes real, and where LO1 (UI and UX best practi
 | Hit targets | Minimum 44 x 44 pt everywhere | Layout constant enforced in components |
 | Motion | Respect "Reduce Motion" | Cross-fade replaces motion; no spring bounce |
 | Colour independence | Never colour alone to convey meaning | Icons and text carry the meaning alongside colour (WCAG 1.4.1) |
-| Language | Full English and Arabic with true RTL | `layoutDirection` support plus RTL proof screens; no hard-coded strings |
+| Language | English only | No hard-coded strings; every string comes from the catalogue |
 | Reading load | Plain language, 8th-grade reading level on errors | Copy review pass; plain-language error strings |
 | Dyslexia-friendly option | Increased line height and letter spacing | A setting that changes typography without changing the size ladder |
 
@@ -1065,7 +1064,7 @@ Five participants (students who are not squad members) complete the golden path:
 
 > **Status: prepared, not yet run.** The usability test is scheduled for Sprint S3, alongside the hi-fidelity prototype, so that the tested build is close to the final one. **The full test pack is prepared and ready to run** in [`research/usability/`](../../research/usability/README.md): the [protocol](../../research/usability/protocol.md) with the facilitator script, the six golden-path tasks and the do-not-help rule; the [consent form](../../research/usability/consent-form.md); the [System Usability Scale questionnaire](../../research/usability/sus-questionnaire.md) with its scoring rule; the [participant log](../../research/usability/participant-log.md); and the [results template](../../research/usability/results.md).
 >
-> This subsection will carry the participant table, the usability score and the list of changes made in response, once the session has been run. **No score is recorded here yet, because none has been observed** — a figure entered before the session would be invented, and the honesty of this section is worth more than its completeness.
+> This subsection will carry the participant table, the usability score and the list of changes made in response, once the session has been run. **No score is recorded here yet, because none has been observed** - a figure entered before the session would be invented, and the honesty of this section is worth more than its completeness.
 
 ## 18. References
 
@@ -1085,7 +1084,7 @@ Cited in Harvard style.
 - W3C (2023) *Web Content Accessibility Guidelines (WCAG) 2.2*. Available at: https://www.w3.org/TR/WCAG22/ (Accessed: 1 October 2026).
 - Wozniak, P.A. and Gorzelanczyk, E.J. (1994) 'Optimization of repetition schedules in SuperMemo', *Acta Neurobiologiae Experimentalis*, 54(1), pp. 59-62.
 
-> **Verification note.** The learning-science references above are stable, peer-reviewed sources and are cited for their established findings. **The local market and regulatory figures in §2 have been re-checked (23 Oct 2026):** Bahrain's Resolution No. 43 is **Ministerial Resolution No. (43) of 2024**, Minister of Industry and Commerce, published in the **Official Gazette No. 3753 of Thursday 13 June 2024**, and the payment rails F13 names are regulated under the **Central Bank of Bahrain Rulebook, Volume 5 (Specialised Licensees) — Payment Service Provider module** (version 5 February 2026). Every figure and its source is listed in [`research/dossier.md`](../../research/dossier.md) §2.1, with the retrieval date.
+> **Verification note.** The learning-science references above are stable, peer-reviewed sources and are cited for their established findings. **The local market and regulatory figures in §2 have been re-checked (23 Oct 2026):** Bahrain's Resolution No. 43 is **Ministerial Resolution No. (43) of 2024**, Minister of Industry and Commerce, published in the **Official Gazette No. 3753 of Thursday 13 June 2024**, and the payment rails F13 names are regulated under the **Central Bank of Bahrain Rulebook, Volume 5 (Specialised Licensees) - Payment Service Provider module** (version 5 February 2026). Every figure and its source is listed in [`research/dossier.md`](../../research/dossier.md) §2.1, with the retrieval date.
 
 **Where these references come from.** The compiled evidence base sits beside this document as
 [`research/dossier.md`](../../research/dossier.md): it carries the source behind every claim
@@ -1097,11 +1096,11 @@ upgraded on the way in from the dossier.
 
 ### Appendix A, screen inventory (labelled descriptions)
 
-The complete per-screen inventory, with a purpose, labelled UI elements and element functions for every frame, is reproduced from `docs/03-SCREEN-INVENTORY.md` and from `deliverables/design-document/mockups/SCREEN-DESCRIPTIONS.md`, which carries the purpose-and-layout description for every screen alongside the numbered element legend printed on Figma page 5 — **130 wireframes across groups A to O**. It is attached to the exported PDF as the largest appendix; the worked example in §10.2 is the template it follows.
+The complete per-screen inventory, with a purpose, labelled UI elements and element functions for every frame, is reproduced from `docs/03-SCREEN-INVENTORY.md` and from `deliverables/design-document/mockups/SCREEN-DESCRIPTIONS.md`, which carries the purpose-and-layout description for every screen alongside the numbered element legend printed on Figma page 5 - **130 wireframes across groups A to O**. It is attached to the exported PDF as the largest appendix; the worked example in §10.2 is the template it follows.
 
 ### Appendix B, full colour token tables
 
-**Light mode.**
+**Light mode (archived reference).**
 
 | Token | Hex | Contrast on surface | WCAG |
 |---|---|---|---|
@@ -1122,7 +1121,7 @@ The complete per-screen inventory, with a purpose, labelled UI elements and elem
 
 *Table 19.1, the light-mode colour tokens in full (appendix).*
 
-**Dark mode.**
+**Dark mode (the supported theme).**
 
 | Token | Hex | Contrast on #0B1220 | WCAG |
 |---|---|---|---|

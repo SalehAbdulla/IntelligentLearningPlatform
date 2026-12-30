@@ -2,19 +2,19 @@
 //  SummaryFlowViewModel.swift
 //  StudyForge
 //
-//  Presentation logic for F03 — D01's configure, D02's generating, D03's result and D07's error
+//  Presentation logic for F03, D01's configure, D02's generating, D03's result and D07's error
 //  in one stateful sheet rather than four screens.
 //
 //  WHY ONE SHEET
 //  -------------
 //  The design splits these so each can carry its own progress and error state (docs/03 §D). With
 //  generation that completes in under a second against the mock and sub-second on a device, four
-//  screens would be four dismissals for one action. The states the design cares about — working,
-//  failed, result — are all present; they are drawn in place, exactly as the import path does.
+//  screens would be four dismissals for one action. The states the design cares about, working,
+//  failed, result, are all present; they are drawn in place, exactly as the import path does.
 //
 //  WHY THE ROUTER, NOT A PROVIDER
 //  ------------------------------
-//  A feature must never hard-code an engine. The router decides, and — crucially — falls back
+//  A feature must never hard-code an engine. The router decides, and, crucially, falls back
 //  when the preferred tier is unavailable, which is the difference between "no on-device model
 //  in the Simulator, so nothing works" and "the mock stands in and the screen stays developable".
 //
@@ -126,7 +126,6 @@ final class SummaryFlowViewModel {
     func languageTitle(_ language: OutputLanguage) -> String {
         switch language {
         case .english: L10n.summaryLanguageEnglish.string
-        case .arabic: L10n.summaryLanguageArabic.string
         }
     }
 
@@ -142,7 +141,7 @@ final class SummaryFlowViewModel {
 
     var hasGlossary: Bool { !glossary.isEmpty }
 
-    /// The privacy badge the result screen shows — localised, because the tier is user-facing copy.
+    /// The privacy badge the result screen shows, localised, because the tier is user-facing copy.
     var engineBadge: String? {
         guard let tier = result?.tier else { return nil }
         switch tier {

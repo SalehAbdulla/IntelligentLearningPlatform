@@ -2,7 +2,7 @@
 //  StudySessionDetailView.swift
 //  StudyForge
 //
-//  G08 — `67_StudyPlan_Session_Detail_{M3}` (docs/03 §G, P0). The session detail sheet: subject,
+//  G08, `67_StudyPlan_Session_Detail_{M3}` (docs/03 §G, P0). The session detail sheet: subject,
 //  duration, schedule and status, with Start now / Mark done / Reschedule / Skip.
 //
 //  WHY IT READS THE SESSION BY ID
@@ -14,7 +14,7 @@
 //  WHY "TOPIC" AND "LINKED MATERIAL" ARE NOT SHOWN
 //  -----------------------------------------------
 //  The design's sheet lists them, but the deterministic scheduler works at SUBJECT level and
-//  assigns neither — inventing a topic here would put the sheet ahead of the plan it describes.
+//  assigns neither, inventing a topic here would put the sheet ahead of the plan it describes.
 //  They arrive with a material-aware planner; the rows below are everything the plan actually
 //  knows.
 //
@@ -607,7 +607,7 @@ private struct StillConfetti: View {
             sessions: [
                 StudySession(
                     id: "s1",
-                    subject: "Databases — normalisation",
+                    subject: "Databases: normalisation",
                     estimatedMinutes: 45,
                     scheduledAt: .now
                 ),
