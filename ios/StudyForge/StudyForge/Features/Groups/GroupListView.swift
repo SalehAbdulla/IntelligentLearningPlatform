@@ -43,9 +43,9 @@ struct GroupListView: View {
         self.currentUserRole = currentUserRole
         self.assignmentCaller = caller
         _viewModel = State(initialValue: GroupListViewModel(
-            store: store,
-            ownerUid: currentUserID.isEmpty ? nil : currentUserID,
-            assignmentCaller: caller
+            // `ownerUid` and `assignmentCaller` are left out until `createStudyGroupWithModerator`
+            // is deployed: calling a function that does not exist made every create fail.
+            store: store
         ))
     }
     var body: some View {
