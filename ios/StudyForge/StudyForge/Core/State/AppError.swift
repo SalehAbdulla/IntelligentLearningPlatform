@@ -37,8 +37,8 @@ enum AppError: Error, Equatable, Identifiable {
 
     // MARK: - Domain
 
-    /// The user's daily AI generation budget is exhausted.
-    case aiQuotaExceeded(resetsAt: Date)
+    /// The user's monthly AI generation budget is exhausted.
+    case aiQuotaExceeded(renewsAt: Date)
 
     /// The AI service is overloaded for the moment. Nothing is wrong on either side; waiting helps.
     case aiBusy
@@ -70,7 +70,9 @@ enum AppError: Error, Equatable, Identifiable {
         case .server: "Something went wrong on our side"
         case .authInvalidInput: "Check your details"
         case .authFailed: "We couldn't sign you in"
-        case .aiQuotaExceeded: "You've reached today's AI limit"
+        // F13's budget is MONTHLY (`renewsAt`), so theirs' wording is the true one; `.aiBusy` is
+        // F03's case and the merged enum still declares it, so it keeps its own line.
+        case .aiQuotaExceeded: "You've reached this month's AI limit"
         case .aiBusy: "The AI service is busy"
         case .onDeviceAIUnavailable: "On-device AI isn't available"
         case .materialUnreadable: "We couldn't read that file"
@@ -93,8 +95,9 @@ enum AppError: Error, Equatable, Identifiable {
             reason
         case .authFailed(let reason):
             reason
-        case .aiQuotaExceeded(let resetsAt):
-            "Your free AI generations reset at \(resetsAt.formatted(date: .omitted, time: .shortened))."
+        // Same split as the title: the monthly renewal is theirs, `.aiBusy` is F03's and survives.
+        case .aiQuotaExceeded(let renewsAt):
+            "Your free AI generations renew on \(renewsAt.formatted(date: .abbreviated, time: .omitted))."
         case .aiBusy:
             "Too many people are using it right now. Wait a moment and try again."
         case .onDeviceAIUnavailable:
@@ -167,6 +170,10 @@ extension AppError {
         // our defect, so it carries a reference and a retry rather than a generic apology.
         if let planError = error as? StudyPlanError { return planError.asAppError }
 
+        // And for the tutor-request store: a request the student was told was saved must not
+        // disappear behind a generic apology, so it carries its own reference and a retry.
+        if let requestError = error as? TutorRequestError { return requestError.asAppError }
+
         // Same reasoning again for the folder store: a failure to read the student's OWN folders is
         // our defect, so it carries a reference and a retry rather than a generic apology.
         if let folderError = error as? FolderError { return folderError.asAppError }
@@ -214,6 +221,21 @@ extension AppError {
                 return .timedOut
             default:
                 return .unknown
+            }
+        }
+
+        if let assignmentError = error as? GroupModeratorAssignmentError {
+            switch assignmentError {
+            case .unavailable:
+                return .server(reference: "group-moderator-assignment-unavailable")
+            case .noSystemModerator:
+                return .authInvalidInput(reason: "No eligible system moderator is available. Ask an administrator to verify the admin account.")
+            case .invalidResponse:
+                return .server(reference: "group-moderator-assignment-invalid-response")
+            case .conflict:
+                return .server(reference: "group-moderator-assignment-conflict")
+            case .rejected:
+                return .notPermitted
             }
         }
 

@@ -185,7 +185,7 @@ struct SummaryResultView: View {
             SummaryRecreateSheet(
                 keyPoints: summary.keyPoints,
                 allowance: viewModel.showsCloudAllowance
-                    ? SummaryCopy.allowance(remaining: viewModel.remainingToday, limit: viewModel.dailyLimit)
+                    ? SummaryCopy.allowance(remaining: viewModel.remainingThisMonth, limit: viewModel.monthlyLimit)
                     : nil
             ) { kept in
                 pendingKeptPoints = kept

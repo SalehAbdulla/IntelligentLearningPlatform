@@ -100,7 +100,10 @@ struct SignedInShellView: View {
                     decks: container.decks,
                     quizzes: container.quizzes,
                     studyPlans: container.studyPlans,
-                    profile: container.profile
+                    profile: container.profile,
+                    // The summary store is what lets the "Your contributions" panel list saved
+                    // summaries beside decks and quiz attempts.
+                    summaries: container.summaries
                 )
             }
             .toolbar(.hidden, for: .tabBar)

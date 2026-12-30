@@ -60,7 +60,7 @@ struct AdminDashboardView: View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             if viewModel.isQuotaNearlySpent {
                 Label(
-                    viewModel.costUsedTitle(used: viewModel.usedToday, limit: viewModel.aiLimit),
+                    viewModel.costUsedTitle(used: viewModel.usedThisMonth, limit: viewModel.aiLimit),
                     systemImage: "exclamationmark.triangle.fill"
                 )
                 .font(.sfCallout)
@@ -88,7 +88,7 @@ struct AdminDashboardView: View {
             kpi(viewModel.kpiUsers, "\(viewModel.accountCount)", "person.3")
             kpi(viewModel.kpiActive, "\(viewModel.activeThisWeek)", "clock.arrow.circlepath")
             kpi(viewModel.kpiAtRisk, "\(viewModel.atRiskCount)", "exclamationmark.triangle")
-            kpi(viewModel.kpiAIToday, "\(viewModel.usedToday) / \(viewModel.aiLimit)", "bolt")
+            kpi(viewModel.kpiAIToday, "\(viewModel.usedThisMonth) / \(viewModel.aiLimit)", "bolt")
         }
     }
 

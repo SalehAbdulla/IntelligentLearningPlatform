@@ -48,6 +48,37 @@ struct QuizModelTests {
         #expect(decoded.attempts.first?.correctCount == 1)
     }
 
+    @Test("A legacy quiz without ownerUid or ratings decodes successfully")
+    func legacyQuizDecodesWithoutOwnerUidAndRatings() throws {
+        // 1. Create a current Quiz and encode it to JSON.
+        let original = quiz()
+        let encoded = try JSONEncoder().encode(original)
+
+        // 2. Remove ownerUid and ratings to simulate an older saved quiz.
+        var json = try JSONSerialization.jsonObject(with: encoded) as! [String: Any]
+        json.removeValue(forKey: "ownerUid")
+        json.removeValue(forKey: "ratings")
+        json.removeValue(forKey: "joinCode")
+        let legacyData = try JSONSerialization.data(withJSONObject: json)
+
+        // 3. Decode the legacy JSON into Quiz.
+        let decoded = try JSONDecoder().decode(Quiz.self, from: legacyData)
+
+        // 4–7. Verify decoding succeeds and fields are backward compatible.
+        #expect(decoded.ownerUid == nil)
+        #expect(decoded.ratings.isEmpty)
+        #expect(decoded.id == original.id)
+        #expect(decoded.title == original.title)
+        #expect(decoded.materialId == original.materialId)
+        #expect(decoded.questionType == original.questionType)
+        #expect(decoded.questions == original.questions)
+        #expect(decoded.attempts == original.attempts)
+        #expect(decoded.timerMinutes == original.timerMinutes)
+        #expect(decoded.createdAt == original.createdAt)
+        #expect(decoded.joinCode.count == 6)
+        #expect(decoded.joinCode == Quiz.makeJoinCode(for: original.id))
+    }
+
     @Test("An attempt totals its score")
     func attemptScore() {
         let attempt = QuizAttempt(responses: [

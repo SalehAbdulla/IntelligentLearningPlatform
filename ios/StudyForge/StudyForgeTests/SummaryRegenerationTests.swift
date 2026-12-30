@@ -180,7 +180,7 @@ struct SummaryRegenerationTests {
         let viewModel = model(provider: RotatingSummaryProvider(), governor: governor)
         await viewModel.generate()?.value
         let before = try #require(viewModel.summary)
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
 
         await viewModel.regenerate(.all)?.value
         #expect(viewModel.step == .quotaExceeded)

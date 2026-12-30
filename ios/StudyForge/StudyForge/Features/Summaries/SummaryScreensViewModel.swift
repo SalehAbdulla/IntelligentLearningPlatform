@@ -134,9 +134,15 @@ final class SummaryScreensViewModel {
         SummaryCopy.settings(length: length.optionTitle, style: style.optionTitle, language: language.optionTitle)
     }
 
-    var dailyLimit: Int { router.governor.limit }
+    /// The ceiling and what is left of the month's allowance — both read from the governor, so the
+    /// allowance line cannot disagree with the counter that enforces it.
+    ///
+    /// F03 called this pair `dailyLimit` / `remainingToday`; the governor's limit is
+    /// `plan.monthlyAIGenerationLimit`, so the monthly names are the true ones and every summary
+    /// screen uses them.
+    var monthlyLimit: Int { router.governor.limit }
 
-    var remainingToday: Int { router.governor.remaining }
+    var remainingThisMonth: Int { router.governor.remaining }
 
     var predictedEngine: SummaryEngine {
         switch router.decide(for: .summarize) {
@@ -389,9 +395,12 @@ final class SummaryScreensViewModel {
         hasUnsavedChanges = true
     }
 
-    func resetText(now: Date = .now) -> String {
-        let minutes = max(Int(router.governor.resetsAt.timeIntervalSince(now) / 60), 1)
-        return SummaryCopy.reset(hours: minutes / 60, minutes: minutes % 60)
+    /// The date this month's allowance is replaced, for the limit screen's body copy.
+    ///
+    /// A DATE rather than a countdown: the allowance renews on the 1st, so "3 h 12 m" would be
+    /// nonsense on every day but the last one of the month.
+    var renewsOn: String {
+        router.governor.renewsAt.formatted(date: .abbreviated, time: .omitted)
     }
 
     private func start(forceOnDevice: Bool, bypassCache: Bool = false) -> Task<Void, Never> {

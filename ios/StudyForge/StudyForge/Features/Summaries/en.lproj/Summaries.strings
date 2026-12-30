@@ -11,15 +11,22 @@
 "summary.focus.addedA11y"          = "%@ added";
 "summary.focus.removedA11y"        = "%@ removed";
 "summary.focus.limitReached"       = "You've added the maximum of %lld. Remove one to add another.";
-"summary.allowance"                = "%1$lld of %2$lld free generations left today";
+/* The MONTH is F13's window: the governor's ceiling is `plan.monthlyAIGenerationLimit`, so
+   "today" would be false wherever this line is drawn. */
+"summary.allowance"                = "%1$lld of %2$lld free generations left this month";
 "summary.focus.error.symbols"      = "Use at least one letter or number.";
 "summary.focus.error.repeated"     = "You've already added that focus point.";
+/* Kept from feat/F11-F16-F17-integration — copy for its comma-separated focus editor. Nothing in
+   the merged tree reads them (F03's chip editor is the one wired in), but they are retained
+   rather than dropped so a later merge cannot silently lose another branch's strings. */
+"summary.focus.optionalLabel"      = "Focus topics (optional)";
+"summary.focus.error.tooMany"      = "Use up to %lld topics, separated by commas.";
+"summary.focus.error.tooLong"      = "Each topic must be %lld characters or fewer.";
 "summary.material.error.empty"     = "This material has no readable text yet. Re-import it and try again.";
 "summary.material.error.short"     = "This material is too short to summarise. It needs at least %1$lld words and has %2$lld.";
 "summary.edit.error.title"         = "Give the summary a title.";
 "summary.edit.error.tldr"          = "The TL;DR can't be empty.";
 "summary.edit.error.points"        = "Keep at least one key point.";
-"summary.reset"                    = "%1$lld h %2$lld m";
 "summary.generating.heading"       = "Generating summary";
 "summary.generating.a11y"          = "Generating summary. %@";
 "summary.action.edit"              = "Edit";
@@ -55,12 +62,12 @@
 "summary.edit.watermarkFooter"     = "Citation chips (%@) stay attached after you edit.";
 "summary.edit.discardTitle"        = "Discard your changes?";
 "summary.edit.keepEditing"         = "Keep editing";
-"summary.quota.title"              = "Daily limit reached";
-"summary.quota.body"               = "Your free AI generations reset in %@.";
+"summary.quota.title"              = "Monthly limit reached";
+"summary.quota.body"               = "Your free AI generations renew on %@.";
 "summary.quota.onDevice"           = "Switch to on-device engine";
 "summary.quota.onDeviceSubtitle"   = "Unlimited · private";
 "summary.quota.upgrade"            = "Upgrade plan";
-"summary.quota.upgradeSubtitle"    = "Plus BHD 1.900 / term";
+"summary.quota.upgradeSubtitle"    = "Plus BHD 2.900 / month";
 "summary.quota.later"              = "Try again later";
 "summary.quota.upgradeUnavailable" = "Sign in to see the plans available to you.";
 "summary.viewer.page"              = "Page %lld";

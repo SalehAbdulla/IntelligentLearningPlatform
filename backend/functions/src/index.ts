@@ -1,7 +1,7 @@
 /**
  * StudyForge — Cloud Functions
  *
- * STATUS: all four functions are IMPLEMENTED and typecheck. Tap's createCharge and tapWebhook are
+ * STATUS: all functions are IMPLEMENTED and typecheck. Tap's createCharge and tapWebhook are
  * ported from a working Tap integration (the `beyond` project), so the endpoints, the charge
  * payload, the status set and the X-Tap-Signature HMAC verification match a real deployment.
  * onUserCreate grants the default role and plan as custom claims at sign-up. rollupDailyMetrics
@@ -13,13 +13,15 @@
  * -------------------------------------
  * Cloud Functions are the only component that can produce an unbudgeted bill,
  * because the Blaze plan is tied to a billing account. Everything that can run
- * on-device does (docs/04 §4). So exactly four things live here:
+ * on-device does (docs/04 §4). The server-owned exceptions live here:
  *
  *   1. createCharge       : the Tap SECRET key must never ship inside the app
  *   2. tapWebhook         : entitlement is granted by the gateway, never by a
  *                           client that merely claims success
- *   3. rollupDailyMetrics : roll-ups must not become billable client writes
- *   4. onUserCreate       : the role claim must be server-owned, never client-chosen
+ *   3. refundCharge       : refunds require an admin-only server decision
+ *   4. rollupDailyMetrics : roll-ups must not become billable client writes
+ *   5. onUserCreate       : the role claim must be server-owned, never client-chosen
+ *   6. createStudyGroupWithModerator : group moderator assignment must be server-owned
  *
  * Anything else belongs in the app.
  */
@@ -30,7 +32,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { beforeUserCreated } from 'firebase-functions/v2/identity';
 import { defineSecret } from 'firebase-functions/params';
 import { initializeApp } from 'firebase-admin/app';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue, Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import {
   PLANS,
@@ -45,6 +47,13 @@ import {
   vatPortionOf,
   verifyTapSignature,
 } from './payments.js';
+import {
+  eligibleModerators,
+  isEligibleModerator,
+  normalizeGroupSubject,
+  resolveModeratorAssignment,
+  stableGroupId,
+} from '../moderator-policy.mjs';
 
 initializeApp();
 
@@ -747,4 +756,261 @@ async function rollupUser(
       );
   }
 }
+
+// ═════════════ F16 — create and assign a real group moderator ═════════════
+
+interface CreateStudyGroupRequest {
+  groupId?: string;
+  name?: string;
+  subject?: string;
+  inviteCode?: string;
+  ownerUid?: string;
+  ownerName?: string;
+  coverSeed?: number;
+}
+
+async function findSystemModerators(ownerUid: string): Promise<Array<{ uid: string; displayName: string }>> {
+  const auth = getAuth();
+  const users: Array<{
+    uid: string;
+    disabled?: boolean;
+    displayName?: string;
+    customClaims?: Record<string, unknown>;
+  }> = [];
+  let pageToken: string | undefined;
+  do {
+    const page = await auth.listUsers(1000, pageToken);
+    users.push(...page.users.map((user) => ({
+      uid: user.uid,
+      disabled: user.disabled,
+      displayName: user.displayName,
+      customClaims: user.customClaims,
+    })));
+    pageToken = page.pageToken;
+  } while (pageToken);
+  const eligible = eligibleModerators(users, ownerUid);
+  if (!eligible.length) {
+    throw new HttpsError('failed-precondition', 'No system admin account is available for moderator assignment.');
+  }
+  return eligible;
+}
+
+export const createStudyGroupWithModerator = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError('unauthenticated', 'Sign in before creating a group.');
+  }
+
+  const data = (request.data ?? {}) as CreateStudyGroupRequest;
+  const name = String(data.name ?? '').trim();
+  const subject = String(data.subject ?? '').trim();
+  const inviteCode = String(data.inviteCode ?? '').trim().toUpperCase();
+  const ownerUid = String(data.ownerUid ?? '').trim();
+  const ownerName = String(data.ownerName ?? '').trim();
+  const coverSeed = typeof data.coverSeed === 'number' ? data.coverSeed : 0;
+
+  if (!name) {
+    throw new HttpsError('invalid-argument', 'A group name is required.');
+  }
+  if (!subject) {
+    throw new HttpsError('invalid-argument', 'A subject is required.');
+  }
+  if (!inviteCode || inviteCode.length !== 6) {
+    throw new HttpsError('invalid-argument', 'A valid invite code is required.');
+  }
+  if (!ownerUid || ownerUid !== uid) {
+    throw new HttpsError('permission-denied', 'A student may create only their own group.');
+  }
+  if (!ownerName) {
+    throw new HttpsError('invalid-argument', 'A display name is required.');
+  }
+
+  const groupId = stableGroupId(ownerUid, subject);
+  if (groupId.length > 120) {
+    throw new HttpsError('invalid-argument', 'A valid group identity is required.');
+  }
+  const systemModerators = await findSystemModerators(ownerUid);
+  const fallbackModerator = systemModerators[0];
+  if (!fallbackModerator) {
+    throw new HttpsError('failed-precondition', 'No eligible moderator is available.');
+  }
+  const stableGroupRef = db.collection('groups').doc(groupId);
+  const creationKeyRef = db.collection('groupCreationKeys').doc(groupId);
+  const eligibleUids = new Set(systemModerators.map((moderator) => moderator.uid));
+
+  const assignment = await db.runTransaction(async (tx) => {
+    const creationKey = await tx.get(creationKeyRef);
+    let groupRef = stableGroupRef;
+    let existingGroup: DocumentSnapshot | undefined;
+    if (creationKey.exists) {
+      const mappedGroupId = creationKey.get('groupId');
+      if (creationKey.get('ownerUid') !== ownerUid
+        || creationKey.get('subjectKey') !== normalizeGroupSubject(subject)
+        || typeof mappedGroupId !== 'string'
+        || mappedGroupId.includes('/')) {
+        throw new HttpsError('failed-precondition', 'The logical group key is invalid.');
+      }
+      groupRef = db.collection('groups').doc(mappedGroupId);
+      existingGroup = await tx.get(groupRef);
+      if (!existingGroup.exists) {
+        throw new HttpsError('failed-precondition', 'The existing logical group is missing.');
+      }
+    } else {
+      const ownedGroups = await tx.get(
+        db.collection('groups').where('ownerUid', '==', ownerUid),
+      );
+      const matches = ownedGroups.docs.filter((group) =>
+        typeof group.get('subject') === 'string'
+        && normalizeGroupSubject(String(group.get('subject'))) === normalizeGroupSubject(subject),
+      );
+      if (matches.length > 1) {
+        throw new HttpsError('already-exists', 'Multiple legacy groups match this subject; manual deduplication is required.');
+      }
+      const matchingGroup = matches[0];
+      if (matchingGroup) {
+        groupRef = matchingGroup.ref;
+        existingGroup = matchingGroup;
+      } else {
+        existingGroup = await tx.get(groupRef);
+      }
+      if (!existingGroup) {
+        throw new HttpsError('internal', 'Unable to resolve the logical group record.');
+      }
+      if (existingGroup.exists && existingGroup.get('ownerUid') !== ownerUid) {
+        throw new HttpsError('already-exists', 'The logical group identity is owned by another account.');
+      }
+    }
+
+    const members = await tx.get(groupRef.collection('members'));
+    if (!existingGroup) {
+      throw new HttpsError('internal', 'Unable to resolve the logical group record.');
+    }
+    const parentModeratorUid = existingGroup.exists
+      ? existingGroup.get('moderatorUid')
+      : undefined;
+    const moderatorDocuments = members.docs
+      .filter((member) => member.get('role') === 'moderator')
+      .map((member) => ({
+        uid: member.id,
+        role: member.get('role'),
+        isSystemAdmin: member.get('isSystemAdmin'),
+        memberId: member.get('memberId'),
+      }));
+    if (moderatorDocuments.length > 450) {
+      throw new HttpsError('failed-precondition', 'Too many conflicting moderator documents; manual cleanup is required.');
+    }
+    let moderatorUid: string;
+    try {
+      moderatorUid = resolveModeratorAssignment({
+        ownerUid,
+        parentModeratorUid: typeof parentModeratorUid === 'string' ? parentModeratorUid : undefined,
+        moderatorDocuments,
+        eligibleUids,
+        fallbackUid: fallbackModerator.uid,
+      }).moderatorUid;
+    } catch (error) {
+      throw new HttpsError('failed-precondition', error instanceof Error ? error.message : 'Moderator assignment is invalid.');
+    }
+
+    let selectedAuthUser;
+    try {
+      selectedAuthUser = await getAuth().getUser(moderatorUid);
+    } catch {
+      throw new HttpsError('failed-precondition', 'Selected moderator account no longer exists.');
+    }
+    if (!isEligibleModerator({
+      uid: selectedAuthUser.uid,
+      disabled: selectedAuthUser.disabled,
+      customClaims: selectedAuthUser.customClaims,
+    }, ownerUid)) {
+      throw new HttpsError('failed-precondition', 'Selected moderator account is disabled, is the owner, or no longer has the admin role.');
+    }
+
+    const moderatorMemberRef = groupRef.collection('members').doc(moderatorUid);
+    const ownerMemberRef = groupRef.collection('members').doc(ownerUid);
+    const moderatorMember = members.docs.find((member) => member.id === moderatorUid);
+    const ownerMember = members.docs.find((member) => member.id === ownerUid);
+    const now = FieldValue.serverTimestamp();
+
+    if (!creationKey.exists) {
+      tx.create(creationKeyRef, {
+        ownerUid,
+        subjectKey: normalizeGroupSubject(subject),
+        groupId: groupRef.id,
+        createdAt: now,
+      });
+    }
+    const priorMemberUids = existingGroup.get('memberUids');
+    const memberUids = new Set(Array.isArray(priorMemberUids) ? priorMemberUids : []);
+    memberUids.add(ownerUid);
+    memberUids.add(moderatorUid);
+
+    // Existing valid assignments keep their identity and parent data. On first creation,
+    // values are taken from the request; on retry, stored values are authoritative.
+    tx.set(groupRef, {
+      ownerUid,
+      name: existingGroup.exists ? existingGroup.get('name') : name,
+      subject: existingGroup.exists ? existingGroup.get('subject') : subject,
+      inviteCode: existingGroup.exists ? existingGroup.get('inviteCode') : inviteCode,
+      coverSeed: existingGroup.exists ? existingGroup.get('coverSeed') : coverSeed,
+      moderatorUid,
+      memberUids: [...memberUids],
+      createdAt: existingGroup.exists ? existingGroup.get('createdAt') : now,
+      updatedAt: now,
+    }, { merge: true });
+
+    if (!ownerMember
+      || ownerMember.get('role') === 'moderator'
+      || ownerMember.get('isSystemAdmin') === true) {
+      tx.set(ownerMemberRef, {
+        role: 'member',
+        isSystemAdmin: false,
+        displayName: existingGroup.exists
+          ? ownerMember?.get('displayName') ?? ownerName
+          : ownerName,
+        isOwner: true,
+        isOnline: ownerMember?.get('isOnline') ?? true,
+        memberId: ownerUid,
+        updatedAt: now,
+      }, { merge: true });
+    }
+
+    for (const staleUid of moderatorDocuments.map((document) => document.uid)) {
+      if (staleUid !== moderatorUid && staleUid !== ownerUid) {
+        tx.set(groupRef.collection('members').doc(staleUid), {
+          role: 'member',
+          isSystemAdmin: false,
+          updatedAt: now,
+        }, { merge: true });
+      }
+    }
+
+    if (!moderatorMember
+      || moderatorMember.get('role') !== 'moderator'
+      || moderatorMember.get('isSystemAdmin') !== true
+      || moderatorMember.get('memberId') !== moderatorUid) {
+      tx.set(moderatorMemberRef, {
+        role: 'moderator',
+        displayName: moderatorMember?.get('displayName') ?? selectedAuthUser.displayName ?? 'StudyForge Admin',
+        isSystemAdmin: true,
+        isOwner: false,
+        isOnline: moderatorMember?.get('isOnline') ?? true,
+        memberId: moderatorUid,
+        updatedAt: now,
+      }, { merge: true });
+    }
+    return {
+      groupId: groupRef.id,
+      moderatorUid,
+      name: existingGroup.exists ? String(existingGroup.get('name') ?? name) : name,
+      subject: existingGroup.exists ? String(existingGroup.get('subject') ?? subject) : subject,
+      inviteCode: existingGroup.exists ? String(existingGroup.get('inviteCode') ?? inviteCode) : inviteCode,
+      coverSeed: existingGroup.exists && Number.isSafeInteger(existingGroup.get('coverSeed'))
+        ? Number(existingGroup.get('coverSeed'))
+        : coverSeed,
+    };
+  });
+
+  return assignment;
+});
 

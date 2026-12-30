@@ -148,7 +148,7 @@ enum AIError: Error, Equatable {
     var asAppError: AppError {
         switch self {
         case .unavailable(.quotaExhausted):
-            .aiQuotaExceeded(resetsAt: Self.nextMidnight())
+            .aiQuotaExceeded(renewsAt: Self.nextMonthStart())
         case .unavailable(.simulatorUnsupported),
              .unavailable(.deviceNotEligible),
              .unavailable(.appleIntelligenceNotEnabled),
@@ -174,8 +174,12 @@ enum AIError: Error, Equatable {
         }
     }
 
-    private static func nextMidnight() -> Date {
-        Calendar.current.startOfDay(for: Date()).addingTimeInterval(86_400)
+    /// The first instant of the next calendar month — when a monthly allowance is replaced.
+    ///
+    /// Calendar arithmetic rather than `+ 86_400 * 30`: months differ in length, and a student in
+    /// February must not be told their allowance renews in March's date.
+    private static func nextMonthStart() -> Date {
+        AIUsageMonth.nextStart(after: Date())
     }
 }
 

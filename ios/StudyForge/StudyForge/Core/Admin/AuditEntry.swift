@@ -13,7 +13,7 @@
 //
 //  WHY `detail` IS STORED TEXT
 //  ---------------------------
-//  An audit line has to say what changed ("Daily limit 20 → 50"), and that is a sentence with numbers
+//  An audit line has to say what changed ("Monthly limit 20 → 50"), and that is a sentence with numbers
 //  in it. Storing it is the honest choice for a record whose whole job is to be a faithful account of
 //  a moment; localising it later would rewrite history rather than describe it.
 //
@@ -123,7 +123,7 @@ extension AuditEntry {
             id: "a_2",
             action: .aiConfigChanged,
             actorName: "Shahad Ashoor",
-            detail: "Daily limit 20 -> 50",
+            detail: "Monthly limit 20 -> 50",
             createdAt: .now.addingTimeInterval(-3_600 * 4)
         ),
         AuditEntry(

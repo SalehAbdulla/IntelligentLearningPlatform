@@ -126,14 +126,14 @@ struct AIAdminView: View {
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
 
-            Text(viewModel.costUsedTitle(used: viewModel.usedToday, limit: viewModel.effectiveQuota))
+            Text(viewModel.costUsedTitle(used: viewModel.usedThisMonth, limit: viewModel.effectiveQuota))
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.textPrimary)
 
             // A plain bar rather than a chart: the number is the point, and the bar is the glance.
             GeometryReader { geometry in
                 let limit = max(viewModel.effectiveQuota, 1)
-                let fraction = min(1, Double(viewModel.usedToday) / Double(limit))
+                let fraction = min(1, Double(viewModel.usedThisMonth) / Double(limit))
                 ZStack(alignment: .leading) {
                     Capsule().fill(ColorTokens.outline)
                     Capsule()

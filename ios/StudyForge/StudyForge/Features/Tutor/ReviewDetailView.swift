@@ -29,7 +29,11 @@ struct ReviewDetailView: View {
         self.container = container
         _viewModel = State(initialValue: ReviewDetailViewModel(
             item: item,
-            store: container.courses
+            store: container.courses,
+            summaries: container.summaries,
+            decks: container.decks,
+            quizzes: container.quizzes,
+            ownerUid: container.session?.id
         ))
     }
 

@@ -77,6 +77,11 @@ struct ExamDateStorageTests {
 @MainActor
 struct StudyPlanWizardExamDateTests {
 
+    /// Step 2 no longer preselects days, so a test that wants a whole week asks for one.
+    private func selectEveryDay(_ viewModel: StudyPlanWizardViewModel) {
+        for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
+    }
+
     @Test("Switching an exam date on seeds one, and off clears it")
     func togglingAnExamDate() {
         let viewModel = StudyPlanWizardViewModel(store: InMemoryStudyPlanStore())
@@ -123,6 +128,7 @@ struct StudyPlanWizardExamDateTests {
 
         viewModel.subjectText = "Physics"
         viewModel.addSubject()
+        selectEveryDay(viewModel)
         viewModel.setExamDate(exam, for: "Physics")
 
         await viewModel.generate()
@@ -142,6 +148,7 @@ struct StudyPlanWizardExamDateTests {
 
         viewModel.subjectText = "Maths"
         viewModel.addSubject()
+        selectEveryDay(viewModel)
 
         await viewModel.generate()
 

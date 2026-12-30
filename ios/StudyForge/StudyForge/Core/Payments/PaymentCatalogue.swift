@@ -52,6 +52,63 @@ enum MoneyCurrency {
     static let minorUnitsPerMajor = 1000
 }
 
+/// One entitlement a plan grants, and how much of it.
+///
+/// WHY A TABLE AND NOT A SWITCH PER SCREEN
+/// ---------------------------------------
+/// Every limit the paywall, the compare table, the receipt and the subscription screen show is read
+/// from here, so a number can only be changed in one place and no two screens can disagree about
+/// it. The three features that are not a simple count (publishing a quiz, competitions, and the pair
+/// of groups × members) are modelled with the same record rather than with extra flags: `isUnlocked`
+/// says whether the tier has it at all, `cap` is how much, and `perUnit` is the second half of a
+/// pair.
+struct PlanEntitlement: Equatable, Sendable, Identifiable {
+
+    /// What the row is about.
+    enum Feature: String, Sendable, CaseIterable, Identifiable {
+        case aiGenerations
+        case savedMaterials
+        case privateGroups
+        case publishQuiz
+        case competitions
+
+        var id: String { rawValue }
+
+        /// The row's label on the paywall and the compare table.
+        var title: String {
+            switch self {
+            case .aiGenerations: L10n.subscriptionFeatureAI.string
+            case .savedMaterials: L10n.subscriptionFeatureMaterials.string
+            case .privateGroups: L10n.subscriptionFeatureGroupsMembers.string
+            case .publishQuiz: L10n.subscriptionFeaturePublish.string
+            case .competitions: L10n.subscriptionFeatureCompetitions.string
+            }
+        }
+    }
+
+    let feature: Feature
+
+    /// Whether this tier has the feature at all. `false` is what the screens draw as "Locked".
+    let isUnlocked: Bool
+
+    /// How many a month, or how many in total — `nil` when the tier does not cap it.
+    let cap: Int?
+
+    /// The second number of a pair: members per private group. `nil` for every other feature.
+    let perUnit: Int?
+
+    var id: String { feature.rawValue }
+
+    /// The value as the compare table's cell: a number, `Unlimited`, or `Locked`.
+    var displayValue: String {
+        guard isUnlocked else { return L10n.subscriptionLocked.string }
+        guard let cap else { return L10n.subscriptionUnlimited.string }
+        if let perUnit { return L10n.subscriptionGroupsMembersValue.string(cap, perUnit) }
+        if feature == .competitions { return L10n.subscriptionPerMonthValue.string(cap) }
+        return "\(cap)"
+    }
+}
+
 /// The single source of plan pricing and entitlements (docs/04 §6's BHD table).
 enum PaymentCatalogue {
 
@@ -65,6 +122,79 @@ enum PaymentCatalogue {
     /// The plan carrying L01's "recommended" ribbon.
     static let recommendedPlan: SubscriptionPlan = .plus
 
+    /// The five limits every plan is judged by, in the order the screens show them.
+    ///
+    /// ONE table, read by the plan cards, the compare matrix, the receipt's "unlocked" list and the
+    /// subscription screen. The AI ceiling comes from `SubscriptionPlan.monthlyAIGenerationLimit`
+    /// rather than from a literal here, because that is the number the governor ENFORCES — a second
+    /// copy would be a screen promising an allowance the app does not give.
+    static func entitlements(for plan: SubscriptionPlan) -> [PlanEntitlement] {
+        [
+            PlanEntitlement(
+                feature: .aiGenerations,
+                isUnlocked: true,
+                cap: plan.monthlyAIGenerationLimit == .max ? nil : plan.monthlyAIGenerationLimit,
+                perUnit: nil
+            ),
+            PlanEntitlement(
+                feature: .savedMaterials,
+                isUnlocked: true,
+                cap: savedMaterials(for: plan),
+                perUnit: nil
+            ),
+            PlanEntitlement(
+                feature: .privateGroups,
+                isUnlocked: true,
+                cap: privateGroups(for: plan),
+                perUnit: membersPerGroup(for: plan)
+            ),
+            // Publishing a quiz — and so earning stars from it — is a paid feature with no cap.
+            PlanEntitlement(feature: .publishQuiz, isUnlocked: plan.isPaid, cap: nil, perUnit: nil),
+            // Competitions are paid-only, and Plus's are limited per month; Pro's are not.
+            PlanEntitlement(
+                feature: .competitions,
+                isUnlocked: plan.isPaid,
+                cap: plan == .plus ? competitionsPerMonth : nil,
+                perUnit: nil
+            ),
+        ]
+    }
+
+    /// One entitlement, or `nil` for a feature no plan has.
+    static func entitlement(_ feature: PlanEntitlement.Feature, for plan: SubscriptionPlan) -> PlanEntitlement? {
+        entitlements(for: plan).first { $0.feature == feature }
+    }
+
+    /// Saved materials a plan may hold, or `nil` for unlimited (docs/04 §6).
+    static func savedMaterials(for plan: SubscriptionPlan) -> Int? {
+        switch plan {
+        case .free: 20
+        case .plus: 200
+        case .pro: nil
+        }
+    }
+
+    /// Private group spaces a plan may own. Pro is FIVE rather than unlimited — the design caps it.
+    static func privateGroups(for plan: SubscriptionPlan) -> Int? {
+        switch plan {
+        case .free: 1
+        case .plus: 3
+        case .pro: 5
+        }
+    }
+
+    /// Members a private group may hold, per plan.
+    static func membersPerGroup(for plan: SubscriptionPlan) -> Int? {
+        switch plan {
+        case .free: 5
+        case .plus: 7
+        case .pro: 10
+        }
+    }
+
+    /// Competitions Plus may run a month. Pro's are uncapped; Free has none.
+    static let competitionsPerMonth = 10
+
     /// Price in fils for a plan and term, or `nil` when the combination is not sold.
     ///
     /// Free has no annual term and never will, a paid annual price for a free plan is a
@@ -73,9 +203,9 @@ enum PaymentCatalogue {
     static func priceInFils(_ plan: SubscriptionPlan, _ term: BillingTerm) -> Int? {
         switch (plan, term) {
         case (.free, _): nil
-        case (.plus, .monthly): 1_900
+        case (.plus, .monthly): 2_900
         case (.plus, .annual): 19_000
-        case (.pro, .monthly): 4_900
+        case (.pro, .monthly): 7_500
         case (.pro, .annual): 49_000
         }
     }
@@ -121,27 +251,22 @@ extension SubscriptionPlan {
     /// by the receipt to decide what a purchase actually unlocked.
     var isPaid: Bool { self != .free }
 
-    /// Saved materials the plan may hold, or `nil` for unlimited (docs/04 §6).
-    var includedMaterials: Int? {
-        switch self {
-        case .free: 20
-        case .plus: 200
-        case .pro: nil
-        }
-    }
+    /// Saved materials the plan may hold, or `nil` for unlimited.
+    ///
+    /// Delegates to `PaymentCatalogue`, which is where every limit lives: this accessor exists so
+    /// callers that already hold a plan do not have to reach for the catalogue, not as a second
+    /// place to keep the numbers.
+    var includedMaterials: Int? { PaymentCatalogue.savedMaterials(for: self) }
 
-    /// Group revision spaces the plan may own, or `nil` for unlimited.
-    var includedGroupSpaces: Int? {
-        switch self {
-        case .free: 1
-        case .plus: 5
-        case .pro: nil
-        }
-    }
+    /// Private group spaces the plan may own, or `nil` for unlimited.
+    var includedGroupSpaces: Int? { PaymentCatalogue.privateGroups(for: self) }
+
+    /// Members a private group may hold on this plan.
+    var membersPerGroup: Int? { PaymentCatalogue.membersPerGroup(for: self) }
 
     /// The plans strictly below this one (cheapest first), the tiers a receipt's
     /// "unlocked features" delta is measured against (L08).
     var upgradedFrom: [SubscriptionPlan] {
-        SubscriptionPlan.allCases.filter { $0.dailyAIGenerationLimit < dailyAIGenerationLimit }
+        SubscriptionPlan.allCases.filter { $0.monthlyAIGenerationLimit < monthlyAIGenerationLimit }
     }
 }

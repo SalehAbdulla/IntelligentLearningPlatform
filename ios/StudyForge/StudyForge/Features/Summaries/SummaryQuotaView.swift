@@ -39,8 +39,8 @@ struct SummaryQuotaView: View {
                         .foregroundStyle(ColorTokens.textPrimary)
                         .accessibilityAddTraits(.isHeader)
 
-                    TimelineView(.periodic(from: .now, by: 60)) { context in
-                        Text(SummaryCopy.quotaBody(viewModel.resetText(now: context.date)))
+                    TimelineView(.periodic(from: .now, by: 60)) { _ in
+                        Text(SummaryCopy.quotaBody(viewModel.renewsOn))
                             .font(.sfCallout)
                             .foregroundStyle(ColorTokens.textSecondary)
                             .multilineTextAlignment(.center)
