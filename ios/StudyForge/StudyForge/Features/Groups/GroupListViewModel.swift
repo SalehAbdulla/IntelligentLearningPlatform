@@ -185,8 +185,14 @@ final class GroupListViewModel {
         onlineMemberIdsByGroup = onlineIds
     }
 
-    /// Creates a group owned by `ownerName`, who is the first member and the host of its quizzes.
-    func create(ownerName: String) async {
+    /// Creates a group owned by `ownerName`, who is the first member and the host of its quizzes, wearing
+    /// the look the create sheet chose.
+    ///
+    /// Both appearance values are OPTIONAL and default `nil` — "the group's own default mark, and the hue
+    /// its name seeds" — so every existing call site and test keeps the behaviour it had, and a group
+    /// stored before these fields existed still decodes (`StudyGroup.init(from:)` reads them with
+    /// `decodeIfPresent`).
+    func create(ownerName: String, iconName: String? = nil, colorName: String? = nil) async {
         guard let trimmed = StudyGroup.normalisedName(name), !isCreating else { return }
 
         // The PLAN's ceiling, checked against what this student owns RIGHT NOW, so a group they
@@ -203,7 +209,9 @@ final class GroupListViewModel {
 
         let group = StudyGroup(
             name: trimmed,
-            members: [GroupMember(name: ownerName, isOwner: true, isOnline: true, uid: meUid)]
+            members: [GroupMember(name: ownerName, isOwner: true, isOnline: true, uid: meUid)],
+            iconName: iconName,
+            colorName: colorName
         )
 
         do {

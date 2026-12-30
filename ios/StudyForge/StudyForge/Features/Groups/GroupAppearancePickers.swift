@@ -117,6 +117,34 @@ struct GroupColourPicker: View {
     }
 }
 
+/// A small live preview of the chosen look: the icon in the chosen colour, on the tile the list and the
+/// board will draw.
+///
+/// `name` matters even though nothing is stored for it: with no colour chosen the tile takes the hue the
+/// NAME seeds, which is exactly what a group created without touching the pickers looks like.
+struct GroupAppearancePreview: View {
+
+    let name: String
+    let iconName: String?
+    let colorName: String?
+
+    var body: some View {
+        let tint: Color = GroupAppearance.color(named: colorName)
+            ?? GroupAppearance.seededTint(forName: name)
+        let symbol: String = GroupAppearance.icon(named: iconName)
+        return RoundedRectangle(cornerRadius: Radius.m)
+            .fill(tint.opacity(0.18))
+            .frame(width: GroupLayout.headerMark, height: GroupLayout.headerMark)
+            .overlay(
+                Image(systemName: symbol)
+                    .font(.sfTitleS)
+                    .foregroundStyle(tint)
+            )
+            // Decorative: the pickers below are the controls, and they carry their own labels.
+            .accessibilityHidden(true)
+    }
+}
+
 /// A picker's heading: the same words, type and header trait in whichever sheet draws it.
 private struct GroupPickerHeading: View {
 

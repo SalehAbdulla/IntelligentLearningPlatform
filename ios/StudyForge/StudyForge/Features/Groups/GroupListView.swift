@@ -87,6 +87,11 @@ struct GroupListView: View {
     @State private var viewModel: GroupListViewModel
     @State private var isCreating = false
     @State private var isJoining = false
+
+    /// The look the create sheet is choosing. `nil` is "the group's own default mark, and the hue its
+    /// name seeds", so an untouched sheet creates exactly what it used to.
+    @State private var newIconName: String?
+    @State private var newColorName: String?
     @FocusState private var isCodeFocused: Bool
 
     private let store: any GroupStore
@@ -381,6 +386,17 @@ struct GroupListView: View {
                         onSubmit: { Task { await create() } }
                     )
 
+                    // The sheet's own name is what the preview seeds from, so the tile shows the colour
+                    // this group will actually get before anything is chosen.
+                    GroupAppearancePreview(
+                        name: viewModel.name,
+                        iconName: newIconName,
+                        colorName: newColorName
+                    )
+
+                    GroupIconPicker(label: GroupCopy.iconHeading, selection: $newIconName)
+                    GroupColourPicker(label: GroupCopy.colourHeading, selection: $newColorName)
+
                     if let limitMessage = viewModel.limitMessage {
                         Text(limitMessage)
                             .font(.sfCallout)
@@ -416,11 +432,14 @@ struct GroupListView: View {
     /// about the attempt in front of them rather than an older one.
     private func beginCreating() {
         viewModel.clearLimitMessage()
+        // A reopened sheet starts from the defaults rather than from the last group's look.
+        newIconName = nil
+        newColorName = nil
         isCreating = true
     }
 
     private func create() async {
-        await viewModel.create(ownerName: me)
+        await viewModel.create(ownerName: me, iconName: newIconName, colorName: newColorName)
         // The sheet closes only when a group was actually made: a refusal by the plan's ceiling keeps
         // it open, with the message beside the field the student was filling in.
         if viewModel.error == nil && viewModel.limitMessage == nil { isCreating = false }

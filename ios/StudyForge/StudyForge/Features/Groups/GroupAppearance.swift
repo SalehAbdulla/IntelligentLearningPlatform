@@ -93,9 +93,26 @@ enum GroupAppearance {
     /// The symbol a group draws: its owner's choice when it is one of the offered icons, and otherwise
     /// the default mark — so a symbol a later build dropped falls back rather than drawing nothing.
     static func icon(for group: StudyGroup) -> String {
-        guard let chosen = group.iconName, icons.contains(where: { $0.id == chosen }) else {
-            return defaultIcon
-        }
-        return chosen
+        icon(named: group.iconName)
+    }
+
+    /// The symbol a NAME resolves to.
+    ///
+    /// Split out so the create sheet — which has no group yet — resolves a choice exactly the way the
+    /// board and the list do, rather than growing a second rule.
+    static func icon(named name: String?) -> String {
+        guard let name, icons.contains(where: { $0.id == name }) else { return defaultIcon }
+        return name
+    }
+
+    /// The hue a group NAME seeds, for a screen that has no group yet.
+    ///
+    /// The same palette and the same `StudyGroup.seed(for:)` the group itself uses, so the create sheet's
+    /// preview shows the colour the list WILL draw for the name being typed — which is exactly what a
+    /// group created without touching the pickers gets.
+    static func seededTint(forName name: String) -> Color {
+        let palette = ColorTokens.Subject.all
+        guard !palette.isEmpty else { return ColorTokens.primary }
+        return palette[abs(StudyGroup.seed(for: name)) % palette.count]
     }
 }
