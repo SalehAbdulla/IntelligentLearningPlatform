@@ -25,6 +25,8 @@ struct GroupQuizCatalogView: View {
     @State private var activeSheet: Sheet?
     @State private var usageError: AppError?
     @State private var competitionsStartedThisMonth = 0
+    @State private var joinCode = ""
+    @State private var joinNotice: String?
 
     let group: StudyGroup?
     let me: String
@@ -83,24 +85,39 @@ struct GroupQuizCatalogView: View {
     }
 
     private var lockedState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s4) {
-            Label("Group quizzes are locked", systemImage: "lock.fill")
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Label("Group quizzes are locked", systemImage: "lock.fill")
+                        .font(.sfTitleM)
+                        .foregroundStyle(ColorTokens.textPrimary)
 
-            Text("Free users cannot start group competitions. Plus includes 10 starts per calendar month; Pro is unlimited.")
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
+                    Text("Free users cannot start group competitions. Plus includes 10 starts per calendar month; Pro is unlimited.")
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
-            Button(L10n.subscriptionUpgrade.string) {
-                activeSheet = .upgrade
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Text("Still open on Free")
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textPrimary)
+
+                    Text("Subject group chat · your own quizzes · study plan · progress")
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Spacing.s4)
+                .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+
+                SFPrimaryButton(title: "See plans") { activeSheet = .upgrade }
             }
-            .font(.sfBodyEmph)
-            .foregroundStyle(ColorTokens.primary)
-            .frame(minHeight: Layout.minTouchTarget)
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Layout.screenMargin)
     }
 
     private var planUnavailableState: some View {
@@ -127,44 +144,22 @@ struct GroupQuizCatalogView: View {
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
 
+                joinByCodeSection
+
+                if let joinNotice {
+                    Text(joinNotice)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.warningText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 if quizzes.isEmpty {
                     Text(L10n.groupQuizNoQuizzes.string)
                         .font(.sfCallout)
                         .foregroundStyle(ColorTokens.textSecondary)
                 } else {
                     ForEach(quizzes) { quiz in
-                        Button {
-                            Task { await startCompetition(quiz) }
-                        } label: {
-                            VStack(alignment: .leading, spacing: Spacing.s2) {
-                                HStack {
-                                    Text(quiz.title)
-                                        .font(.sfBodyEmph)
-                                        .foregroundStyle(ColorTokens.textPrimary)
-                                        .multilineTextAlignment(.leading)
-                                    Spacer(minLength: Spacing.s2)
-                                    Image(systemName: "arrow.up.right")
-                                        .foregroundStyle(ColorTokens.primary)
-                                }
-                                if let average = quiz.averageRating {
-                                    Text(String(format: "%.1f ★ average · %@", average, ratingCountText(quiz.ratings.count)))
-                                        .font(.sfCaption)
-                                        .foregroundStyle(ColorTokens.textSecondary)
-                                } else {
-                                    Text("No ratings yet · 0 ratings")
-                                        .font(.sfCaption)
-                                        .foregroundStyle(ColorTokens.textSecondary)
-                                }
-                                Text("Local join code: \(quiz.joinCode)")
-                                    .font(.sfCaption)
-                                    .foregroundStyle(ColorTokens.textSecondary)
-                                    .textSelection(.enabled)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(Spacing.s3)
-                            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
-                        }
-                        .buttonStyle(.plain)
+                        card(quiz)
                     }
                 }
 
@@ -188,6 +183,93 @@ struct GroupQuizCatalogView: View {
         }
     }
 
+    /// "Join with a code" — resolves a code against THIS device's quizzes.
+    ///
+    /// The code lives on the quiz (derived from its id when an older quiz has none), so it is stable
+    /// across launches. Cross-device lookup is Planned and the catalog says so.
+    private var joinByCodeSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Text("Join with a code")
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textPrimary)
+
+            HStack(spacing: Spacing.s2) {
+                TextField("", text: $joinCode)
+                    .font(.sfMono)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .padding(Spacing.s3)
+                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.m)
+                            .stroke(ColorTokens.outline, lineWidth: 1)
+                    )
+                    .onChange(of: joinCode) { _, newValue in
+                        let cleaned = newValue.uppercased().filter { $0.isLetter || $0.isNumber }
+                        joinCode = String(cleaned.prefix(6))
+                    }
+                    .accessibilityLabel("Competition code")
+
+                Button {
+                    Task { await joinByCode() }
+                } label: {
+                    Text("Join")
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(
+                            joinCode.count == 6 ? ColorTokens.primary : ColorTokens.textTertiary
+                        )
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                }
+                .buttonStyle(.plain)
+                .disabled(joinCode.count != 6)
+            }
+
+            Text("Codes resolve on this device. Codes work across devices is Planned.")
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func card(_ quiz: Quiz) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
+                Text(quiz.title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .multilineTextAlignment(.leading)
+
+                Spacer(minLength: Spacing.s2)
+
+                Image(systemName: "arrow.up.right")
+                    .foregroundStyle(ColorTokens.primary)
+                    .accessibilityHidden(true)
+            }
+
+            if let average = quiz.averageRating {
+                Text(String(format: "%.1f ★ average · %@", average, ratingCountText(quiz.ratings.count)))
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            } else {
+                Text("No ratings yet · 0 ratings")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+
+            Text("Local join code: \(quiz.joinCode)")
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .textSelection(.enabled)
+
+            SFPrimaryButton(title: "Join competition") {
+                Task { await startCompetition(quiz) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s3)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+    }
+
     private func load() async {
         guard hasPaidAccess else { return }
         isLoading = true
@@ -204,6 +286,32 @@ struct GroupQuizCatalogView: View {
         } catch {
             self.error = AppError.from(error)
         }
+    }
+
+    /// Resolves a typed code to a competition and starts it.
+    ///
+    /// A code that matches nothing is named rather than ignored, and the message says why: the
+    /// catalogue only knows this device's quizzes.
+    private func joinByCode() async {
+        let code = joinCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !code.isEmpty else { return }
+
+        joinNotice = nil
+        usageError = nil
+
+        // A code can be typed before `load()` finishes; read once more rather than reporting a
+        // false "no quiz" because the list was still empty.
+        if quizzes.isEmpty {
+            quizzes = (try? await quizStore.all()) ?? quizzes
+        }
+
+        guard let quiz = quizzes.first(where: { $0.joinCode == code }) else {
+            joinNotice = "No quiz on this device uses the code \(code). Cross-device codes are Planned."
+            return
+        }
+
+        joinCode = ""
+        await startCompetition(quiz)
     }
 
     private func startCompetition(_ quiz: Quiz) async {
