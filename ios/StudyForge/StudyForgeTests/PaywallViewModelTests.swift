@@ -144,22 +144,25 @@ struct PaywallViewModelTests {
         #expect(viewModel.tagline(.pro).lowercased().contains("a fair-use limit may apply"))
     }
 
-    @Test("The member cap is 5, 15 and 30, and the row says the limits are coming soon")
-    func proposedMemberCaps() {
+    @Test("The member limits are the catalogue's, and the card states them as entitlements")
+    func memberLimits() {
         let viewModel = makeViewModel()
 
-        #expect(viewModel.proposedMemberCap(.free) == 5)
-        #expect(viewModel.proposedMemberCap(.plus) == 15)
-        #expect(viewModel.proposedMemberCap(.pro) == 30)
+        #expect(viewModel.membersPerGroup(.free) == 5)
+        #expect(viewModel.membersPerGroup(.plus) == 7)
+        #expect(viewModel.membersPerGroup(.pro) == 10)
 
-        // "coming soon" is the whole point: the cap is not enforced anywhere, so the row must not
-        // read as a limit the app applies today.
+        // One row per limit, and the private-group row carries both numbers.
         for plan in SubscriptionPlan.allCases {
-            let row = viewModel.proposedMembersRow(plan)
-            #expect(row.contains("coming soon"))
-            #expect(row.contains("\(viewModel.proposedMemberCap(plan))"))
-            #expect(row.contains("members per group"))
+            let rows = viewModel.limitRows(plan)
+            #expect(rows.count == PlanEntitlement.Feature.allCases.count)
+            #expect(rows.contains { $0.contains("\(viewModel.membersPerGroup(plan)) members") })
         }
+
+        // Free has no publishing and no competitions, and the card says so in words.
+        #expect(viewModel.entitlementValue(.publishQuiz, .free) == L10n.subscriptionLocked.string)
+        #expect(viewModel.entitlementValue(.competitions, .plus)
+            == L10n.subscriptionPerMonthValue.string(10))
     }
 
     // MARK: - The price lines (L01)
@@ -234,10 +237,10 @@ struct PaywallViewModelTests {
         let free = viewModel.leavesOutBody(.free)
         #expect(free.contains("\(SubscriptionPlan.free.monthlyAIGenerationLimit)"))
         #expect(free.contains("\(SubscriptionPlan.free.includedMaterials ?? 0)"))
-        #expect(free.contains("\(viewModel.proposedMemberCap(.free))"))
+        #expect(free.contains("\(viewModel.membersPerGroup(.free))"))
 
         #expect(viewModel.leavesOutBody(.plus).contains("Unlimited AI generations"))
-        #expect(viewModel.leavesOutBody(.plus).contains("\(viewModel.proposedMemberCap(.plus))"))
+        #expect(viewModel.leavesOutBody(.plus).contains("\(viewModel.membersPerGroup(.plus))"))
 
         #expect(viewModel.leavesOutBody(.pro).contains("Nothing in the limits above"))
         #expect(viewModel.leavesOutBody(.pro).lowercased().contains("a fair-use limit may apply"))
