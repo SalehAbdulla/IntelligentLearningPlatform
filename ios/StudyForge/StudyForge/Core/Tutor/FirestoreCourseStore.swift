@@ -138,15 +138,23 @@ actor FirestoreCourseStore: CourseStore {
 
     func approveReviewItems(_ items: [ReviewItem]) async throws {
         do {
-            let batch = db.batch()
+            let batchLimit = 400
+            var batch = db.batch()
+            var operations = 0
             for item in items {
                 batch.setData(
                     TutorFirestoreMapper.reviewItemDocument(item),
                     forDocument: db.collection("reviewQueue").document(item.id),
                     merge: true
                 )
+                operations += 1
+                if operations == batchLimit {
+                    try await batch.commit()
+                    batch = db.batch()
+                    operations = 0
+                }
             }
-            try await batch.commit()
+            if operations > 0 { try await batch.commit() }
         } catch {
             throw TutorError.storageFailed
         }

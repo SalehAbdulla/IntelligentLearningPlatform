@@ -36,6 +36,12 @@ struct Quiz: Identifiable, Equatable, Sendable, Codable {
 
     let createdAt: Date
 
+    /// Optional publisher UID. Nil means legacy/local quiz with no verified authorship.
+    let ownerUid: String?
+
+    /// Persisted quiz ratings keyed by reviewer UID.
+    var ratings: [QuizRating]
+
     init(
         id: String = UUID().uuidString,
         title: String,
@@ -44,7 +50,9 @@ struct Quiz: Identifiable, Equatable, Sendable, Codable {
         questions: [QuizQuestion],
         timerMinutes: Int? = nil,
         attempts: [QuizAttempt] = [],
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        ownerUid: String? = nil,
+        ratings: [QuizRating] = []
     ) {
         self.id = id
         self.title = title
@@ -54,6 +62,8 @@ struct Quiz: Identifiable, Equatable, Sendable, Codable {
         self.timerMinutes = timerMinutes
         self.attempts = attempts
         self.createdAt = createdAt
+        self.ownerUid = ownerUid
+        self.ratings = ratings
     }
 
     /// Whether the quiz runs against a clock.
@@ -134,4 +144,19 @@ struct QuizTopicScore: Equatable, Sendable {
 
     var fraction: Double { total == 0 ? 0 : Double(correct) / Double(total) }
     var percent: Int { Int((fraction * 100).rounded()) }
+}
+
+/// One learner's 1–5 rating for a quiz.
+struct QuizRating: Identifiable, Equatable, Sendable, Codable {
+    let id: String
+    let reviewerUid: String
+    var rating: Int
+    let createdAt: Date
+
+    init(reviewerUid: String, rating: Int, createdAt: Date = .now) {
+        self.id = reviewerUid
+        self.reviewerUid = reviewerUid
+        self.rating = min(5, max(1, rating))
+        self.createdAt = createdAt
+    }
 }

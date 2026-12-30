@@ -86,13 +86,71 @@ xcrun simctl install "$UDID" "$APP_PATH"
 if [[ -f .env.local ]]; then
   while IFS='=' read -r key value; do
     case "$key" in
-      GEMINI_API_KEY|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)
+      GEMINI_API_KEY|GEMINI_MODEL|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)
         if [[ -n "${value:-}" ]]; then
           export "SIMCTL_CHILD_$key=$value"
         fi
         ;;
     esac
-  done < <(grep -E '^(GEMINI_API_KEY|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)=' .env.local || true)
+  done < <(grep -E '^(GEMINI_API_KEY|GEMINI_MODEL|CLOUDINARY_CLOUD_NAME|CLOUDINARY_UPLOAD_PRESET)=' .env.local || true)
+fi
+
+# Xcode scheme Run environment variables are useful in the editor, but `simctl
+# launch` does not inherit them. Fall back to the existing user-local scheme so
+# the VS Code launcher reaches the same runtime configuration. This only reads
+# gitignored user data; it never creates or writes a key.
+if [[ -z "${SIMCTL_CHILD_GEMINI_API_KEY:-}" ]]; then
+  SCHEME_FILE="$(find "$PROJECT"/xcuserdata -path '*/xcschemes/'"$SCHEME"'.xcscheme' -print -quit 2>/dev/null || true)"
+  if [[ -n "$SCHEME_FILE" ]]; then
+    SCHEME_GEMINI_KEY="$(python3 - "$SCHEME_FILE" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+    for variable in root.findall('.//EnvironmentVariable'):
+        if variable.get('key') == 'GEMINI_API_KEY' and variable.get('isEnabled') == 'YES':
+            value = variable.get('value', '').strip()
+            if value:
+                print(value)
+                break
+except Exception:
+    pass
+PY
+)"
+    if [[ -n "$SCHEME_GEMINI_KEY" ]]; then
+      export SIMCTL_CHILD_GEMINI_API_KEY="$SCHEME_GEMINI_KEY"
+    fi
+  fi
+fi
+
+if [[ -z "${SIMCTL_CHILD_GEMINI_MODEL:-}" ]]; then
+  SCHEME_FILE_FOR_MODEL="$(find "$PROJECT"/xcuserdata -path '*/xcschemes/'"$SCHEME"'.xcscheme' -print -quit 2>/dev/null || true)"
+  if [[ -n "$SCHEME_FILE_FOR_MODEL" ]]; then
+    SCHEME_GEMINI_MODEL="$(python3 - "$SCHEME_FILE_FOR_MODEL" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+    for variable in root.findall('.//EnvironmentVariable'):
+        if variable.get('key') == 'GEMINI_MODEL' and variable.get('isEnabled') == 'YES':
+            value = variable.get('value', '').strip()
+            if value:
+                print(value)
+                break
+except Exception:
+    pass
+PY
+)"
+    if [[ -n "$SCHEME_GEMINI_MODEL" ]]; then
+      export SIMCTL_CHILD_GEMINI_MODEL="$SCHEME_GEMINI_MODEL"
+    fi
+  fi
+fi
+
+if [[ -z "${SIMCTL_CHILD_GEMINI_MODEL:-}" ]]; then
+  export SIMCTL_CHILD_GEMINI_MODEL="gemini-3.5-flash-lite"
 fi
 
 step "Launching $BUNDLE_ID"

@@ -27,13 +27,14 @@ struct LiveQuizView: View {
     /// Drives both clocks: the lobby filling in, and the per-question countdown.
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil) {
+    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil, meUid: String? = nil) {
         _viewModel = State(
             initialValue: LiveQuizViewModel(
                 group: group,
                 me: me,
                 quizStore: quizStore,
-                initialQuizId: initialQuizId
+                initialQuizId: initialQuizId,
+                meUid: meUid
             )
         )
     }
@@ -374,6 +375,7 @@ struct LiveQuizView: View {
                 ForEach(1...5, id: \.self) { rating in
                     Button {
                         selectedRating = rating
+                        Task { await viewModel.saveRating(rating) }
                     } label: {
                         Image(systemName: (selectedRating ?? 0) >= rating ? "star.fill" : "star")
                             .foregroundStyle(ColorTokens.primary)
@@ -385,12 +387,12 @@ struct LiveQuizView: View {
             }
 
             if let selectedRating {
-                Text("Selected \(selectedRating)/5 locally; it is not saved.")
+                Text("Selected \(selectedRating)/5. Ratings are persisted per signed-in account.")
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
             }
 
-            Text("Saved ratings and author self-rating checks are Planned; quiz authorship is not stored.")
+            Text("Quiz authors cannot rate their own quiz.")
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textSecondary)
         }

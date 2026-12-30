@@ -23,6 +23,7 @@ struct GroupListView: View {
     private let me: String
     private let currentUserID: String
     private let currentUserRole: AppRole
+    private let assignmentCaller: any GroupModeratorAssignmentCaller
 
     init(
         store: any GroupStore,
@@ -30,15 +31,22 @@ struct GroupListView: View {
         quizzes: any QuizStore,
         me: String,
         currentUserID: String = "",
-        currentUserRole: AppRole = .student
+        currentUserRole: AppRole = .student,
+        assignmentCaller: (any GroupModeratorAssignmentCaller)? = nil
     ) {
+        let caller = assignmentCaller ?? FirebaseGroupModeratorAssignmentCaller()
         self.store = store
         self.materials = materials
         self.quizzes = quizzes
         self.me = me
         self.currentUserID = currentUserID
         self.currentUserRole = currentUserRole
-        _viewModel = State(initialValue: GroupListViewModel(store: store))
+        self.assignmentCaller = caller
+        _viewModel = State(initialValue: GroupListViewModel(
+            store: store,
+            ownerUid: currentUserID.isEmpty ? nil : currentUserID,
+            assignmentCaller: caller
+        ))
     }
     var body: some View {
         Group {
@@ -193,10 +201,20 @@ struct GroupListView: View {
                         onSubmit: { Task { await create() } }
                     )
 
+                    SFTextField(
+                        label: "Subject",
+                        text: $viewModel.subject,
+                        placeholder: "e.g. Databases",
+                        submitLabel: .done,
+                        autocorrectionDisabled: false,
+                        onSubmit: { Task { await create() } }
+                    )
+
                     SFPrimaryButton(
                         title: viewModel.createTitle,
                         isLoading: viewModel.isCreating,
-                        isEnabled: !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                        isEnabled: !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            && !viewModel.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                         action: { Task { await create() } },
                         loadingTitle: viewModel.creatingTitle
                     )

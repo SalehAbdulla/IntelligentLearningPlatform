@@ -455,6 +455,8 @@ extension FirebaseAuthService {
     static func map(_ error: any Error) -> AuthError {
         let nsError = error as NSError
 
+        print("[FirebaseAuth] raw error: domain=\(nsError.domain) code=\(nsError.code) description=\(nsError.localizedDescription) reflected=\(String(reflecting: error))")
+
         // A connectivity failure surfaces as URLError, not an Auth error, so it is
         // checked first. Missing this is why "no internet" so often shows up in apps as
         // "wrong password".

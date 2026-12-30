@@ -23,6 +23,7 @@ struct GroupQuizCatalogView: View {
     @State private var isLoading = false
     @State private var error: AppError?
     @State private var activeSheet: Sheet?
+    @State private var usageError: AppError?
 
     let group: StudyGroup?
     let me: String
@@ -72,7 +73,8 @@ struct GroupQuizCatalogView: View {
                         group: group,
                         me: me,
                         quizStore: quizStore,
-                        initialQuizId: quiz.id
+                        initialQuizId: quiz.id,
+                        meUid: container?.session?.id
                     )
                 }
             }
@@ -131,7 +133,7 @@ struct GroupQuizCatalogView: View {
                 } else {
                     ForEach(quizzes) { quiz in
                         Button {
-                            activeSheet = .competition(quiz)
+                            Task { await startCompetition(quiz) }
                         } label: {
                             VStack(alignment: .leading, spacing: Spacing.s2) {
                                 HStack {
@@ -172,6 +174,28 @@ struct GroupQuizCatalogView: View {
             quizzes = try await quizStore.all()
         } catch {
             self.error = AppError.from(error)
+        }
+    }
+
+    private func startCompetition(_ quiz: Quiz) async {
+        guard let session = container?.session else {
+            usageError = .authInvalidInput(reason: "Sign in to start a group quiz.")
+            return
+        }
+
+        let usageStore = GroupQuizUsageStore(userID: session.id)
+        do {
+            let canStart = try await usageStore.recordStart(plan: session.plan)
+            if canStart {
+                usageError = nil
+                activeSheet = .competition(quiz)
+            } else {
+                usageError = session.plan == .free
+                    ? .authInvalidInput(reason: "Upgrade to Plus or Pro to start group quizzes.")
+                    : .authInvalidInput(reason: "You have reached 10 group competitions this month.")
+            }
+        } catch {
+            usageError = AppError.from(error)
         }
     }
 }

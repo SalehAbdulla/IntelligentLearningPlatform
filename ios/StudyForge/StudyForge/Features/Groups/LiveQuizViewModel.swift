@@ -47,10 +47,12 @@ final class LiveQuizViewModel {
     private let quizStore: any QuizStore
     private let myPlayerId: String
     private let initialQuizId: String?
+    private let meUid: String?
 
-    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil) {
+    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil, meUid: String? = nil) {
         self.group = group
         self.me = me
+        self.meUid = meUid
         self.quizStore = quizStore
         self.initialQuizId = initialQuizId
         self.groupName = group?.name ?? ""
@@ -256,6 +258,29 @@ final class LiveQuizViewModel {
             session.answers.append(
                 LiveQuizAnswer(playerId: session.players[index].id, questionId: question.id, isCorrect: correct)
             )
+        }
+    }
+
+    // MARK: Rating
+
+    func saveRating(_ rating: Int) async {
+        guard let uid = meUid, !uid.isEmpty,
+              let quizId = selectedQuizId,
+              var quiz = quizzes.first(where: { $0.id == quizId }) else { return }
+        guard quiz.ownerUid != uid else {
+            error = .notPermitted
+            return
+        }
+
+        quiz.ratings.removeAll { $0.reviewerUid == uid }
+        quiz.ratings.append(QuizRating(reviewerUid: uid, rating: rating))
+        do {
+            try await quizStore.add(quiz)
+            if let index = quizzes.firstIndex(where: { $0.id == quiz.id }) {
+                quizzes[index] = quiz
+            }
+        } catch {
+            self.error = AppError.from(error)
         }
     }
 }
