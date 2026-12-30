@@ -31,6 +31,14 @@ enum QuizFirestoreMapper {
         }
         document["questionCount"] = quiz.questions.count
         document["createdAt"] = quiz.createdAt.timeIntervalSince1970
+        document["joinCode"] = quiz.joinCode
+        document["ratings"] = quiz.ratings.map { rating -> [String: Any] in
+            [
+                "reviewerUid": rating.reviewerUid,
+                "rating": rating.rating,
+                "createdAt": rating.createdAt.timeIntervalSince1970
+            ]
+        }
         return document
     }
 
@@ -85,8 +93,25 @@ enum QuizFirestoreMapper {
             questions: questions,
             timerMinutes: integer(data["timerMinutes"]),
             attempts: attempts.sorted { $0.createdAt > $1.createdAt },
-            createdAt: Date(timeIntervalSince1970: createdAt)
+            createdAt: Date(timeIntervalSince1970: createdAt),
+            ownerUid: ownerUid(in: data),
+            ratings: ratings(from: data["ratings"]),
+            joinCode: data["joinCode"] as? String
         )
+    }
+
+    private static func ratings(from value: Any?) -> [QuizRating] {
+        (value as? [[String: Any]] ?? []).compactMap { item in
+            guard let reviewerUid = item["reviewerUid"] as? String,
+                  let rating = integer(item["rating"]),
+                  let createdAt = seconds(item["createdAt"])
+            else { return nil }
+            return QuizRating(
+                reviewerUid: reviewerUid,
+                rating: rating,
+                createdAt: Date(timeIntervalSince1970: createdAt)
+            )
+        }
     }
 
     static func question(from data: [String: Any], id: String) -> QuizQuestionEntry? {
