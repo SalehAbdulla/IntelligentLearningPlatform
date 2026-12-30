@@ -26,6 +26,8 @@ struct MyCalendarCard: View {
     var body: some View {
         NavigationLink {
             CalendarView(planStore: planStore)
+                .navigationTitle(L10n.calendarTitle.string)
+                .navigationBarTitleDisplayMode(.inline)
         } label: {
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 HStack(spacing: Spacing.s2) {
