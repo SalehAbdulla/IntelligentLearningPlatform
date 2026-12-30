@@ -266,9 +266,10 @@ struct RewardCouponTests {
             starBalance: { 100 }, now: { self.now }
         )
         await plus.loadCoupons()
-        #expect(plus.availableCoupon == nil)
-        #expect(plus.canApplyRewardCoupon == false)
-        #expect(plus.rewardCouponOffer == nil)
+        // 100 stars has earned both tiers, so the Plus checkout offers the Plus coupon only.
+        #expect(plus.availableCoupon?.plan == .plus)
+        #expect(plus.canApplyRewardCoupon)
+        #expect(plus.rewardCouponOffer == "Your reward coupon: BHD\u{00A0}0.580 off Plus")
 
         let pro = CheckoutViewModel(
             uid: "u1", plan: .pro, term: .monthly, rewardCoupons: coupons,
@@ -277,7 +278,7 @@ struct RewardCouponTests {
         await pro.loadCoupons()
         #expect(pro.availableCoupon?.plan == .pro)
         #expect(pro.canApplyRewardCoupon)
-        #expect(pro.rewardCouponOffer == "Your reward coupon: BHD 1.500 off Pro")
+        #expect(pro.rewardCouponOffer == "Your reward coupon: BHD\u{00A0}1.500 off Pro")
     }
 
     @Test("Applying the coupon discounts the total, and it cannot be combined with a code")
@@ -568,7 +569,7 @@ struct RewardCouponTests {
         #expect(model.isEmpty)
         #expect(model.coupons.isEmpty)
         #expect(model.progressText == "0 of 50 stars")
-        #expect(model.progressRemaining == "50 more to unlock BHD 0.580 off Plus")
+        #expect(model.progressRemaining == "50 more to unlock BHD\u{00A0}0.580 off Plus")
     }
 
     @Test("49 stars is not the empty state, and issues nothing yet")
@@ -585,7 +586,7 @@ struct RewardCouponTests {
         #expect(model.isEmpty == false)
         #expect(model.coupons.isEmpty)
         #expect(model.progressText == "49 of 50 stars")
-        #expect(model.progressRemaining == "1 more to unlock BHD 0.580 off Plus")
+        #expect(model.progressRemaining == "1 more to unlock BHD\u{00A0}0.580 off Plus")
     }
 
     @Test("50 stars issues the Plus coupon and leaves Pro to come")
@@ -601,7 +602,7 @@ struct RewardCouponTests {
         #expect(model.coupons.map(\.plan) == [.plus])
         #expect(model.coupons.first?.amountFils == 580)
         #expect(model.progressText == "50 of 100 stars")
-        #expect(model.progressRemaining == "50 more to unlock BHD 1.500 off Pro")
+        #expect(model.progressRemaining == "50 more to unlock BHD\u{00A0}1.500 off Pro")
     }
 
     @Test("100 stars issues both tiers once, and a second visit issues nothing")
@@ -653,7 +654,7 @@ struct RewardCouponTests {
         // The code is on the row, which is how a student checks what they already spent.
         #expect(model.couponCodeLine(used) == "Code: \(used.code)")
         #expect(model.couponCodeLine(lapsed) == "Code: STARS-PRO-BBB333")
-        #expect(model.couponLine(lapsed) == "BHD 1.500 off Pro")
+        #expect(model.couponLine(lapsed) == "BHD\u{00A0}1.500 off Pro")
     }
 
     @Test("The 'How stars work' card is computed from the rules, not typed into the view")
@@ -671,7 +672,7 @@ struct RewardCouponTests {
 
         // Stars → coupon, with each tier's own amount and plan.
         #expect(model.howTierRows.map(\.label) == ["50 stars", "100 stars"])
-        #expect(model.howTierRows.map(\.value) == ["BHD 0.580 off Plus", "BHD 1.500 off Pro"])
+        #expect(model.howTierRows.map(\.value) == ["BHD\u{00A0}0.580 off Plus", "BHD\u{00A0}1.500 off Pro"])
 
         // The worked example adds up in front of the student: 3 × 20 = 60, less the 50-star tier.
         #expect(model.howExample == "3 quizzes rated 4.0 = 60 stars. Use 50, 10 stay.")
