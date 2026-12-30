@@ -52,7 +52,19 @@ struct CheckoutView: View {
             uid: container.session?.id ?? "",
             plan: plan,
             term: term,
-            rewardCoupons: container.rewardCoupons
+            rewardCoupons: container.rewardCoupons,
+            store: container.subscriptions,
+            wallet: container.wallet,
+            // The stars this account may still spend: earned, minus whatever used coupons consumed.
+            // Without it a coupon could be offered for stars that were already spent on another tier.
+            starBalance: { [uid = container.session?.id ?? ""] in
+                let items = (try? await container.rewardItems.rewardItems(for: uid)) ?? []
+                let coupons = (try? await container.rewardCoupons.coupons(for: uid)) ?? []
+                return StarRedemption.availableStars(
+                    earned: StarRewards.stars(from: items),
+                    coupons: coupons
+                )
+            }
         ))
     }
 
@@ -90,9 +102,10 @@ struct CheckoutView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
-        // The account's own coupon, if it has one for this plan. Read once: the offer does not
-        // change while the summary is open, and a failure here simply means no offer.
-        .task { await viewModel.loadCoupons() }
+        // The account's own coupon, this month's discount usage, its wallet balance and the plan it
+        // currently holds. Read once: none of them changes while the summary is open, and every
+        // failure here simply means full price and no credit.
+        .task { await viewModel.load() }
         .navigationDestination(isPresented: $showingPayment) {
             if let order = viewModel.order {
                 PaymentView(
@@ -124,10 +137,17 @@ struct CheckoutView: View {
                 SFDetailRow(row: discount)
             }
 
+            // The wallet line sits between the discount and the total because that is the order the
+            // money is applied in, and the design's summary reads Price → Discount → Wallet →
+            // Total to pay.
+            if let wallet = viewModel.walletRow {
+                SFDetailRow(row: wallet)
+            }
+
             Divider()
                 .accessibilityHidden(true)
 
-            SFDetailRow(row: DetailRow(id: "total", label: viewModel.totalLabel, value: viewModel.totalValue))
+            SFDetailRow(row: DetailRow(id: "total", label: viewModel.totalToPayLabel, value: viewModel.totalValue))
 
             // The tax is INSIDE the total, so it is stated under it rather than summed above it.
             Text(viewModel.includesVatNote)
@@ -194,6 +214,14 @@ struct CheckoutView: View {
                 .foregroundStyle(ColorTokens.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            // The month's one discount, already taken. Stated up front so the field is not a trap.
+            if let blocked = viewModel.discountBlockedNote {
+                Text(blocked)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             // The applied/rejected feedback, with Remove beside it: the code it removes is the one
             // named in the sentence, and removing is the only thing to do at that point.
             if viewModel.promoMessage != nil || viewModel.canRemovePromo {
@@ -222,10 +250,31 @@ struct CheckoutView: View {
 
     // MARK: Terms
 
+    /// The tick box, and — under it — the terms it refers to.
+    ///
+    /// The box alone was a consent with nothing behind it. The line below opens "Before you
+    /// subscribe", whose button ticks this box and closes, so reading the terms and agreeing to them
+    /// are one gesture rather than two screens apart.
     private var terms: some View {
-        Toggle(viewModel.termsTitle, isOn: $viewModel.termsAccepted)
-            .font(.sfCallout)
-            .tint(ColorTokens.primary)
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Toggle(viewModel.termsTitle, isOn: $viewModel.termsAccepted)
+                .font(.sfCallout)
+                .tint(ColorTokens.primary)
+
+            NavigationLink {
+                SubscriptionTermsView(
+                    plan: viewModel.plan,
+                    term: viewModel.term,
+                    origin: .checkout,
+                    onAgree: { viewModel.termsAccepted = true }
+                )
+            } label: {
+                Text(L10n.subscriptionTermsLink.string)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+            }
+        }
     }
 }
 
