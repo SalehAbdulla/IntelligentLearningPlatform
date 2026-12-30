@@ -440,7 +440,7 @@
 "plan.availabilitySummary"        = "%d days · %@ · about %d h a week";
 "plan.availabilitySummaryOne"     = "%d day · %@ · about %d h a week";
 "plan.availabilityWindow"         = "%@, %@ - %@";
-"plan.deadlineHeading" = "When is your project due?";
+"plan.deadlineHeading" = "Deadlines and exam dates";
 "plan.examDatesHeading" = "When are your exams?";
 "plan.examDateLabel"    = "Exam date";
 "plan.noDeadline"      = "No deadline";
@@ -523,10 +523,10 @@
 "plan.finishSession"   = "Finish session";
 "plan.sessionRunning"  = "%@ · %d min elapsed";
 "plan.sessionFinished" = "Finished";
-"plan.sessionActual"   = "Actual";
+"plan.sessionActual"   = "Study time";
 "plan.outcome.completeTitle"    = "Session complete";
 "plan.outcome.addedToProgress"   = "Added to Progress: %@";
-"plan.outcome.timeStudied"      = "Time studied";
+"plan.outcome.timeStudied"      = "Study time";
 "plan.outcome.backToPlan"       = "Back to my plan";
 "plan.outcome.missedTitle"      = "This session was missed";
 "plan.outcome.missedBody"       = "%@ ended at %@ and we found no study activity.";
@@ -535,7 +535,7 @@
 "plan.recordedAutomatically"    = "Recorded automatically from your activity";
 "plan.reminders.heading"        = "Reminders";
 "plan.reminders.beforeStart"    = "Before start";
-"plan.sessionActivityNote"      = "Forget to tap Mark done? We check your study activity during the session and record it for you.";
+"plan.sessionActivityNote"      = "Forget to finish the session? We check your study activity during the session and record it for you.";
 
 /* The final-minute card: what happens if the student does nothing. `%@` is the session end time,
  * pre-formatted by the sheet's own time formatter, so it cannot quote a different minute from the
@@ -545,10 +545,10 @@
 "plan.finalMinute.keepGoing"    = "Keep going";
 
 /* The study plan's own rows on the calendar: its sessions and its weekly blocks. Read-only there,
- * which is why every row carries `changedInPlan`. */
+ * which is why every row says where it is edited. */
 "calendar.studyPlan"              = "Study plan";
 "calendar.studyPlan.empty"        = "Nothing from your plan on this day";
-"calendar.studyPlan.changedInPlan" = "Changed in Study plan";
+"calendar.studyPlan.changedInPlan" = "Edit in Study plan";
 "calendar.studyPlan.upcoming"     = "Upcoming";
 
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
