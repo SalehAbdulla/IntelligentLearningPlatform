@@ -500,6 +500,7 @@ struct SignedInHomeView: View {
                 media: container.media,
                 summaries: container.summaries,
                 decks: container.decks,
+                quizzes: container.quizzes,
                 router: container.ai
             )
         } label: {
