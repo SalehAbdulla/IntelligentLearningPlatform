@@ -704,14 +704,14 @@ extension AppContainer {
             // Saved cards persist on device too. Only the brand, the last four digits, the expiry
             // and the holder's name ever reach this file — see `SavedCard`.
             savedCards: FileSavedCardStore(),
+            // Where the star rule gets its items. Debug and Release both fall back to the EMPTY
+            // provider when the account has published nothing: a sample balance on a real screen
+            // would be an invented number, so `SampleRewardItemProvider` is never wired in here.
+            rewardItems: Self.defaultRewardItems,
             // Reward coupons persist beside them, one uid-scoped file. The star ITEMS stay empty in
             // every build: there is no aggregate of ratings to read, and inventing one would be fake
             // data, so `EmptyRewardItemProvider` is the real implementation rather than a stub.
             rewardCoupons: FileRewardCouponStore(),
-            // Where the star rule gets its items. COLLECTING RATINGS IS NOT BUILT YET — that part
-            // lives with F16/F05 — so Release ships the empty provider and Debug ships a clearly
-            // labelled sample set. A sample that read as real would be an invented star balance.
-            rewardItems: Self.defaultRewardItems,
             courses: FileCourseStore(),
             coach: FileCoachStore()
         )
