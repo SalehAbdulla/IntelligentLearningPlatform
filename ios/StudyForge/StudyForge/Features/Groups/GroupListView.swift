@@ -302,9 +302,9 @@ struct GroupListView: View {
                         subscriptions: subscriptions,
                         // The board is pushed FROM this list, so the list is where the student lands when
                         // the group disappears — and the list is what can explain why.
+                        onGroupDeleted: { isShowingGroupDeletedNotice = true },
                         currentUserID: currentUserID,
-                        currentUserRole: currentUserRole,
-                        onGroupDeleted: { isShowingGroupDeletedNotice = true }
+                        currentUserRole: currentUserRole
                     )
                 } label: {
                     row(group)
