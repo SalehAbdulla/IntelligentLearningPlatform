@@ -15,6 +15,10 @@ struct GroupChatView: View {
 
     @State private var viewModel: GroupChatViewModel
 
+    /// Whether the composer holds focus — the app's proxy for "the keyboard is up", which is what the
+    /// composer's bottom clearance turns on.
+    @FocusState private var isComposerFocused: Bool
+
     /// The scroll-to-newest on send is a motion, so it is the one thing here that answers to Reduce
     /// Motion: with it on, the list jumps to the newest message instead of gliding to it.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -73,8 +77,18 @@ struct GroupChatView: View {
                     }
                 }
             }
-
-            inputBar
+            // The composer is a BOTTOM INSET of the scrolling list rather than a row underneath it, so
+            // the newest message ends ABOVE it and the bar clears both the floating tab bar and the
+            // keyboard.
+            //
+            // WHY IT HAD TO MOVE: `SFTabBar` is mounted with `.safeAreaInset(edge: .bottom)` on the
+            // shell's `TabView`, and that inset does not reach a screen PUSHED inside a tab — which is
+            // why every other long screen carries a `tabBarClearance` spacer. The composer was the last
+            // row of this stack, so it sat UNDER the bar: no field, no send button, just the tab bar
+            // drawn on top of it.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                inputBar
+            }
         }
     }
 
@@ -120,6 +134,7 @@ struct GroupChatView: View {
             TextField(viewModel.placeholder, text: $viewModel.draft, axis: .vertical)
                 .font(.sfCallout)
                 .lineLimit(1...4)
+                .focused($isComposerFocused)
                 .padding(Spacing.s3)
                 .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
 
@@ -135,6 +150,9 @@ struct GroupChatView: View {
             .accessibilityLabel(viewModel.sendTitle)
         }
         .padding(Layout.screenMargin)
+        // Clears the floating tab bar while the keyboard is DOWN. While it is UP the system already
+        // insets the bottom for the keyboard, and adding this as well would leave a double gap.
+        .padding(.bottom, isComposerFocused ? 0 : GroupLayout.tabBarClearance)
         .background(ColorTokens.surface)
         .overlay(alignment: .top) {
             Divider()
