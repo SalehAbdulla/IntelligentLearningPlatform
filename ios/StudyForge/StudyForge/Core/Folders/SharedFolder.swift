@@ -166,6 +166,13 @@ struct SharedFolder: Identifiable, Equatable, Sendable, Codable {
     /// See `FolderVisibility` for what the backend can and cannot enforce.
     var visibility: FolderVisibility
 
+    /// What this record IS: an ordinary folder, or a course.
+    ///
+    /// Defaulted to `.folder` everywhere — the memberwise initialiser, the decoder and the Firestore
+    /// mapper — because every record that exists today is an ordinary folder and every one written by
+    /// an earlier build has no `kind` key at all. See `FolderKind`.
+    var kind: FolderKind
+
     /// What has happened in this folder, oldest first as recorded.
     ///
     /// EMPTY for a folder created before the log existed, and deliberately not back-filled — see
@@ -178,7 +185,7 @@ struct SharedFolder: Identifiable, Equatable, Sendable, Codable {
 
     /// Declared explicitly so the manual init(from:) and the added() helper can reference it.
     private enum CodingKeys: String, CodingKey {
-        case id, name, members, items, color, icon, linkedCourseId, visibility, activity, createdAt, updatedAt
+        case id, name, members, items, color, icon, linkedCourseId, visibility, kind, activity, createdAt, updatedAt
     }
 
     init(
@@ -192,7 +199,8 @@ struct SharedFolder: Identifiable, Equatable, Sendable, Codable {
         visibility: FolderVisibility = .default,
         activity: [FolderActivityEvent] = [],
         createdAt: Date = .now,
-        updatedAt: Date = .now
+        updatedAt: Date = .now,
+        kind: FolderKind = .folder
     ) {
         self.id = id
         self.name = name
@@ -202,6 +210,7 @@ struct SharedFolder: Identifiable, Equatable, Sendable, Codable {
         self.icon = icon
         self.linkedCourseId = linkedCourseId
         self.visibility = visibility
+        self.kind = kind
         self.activity = activity
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -237,6 +246,7 @@ struct SharedFolder: Identifiable, Equatable, Sendable, Codable {
         icon = Self.added(container, .icon, as: FolderIcon.self) ?? .default
         linkedCourseId = (try? container.decodeIfPresent(String.self, forKey: .linkedCourseId)) ?? nil
         visibility = Self.added(container, .visibility, as: FolderVisibility.self) ?? .default
+        kind = Self.added(container, .kind, as: FolderKind.self) ?? .default
         activity = ((try? container.decodeIfPresent([FolderActivityEvent].self, forKey: .activity)) ?? nil) ?? []
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         updatedAt = try container.decode(Date.self, forKey: .updatedAt)

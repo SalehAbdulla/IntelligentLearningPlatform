@@ -113,6 +113,14 @@ struct FolderFirestoreMapper {
     /// Who the folder is for (`shared` / `private`) — equal to `FolderVisibility.rawValue`.
     private static let visibilityField = "visibility"
 
+    /// What the record IS (`folder` / `course`) — equal to `FolderKind.rawValue`.
+    ///
+    /// A distinct Swift constant from `kindField` below even though the STRING is the same, because the
+    /// two mean different things on different documents: this one is the folder's own kind, and
+    /// `kindField` is a folder ITEM's kind. Naming them the same would make one shadow the other at the
+    /// first reading and is exactly how the wrong field gets written.
+    private static let folderKindField = "kind"
+
 
     /// A member's permission (`view` / `comment` / `edit`) — the stored vocabulary
     /// from docs/05 §2.4, equal to `FolderPermission.rawValue`.
@@ -180,6 +188,14 @@ struct FolderFirestoreMapper {
             document[linkedCourseIdField] = courseId
         }
 
+        // And the kind only when it is NOT the default, for the same reason: an ordinary folder's
+        // document keeps exactly the shape it had before `kind` existed, so a reader (or a test) that
+        // knows the old layout is not surprised by a new key on every folder. An absent key means
+        // `.folder`, which is what `folder(from:)` assumes.
+        if folder.kind != .folder {
+            document[folderKindField] = folder.kind.rawValue
+        }
+
         return document
     }
 
@@ -221,7 +237,10 @@ struct FolderFirestoreMapper {
             // and there is no `folders/{id}/activity` in the approved schema to read from.
             activity: [],
             createdAt: Date(timeIntervalSince1970: createdAtInterval),
-            updatedAt: Date(timeIntervalSince1970: updatedAtInterval)
+            updatedAt: Date(timeIntervalSince1970: updatedAtInterval),
+            // An absent key is an ordinary folder — see `newFolderDocument(_:ownerUid:)`, which omits
+            // it for `.folder` so an old-shaped document is not rewritten with a new field.
+            kind: (data[folderKindField] as? String).flatMap { FolderKind(rawValue: $0) } ?? .folder
         )
     }
 
