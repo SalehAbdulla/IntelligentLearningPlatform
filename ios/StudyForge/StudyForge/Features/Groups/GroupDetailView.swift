@@ -92,7 +92,8 @@ struct GroupDetailView: View {
                 }
 
                 // The two primaries I10 names. Chat is a push; the quiz is a sheet, because it runs
-                // to its own completion and then hands back.
+                // to its own completion and then hands back. The quiz is PUBLIC-SUBJECT only: a
+                // private revision group has no published material to compete over.
                 HStack(spacing: Spacing.s3) {
           NavigationLink {
     GroupChatView(
@@ -107,15 +108,19 @@ struct GroupDetailView: View {
         .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
 }
 .buttonStyle(.plain)
-                    Button {
-                        isShowingQuizzes = true
-                    } label: {
-                        Label(L10n.quizTitle.string, systemImage: "bolt.fill")
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.primary)
-                            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                    // Competitions are the public subject space's feature. A student's own private
+                    // revision group keeps its chat and its board, and offers no quiz.
+                    if group.isPublicSubject {
+                        Button {
+                            isShowingQuizzes = true
+                        } label: {
+                            Label(L10n.quizTitle.string, systemImage: "bolt.fill")
+                                .font(.sfBodyEmph)
+                                .foregroundStyle(ColorTokens.primary)
+                                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
 
                 resourcesSection
