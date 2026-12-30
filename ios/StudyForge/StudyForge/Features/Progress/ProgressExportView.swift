@@ -13,7 +13,8 @@
 //
 //  WHAT THE STUDENT SEES BEFORE SHARING is the report's own body, built by the same
 //  `ProgressExportBuilder` + `ProgressExportLayout` the PDF draws from — so the preview cannot
-//  describe a document different from the one handed to the share sheet.
+//  describe a document different from the one handed to the share sheet. That includes the
+//  "Your contributions" section, which is laid out from the very list the screen above renders.
 //
 //  THE CLOCK AND THE CALENDAR ARE INJECTED. `now` and `calendar` arrive from the dashboard, which
 //  owns the single clock the whole Progress screen reads, so this file never asks the device what
@@ -25,6 +26,14 @@ import SwiftUI
 struct ProgressExportView: View {
 
     let snapshot: ProgressSnapshot
+
+    /// The artefacts the student made, newest first — the report's "Your contributions" section.
+    ///
+    /// `nil` until the dashboard's contribution load has read the stores, which is a different fact
+    /// from "the student has made nothing": the section is left out in the first case and prints its
+    /// empty sentence in the second. An empty array here would be a claim about stores nobody opened.
+    let contributions: [Contribution]?
+
     let calendar: Calendar
     let now: Date
 
@@ -85,8 +94,16 @@ struct ProgressExportView: View {
     }
 
     /// The body the PDF will draw, minus the period row (printed in the header, not as a figure).
+    ///
+    /// The contributions go through the same call the renderer makes, so the preview cannot promise a
+    /// section the PDF does not print — or print one the preview omits.
     private var preview: [ProgressExportLine] {
-        ProgressExportLayout.lines(document: document, snapshot: snapshot)
+        ProgressExportLayout.lines(
+            document: document,
+            snapshot: snapshot,
+            contributions: contributions,
+            calendar: calendar
+        )
     }
 
     var body: some View {
@@ -240,7 +257,11 @@ struct ProgressExportView: View {
         return [
             "\(days)", "\(includePlan)", "\(includeQuizzes)", "\(includeCards)",
             "\(document.periodStart.timeIntervalSince1970)",
-            "\(document.periodEnd.timeIntervalSince1970)"
+            "\(document.periodEnd.timeIntervalSince1970)",
+            // The contributions arrive from the dashboard's own load, which may land after this
+            // screen is pushed. Their ids are part of the report, so they are part of what a change
+            // re-renders; `-` is the "not read yet" state.
+            contributions.map { $0.map(\.id).joined(separator: ",") } ?? "-"
         ].joined(separator: "|")
     }
 
@@ -252,6 +273,7 @@ struct ProgressExportView: View {
             share = try ProgressExportPDFRenderer.writeSharedFile(
                 document: document,
                 snapshot: snapshot,
+                contributions: contributions,
                 labels: labels,
                 calendar: calendar
             )
