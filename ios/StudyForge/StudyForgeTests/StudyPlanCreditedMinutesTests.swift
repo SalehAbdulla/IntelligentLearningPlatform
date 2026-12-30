@@ -190,7 +190,7 @@ struct StudyPlanCreditedMinutesTests {
         let start = moment(hour: 10, on: today)
         let subject = ProgressCalculator.subjectProgress(plan([
             session(id: "done", startedAt: start, completedAt: start.addingTimeInterval(70 * 60)),
-            session(id: "open", status: .pending, at: moment(hour: 14, on: today)),
+            session(id: "open", at: moment(hour: 14, on: today), status: .pending),
         ])).first { $0.subject == "Databases" }
 
         #expect(subject?.minutesStudied == 45, "70 minutes studied credit the plan's 45")
