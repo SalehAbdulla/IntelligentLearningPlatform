@@ -54,7 +54,7 @@ struct Deck: Identifiable, Equatable, Sendable, Codable {
 
     /// How many cards are in the learning phase (started, not yet an interval of a month).
     var learningCount: Int {
-        cards.filter { $0.sr.reps > 0 && $0.sr.interval < 30 }.count
+        cards.filter { ($0.sr.reps > 0 || $0.sr.lapses > 0) && $0.sr.interval < 30 }.count
     }
 
     /// How many cards are well established (interval of a month or more).

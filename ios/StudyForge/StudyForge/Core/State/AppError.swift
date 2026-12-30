@@ -43,6 +43,9 @@ enum AppError: Error, Equatable, Identifiable {
     /// The AI service is overloaded for the moment. Nothing is wrong on either side; waiting helps.
     case aiBusy
 
+    /// The AI service is overloaded for the moment. Nothing is wrong on either side; waiting helps.
+    case aiBusy
+
     /// On-device Apple Intelligence is unavailable and the cloud path is unavailable too.
     case onDeviceAIUnavailable
 

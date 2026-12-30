@@ -735,7 +735,11 @@ extension AppContainer {
         let sharedSummaries: any SummaryStore = source == .skippedForTests
             ? FileSummaryStore()
             : FirestoreSummaryStore(auth: auth)
-        let sharedDecks = FileDeckStore()
+        // F04: a configured project keeps decks in Firestore, behind the same single instance the
+        // activity adapter and the container share.
+        let sharedDecks: any DeckStore = source == .skippedForTests
+            ? FileDeckStore()
+            : FirestoreDeckStore(auth: auth)
         // F05: a configured project keeps quizzes in Firestore.
         let sharedQuizzes: any QuizStore = source == .skippedForTests
             ? FileQuizStore()
