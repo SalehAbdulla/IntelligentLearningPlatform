@@ -76,8 +76,8 @@ struct StudySessionDetailView: View {
     @ViewBuilder
     private func content(_ session: StudySession) -> some View {
         // Board 17 takes the whole sheet: a celebration with one way out is the point of it.
-        if case .celebration(let plannedText, let minutesText)? = viewModel.outcome(for: session) {
-            celebration(plannedText: plannedText, minutesText: minutesText)
+        if case .celebration(let creditedText, let minutesText)? = viewModel.outcome(for: session) {
+            celebration(creditedText: creditedText, minutesText: minutesText)
         } else {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 VStack(alignment: .leading, spacing: Spacing.s2) {
@@ -184,7 +184,7 @@ struct StudySessionDetailView: View {
     /// hidden from accessibility, and the things that carry meaning — the title, what the finish
     /// added to Progress and (when there is one) the measured minutes — are ordinary text at real
     /// Dynamic Type sizes.
-    private func celebration(plannedText: String, minutesText: String?) -> some View {
+    private func celebration(creditedText: String, minutesText: String?) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
             ZStack {
                 if reduceMotion {
@@ -213,10 +213,11 @@ struct StudySessionDetailView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 // ALWAYS first, and always present: whatever else is or is not measured, the finish
-                // added the session's planned length to Progress, and that is the fact the student
-                // earned. One sentence, so it reads as a statement rather than as a labelled figure
-                // that could be mistaken for a measurement.
-                Text(viewModel.addedToProgressText(plannedText))
+                // added a figure to Progress — the minutes actually studied, capped at what the plan
+                // granted, or the plan's own length when nothing was measured. One sentence, so it
+                // reads as a statement rather than as a labelled figure that could be mistaken for a
+                // measurement.
+                Text(viewModel.addedToProgressText(creditedText))
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -327,8 +328,9 @@ struct StudySessionDetailView: View {
     /// with none stays open rather than being decided for the student.
     ///
     /// "Keep going" is deliberately secondary and deliberately inert: it closes the sheet and
-    /// nothing else. Finish session, Mark done, Reschedule and Skip are untouched — this card adds
-    /// no new way to change the session, which is why the button does not call the view model.
+    /// nothing else. Finish session and the Reschedule / Skip buttons below are untouched — this
+    /// card adds no new way to change the session, which is why the button does not call the view
+    /// model.
     private func finalMinuteNotice(_ session: StudySession) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             Text(viewModel.finalMinuteTitle)
@@ -424,6 +426,10 @@ struct StudySessionDetailView: View {
         // running; it now offers the only action left — finishing it. A MISSED session has no
         // primary action at all: the window it named has closed, so the honest choices are to move
         // it (Reschedule) or to let it go (Skip).
+        //
+        // While the session runs, "Finish session" is the ONE finish on offer: the view model turns
+        // `canMarkDone` off for a started session, so the pair of look-alike finishes is gone and
+        // the record keeps the length the student actually studied.
         return VStack(alignment: .leading, spacing: Spacing.s4) {
             if actions.canFinish {
                 SFPrimaryButton(title: viewModel.finishSessionTitle) {
@@ -435,22 +441,19 @@ struct StudySessionDetailView: View {
                 }
             }
 
-            // Mark done and Skip are finish-line actions, so they close the sheet; Reschedule moves
-            // the session out from under the student, so it closes too. Start now and Finish session
-            // deliberately do NOT close: the sheet stays open so the started/finished time, the
-            // elapsed minutes and the actual length are visible on the rows above — which is the
-            // whole reason the finish time is recorded.
+            // Skip and Reschedule move the session out from under the student, so they close the
+            // sheet. Mark done deliberately does NOT: the finish raises board 17, and the
+            // celebration is what closes the sheet. Start now and Finish session stay open for a
+            // related reason — the started/finished time, the elapsed minutes and the actual length
+            // have to be visible on the rows above, which is the whole reason the time is recorded.
             //
             // A missed session is the exception: board 18's card above already carries its two
             // decisions ("Try again", "Skip this session"), and the same pair here would be the same
             // choice twice. The RULE is unchanged — `sessionActions` still allows exactly those two.
             if outcome != .missed {
-                HStack(spacing: Spacing.s5) {
+                HStack(spacing: Spacing.s3) {
                     if actions.canMarkDone {
                         actionButton(viewModel.markDoneTitle) {
-                            // Deliberately NO dismiss: the finish raises board 17, and the celebration
-                            // is what closes the sheet ("Back to my plan"). Closing here would throw
-                            // the moment away before the student saw it.
                             Task { await viewModel.markDone(session) }
                         }
                     }
@@ -471,17 +474,37 @@ struct StudySessionDetailView: View {
         }
     }
 
+    /// A SECONDARY action: an outlined button rather than a line of coloured text.
+    ///
+    /// The shape is the design system's own secondary action — the one `DesignSystemGallery` draws
+    /// as "Secondary action": the primary colour as the label, a 1.5 pt border in that same colour,
+    /// and the rounded `Radius.m` corner the filled buttons above use. The destructive variant swaps
+    /// both for `error`. A bordered control is what makes Reschedule and Skip read as buttons a
+    /// student can press while `Finish session` stays the single FILLED call to action, so the two
+    /// ranks are still distinguishable by shape as well as by colour.
     private func actionButton(
         _ title: String,
         isDestructive: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        let tint = isDestructive ? ColorTokens.error : ColorTokens.primary
+        return Button(action: action) {
             Text(title)
                 .font(.sfBodyEmph)
-                .foregroundStyle(isDestructive ? ColorTokens.error : ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget)
+                .multilineTextAlignment(.center)
+                // Wraps at large type instead of clipping: the same rule `SFPrimaryButton` follows.
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(tint)
+                .padding(.horizontal, Spacing.s3)
+                .padding(.vertical, Spacing.s3)
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.m)
+                        .strokeBorder(tint, lineWidth: 1.5)
+                }
+                .contentShape(.rect)
         }
+        .buttonStyle(.plain)
     }
 
     /// The session's day and time as one string, for the header's accessibility label.
