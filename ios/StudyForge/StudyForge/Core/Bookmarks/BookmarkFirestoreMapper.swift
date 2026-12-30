@@ -74,12 +74,17 @@ struct BookmarkFirestoreMapper {
         _ collection: BookmarkCollection,
         ownerUid: String
     ) -> [String: Any] {
-        [
+        var data: [String: Any] = [
             "name": collection.name,
             ownerUidField: ownerUid,
             "createdAt": collection.createdAt.timeIntervalSince1970,
             "updatedAt": collection.updatedAt.timeIntervalSince1970,
         ]
+        // The appearance fields are written ONLY when chosen, so a default-looking collection's
+        // document does not carry empty strings that would read back as a chosen colour.
+        if let colorName = collection.colorName { data["colorName"] = colorName }
+        if let iconName = collection.iconName { data["iconName"] = iconName }
+        return data
     }
 
     /// Decodes a `collections/{id}` document back into a `BookmarkCollection`.
@@ -100,7 +105,10 @@ struct BookmarkFirestoreMapper {
             name: name,
             bookmarks: [],   // bookmarks live in `bookmarks/{id}`, fetched separately
             createdAt: Date(timeIntervalSince1970: createdAtInterval),
-            updatedAt: Date(timeIntervalSince1970: updatedAtInterval)
+            updatedAt: Date(timeIntervalSince1970: updatedAtInterval),
+            // Absent in documents written before these fields existed — read as `nil`, not an error.
+            colorName: data["colorName"] as? String,
+            iconName: data["iconName"] as? String
         )
     }
 
@@ -130,17 +138,26 @@ struct BookmarkFirestoreMapper {
 
     /// Decodes a `bookmarks/{id}` document back into a `Bookmark`.
     ///
-    /// Returns `nil` when the document lacks a required field. `savedOffline`
-    /// defaults to `false` when absent, so older documents written before the
-    /// offline flag existed still decode.
+    /// Returns `nil` when the document lacks a required field that carries the reference itself
+    /// (`referenceId`, `title`, `savedAt`) — without those there is no bookmark to show.
+    ///
+    /// The TYPE is deliberately NOT required, and that is the whole point of `.other`:
+    ///
+    ///  · a document written before the `kind` field existed decodes as `.other` rather than
+    ///    failing, so an old bookmark is kept instead of silently dropped;
+    ///  · a document carrying a type this build does not recognise also decodes as `.other`
+    ///    rather than failing, so a newer build adding a kind cannot break an older one.
+    ///
+    /// `savedOffline` still defaults to `false` when absent, for the same backward-compatibility
+    /// reason it always did.
     static func bookmark(from data: [String: Any], id: String) -> Bookmark? {
         guard
-            let kindRaw = data["kind"] as? String,
-            let kind = BookmarkKind(rawValue: kindRaw),
             let referenceId = data["referenceId"] as? String,
             let title = data["title"] as? String,
             let savedAtInterval = data["savedAt"] as? Double
         else { return nil }
+
+        let kind = (data["kind"] as? String).flatMap(BookmarkKind.init(rawValue:)) ?? .other
 
         let savedOffline = data["savedOffline"] as? Bool ?? false
 

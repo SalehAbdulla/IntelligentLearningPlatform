@@ -134,9 +134,8 @@ enum ProgressCalculator {
 
         let recorded = recordedSessions(input)
         for session in recorded where session.status == .completed {
-            // A completed session is where the minutes come from: it is the only artefact that
-            // records an intended DURATION, and the student marked it done.
-            record(session.scheduledAt, minutes: session.estimatedMinutes, items: 1)
+            // Counted on the day it was finished, at the minutes actually studied.
+            record(session.completedAt ?? session.scheduledAt, minutes: session.creditedMinutes, items: 1)
         }
 
         return totals
@@ -533,7 +532,7 @@ enum ProgressCalculator {
                 switch sessionBucket(session, now: input.now) {
                 case .done:
                     done += 1
-                    minutes += session.estimatedMinutes
+                    minutes += session.creditedMinutes
                     if let latest = lastCompletedAt {
                         lastCompletedAt = max(latest, session.scheduledAt)
                     } else {

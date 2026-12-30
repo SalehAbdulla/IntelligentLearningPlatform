@@ -26,6 +26,16 @@ struct ProgressDashboardView: View {
     /// model's dependencies — and creating a second store here would mean two sources of truth.
     private let studyPlans: any StudyPlanStore
 
+    /// The same store the view model reads, held here as well because the record card needs it: the
+    /// card counts the plan's sessions beside the calendar's items, and it is not part of the
+    /// snapshot.
+    ///
+    /// Named apart from the init parameter on purpose: F07's version of this view already declares a
+    /// `studyPlans` property, and two declarations of one name would collide the day the branches
+    /// meet. The parameter keeps its natural name; only the stored copy is called what it is — the
+    /// plan store the RECORD card reads.
+    private let recordPlanStore: any StudyPlanStore
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
@@ -38,6 +48,7 @@ struct ProgressDashboardView: View {
         summaries: (any SummaryStore)? = nil
     ) {
         self.studyPlans = studyPlans
+        self.recordPlanStore = studyPlans
         _viewModel = State(initialValue: ProgressDashboardViewModel(
             materials: materials,
             decks: decks,
@@ -211,6 +222,11 @@ struct ProgressDashboardView: View {
                 case .plan:
                     planCard(snapshot)
                     statRow(snapshot)
+                    ProgressStarsCard()
+
+                    // F06 — what the calendar recorded, beside the study statistics.
+                    CalendarRecordCard(planStore: recordPlanStore)
+
                     weeklyActivity(snapshot)
 
                     if snapshot.goalFraction != nil {
@@ -280,6 +296,7 @@ struct ProgressDashboardView: View {
                 systemImage: "clock.fill"
             )
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func stat(value: String, label: String, caption: String?, systemImage: String) -> some View {
@@ -301,8 +318,8 @@ struct ProgressDashboardView: View {
                     .foregroundStyle(ColorTokens.textTertiary)
             }
         }
-        .frame(maxWidth: .infinity)
         .padding(.vertical, Spacing.s4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
         .accessibilityElement(children: .combine)
     }
@@ -575,8 +592,7 @@ struct ProgressDashboardView: View {
     ///
     /// Both are pushed with the snapshot this screen already loaded, and the export screen also takes
     /// the view model's clock and calendar, so the report prints the same period the ring above it
-    /// describes. The export screen additionally takes `viewModel.contributions` — the same list the
-    /// "Your contributions" panel renders — so the report and the screen cannot list different work.
+    /// describes.
     private func reports(_ snapshot: ProgressSnapshot) -> some View {
         VStack(spacing: Spacing.s2) {
             NavigationLink {
@@ -898,18 +914,27 @@ struct ProgressDashboardView: View {
     // MARK: Empty
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(viewModel.emptyTitle)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-            Text(viewModel.emptyBody)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s6) {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    Text(viewModel.emptyTitle)
+                        .font(.sfTitleM)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                    Text(viewModel.emptyBody)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+
+                // A recorded week is progress the study statistics cannot see, so the card is shown
+                // here too — the empty state is where a student with no quiz data lands.
+                CalendarRecordCard(planStore: recordPlanStore)
+            }
+            .padding(Layout.screenMargin)
+            .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Layout.screenMargin)
-        .accessibilityElement(children: .combine)
     }
 }
 

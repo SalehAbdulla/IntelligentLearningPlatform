@@ -152,6 +152,11 @@ final class AppContainer {
     /// `InMemoryStudyPlanStore`.
     let studyPlans: any StudyPlanStore
 
+    /// Where the plan finds the study activity that can record a session as Done on its own (F06 5a).
+    /// LOCAL-FIRST like the stores it reads, and defaulted to "nothing recorded", so previews and
+    /// tests keep behaving exactly as before.
+    let studyActivity: any StudyActivitySource
+
     /// The student's shared study folders (F08). LOCAL-FIRST, like the other derived artefacts, so a
     /// folder is usable before a Firebase project is configured. Protocol-backed so screens can be
     /// previewed and tested with `InMemoryFolderStore`.
@@ -301,6 +306,9 @@ final class AppContainer {
         decks: any DeckStore = InMemoryDeckStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
         studyPlans: any StudyPlanStore = InMemoryStudyPlanStore(),
+        // F06 5a — the seam that answers "did the student study in this window?". Defaulted to
+        // "nothing recorded" so every existing test and preview is unchanged.
+        studyActivity: any StudyActivitySource = NoStudyActivitySource(),
         folders: any FolderStore = InMemoryFolderStore(),
         bookmarks: any BookmarkStore = InMemoryBookmarkStore(),
         groups: any GroupStore = InMemoryGroupStore(),
@@ -336,6 +344,7 @@ final class AppContainer {
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
+        self.studyActivity = studyActivity
         self.folders = folders
         self.bookmarks = bookmarks
         self.groups = groups
@@ -364,6 +373,8 @@ final class AppContainer {
         self.onboarding = onboarding
         self.hasResolvedAuth = false
         self.session = auth.currentSession()
+        // The ceiling follows the account from the first frame, not the `.free` default.
+        self.ai.governor.apply(plan: self.session?.plan ?? .free)
     }
 
     /// Pushes the stored admin AI configuration into the live router and governor.
@@ -406,6 +417,8 @@ final class AppContainer {
             for await state in stream {
                 guard let self else { return }
                 self.session = state.session
+                // A different account, or a refreshed claim, moves the ceiling with the session.
+                self.ai.governor.apply(plan: state.session?.plan ?? .free)
                 if state.isResolved { self.hasResolvedAuth = true }
                 // Re-checked on every auth event, not just the first: a sign-out has to
                 // clear the answer, and signing in as somebody else has to re-ask.
@@ -595,6 +608,23 @@ extension AppContainer {
         // wrapper (one store/authorizer instance each, no duplicate services).
         let sharedNotificationStore = FileNotificationStore()
         let sharedNotificationAuthorizer = SystemNotificationAuthorizer()
+        // F06 5a — the stores the activity adapter READS. Hoisted so the adapter and the container
+        // share ONE instance each: two FileQuizStore()s would cache independently and could answer
+        // differently about the same file.
+        let sharedSummaries = FileSummaryStore()
+        let sharedDecks = FileDeckStore()
+        let sharedQuizzes = FileQuizStore()
+        let sharedCoach = FileCoachStore()
+        let sharedActivity: any StudyActivitySource = StoreStudyActivitySource(
+            quizzes: sharedQuizzes,
+            coach: sharedCoach,
+            summaries: sharedSummaries,
+            decks: sharedDecks
+        )
+        // F06: with a configured project, plans are also copied to Firestore.
+        let livePlans: any StudyPlanStore = source == .skippedForTests
+            ? FileStudyPlanStore()
+            : CloudStudyPlanStore(local: FileStudyPlanStore(), auth: auth)
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -602,17 +632,19 @@ extension AppContainer {
             profile: profile,
             materials: materials,
             media: CloudinaryMediaStorageService(),
-            summaries: FileSummaryStore(),
-            decks: seeded.decks ?? FileDeckStore(),
-            quizzes: seeded.quizzes ?? FileQuizStore(),
+            summaries: sharedSummaries,
+            decks: seeded.decks ?? sharedDecks,
+            quizzes: seeded.quizzes ?? sharedQuizzes,
             studyPlans: seeded.plans ?? ReminderSyncingStudyPlanStore(
-                inner: FileStudyPlanStore(),
+                inner: livePlans,
                 notifications: sharedNotificationStore,
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
             ),
+            // The adapter above and the container now read the same four instances.
+            studyActivity: sharedActivity,
             folders: FileFolderStore(),
-            bookmarks: FirestoreBookmarkStore(auth: auth),
+            bookmarks: BookmarkDebugSeed.store() ?? FirestoreBookmarkStore(auth: auth),
             groups: FileGroupStore(),
             notifications: sharedNotificationStore,
             notificationAuthorizer: sharedNotificationAuthorizer,
@@ -628,7 +660,7 @@ extension AppContainer {
             // exists for.
             subscriptions: FileSubscriptionStore(),
             courses: FileCourseStore(),
-            coach: FileCoachStore()
+            coach: sharedCoach
         )
     }
 
