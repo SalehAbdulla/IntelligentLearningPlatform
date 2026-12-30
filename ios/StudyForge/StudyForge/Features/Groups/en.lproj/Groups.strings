@@ -66,6 +66,8 @@
 /* Group options: delete (owner) and leave (member). */
 "group.options" = "Group options";
 "group.deleteGroup" = "Delete group";
+"group.deletedTitle" = "Group deleted";
+"group.deletedMessage" = "This group was deleted by its owner";
 "group.deleteConfirmTitle" = "Delete this group?";
 "group.deleteConfirmBody" = "This removes the group, its chat and everything shared in it, for everyone. It cannot be undone.";
 "group.leaveGroup" = "Leave group";

@@ -67,6 +67,19 @@ final class GroupDetailViewModel {
     /// awaiting its cancellation for a moment while the switch happens.
     private var presenceGeneration = 0
 
+    /// Whether a RELOAD found this group GONE — the owner deleted it while this member had it open.
+    ///
+    /// Read by the board, which pops back to the list and says why. Set only for a group that had
+    /// loaded: see `read(showingLoading:)`.
+    private(set) var wasDeleted = false
+
+    /// Whether the FIRST load has finished.
+    ///
+    /// The view uses it to tell the two appearances apart: the first one is already handled by the
+    /// board's `.task`, and every later one is a return to the screen — which is exactly when a group
+    /// deleted a screen deeper needs noticing.
+    private(set) var hasLoadedOnce = false
+
     /// How the newest observation ends the one it replaces — by `finish()`ing the interrupt stream the
     /// older call is waiting on.
     ///
@@ -274,15 +287,39 @@ final class GroupDetailViewModel {
     // MARK: Loading
 
     func load() async {
-        state = .loading
+        await read(showingLoading: true)
+    }
+
+    /// Re-reads the group WITHOUT blanking the board first.
+    ///
+    /// What the view calls when it comes BACK to the screen — returning from the chat, the quiz or a
+    /// sheet, or the app becoming active again. A reload that set `.loading` would flash the spinner over
+    /// a board that is still perfectly good, so only `load()` does that.
+    func reload() async {
+        await read(showingLoading: false)
+    }
+
+    /// The one read, shared by both entry points above.
+    ///
+    /// `wasDeleted` is set ONLY when a group that HAD loaded is gone: the difference between "the owner
+    /// deleted it" and "this id never resolved". A first read that finds nothing is a stale id or a bad
+    /// link, and telling that student their owner deleted the group would be a lie. A read that FAILS
+    /// (offline, permission) leaves the flag alone, so a network error can never be mistaken for a delete.
+    private func read(showingLoading: Bool) async {
+        // Whether the board was showing a group a moment ago.
+        let hadGroup = group != nil
+        defer { hasLoadedOnce = true }
+        if showingLoading { state = .loading }
         error = nil
         do {
             guard let group = try await store.group(id: groupId) else {
                 let notFound = AppError.from(GroupError.storageFailed)
                 error = notFound
                 state = .failed(notFound)
+                wasDeleted = hadGroup
                 return
             }
+            wasDeleted = false
             state = .loaded(group)
             await loadMemberLimit()
         } catch {

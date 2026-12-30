@@ -84,6 +84,12 @@ struct GroupDetailView: View {
     /// `AppContainer` wires — so every existing call site keeps compiling unchanged.
     private let subscriptions: any SubscriptionStore
 
+    /// Called when a re-read finds the group deleted, BEFORE this board pops.
+    ///
+    /// Optional and defaulted, so the preview — and any construction that does not care — keeps
+    /// compiling. The list passes it so it can say WHY the student is suddenly back on it.
+    private let onGroupDeleted: (() -> Void)?
+
     init(
         groupId: String,
         store: any GroupStore,
@@ -93,7 +99,8 @@ struct GroupDetailView: View {
         meUid: String? = nil,
         decks: any DeckStore = InMemoryDeckStore(),
         summaries: any SummaryStore = InMemorySummaryStore(),
-        subscriptions: any SubscriptionStore = FileSubscriptionStore()
+        subscriptions: any SubscriptionStore = FileSubscriptionStore(),
+        onGroupDeleted: (() -> Void)? = nil
     ) {
         self.store = store
         self.materials = materials
@@ -103,6 +110,7 @@ struct GroupDetailView: View {
         self.decks = decks
         self.summaries = summaries
         self.subscriptions = subscriptions
+        self.onGroupDeleted = onGroupDeleted
         _viewModel = State(initialValue: GroupDetailViewModel(
             groupId: groupId,
             store: store,
@@ -152,6 +160,22 @@ struct GroupDetailView: View {
             await viewModel.load()
             await viewModel.observePresence()
         }
+        .modifier(GroupBoardLifecycle(
+            hasLoaded: viewModel.hasLoadedOnce,
+            wasDeleted: viewModel.wasDeleted,
+            reload: { await viewModel.reload() },
+            onDeleted: leaveDeletedGroup
+        ))
+    }
+
+    /// The group is gone: tell the list why, then pop this board off the stack.
+    ///
+    /// `dismiss()` pops the BOARD — and because the chat and the quiz are pushed ON this screen, popping
+    /// it takes them with it. That is why this lives here rather than in the chat screen, which this lane
+    /// may not edit: the board is the screen that owns the stack.
+    private func leaveDeletedGroup() {
+        onGroupDeleted?()
+        dismiss()
     }
 
     /// The two destructive confirmations and the owner's notice, as ONE value.
@@ -1130,5 +1154,45 @@ private struct GroupConfirmations: ViewModifier {
             quizzes: InMemoryQuizStore(),
             me: "Sara Ali"
         )
+    }
+}
+
+/// The board's lifecycle: when to re-read the group, and what to do when a re-read finds it GONE.
+///
+/// A small modifier rather than three more links on `board`'s chain, for the reason the body-split note
+/// above gives: every modifier on one expression is more for the type-checker to solve at once.
+private struct GroupBoardLifecycle: ViewModifier {
+
+    /// Whether the first load has already finished, so the first appearance does not read twice.
+    let hasLoaded: Bool
+    /// Whether a reload found the group missing.
+    let wasDeleted: Bool
+    /// Re-reads the group without blanking the board.
+    let reload: () async -> Void
+    /// Leaves the screen — there is no board left to show.
+    let onDeleted: () -> Void
+
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            // Coming BACK to the board — from the chat, the quiz or a sheet — re-reads it. The board's
+            // `.task` runs once, so this is what notices a group the owner deleted while the member was
+            // a screen deeper.
+            .onAppear {
+                guard hasLoaded else { return }
+                Task { await reload() }
+            }
+            // The app coming back to the foreground is the same question asked again. No timer and no
+            // polling loop: a read happens when the student looks, and not otherwise.
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { await reload() }
+            }
+            // The read answered "not there any more": leave, saying why.
+            .onChange(of: wasDeleted) { _, deleted in
+                guard deleted else { return }
+                onDeleted()
+            }
     }
 }

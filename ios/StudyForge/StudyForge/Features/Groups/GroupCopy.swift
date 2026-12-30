@@ -119,6 +119,14 @@ enum GroupCopy {
     /// The name of a choosable icon, for its accessibility label.
     static func iconLabel(_ key: String) -> String { text("group.icon.\(key)") }
 
+    // MARK: A group deleted under a member's feet
+
+    /// "Group deleted" — the title of the notice a member gets when the owner deletes the group.
+    static var groupDeletedTitle: String { text("group.deletedTitle") }
+
+    /// "This group was deleted by its owner" — why their board was popped back to the list.
+    static var groupDeletedMessage: String { text("group.deletedMessage") }
+
     // MARK: Streak
 
     /// "3-day streak" — the board header's streak chip. `%1$d` carries the day count, so "1-day

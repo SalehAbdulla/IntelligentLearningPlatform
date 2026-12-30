@@ -118,6 +118,12 @@ final class GroupListViewModel {
     var liveNowTitle: String { L10n.groupLiveNow.string }
     var nextSessionTitle: String { L10n.groupNextSession.string }
 
+    /// "Group deleted" — the notice a member gets when the owner deleted the group their board showed.
+    var groupDeletedTitle: String { GroupCopy.groupDeletedTitle }
+
+    /// "This group was deleted by its owner" — the same notice's message.
+    var groupDeletedMessage: String { GroupCopy.groupDeletedMessage }
+
     func memberCount(_ group: StudyGroup) -> String {
         L10n.groupMemberCount.string(group.members.count)
     }

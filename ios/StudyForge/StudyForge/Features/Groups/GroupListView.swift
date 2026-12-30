@@ -80,11 +80,37 @@ struct GroupSectionLabel: View {
     }
 }
 
+/// The notice a member sees when their board popped because the owner deleted the group.
+///
+/// A modifier rather than a third `.sheet`-style link on the screen's chain, and applied to the
+/// OUTERMOST view so it presents in all four states — including the empty one, which is what a student
+/// owns after their only group is deleted.
+private struct GroupDeletedNotice: ViewModifier {
+
+    let title: String
+    let message: String
+    let acknowledge: String
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .alert(title, isPresented: $isPresented) {
+                Button(acknowledge, role: .cancel) {}
+            } message: {
+                Text(message)
+            }
+    }
+}
+
 // Accessibility: the create button is labelled, and the join-code field announces its label and value.
 
 struct GroupListView: View {
 
     @State private var viewModel: GroupListViewModel
+
+    /// Set when a member's board was popped because the group was deleted underneath them. The list is
+    /// where they land, so the list is what explains it.
+    @State private var isShowingGroupDeletedNotice = false
     @State private var isCreating = false
     @State private var isJoining = false
 
@@ -144,6 +170,15 @@ struct GroupListView: View {
     }
 
     var body: some View {
+        screen.modifier(deletedNotice)
+    }
+
+    /// The screen itself — the four states and the chrome — named rather than inlined.
+    ///
+    /// `body` is two links so the notice below hangs off the OUTERMOST view: attached to the list
+    /// instead, it would never appear in the empty state, which is exactly the state a deleted group can
+    /// leave behind.
+    private var screen: some View {
         Group {
             if viewModel.isLoading {
                 ProgressView()
@@ -178,6 +213,16 @@ struct GroupListView: View {
         .task { await viewModel.load() }
     }
 
+    /// "This group was deleted by its owner" — what a member is told when their board popped.
+    private var deletedNotice: GroupDeletedNotice {
+        GroupDeletedNotice(
+            title: viewModel.groupDeletedTitle,
+            message: viewModel.groupDeletedMessage,
+            acknowledge: L10n.commonDone.string,
+            isPresented: $isShowingGroupDeletedNotice
+        )
+    }
+
     private var groupList: some View {
         List {
             // The plan's own accounting, on the screen where groups are made. A first ROW rather than a
@@ -206,7 +251,10 @@ struct GroupListView: View {
                         meUid: meUid,
                         decks: decks,
                         summaries: summaries,
-                        subscriptions: subscriptions
+                        subscriptions: subscriptions,
+                        // The board is pushed FROM this list, so the list is where the student lands when
+                        // the group disappears — and the list is what can explain why.
+                        onGroupDeleted: { isShowingGroupDeletedNotice = true }
                     )
                 } label: {
                     row(group)
