@@ -22,6 +22,7 @@ final class GroupListViewModel {
 
     var name = ""
     var code = ""
+    var subject = ""
 
     private(set) var isCreating = false
     private(set) var isJoining = false
@@ -32,9 +33,17 @@ final class GroupListViewModel {
     private(set) var joinError: String?
 
     private let store: any GroupStore
+    private let ownerUid: String?
+    private let assignmentCaller: (any GroupModeratorAssignmentCaller)?
 
-    init(store: any GroupStore) {
+    init(
+        store: any GroupStore,
+        ownerUid: String? = nil,
+        assignmentCaller: (any GroupModeratorAssignmentCaller)? = nil
+    ) {
         self.store = store
+        self.ownerUid = ownerUid
+        self.assignmentCaller = assignmentCaller
     }
 
     // MARK: Derived
@@ -109,14 +118,79 @@ final class GroupListViewModel {
         isCreating = true
         defer { isCreating = false }
 
-        let group = StudyGroup(
-            name: trimmed,
-            members: [GroupMember(name: ownerName, isOwner: true, isOnline: true)]
-        )
+        let subjectName = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !subjectName.isEmpty else {
+            state = .failed(AppError.authInvalidInput(reason: "Choose a subject for this group."))
+            return
+        }
 
         do {
-            try await store.add(group)
+            let existing = try await store.all()
+            let groupID = ownerUid.map { GroupLogicalIdentity.groupID(ownerUid: $0, subject: subjectName) }
+            let group = StudyGroup(
+                id: groupID ?? UUID().uuidString,
+                name: trimmed,
+                subject: subjectName,
+                members: [GroupMember(name: ownerName, isOwner: true, isOnline: true)]
+            )
+            if existing.contains(where: {
+                $0.id != group.id
+                    && $0.subject?.localizedCaseInsensitiveCompare(group.subject ?? subjectName) == .orderedSame
+            }) {
+                state = .failed(AppError.authInvalidInput(reason: "A group already exists for this subject."))
+                return
+            }
+
+            if let ownerUid, let assignmentCaller {
+                let assignment = try await assignmentCaller.createGroup(
+                    id: group.id,
+                    name: group.name,
+                    subject: group.subject ?? subjectName,
+                    inviteCode: group.inviteCode,
+                    ownerUid: ownerUid,
+                    ownerName: ownerName,
+                    coverSeed: group.coverSeed
+                )
+                let matchingLocal = existing.first(where: {
+                    $0.subject?.localizedCaseInsensitiveCompare(assignment.subject) == .orderedSame
+                })
+                if let matchingLocal, matchingLocal.id != assignment.groupId {
+                    state = .failed(AppError.authInvalidInput(
+                        reason: "A local group already uses this subject and needs review before it can be linked."
+                    ))
+                    return
+                }
+                var serverGroup: StudyGroup
+                if var local = matchingLocal {
+                    local.name = assignment.name
+                    local.coverSeed = assignment.coverSeed
+                    local.inviteCode = assignment.inviteCode
+                    local.subject = assignment.subject
+                    local.updatedAt = .now
+                    if !local.members.contains(where: { $0.isOwner }) {
+                        local.members.append(GroupMember(name: ownerName, isOwner: true, isOnline: true))
+                    }
+                    serverGroup = local
+                } else {
+                    serverGroup = StudyGroup(
+                        id: assignment.groupId,
+                        name: assignment.name,
+                        coverSeed: assignment.coverSeed,
+                        inviteCode: assignment.inviteCode,
+                        subject: assignment.subject,
+                        members: [GroupMember(name: ownerName, isOwner: true, isOnline: true)]
+                    )
+                }
+                try await store.add(serverGroup)
+            } else if ownerUid != nil {
+                state = .failed(AppError.server(reference: "group-moderator-assignment-unavailable"))
+                return
+            } else {
+                try await store.add(group)
+            }
+
             name = ""
+            subject = ""
             await load()
         } catch {
             state = .failed(AppError.from(error))
@@ -142,6 +216,10 @@ final class GroupListViewModel {
             }
             guard !group.contains(memberNamed: me) else {
                 joinError = L10n.groupJoinAlreadyMember.string
+                return
+            }
+            guard group.members.count < 100 else {
+                joinError = "This subject group has reached 100 members."
                 return
             }
             group.members.append(GroupMember(name: me, isOnline: true))
