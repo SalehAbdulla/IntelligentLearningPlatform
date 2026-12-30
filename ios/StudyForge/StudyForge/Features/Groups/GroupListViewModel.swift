@@ -141,8 +141,12 @@ final class GroupListViewModel {
                 kind: .privateRevision,
                 members: [GroupMember(name: ownerName, isOwner: true, isOnline: true)]
             )
+            // Only a PRIVATE group can block this one. A public subject group is the shared space a
+            // tutor's course opened; a student's own revision space for the same subject is a
+            // different thing and must be allowed beside it.
             if existing.contains(where: {
-                $0.id != group.id
+                !$0.isPublicSubject
+                    && $0.id != group.id
                     && $0.subject?.localizedCaseInsensitiveCompare(group.subject ?? subjectName) == .orderedSame
             }) {
                 state = .failed(AppError.authInvalidInput(reason: "A group already exists for this subject."))
@@ -159,8 +163,15 @@ final class GroupListViewModel {
                     ownerName: ownerName,
                     coverSeed: group.coverSeed
                 )
-                let matchingLocal = existing.first(where: {
-                    $0.subject?.localizedCaseInsensitiveCompare(assignment.subject) == .orderedSame
+                // A PUBLIC subject group is not "a local group using this subject": it is the shared
+                // space, and adopting it here would rewrite the class's group into this student's
+                // private one. Only a private group — or the server's own already-materialised id —
+                // may be linked.
+                let matchingLocal = existing.first(where: { candidate in
+                    let sameSubject = candidate.subject?
+                        .localizedCaseInsensitiveCompare(assignment.subject) == .orderedSame
+                    return sameSubject
+                        && (!candidate.isPublicSubject || candidate.id == assignment.groupId)
                 })
                 if let matchingLocal, matchingLocal.id != assignment.groupId {
                     state = .failed(AppError.authInvalidInput(
