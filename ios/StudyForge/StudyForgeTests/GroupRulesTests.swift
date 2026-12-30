@@ -187,4 +187,33 @@ struct GroupRulesTests {
         #expect(overflow?.name == "Databases · 3")
         #expect(overflow?.contains(memberNamed: "Sara Ali") == true)
     }
+
+    // MARK: Public and private side by side
+
+    @Test("A public course group does not block a private group for the same subject")
+    func privateGroupAllowedBesidePublicSubject() async throws {
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(
+                id: "pub",
+                name: "Databases",
+                inviteCode: "PUB123",
+                subject: "Databases",
+                kind: .publicSubject
+            )
+        ])
+        let viewModel = GroupListViewModel(store: store)
+        viewModel.name = "Our study circle"
+        viewModel.subject = "Databases"
+
+        await viewModel.create(ownerName: "Sara Ali")
+
+        let groups = try await store.all()
+        #expect(groups.count == 2, "the tutor's public space does not occupy the student's")
+        #expect(groups.contains { $0.id == "pub" }, "the public subject group is untouched")
+
+        let created = groups.first { $0.id != "pub" }
+        #expect(created?.kind == .privateRevision)
+        #expect(created?.subject == "Databases")
+        #expect(created?.contains(memberNamed: "Sara Ali") == true)
+    }
 }
