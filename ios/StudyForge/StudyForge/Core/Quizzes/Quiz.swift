@@ -168,7 +168,7 @@ extension Quiz {
                 total: relevant.count
             ))
         }
-        return scores.sorted { $0.topic < $1.topic }
+        return scores
     }
 
     func weakTopics(for attempt: QuizAttempt) -> [QuizTopicScore] {
