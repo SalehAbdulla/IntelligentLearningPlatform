@@ -6,7 +6,7 @@
 //
 //  WHY TYPES RATHER THAN RAW STRINGS
 //  ----------------------------------
-//  `NSLocalizedString("auth.login.titel", …)` — note the typo — compiles happily and
+//  `NSLocalizedString("auth.login.titel", …)`, note the typo, compiles happily and
 //  renders the literal key `auth.login.titel` on screen. Nothing fails; you find out
 //  in a screenshot. Modelling keys as an enum moves that class of bug to the compiler,
 //  and `L10nTests` additionally asserts every case resolves to a real translation, so
@@ -22,7 +22,7 @@ import Foundation
 
 /// Every user-facing string in the app, by key.
 ///
-/// Add a case here AND the matching entry in **both** `en.lproj` and `ar.lproj` —
+/// Add a case here AND the matching entry in **both** `en.lproj` and `ar.lproj`,
 /// `tools/check-strings.py` fails the build if the two catalogues disagree, and
 /// `L10nTests` fails if this enum and the catalogue disagree.
 enum L10n: String, CaseIterable, Sendable {
@@ -95,6 +95,7 @@ enum L10n: String, CaseIterable, Sendable {
     case forgotSuccessTitle = "auth.forgot.successTitle"
     case forgotSuccessBody  = "auth.forgot.successBody"
     case forgotBackToLogin  = "auth.forgot.backToLogin"
+    case forgotRemembered   = "auth.forgot.remembered"
     case forgotErrorTitle   = "auth.forgot.errorTitle"
 
     // MARK: A02–A04 Onboarding
@@ -141,8 +142,6 @@ enum L10n: String, CaseIterable, Sendable {
     // MARK: Session
     case sessionSignedInAs        = "session.signedInAs"
     case sessionSignOut           = "session.signOut"
-    case sessionHomeTitle         = "session.homePlaceholder.title"
-    case sessionHomeBody          = "session.homePlaceholder.body"
 
     // MARK: Home placeholder (capability read-out)
     case homeCapabilitiesHeading = "home.capabilities.heading"
@@ -161,7 +160,7 @@ enum L10n: String, CaseIterable, Sendable {
     case homeAvailable           = "home.available"
     case homeUnavailable         = "home.unavailable"
 
-    // MARK: B01 Profile setup — academic
+    // MARK: B01 Profile setup, academic
     case profileAcademicTitle                 = "profile.academic.title"
     case profileAcademicSubtitle              = "profile.academic.subtitle"
     case profileAcademicUniversity            = "profile.academic.university"
@@ -181,11 +180,11 @@ enum L10n: String, CaseIterable, Sendable {
 
     // MARK: Profile wizard (shared across steps)
 
-    /// "Step %d of %d" — one key for the whole wizard. Per-step copies would be the same
+    /// "Step %d of %d", one key for the whole wizard. Per-step copies would be the same
     /// sentence three times, and the first one edited would be the only one that changed.
     case profileStep = "profile.step"
 
-    // MARK: B02 Profile setup — learning style
+    // MARK: B02 Profile setup, learning style
     case profileLearningStyleTitle           = "profile.learningStyle.title"
     case profileLearningStyleSubtitle        = "profile.learningStyle.subtitle"
     case profileLearningStyleSubmitting      = "profile.learningStyle.submitting"
@@ -200,7 +199,7 @@ enum L10n: String, CaseIterable, Sendable {
     case profileStyleKinestheticTitle        = "profile.learningStyle.kinesthetic.title"
     case profileStyleKinestheticPreview      = "profile.learningStyle.kinesthetic.preview"
 
-    // MARK: B03 Profile setup — study goals
+    // MARK: B03 Profile setup, study goals
     case profileStudyGoalsTitle              = "profile.studyGoals.title"
     case profileStudyGoalsSubtitle           = "profile.studyGoals.subtitle"
     case profileStudyGoalsSubmitting         = "profile.studyGoals.submitting"
@@ -209,14 +208,14 @@ enum L10n: String, CaseIterable, Sendable {
     case profileStudyGoalsGradeLabel         = "profile.studyGoals.gradeLabel"
     case profileStudyGoalsGradeError         = "profile.studyGoals.gradeError"
 
-    /// The four plural categories of the hours readout — see `WeekHoursReadout` for why a
-    /// count needs four keys in Arabic and two in English.
+    /// The four plural categories of the hours readout, see `WeekHoursReadout` for why a
+    /// count needs four keys, one for each category the slider can reach.
     case profileStudyGoalsHoursOne           = "profile.studyGoals.hours.one"
     case profileStudyGoalsHoursTwo           = "profile.studyGoals.hours.two"
     case profileStudyGoalsHoursFew           = "profile.studyGoals.hours.few"
     case profileStudyGoalsHoursMany          = "profile.studyGoals.hours.many"
 
-    // MARK: B04 Profile setup — complete
+    // MARK: B04 Profile setup, complete
     case profileCompleteTitle                = "profile.complete.title"
     case profileCompleteSubtitle             = "profile.complete.subtitle"
     case profileCompleteSummaryHeading       = "profile.complete.summaryHeading"
@@ -259,7 +258,7 @@ enum L10n: String, CaseIterable, Sendable {
     case libraryNoMatchesTitle    = "library.noMatchesTitle"
     case libraryNoMatchesBody     = "library.noMatchesBody"
 
-    /// Where a material came from — one name per `MaterialSource`.
+    /// Where a material came from, one name per `MaterialSource`.
     case materialSourcePdf        = "material.source.pdf"
     case materialSourceImage      = "material.source.image"
     case materialSourceScan       = "material.source.scan"
@@ -289,6 +288,13 @@ enum L10n: String, CaseIterable, Sendable {
     case importDuplicateReplace   = "import.duplicate.replace"
     case importDuplicateKeepBoth  = "import.duplicate.keepBoth"
 
+    // MARK: F02 Cloud media
+    /// Shown when a source file is too large to send.
+    ///
+    /// Its own string rather than a generic failure because the student CAN act on it: a
+    /// smaller file, or a text import instead. The limit is interpolated by the caller.
+    case mediaErrorTooLarge       = "media.error.tooLarge"
+
     // MARK: F03 Summary
     case summaryTitle            = "summary.title"
     case summaryLengthLabel      = "summary.lengthLabel"
@@ -301,7 +307,6 @@ enum L10n: String, CaseIterable, Sendable {
     case summaryStyleCornell     = "summary.style.cornell"
     case summaryLanguageLabel    = "summary.languageLabel"
     case summaryLanguageEnglish  = "summary.language.english"
-    case summaryLanguageArabic   = "summary.language.arabic"
     case summaryFocusLabel       = "summary.focusLabel"
     case summaryFocusPlaceholder = "summary.focusPlaceholder"
     case summaryGenerate         = "summary.generate"
@@ -441,6 +446,13 @@ enum L10n: String, CaseIterable, Sendable {
     case planAddSubject      = "plan.addSubject"
     case planAvailabilityHeading = "plan.availabilityHeading"
     case planDeadlineHeading = "plan.deadlineHeading"
+    // The per-course exam-date rows on the wizard's deadline step (F06). They exist so that the
+    // row's heading says what the rows are, and so the date control can be told apart from the
+    // toggle above it, both were labelled with the subject alone, which reads as the same
+    // control twice. Adding the keys is M1's lane (`Core/Localisation/` and `Resources/`); using
+    // them is a two-line change in `Features/StudyPlan/StudyPlanWizardView.swift`, which is M3's.
+    case planExamDatesHeading = "plan.examDatesHeading"
+    case planExamDateLabel    = "plan.examDateLabel"
     case planNoDeadline      = "plan.noDeadline"
     case planIntensityHeading = "plan.intensityHeading"
     case planIntensityLight  = "plan.intensity.light"
@@ -466,6 +478,19 @@ enum L10n: String, CaseIterable, Sendable {
     case planInProgress      = "plan.inProgress"
     case planStartNow        = "plan.startNow"
     case planReschedule      = "plan.reschedule"
+    // The availability warning shown on the wizard's availability step (F06) when the time the
+    // student selected cannot fit every requested session. Adding the keys is M1's lane
+    // (`Core/Localisation/` and `Resources/`); rendering them is M3's, in `Features/StudyPlan/`.
+    // `%@` on the two duration keys is a pre-formatted string, never an `Int`, `%d` would be a
+    // runtime crash, not a compile error (check-strings.py enforces the type match).
+    case planAvailabilityInsufficientTitle = "plan.availabilityInsufficient.title"
+    case planAvailabilityInsufficientBody  = "plan.availabilityInsufficient.body"
+    case planRequestedDuration   = "plan.requestedDuration"
+    case planSchedulableDuration = "plan.schedulableDuration"
+    case planEditAvailability    = "plan.editAvailability"
+    case planAcceptPartialPlan   = "plan.acceptPartialPlan"
+    case planSubjectNoSessions   = "plan.subjectNoSessions"
+    case planNoSessionsSchedulable = "plan.noSessionsSchedulable"
 
     // MARK: F07 Progress
     case progressTitle          = "progress.title"
@@ -642,7 +667,7 @@ enum L10n: String, CaseIterable, Sendable {
     case searchDeckCount      = "search.deckCount"
     case searchQuizCount      = "search.quizCount"
 
-    // MARK: F12 Admin — AI configuration (K07/K08)
+    // MARK: F12 Admin, AI configuration (K07/K08)
     case adminTitle              = "admin.title"
     case adminPolicyLabel        = "admin.policyLabel"
     case adminPolicyOnDeviceFirst = "admin.policy.onDeviceFirst"
@@ -665,7 +690,7 @@ enum L10n: String, CaseIterable, Sendable {
     case adminAuditRoleChanged    = "admin.auditRoleChanged"
     case adminAuditAccountChanged = "admin.auditAccountChanged"
 
-    // MARK: F12 Admin — directory & dashboard (K01–K03)
+    // MARK: F12 Admin, directory & dashboard (K01–K03)
     case adminDashboardTitle      = "admin.dashboardTitle"
     case adminStatusActive        = "admin.status.active"
     case adminStatusSuspended     = "admin.status.suspended"
@@ -1004,7 +1029,6 @@ enum L10n: String, CaseIterable, Sendable {
     case coachLevelSimply        = "coach.levelSimply"
     case coachLevelStandard      = "coach.levelStandard"
     case coachLevelExam          = "coach.levelExam"
-    case coachLevelArabic        = "coach.levelArabic"
     case coachCitationsLabel     = "coach.citationsLabel"
     case coachRelevance          = "coach.relevance"
     case coachUngroundedBadge    = "coach.ungroundedBadge"
@@ -1040,6 +1064,13 @@ enum L10n: String, CaseIterable, Sendable {
     case coachCloudPrivacyNote   = "coach.cloudPrivacyNote"
     case coachContinueOffline    = "coach.continueOffline"
 
+    // MARK: Tab bar (docs/03 §5, the student spine)
+    case tabHome                 = "session.tab.home"
+    case tabLibrary              = "session.tab.library"
+    case tabStudy                = "session.tab.study"
+    case tabProgress             = "session.tab.progress"
+    case tabProfile              = "session.tab.profile"
+
 }
 
 // MARK: - Resolution
@@ -1059,7 +1090,7 @@ extension L10n {
     /// The translated string with format arguments applied.
     ///
     /// - Warning: `String(format:)` does not type-check its arguments. `%@` given an
-    ///   `Int` is a runtime crash, not a compile error — which is why
+    ///   `Int` is a runtime crash, not a compile error, which is why
     ///   `tools/check-strings.py` verifies that every language uses the same
     ///   placeholder types as English. Passing the wrong type still compiles here; the
     ///   catalogue gate is what catches the language-drift half of that risk.

@@ -8,7 +8,7 @@
 //  --------------
 //  Three engines must be swappable behind one interface: on-device (tier 0),
 //  Firebase AI Logic (tier 1), and a Cloud Function (tier 2). A protocol also lets
-//  every feature be developed and previewed against a mock — which is how the app
+//  every feature be developed and previewed against a mock, which is how the app
 //  stays buildable in the Simulator, where tier 0 cannot run.
 //
 
@@ -16,14 +16,20 @@ import Foundation
 
 // MARK: - Output shaping
 
-/// Output language. Arabic is first-class, not an afterthought (SDG 10).
+/// Output language. The app ships English only.
 enum OutputLanguage: String, Sendable, CaseIterable, Codable {
     case english
-    case arabic
+
+    /// Old summaries may still carry a language that is no longer supported. Decoding falls
+    /// back to English rather than failing the whole document.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = OutputLanguage(rawValue: raw) ?? .english
+    }
 }
 
 // NOTE: `LearningStyle` lives in `Core/Profile/LearningStyle.swift`. It moved there when
-// B02 made it something the student chooses and the app stores — that file explains why the
+// B02 made it something the student chooses and the app stores, that file explains why the
 // profile owns it and this layer reads it. It is NOT defined here any more, so a prompt
 // change that needs the style should import it from Core/Profile.
 enum SummaryLength: String, Sendable, CaseIterable, Codable {
@@ -55,7 +61,7 @@ struct TopicScore: Sendable, Equatable {
 /// Context shared by every generation request.
 struct AIGenerationContext: Sendable {
     let materialId: String
-    /// The extracted TEXT. Never the file — tier 0 cannot see images, which is why
+    /// The extracted TEXT. Never the file, tier 0 cannot see images, which is why
     /// multimodal tasks skip it in the router.
     let text: String
     let language: OutputLanguage
@@ -71,7 +77,7 @@ struct SummaryRequest: Sendable {
 
     /// D01's focus-topics field: what the student wants the summary to dwell on.
     ///
-    /// Empty by default, which means "cover the material evenly" — so a request that omits it keeps
+    /// Empty by default, which means "cover the material evenly", so a request that omits it keeps
     /// the behaviour the app shipped with. `var` rather than `let` for the reason `FlashcardRequest`
     /// documents: a `let` with a default is dropped from the memberwise initialiser.
     var focusTopics: String = ""
@@ -85,7 +91,7 @@ struct FlashcardRequest: Sendable {
     /// The shape the student asked for (E02's card-type selector).
     ///
     /// Defaulted to `.qa`, so a request that omits it produces the question-and-answer cards the
-    /// app shipped with — and every existing call site keeps its behaviour. `var` rather than `let`
+    /// app shipped with, and every existing call site keeps its behaviour. `var` rather than `let`
     /// on purpose: a `let` with a default is dropped from the memberwise initialiser, which would
     /// leave no way to ask for any other shape.
     var cardType: CardType = .qa
@@ -120,7 +126,7 @@ struct AIGenerated<Value: Sendable & Equatable>: Sendable, Equatable {
 // MARK: - Errors
 
 enum AIError: Error, Equatable {
-    /// The engine cannot run — carries the exhaustive reason, not a string.
+    /// The engine cannot run, carries the exhaustive reason, not a string.
     case unavailable(AIUnavailableReason)
     /// The engine ran but failed.
     case generationFailed(String)
@@ -190,7 +196,7 @@ protocol AIProvider: Sendable {
     /// Answers a question grounded in retrieved passages (F15).
     ///
     /// Added to the protocol with a default implementation so no existing tier had to change to
-    /// keep compiling — see the extension below for why the default refuses rather than guesses.
+    /// keep compiling, see the extension below for why the default refuses rather than guesses.
     func answer(_ prompt: AICoachPrompt) async throws -> AIGenerated<AICoachAnswer>
 }
 
@@ -217,7 +223,7 @@ extension AIProvider {
 
     /// A tier that has not wired grounded answering refuses rather than improvising.
     ///
-    /// The alternative — a default that returns an ungrounded prose answer — would be the single
+    /// The alternative, a default that returns an ungrounded prose answer, would be the single
     /// worst failure this feature could ship: the coach would sound confident about something no
     /// material supports, and the citation chips that exist to prove grounding would be empty
     /// under an answer that looked complete. The router logs the refusal, tries the next tier, and

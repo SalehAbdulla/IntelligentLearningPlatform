@@ -2,7 +2,7 @@
 //  ProgressDashboardView.swift
 //  StudyForge
 //
-//  G10 + G11 — `69_Progress_Dashboard_{M3}` and `70_Progress_WeaknessRadar_{M3}` (docs/03 §G, P0).
+//  G10 + G11, `69_Progress_Dashboard_{M3}` and `70_Progress_WeaknessRadar_{M3}` (docs/03 §G, P0).
 //  The stat row, weekly bars, subject list, goal bar, topic radar and weakness cards.
 //
 
@@ -73,6 +73,23 @@ struct ProgressDashboardView: View {
         }
     }
 
+    /// A card or section heading with its icon. The glyph is decorative: the heading text is
+    /// what VoiceOver announces, and combining the two stops it reading the icon separately.
+    private func heading(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: Spacing.s2) {
+            Image(systemName: systemImage)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            Text(title)
+                .font(.sfTitleS)
+                .foregroundStyle(ColorTokens.textPrimary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
     // MARK: Stat row
 
     private func statRow(_ snapshot: ProgressSnapshot) -> some View {
@@ -80,23 +97,31 @@ struct ProgressDashboardView: View {
             stat(
                 value: viewModel.masteryValue(snapshot.masteryPercent),
                 label: viewModel.masteryLabel,
-                caption: viewModel.cardsValue(snapshot.cardsMastered, snapshot.cardsTotal)
+                caption: viewModel.cardsValue(snapshot.cardsMastered, snapshot.cardsTotal),
+                systemImage: "chart.line.uptrend.xyaxis"
             )
             stat(
                 value: viewModel.streakValue(snapshot.streakDays),
                 label: viewModel.streakLabel,
-                caption: nil
+                caption: nil,
+                systemImage: "flame.fill"
             )
             stat(
                 value: viewModel.hoursValue(viewModel.hours(fromMinutes: snapshot.minutesThisWeek)),
                 label: viewModel.hoursLabel,
-                caption: nil
+                caption: nil,
+                systemImage: "clock.fill"
             )
         }
     }
 
-    private func stat(value: String, label: String, caption: String?) -> some View {
+    private func stat(value: String, label: String, caption: String?, systemImage: String) -> some View {
         VStack(spacing: Spacing.s1) {
+            Image(systemName: systemImage)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
             Text(value)
                 .font(.sfTitleL)
                 .foregroundStyle(ColorTokens.primary)
@@ -119,9 +144,7 @@ struct ProgressDashboardView: View {
 
     private func weeklyActivity(_ snapshot: ProgressSnapshot) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.weeklyHeading)
-                .font(.sfTitleS)
-                .foregroundStyle(ColorTokens.textPrimary)
+            heading(viewModel.weeklyHeading, systemImage: "chart.bar.xaxis")
 
             HStack(alignment: .bottom, spacing: Spacing.s2) {
                 ForEach(snapshot.weeklyActivity) { day in
@@ -137,7 +160,7 @@ struct ProgressDashboardView: View {
 
     private func bar(_ day: DailyActivity, peak: Int) -> some View {
         // A day with activity but under an hour would round to a zero-height bar, which reads as
-        // "you did nothing" — so any activity at all gets a visible minimum.
+        // "you did nothing", so any activity at all gets a visible minimum.
         let fraction = min(1, Double(day.minutes) / Double(peak))
         let hasActivity = day.items > 0
 
@@ -162,17 +185,17 @@ struct ProgressDashboardView: View {
     private func goalBar(_ snapshot: ProgressSnapshot) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             HStack {
-                Text(viewModel.goalHeading)
-                    .font(.sfTitleS)
-                    .foregroundStyle(ColorTokens.textPrimary)
+                heading(viewModel.goalHeading, systemImage: "target")
                 Spacer(minLength: Spacing.s2)
                 Text(viewModel.goalCaption(snapshot))
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
             }
 
-            ProgressView(value: snapshot.goalFraction ?? 0)
-                .tint(ColorTokens.primary)
+            SFProgressBar(
+                value: snapshot.goalFraction ?? 0,
+                label: viewModel.goalHeading
+            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
@@ -183,9 +206,7 @@ struct ProgressDashboardView: View {
 
     private func topics(_ snapshot: ProgressSnapshot) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.radarTitle)
-                .font(.sfTitleS)
-                .foregroundStyle(ColorTokens.textPrimary)
+            heading(viewModel.radarTitle, systemImage: "hexagon")
 
             if snapshot.topics.count < 3 {
                 // A radar needs at least three axes to be a shape, so below that the list alone is
@@ -224,9 +245,7 @@ struct ProgressDashboardView: View {
 
     private func weakTopics(_ snapshot: ProgressSnapshot) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.weakTopicsHeading)
-                .font(.sfTitleS)
-                .foregroundStyle(ColorTokens.textPrimary)
+            heading(viewModel.weakTopicsHeading, systemImage: "exclamationmark.triangle")
 
             if snapshot.weakTopics.isEmpty {
                 Text(viewModel.noWeakTopicsTitle)
@@ -268,9 +287,7 @@ struct ProgressDashboardView: View {
 
     private func subjects(_ snapshot: ProgressSnapshot) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.subjectsHeading)
-                .font(.sfTitleS)
-                .foregroundStyle(ColorTokens.textPrimary)
+            heading(viewModel.subjectsHeading, systemImage: "book")
 
             if snapshot.subjects.isEmpty {
                 Text(viewModel.noSubjectsTitle)
@@ -288,8 +305,11 @@ struct ProgressDashboardView: View {
                                 .font(.sfFootnote)
                                 .foregroundStyle(ColorTokens.textSecondary)
                         }
-                        ProgressView(value: subject.fraction)
-                            .tint(ColorTokens.Subject.color(for: subject.subject))
+                        SFProgressBar(
+                            value: subject.fraction,
+                            label: subject.subject,
+                            tint: ColorTokens.Subject.color(for: subject.subject)
+                        )
                     }
                     // Label and value read together with the bar, not as three separate stops.
                     .accessibilityElement(children: .combine)
@@ -319,7 +339,7 @@ struct ProgressDashboardView: View {
 
 // MARK: - Previews
 
-#Preview("G10 Progress — empty") {
+#Preview("G10 Progress: empty") {
     NavigationStack {
         ProgressDashboardView(
             materials: InMemoryMaterialStore(),

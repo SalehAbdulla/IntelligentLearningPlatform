@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
-// tools/pdf-headers.js — print the print-ready HTML to PDF WITH a running header and page numbers.
+// tools/pdf-headers.js - print the print-ready HTML to PDF WITH a running header and page numbers.
 //
 // Why this exists: Chromium's command-line printer (`--print-to-pdf`) has no header-template flag,
-// so `tools/build-pdf.sh` could not put the app name, the logo or page numbers on every page — the
+// so `tools/build-pdf.sh` could not put the app name, the logo or page numbers on every page - the
 // brief asks for exactly that, and the build script recorded it as a known gap. The DevTools
 // Protocol *can* do it (`Page.printToPDF` takes `headerTemplate` and `footerTemplate`), so this
 // drives the browser over CDP instead of the command line. Node's global WebSocket does the
@@ -51,7 +51,7 @@ const header = '<div style="font-family:Helvetica,Arial,sans-serif;font-size:8px
   + '<span>Turn any material into mastery.</span></div>';
 
 const footer = '<div style="font-family:Helvetica,Arial,sans-serif;font-size:8px;color:#6E6E76;width:100%;padding:0 14mm;display:flex;justify-content:space-between;">'
-  + '<span>StudyForge &mdash; Project Design Document</span>'
+  + '<span>StudyForge - Project Design Document</span>'
   + '<span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -116,7 +116,7 @@ const httpGet = url => new Promise((res, rej) => {
   say('printing...');
 
   // `transferMode: 'ReturnAsStream'` matters: the default returns the whole PDF as one base64
-  // string inside a single WebSocket frame, and at ~26 MB that frame never arrives — the call
+  // string inside a single WebSocket frame, and at ~26 MB that frame never arrives - the call
   // simply hangs with the browser and Node both idle. Stream mode hands back a handle and the
   // bytes are pulled in 1 MB chunks instead.
   const { stream } = await send('Page.printToPDF', {

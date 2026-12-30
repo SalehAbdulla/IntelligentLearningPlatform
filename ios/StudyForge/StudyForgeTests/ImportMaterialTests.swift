@@ -32,8 +32,11 @@ private struct FailingExtractor: TextExtractor {
 @MainActor
 struct ImportMaterialTests {
 
-    private func model(store: InMemoryMaterialStore = InMemoryMaterialStore()) -> ImportMaterialViewModel {
-        ImportMaterialViewModel(store: store)
+    private func model(
+        store: InMemoryMaterialStore = InMemoryMaterialStore(),
+        media: InMemoryMediaStorageService = InMemoryMediaStorageService()
+    ) -> ImportMaterialViewModel {
+        ImportMaterialViewModel(store: store, media: media)
     }
 
     // MARK: Pasted text
@@ -77,7 +80,11 @@ struct ImportMaterialTests {
     @Test("A chosen PDF is extracted, and its file name becomes the title")
     func aChosenPDFKeepsItsFileNameAsTheTitle() async {
         let store = InMemoryMaterialStore()
-        let viewModel = ImportMaterialViewModel(store: store, extractor: StubExtractor())
+        let viewModel = ImportMaterialViewModel(
+            store: store,
+            media: InMemoryMediaStorageService(),
+            extractor: StubExtractor()
+        )
 
         await viewModel.importPDF(at: URL(fileURLWithPath: "/tmp/Lecture 7 - Indexing.pdf"))
 
@@ -92,7 +99,11 @@ struct ImportMaterialTests {
     @Test("A typed title beats the file name")
     func aTypedTitleBeatsTheFileName() async {
         let store = InMemoryMaterialStore()
-        let viewModel = ImportMaterialViewModel(store: store, extractor: StubExtractor())
+        let viewModel = ImportMaterialViewModel(
+            store: store,
+            media: InMemoryMediaStorageService(),
+            extractor: StubExtractor()
+        )
         viewModel.title = "Indexing (week 7)"
 
         await viewModel.importPDF(at: URL(fileURLWithPath: "/tmp/lecture7.pdf"))
@@ -106,6 +117,7 @@ struct ImportMaterialTests {
         let store = InMemoryMaterialStore()
         let viewModel = ImportMaterialViewModel(
             store: store,
+            media: InMemoryMediaStorageService(),
             extractor: FailingExtractor(error: .noTextFound)
         )
 
@@ -218,5 +230,108 @@ struct ImportMaterialTests {
         #expect(viewModel.tagsHint == L10n.importTagsHint.string)
         #expect(viewModel.submitTitle == L10n.importSubmit.string)
         #expect(viewModel.submittingTitle == L10n.importSubmitting.string)
+    }
+
+    // MARK: The cloud copy (D29)
+
+    /// A real file on disk, because the upload path checks the size and then reads the bytes.
+    private func temporaryFile(named name: String, bytes: Int) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("studyforge-import-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appendingPathComponent(name)
+        try Data(repeating: 0x41, count: bytes).write(to: url)
+        return url
+    }
+
+    @Test("A PDF that uploads carries the provider's path, and the upload is recorded")
+    func aSuccessfulUploadRecordsTheStoragePath() async throws {
+        let store = InMemoryMaterialStore()
+        let media = InMemoryMediaStorageService()
+        let viewModel = ImportMaterialViewModel(
+            store: store,
+            media: media,
+            extractor: StubExtractor()
+        )
+        let file = try temporaryFile(named: "Lecture 7.pdf", bytes: 64)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+
+        await viewModel.importPDF(at: file)
+
+        let all = try? await store.all()
+        #expect(viewModel.didImport)
+        #expect(all?.first?.storagePath != nil)
+        #expect(all?.first?.isInCloud == true)
+        #expect(media.uploads.count == 1)
+        #expect(media.uploads.first?.fileName == "Lecture 7.pdf")
+        #expect(media.uploads.first?.kind == .document)
+        #expect(media.uploads.first?.byteCount == 64)
+        #expect(all?.first?.storagePath == media.uploads.first?.stored.path)
+    }
+
+    @Test("With no cloud configured the import still lands, marked as local only")
+    func anUnconfiguredCloudStillImports() async throws {
+        let store = InMemoryMaterialStore()
+        let media = InMemoryMediaStorageService(isConfigured: false)
+        let viewModel = ImportMaterialViewModel(
+            store: store,
+            media: media,
+            extractor: StubExtractor()
+        )
+        let file = try temporaryFile(named: "notes.pdf", bytes: 32)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+
+        await viewModel.importPDF(at: file)
+
+        let all = try? await store.all()
+        #expect(viewModel.didImport)
+        #expect(viewModel.error == nil)
+        #expect(all?.count == 1)
+        #expect(all?.first?.storagePath == nil)
+        #expect(all?.first?.isInCloud == false)
+        #expect(media.uploads.isEmpty)
+    }
+
+    @Test("An upload that fails never fails the import, which is the point of D29")
+    func aFailedUploadStillImports() async throws {
+        let store = InMemoryMaterialStore()
+        let media = InMemoryMediaStorageService(
+            failure: .rejected(status: 500, providerMessage: nil)
+        )
+        let viewModel = ImportMaterialViewModel(
+            store: store,
+            media: media,
+            extractor: StubExtractor()
+        )
+        let file = try temporaryFile(named: "lecture.pdf", bytes: 16)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+
+        await viewModel.importPDF(at: file)
+
+        let all = try? await store.all()
+        #expect(viewModel.didImport)
+        #expect(viewModel.error == nil)
+        #expect(all?.first?.storagePath == nil)
+        #expect(all?.first?.text == "extracted body")
+    }
+
+    @Test("A file over the upload limit is not read and not sent")
+    func anOversizedFileSkipsTheUpload() async throws {
+        let store = InMemoryMaterialStore()
+        let media = InMemoryMediaStorageService()
+        let viewModel = ImportMaterialViewModel(
+            store: store,
+            media: media,
+            extractor: StubExtractor()
+        )
+        let file = try temporaryFile(named: "huge.pdf", bytes: MediaUploadLimits.maxBytes + 1)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+
+        await viewModel.importPDF(at: file)
+
+        let all = try? await store.all()
+        #expect(viewModel.didImport)
+        #expect(all?.first?.storagePath == nil)
+        #expect(media.uploads.isEmpty)
     }
 }

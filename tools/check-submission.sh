@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-submission.sh — the pre-submission gate for the two remaining deliverables.
+# check-submission.sh - the pre-submission gate for the two remaining deliverables.
 #
 # WHY THIS EXISTS
 #   docs/TODOLIST.md is the single live list of what is left. A list is not a gate: it can
@@ -279,7 +279,7 @@ p9-06|P9-06|audit|pred_p906|P9-06 frame-naming audit
 p9-07|P9-07|audit|pred_p907|P9-07 hotspot and link audit
 p9-08|P9-08|audit|pred_p908|P9-08 overflow audit
 p9-0910|P9-09/10|human|pred_second_reader|P9-09/10 content and consistency audits
-p9-11|P9-11|audit|pred_p911|P9-11 accessibility and RTL frames
+p9-11|P9-11|audit|pred_p911|P9-11 accessibility proof frame
 p9-12|P9-12|audit|pred_p912|P9-12 dark-mode frame variants
 p9-14|P9-14|machine|pred_fig_file|P9-14 StudyForge.fig exported
 p9-17|P9-17|machine|pred_figma_link|P9-17 figma-link.txt assembled
@@ -370,11 +370,11 @@ else
 fi
 # main is the demo line (docs/12 §3). A marker reading it must see the real state, so structural
 # drift is a submission problem, not just branch hygiene. This fails ONLY when whole directories
-# are missing from main — normal between-release drift passes. See tools/check-release.sh.
+# are missing from main - normal between-release drift passes. See tools/check-release.sh.
 if bash tools/check-release.sh >/dev/null 2>&1; then
   good "check-release" "bash tools/check-release.sh"
 else
-  bad "check-release" "main has structural drift from develop — release it (docs/12 §3)"
+  bad "check-release" "main has structural drift from develop - release it (docs/12 §3)"
 fi
 
 # ── verdict ───────────────────────────────────────────────────────────────────

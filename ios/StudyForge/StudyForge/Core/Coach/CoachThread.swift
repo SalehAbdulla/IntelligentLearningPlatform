@@ -2,13 +2,13 @@
 //  CoachThread.swift
 //  StudyForge
 //
-//  F15 — a conversation with the coach, its messages, and the depth a message was written at
+//  F15, a conversation with the coach, its messages, and the depth a message was written at
 //  (docs/03 §H H01–H03; docs/05 §2 `coachThreads/{id}/messages/{msgId}`).
 //
 //  WHY THE LEVEL IS STORED ON THE MESSAGE, NOT ON THE THREAD
 //  --------------------------------------------------------
 //  H03 lets the student change the depth and see the SAME answer re-rendered. If the level lived
-//  on the thread, every earlier answer would appear to change retroactively — and an answer the
+//  on the thread, every earlier answer would appear to change retroactively, and an answer the
 //  student read and relied on would silently become a different answer. Storing it per message
 //  keeps history honest while still making the control one tap away.
 //
@@ -32,15 +32,18 @@ enum AnswerLevel: String, Sendable, Codable, CaseIterable, Identifiable {
     case explainSimply
     case standard
     case examLevel
-    case arabic
 
     var id: String { rawValue }
 
-    /// The language the answer comes back in. Arabic is a first-class output, not a translation
-    /// pass over an English answer (SDG 10).
-    var language: OutputLanguage {
-        self == .arabic ? .arabic : .english
+    /// Old threads may still carry a level that is no longer offered. Decoding falls back to
+    /// the standard level rather than failing the whole thread.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = AnswerLevel(rawValue: raw) ?? .standard
     }
+
+    /// The answer is always in English.
+    var language: OutputLanguage { .english }
 
     /// The instruction appended to the grounded prompt.
     ///
@@ -54,8 +57,6 @@ enum AnswerLevel: String, Sendable, Codable, CaseIterable, Identifiable {
             "Explain at undergraduate level, in plain academic English."
         case .examLevel:
             "Explain at exam level: precise terminology, formal definitions, and the distinctions a marker looks for."
-        case .arabic:
-            "Answer in Modern Standard Arabic, at undergraduate level. Keep technical terms in Arabic where a standard translation exists."
         }
     }
 }
@@ -70,7 +71,7 @@ struct CoachMessage: Identifiable, Equatable, Sendable, Codable {
     /// The depth this particular answer was written at. Always `.standard` for a student turn.
     let level: AnswerLevel
 
-    /// The passages the answer was grounded in — empty on a student turn.
+    /// The passages the answer was grounded in, empty on a student turn.
     let citations: [Citation]
 
     /// The engine's tier, as a raw string.
@@ -82,7 +83,7 @@ struct CoachMessage: Identifiable, Equatable, Sendable, Codable {
 
     /// Whether the answer was supported by the student's own materials.
     ///
-    /// `false` means the coach said so rather than guessing — see the note at the top of the file.
+    /// `false` means the coach said so rather than guessing, see the note at the top of the file.
     let isGrounded: Bool
 
     let createdAt: Date
@@ -164,7 +165,7 @@ struct CoachThread: Identifiable, Equatable, Sendable, Codable {
         self.updatedAt = updatedAt
     }
 
-    /// Whether the thread has anything in it — an empty thread is a designed state (H01).
+    /// Whether the thread has anything in it, an empty thread is a designed state (H01).
     var isEmpty: Bool { messages.isEmpty }
 
     /// The most recent answer, for the level control to act on (H03).

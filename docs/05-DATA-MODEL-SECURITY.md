@@ -339,7 +339,7 @@ Every index is declared in `backend/firestore.indexes.json` so the build is repr
 | Minors | Out of scope, stated as an explicit limitation | Product decision, documented |
 | Card data | Never stored, never seen by us | Tap SDK tokenises client-side; we hold only a charge reference |
 | Academic integrity | Disclosed, not hidden | Tutor review queue (`105`), "AI-drafted" watermark on summaries, an explicit academic-integrity note in onboarding, and **no auto-grading of assessed work** |
-| Accessibility | Committed and testable | VoiceOver labels, Dynamic Type to AX5, contrast ≥4.5:1, RTL, dyslexia-friendly font option |
+| Accessibility | Committed and testable | VoiceOver labels, Dynamic Type to AX5, contrast ≥4.5:1, dyslexia-friendly font option |
 | Auditability | Admin actions are provably logged | Append-only `auditLog`; rules deny update and delete |
 
 **Why this section exists in the design document:** LO3 explicitly assesses *"professional ethics"*. Naming the hard problems, AI accuracy, student data, minors, academic integrity, card data, and showing a concrete control for each is exactly what that learning outcome is looking for.

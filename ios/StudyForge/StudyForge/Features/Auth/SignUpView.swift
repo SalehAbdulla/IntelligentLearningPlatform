@@ -2,10 +2,10 @@
 //  SignUpView.swift
 //  StudyForge
 //
-//  A05 — `05_SignUp_Email_{M1}` (docs/03 §A, P0).
+//  A05, `05_SignUp_Email_{M1}` (docs/03 §A, P0).
 //
 //  Deliberately omitted from the design's version of this screen:
-//  · **"Continue with Apple"** — see the note in `LoginView`. Its absence is a recorded
+//  · **"Continue with Apple"**, see the note in `LoginView`. Its absence is a recorded
 //    decision, not an oversight.
 //  · A confirm-password field. The reveal toggle already covers "did I typo it?" without
 //    doubling the interaction cost, and the design does not call for one.
@@ -25,59 +25,42 @@ struct SignUpView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+        SFAuthScaffold {
+            // This subtitle is a privacy claim, not filler: it states where materials go,
+            // which is the architecture decision D24 made real.
+            SFAuthHeader(
+                title: L10n.signUpTitle.string,
+                subtitle: L10n.signUpSubtitle.string
+            )
 
-                header
-
-                if let error = viewModel.error {
-                    SFErrorBanner(
-                        error: error,
-                        onRecover: { Task { await viewModel.submit() } }
-                    )
-                }
-
-                form
-
-                legal
-
-                SFPrimaryButton(
-                    title: L10n.signUpSubmit.string,
-                    isLoading: viewModel.isSubmitting,
-                    isEnabled: viewModel.isSubmitEnabled,
-                    action: { Task { await viewModel.submit() } },
-                    loadingTitle: L10n.signUpSubmitting.string
+            if let error = viewModel.error {
+                SFErrorBanner(
+                    error: error,
+                    onRecover: { Task { await viewModel.submit() } }
                 )
-
-                footer
             }
-            .padding(Layout.screenMargin)
-            .frame(maxWidth: Layout.maxContentWidth)
-            .frame(maxWidth: .infinity)
+
+            form
+
+            legal
+
+            SFPrimaryButton(
+                title: L10n.signUpSubmit.string,
+                isLoading: viewModel.isSubmitting,
+                isEnabled: viewModel.isSubmitEnabled,
+                action: { Task { await viewModel.submit() } },
+                loadingTitle: L10n.signUpSubmitting.string
+            )
+
+            SFAuthFooter(
+                prompt: L10n.signUpHaveAccount.string,
+                actionTitle: L10n.signUpLogIn.string,
+                action: onLogInInstead
+            )
         }
-        .background(ColorTokens.surface)
-        .scrollDismissesKeyboard(.interactively)
     }
 
     // MARK: Sections
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(L10n.signUpTitle.string)
-                .font(.sfTitleL)
-                .foregroundStyle(ColorTokens.textPrimary)
-
-            // This is a privacy claim, not filler: it states where materials go, which is
-            // the architecture decision D24 made real.
-            Text(L10n.signUpSubtitle.string)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, Spacing.s8)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
 
     private var form: some View {
         VStack(alignment: .leading, spacing: Spacing.s5) {
@@ -119,7 +102,7 @@ struct SignUpView: View {
                 )
                 .onChange(of: viewModel.password) { _, _ in viewModel.didEdit(.password) }
 
-                // Only once there is something to measure — a meter at zero on an
+                // Only once there is something to measure, a meter at zero on an
                 // untouched field is noise.
                 if !viewModel.password.isEmpty && viewModel.passwordError == nil {
                     SFPasswordStrengthMeter(
@@ -132,9 +115,9 @@ struct SignUpView: View {
     }
 
     private var legal: some View {
-        // Rendered as one wrapping sentence — "By continuing you agree to our Terms of
-        // Service and Privacy Policy." Splitting it into separate HStacks breaks the word
-        // order in Arabic (RTL), so the whole sentence is one attributed string.
+        // Rendered as one wrapping sentence, "By continuing you agree to our Terms of
+        // Service and Privacy Policy." Keeping it as one attributed string preserves the
+        // sentence's word order and lets it wrap naturally.
         //
         // ⚠️ These are styled as links but are NOT tappable: the documents do not exist
         // yet. Marked here rather than faked with a dead `Link`.
@@ -164,21 +147,6 @@ struct SignUpView: View {
         }
         return sentence
     }
-
-    private var footer: some View {
-        HStack(spacing: Spacing.s1) {
-            Text(L10n.signUpHaveAccount.string)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            Button(L10n.signUpLogIn.string, action: onLogInInstead)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget)
-                .accessibilityAddTraits(.isButton)
-        }
-        .padding(.bottom, Spacing.s6)
-    }
 }
 
 // MARK: - Previews
@@ -187,7 +155,7 @@ struct SignUpView: View {
     SignUpView(auth: MockAuthService(latency: .zero), onLogInInstead: {})
 }
 
-#Preview("A05 Sign up — email already registered") {
+#Preview("A05 Sign up: email already registered") {
     let auth = MockAuthService(latency: .zero)
     auth.forceFailure(.emailAlreadyInUse)
 

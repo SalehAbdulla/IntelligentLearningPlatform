@@ -2,14 +2,14 @@
 //  ProfileSetupStudyGoalsViewModel.swift
 //  StudyForge
 //
-//  Presentation logic for B03 (`13_ProfileSetup_StudyGoals_{M1}`, docs/03 §B, P0) — the
+//  Presentation logic for B03 (`13_ProfileSetup_StudyGoals_{M1}`, docs/03 §B, P0), the
 //  wizard's last step.
 //
 //  WHY THIS STEP HAS A STARTING VALUE WHEN THE FIRST TWO DO NOT
 //  -----------------------------------------------------------
 //  B01 and B02 start empty because "nothing chosen yet" has to be distinguishable from a
-//  choice the student made. A slider cannot be empty — it has a position from the moment it
-//  is drawn — so the honest version is different: the starting position is shown on screen
+//  choice the student made. A slider cannot be empty, it has a position from the moment it
+//  is drawn, so the honest version is different: the starting position is shown on screen
 //  with its value written out, and what gets saved is the number the student was looking at
 //  when they pressed Finish. That is a visible default, not a silent one.
 //
@@ -36,7 +36,7 @@ final class ProfileSetupStudyGoalsViewModel {
 
     /// Where the slider starts.
     ///
-    /// Twelve, because that is the value docs/05 §3 documents for this field — the same
+    /// Twelve, because that is the value docs/05 §3 documents for this field, the same
     /// discipline as the course catalogue: take the number from the repository rather than
     /// inventing one.
     nonisolated static let defaultHours = 12
@@ -67,7 +67,7 @@ final class ProfileSetupStudyGoalsViewModel {
 
     var stepLabel: String { ProfileSetupStep.studyGoals.label }
 
-    /// The slider's readout, in the right plural form for the count — four keys in Arabic,
+    /// The slider's readout, in the right plural form for the count, four keys,
     /// two in English. See `WeekHoursReadout`.
     var hoursReadout: String { WeekHoursReadout.string(for: hours) }
 
@@ -81,7 +81,7 @@ final class ProfileSetupStudyGoalsViewModel {
     /// Segment title for a grade.
     ///
     /// From the type rather than the catalogue, because a grade letter is notation rather
-    /// than prose — an Arabic transcript writes A, B, C, D too. See `TargetGrade`.
+    /// than prose, a transcript writes A, B, C, D too. See `TargetGrade`.
     func title(for grade: TargetGrade) -> String { grade.displayName }
 
     // MARK: Actions

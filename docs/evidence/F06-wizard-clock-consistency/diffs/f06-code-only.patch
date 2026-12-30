@@ -1,0 +1,329 @@
+diff --git a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift
+index df3e457e..5d58d936 100644
+--- a/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift
++++ b/ios/StudyForge/StudyForge/Features/StudyPlan/StudyPlanWizardViewModel.swift
+@@ -78,7 +78,14 @@ final class StudyPlanWizardViewModel {
+ 
+     /// The earliest date the plan-level deadline may take: the start of today, local calendar.
+     var deadlineMinimum: Date {
+-        Calendar.current.startOfDay(for: now())
++        deadlineMinimum(at: now())
++    }
++
++    /// The same floor, derived from an EXPLICIT instant. `generate()` uses this form so the deadline
++    /// it validates and the schedule it builds are judged against one clock reading — see the
++    /// snapshot at the top of `generate()`.
++    private func deadlineMinimum(at instant: Date) -> Date {
++        Calendar.current.startOfDay(for: instant)
+     }
+ 
+     /// Whether the deadline may reach the planner. With the deadline switched off there is nothing
+@@ -88,7 +95,15 @@ final class StudyPlanWizardViewModel {
+     /// horizon to `max(1, …)` days, so the student gets a schedule that quietly ignores the date
+     /// they entered rather than being told it is impossible.
+     var deadlineIsValid: Bool {
+-        !hasDeadline || deadline >= deadlineMinimum
++        // Short-circuit preserved: with the deadline switched off there is nothing to judge, so the
++        // clock is not read at all — exactly the behaviour before this correction.
++        !hasDeadline || deadlineIsValid(at: now())
++    }
++
++    /// The same rule, judged against an explicit instant — the form `generate()` uses. Behaviour is
++    /// identical for every other reader: `deadlineIsValid` simply passes the current instant in.
++    private func deadlineIsValid(at instant: Date) -> Bool {
++        !hasDeadline || deadline >= deadlineMinimum(at: instant)
+     }
+ 
+     // MARK: Copy
+@@ -162,8 +177,14 @@ final class StudyPlanWizardViewModel {
+     /// open disagreeing with each other.
+     func setExamDate(enabled: Bool, for subject: String) {
+         if enabled {
+-            examDates[subject] = examDates[subject]
+-                ?? (Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now)
++            // Seed ONLY when the row has no date yet, so re-enabling can never overwrite a date the
++            // student picked. The default is measured from the INJECTED clock — the same clock `init`
++            // uses for the plan-level deadline default — so the two "a week out" defaults on this
++            // step cannot disagree about which day today is.
++            if examDates[subject] == nil {
++                let clock = now()
++                examDates[subject] = Calendar.current.date(byAdding: .day, value: 7, to: clock) ?? clock
++            }
+         } else {
+             examDates[subject] = nil
+         }
+@@ -197,13 +218,22 @@ final class StudyPlanWizardViewModel {
+     }
+ 
+     func generate() async {
++        // ONE clock reading for the WHOLE generation. The deadline check below and the schedule at
++        // the bottom of this method must judge "today" against the same instant: reading the clock
++        // twice — once in the guard, once at the planner call — would let a student tapping Generate
++        // across midnight validate against one day and be scheduled onto the next. That is precisely
++        // the disagreement `deadlineMinimum` exists to prevent, so the guard takes the snapshot.
++        let clock = now()
++
+         // `availabilityIsValid` is re-checked here as well as in `canContinue`, so nothing that
+         // reaches the store can carry a week with no studyable day — a caller that skips the
+         // availability step cannot bypass the rule.
+-        // `deadlineIsValid` is re-checked here as well as in `canContinue`, so nothing that reaches
+-        // the store can carry a deadline the wizard would not have let the student continue past —
+-        // a caller that skips the deadline step cannot bypass the rule.
+-        guard !isSaving, let weeklyHours, let intensity, !subjects.isEmpty, availabilityIsValid, deadlineIsValid else { return }
++        // `deadlineIsValid(at:)` is re-checked here as well as in `canContinue`, so nothing that
++        // reaches the store can carry a deadline the wizard would not have let the student continue
++        // past — a caller that skips the deadline step cannot bypass the rule. It is judged against
++        // `clock`, the same instant the plan is scheduled from.
++        guard !isSaving, let weeklyHours, let intensity, !subjects.isEmpty,
++              availabilityIsValid, deadlineIsValid(at: clock) else { return }
+         isSaving = true
+         defer { isSaving = false }
+ 
+@@ -221,7 +251,7 @@ final class StudyPlanWizardViewModel {
+             intensity: intensity,
+             blockedDays: blockedDays
+         )
+-        let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: .now))
++        let plan = StudyPlan(input: input, sessions: StudyPlanner.schedule(input, now: clock))
+ 
+         do {
+             try await store.add(plan)
+diff --git a/ios/StudyForge/StudyForgeTests/StudyPlanWizardViewModelTests.swift b/ios/StudyForge/StudyForgeTests/StudyPlanWizardViewModelTests.swift
+index c1bb5257..5dd0b02b 100644
+--- a/ios/StudyForge/StudyForgeTests/StudyPlanWizardViewModelTests.swift
++++ b/ios/StudyForge/StudyForgeTests/StudyPlanWizardViewModelTests.swift
+@@ -77,3 +77,234 @@ struct StudyPlanWizardViewModelTests {
+         #expect(viewModel.stepIndicator == L10n.planStepIndicator.string(1, 4))
+     }
+ }
++
++// MARK: Clock injection (F06 correction, 30 November 2026)
++
++/// A clock whose reads can be re-armed, so a test can measure only the reads the command makes.
++///
++/// WHY IT IS RE-ARMABLE: `StudyPlanWizardViewModel.init` reads the injected clock once to seed its
++/// default deadline (`self.deadline = … + 7 days to now()`). A counter started at construction would
++/// therefore measure setup as well as the command under test, and a two-instant sequence would be
++/// consumed before `generate()` ran at all. `arm(_:)` installs the sequence and resets the counter
++/// AFTER construction, which is what makes “exactly one generation-time read” meaningful.
++private final class MovingClock {
++    private var instants: [Date]
++    private let steady: Date
++    private(set) var reads = 0
++
++    /// Starts steady: every read returns `instant` until `arm(_:)` is called.
++    init(steady instant: Date) {
++        self.instants = [instant]
++        self.steady = instant
++    }
++
++    /// Install the sequence the command under test should see, and reset the counter to zero.
++    func arm(_ sequence: [Date]) {
++        instants = sequence.isEmpty ? [steady] : sequence
++        reads = 0
++    }
++
++    /// The first armed instant once, then the last one for ever after — so a second read would
++    /// return an instant on the far side of midnight.
++    func read() -> Date {
++        reads += 1
++        guard instants.count > 1 else { return instants.first ?? steady }
++        return instants.removeFirst()
++    }
++}
++
++/// The wizard takes its clock as an injected dependency (`init(store:now:)`). Two call sites used to
++/// read `Date.now` directly — the exam-date default and the plan generation — and that is the
++/// deviation this suite pins.
++///
++/// `1 773 000 000` is **2026-03-08T20:00:00Z**, which falls on a different local calendar day
++/// depending on the machine's time zone. Every assertion is therefore written against
++/// `startOfDay(reference)` in the same `Calendar.current` the view model uses — the *pinned local
++/// day* — and never against a hard-coded calendar date, so the suite holds in any zone, on any
++/// execution date. A wall-clock read is **expected** to differ from that day, which is what makes
++/// the proving cases EXPECTED to fail on the historical code; none of that is proven until executed.
++@Suite("Wizard clock injection (F06)")
++@MainActor
++struct StudyPlanWizardClockTests {
++
++    private let reference = Date(timeIntervalSince1970: 1_773_000_000)
++
++    private var calendar: Calendar { .current }
++    private var today: Date { calendar.startOfDay(for: reference) }
++
++    private func day(_ offset: Int) -> Date {
++        calendar.date(byAdding: .day, value: offset, to: today) ?? today
++    }
++
++    private func makeWizard() -> (StudyPlanWizardViewModel, InMemoryStudyPlanStore) {
++        let store = InMemoryStudyPlanStore()
++        let pinned = reference
++        return (StudyPlanWizardViewModel(store: store, now: { pinned }), store)
++    }
++
++    /// Everything `generate()` requires, set explicitly through the public API so the fixture never
++    /// depends on the view model's current defaults: one subject, weekly hours, intensity.
++    /// `availabilityIsValid` is satisfied because `blockedDays` starts empty, and each case sets
++    /// `hasDeadline`/`deadline` itself.
++    private func configureGeneration(_ viewModel: StudyPlanWizardViewModel) {
++        viewModel.subjectText = "Maths"
++        viewModel.addSubject()
++        viewModel.weeklyHours = 8
++        viewModel.intensity = .balanced
++    }
++
++    /// Session DAYS only — never the generated `id` (a fresh UUID) and never `createdAt`/`updatedAt`
++    /// (stamped from the wall clock by `StudyPlan`'s defaults, deliberately out of this change).
++    private func sessionDays(_ plan: StudyPlan) -> Set<Date> {
++        Set(plan.sessions.map { calendar.startOfDay(for: $0.scheduledAt) })
++    }
++
++    // MARK: Exam-date seeding
++
++    /// EXPECTED TO FAIL BEFORE THE CORRECTION: the seed was measured from `Date.now`, so its day was
++    /// the machine's today + 7, never the pinned one.
++    @Test("Enabling an exam date seeds it seven days after the injected clock")
++    func examDateSeedUsesTheInjectedClock() {
++        let (viewModel, _) = makeWizard()
++
++        viewModel.setExamDate(enabled: true, for: "Maths")
++
++        let seeded = viewModel.examDates["Maths"]
++        #expect(seeded != nil, "enabling must still seed a date")
++        if let seeded {
++            #expect(
++                calendar.startOfDay(for: seeded) == day(7),
++                "the seven-day default is measured from the injected clock"
++            )
++        }
++    }
++
++    /// REGRESSION — EXPECTED to pass both before and after: re-enabling must not overwrite the
++    /// student's date.
++    @Test("Re-enabling keeps the date the student chose")
++    func existingExamDateSurvivesReEnable() {
++        let (viewModel, _) = makeWizard()
++        viewModel.setExamDate(enabled: true, for: "Maths")
++        let chosen = day(12)
++        viewModel.setExamDate(chosen, for: "Maths")
++
++        viewModel.setExamDate(enabled: true, for: "Maths")
++
++        #expect(viewModel.examDates["Maths"] == chosen)
++    }
++
++    /// REGRESSION — EXPECTED to pass both before and after: disabling clears and seeds nothing.
++    @Test("Disabling an exam date clears it")
++    func disablingClearsTheExamDate() {
++        let (viewModel, _) = makeWizard()
++        viewModel.setExamDate(enabled: true, for: "Maths")
++        #expect(viewModel.examDates["Maths"] != nil, "enabling must produce a date to clear")
++
++        viewModel.setExamDate(enabled: false, for: "Maths")
++
++        #expect(viewModel.examDates["Maths"] == nil, "disabling must clear it, not leave it behind")
++    }
++
++    // MARK: Plan generation
++
++    /// EXPECTED TO FAIL BEFORE THE CORRECTION: the schedule was anchored at the machine's today, so
++    /// neither assertion held on any day other than the pinned one.
++    @Test("generate() anchors the schedule at the injected clock")
++    func generateSchedulesFromTheInjectedClock() async throws {
++        let (viewModel, _) = makeWizard()
++        configureGeneration(viewModel)
++        viewModel.hasDeadline = true
++        viewModel.deadline = day(3)
++
++        await viewModel.generate()
++
++        let plan = try #require(viewModel.savedPlan)
++        let days = sessionDays(plan)
++        #expect(!days.isEmpty)
++        #expect(days.contains(today), "the first scheduled day is the injected today")
++        #expect(
++            days.allSatisfy { $0 >= today && $0 < day(3) },
++            "no session before today, and none on or after the plan deadline"
++        )
++    }
++
++    /// EXPECTED TO FAIL BEFORE THE CORRECTION. Boundary: the deadline IS today, so `StudyPlanner`
++    /// clamps its horizon to a single day (`max(1, daySpan)`) and every session must stay on the
++    /// injected day. This is existing planner behaviour, asserted — not a new rule.
++    @Test("A deadline of today keeps every session on the injected day")
++    func sameDayDeadlineStaysOnTheInjectedDay() async throws {
++        let (viewModel, _) = makeWizard()
++        configureGeneration(viewModel)
++        viewModel.hasDeadline = true
++        viewModel.deadline = today
++
++        await viewModel.generate()
++
++        let plan = try #require(viewModel.savedPlan)
++        #expect(!plan.sessions.isEmpty, "a one-day horizon still schedules the requested sessions")
++        #expect(sessionDays(plan) == [today])
++    }
++
++    /// EXPECTED TO FAIL BEFORE THE CORRECTION. Two readings two seconds apart, one either side of
++    /// midnight: the deadline is legal against the first and illegal against the second, so validation
++    /// and scheduling can only agree if `generate()` snapshotted the clock once — and the schedule uses
++    /// that same instant.
++    @Test("Validation and scheduling share one clock reading across midnight")
++    func generationUsesOneSnapshotAcrossMidnight() async throws {
++        let lateEvening = calendar.date(bySettingHour: 23, minute: 59, second: 59, of: today) ?? today
++        let nextMorning = calendar.date(bySettingHour: 0, minute: 0, second: 1, of: day(1)) ?? day(1)
++
++        // The fixture's own premises, asserted so the test cannot pass on a mistaken setup.
++        #expect(lateEvening < nextMorning, "the second read is on the far side of midnight")
++        #expect(calendar.startOfDay(for: lateEvening) == today)
++        #expect(calendar.startOfDay(for: nextMorning) == day(1))
++
++        let clock = MovingClock(steady: today)
++        let store = InMemoryStudyPlanStore()
++        let viewModel = StudyPlanWizardViewModel(store: store, now: { clock.read() })
++        configureGeneration(viewModel)
++        viewModel.hasDeadline = true
++        viewModel.deadline = today
++
++        // The rule at each instant: legal against the first, illegal against the second. This reads
++        // the stored `deadline`, not the clock, so it cannot consume the sequence below.
++        #expect(viewModel.deadline >= calendar.startOfDay(for: lateEvening))
++        #expect(viewModel.deadline < calendar.startOfDay(for: nextMorning))
++
++        // Arm AFTER construction and setup. `init` already spent one read seeding its default
++        // deadline, and nothing between this line and `generate()` reads the clock — so `reads`
++        // measures the generation alone.
++        clock.arm([lateEvening, nextMorning])
++
++        await viewModel.generate()
++
++        #expect(viewModel.savedPlan != nil, "the deadline is legal against the first instant")
++        let plan = try #require(viewModel.savedPlan)
++        #expect(!plan.sessions.isEmpty, "a non-vacuous schedule, or the day assertion proves nothing")
++        #expect(
++            sessionDays(plan) == [today],
++            "the schedule is anchored at the instant the deadline was judged against"
++        )
++        #expect(clock.reads == 1, "one clock read for the whole generation")
++    }
++
++    /// REGRESSION / STABILISER — EXPECTED to pass both before and after (both runs share one wall
++    /// clock), so it is recorded as a guard, not as proof of the correction.
++    @Test("Two generations from the same pinned clock agree on every session date")
++    func repeatedGenerationIsStable() async throws {
++        let (first, _) = makeWizard()
++        let (second, _) = makeWizard()
++        configureGeneration(first)
++        configureGeneration(second)
++
++        await first.generate()
++        await second.generate()
++
++        let a = try #require(first.savedPlan)
++        let b = try #require(second.savedPlan)
++
++        #expect(!a.sessions.isEmpty, "a non-vacuous plan, or equal empty arrays prove nothing")
++        #expect(a.sessions.map(\.scheduledAt) == b.sessions.map(\.scheduledAt))
++        #expect(a.sessions.map(\.subject) == b.sessions.map(\.subject))
++    }
++}
