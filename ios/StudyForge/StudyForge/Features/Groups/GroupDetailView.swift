@@ -826,9 +826,9 @@ struct GroupDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     SFTextField(
-                        label: viewModel.examHeading,
+                        label: viewModel.examNameLabel,
                         text: $examTitleDraft,
-                        placeholder: "",
+                        placeholder: viewModel.examNamePlaceholder,
                         submitLabel: .done,
                         autocorrectionDisabled: false,
                         onSubmit: {}
@@ -866,7 +866,8 @@ struct GroupDetailView: View {
                 .frame(maxWidth: .infinity)
             }
             .background { ColorTokens.surface.ignoresSafeArea() }
-            .navigationTitle(viewModel.examHeading)
+            // The sheet is named for the FEATURE the card names, not for the question the field asks.
+            .navigationTitle(viewModel.examCountdownLabel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -11,6 +11,12 @@
 "group.noExamDate" = "No exam date yet";
 "group.setDate" = "Set date";
 "group.editExam" = "Edit exam date";
+
+/* The exam sheet asks for the exam or SUBJECT NAME — the key it used to borrow
+   ("plan.examDatesHeading", "When are your exams?") answered a question the field was not asking,
+   because the field takes a name and the date has its own row below it. */
+"group.examNameLabel" = "Exam or subject name";
+"group.examNamePlaceholder" = "e.g. Database revision";
 "group.countdown.today" = "Today";
 "group.countdown.day" = "1 day";
 "group.countdown.days" = "%1$d days";

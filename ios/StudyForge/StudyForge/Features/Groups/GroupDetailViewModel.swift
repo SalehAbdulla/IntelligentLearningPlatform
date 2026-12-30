@@ -453,13 +453,23 @@ final class GroupDetailViewModel {
 
     /// The exam card's heading, its date label and the "not set" line.
     ///
-    /// Reused from F06's plan keys — `plan.examDatesHeading`, `plan.examDateLabel` and
-    /// `plan.noDeadline` — because the shared catalogue has no `group.exam*` keys and adding them is
-    /// M1's lane (`Core/Localisation/`). M3's plan wizard took the same route for the same reason and
-    /// left a note asking M1 for the word "exam"; this is that same note, one lane over.
-    var examHeading: String { L10n.planExamDatesHeading.string }
+    /// The card's heading is `examCountdownLabel` up in the board-restyle block (the feature's own
+    /// `group.examCountdown`, "Exam countdown"); the DATE row reuses F06's `plan.examDateLabel`
+    /// ("Exam date"). Both read as they should, so only the sheet's field needed new wording.
     var examDateLabel: String { L10n.planExamDateLabel.string }
     var noExamTitle: String { L10n.planNoDeadline.string }
+
+    /// "Exam or subject name" — the exam SHEET's field label.
+    ///
+    /// This used to be `L10n.planExamDatesHeading` ("When are your exams?"), borrowed from F06's plan
+    /// catalogue, and the same string served BOTH the sheet's navigation title and the field's label.
+    /// The question fit the title and not the field: the field takes the name of the exam or subject
+    /// ("Database revision"), and the date has its own row underneath. Hence two feature-local keys —
+    /// the title is the card's wording, the label asks for the name.
+    var examNameLabel: String { GroupCopy.examNameLabel }
+
+    /// "e.g. Database revision" — the example the field shows before anything is typed.
+    var examNamePlaceholder: String { GroupCopy.examNamePlaceholder }
 
     /// Where the exam stands, from its own date.
     var examState: StudyGroup.ExamState { group?.examState() ?? .none }

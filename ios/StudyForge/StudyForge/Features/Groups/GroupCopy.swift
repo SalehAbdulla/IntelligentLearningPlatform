@@ -41,6 +41,16 @@ enum GroupCopy {
     /// "Edit exam date" — the pencil button's accessibility label.
     static var editExam: String { text("group.editExam") }
 
+    /// "Exam or subject name" — the exam sheet's field label.
+    ///
+    /// Separate from `examCountdownLabel` on purpose: the sheet's TITLE names the feature, the field's
+    /// label names the thing being typed. They were one borrowed key, which is why the field used to ask
+    /// "When are your exams?" of a name.
+    static var examNameLabel: String { text("group.examNameLabel") }
+
+    /// "e.g. Database revision" — the exam sheet's field placeholder.
+    static var examNamePlaceholder: String { text("group.examNamePlaceholder") }
+
     /// "1 of 3 done" — the study plan's progress line.
     static func planProgress(done: Int, total: Int) -> String {
         String(format: text("group.plan.progress"), done, total)

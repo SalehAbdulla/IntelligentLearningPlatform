@@ -1240,6 +1240,23 @@ struct GroupBoardCopyTests {
         #expect(GroupCopy.countdownDaysAgo(4) == "4 days ago")
     }
 
+    // MARK: Exam sheet wording
+
+    @Test("The exam sheet names the feature, and its field asks for the NAME")
+    func examSheetAsksForAName() {
+        let board = board()
+
+        #expect(board.examCountdownLabel == "Exam countdown", "the sheet's navigation title")
+        #expect(board.examNameLabel == "Exam or subject name",
+                "the field takes a name; the date has its own row below it")
+        #expect(board.examNamePlaceholder == "e.g. Database revision")
+        #expect(board.examDateLabel == "Exam date", "unchanged: the date row already said what it is")
+
+        // One string serving both is exactly the bug this pins: the sheet used to ask "When are your
+        // exams?" of a field that wanted a name.
+        #expect(board.examNameLabel != board.examCountdownLabel)
+    }
+
     // MARK: Study plan progress
 
     @Test("The plan progress counts completed out of the total")
