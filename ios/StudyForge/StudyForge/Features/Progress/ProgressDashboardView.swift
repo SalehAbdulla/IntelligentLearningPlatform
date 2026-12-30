@@ -31,7 +31,11 @@ struct ProgressDashboardView: View {
         decks: any DeckStore,
         quizzes: any QuizStore,
         studyPlans: any StudyPlanStore,
-        profile: any ProfileService
+        profile: any ProfileService,
+        // Optional so every existing caller keeps compiling; a caller that has the store passes it
+        // and the "Your contributions" panel fills in. Without it the panel shows its empty state
+        // rather than inventing rows.
+        summaries: (any SummaryStore)? = nil
     ) {
         self.studyPlans = studyPlans
         _viewModel = State(initialValue: ProgressDashboardViewModel(
@@ -39,7 +43,8 @@ struct ProgressDashboardView: View {
             decks: decks,
             quizzes: quizzes,
             studyPlans: studyPlans,
-            profile: profile
+            profile: profile,
+            summaries: summaries
         ))
     }
 
@@ -73,6 +78,126 @@ struct ProgressDashboardView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
+        // Loaded separately: the list is independent of the metrics, so a summary store that cannot
+        // be read leaves the numbers above intact.
+        .task { await viewModel.loadContributions() }
+    }
+
+    // MARK: Contributions
+
+    /// "Your contributions" — every artefact the student made, by month then course.
+    ///
+    /// The rows come from stores, never from a stored list: a deck renamed or a summary deleted
+    /// changes this panel on the next load rather than leaving a row nobody can open.
+    private var contributionsPanel: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(viewModel.contributionsTitle)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            if viewModel.hasContributions {
+                ForEach(viewModel.contributionMonths) { month in
+                    VStack(alignment: .leading, spacing: Spacing.s2) {
+                        Text(viewModel.monthTitle(month.month))
+                            .font(.sfSubhead)
+                            .foregroundStyle(ColorTokens.textSecondary)
+
+                        ForEach(month.courses) { course in
+                            VStack(alignment: .leading, spacing: Spacing.s1) {
+                                Text(course.course)
+                                    .font(.sfFootnote)
+                                    .foregroundStyle(ColorTokens.textTertiary)
+
+                                ForEach(course.items) { item in
+                                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
+                                        Text(item.title)
+                                            .font(.sfCallout)
+                                            .foregroundStyle(ColorTokens.textPrimary)
+                                            .multilineTextAlignment(.leading)
+
+                                        Spacer(minLength: Spacing.s2)
+
+                                        Text(viewModel.contributionDateText(item))
+                                            .font(.sfFootnote)
+                                            .foregroundStyle(ColorTokens.textSecondary)
+                                            .monospacedDigit()
+                                    }
+                                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                                    .accessibilityElement(children: .combine)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Text(viewModel.contributionsEmptyTitle)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            // What the quizzes and decks say about the student, per topic and per deck. Both lists
+            // have their own empty state: a screen that simply omits a heading looks like a bug.
+            Divider()
+                .accessibilityHidden(true)
+
+            Text(viewModel.quizTopicsTitle)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            if viewModel.quizTopicRows.isEmpty {
+                Text(viewModel.contributionsEmptyTitle)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+            } else {
+                ForEach(viewModel.quizTopicRows) { row in
+                    VStack(alignment: .leading, spacing: Spacing.s1) {
+                        Text("\(row.quizTitle) · \(row.topic)")
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .multilineTextAlignment(.leading)
+
+                        Text(row.line)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .monospacedDigit()
+                    }
+                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+
+            Text(viewModel.deckForgottenTitle)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            if viewModel.deckForgottenRows.isEmpty {
+                Text(viewModel.contributionsEmptyTitle)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+            } else {
+                ForEach(viewModel.deckForgottenRows) { row in
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
+                        Text(row.title)
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .multilineTextAlignment(.leading)
+
+                        Spacer(minLength: Spacing.s2)
+
+                        Text(row.line)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .monospacedDigit()
+                    }
+                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
     }
 
     // MARK: Dashboard
@@ -95,6 +220,11 @@ struct ProgressDashboardView: View {
                     topics(snapshot)
                     weakTopics(snapshot)
                     subjects(snapshot)
+
+                    // What the student actually MADE, by month and course, derived from the artefacts
+                    // they already have. Placed after the subject rows because it answers the next
+                    // question a student asks of them: "which pieces of work were those?".
+                    contributionsPanel
 
                     // The two report screens, at the foot of the Plan tab. Both are driven by the
                     // snapshot this screen already built, so neither can describe different data.
@@ -445,7 +575,8 @@ struct ProgressDashboardView: View {
     ///
     /// Both are pushed with the snapshot this screen already loaded, and the export screen also takes
     /// the view model's clock and calendar, so the report prints the same period the ring above it
-    /// describes.
+    /// describes. The export screen additionally takes `viewModel.contributions` — the same list the
+    /// "Your contributions" panel renders — so the report and the screen cannot list different work.
     private func reports(_ snapshot: ProgressSnapshot) -> some View {
         VStack(spacing: Spacing.s2) {
             NavigationLink {
@@ -460,6 +591,7 @@ struct ProgressDashboardView: View {
             NavigationLink {
                 ProgressExportView(
                     snapshot: snapshot,
+                    contributions: viewModel.contributions,
                     calendar: viewModel.calendar,
                     now: viewModel.currentDate
                 )
