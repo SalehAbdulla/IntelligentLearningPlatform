@@ -1987,6 +1987,7 @@ struct GroupCreateAppearanceTests {
         #expect(decoded.iconName == nil)
         #expect(decoded.colorName == nil)
         #expect(GroupAppearance.icon(for: decoded) == GroupAppearance.defaultIcon)
-        #expect(GroupAppearance.tint(for: decoded) == GroupAppearance.seededTint(forName: decoded.name))
+        // A stored group keeps the colour of its stored seed, not one derived again from its name.
+        #expect(GroupAppearance.tint(for: decoded) == ColorTokens.Subject.all[12 % ColorTokens.Subject.all.count])
     }
 }
