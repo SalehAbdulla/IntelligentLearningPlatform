@@ -43,13 +43,22 @@ struct FolderListView: View {
     /// this screen's create sheet does. Defaults to the provider that offers nothing.
     private let courses: any FolderCourseProvider
 
+    /// The signed-in student's ROLE, so this screen can decide whether to offer "New course".
+    ///
+    /// Defaulted to `.student` — the role that may not create a course — so an existing call site keeps
+    /// compiling AND keeps its behaviour: a student sees no course control at all. Passing a real role is
+    /// how a tutor gets one, and it is the caller's job because the session belongs to the shell (see the
+    /// note in `CourseCreationPolicy`). The view model re-checks the rule before every write.
+    private let role: AppRole
+
     init(
         store: any FolderStore,
         materials: any MaterialStore,
         ownerName: String,
         ownerUid: String? = nil,
         directory: any FolderMemberDirectory = UnavailableFolderMemberDirectory(),
-        courses: any FolderCourseProvider = UnavailableFolderCourseProvider()
+        courses: any FolderCourseProvider = UnavailableFolderCourseProvider(),
+        role: AppRole = .student
     ) {
         self.store = store
         self.materials = materials
@@ -57,8 +66,9 @@ struct FolderListView: View {
         self.ownerUid = ownerUid
         self.directory = directory
         self.courses = courses
+        self.role = role
         _viewModel = State(initialValue: FolderListViewModel(
-            store: store, me: ownerName, meUid: ownerUid, courses: courses
+            store: store, me: ownerName, meUid: ownerUid, courses: courses, role: role
         ))
     }
 

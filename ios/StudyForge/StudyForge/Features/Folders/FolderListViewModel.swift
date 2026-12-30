@@ -34,6 +34,18 @@ final class FolderListViewModel {
     var newFolderVisibility: FolderVisibility = .privateToOwner
     var newFolderCourseId: String? = nil
 
+    /// What the create sheet is making: an ordinary folder, or a course.
+    ///
+    /// Bound to the same `kind` the screen's filter is on, so opening "New course" from the Courses side
+    /// cannot create a folder by accident. Defaulted to `.folder`, the only kind a student may create.
+    var newFolderKind: FolderKind = .folder
+
+    /// Whether this student may create a COURSE: a tutor or an admin, and nobody else.
+    ///
+    /// The button reads this, and `create(ownerName:)` re-checks it — presentation and authorisation are
+    /// not the same thing.
+    var canCreateCourse: Bool { CourseCreationPolicy.canCreate(role: role) }
+
     /// The folder-search field's text. A non-empty query turns the list into "My folders" plus a
     /// "Public folders" results section.
     var searchQuery = ""
@@ -60,6 +72,13 @@ final class FolderListViewModel {
     /// Where the linked-course options come from. Defaults to the provider that offers nothing.
     private let courseProvider: any FolderCourseProvider
 
+    /// The signed-in student's ROLE, for the course-creation rule.
+    ///
+    /// Defaulted to `.student` — the role that may NOT create a course — so a screen that passes no role
+    /// fails closed rather than granting a student a tutor's record. The rule itself is one function,
+    /// `CourseCreationPolicy.canCreate(role:)`.
+    private let role: AppRole
+
     /// The signed-in student, by display name. Renaming and deleting a folder resolve THIS member's
     /// role — see `canManage(_:)`.
     private let me: String
@@ -75,12 +94,14 @@ final class FolderListViewModel {
         store: any FolderStore,
         me: String,
         meUid: String? = nil,
-        courses: any FolderCourseProvider = UnavailableFolderCourseProvider()
+        courses: any FolderCourseProvider = UnavailableFolderCourseProvider(),
+        role: AppRole = .student
     ) {
         self.store = store
         self.me = me
         self.meUid = meUid
         self.courseProvider = courses
+        self.role = role
     }
 
     // MARK: Derived
@@ -331,6 +352,12 @@ final class FolderListViewModel {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isCreating else { return }
 
+        // A COURSE is a tutor's (or an admin's) record, and this gate is the rule itself — the hidden
+        // button is only the presentation of it. A caller that sets `newFolderKind = .course` on a
+        // student role is refused here rather than trusted, exactly as `canManage(_:)` is re-checked by
+        // every write a row offers.
+        guard newFolderKind != .course || canCreateCourse else { return }
+
         isCreating = true
         defer { isCreating = false }
 
@@ -340,7 +367,8 @@ final class FolderListViewModel {
             color: newFolderColor,
             icon: newFolderIcon,
             linkedCourseId: newFolderCourseId,
-            visibility: newFolderVisibility
+            visibility: newFolderVisibility,
+            kind: newFolderKind
         )
         folder.record(.created, actorName: ownerName, actorUid: meUid)
 
@@ -361,6 +389,9 @@ final class FolderListViewModel {
         newFolderIcon = .default
         newFolderVisibility = .privateToOwner
         newFolderCourseId = nil
+        // Back to `.folder` as well: the kind is set by whichever control OPENED the sheet, so returning
+        // it to the ordinary default here means a stale `.course` can never leak into the next sheet.
+        newFolderKind = .folder
     }
 
     /// Whether the signed-in student may write to `folder` — rename or delete it.
