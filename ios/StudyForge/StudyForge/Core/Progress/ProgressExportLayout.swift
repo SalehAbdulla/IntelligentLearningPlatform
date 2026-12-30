@@ -13,9 +13,10 @@
 //
 //  WHAT IS DELIBERATELY NOT HERE
 //  -----------------------------
-//  No fonts, no colours, no copy. The page geometry below is the approved layout (A4 portrait, 48 pt
-//  margins); the words all arrive from `ProgressExportLabels`, which the caller localises. This file
-//  therefore adds no catalogue key of its own.
+//  No fonts, no colours, and no NEW copy. The page geometry below is the approved layout (A4 portrait,
+//  48 pt margins). Metric rows take their words from `ProgressExportLabels`, which the caller
+//  localises; the two per-artefact blocks (subject rows, contributions) read the keys the owner has
+//  already approved, the same way the dashboard does, so this file invents no catalogue key.
 //
 //  PORTED FROM `origin/feat/F07-progress-and-achievements` (4c8233ec), with one addition: a `note`
 //  line, so the report can state in words what its plan percentage measures (see `ProgressExport`).
@@ -30,11 +31,15 @@ enum ProgressExportLine: Equatable, Sendable {
     case heading(String)
     /// A label/value pair, drawn left/right on one line.
     case row(ProgressExportRow)
-    /// A full-width sentence at the foot of the report, drawn in the muted weight.
+    /// A full-width sentence, drawn in the muted weight.
     ///
     /// Added for the one statement the report must not omit: the plan figure is COMPLETION, not
     /// mastery. It is its own case rather than a label/value row so the renderer can size it full
     /// width and wrap it, and so a test can find it without depending on an empty value.
+    ///
+    /// It carries one more sentence: the empty state of a section that has no rows. A heading with
+    /// nothing beneath it reads on paper as a defect, so "nothing saved yet" is printed as a muted
+    /// sentence under that heading rather than as a label/value pair with an empty value.
     case note(String)
 }
 
@@ -86,14 +91,25 @@ enum ProgressExportLayout {
     /// - Subject rows are included only when the caller supplies a snapshot that has subjects, and they
     ///   carry numbers only (`completed/total · minutes`) so no word is invented for them. When the
     ///   owner adds a heading key, pass it as `subjectsHeading` and nothing else changes.
+    /// - Contribution rows are the artefacts `ContributionLog` derives — a saved summary, a deck, a
+    ///   quiz attempt — printed under the catalogue's own heading. The THREE states are distinct on
+    ///   purpose: `nil` (nobody passed a list) leaves the section out, `[]` (the stores were read and
+    ///   are empty) prints the catalogue's empty sentence, and a non-empty list prints one row per
+    ///   artefact. "Not read yet" must never be reported as "nothing made".
     /// - `note` is printed LAST, under both blocks, because it qualifies the plan figure above it
     ///   rather than introducing a section.
+    ///
+    /// `calendar` is taken rather than read inline for the contribution dates: a date is printed in
+    /// the report's own byte-stable `2026-11-04` form, so the same report must not change because the
+    /// device's calendar did.
     static func lines(
         document: ProgressExportDocument,
         snapshot: ProgressSnapshot?,
+        contributions: [Contribution]? = nil,
         periodHeading: String? = nil,
         currentHeading: String? = nil,
-        subjectsHeading: String? = nil
+        subjectsHeading: String? = nil,
+        calendar: Calendar = .current
     ) -> [ProgressExportLine] {
         let body = document.rows.filter { $0.id != "period" }
         let periodRows = body.filter { $0.scope == .period }.map { ProgressExportLine.row($0) }
@@ -135,8 +151,64 @@ enum ProgressExportLayout {
             }
         }
 
+        // "Your contributions" — every artefact the student made, from the same `ContributionLog`
+        // derivation the screen shows, so the PDF and the screen cannot disagree about what exists.
+        //
+        // CURRENT in scope, like `cards` and `quizzes`: an artefact is listed as it stands now rather
+        // than clipped to the export window, and the row says so. It is built here rather than from
+        // `document.rows` for the same reason the subject rows are — the lines are derived per
+        // artefact, and the document itself is a fixed list of figures.
+        if let contributions {
+            lines.append(.heading(L10n.progressContributions.string))
+            if contributions.isEmpty {
+                // A heading with nothing under it reads on paper as a defect. The catalogue already
+                // has the sentence the screen prints for this case, so it is reused rather than
+                // reworded: one absence, one sentence.
+                lines.append(.note(L10n.progressContributionsEmpty.string))
+            } else {
+                lines.append(contentsOf: contributionRows(contributions, calendar: calendar))
+            }
+        }
+
         if let note = document.note, !note.isEmpty {
             lines.append(.note(note))
+        }
+        return lines
+    }
+
+    /// One row per contribution, under a heading per course.
+    ///
+    /// ORDERED HERE, not by the caller: courses alphabetically, each course's artefacts newest first,
+    /// and the artefact id breaking a same-day tie — so two runs, and two callers passing the same
+    /// work in different orders, cannot produce two different pages. The screen can group by month
+    /// because it scrolls; a page has no month subheadings, so the course is the only grouping the
+    /// report prints and the date travels beside each row instead.
+    ///
+    /// The value is the artefact's date in the report's byte-stable `2026-11-04` form — the same form
+    /// the period line uses — so no locale can change what the paper says.
+    private static func contributionRows(
+        _ contributions: [Contribution],
+        calendar: Calendar
+    ) -> [ProgressExportLine] {
+        let ordered = contributions.sorted { left, right in
+            if left.course != right.course { return left.course < right.course }
+            if left.date != right.date { return left.date > right.date }
+            return left.id < right.id
+        }
+
+        var lines: [ProgressExportLine] = []
+        var course: String?
+        for item in ordered {
+            if item.course != course {
+                course = item.course
+                lines.append(.heading(item.course))
+            }
+            lines.append(.row(ProgressExportRow(
+                id: "contribution-\(item.id)",
+                label: item.title,
+                value: ProgressExportBuilder.day(item.date, calendar: calendar),
+                scope: .current
+            )))
         }
         return lines
     }
