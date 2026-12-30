@@ -101,16 +101,27 @@ struct GroupListViewModelTests {
         #expect(try await store.all().count == 1)
     }
 
-    @Test("Joining refuses a group at 100 members")
+    @Test("Joining refuses a private group at 100 members")
     func memberLimitIsEnforced() async throws {
+        // A PRIVATE group keeps the hard cap: there is nowhere else to put the hundred-and-first
+        // member of one student's study circle. A public subject group overflows instead — see
+        // `GroupRulesTests`.
         let members = (1...100).map { GroupMember(name: "Member \($0)") }
-        let store = InMemoryGroupStore(seededWith: [group(code: "ABC123", members: members)])
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(
+                id: "g1",
+                name: "Database revision",
+                inviteCode: "ABC123",
+                kind: .privateRevision,
+                members: members
+            )
+        ])
         let viewModel = GroupListViewModel(store: store)
         viewModel.code = "ABC123"
 
         await viewModel.join(as: "One more")
 
-        #expect(viewModel.joinError == "This subject group has reached 100 members.")
+        #expect(viewModel.joinError == "This revision group has reached 100 members.")
         #expect(try await store.group(id: "g1")?.members.count == 100)
     }
 
