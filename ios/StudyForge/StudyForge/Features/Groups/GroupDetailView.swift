@@ -845,60 +845,27 @@ struct GroupDetailView: View {
 
     // MARK: Exam sheet
 
-    private var examSheet: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.s6) {
-                    SFTextField(
-                        label: viewModel.examNameLabel,
-                        text: $examTitleDraft,
-                        placeholder: viewModel.examNamePlaceholder,
-                        submitLabel: .done,
-                        autocorrectionDisabled: false,
-                        onSubmit: {}
-                    )
-
-                    DatePicker(
-                        viewModel.examDateLabel,
-                        selection: $examDateDraft,
-                        displayedComponents: .date
-                    )
-                    .font(.sfBody)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .tint(ColorTokens.primary)
-
-                    SFPrimaryButton(title: L10n.commonDone.string) {
-                        Task { await saveExam() }
-                    }
-
-                    // Only offered when there IS an exam: a "delete" for something that does not exist
-                    // is a control that cannot do anything.
-                    if viewModel.group?.hasExam == true {
-                        Button(role: .destructive) {
-                            Task { await clearExam() }
-                        } label: {
-                            Text(L10n.commonDelete.string)
-                                .font(.sfBodyEmph)
-                                .foregroundStyle(ColorTokens.error)
-                                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(Layout.screenMargin)
-                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
-                .frame(maxWidth: .infinity)
-            }
-            .background { ColorTokens.surface.ignoresSafeArea() }
-            // The sheet is named for the FEATURE the card names, not for the question the field asks.
-            .navigationTitle(viewModel.examCountdownLabel)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.commonCancel.string) { isEditingExam = false }
-                }
-            }
-        }
+    /// The exam editor — the ONE view every route to it uses.
+    ///
+    /// Both triggers on the countdown card (`examCard`) call `beginEditingExam(_:)` and then present
+    /// this: the pencil when an exam is set, and "Set date" when none is. There is no second sheet and no
+    /// second copy — the wording lives in `GroupExamSheet`, read through the view model's own properties.
+    private var examSheet: GroupExamSheet {
+        GroupExamSheet(
+            title: viewModel.examCountdownLabel,
+            nameLabel: viewModel.examNameLabel,
+            namePlaceholder: viewModel.examNamePlaceholder,
+            dateLabel: viewModel.examDateLabel,
+            doneTitle: L10n.commonDone.string,
+            deleteTitle: L10n.commonDelete.string,
+            cancelTitle: L10n.commonCancel.string,
+            showsDelete: viewModel.group?.hasExam == true,
+            name: $examTitleDraft,
+            date: $examDateDraft,
+            onSave: { Task { await saveExam() } },
+            onDelete: { Task { await clearExam() } },
+            onCancel: { isEditingExam = false }
+        )
     }
 
     private func beginEditingExam(_ group: StudyGroup) {

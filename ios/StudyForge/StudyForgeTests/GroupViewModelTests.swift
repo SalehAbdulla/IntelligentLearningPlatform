@@ -1257,6 +1257,35 @@ struct GroupBoardCopyTests {
         #expect(board.examNameLabel != board.examCountdownLabel)
     }
 
+    @Test("Every word the exam sheet is built from is the new wording, whichever route opens it")
+    func examSheetCopySurface() {
+        let board = board()
+
+        // The exact set `GroupDetailView.examSheet` passes into `GroupExamSheet` — ONE view, reached from
+        // the countdown card's pencil AND from its "Set date" button, so this is the whole surface both
+        // routes read.
+        let title = board.examCountdownLabel
+        let label = board.examNameLabel
+        let placeholder = board.examNamePlaceholder
+        let date = board.examDateLabel
+
+        #expect(title == "Exam countdown", "the sheet's navigation title, from any route")
+        #expect(label == "Exam or subject name", "the field's label, from any route")
+        #expect(placeholder == "e.g. Database revision", "the field's example")
+        #expect(date == "Exam date", "unchanged: the date row already said what it is")
+
+        // The wording this sheet used to borrow — F06's plan key, "When are your exams?" — asked for the
+        // field's CONTENT as if it were the field's label, and it is exactly what a missed route showed.
+        // It must not be reachable through any of the four.
+        let oldQuestion = "When are your exams?"
+        for value in [title, label, placeholder, date] {
+            #expect(value != oldQuestion)
+        }
+
+        #expect(label.isEmpty == false && placeholder.isEmpty == false,
+                "a label or example that resolved to nothing would be a missing key")
+    }
+
     // MARK: Study plan progress
 
     @Test("The plan progress counts completed out of the total")
