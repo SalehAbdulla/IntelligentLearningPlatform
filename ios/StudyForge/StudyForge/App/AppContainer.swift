@@ -243,6 +243,13 @@ final class AppContainer {
     /// preview or a test injects its own items and nothing else can.
     let rewardItems: any RewardItemProviding
 
+    /// Where a published quiz and its ratings are recorded (F16 → F13).
+    ///
+    /// The SAME instance `rewardItems` reads through. `FileRewardRatingStore` caches its file in
+    /// memory, so a second instance would answer from a stale cache: the group quiz flow would record
+    /// a rating that the stars card could not see until relaunch.
+    let rewardRatings: any RewardRatingStore
+
     /// The simulated reward coupons a star tier issues (F13).
     ///
     /// LOCAL-FIRST like `savedCards`, and stored the same way: one uid-scoped JSON file on device,
@@ -366,6 +373,8 @@ final class AppContainer {
         // Defaulted for the same reason, and deliberately EMPTY: no star data is shipped, so a real
         // build shows the rewards screen at zero stars rather than inventing items to fill it.
         rewardItems: any RewardItemProviding = EmptyRewardItemProvider(),
+        // The store behind `rewardItems`, defaulted in memory so a preview or a test writes nowhere.
+        rewardRatings: any RewardRatingStore = InMemoryRewardRatingStore(),
         rewardCoupons: any RewardCouponStore = InMemoryRewardCouponStore(),
         payments: (any PaymentGateway)? = nil,
         courses: any CourseStore = InMemoryCourseStore(),
@@ -406,6 +415,7 @@ final class AppContainer {
         self.wallet = wallet
         self.savedCards = savedCards
         self.rewardItems = rewardItems
+        self.rewardRatings = rewardRatings
         self.rewardCoupons = rewardCoupons
         // Development stays on the deterministic simulator, so the demo and CI never depend on
         // a deployed function or a Tap account. Staging uses Tap; production uses StoreKit (a
@@ -724,6 +734,9 @@ extension AppContainer {
             ? FileQuizStore()
             : FirestoreQuizStore(auth: auth)
         let sharedCoach = FileCoachStore()
+        // The published quizzes and their ratings: ONE instance, because the store caches its file and
+        // the stars card must read what the group quiz flow has just written.
+        let sharedRewardRatings = FileRewardRatingStore()
         let sharedActivity: any StudyActivitySource = StoreStudyActivitySource(
             quizzes: sharedQuizzes,
             coach: sharedCoach,
@@ -777,7 +790,10 @@ extension AppContainer {
             // Where the star rule gets its items. Debug and Release both fall back to the EMPTY
             // provider when the account has published nothing: a sample balance on a real screen
             // would be an invented number, so `SampleRewardItemProvider` is never wired in here.
-            rewardItems: Self.defaultRewardItems,
+            rewardItems: Self.defaultRewardItems(store: sharedRewardRatings),
+            // The same instance the provider above reads: the group quiz flow records a rating here,
+            // and the stars card must see it without a relaunch.
+            rewardRatings: sharedRewardRatings,
             // Reward coupons persist beside them, one uid-scoped file. The star ITEMS stay empty in
             // every build: there is no aggregate of ratings to read, and inventing one would be fake
             // data, so `EmptyRewardItemProvider` is the real implementation rather than a stub.
@@ -801,8 +817,8 @@ extension AppContainer {
     /// build that filled an empty account with sample stars put a fake number on a real screen and
     /// let it be spent on a real (simulated) discount. `SampleRewardItemProvider` still exists for
     /// previews and for a test that wants a populated list; it is simply never wired into the app.
-    static var defaultRewardItems: any RewardItemProviding {
-        StoredRewardItemProvider(fallback: EmptyRewardItemProvider())
+    static func defaultRewardItems(store: any RewardRatingStore) -> any RewardItemProviding {
+        StoredRewardItemProvider(store: store, fallback: EmptyRewardItemProvider())
     }
 
     /// The gateway a build uses when none was injected.
