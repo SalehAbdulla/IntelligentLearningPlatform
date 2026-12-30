@@ -198,6 +198,19 @@ final class CollectionDetailViewModel {
         await mutate { $0.bookmarks.removeAll { $0.id == bookmark.id } }
     }
 
+    /// Adds a folder reference to this collection, without duplicating an existing folder bookmark.
+    func addFolder(_ folder: SharedFolder) async {
+        guard let collection,
+              !collection.contains(referenceId: folder.id, kind: .folder)
+        else { return }
+
+        await mutate {
+            $0.bookmarks.append(
+                Bookmark(kind: .folder, referenceId: folder.id, title: folder.name)
+            )
+        }
+    }
+
     /// Moves a bookmark to another collection: removed here, appended there.
     ///
     /// Both writes happen before the screen updates, so a move that fails half-way cannot leave the
