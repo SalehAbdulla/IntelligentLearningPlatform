@@ -215,6 +215,13 @@ final class AppContainer {
     /// previewed and tested with `InMemorySubscriptionStore`.
     let subscriptions: any SubscriptionStore
 
+    /// The account's store credit: an append-only ledger of credits and debits (F13).
+    ///
+    /// LOCAL-FIRST like `subscriptions`, and separate from it because credit outlives any one
+    /// plan: a student who cancels now keeps a balance to spend later, and a balance inside the
+    /// entitlement record would vanish with the subscription it was attached to.
+    let wallet: any WalletStore
+
     /// The cards the student has saved for a SIMULATED payment (F13).
     ///
     /// LOCAL-FIRST for the same reason as `subscriptions`: `payments` and `subscriptions` are
@@ -342,6 +349,8 @@ final class AppContainer {
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
         // simulated gateway, no disk, no network, no Firebase project.
         subscriptions: any SubscriptionStore = InMemorySubscriptionStore(),
+        // Defaulted like `subscriptions`: a preview or a test gets an in-memory ledger, no disk.
+        wallet: any WalletStore = InMemoryWalletStore(),
         // Defaulted like `subscriptions` above: a preview or a test gets in-memory cards, no disk.
         savedCards: any SavedCardStore = InMemorySavedCardStore(),
         // Defaulted for the same reason, and deliberately EMPTY: no star data is shipped, so a real
@@ -381,13 +390,18 @@ final class AppContainer {
         self.taxonomy = taxonomy
         self.broadcasts = broadcasts
         self.subscriptions = subscriptions
+        self.wallet = wallet
         self.savedCards = savedCards
         self.rewardItems = rewardItems
         self.rewardCoupons = rewardCoupons
         // Development stays on the deterministic simulator, so the demo and CI never depend on
         // a deployed function or a Tap account. Staging uses Tap; production uses StoreKit (a
         // real App Store release must). See `defaultGateway`.
-        self.payments = payments ?? Self.defaultGateway(environment: environment, store: subscriptions)
+        self.payments = payments ?? Self.defaultGateway(
+            environment: environment,
+            store: subscriptions,
+            wallet: wallet
+        )
         self.courses = courses
         self.coach = coach
         self.retrieval = retrieval
@@ -684,6 +698,9 @@ extension AppContainer {
             // one until a Tap account exists; swapping it is the one-line change `payments:`
             // exists for.
             subscriptions: FileSubscriptionStore(),
+            // Store credit persists too: a balance that vanished on relaunch would be money the
+            // student had already been promised.
+            wallet: FileWalletStore(),
             // Saved cards persist on device too. Only the brand, the last four digits, the expiry
             // and the holder's name ever reach this file — see `SavedCard`.
             savedCards: FileSavedCardStore(),
@@ -691,9 +708,24 @@ extension AppContainer {
             // every build: there is no aggregate of ratings to read, and inventing one would be fake
             // data, so `EmptyRewardItemProvider` is the real implementation rather than a stub.
             rewardCoupons: FileRewardCouponStore(),
+            // Where the star rule gets its items. COLLECTING RATINGS IS NOT BUILT YET — that part
+            // lives with F16/F05 — so Release ships the empty provider and Debug ships a clearly
+            // labelled sample set. A sample that read as real would be an invented star balance.
+            rewardItems: Self.defaultRewardItems,
             courses: FileCourseStore(),
             coach: FileCoachStore()
         )
+    }
+
+    /// Where the star rule gets its items.
+    ///
+    /// The ratings this device recorded, and NOTHING when the account has published nothing — in
+    /// Debug exactly as in Release. A star balance is a claim about other people's opinions, so a
+    /// build that filled an empty account with sample stars put a fake number on a real screen and
+    /// let it be spent on a real (simulated) discount. `SampleRewardItemProvider` still exists for
+    /// previews and for a test that wants a populated list; it is simply never wired into the app.
+    static var defaultRewardItems: any RewardItemProviding {
+        StoredRewardItemProvider(fallback: EmptyRewardItemProvider())
     }
 
     /// The gateway a build uses when none was injected.
@@ -704,11 +736,14 @@ extension AppContainer {
     /// `.prod` uses StoreKit, because a real App Store release must (Apple Guideline 3.1.1).
     private static func defaultGateway(
         environment: AppEnvironment,
-        store: any SubscriptionStore
+        store: any SubscriptionStore,
+        wallet: any WalletStore
     ) -> any PaymentGateway {
         switch environment {
         case .dev:
-            return SimulatedTapGateway(store: store)
+            // The simulated gateway writes the wallet rows itself, exactly as the webhook would:
+            // that is what makes "a declined payment changes nothing" true of the ledger too.
+            return SimulatedTapGateway(store: store, wallet: wallet)
         case .staging:
             return TapPaymentsGateway(
                 caller: FirebaseChargeCaller(),
