@@ -192,6 +192,9 @@ struct FolderListView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        // Stated on the list as well as on the screen, so it can never fall back to the platform's own
+        // list background — near-black in dark mode — behind a transparent scroll view.
+        .background(ColorTokens.surface)
     }
 
     /// One of the student's OWN folders: select in selection mode, otherwise push the detail.
@@ -411,6 +414,15 @@ struct FolderListView: View {
         }
         .frame(maxWidth: .infinity, alignment: .center)
         .padding(Layout.screenMargin)
+        // A CARD inside the screen margins, not a full-bleed block. The state used to draw straight
+        // onto the screen, so its surface-coloured area ran edge to edge with square corners and the
+        // dark canvas around it read as a rendering fault rather than as an empty page.
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.l)
+                .stroke(ColorTokens.outline, lineWidth: 1)
+        )
+        .padding(Layout.screenMargin)
         // `.contain`, not `.combine`: the Create button stays a reachable control.
         .accessibilityElement(children: .contain)
     }
@@ -429,6 +441,8 @@ struct FolderListView: View {
                         autocorrectionDisabled: false,
                         onSubmit: { Task { await create() } }
                     )
+                    // The field fills the sheet's content width rather than sizing to its placeholder.
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                     colourRow
                     iconRow
@@ -487,6 +501,9 @@ struct FolderListView: View {
                 Text(viewModel.visibilityTitle(.shared)).tag(FolderVisibility.shared)
             }
             .pickerStyle(.segmented)
+            // Fills the sheet's content width explicitly, so the control can never be sized by its own
+            // two labels and end up narrower — or wider — than the column around it.
+            .frame(maxWidth: .infinity)
 
             // What the chosen mode means — the same helper the detail screen shows, so the two
             // screens describe Public/Private identically.
