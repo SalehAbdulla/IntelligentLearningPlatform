@@ -43,6 +43,7 @@ struct FolderListView: View {
     /// The courses on offer, handed down to the detail screen so its course line resolves the same way
     /// this screen's create sheet does. Defaults to the provider that offers nothing.
     private let courses: any FolderCourseProvider
+    private let groups: any GroupStore
 
     /// The signed-in student's ROLE, so this screen can decide whether to offer "New course".
     ///
@@ -59,10 +60,12 @@ struct FolderListView: View {
         ownerUid: String? = nil,
         directory: any FolderMemberDirectory = UnavailableFolderMemberDirectory(),
         courses: any FolderCourseProvider = UnavailableFolderCourseProvider(),
-        role: AppRole = .student
+        role: AppRole = .student,
+        groups: any GroupStore = FileGroupStore()
     ) {
         self.store = store
         self.materials = materials
+        self.groups = groups
         self.ownerName = ownerName
         self.ownerUid = ownerUid
         self.directory = directory
@@ -247,7 +250,8 @@ struct FolderListView: View {
                     me: ownerName,
                     meUid: ownerUid,
                     directory: directory,
-                    courses: courses
+                    courses: courses,
+                    groups: groups
                 )
             } label: {
                 row(folder)
@@ -267,7 +271,8 @@ struct FolderListView: View {
                 me: ownerName,
                 meUid: ownerUid,
                 directory: directory,
-                courses: courses
+                courses: courses,
+                groups: groups
             )
         } label: {
             row(folder)
