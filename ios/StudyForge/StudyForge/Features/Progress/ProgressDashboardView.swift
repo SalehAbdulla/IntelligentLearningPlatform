@@ -57,6 +57,7 @@ struct ProgressDashboardView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 statRow(snapshot)
+                ProgressStarsCard()
                 weeklyActivity(snapshot)
 
                 if snapshot.goalFraction != nil {
