@@ -98,9 +98,4 @@ enum GroupAppearance {
         }
         return chosen
     }
-
-    /// The key an icon's accessibility label is resolved from, for a symbol this build offers.
-    static func labelKey(forSymbol symbol: String) -> String {
-        icons.first { $0.id == symbol }?.labelKey ?? "people"
-    }
 }
