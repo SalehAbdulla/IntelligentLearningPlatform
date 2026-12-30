@@ -1640,7 +1640,7 @@ struct AuditLogViewModelTests {
         viewModel.actionFilter = .roleChanged
 
         let lines = viewModel.exportText.split(separator: "\n")
-        #expect(String(lines.first ?? "") == "Actor,Action,Detail,Timestamp,Outcome,Correlation ID")
+        #expect(String(lines.first ?? "") == "Actor,Action,Target,Detail,Timestamp,Outcome,Correlation ID")
         #expect(lines.count == 2, "the header plus the one visible entry")
         #expect(viewModel.exportText.contains("Shahad Ashoor"))
         #expect(viewModel.exportText.contains("Omar Hassan: Student -> Tutor"))
@@ -1751,7 +1751,7 @@ struct AuditLogViewModelTests {
         await viewModel.load()
 
         let lines = viewModel.exportText.split(separator: "\n")
-        #expect(String(lines.first ?? "") == "Actor,Action,Detail,Timestamp,Outcome,Correlation ID")
+        #expect(String(lines.first ?? "") == "Actor,Action,Target,Detail,Timestamp,Outcome,Correlation ID")
         #expect(lines.count == 2, "the header plus the one visible entry")
         #expect(viewModel.exportText.contains("Omar Hassan: Student -> Tutor"))
     }
@@ -1858,7 +1858,7 @@ struct AuditLogViewModelTests {
         await viewModel.load()
 
         let lines = viewModel.exportText.split(separator: "\n").map(String.init)
-        #expect(lines.first == "Actor,Action,Detail,Timestamp,Outcome,Correlation ID")
+        #expect(lines.first == "Actor,Action,Target,Detail,Timestamp,Outcome,Correlation ID")
         #expect(lines.count == 5, "the header plus four entries")
 
         let csv = viewModel.exportText
@@ -3265,7 +3265,16 @@ struct AdminUsersAuthorizationTests {
     private func model(
         actorRole: AppRole
     ) -> (AdminUsersViewModel, InMemoryAdminDirectoryStore, InMemoryAIConfigurationStore) {
-        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples)
+        // The ACTING admin is IN the directory, because a signed-in admin's own account is: without
+        // that row `selfProtectionSurvives` has no `admin_self` to find in the roster, and the guard
+        // it proves would be untestable from the list the screen actually reads.
+        let me = PlatformUser(
+            id: "admin_self",
+            displayName: "Shahad Ashoor",
+            email: "admin@studyforge.test",
+            role: .admin
+        )
+        let store = InMemoryAdminDirectoryStore(seededWith: PlatformUser.samples + [me])
         let audit = InMemoryAIConfigurationStore()
         let viewModel = AdminUsersViewModel(
             store: store,
