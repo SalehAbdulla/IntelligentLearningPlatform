@@ -221,13 +221,16 @@ struct FolderDetailViewModelTests {
     @Test("Inviting someone already in the folder is refused with a reason")
     func duplicateMemberIsRefused() async {
         let (viewModel, _) = await model(
-            folder: folder(members: [FolderMember(name: "Omar", permission: .view)])
+            folder: folder(members: [
+                FolderMember(name: "Sara Ali", permission: .edit, isOwner: true),
+                FolderMember(name: "Omar", permission: .view)
+            ])
         )
 
         await viewModel.addMember(name: "omar", permission: .edit)
 
         #expect(viewModel.memberError == L10n.folderMemberExists.string)
-        #expect(viewModel.members.count == 1, "no duplicate was added")
+        #expect(viewModel.members.count == 2, "no duplicate was added")
     }
 
     @Test("A permission change is persisted")
