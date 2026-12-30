@@ -152,6 +152,9 @@ struct GroupListView: View {
     private let materials: any MaterialStore
     private let quizzes: any QuizStore
     private let me: String
+    private let currentUserID: String
+    private let currentUserRole: AppRole
+    private let assignmentCaller: any GroupModeratorAssignmentCaller
 
     /// The signed-in student's Firebase uid, when the app knows it.
     ///
@@ -182,8 +185,12 @@ struct GroupListView: View {
         decks: any DeckStore = InMemoryDeckStore(),
         summaries: any SummaryStore = InMemorySummaryStore(),
         presence: (any PresenceProvider)? = nil,
-        subscriptions: any SubscriptionStore = FileSubscriptionStore()
+        subscriptions: any SubscriptionStore = FileSubscriptionStore(),
+        currentUserID: String = "",
+        currentUserRole: AppRole = .student,
+        assignmentCaller: (any GroupModeratorAssignmentCaller)? = nil
     ) {
+        let caller = assignmentCaller ?? FirebaseGroupModeratorAssignmentCaller()
         self.store = store
         self.materials = materials
         self.quizzes = quizzes
@@ -192,11 +199,19 @@ struct GroupListView: View {
         self.decks = decks
         self.summaries = summaries
         self.subscriptions = subscriptions
+        self.currentUserID = currentUserID
+        self.currentUserRole = currentUserRole
+        self.assignmentCaller = caller
         _viewModel = State(initialValue: GroupListViewModel(
-            store: store, meUid: meUid, me: me, presence: presence, subscriptions: subscriptions
+            store: store,
+            meUid: meUid,
+            me: me,
+            presence: presence,
+            subscriptions: subscriptions,
+            ownerUid: currentUserID.isEmpty ? nil : currentUserID,
+            assignmentCaller: caller
         ))
     }
-
     var body: some View {
         screen
             .modifier(deletedNotice)
@@ -287,6 +302,8 @@ struct GroupListView: View {
                         subscriptions: subscriptions,
                         // The board is pushed FROM this list, so the list is where the student lands when
                         // the group disappears — and the list is what can explain why.
+                        currentUserID: currentUserID,
+                        currentUserRole: currentUserRole,
                         onGroupDeleted: { isShowingGroupDeletedNotice = true }
                     )
                 } label: {
@@ -478,6 +495,15 @@ struct GroupListView: View {
                     GroupIconPicker(label: GroupCopy.iconHeading, selection: $newIconName)
                     GroupColourPicker(label: GroupCopy.colourHeading, selection: $newColorName)
 
+                    SFTextField(
+                        label: "Subject",
+                        text: $viewModel.subject,
+                        placeholder: "e.g. Databases",
+                        submitLabel: .done,
+                        autocorrectionDisabled: false,
+                        onSubmit: { Task { await create() } }
+                    )
+
                     if let limitMessage = viewModel.limitMessage {
                         Text(limitMessage)
                             .font(.sfCallout)
@@ -489,7 +515,8 @@ struct GroupListView: View {
                         title: viewModel.createTitle,
                         isLoading: viewModel.isCreating,
                         isEnabled: viewModel.canCreateAnotherGroup
-                            && !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                            && !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            && !viewModel.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                         action: { Task { await create() } },
                         loadingTitle: viewModel.creatingTitle
                     )

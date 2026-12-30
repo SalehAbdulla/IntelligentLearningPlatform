@@ -34,6 +34,7 @@ struct GroupDetailView: View {
 
     @State private var viewModel: GroupDetailViewModel
     @State private var isPinning = false
+    @State private var isShowingQuizzes = false
 
     /// Whether the pin sheet is still reading its artefact stores.
     @State private var isLoadingPins = false
@@ -59,11 +60,14 @@ struct GroupDetailView: View {
     @State private var groupNameDraft = ""
     @State private var iconDraft: String?
     @State private var colorDraft: String?
+    @State private var availableMaterials: [Material] = []
 
     private let store: any GroupStore
     private let materials: any MaterialStore
     private let quizzes: any QuizStore
     private let me: String
+    private let currentUserID: String
+    private let currentUserRole: AppRole
 
     /// The signed-in student's Firebase uid, when the app knows it. Optional and defaulted so the
     /// existing call site keeps compiling, and forwarded to the quiz so host identity can be resolved
@@ -100,24 +104,29 @@ struct GroupDetailView: View {
         decks: any DeckStore = InMemoryDeckStore(),
         summaries: any SummaryStore = InMemorySummaryStore(),
         subscriptions: any SubscriptionStore = FileSubscriptionStore(),
-        onGroupDeleted: (() -> Void)? = nil
+        onGroupDeleted: (() -> Void)? = nil,
+        currentUserID: String = "",
+        currentUserRole: AppRole = .student
     ) {
+        let groupQuizzes = GroupQuizStore(personal: quizzes)
         self.store = store
         self.materials = materials
-        self.quizzes = quizzes
+        self.quizzes = groupQuizzes
         self.me = me
         self.meUid = meUid
         self.decks = decks
         self.summaries = summaries
         self.subscriptions = subscriptions
         self.onGroupDeleted = onGroupDeleted
+        self.currentUserID = currentUserID
+        self.currentUserRole = currentUserRole
         _viewModel = State(initialValue: GroupDetailViewModel(
             groupId: groupId,
             store: store,
             materials: materials,
             decks: decks,
             summaries: summaries,
-            quizzes: quizzes,
+            quizzes: groupQuizzes,
             subscriptions: subscriptions
         ))
     }
@@ -226,6 +235,9 @@ struct GroupDetailView: View {
     private func content(_ group: StudyGroup) -> some View {
         boardScroll(group)
             .sheet(isPresented: $isPinning) { pinSheet }
+            .sheet(isPresented: $isShowingQuizzes) {
+                GroupQuizCatalogView(group: group, me: me, quizStore: quizzes)
+            }
             .sheet(isPresented: $isEditingExam) { examSheet }
             .sheet(isPresented: $isEditingGroup) { editSheet }
             .alert(viewModel.plannerHeading, isPresented: $isAddingTask) {
@@ -364,8 +376,7 @@ struct GroupDetailView: View {
 
     // MARK: Actions
 
-    /// The chat action, filling the row. Chat is a push; a private revision group has no quiz, so this
-    /// is the only action the row carries.
+    /// Chat is available in every group; competitions are available only in a public subject group.
     private func actionRow(_ group: StudyGroup) -> some View {
         HStack(spacing: Spacing.s3) {
             NavigationLink {
@@ -405,6 +416,23 @@ struct GroupDetailView: View {
                 }
             }
             .buttonStyle(.plain)
+
+            if group.isPublicSubject {
+                Button { isShowingQuizzes = true } label: {
+                    HStack(spacing: Spacing.s2) {
+                        Image(systemName: "bolt.fill")
+                        Text(L10n.quizTitle.string)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .frame(maxWidth: .infinity, minHeight: GroupLayout.boardAction)
+                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.m).stroke(ColorTokens.outline, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 

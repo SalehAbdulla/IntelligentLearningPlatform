@@ -121,6 +121,14 @@ struct CourseDetailView: View {
                 }
             }
 
+            if viewModel.isTutor {
+                NavigationLink {
+                    ContentStudioView(container: container, courseId: viewModel.courseId)
+                } label: {
+                    actionRow(L10n.tutorContentStudioTitle.string, symbol: "wand.and.stars")
+                }
+            }
+
             shareGradebook
             archiveRow
         }

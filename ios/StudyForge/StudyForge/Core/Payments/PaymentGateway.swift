@@ -56,6 +56,30 @@ struct Order: Equatable, Sendable {
     /// The applied promo code, echoed on the receipt.
     let promoCode: String?
 
+    /// Last four digits of the card being charged, for the receipt. Never more than four.
+    var cardLast4: String? = nil
+
+    /// Store credit applied to this order, in fils.
+    ///
+    /// It covers BOTH sources the summary shows as one "Wallet" line: credit the account already
+    /// held, and the unused value of the plan it is moving off — both of which are already in the
+    /// wallet, or about to be, when the payment succeeds.
+    var walletFils: Int = 0
+
+    /// The part of `walletFils` this order CREATES: the unused value of the plan being moved off.
+    ///
+    /// Kept apart from `walletFils` because the two are written to the ledger as different rows —
+    /// a credit for this amount, then a debit for what was spent — and because a failed payment
+    /// must write neither. 0 when the order is not a plan change.
+    var pendingCreditFils: Int = 0
+
+    /// The value of the period being bought: the price after discount, however it is split between
+    /// the card and the wallet.
+    ///
+    /// This is what `Subscription.paidFils` records, and therefore what a later upgrade or
+    /// cancellation is valued against — never the list price.
+    var valuePaidFils: Int { totalFils + walletFils }
+
     /// The key that makes replaying this order harmless (docs/04 §6 point 4).
     ///
     /// Built the same way as the Cloud Function's key — `uid:plan:term:YYYY-MM-DD` — so a
@@ -76,8 +100,17 @@ struct Order: Equatable, Sendable {
 
 extension Order {
 
-    /// Builds an order from the catalogue, applying an optional promo code.
+    /// Builds an order from the catalogue, applying an optional promo code and store credit.
     ///
+    /// The order of the three deductions is the product's: price, then the one discount, then the
+    /// wallet. Applying the wallet first would let a discount eat into credit that was about to be
+    /// spent, and the student would lose value without ever seeing it happen.
+    ///
+    /// - Parameters:
+    ///   - promo: the validated code, or `nil`.
+    ///   - walletCreditFils: credit available for this order, including any unused value of the
+    ///     plan being moved off. Capped at the price after the discount, so the total can never go
+    ///     below zero and no credit is silently consumed.
     /// - Throws: `PaymentError.planNotPurchasable` when the plan/term pair has no price
     ///   (a free plan, or a term that is not sold).
     static func build(
@@ -85,6 +118,7 @@ extension Order {
         plan: SubscriptionPlan,
         term: BillingTerm,
         promo: PromoCode? = nil,
+        walletCreditFils: Int = 0,
         now: Date = .now
     ) throws -> Order {
         guard let list = PaymentCatalogue.priceInFils(plan, term) else {
@@ -92,14 +126,16 @@ extension Order {
         }
 
         let discount = promo.map { $0.discountFils(on: list) } ?? 0
-        let total = max(0, list - discount)
+        let afterDiscount = max(0, list - discount)
+        let wallet = max(0, min(walletCreditFils, afterDiscount))
+        let total = afterDiscount - wallet
 
         // VAT is extracted FROM the inclusive total, so subtotal + VAT == total exactly
         // (the VAT is the remainder, not a separately-rounded number).
         let vat = Int((Double(total) * Double(PaymentCatalogue.vatPercent)
             / Double(100 + PaymentCatalogue.vatPercent)).rounded())
 
-        return Order(
+        var order = Order(
             uid: uid,
             plan: plan,
             term: term,
@@ -110,6 +146,8 @@ extension Order {
             currency: MoneyCurrency.bhd,
             promoCode: promo?.code
         )
+        order.walletFils = wallet
+        return order
     }
 }
 

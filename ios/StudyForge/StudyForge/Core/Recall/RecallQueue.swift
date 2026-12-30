@@ -126,8 +126,17 @@ enum RecallQueueBuilder {
         // Reviews are oldest-due-first, which is the scheduler's own priority order.
         reviews.sort { $0.card.sr.dueAt < $1.card.sr.dueAt }
 
-        let admittedReviews = Array(reviews.prefix(settings.maxReviewsPerDay))
-        let admittedNew = Array(newCards.prefix(settings.newCardsPerDay))
+        let todayKey = Self.usageKey(for: now)
+        let usageIsToday = settings.usageDate == todayKey
+        let remainingReviews = usageIsToday
+            ? max(0, settings.maxReviewsPerDay - settings.reviewsCompletedToday)
+            : settings.maxReviewsPerDay
+        let remainingNew = usageIsToday
+            ? max(0, settings.newCardsPerDay - settings.newCardsIntroducedToday)
+            : settings.newCardsPerDay
+
+        let admittedReviews = Array(reviews.prefix(remainingReviews))
+        let admittedNew = Array(newCards.prefix(remainingNew))
         let deferred = (reviews.count - admittedReviews.count) + (newCards.count - admittedNew.count)
 
         let items = learning + admittedReviews + admittedNew
@@ -136,6 +145,12 @@ enum RecallQueueBuilder {
         for item in items { counts[item.state, default: 0] += 1 }
 
         return RecallQueue(items: items, counts: counts, deferredByLimit: deferred)
+    }
+
+    static func usageKey(for date: Date) -> String {
+        let calendar = Calendar.current
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
     }
 
     // TODO(M5 · F17): Build the O01 Recall Space screen on top of this queue — the due-today

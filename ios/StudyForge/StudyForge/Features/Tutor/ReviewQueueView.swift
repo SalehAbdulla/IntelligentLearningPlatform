@@ -28,7 +28,11 @@ struct ReviewQueueView: View {
         self.container = container
         _viewModel = State(initialValue: ReviewQueueViewModel(
             courseId: courseId,
-            store: container.courses
+            store: container.courses,
+            summaries: container.summaries,
+            decks: container.decks,
+            quizzes: container.quizzes,
+            ownerUid: container.session?.id
         ))
     }
 

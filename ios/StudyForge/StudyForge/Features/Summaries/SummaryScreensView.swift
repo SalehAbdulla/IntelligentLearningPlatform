@@ -85,7 +85,7 @@ private extension Material {
 
 #Preview("F03 Quota") {
     let governor = AICostGovernor()
-    governor.seed(usedToday: governor.limit)
+    governor.seed(usedThisMonth: governor.limit)
     return SummaryScreensView(
         material: .previewTrees,
         router: AIRouter(

@@ -60,6 +60,9 @@ protocol CourseStore: Sendable {
     /// Stores a review item — the write that records a tutor's decision.
     func upsert(_ item: ReviewItem) async throws
 
+    /// Applies a bulk set of review decisions atomically. No item is changed if the write fails.
+    func approveReviewItems(_ items: [ReviewItem]) async throws
+
     // MARK: Announcements
 
     /// A course's announcements, newest first.

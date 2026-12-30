@@ -146,6 +146,55 @@ struct PaymentRecord: Identifiable, Equatable, Sendable, Codable {
     var status: PaymentStatus
     var paidAt: Date
 
+    /// The promotional discount this charge carried, in fils. 0 when none was applied.
+    ///
+    /// Stored rather than derived because it is the RECORD that the month's one discount has been
+    /// used (`DiscountRules`), and because a receipt that cannot say what was taken off cannot
+    /// explain the amount it shows.
+    var discountFils: Int = 0
+
+    /// The part of `amountFils` that came from store credit.
+    ///
+    /// `amountFils` stays the TOTAL value of the period — the price after discount — so this is
+    /// how the receipt can say how much of it the wallet paid. 0 when the wallet was not used.
+    var walletFils: Int = 0
+
     /// The amount before VAT was added, derived, so it can never disagree with the total.
     var subtotalFils: Int { amountFils - vatFils }
+
+    /// Whether this row is a decline rather than a purchase — what the billing history marks.
+    var isDeclined: Bool { status == .failed }
+
+    /// Named explicitly so the tolerant decode cannot depend on a synthesized set.
+    fileprivate enum CodingKeys: String, CodingKey {
+        case id, uid, plan, term, amountFils, vatFils, currency, method, last4,
+             tapChargeId, idempotencyKey, status, paidAt, discountFils, walletFils
+    }
+}
+
+extension PaymentRecord {
+
+    /// Decoded tolerantly so a receipt written before discounts and the wallet existed still
+    /// reads: the billing history must not lose rows because the shape grew.
+    ///
+    /// In an EXTENSION on purpose — defining it in the type body would suppress the memberwise
+    /// initializer every gateway and fixture in the project constructs receipts with.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        uid = try container.decode(String.self, forKey: .uid)
+        plan = try container.decode(SubscriptionPlan.self, forKey: .plan)
+        term = try container.decode(BillingTerm.self, forKey: .term)
+        amountFils = try container.decode(Int.self, forKey: .amountFils)
+        vatFils = try container.decode(Int.self, forKey: .vatFils)
+        currency = try container.decode(String.self, forKey: .currency)
+        method = try container.decode(PaymentMethod.self, forKey: .method)
+        last4 = try container.decodeIfPresent(String.self, forKey: .last4)
+        tapChargeId = try container.decode(String.self, forKey: .tapChargeId)
+        idempotencyKey = try container.decode(String.self, forKey: .idempotencyKey)
+        status = try container.decode(PaymentStatus.self, forKey: .status)
+        paidAt = try container.decode(Date.self, forKey: .paidAt)
+        discountFils = try container.decodeIfPresent(Int.self, forKey: .discountFils) ?? 0
+        walletFils = try container.decodeIfPresent(Int.self, forKey: .walletFils) ?? 0
+    }
 }
