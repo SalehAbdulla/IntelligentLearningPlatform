@@ -238,10 +238,10 @@ struct CalendarView: View {
 
             Spacer(minLength: Spacing.s2)
 
-            if let status = entry.status {
-                Text(planStatusTitle(status))
+            if let statusText = entry.statusText, let status = entry.status {
+                Text(statusText)
                     .font(.sfCaption)
-                    .foregroundStyle(planStatusTint(status))
+                    .foregroundStyle(planStatusTint(status, isInProgress: entry.isInProgress))
             }
         }
         .padding(Spacing.s3)
@@ -249,25 +249,15 @@ struct CalendarView: View {
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
     }
 
-    /// The word for a session's derived state. Done, skipped and missed reuse the calendar's own
-    /// words, so a plan row and an added item say the same thing; "Upcoming" is the fourth state and
-    /// is its own string, because "Not started" is the phrase the Study plan screen uses.
-    private func planStatusTitle(_ status: DerivedStudySessionStatus) -> String {
+    /// The colour of a plan row's status word — the same colours the class rows use for the same
+    /// three words, plus the plan screen's primary for a session that is under way.
+    private func planStatusTint(_ status: DerivedStudySessionStatus, isInProgress: Bool) -> Color {
+        if isInProgress { return ColorTokens.primary }
         switch status {
-        case .completed: L10n.calendarStatusDone.string
-        case .skipped: L10n.calendarStatusSkipped.string
-        case .missed: L10n.calendarStatusMissed.string
-        case .upcoming: L10n.calendarStudyPlanUpcoming.string
-        }
-    }
-
-    /// The same colours the class rows use for the same three words.
-    private func planStatusTint(_ status: DerivedStudySessionStatus) -> Color {
-        switch status {
-        case .completed: ColorTokens.successText
-        case .skipped: ColorTokens.textSecondary
-        case .missed: ColorTokens.warningText
-        case .upcoming: ColorTokens.textPrimary
+        case .completed: return ColorTokens.successText
+        case .skipped: return ColorTokens.textSecondary
+        case .missed: return ColorTokens.warningText
+        case .upcoming: return ColorTokens.textPrimary
         }
     }
 
