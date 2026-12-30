@@ -152,6 +152,11 @@ final class AppContainer {
     /// `InMemoryStudyPlanStore`.
     let studyPlans: any StudyPlanStore
 
+    /// Where the plan finds the study activity that can record a session as Done on its own (F06 5a).
+    /// LOCAL-FIRST like the stores it reads, and defaulted to "nothing recorded", so previews and
+    /// tests keep behaving exactly as before.
+    let studyActivity: any StudyActivitySource
+
     /// The student's shared study folders (F08). LOCAL-FIRST, like the other derived artefacts, so a
     /// folder is usable before a Firebase project is configured. Protocol-backed so screens can be
     /// previewed and tested with `InMemoryFolderStore`.
@@ -215,6 +220,35 @@ final class AppContainer {
     /// previewed and tested with `InMemorySubscriptionStore`.
     let subscriptions: any SubscriptionStore
 
+    /// The account's store credit: an append-only ledger of credits and debits (F13).
+    ///
+    /// LOCAL-FIRST like `subscriptions`, and separate from it because credit outlives any one
+    /// plan: a student who cancels now keeps a balance to spend later, and a balance inside the
+    /// entitlement record would vanish with the subscription it was attached to.
+    let wallet: any WalletStore
+
+    /// The cards the student has saved for a SIMULATED payment (F13).
+    ///
+    /// LOCAL-FIRST for the same reason as `subscriptions`: `payments` and `subscriptions` are
+    /// Cloud-Function-write-only in `backend/firestore.rules`, so the on-device copy is what makes
+    /// the screen demonstrable before a project and a Tap account exist. Protocol-backed so a
+    /// preview or a test injects `InMemorySavedCardStore` and touches no disk — and so the store
+    /// that keeps a card can never be the one that keeps a pan: `SavedCard` has no field for one.
+    let savedCards: any SavedCardStore
+
+    /// Where the star rule gets its items (F13).
+    ///
+    /// The app's implementation returns NOTHING: there is no aggregate of ratings behind it yet, and
+    /// a provider that invented items would put fake stars on a real screen. Protocol-backed so a
+    /// preview or a test injects its own items and nothing else can.
+    let rewardItems: any RewardItemProviding
+
+    /// The simulated reward coupons a star tier issues (F13).
+    ///
+    /// LOCAL-FIRST like `savedCards`, and stored the same way: one uid-scoped JSON file on device,
+    /// behind a protocol so previews and tests use `InMemoryRewardCouponStore` and touch no disk.
+    let rewardCoupons: any RewardCouponStore
+
     /// Whoever takes the money (F13). Protocol-backed so `SimulatedTapGateway` serves the
     /// demo and the tests while `TapPaymentsGateway` / `StoreKitGateway` remain the swap-in
     /// seam that docs/04 §6's App-Store-compliance argument depends on.
@@ -229,6 +263,8 @@ final class AppContainer {
     /// The student's coach conversations and their answer ratings (F15). LOCAL-FIRST, like the
     /// other derived stores, so the companion is demonstrable before a Firebase project exists.
     let coach: any CoachStore
+    /// Cloud copy of the device-only files. `nil` in tests and previews.
+    let cloudBackup: CloudBackup?
 
     /// The on-device retrieval index (F15). The vectors never leave the device, see
     /// `LocalRetrievalService` for why that is a privacy decision rather than a storage one.
@@ -294,13 +330,20 @@ final class AppContainer {
         // tier 0 cannot run, so a mock here would make every summary, card and quiz stand-in
         // content. `GeminiCloudProvider` reports unavailable until a key is configured, and the
         // router then falls through with a NAMED reason instead of failing at the tap.
+        //
+        // The governor is built over `FileAIUsageStore` and NOT the in-memory default, because the
+        // real app is the one place the month's count has to survive being killed: relaunching must
+        // not hand the account a fresh monthly allowance.
         ai: AIRouter = AIRouter(
             providers: [.onDevice: OnDeviceProvider(), .firebaseAI: GeminiCloudProvider()],
-            governor: AICostGovernor()
+            governor: AICostGovernor(usageStore: FileAIUsageStore())
         ),
         decks: any DeckStore = InMemoryDeckStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
         studyPlans: any StudyPlanStore = InMemoryStudyPlanStore(),
+        // F06 5a — the seam that answers "did the student study in this window?". Defaulted to
+        // "nothing recorded" so every existing test and preview is unchanged.
+        studyActivity: any StudyActivitySource = NoStudyActivitySource(),
         folders: any FolderStore = InMemoryFolderStore(),
         bookmarks: any BookmarkStore = InMemoryBookmarkStore(),
         groups: any GroupStore = InMemoryGroupStore(),
@@ -316,14 +359,24 @@ final class AppContainer {
         // Defaulted so a preview or a test gets an in-memory entitlement store and a
         // simulated gateway, no disk, no network, no Firebase project.
         subscriptions: any SubscriptionStore = InMemorySubscriptionStore(),
+        // Defaulted like `subscriptions`: a preview or a test gets an in-memory ledger, no disk.
+        wallet: any WalletStore = InMemoryWalletStore(),
+        // Defaulted like `subscriptions` above: a preview or a test gets in-memory cards, no disk.
+        savedCards: any SavedCardStore = InMemorySavedCardStore(),
+        // Defaulted for the same reason, and deliberately EMPTY: no star data is shipped, so a real
+        // build shows the rewards screen at zero stars rather than inventing items to fill it.
+        rewardItems: any RewardItemProviding = EmptyRewardItemProvider(),
+        rewardCoupons: any RewardCouponStore = InMemoryRewardCouponStore(),
         payments: (any PaymentGateway)? = nil,
         courses: any CourseStore = InMemoryCourseStore(),
         coach: any CoachStore = InMemoryCoachStore(),
         retrieval: any RetrievalService = LocalRetrievalService(),
         coachPlanner: any CoachPlanningService = LocalCoachPlanner(),
         coachService: CoachService? = nil,
-        onboarding: any OnboardingStore = UserDefaultsOnboardingStore()
+        onboarding: any OnboardingStore = UserDefaultsOnboardingStore(),
+        cloudBackup: CloudBackup? = nil
     ) {
+        self.cloudBackup = cloudBackup
         self.environment = environment
         self.firebaseSource = firebaseSource
         self.auth = auth
@@ -336,6 +389,7 @@ final class AppContainer {
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
+        self.studyActivity = studyActivity
         self.folders = folders
         self.bookmarks = bookmarks
         self.groups = groups
@@ -349,10 +403,18 @@ final class AppContainer {
         self.taxonomy = taxonomy
         self.broadcasts = broadcasts
         self.subscriptions = subscriptions
+        self.wallet = wallet
+        self.savedCards = savedCards
+        self.rewardItems = rewardItems
+        self.rewardCoupons = rewardCoupons
         // Development stays on the deterministic simulator, so the demo and CI never depend on
         // a deployed function or a Tap account. Staging uses Tap; production uses StoreKit (a
         // real App Store release must). See `defaultGateway`.
-        self.payments = payments ?? Self.defaultGateway(environment: environment, store: subscriptions)
+        self.payments = payments ?? Self.defaultGateway(
+            environment: environment,
+            store: subscriptions,
+            wallet: wallet
+        )
         self.courses = courses
         self.coach = coach
         self.retrieval = retrieval
@@ -364,8 +426,10 @@ final class AppContainer {
         self.onboarding = onboarding
         self.hasResolvedAuth = false
         self.session = auth.currentSession()
-        // The ceiling follows the account from the first frame, not the `.free` default.
-        self.ai.governor.apply(plan: self.session?.plan ?? .free)
+        // The ceiling follows the account from the first frame, not the `.free` default — and so
+        // does the month's count, read from disk, so a relaunch continues the allowance rather than
+        // restoring it.
+        Task { await self.ai.governor.adopt(uid: self.session?.id, plan: self.session?.plan ?? .free) }
     }
 
     /// Pushes the stored admin AI configuration into the live router and governor.
@@ -374,7 +438,23 @@ final class AppContainer {
     func applyAIConfiguration() async {
         guard let configuration = try? await aiConfigurations.configuration() else { return }
         ai.policy = configuration.policy
-        ai.governor.limitOverride = configuration.dailyQuotaOverride
+        ai.governor.limitOverride = configuration.monthlyQuotaOverride
+    }
+
+    /// Re-reads the account's plan and applies it to the session and the AI ceiling.
+    ///
+    /// `UserSession.plan` comes from the ID token, and the provider refreshes that token on its own
+    /// schedule — not when a purchase completes — so a student who has just paid is still `free` in
+    /// the claims. The entitlement record is the source of truth, so it decides here; the claim is
+    /// only the fallback for an account with nothing stored or with a lapsed record. The read is
+    /// awaited, so the plan is applied only while the SAME uid is still signed in.
+    func refreshPlan() async {
+        guard let claims = auth.currentSession(), session?.id == claims.id else { return }
+        let stored = try? await subscriptions.subscription(for: claims.id)
+        let plan = (stored?.isPremium == true ? stored?.plan : nil) ?? claims.plan
+        guard let current = session, current.id == claims.id else { return }
+        session = current.withPlan(plan)
+        ai.governor.apply(plan: plan)
     }
 
     /// Asks the catalogue store what the wizard's pickers should offer.
@@ -403,17 +483,28 @@ final class AppContainer {
         // render with them already in hand rather than asking while the student is looking at it.
         Task { await loadCatalogue() }
 
+        if let cloudBackup { Task { await cloudBackup.run() } }
+
         let task = Task { [weak self] in
             guard let stream = self?.auth.stateChanges() else { return }
             for await state in stream {
                 guard let self else { return }
+                // Read the account's files back before any screen is built on them.
+                if let uid = state.session?.id { await self.cloudBackup?.restore(uid: uid) }
                 self.session = state.session
-                // A different account, or a refreshed claim, moves the ceiling with the session.
-                self.ai.governor.apply(plan: state.session?.plan ?? .free)
+                // A different account, or a refreshed claim, moves the ceiling with the session —
+                // and the counter moves to THAT account's stored row, so switching accounts on one
+                // device neither inherits the previous student's spent allowance nor shares it.
+                await self.ai.governor.adopt(uid: state.session?.id,
+                                             plan: state.session?.plan ?? .free)
                 if state.isResolved { self.hasResolvedAuth = true }
                 // Re-checked on every auth event, not just the first: a sign-out has to
                 // clear the answer, and signing in as somebody else has to re-ask.
                 await self.refreshProfileStatus(for: state.session)
+                // LAST, so launch does not wait for the subscription read: the claim's plan is
+                // already applied above, and this only refines it from the entitlement record. A
+                // no-op when nobody is signed in.
+                await self.refreshPlan()
             }
         }
         authObservation.withLock { $0 = task }
@@ -464,6 +555,30 @@ final class AppContainer {
     }
 }
 
+// MARK: - Session plan
+
+/// The same account with a different plan.
+///
+/// `UserSession.plan` is immutable on purpose — a screen must not be able to give itself an
+/// entitlement — but the plan a session carries comes from the ID-token claim, and the provider
+/// refreshes that token on its own schedule rather than when a purchase completes. This is how a
+/// resolved entitlement replaces the claim without rebuilding the session by hand, and it lives
+/// here rather than on `UserSession` because `AppContainer.refreshPlan()` is its only caller.
+private extension UserSession {
+
+    func withPlan(_ plan: SubscriptionPlan) -> UserSession {
+        UserSession(
+            id: id,
+            displayName: displayName,
+            role: role,
+            plan: plan,
+            groupIds: groupIds,
+            email: email,
+            isEmailVerified: isEmailVerified
+        )
+    }
+}
+
 // MARK: - Convenience factories
 
 extension AppContainer {
@@ -489,13 +604,41 @@ extension AppContainer {
         // D24 keeps materials on the device. `-seedLibrary` fills it with sample materials so the
         // screen can be shown without importing anything by hand (DEBUG only, like the other
         // hatches: a shipping build must never fabricate content).
+        //
+        // `-seedStudyData` includes the same library, because a plan and a deck are only meaningful
+        // beside the material they were "generated" from.
         let materials: any MaterialStore = {
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-seedLibrary") {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("-seedLibrary") || arguments.contains("-seedStudyData") {
                 return InMemoryMaterialStore(seededWith: Material.samples)
             }
             #endif
             return FileMaterialStore()
+        }()
+
+        // `-seedStudyData`: a plan, a deck and a quiz, so F06 and F07 have something to show
+        // without the wizard, a generation call and three quiz sittings.
+        //
+        // Built HERE, above the `-seedDemo` branch below, because that branch returns early:
+        // when it was built further down, `-seedDemo -seedStudyData` silently discarded the seed
+        // and fell back to empty in-memory stores. One closure returning a tuple, mirroring the
+        // `materials` hatch above, and left nil in Release — `StudyDataSeed` is compiled out
+        // there, so the three stores keep their existing defaults.
+        let seeded: (decks: (any DeckStore)?, quizzes: (any QuizStore)?, plans: (any StudyPlanStore)?) = {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-seedStudyData") {
+                // One instant for all three fixtures, so a session that is "2 days ago" and a card
+                // that is "2 days overdue" cannot disagree by the microseconds between two `Date()`.
+                let seededAt = Date()
+                return (
+                    InMemoryDeckStore(seededWith: [StudyDataSeed.deck(now: seededAt)]),
+                    InMemoryQuizStore(seededWith: [StudyDataSeed.quiz(now: seededAt)]),
+                    InMemoryStudyPlanStore(seededWith: [StudyDataSeed.plan(now: seededAt)])
+                )
+            }
+            #endif
+            return (nil, nil, nil)
         }()
 
         // `-seedDemo` opens the app in the state the DEMO starts in: a verified student whose
@@ -514,7 +657,10 @@ extension AppContainer {
                 firebaseSource: source,
                 auth: MockAuthService(initialState: .signedIn(.preview), latency: .zero),
                 profile: MockProfileService(latency: .zero, seededProfile: .preview),
-                materials: InMemoryMaterialStore(seededWith: Material.samples)
+                materials: InMemoryMaterialStore(seededWith: Material.samples),
+                decks: seeded.decks ?? InMemoryDeckStore(),
+                quizzes: seeded.quizzes ?? InMemoryQuizStore(),
+                studyPlans: seeded.plans ?? InMemoryStudyPlanStore()
             )
         }
         #endif
@@ -568,6 +714,26 @@ extension AppContainer {
         // wrapper (one store/authorizer instance each, no duplicate services).
         let sharedNotificationStore = FileNotificationStore()
         let sharedNotificationAuthorizer = SystemNotificationAuthorizer()
+        // F06 5a — the stores the activity adapter READS. Hoisted so the adapter and the container
+        // share ONE instance each: two FileQuizStore()s would cache independently and could answer
+        // differently about the same file.
+        let sharedSummaries = FileSummaryStore()
+        let sharedDecks = FileDeckStore()
+        // F05: a configured project keeps quizzes in Firestore.
+        let sharedQuizzes: any QuizStore = source == .skippedForTests
+            ? FileQuizStore()
+            : FirestoreQuizStore(auth: auth)
+        let sharedCoach = FileCoachStore()
+        let sharedActivity: any StudyActivitySource = StoreStudyActivitySource(
+            quizzes: sharedQuizzes,
+            coach: sharedCoach,
+            summaries: sharedSummaries,
+            decks: sharedDecks
+        )
+        // F06: with a configured project, plans are also copied to Firestore.
+        let livePlans: any StudyPlanStore = source == .skippedForTests
+            ? FileStudyPlanStore()
+            : CloudStudyPlanStore(local: FileStudyPlanStore(), auth: auth)
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -575,15 +741,17 @@ extension AppContainer {
             profile: profile,
             materials: materials,
             media: CloudinaryMediaStorageService(),
-            summaries: FileSummaryStore(),
-            decks: FileDeckStore(),
-            quizzes: source == .skippedForTests ? FileQuizStore() : FirestoreQuizStore(auth: auth),
-            studyPlans: ReminderSyncingStudyPlanStore(
-                inner: FileStudyPlanStore(),
+            summaries: sharedSummaries,
+            decks: seeded.decks ?? sharedDecks,
+            quizzes: seeded.quizzes ?? sharedQuizzes,
+            studyPlans: seeded.plans ?? ReminderSyncingStudyPlanStore(
+                inner: livePlans,
                 notifications: sharedNotificationStore,
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
             ),
+            // The adapter above and the container now read the same four instances.
+            studyActivity: sharedActivity,
             folders: FileFolderStore(),
             bookmarks: BookmarkDebugSeed.store() ?? FirestoreBookmarkStore(auth: auth),
             groups: FileGroupStore(),
@@ -600,11 +768,41 @@ extension AppContainer {
             // one until a Tap account exists; swapping it is the one-line change `payments:`
             // exists for.
             subscriptions: FileSubscriptionStore(),
+            // Store credit persists too: a balance that vanished on relaunch would be money the
+            // student had already been promised.
+            wallet: FileWalletStore(),
+            // Saved cards persist on device too. Only the brand, the last four digits, the expiry
+            // and the holder's name ever reach this file — see `SavedCard`.
+            savedCards: FileSavedCardStore(),
+            // Where the star rule gets its items. Debug and Release both fall back to the EMPTY
+            // provider when the account has published nothing: a sample balance on a real screen
+            // would be an invented number, so `SampleRewardItemProvider` is never wired in here.
+            rewardItems: Self.defaultRewardItems,
+            // Reward coupons persist beside them, one uid-scoped file. The star ITEMS stay empty in
+            // every build: there is no aggregate of ratings to read, and inventing one would be fake
+            // data, so `EmptyRewardItemProvider` is the real implementation rather than a stub.
+            rewardCoupons: FileRewardCouponStore(),
+            // F11 on top of F13: a configured project keeps courses in Firestore, and the tests get
+            // the in-memory store rather than a network call.
             courses: source == .skippedForTests
                 ? InMemoryCourseStore()
                 : FirestoreCourseStore(),
-            coach: FileCoachStore()
+            // ONE instance, shared with the activity adapter above — two FileCoachStore()s would
+            // cache independently and could answer differently about the same file.
+            coach: sharedCoach,
+            cloudBackup: source == .skippedForTests ? nil : CloudBackup(auth: auth)
         )
+    }
+
+    /// Where the star rule gets its items.
+    ///
+    /// The ratings this device recorded, and NOTHING when the account has published nothing — in
+    /// Debug exactly as in Release. A star balance is a claim about other people's opinions, so a
+    /// build that filled an empty account with sample stars put a fake number on a real screen and
+    /// let it be spent on a real (simulated) discount. `SampleRewardItemProvider` still exists for
+    /// previews and for a test that wants a populated list; it is simply never wired into the app.
+    static var defaultRewardItems: any RewardItemProviding {
+        StoredRewardItemProvider(fallback: EmptyRewardItemProvider())
     }
 
     /// The gateway a build uses when none was injected.
@@ -615,11 +813,14 @@ extension AppContainer {
     /// `.prod` uses StoreKit, because a real App Store release must (Apple Guideline 3.1.1).
     private static func defaultGateway(
         environment: AppEnvironment,
-        store: any SubscriptionStore
+        store: any SubscriptionStore,
+        wallet: any WalletStore
     ) -> any PaymentGateway {
         switch environment {
         case .dev:
-            return SimulatedTapGateway(store: store)
+            // The simulated gateway writes the wallet rows itself, exactly as the webhook would:
+            // that is what makes "a declined payment changes nothing" true of the ledger too.
+            return SimulatedTapGateway(store: store, wallet: wallet)
         case .staging:
             return TapPaymentsGateway(
                 caller: FirebaseChargeCaller(),

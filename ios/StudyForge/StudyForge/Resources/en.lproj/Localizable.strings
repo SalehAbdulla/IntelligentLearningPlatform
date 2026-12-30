@@ -154,6 +154,19 @@
 "home.unavailable"           = "Not available";
 
 /* ── B01 Profile setup, academic (docs/03 §B, step 1 of 3) ─────────────── */
+"profile.myPlan"                         = "My plan";
+"reward.ratingsPlanned"                  = "Rating collection: Planned";
+"reward.balanceLabel"                    = "Stars available";
+"reward.contributionsTitle"              = "Your contributions";
+"reward.noContributions"                 = "No contributions yet";
+"reward.contributionRatings"             = "%d ratings";
+"reward.contributionAverage"             = "%@ average";
+"reward.contributionStars"               = "%d stars";
+"reward.contributionUntitled"            = "Untitled quiz";
+"reward.statePending"                    = "Pending";
+"reward.stateAwarded"                    = "Awarded";
+"reward.stateNotEligible"                = "Not eligible";
+"reward.sample"                          = "Sample";
 "profile.academic.title"                 = "Your studies";
 "profile.academic.subtitle"              = "This is how we file your material and shape your study plan. You can change it later.";
 "profile.academic.university"            = "University";
@@ -426,7 +439,27 @@
 "plan.subjectPlaceholder" = "Add a subject";
 "plan.addSubject"      = "Add";
 "plan.availabilityHeading" = "How many hours a week?";
-"plan.deadlineHeading" = "When's your next exam?";
+
+/* F06 step 2 — "When can you study?": the days, and one part of the day (or a custom window)
+   that applies to every selected day. */
+"plan.availabilityTitle"    = "When can you study?";
+"plan.availabilitySubtitle" = "Pick the days you're free, then the part of the day you'd like to study in.";
+"plan.availabilityPartHeading" = "Part of the day (applies to %@)";
+"plan.availabilityPart.morning"   = "Morning";
+"plan.availabilityPart.afternoon" = "Afternoon";
+"plan.availabilityPart.evening"   = "Evening";
+"plan.availabilityPart.late"      = "Late";
+"plan.availabilityCustomHours"    = "Custom hours";
+"plan.availabilityCustomStart"    = "Start";
+"plan.availabilityCustomDuration" = "Hours";
+"plan.availabilityCustomInvalid"  = "Those hours run past midnight. Pick an earlier start or fewer hours.";
+"plan.availabilityNoDays"         = "no days";
+"plan.availabilityPartHeadingNoDays" = "Part of the day (pick a day first)";
+"plan.availabilityDayJoiner"      = "%@ and %@";
+"plan.availabilitySummary"        = "%d days · %@ · about %d h a week";
+"plan.availabilitySummaryOne"     = "%d day · %@ · about %d h a week";
+"plan.availabilityWindow"         = "%@, %@ - %@";
+"plan.deadlineHeading" = "Deadlines and exam dates";
 "plan.examDatesHeading" = "When are your exams?";
 "plan.examDateLabel"    = "Exam date";
 "plan.noDeadline"      = "No deadline";
@@ -436,22 +469,107 @@
 "plan.intensity.intensive" = "Intensive";
 "plan.generate"        = "Generate plan";
 "plan.replan"          = "Re-plan";
+"plan.replan.explain" = "Re-plan gives missed and upcoming sessions new times. Done and skipped sessions stay.";
+"plan.replan.doneTitle" = "Week re-planned";
+"plan.replan.doneBody" = "Your unfinished sessions have new times. Done and skipped sessions stayed as they were.";
+"plan.week.progress" = "%1$d of %2$d sessions done";
+"plan.week.startsAt" = "Sessions start at %@";
+"plan.row.detail" = "%1$@ · %2$d min";
 "plan.markDone"        = "Mark done";
 "plan.skip"            = "Skip";
-"plan.weekHeading"     = "This week";
+"plan.weekHeading"     = "Your week";
+"plan.tab.week"        = "Week";
+"plan.week.free"       = "Free";
+"plan.week.studyWindow"        = "Study window %@";
+"plan.week.capacityFits.title" = "Everything fits";
+"plan.week.capacityFits.body"  = "Planned %@ of %@ requested this week.";
+
+/* The week screen, top to bottom. Every figure is pre-formatted ("9h", "in 5 days"), so `%@` must
+ * stay `%@`: a `%d` here would be a runtime crash rather than a compile error. */
+"plan.week.hoursDone"   = "%1$@ of %2$@ done";
+"plan.examCard.title"   = "%1$@ %2$@";
+"plan.examCard.hours"   = "%1$@ of %2$@ done for this exam";
+"plan.next.eyebrow"     = "NEXT · %1$@ %2$@";
+"plan.next.start"       = "Start session";
+"plan.next.continue"    = "Continue session";
+"plan.week.dayDone"     = "✓ %lld";
+"plan.week.dayNone"     = "–";
+"plan.week.status.planned" = "Planned";
+"plan.comingUp"         = "Coming up";
+"plan.earlier"          = "Earlier";
+"plan.availabilityStepHint" = "Step %d of %d. Tap the days, then choose when.";
+"plan.conflict.title"    = "%d conflicts";
+"plan.conflict.titleOne" = "1 conflict";
+"plan.conflict.line"     = "%@ overlaps %@. Move it or keep it anyway.";
+"plan.blocks.title"          = "Plan your day";
+"plan.blocks.addBlock"       = "Add block";
+"plan.blocks.from"           = "From";
+"plan.blocks.to"             = "To";
+"plan.blocks.subject"        = "Subject";
+"plan.blocks.task"           = "Task";
+"plan.blocks.kind"           = "Kind";
+"plan.blocks.kind.study"     = "Study";
+"plan.blocks.kind.class"     = "Class";
+"plan.blocks.empty"          = "Nothing planned for this day";
+"plan.blocks.missingSubject" = "Give the block a subject.";
+"plan.blocks.endBeforeStart" = "The end time must be after the start.";
+"plan.blocks.outsideDay"     = "A block has to fit inside one day.";
+"plan.blocks.tooShort"       = "A block needs at least %d minutes.";
+"plan.blocks.overlaps"       = "This overlaps %@.";
+"plan.blocks.delete.title"   = "Delete block?";
+"plan.blocks.delete.body"    = "%@ will be removed from your day.";
+"plan.shortfall.body"        = "Your chosen days can't hold every session. Add a day or widen the window.";
 "plan.noSessions"      = "No sessions scheduled";
 "plan.minutes"         = "%d min";
 "plan.sessionDetail"   = "Session";
 "plan.duration"        = "Duration";
 "plan.scheduledFor"    = "Scheduled";
+"plan.ends"            = "Ends";
 "plan.statusLabel"     = "Status";
 "plan.status.pending"   = "Not started";
 "plan.status.completed" = "Done";
 "plan.status.skipped"   = "Skipped";
+"plan.status.missed"    = "Missed";
+"plan.countdown.leftOf"        = "left of %d min";
+"plan.countdown.finalMinute"   = "1 minute left";
+"plan.countdown.timeUp"        = "Time is up";
+"plan.countdown.accessibility" = "%@ left";
+"notification.sessionEndingBody" = "1 minute left. Wrap up what you're doing.";
+"notification.sessionTimeUpBody" = "Time is up. Mark the session done if you covered it.";
 "plan.started"         = "Started";
 "plan.inProgress"      = "In progress";
 "plan.startNow"        = "Start now";
 "plan.reschedule"      = "Reschedule";
+"plan.finishSession"   = "Finish session";
+"plan.sessionRunning"  = "%@ · %d min elapsed";
+"plan.sessionFinished" = "Finished";
+"plan.sessionActual"   = "Study time";
+"plan.outcome.completeTitle"    = "Session complete";
+"plan.outcome.addedToProgress"   = "Added to Progress: %@";
+"plan.outcome.timeStudied"      = "Study time";
+"plan.outcome.backToPlan"       = "Back to my plan";
+"plan.outcome.missedTitle"      = "This session was missed";
+"plan.outcome.missedBody"       = "%@ ended at %@ and we found no study activity.";
+"plan.outcome.tryAgain"         = "Reschedule";
+"plan.outcome.skipThisSession"  = "Skip this session";
+"plan.recordedAutomatically"    = "Recorded automatically from your activity";
+"plan.reminders.heading"        = "Reminders";
+"plan.reminders.beforeStart"    = "Before start";
+"plan.sessionActivityNote"      = "Forget to finish the session? We check your study activity during the session and record it for you.";
+
+/* The final-minute card: what happens if the student does nothing. `%@` is the session end time,
+ * pre-formatted by the sheet's own time formatter, so it cannot quote a different minute from the
+ * `Ends` row above it. */
+"plan.finalMinute.title"        = "If you do nothing";
+"plan.finalMinute.body"         = "After %@, when you open your plan we check for study activity during the session (quizzes, flashcards, summaries or the AI tutor). If we find some, it is recorded as done automatically. If not, it stays open so you can still mark it done.";
+"plan.finalMinute.keepGoing"    = "Keep going";
+
+/* The study plan's own rows on the calendar: its sessions and its weekly blocks. Read-only there,
+ * which is why every row says where it is edited. */
+"calendar.studyPlan"              = "Study plan";
+"calendar.studyPlan.empty"        = "Nothing from your plan on this day";
+"calendar.studyPlan.changedInPlan" = "Edit in Study plan";
+"calendar.studyPlan.upcoming"     = "Upcoming";
 
 /* ── F06 availability warning (docs/03 §G, G02) ───────────────────────────
  * Shown on the wizard's availability step when the selected time cannot fit
@@ -472,22 +590,154 @@
 "progress.emptyBody"      = "Import a material, take a quiz or complete a study session and your progress will appear here.";
 "progress.mastery"        = "Mastery";
 "progress.streak"         = "Day streak";
-"progress.hoursThisWeek"  = "This week";
+"progress.hoursThisWeek"  = "Planned time this week";
+"progress.contributions"  = "Your contributions";
+"progress.contributionsEmpty" = "Nothing saved yet. Summaries, decks and quiz attempts appear here.";
+"progress.noCourse"       = "No course";
+"progress.forgottenCount" = "Forgotten %d times";
+"progress.topicCorrectWrong" = "%1$d correct · %2$d wrong";
+"progress.quizTopics"     = "Quiz topics";
+"progress.deckForgotten"  = "Flashcard decks";
 "progress.hoursValue"     = "%d h";
 "progress.weeklyHeading"  = "This week's activity";
 "progress.goalHeading"    = "Weekly goal";
-"progress.goalCaption"    = "%d of %d hours";
+"progress.goalCaption"    = "%@ of %d hours";
+"progress.goalMessage.start"    = "Start with one short session. You set the pace.";
+"progress.goalMessage.progress" = "Good progress. %@ left to reach your goal.";
+"progress.goalMessage.reached"  = "You reached your goal. Well done!";
+"progress.goalPlanNote"         = "Your plan has %d h a week. Your goal is %d h.";
 "progress.subjectsHeading" = "Subjects in progress";
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
+"progress.noSessions"     = "No sessions yet";
 "progress.radarTitle"     = "Topic strength";
-"progress.radarEmpty"     = "Take a quiz to build your topic map.";
+"progress.radarEmpty"     = "Answer quizzes in at least 3 topics to see your topic map.";
 "progress.weakTopicsHeading" = "Focus on these";
 "progress.noWeakTopics"   = "No weak topics yet. Take a quiz to find them.";
+"progress.starsTitle"     = "Stars";
+"progress.starsBalance"   = "Balance";
+"progress.starsEarnedThisMonth" = "Earned this month";
+"progress.starsPending"   = "Pending items";
 "progress.masteryValue"   = "%d%%";
 "progress.streakValue"    = "%d";
 "progress.quizzesTaken"   = "Quizzes taken";
 "progress.cardsMastered"  = "Cards mastered";
-"progress.cardsValue"     = "%d of %d";
+"progress.cardsValue"     = "%d of %d cards";
+"progress.cardsMasteredValue" = "%d of %d mastered";
+"progress.cardsDueValue"  = "%d due";
+"progress.planDoneRing"   = "%d%% of plan done";
+"progress.planDone"       = "Done";
+"progress.planSkipped"    = "Skipped";
+"progress.planMissed"     = "Missed";
+"progress.planUpcoming"   = "Upcoming";
+"progress.adherenceNote"  = "Adherence shows plan completion, not mastery.";
+"progress.noPlanData"     = "No plan data yet";
+"progress.noPlanBody"     = "Build a study plan and your progress appears here.";
+"progress.notAvailable"   = "Not available";
+"progress.notTracked"     = "Not tracked yet";
+"progress.durationHours"        = "%dh";
+"progress.durationMinutes"      = "%dm";
+"progress.durationHoursMinutes" = "%dh %dm";
+"progress.openStudyPlan"  = "Open study plan";
+"progress.subjectBreakdown" = "%d done, %d skipped, %d missed, %d upcoming · %@ planned";
+"progress.studyBest"      = "Best";
+"progress.studyRecent"    = "Last 3";
+"progress.spacedBreakdown" = "%d overdue, %d today, %d in the next 7 days";
+"progress.tabPlan"        = "Plan";
+"progress.tabStudyTools"  = "Study tools";
+"progress.studyTaken"     = "Taken";
+"progress.studyAccuracy"  = "Accuracy";
+"progress.toolFlashcards" = "Flashcards";
+"progress.toolSpacedRepetition" = "Spaced repetition";
+"progress.toolActiveRecall" = "Active recall";
+"progress.toolSummaries"  = "AI summaries";
+
+/* ── F07 Achievements (G12) ─────────────────────────────────────────────── */
+"progress.achievements.title"   = "Achievements";
+"progress.achievements.empty"   = "No badges yet. Study, review cards or take a quiz and badges will appear here.";
+"progress.achievements.streakNote" = "Streak badges can lock again if your streak breaks.";
+"progress.achievements.badgesHeading"  = "Badges";
+"progress.achievements.earnedCount"    = "%d of %d earned";
+"progress.achievements.streakProgress" = "%d of %d days";
+"progress.achievements.streakAllEarned" = "Every streak badge earned";
+"progress.achievements.earned"         = "Earned";
+"progress.achievements.locked"         = "Locked";
+"progress.achievements.progressValue"  = "%d of %d";
+
+"progress.achievements.streak7.title"   = "7-day streak";
+"progress.achievements.streak7.detail"  = "Study on 7 days in a row.";
+"progress.achievements.streak30.title"  = "30-day streak";
+"progress.achievements.streak30.detail" = "Study on 30 days in a row.";
+
+"progress.achievements.mastery75.title"  = "75% in a topic";
+"progress.achievements.mastery75.detail" = "Score 75% or more in one topic, with at least 5 questions answered.";
+"progress.achievements.mastery90.title"  = "90% in a topic";
+"progress.achievements.mastery90.detail" = "Score 90% or more in one topic, with at least 5 questions answered.";
+
+"progress.achievements.cards50.title"   = "50 cards mastered";
+"progress.achievements.cards50.detail"  = "Master 50 flashcards.";
+"progress.achievements.cards250.title"  = "250 cards mastered";
+"progress.achievements.cards250.detail" = "Master 250 flashcards.";
+
+/* ── F07 Export report (G13) ────────────────────────────────────────────── */
+"progress.export.title"        = "Export report";
+"progress.export.period"       = "Period";
+"progress.export.minutes"      = "Planned minutes";
+"progress.export.activeDays"   = "Active days";
+"progress.export.planCompletion" = "Plan completion";
+"progress.export.planCompletionValue" = "%d of %d sessions";
+"progress.export.subjectValue" = "%@ · %@";
+"progress.export.subjectMinutes" = "%d min";
+"progress.export.rangeLabel"   = "Report period";
+"progress.export.days"         = "%d days";
+"progress.export.includePlan"  = "Study plan";
+"progress.export.includeQuizzes" = "Quizzes";
+"progress.export.includeCards" = "Flashcards";
+"progress.export.share"        = "Share as PDF";
+
+/* ── F07 Subject details + the Plan tab's two report rows ───────────────── */
+"progress.subjectNextSession"  = "Next session";
+"progress.subjectLastCompleted" = "Last completed";
+"progress.subjectDoneOfTotal"  = "%d of %d sessions done";
+"progress.subjectTimeStudied"  = "Planned time";
+"progress.subjectAdherenceNote" = "This shows how much of your plan is done, not how well you know the subject.";
+"progress.openAchievements"    = "Achievements";
+"progress.openExport"          = "Export report";
+
+/* ── F07 Subject details: the student side of Ask tutor / Book a session ──
+   There is no tutor backend yet, so every sentence says the request is on this
+   device. Nothing here may say "sent" or "delivered". */
+"progress.tutorRequestsHeading" = "Tutor requests";
+"progress.tutorRequestsEmpty"   = "No requests yet. Ask a question or book a session.";
+"progress.tutorAsk"             = "Ask tutor";
+"progress.tutorBookSession"     = "Book a session";
+
+"progress.tutorAskTitle"              = "Ask your tutor";
+"progress.tutorSessionTitle"          = "Book a session";
+"progress.tutorQuestionLabel"         = "Your question";
+"progress.tutorQuestionPlaceholder"   = "What would you like help with?";
+"progress.tutorSessionDateLabel"      = "Date and time";
+"progress.tutorSessionNoteLabel"      = "Note (optional)";
+"progress.tutorSessionNotePlaceholder" = "Anything your tutor should know?";
+"progress.tutorRequestCharacterCount" = "%d of %d characters";
+"progress.tutorRequestSave"           = "Save request";
+"progress.tutorRequestSaving"         = "Saving…";
+"progress.tutorRequestDeviceNote"     = "This stays on your device. Tutor accounts are not connected yet.";
+
+"progress.tutorRequestSaved"          = "Saved. Your tutor will see it once tutor accounts are connected.";
+"progress.tutorRequestWaiting"        = "Waiting for tutor";
+"progress.tutorRequestKindQuestion"   = "Question";
+"progress.tutorRequestKindSession"    = "Session";
+"progress.tutorRequestPreferred"      = "Preferred: %@";
+"progress.tutorRequestCreated"        = "Saved %@";
+
+"progress.tutorRequestDelete"         = "Delete request";
+"progress.tutorRequestDeleteTitle"    = "Delete this request?";
+"progress.tutorRequestDeleteBody"     = "It will be removed from this device. It was never sent to a tutor.";
+
+"progress.tutorRequestMessageRequired" = "Write your question.";
+"progress.tutorRequestMessageTooLong"  = "Keep it to %d characters or fewer.";
+"progress.tutorRequestDateRequired"    = "Choose a date and time.";
+"progress.tutorRequestDatePast"        = "Choose a date and time in the future.";
 
 /* ── F08 Shared folders (docs/03 §I, I01–I06) ─────────────────────────── */
 "folder.title"            = "Shared folders";
@@ -648,12 +898,12 @@
 "admin.policy.cloudFirst"    = "Cloud first";
 "admin.policy.offlineOnly"   = "On-device only";
 "admin.policyHint"           = "On-device generation is free and private. Cloud generation is metered.";
-"admin.quotaLabel"           = "Daily generation limit";
-"admin.quotaHint"            = "Cloud generations per student per day. On-device generation is unlimited and never counted.";
+"admin.quotaLabel"           = "Monthly generation limit";
+"admin.quotaHint"            = "Cloud generations per student per calendar month, renewed on the 1st. On-device generation is unlimited and never counted.";
 "admin.quotaUsePlanDefault"  = "Use the plan default";
-"admin.quotaValue"           = "%d per day";
-"admin.costHeading"          = "Cost today";
-"admin.costUsed"             = "%d of %d cloud generations used";
+"admin.quotaValue"           = "%d per month";
+"admin.costHeading"          = "Cost this month";
+"admin.costUsed"             = "%d of %d cloud generations used this month";
 "admin.costOnDeviceNote"     = "On-device generations cost nothing.";
 "admin.save"                 = "Save settings";
 "admin.saving"               = "Saving…";
@@ -669,7 +919,7 @@
 "admin.kpi.users"            = "Accounts";
 "admin.kpi.active"           = "Active this week";
 "admin.kpi.atRisk"           = "At risk";
-"admin.kpi.aiToday"          = "AI generations today";
+"admin.kpi.aiToday"          = "AI generations this month";
 "admin.manageHeading"        = "Manage";
 "admin.usersTitle"           = "Accounts";
 "admin.usersSearchPlaceholder" = "Search name or email";
@@ -806,33 +1056,65 @@
 /* ── F13 Subscription & Payments (L01–L10, B13) ─────────────────────────── */
 "subscription.title"              = "Subscription";
 "subscription.paywallTitle"       = "Choose your plan";
-"subscription.paywallSubtitle"    = "Unlock more AI generations, saved materials and group spaces.";
+"subscription.paywallSubtitle"    = "Unlock more AI generations every month.";
 "subscription.termMonthly"        = "Monthly";
 "subscription.termAnnual"         = "Annual";
 "subscription.savePercent"        = "Save %d%%";
 "subscription.recommended"        = "Recommended";
 "subscription.restore"            = "Restore purchases";
 "subscription.perMonth"           = "per month";
+"subscription.perMonthShort"      = "/ month";
 "subscription.current"            = "Current plan";
+"subscription.continueWith"       = "Continue with %@";
+"subscription.taglineFree"        = "Try StudyForge with 15 AI generations a month.";
+"subscription.taglinePlus"        = "For regular study: 100 AI generations a month.";
+"subscription.taglinePro"         = "For exam season: unlimited AI generations. A fair-use limit may apply.";
+"subscription.orAnnual"           = "or %@ a year, save %d%%";
 "subscription.compareTitle"       = "Compare plans";
-"subscription.featureAI"          = "AI generations / day";
+"subscription.compareNote"        = "Prices are on the plan screen. *A fair-use limit may apply.";
+"subscription.chipAILimitOnly"    = "Only the AI limit is checked for now";
+"subscription.chipMembersProposed" = "Member limits coming soon";
+"subscription.leavesOutTitle"     = "%@ leaves out";
+"subscription.leavesOutFree"      = "More than %d AI generations a month, more than %d saved materials, a second group space and groups of more than %d.";
+"subscription.leavesOutPlus"      = "Unlimited AI generations, unlimited saved materials and groups of more than %d members.";
+"subscription.leavesOutPro"       = "Nothing in the limits above. A fair-use limit may apply on unlimited AI generations.";
+"subscription.featureAI"          = "AI generations a month";
 "subscription.featureMaterials"   = "Saved materials";
 "subscription.featureGroups"      = "Group spaces";
+"subscription.featureMembers"     = "Members per group";
+"subscription.featureGroupsMembers" = "Private groups × members";
+"subscription.featurePublish"     = "Publish a quiz and earn stars";
+"subscription.featureCompetitions" = "Competitions";
+"subscription.locked"             = "Locked";
+"subscription.groupsMembersValue" = "%1$d × %2$d members";
+"subscription.perMonthValue"      = "%d a month";
+"subscription.aiUsageLine"        = "AI generations: used %1$d of %2$d this month";
+"subscription.aiUsageUnlimited"   = "AI generations: used %d this month, unlimited";
+"subscription.privateGroupsUsed"  = "Private groups: %1$d of %2$d";
+"subscription.competitionsUsed"   = "Competitions this month: %1$d of %2$d";
+"subscription.competitionsUnlimitedUsed" = "Competitions this month: %d, unlimited";
 "subscription.unlimited"          = "Unlimited";
-"subscription.choose"             = "Choose %@";
+"subscription.unlimitedMarked"    = "Unlimited*";
+"subscription.proposedMembers"    = "Up to %d members per group (coming soon)";
 "subscription.checkoutTitle"      = "Order summary";
 "subscription.planLabel"          = "Plan";
 "subscription.termLabel"          = "Billing";
-"subscription.subtotal"           = "Subtotal";
-"subscription.discount"           = "Discount";
-"subscription.vat"                = "VAT (%d%%)";
+"subscription.listPrice"          = "Price (list)";
+"subscription.simulatedPayment"   = "Simulated payment. No money will be charged. VAT %d%% is included in the price.";
 "subscription.total"              = "Total";
+"subscription.includesVat"        = "Includes VAT %d%%: %@";
 "subscription.promoLabel"         = "Promo code";
 "subscription.promoPlaceholder"   = "Enter code";
 "subscription.promoApply"         = "Apply";
 "subscription.promoApplied"       = "Code %@ applied";
 "subscription.promoInvalid"       = "That promo code isn't valid";
+"subscription.promoLine"          = "Promo code (%@)";
+"subscription.promoRemove"        = "Remove";
+"subscription.promoRemoveLabel"   = "Remove promo code";
+"subscription.promoSandboxNote"   = "STUDY20 and WELCOME10 are device-only test codes.";
 "subscription.terms"              = "I agree to the subscription terms";
+"subscription.paymentChoiceNote"  = "You choose how to pay on the next screen: card, BenefitPay or Apple Pay.";
+"subscription.simulatedCharge"    = "Simulated payment. No money will be charged.";
 "subscription.proceed"            = "Proceed to payment";
 "subscription.paymentTitle"       = "Payment";
 "subscription.methodTitle"        = "Payment method";
@@ -841,8 +1123,9 @@
 "subscription.methodApplePay"     = "Apple Pay";
 "subscription.methodKnet"         = "KNET";
 "subscription.redirectNote"       = "You'll return to StudyForge automatically.";
+"subscription.cardRequiredHint"   = "Add a card first to pay with Card.";
 "subscription.pay"                = "Pay %@";
-"subscription.secureNote"         = "Card details are handled by the payment provider and never touch StudyForge.";
+"subscription.secureNote"         = "Only the last 4 digits are saved. The full card number and CVV are never stored.";
 "subscription.processing"         = "Processing payment…";
 "subscription.processingNote"     = "Please don't close the app.";
 "subscription.neverDouble"        = "You won't be charged twice.";
@@ -858,10 +1141,8 @@
 "subscription.otherMethod"        = "Try another method";
 "subscription.cardEnding"         = "•••• %@";
 "subscription.currentPlanLabel"   = "Current plan";
-"subscription.renewsOn"           = "Renews on %@";
-"subscription.endsOn"             = "Access ends %@";
-"subscription.autoRenewOn"        = "Renews automatically";
-"subscription.autoRenewOff"       = "Won't renew";
+"subscription.endsOn"             = "Ends on %@";
+"subscription.cancelledEndsOn"    = "Cancelled. Ends on %@";
 "subscription.paymentMethods"     = "Payment methods";
 "subscription.defaultBadge"       = "Default";
 "subscription.makeDefault"        = "Make default";
@@ -875,6 +1156,141 @@
 "subscription.freeBody"           = "You're on the free plan. Upgrade for more AI generations and materials.";
 "subscription.history"            = "Billing history";
 "subscription.noHistory"          = "No payments yet";
+"subscription.wallet"             = "Wallet";
+"subscription.walletBalance"      = "Balance";
+"subscription.walletEmpty"        = "No wallet activity yet";
+"subscription.walletUsed"         = "Wallet used";
+"subscription.walletCoversOrder"  = "Your wallet covers this order.";
+"wallet.reason.unusedPeriod"      = "Unused value from your previous plan";
+"wallet.reason.cancelledNow"      = "Unused value from cancelling early";
+"wallet.reason.payment"           = "Wallet used for a payment";
+"subscription.totalToPay"         = "Total to pay";
+"subscription.discountUsedThisMonth" = "You already used a discount this month";
+"subscription.sandboxDeclineHint" = "Sandbox: a card ending in 0002 is declined.";
+"subscription.completeOrder"      = "Complete order";
+"subscription.currentPlanButton"  = "This is your current plan";
+"subscription.availableAfterPro"  = "Available when your Pro period ends";
+"subscription.cancelNow"          = "Cancel now";
+"subscription.resume"             = "Resume";
+"subscription.declined"           = "Declined";
+"subscription.upgradeToPro"       = "Upgrade to Pro";
+"subscription.cancelNowCredit"    = "Cancel now adds %@ to your wallet.";
+"subscription.rewardCouponOffer"     = "Your reward coupon: %@ off %@";
+"subscription.rewardCouponApply"     = "Use coupon";
+"subscription.rewardCouponApplied"   = "Reward coupon %@ applied";
+"subscription.rewardCouponExclusive" = "A reward coupon can't be combined with another code. Remove it first.";
+"subscription.rewardCouponUnavailable" = "That reward coupon can't be used any more.";
+"subscription.rewardCouponOtherPlan" = "That reward coupon is for %@.";
+"subscription.availableAfterAnnual"  = "Available when your annual period ends";
+"subscription.termsLink"             = "Subscription terms";
+
+/* F13 — "Before you subscribe". The benefit lines are built from the entitlement table, so the
+ * figures are the ones the app enforces. beforePlanLine takes the plan, the price and the term. */
+"subscription.beforeTitle"           = "Before you subscribe";
+"subscription.beforePlanLine"        = "%@ — %@ %@";
+"subscription.beforeGetTitle"        = "What you get";
+"subscription.beforeKnowTitle"       = "What to know";
+"subscription.beforeAccept"          = "I understand and agree";
+"subscription.perYear"               = "per year";
+"subscription.beforeBenefitAI"       = "%d AI generations each month";
+"subscription.beforeBenefitAIUnlimited" = "Unlimited AI generations";
+"subscription.beforeBenefitMaterials" = "%d saved materials";
+"subscription.beforeBenefitMaterialsUnlimited" = "Unlimited saved materials";
+"subscription.beforeBenefitGroups"   = "%1$d private groups of %2$d members";
+"subscription.beforeBenefitPublish"  = "Publish quizzes and collect stars";
+"subscription.beforeBenefitCompetitions" = "%d competitions each month";
+"subscription.beforeBenefitCompetitionsUnlimited" = "Unlimited competitions";
+"subscription.beforeBenefitLocked"   = "%@: Locked";
+"subscription.beforeKnowSimulated"   = "Payment is simulated. No real money is taken.";
+"subscription.beforeKnowOneDiscount" = "One discount a month: a promo code or a star coupon.";
+"subscription.beforeKnowCancelAtEnd" = "Cancel at period end: you keep the plan until that date. No money back.";
+"subscription.beforeKnowCancelNow"   = "Cancel now: you move to Free today. Unused value goes to your wallet.";
+"subscription.beforeKnowWallet"      = "Wallet money pays for plans only. It cannot be taken out.";
+"subscription.beforeKnowCoupons"     = "Star coupons last %d days. Stars are taken only when payment succeeds.";
+
+/* F13 — the subscription screen's plan summary: what the plan unlocks and locks, and one line for
+ * the star balance with either the coupon it earned or the stars left to the next tier. */
+"subscription.includesTitle"         = "What your plan includes";
+"subscription.starsBalance"          = "Stars: %d";
+"subscription.starsCoupon"           = "Coupon %@ — %@ off %@";
+"subscription.starsToNext"           = "%d more stars to %@";
+
+/* ── F13 saved cards ("Card details") ─────────────────────────────────────
+ * The saved-card list and its add-card sheet. Every line here is used by
+ * Features/Subscription/SavedCardsView.swift or SavedCardsViewModel.swift.
+ * `savedCards.error.testCard` is fixed wording: the build charges nobody, so
+ * it accepts exactly the one published test number and says so.
+ * `%@` in cardLine is the brand and then the last four digits; `%@` twice in
+ * expiryLine is the "12/28" value and the holder's name.
+ * ──────────────────────────────────────────────────────────────────────── */
+"savedCards.title"               = "Card details";
+"savedCards.add"                 = "Add a card";
+"savedCards.continueToPayment"   = "Continue to payment";
+"savedCards.save"                = "Save card";
+"savedCards.securityNote"        = "Only the last 4 digits of a card are saved. The full number and the CVV are never saved.";
+"savedCards.simulatedNote"       = "Simulated payment. No money will be charged.";
+"savedCards.emptyTitle"          = "No cards saved";
+"savedCards.emptyBody"           = "Add a card to see it here.";
+"savedCards.setDefault"          = "Set as default";
+"savedCards.remove"              = "Remove";
+"savedCards.actions"             = "Card actions";
+"savedCards.cardLine"            = "%@ •••• %@";
+"savedCards.defaultLine"         = "%@ · default";
+"savedCards.expiryLine"          = "Expires %@ · %@";
+"savedCards.expiryValue"         = "%02d/%02d";
+"savedCards.numberLabel"         = "Card number";
+"savedCards.numberPlaceholder"   = "1234 5678 9012 3456";
+"savedCards.expiryLabel"         = "Expiry (MM/YY)";
+"savedCards.expiryPlaceholder"   = "MM/YY";
+"savedCards.cvvLabel"            = "CVV";
+"savedCards.cvvPlaceholder"      = "123";
+"savedCards.holderLabel"         = "Name on card";
+"savedCards.holderPlaceholder"   = "As printed on the card";
+"savedCards.testCardHint"        = "Test mode, no money is taken. Any card number works. Do not enter a real card.";
+"savedCards.error.testCard"      = "Enter the full card number, 12 to 19 digits.";
+"savedCards.error.expiry"        = "Enter the expiry as MM/YY.";
+"savedCards.error.expired"       = "That card has expired. Enter month/year, for example 12/28.";
+"savedCards.error.cvv"           = "Enter the security code: 3 digits, or 4 for American Express.";
+"savedCards.error.holder"        = "Enter the name printed on the card.";
+
+/* ── F13 star rewards and coupons ("My stars & coupons") ───────────────────
+ * A student's stars, the tier they are working toward, and the simulated
+ * coupons those tiers issue. Every line here says a coupon is simulated: it
+ * discounts the in-app checkout and is not a real voucher.
+ * `reward.progressOf` takes the stars earned and the next tier's; `%@` in
+ * `reward.progressRemaining` is the next reward ("BHD 1.500 off Pro"), built by
+ * `reward.couponLine` from the coupon's FIXED amount.
+ * ──────────────────────────────────────────────────────────────────────── */
+"reward.title"                   = "My stars & coupons";
+"reward.starsLabel"              = "Stars earned";
+"reward.progressOf"              = "%d of %d stars";
+"reward.progressRemaining"       = "%d more to unlock %@";
+"reward.allUnlocked"             = "Every reward is unlocked.";
+"reward.couponsTitle"            = "Coupons";
+"reward.couponLine"              = "%@ off %@";
+"reward.couponCode"              = "Code: %@";
+
+/* F13 — "How stars work": the explainer card on the stars screen. The figures in these sentences
+ * are computed from StarRewards, RewardTier and RewardCoupon; only the words live here.
+ * howBelowQualifying takes the qualifying average; howTierStars takes a tier's star cost;
+ * howExample takes quizzes, the average, the stars earned, the tier cost and what is left. */
+"reward.howTitle"                = "How stars work";
+"reward.howRatingHeading"        = "Average quiz rating → stars";
+"reward.howCouponHeading"        = "Stars → coupon";
+"reward.howBelowQualifying"      = "Below %@";
+"reward.howTierStars"            = "%d stars";
+"reward.howExampleTitle"         = "Example";
+"reward.howExample"              = "%1$d quizzes rated %2$@ = %3$d stars. Use %4$d, %5$d stay.";
+"reward.howNotePaidOnly"         = "Only Plus and Pro members' ratings count.";
+"reward.howNoteQuorum"           = "A quiz needs %1$d to %2$d Plus and Pro ratings before its stars count, depending on the group size.";
+"reward.howNoteValidity"         = "A coupon lasts %d days.";
+"reward.couponExpiry"            = "Expires %@";
+"reward.couponUsed"              = "Used";
+"reward.couponExpired"           = "Expired";
+"reward.noCoupons"               = "No coupons yet.";
+"reward.simulatedNote"           = "Coupons are simulated. They discount the in-app checkout only, and are not real vouchers.";
+"reward.emptyTitle"              = "No stars yet";
+"reward.emptyBody"               = "Stars come from items other students rate. An item needs enough raters and a 4.0 average before its stars count.";
 
 
 /* ── F11 Tutor content studio (J01–J10) ──────────────────────────────────── */
@@ -1049,3 +1465,92 @@
 "tutor.contentStudio.generating" = "Generating…";
 "tutor.contentStudio.success" = "Saved to review queue.";
 "tutor.contentStudio.noMaterials" = "No materials available to generate from.";
+/* F13 emailed receipt */
+"receipt.email.button" = "Email this receipt";
+"receipt.email.hint" = "Your receipt opens ready-made in a mail app. Check your address, then press Send.";
+"receipt.email.sent" = "Receipt sent to %@. Open your mail app to read it.";
+"receipt.email.share" = "Choose your mail app, add your address and press Send.";
+"receipt.email.subject" = "Your StudyForge receipt %@";
+"receipt.heading" = "Payment receipt";
+"receipt.greeting" = "Hi %@,";
+"receipt.thanks" = "Thank you. Your %@ plan is active.";
+"receipt.plan" = "Plan";
+"receipt.subtotal" = "Subtotal";
+"receipt.vat" = "VAT";
+"receipt.total" = "Total paid";
+"receipt.footer" = "Test payment. No money was taken.";
+
+/* F06 exam and project reminders */
+"notification.examWeekBody"    = "Exam in 1 week, on %@.";
+"notification.projectDueTitle" = "Project deadline";
+"notification.projectDueBody"  = "Your project is due in 3 days, on %@.";
+"plan.dates.heading"           = "Exams and project";
+"plan.dates.exam"              = "%@ exam";
+"plan.dates.project"           = "Project due";
+"plan.dates.today"             = "today";
+"plan.dates.tomorrow"          = "tomorrow";
+"plan.dates.inDays"            = "in %lld days";
+"plan.dates.when"              = "%1$@ · %2$@";
+"plan.dates.examReminder"      = "Reminder 1 week before: %@";
+"plan.dates.projectReminder"   = "Reminder 3 days before: %@";
+"plan.dates.reminderPassed"    = "The reminder time has already passed";
+"plan.dates.remindersOff"      = "Study reminders are off";
+"plan.dates.examHeading"       = "Exam dates";
+"plan.dates.examHint"          = "We remind you 1 week before each exam.";
+"plan.dates.projectHint"       = "We remind you 3 days before the project is due.";
+
+/* F06 calendar */
+"calendar.title"                     = "Calendar";
+"calendar.add"                       = "Add to calendar";
+"calendar.previousMonth"             = "Previous month";
+"calendar.nextMonth"                 = "Next month";
+"calendar.filter.all"                = "All";
+"calendar.section.classes"           = "Classes";
+"calendar.section.exams"             = "Exams";
+"calendar.section.assignments"       = "Assignments";
+"calendar.section.projects"          = "Projects";
+"calendar.section.other"             = "Other tasks";
+"calendar.type.class"                = "Class";
+"calendar.type.exam"                 = "Exam";
+"calendar.type.assignment"           = "Assignment";
+"calendar.type.project"              = "Project";
+"calendar.type.other"                = "Other task";
+"calendar.hint.start"                = "Reminds 30 min before";
+"calendar.hint.exam"                 = "Reminds 1 week before";
+"calendar.hint.assignment"           = "Reminds 1 day before";
+"calendar.hint.project"              = "Reminds 3 days before";
+"calendar.empty"                     = "Nothing here yet";
+"calendar.fromPlan"                  = "From your study plan";
+"calendar.field.type"                = "Type";
+"calendar.field.title"               = "Title";
+"calendar.field.course"              = "Course (optional)";
+"calendar.field.date"                = "Date and time";
+"calendar.weekly"                    = "Repeats every week";
+"calendar.save"                      = "Save";
+"calendar.reminderAt"                = "Reminder: %@";
+"calendar.notification.starts"       = "Starts at %@.";
+"calendar.notification.assignment"   = "Your assignment is due tomorrow, on %@.";
+
+/* F06 calendar recording */
+"calendar.action.done"               = "Done";
+"calendar.action.skip"               = "Skip";
+"calendar.action.undo"               = "Undo";
+"calendar.status.done"               = "Done";
+"calendar.status.skipped"            = "Skipped";
+"calendar.status.missed"             = "Missed";
+"calendar.home.title"                = "My calendar";
+"calendar.home.empty"                = "Nothing coming up";
+"calendar.record.heading"            = "Activity record";
+"calendar.record.caption"            = "Study plan and calendar together";
+"calendar.record.done"               = "Done";
+"calendar.record.skipped"            = "Skipped";
+"calendar.record.missed"             = "Missed";
+"calendar.record.history"            = "History";
+"calendar.record.empty"              = "Nothing recorded yet";
+"calendar.history.undone"            = "Undone";
+"calendar.history.deleted"           = "Deleted";
+
+/* F06 calendar delete confirmation — the trash button asks before the row leaves the calendar. */
+"calendar.delete.title"              = "Delete \"%@\"?";
+"calendar.delete.message"            = "It will be removed from your calendar. Work you marked Done still counts.";
+"calendar.delete.weeklyMessage"      = "Every weekly lesson of this class will be removed. Lessons you marked Done still count.";

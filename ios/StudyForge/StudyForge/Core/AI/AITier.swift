@@ -92,7 +92,8 @@ enum AIUnavailableReason: String, Sendable, CaseIterable {
     case notImplemented
     /// No connectivity, and the task needs a cloud tier.
     case offline
-    /// The daily generation budget is spent.
+    /// When the cloud budget is spent. `AITier`/`AppError` copy says the renewal DATE rather than a
+    /// time of day, because the allowance is monthly.
     case quotaExhausted
     /// The admin's routing policy forbids the cloud, and this task cannot run on-device.
     case policyOfflineOnly
@@ -106,7 +107,7 @@ enum AIUnavailableReason: String, Sendable, CaseIterable {
         case .simulatorUnsupported: "Offline AI isn't available in the Simulator"
         case .notImplemented: "Not available in this build"
         case .offline: "You're offline"
-        case .quotaExhausted: "You've reached today's AI limit"
+        case .quotaExhausted: "You've reached this month's AI limit"
         case .policyOfflineOnly: "This task needs an internet connection"
         }
     }
@@ -132,7 +133,7 @@ enum AIUnavailableReason: String, Sendable, CaseIterable {
         case .offline:
             "Reconnect to use the cloud engine, or switch to the on-device engine to keep working."
         case .quotaExhausted:
-            "Your free generations reset tomorrow. On-device generation has no limit."
+            "Your free generations renew on the 1st of next month. On-device generation has no limit."
         case .policyOfflineOnly:
             "Your institution has set StudyForge to stay on-device. This task needs an internet connection, so it cannot run right now."
         }

@@ -76,7 +76,7 @@ struct SummaryConfigureView: View {
                     }
 
                     if viewModel.showsCloudAllowance {
-                        Text(SummaryCopy.allowance(remaining: viewModel.remainingToday, limit: viewModel.dailyLimit))
+                        Text(SummaryCopy.allowance(remaining: viewModel.remainingThisMonth, limit: viewModel.monthlyLimit))
                             .font(.sfFootnote)
                             .foregroundStyle(ColorTokens.textSecondary)
                             .monospacedDigit()

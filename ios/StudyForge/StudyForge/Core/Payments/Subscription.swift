@@ -54,6 +54,20 @@ struct Subscription: Identifiable, Equatable, Sendable, Codable {
     /// Whether the plan renews automatically. Turned off by L10's Cancel.
     var autoRenews: Bool
 
+    /// The term this period was billed on.
+    ///
+    /// Carried because the unused-value maths needs it: only a MONTHLY period has an AI allowance
+    /// to weigh the days-left share against, so an annual period must not be valued by a monthly
+    /// rule.
+    var term: BillingTerm
+
+    /// The value paid for the CURRENT period, in fils — the price AFTER any discount, whether the
+    /// money came from the card, the wallet or both.
+    ///
+    /// This is the number a plan change or a cancellation is valued against. It is deliberately not
+    /// the list price: refunding a discount the student never paid would be money the app makes up.
+    var paidFils: Int
+
     init(
         id: String,
         plan: SubscriptionPlan,
@@ -61,7 +75,9 @@ struct Subscription: Identifiable, Equatable, Sendable, Codable {
         periodStart: Date? = nil,
         periodEnd: Date? = nil,
         tapChargeId: String? = nil,
-        autoRenews: Bool = false
+        autoRenews: Bool = false,
+        term: BillingTerm = .monthly,
+        paidFils: Int = 0
     ) {
         self.id = id
         self.plan = plan
@@ -70,6 +86,31 @@ struct Subscription: Identifiable, Equatable, Sendable, Codable {
         self.periodEnd = periodEnd
         self.tapChargeId = tapChargeId
         self.autoRenews = autoRenews
+        self.term = term
+        self.paidFils = paidFils
+    }
+
+    /// The persisted keys, named explicitly so the tolerant decode below cannot depend on a
+    /// synthesized set.
+    private enum CodingKeys: String, CodingKey {
+        case id, plan, status, periodStart, periodEnd, tapChargeId, autoRenews, term, paidFils
+    }
+
+    /// Decoded tolerantly: a record written by an earlier build has no `term` or `paidFils`, and
+    /// failing that decode would make an existing subscription unreadable — a paying student shown
+    /// as Free. The identity, the plan and the status stay REQUIRED, because a record missing any
+    /// of those is not a subscription this app should guess at; everything else may be absent.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        plan = try container.decode(SubscriptionPlan.self, forKey: .plan)
+        status = try container.decode(SubscriptionStatus.self, forKey: .status)
+        periodStart = try container.decodeIfPresent(Date.self, forKey: .periodStart)
+        periodEnd = try container.decodeIfPresent(Date.self, forKey: .periodEnd)
+        tapChargeId = try container.decodeIfPresent(String.self, forKey: .tapChargeId)
+        autoRenews = try container.decodeIfPresent(Bool.self, forKey: .autoRenews) ?? false
+        term = try container.decodeIfPresent(BillingTerm.self, forKey: .term) ?? .monthly
+        paidFils = try container.decodeIfPresent(Int.self, forKey: .paidFils) ?? 0
     }
 
     /// The entitlement every account starts with. Free, no dates, no charge — the honest

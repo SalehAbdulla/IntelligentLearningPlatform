@@ -221,7 +221,7 @@ struct AIRouterBudgetTests {
     @Test("A spent budget removes the cloud tier from consideration")
     func exhaustedBudgetSkipsCloud() {
         let governor = AICostGovernor(plan: .free)
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
 
         let router = makeRouter(
             onDevice: StubProvider(tier: .onDevice,
@@ -239,7 +239,7 @@ struct AIRouterBudgetTests {
     @Test("A spent budget throws the quota error, which carries a reset time")
     func exhaustedBudgetThrowsQuotaError() async {
         let governor = AICostGovernor(plan: .free)
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
 
         let router = makeRouter(
             onDevice: StubProvider(tier: .onDevice,
@@ -289,7 +289,7 @@ struct AIRouterBudgetTests {
         _ = try await router.summarize(summaryRequest())
         _ = try await router.summarize(summaryRequest())
 
-        #expect(governor.usedToday == 0,
+        #expect(governor.usedThisMonth == 0,
                 "tier 0 is free — counting it would drain a budget nothing was spent from")
     }
 
@@ -304,10 +304,10 @@ struct AIRouterBudgetTests {
         )
 
         _ = try await router.summarize(summaryRequest())
-        #expect(governor.usedToday == 1)
+        #expect(governor.usedThisMonth == 1)
 
         _ = try await router.summarize(summaryRequest())
-        #expect(governor.usedToday == 2)
+        #expect(governor.usedThisMonth == 2)
     }
 
     @Test("A mid-call failure that falls through still charges only the engine that worked")
@@ -323,7 +323,7 @@ struct AIRouterBudgetTests {
 
         _ = try await router.summarize(summaryRequest())
 
-        #expect(governor.usedToday == 1,
+        #expect(governor.usedThisMonth == 1,
                 "a failed attempt must not be billed against the user's allowance")
     }
 }
