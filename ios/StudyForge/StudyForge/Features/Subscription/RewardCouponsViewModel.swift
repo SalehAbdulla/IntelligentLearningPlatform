@@ -27,8 +27,20 @@ final class RewardCouponsViewModel {
 
     // MARK: Bound state
 
-    /// The stars the account has earned, as the rule counts them.
-    private(set) var stars = 0
+    /// The stars the account has EARNED, as the rule counts them — before anything is spent.
+    private(set) var earnedStars = 0
+
+    /// The stars already spent on USED coupons.
+    private(set) var spentStars = 0
+
+    /// The rows the stars screen lists: one per contribution, with its state and its figures.
+    private(set) var contributions: [ContributionRow] = []
+
+    /// The stars the account may still SPEND: earned minus what used coupons consumed.
+    ///
+    /// Derived rather than stored, so it cannot drift from the coupon list underneath it: marking a
+    /// coupon used on a successful payment is the same fact read from the other side.
+    var stars: Int { StarRedemption.availableStars(earned: earnedStars, coupons: coupons) }
 
     /// The account's coupons, in the order they were issued.
     private(set) var coupons: [RewardCoupon] = []
@@ -90,21 +102,38 @@ final class RewardCouponsViewModel {
         L10n.rewardProgressOf.string(stars, progress.nextTier?.requiredStars ?? stars)
     }
 
-    /// "1 more to unlock 20% off Plus", or `nil` when everything is unlocked.
+    /// "1 more to unlock BHD 1.500 off Pro", or `nil` when everything is unlocked.
     var progressRemaining: String? {
         guard let tier = progress.nextTier else { return nil }
         return L10n.rewardProgressRemaining.string(progress.starsRemaining, tierLine(tier))
     }
 
-    /// "20% off Plus" — one tier, as the student reads it.
+    /// "BHD 1.500 off Pro" — one tier, as the student reads it.
+    ///
+    /// The amount is money, from the tier rather than from a literal, so the sentence cannot promise
+    /// a discount the coupon would not apply.
     func tierLine(_ tier: RewardTier) -> String {
-        L10n.rewardCouponLine.string(tier.percentOff, tier.plan.displayName)
+        couponText(amountFils: tier.amountFils, plan: tier.plan)
     }
 
-    /// "20% off Plus" — one coupon, read from the coupon rather than from the tier, because the
+    /// "BHD 1.500 off Pro" — one coupon, read from the coupon rather than from the tier, because the
     /// coupon is what was actually issued.
     func couponLine(_ coupon: RewardCoupon) -> String {
-        L10n.rewardCouponLine.string(coupon.percentOff, coupon.plan.displayName)
+        couponText(amountFils: coupon.amountFils, plan: coupon.plan)
+    }
+
+    /// "BHD 1.500 off Pro" — the one place that sentence is built, so a coupon row and a tier row
+    /// cannot word the same discount two ways.
+    func couponText(amountFils: Int, plan: SubscriptionPlan) -> String {
+        L10n.rewardCouponLine.string(MoneyText.price(amountFils), plan.displayName)
+    }
+
+    /// "Code: STARS-PRO-7K3M9Q" — the text the student types at checkout.
+    ///
+    /// Shown on every row, spent and lapsed ones included: the code is what the coupon IS, and a
+    /// student looking at a used one is usually checking which code they already spent.
+    func couponCodeLine(_ coupon: RewardCoupon) -> String {
+        L10n.rewardCouponCode.string(coupon.code)
     }
 
     /// "Expires 18 Jan 2027" — the coupon's own end date, by the same clock the rules read.
@@ -121,11 +150,101 @@ final class RewardCouponsViewModel {
         return nil
     }
 
-    /// The row as one spoken sentence, so a VoiceOver user hears the discount, the window and the
-    /// state instead of three fragments.
+    /// The row as one spoken sentence, so a VoiceOver user hears the discount, the code, the window
+    /// and the state instead of four fragments.
     func rowAccessibilityLabel(_ coupon: RewardCoupon) -> String {
-        let base = "\(couponLine(coupon)), \(expiryLine(coupon))"
+        let base = "\(couponLine(coupon)), \(couponCodeLine(coupon)), \(expiryLine(coupon))"
         return statusLabel(coupon).map { "\(base), \($0)" } ?? base
+    }
+
+    // MARK: How stars work
+
+    /// The explainer card, computed from the rules rather than typed as a table of literals.
+    ///
+    /// Three facts are read, never retyped: `StarRewards.value(average:)` answers what a rating is
+    /// worth, `RewardTier` says what each coupon costs and is worth, and `RewardCoupon.validityDays`
+    /// says how long it lasts. A screen that hard-coded "4.5 → 23" would keep promising 23 the day
+    /// the scale moved, which is exactly the drift this avoids.
+    var howTitle: String { L10n.rewardHowTitle.string }
+    var howRatingHeading: String { L10n.rewardHowRatingHeading.string }
+    var howCouponHeading: String { L10n.rewardHowCouponHeading.string }
+    var howExampleTitle: String { L10n.rewardHowExampleTitle.string }
+
+    /// What an average earns: below the bar, at the bar, midway to perfect, and perfect.
+    ///
+    /// The four averages are DERIVED (the bar, the bar minus a tenth, the midpoint, the top of the
+    /// scale), so a scale change moves the rows with it instead of leaving four stale numbers.
+    var howRatingRows: [DetailRow] {
+        let bar = Double(StarRewards.qualifyingAverage)
+        let top = Double(StarRewards.maxStarsPerContribution / StarRewards.starsPerAveragePoint)
+        let middle = (bar + top) / 2
+
+        return [
+            row(
+                "rating-below",
+                L10n.rewardHowBelowQualifying.string(averageText(bar)),
+                average: bar - 0.1
+            ),
+            row("rating-bar", averageText(bar), average: bar),
+            row("rating-mid", averageText(middle), average: middle),
+            row("rating-top", averageText(top), average: top),
+        ]
+    }
+
+    /// What each tier costs, and what its coupon is worth.
+    var howTierRows: [DetailRow] {
+        RewardTier.allCases.map { tier in
+            DetailRow(
+                id: "tier-\(tier.rawValue)",
+                label: L10n.rewardHowTierStars.string(tier.requiredStars),
+                // The coupon's own value, quoted in money by the function the coupon rows use.
+                value: couponText(amountFils: tier.amountFils, plan: tier.plan)
+            )
+        }
+    }
+
+    /// The worked example: three quizzes rated at the bar, the stars they add up to, what the first
+    /// tier costs and what is left over.
+    ///
+    /// Every figure is computed — the per-quiz value from the rule, the tier from the ladder — so the
+    /// sentence cannot disagree with the tables above it.
+    var howExample: String {
+        let bar = Double(StarRewards.qualifyingAverage)
+        let count = 3
+        let earned = count * (StarRewards.value(average: bar) ?? 0)
+        let cost = RewardTier.reached(at: earned).last?.requiredStars ?? 0
+
+        return L10n.rewardHowExample.string(
+            count,
+            averageText(bar),
+            earned,
+            cost,
+            earned - cost
+        )
+    }
+
+    /// The four rules a student needs to make sense of the tables.
+    ///
+    /// Two of them are about the same thing — WHO may rate, and HOW MANY must — so they sit together.
+    /// The third sentence is the SAME key the checkout's terms screen uses: it is one rule, so it is
+    /// one string — a second copy here would be a second place for it to drift.
+    var howNotes: [String] {
+        // The quorum's floor and cap, asked of the rule itself: a small group must have everybody
+        // rate (never fewer than the floor), and a large one still only needs the cap.
+        let fewest = StarRewards.requiredRaters(otherMembers: 0)
+        let most = StarRewards.requiredRaters(otherMembers: .max)
+
+        return [
+            L10n.rewardHowNotePaidOnly.string,
+            L10n.rewardHowNoteQuorum.string(fewest, most),
+            L10n.rewardHowNoteValidity.string(RewardCoupon.validityDays),
+            L10n.subscriptionBeforeKnowOneDiscount.string,
+        ]
+    }
+
+    /// One average→stars line, with the stars asked of the rule.
+    private func row(_ id: String, _ label: String, average: Double) -> DetailRow {
+        DetailRow(id: id, label: label, value: "\(StarRewards.value(average: average) ?? 0)")
     }
 
     // MARK: Actions
@@ -140,16 +259,124 @@ final class RewardCouponsViewModel {
 
         do {
             let earnedItems = try await items.rewardItems(for: uid)
-            stars = StarRewards.stars(from: earnedItems)
+            earnedStars = StarRewards.stars(from: earnedItems, at: now())
+            contributions = earnedItems.map(row(for:)).sorted(by: Self.rowsInReadingOrder)
 
+            // The coupons first, so `spentStars` is the truth before anything is issued: a tier whose
+            // stars were spent must not be re-issued until the balance covers it again.
+            coupons = try await store.coupons(for: uid)
+            spentStars = StarRedemption.spentStars(coupons)
+
+            // A tier whose coupon is spent, or lapsed unused, is issuable again — `issuing` blocks
+            // only a coupon that is still live.
             for tier in RewardTier.reached(at: stars) {
                 try await store.issueIfNeeded(tier, for: uid, at: now())
             }
 
             coupons = try await store.coupons(for: uid)
+            spentStars = StarRedemption.spentStars(coupons)
             state = .loaded(coupons)
         } catch {
             state = .failed(AppError.from(error))
         }
+    }
+
+    // MARK: Contribution rows
+
+    /// One contribution as the screen lists it: its title, how many people rated it, the average they
+    /// gave, the stars it is worth and where it stands.
+    struct ContributionRow: Identifiable, Equatable {
+
+        enum State: Equatable {
+            case pending
+            case awarded(stars: Int)
+            case rejected
+        }
+
+        let id: String
+        let title: String
+        let ratingsCount: Int
+        let average: Double
+        let state: State
+        let isSample: Bool
+    }
+
+    /// One item as a row. The counts are the COUNTED ratings — the owner's own dropped and the latest
+    /// per person kept — because those are the ratings the value is actually computed from.
+    private func row(for item: RewardItem) -> ContributionRow {
+        let counted = StarRewards.countedRatings(of: item)
+        let total = counted.reduce(0) { $0 + $1.stars }
+        let average = counted.isEmpty ? 0 : Double(total) / Double(counted.count)
+
+        let state: ContributionRow.State
+        switch StarRewards.state(of: item, at: now()) {
+        case .pending: state = .pending
+        case .awarded(let stars): state = .awarded(stars: stars)
+        case .rejected: state = .rejected
+        }
+
+        return ContributionRow(
+            id: item.key,
+            title: item.title.isEmpty ? L10n.rewardContributionUntitled.string : item.title,
+            ratingsCount: counted.count,
+            average: average,
+            state: state,
+            isSample: item.isSample
+        )
+    }
+
+    /// Awarded first (the ones that paid), then pending, then refused; alphabetical inside a group so
+    /// the order never depends on the provider's dictionary.
+    private static func rowsInReadingOrder(_ a: ContributionRow, _ b: ContributionRow) -> Bool {
+        func rank(_ row: ContributionRow) -> Int {
+            switch row.state {
+            case .awarded: 0
+            case .pending: 1
+            case .rejected: 2
+            }
+        }
+        return rank(a) == rank(b) ? a.title < b.title : rank(a) < rank(b)
+    }
+
+    var hasContributions: Bool { !contributions.isEmpty }
+    var contributionsTitle: String { L10n.rewardContributionsTitle.string }
+    var noContributionsTitle: String { L10n.rewardNoContributions.string }
+    var balanceLabel: String { L10n.rewardBalanceLabel.string }
+    var sampleLabel: String { L10n.rewardSample.string }
+
+    /// "4.7" — one decimal, because a rating average is not a whole number and rounding it to one
+    /// would make 4.4 and 4.4 look like different contributions.
+    func averageText(_ value: Double) -> String {
+        String(format: "%.1f", value)
+    }
+
+    func ratingsLine(_ row: ContributionRow) -> String {
+        L10n.rewardContributionRatings.string(row.ratingsCount)
+    }
+
+    func averageLine(_ row: ContributionRow) -> String {
+        L10n.rewardContributionAverage.string(averageText(row.average))
+    }
+
+    func starsLine(_ row: ContributionRow) -> String {
+        switch row.state {
+        case .awarded(let stars): L10n.rewardContributionStars.string(stars)
+        case .pending, .rejected: L10n.rewardContributionStars.string(0)
+        }
+    }
+
+    func stateLabel(_ row: ContributionRow) -> String {
+        switch row.state {
+        case .pending: L10n.rewardStatePending.string
+        case .awarded: L10n.rewardStateAwarded.string
+        case .rejected: L10n.rewardStateNotEligible.string
+        }
+    }
+
+    func rowAccessibilityLabel(_ row: ContributionRow) -> String {
+        [row.title, ratingsLine(row), averageLine(row), starsLine(row), stateLabel(row),
+         row.isSample ? sampleLabel : nil]
+            .compactMap { $0 }
+            .joined(separator: ", ")
     }
 }
