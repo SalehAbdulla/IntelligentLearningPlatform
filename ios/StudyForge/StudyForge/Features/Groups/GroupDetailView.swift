@@ -36,7 +36,7 @@ struct GroupDetailView: View {
 ) {
     self.store = store
     self.materials = materials
-    self.quizzes = quizzes
+    self.quizzes = GroupQuizStore(personal: quizzes)
     self.me = me
     self.currentUserID = currentUserID
     self.currentUserRole = currentUserRole
