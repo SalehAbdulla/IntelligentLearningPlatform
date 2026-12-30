@@ -509,6 +509,12 @@ enum L10n: String, CaseIterable, Sendable {
     case progressRadarEmpty     = "progress.radarEmpty"
     case progressWeakTopicsHeading = "progress.weakTopicsHeading"
     case progressNoWeakTopics   = "progress.noWeakTopics"
+    /// F13 — the stars card on the dashboard: its heading, and the three figures it shows. The link
+    /// row reuses the stars screen's own title, so it is not duplicated here.
+    case progressStarsTitle     = "progress.starsTitle"
+    case progressStarsBalance   = "progress.starsBalance"
+    case progressStarsEarnedThisMonth = "progress.starsEarnedThisMonth"
+    case progressStarsPending   = "progress.starsPending"
     case progressMasteryValue   = "progress.masteryValue"
     case progressStreakValue    = "progress.streakValue"
     case progressQuizzesTaken   = "progress.quizzesTaken"
@@ -842,6 +848,8 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionRecommended      = "subscription.recommended"
     case subscriptionRestore          = "subscription.restore"
     case subscriptionPerMonth         = "subscription.perMonth"
+    /// The annual counterpart, for the terms screen's title line: "Plus — BHD 19.000 per year".
+    case subscriptionPerYear          = "subscription.perYear"
     case subscriptionCurrent          = "subscription.current"
     /// The one primary action on both plan screens. Carries the plan's name, so the button
     /// cannot disagree with the card that is highlighted above it.
@@ -872,6 +880,45 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionFeatureMaterials = "subscription.featureMaterials"
     case subscriptionFeatureGroups    = "subscription.featureGroups"
     case subscriptionFeatureMembers   = "subscription.featureMembers"
+    /// The two limits that are not a simple count: the private-group pair, publishing a quiz, and
+    /// competitions. They are LOCKED on Free, which is why they need a value of their own.
+    /// The profile screen's shortcut to the plan the student is on (F13's subscription screen).
+    case profileMyPlan               = "profile.myPlan"
+    /// Shown on the rewards screen: collecting the ratings a star balance is built from is not built
+    /// yet, so the state is stated as "Planned" rather than left to look broken.
+    case rewardRatingsPlanned        = "reward.ratingsPlanned"
+    /// The stars the account may still spend — earned minus what used coupons consumed.
+    case rewardBalanceLabel          = "reward.balanceLabel"
+    /// The per-contribution list: title, ratings, average, stars and state.
+    case rewardContributionsTitle    = "reward.contributionsTitle"
+    case rewardNoContributions       = "reward.noContributions"
+    case rewardContributionRatings   = "reward.contributionRatings"
+    case rewardContributionAverage   = "reward.contributionAverage"
+    case rewardContributionStars     = "reward.contributionStars"
+    case rewardContributionUntitled  = "reward.contributionUntitled"
+    case rewardStatePending          = "reward.statePending"
+    case rewardStateAwarded          = "reward.stateAwarded"
+    case rewardStateNotEligible      = "reward.stateNotEligible"
+    /// Marks a DEBUG sample row, so a fake contribution is never read as a real one.
+    case rewardSample                = "reward.sample"
+    case subscriptionFeatureGroupsMembers = "subscription.featureGroupsMembers"
+    case subscriptionFeaturePublish   = "subscription.featurePublish"
+    case subscriptionFeatureCompetitions = "subscription.featureCompetitions"
+    /// "Locked" — a feature the tier does not have at all, as opposed to one it has zero of.
+    case subscriptionLocked           = "subscription.locked"
+    /// "1 × 5 members" — the private-group cell.
+    case subscriptionGroupsMembersValue = "subscription.groupsMembersValue"
+    /// "10 a month" — the competitions cell on Plus.
+    case subscriptionPerMonthValue    = "subscription.perMonthValue"
+    /// The subscription screen's allowance line: what the plan gives and what has been used.
+    case subscriptionAIUsageLine      = "subscription.aiUsageLine"
+    case subscriptionAIUsageUnlimited = "subscription.aiUsageUnlimited"
+    /// "Private groups: 1 of 3" and "Competitions this month: 4 of 10" — the two counters beside the
+    /// AI allowance, drawn from `PlanUsageProviding` and limited by `PlanEntitlement`.
+    case subscriptionPrivateGroupsUsed = "subscription.privateGroupsUsed"
+    case subscriptionCompetitionsUsed  = "subscription.competitionsUsed"
+    /// Pro's form: the count with no ceiling.
+    case subscriptionCompetitionsUnlimitedUsed = "subscription.competitionsUnlimitedUsed"
     case subscriptionUnlimited        = "subscription.unlimited"
     /// "Unlimited*" — the same word, marked for the footnote that qualifies it. A separate key
     /// rather than a `"*"` appended in code, so a language that marks footnotes differently
@@ -940,10 +987,11 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionOtherMethod      = "subscription.otherMethod"
     case subscriptionCardEnding       = "subscription.cardEnding"
     case subscriptionCurrentPlanLabel = "subscription.currentPlanLabel"
-    case subscriptionRenewsOn         = "subscription.renewsOn"
+    /// "Ends on 12 Jan 2027" — the period's end. NOT "Renews on": nothing is charged at renewal, so
+    /// a renewal date would be a charge the app never makes.
     case subscriptionEndsOn           = "subscription.endsOn"
-    case subscriptionAutoRenewOn      = "subscription.autoRenewOn"
-    case subscriptionAutoRenewOff     = "subscription.autoRenewOff"
+    /// "Cancelled. Ends on 12 Jan 2027" — the same date, after the student has turned renewal off.
+    case subscriptionCancelledEndsOn  = "subscription.cancelledEndsOn"
     case subscriptionPaymentMethods   = "subscription.paymentMethods"
     case subscriptionDefaultBadge     = "subscription.defaultBadge"
     case subscriptionMakeDefault      = "subscription.makeDefault"
@@ -957,14 +1005,88 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionFreeBody         = "subscription.freeBody"
     case subscriptionHistory          = "subscription.history"
     case subscriptionNoHistory        = "subscription.noHistory"
-    /// The reward-coupon offer on the order summary (L03). It takes the coupon's percentage and the
-    /// plan's name, and it is applied as a `PromoCode` so the order and VAT arithmetic have one path.
+    // L10's wallet: the balance, the ledger behind it, and the rows a credit or a debit is.
+    case subscriptionWallet            = "subscription.wallet"
+    case subscriptionWalletBalance     = "subscription.walletBalance"
+    case subscriptionWalletEmpty       = "subscription.walletEmpty"
+    case subscriptionWalletUsed        = "subscription.walletUsed"
+    case subscriptionWalletCoversOrder = "subscription.walletCoversOrder"
+    case walletReasonUnusedPeriod      = "wallet.reason.unusedPeriod"
+    case walletReasonCancelledNow      = "wallet.reason.cancelledNow"
+    case walletReasonPayment           = "wallet.reason.payment"
+    /// L03's last summary row, after the wallet line: price → discount → wallet → total to pay.
+    case subscriptionTotalToPay        = "subscription.totalToPay"
+    /// The month's one discount has already been taken, so a code buys nothing this time.
+    case subscriptionDiscountUsedThisMonth = "subscription.discountUsedThisMonth"
+    /// The documented sandbox card, said before it is used.
+    case subscriptionSandboxDeclineHint = "subscription.sandboxDeclineHint"
+    /// The primary action when the wallet covers the order and there is nothing to charge.
+    case subscriptionCompleteOrder     = "subscription.completeOrder"
+    /// The paywall's statement in place of a disabled "Continue with" button.
+    case subscriptionCurrentPlanButton = "subscription.currentPlanButton"
+    /// Why Plus is not offered while a Pro period is running.
+    case subscriptionAvailableAfterPro = "subscription.availableAfterPro"
+    case subscriptionCancelNow         = "subscription.cancelNow"
+    case subscriptionResume            = "subscription.resume"
+    case subscriptionDeclined          = "subscription.declined"
+    case subscriptionUpgradeToPro      = "subscription.upgradeToPro"
+    /// "Cancel now adds BHD 1.450 to your wallet." — the retention alert's second sentence.
+    case subscriptionCancelNowCredit   = "subscription.cancelNowCredit"
+    /// The reward-coupon offer on the order summary (L03). It takes the coupon's FIXED amount and
+    /// the plan's name, and it is applied as a `PromoCode` so the order and VAT arithmetic have one
+    /// path. The amount rather than a percentage, because that is what a star coupon is worth.
     case subscriptionRewardCouponOffer     = "subscription.rewardCouponOffer"
     case subscriptionRewardCouponApply     = "subscription.rewardCouponApply"
     case subscriptionRewardCouponApplied   = "subscription.rewardCouponApplied"
     /// Why a reward coupon and a typed code cannot both be applied: they are both discounts on the
     /// same total, and the checkout applies exactly one.
     case subscriptionRewardCouponExclusive = "subscription.rewardCouponExclusive"
+    /// A typed star code whose coupon is spent, lapsed, or no longer affordable.
+    case subscriptionRewardCouponUnavailable = "subscription.rewardCouponUnavailable"
+    /// A typed star code issued for a different plan than the one being bought.
+    case subscriptionRewardCouponOtherPlan = "subscription.rewardCouponOtherPlan"
+    /// Why a monthly term is not offered while an annual period is running.
+    case subscriptionAvailableAfterAnnual  = "subscription.availableAfterAnnual"
+
+    // MARK: F13 "Before you subscribe"
+    //
+    // The terms screen, opened from the checkout's terms line and from the subscription screen.
+    // `subscription.beforePlanLine` takes the plan's name, the price and "per month"/"per year";
+    // the benefit lines are built from `PaymentCatalogue.entitlements`, so the figures are the ones
+    // the app enforces rather than a second copy typed into the copy.
+    case subscriptionBeforeTitle            = "subscription.beforeTitle"
+    case subscriptionBeforePlanLine         = "subscription.beforePlanLine"
+    case subscriptionBeforeGetTitle         = "subscription.beforeGetTitle"
+    case subscriptionBeforeKnowTitle        = "subscription.beforeKnowTitle"
+    case subscriptionBeforeAccept           = "subscription.beforeAccept"
+    case subscriptionBeforeBenefitAI        = "subscription.beforeBenefitAI"
+    case subscriptionBeforeBenefitAIUnlimited = "subscription.beforeBenefitAIUnlimited"
+    case subscriptionBeforeBenefitMaterials = "subscription.beforeBenefitMaterials"
+    case subscriptionBeforeBenefitMaterialsUnlimited = "subscription.beforeBenefitMaterialsUnlimited"
+    case subscriptionBeforeBenefitGroups    = "subscription.beforeBenefitGroups"
+    case subscriptionBeforeBenefitPublish   = "subscription.beforeBenefitPublish"
+    case subscriptionBeforeBenefitCompetitions = "subscription.beforeBenefitCompetitions"
+    case subscriptionBeforeBenefitCompetitionsUnlimited = "subscription.beforeBenefitCompetitionsUnlimited"
+    /// A feature the chosen tier does not have at all, with the tier's own label in front of it.
+    case subscriptionBeforeBenefitLocked    = "subscription.beforeBenefitLocked"
+    case subscriptionBeforeKnowSimulated    = "subscription.beforeKnowSimulated"
+    case subscriptionBeforeKnowOneDiscount  = "subscription.beforeKnowOneDiscount"
+    case subscriptionBeforeKnowCancelAtEnd  = "subscription.beforeKnowCancelAtEnd"
+    case subscriptionBeforeKnowCancelNow    = "subscription.beforeKnowCancelNow"
+    case subscriptionBeforeKnowWallet       = "subscription.beforeKnowWallet"
+    /// Carries the coupon's own validity, so the sentence cannot promise a window the rule does not.
+    case subscriptionBeforeKnowCoupons      = "subscription.beforeKnowCoupons"
+    /// The line in checkout that opens the terms screen.
+    case subscriptionTermsLink              = "subscription.termsLink"
+
+    // MARK: F13 the subscription screen's plan summary
+    //
+    // What the plan unlocks and locks (read from `PlanEntitlement`), and one line naming the star
+    // balance with either the coupon it has earned or the stars left to the next tier.
+    case subscriptionIncludesTitle          = "subscription.includesTitle"
+    case subscriptionStarsBalance           = "subscription.starsBalance"
+    case subscriptionStarsCoupon            = "subscription.starsCoupon"
+    case subscriptionStarsToNext            = "subscription.starsToNext"
 
     // MARK: F13 saved cards ("Card details")
     //
@@ -1010,7 +1132,8 @@ enum L10n: String, CaseIterable, Sendable {
     // The "My stars & coupons" screen, and the coupon the checkout offers. Every sentence about a
     // coupon says it is SIMULATED: there is no issuing authority behind one, and it can only
     // discount this app's own simulated checkout. `reward.progressOf` takes the account's stars and
-    // the next tier's; `reward.couponLine` takes the percentage and the plan's name.
+    // the next tier's; `reward.couponLine` takes the coupon's FIXED amount as money and the plan's
+    // name, and `reward.couponCode` takes the code the coupon can be typed as.
     case rewardTitle             = "reward.title"
     case rewardStarsLabel        = "reward.starsLabel"
     case rewardProgressOf        = "reward.progressOf"
@@ -1018,6 +1141,34 @@ enum L10n: String, CaseIterable, Sendable {
     case rewardAllUnlocked       = "reward.allUnlocked"
     case rewardCouponsTitle      = "reward.couponsTitle"
     case rewardCouponLine        = "reward.couponLine"
+    /// "Code: STARS-PRO-7K3M9Q" — the text the student types at checkout, shown on the coupon row.
+    case rewardCouponCode        = "reward.couponCode"
+
+    // MARK: F13 "How stars work"
+    //
+    // The explainer card on the stars screen. Every figure it shows is computed from the rule — the
+    // average table calls `StarRewards.value(average:)`, the tier table reads `RewardTier`, and the
+    // coupon window reads `RewardCoupon.validityDays` — so these keys carry only the WORDS.
+    case rewardHowTitle          = "reward.howTitle"
+    /// The two column headings, one per table: "Average quiz rating → stars", "Stars → coupon".
+    case rewardHowRatingHeading  = "reward.howRatingHeading"
+    case rewardHowCouponHeading  = "reward.howCouponHeading"
+    /// "Below 4.0" — the row that says what a mediocre quiz earns. Takes the qualifying average, so
+    /// raising the bar moves the label with it.
+    case rewardHowBelowQualifying = "reward.howBelowQualifying"
+    /// "50 stars" — the left column of the tier table.
+    case rewardHowTierStars      = "reward.howTierStars"
+    case rewardHowExampleTitle   = "reward.howExampleTitle"
+    /// The worked example: quizzes, the average they were rated, the stars they add up to, what the
+    /// tier costs and what is left. Five arguments, all computed.
+    case rewardHowExample        = "reward.howExample"
+    /// Why the example numbers are what they are: a FREE account's opinion does not count.
+    case rewardHowNotePaidOnly   = "reward.howNotePaidOnly"
+    /// "A quiz needs 3 to 5 Plus and Pro ratings before its stars count, depending on the group
+    /// size." Both numbers come from `StarRewards.requiredRaters` — the floor and the cap of it.
+    case rewardHowNoteQuorum     = "reward.howNoteQuorum"
+    /// "A coupon lasts 30 days." — the window comes from the coupon itself.
+    case rewardHowNoteValidity   = "reward.howNoteValidity"
     case rewardCouponExpiry      = "reward.couponExpiry"
     case rewardCouponUsed        = "reward.couponUsed"
     case rewardCouponExpired     = "reward.couponExpired"
