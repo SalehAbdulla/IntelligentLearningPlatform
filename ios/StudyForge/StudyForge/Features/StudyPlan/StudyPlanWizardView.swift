@@ -586,7 +586,8 @@ struct StudyPlanWizardView: View {
 
             if let date = viewModel.examDates[subject] {
                 DatePicker(
-                    subject,
+                    // The toggle above already names the subject; this row is its date.
+                    L10n.planExamDateLabel.string,
                     selection: Binding(
                         get: { date },
                         set: { viewModel.setExamDate($0, for: subject) }
