@@ -13,6 +13,7 @@
 //  made, so it is the house pattern rather than an exception.
 //
 
+import Combine
 import SwiftUI
 
 // Accessibility: the timer is one element that announces the time left, the decorative glyphs are hidden,
@@ -27,13 +28,14 @@ struct LiveQuizView: View {
     /// Drives both clocks: the lobby filling in, and the per-question countdown.
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil) {
+    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil, meUid: String? = nil) {
         _viewModel = State(
             initialValue: LiveQuizViewModel(
                 group: group,
                 me: me,
                 quizStore: quizStore,
-                initialQuizId: initialQuizId
+                initialQuizId: initialQuizId,
+                meUid: meUid
             )
         )
     }
@@ -73,6 +75,7 @@ struct LiveQuizView: View {
             }
             .task {
                 await viewModel.load()
+                selectedRating = viewModel.currentUserRating
                 viewModel.readyUp()
             }
             .onReceive(clock) { _ in
@@ -349,6 +352,16 @@ struct LiveQuizView: View {
                     .foregroundStyle(ColorTokens.primary)
                     .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
             }
+
+            if let average = viewModel.averageRating {
+                Text(String(format: "%.1f ★ average · %@", average, ratingCountText(viewModel.ratingCount)))
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            } else {
+                Text("No ratings yet · 0 ratings")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
         }
     }
 
@@ -374,23 +387,25 @@ struct LiveQuizView: View {
                 ForEach(1...5, id: \.self) { rating in
                     Button {
                         selectedRating = rating
+                        Task { await viewModel.saveRating(rating) }
                     } label: {
                         Image(systemName: (selectedRating ?? 0) >= rating ? "star.fill" : "star")
                             .foregroundStyle(ColorTokens.primary)
                             .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
                     }
                     .buttonStyle(.plain)
+                    .disabled(!viewModel.canCurrentUserRate)
                     .accessibilityLabel("Rate \(rating) out of 5")
                 }
             }
 
             if let selectedRating {
-                Text("Selected \(selectedRating)/5 locally; it is not saved.")
+                Text("Selected \(selectedRating)/5. Ratings are persisted per signed-in account.")
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
             }
 
-            Text("Saved ratings and author self-rating checks are Planned; quiz authorship is not stored.")
+            Text("Quiz authors cannot rate their own quiz.")
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textSecondary)
         }
@@ -504,6 +519,10 @@ struct LiveQuizView: View {
         if isCorrect == true { return ColorTokens.success.opacity(0.15) }
         if isMine && isCorrect == false { return ColorTokens.error.opacity(0.15) }
         return ColorTokens.surfaceVariant
+    }
+
+    private func ratingCountText(_ count: Int) -> String {
+        count == 1 ? "1 rating" : "\(count) ratings"
     }
 }
 

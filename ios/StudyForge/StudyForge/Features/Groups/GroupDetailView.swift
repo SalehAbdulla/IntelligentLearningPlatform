@@ -81,6 +81,12 @@ struct GroupDetailView: View {
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
 
+                if let subject = group.subject, !subject.isEmpty {
+                    Text(subject)
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+
                 if let session = group.nextSessionAt {
                     nextSessionCard(session)
                 }

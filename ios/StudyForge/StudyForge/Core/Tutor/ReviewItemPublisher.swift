@@ -8,7 +8,8 @@ enum ReviewItemPublisher {
         _ item: ReviewItem,
         summaries: (any SummaryStore)?,
         decks: (any DeckStore)?,
-        quizzes: (any QuizStore)?
+        quizzes: (any QuizStore)?,
+        ownerUid: String? = nil
     ) async throws {
         guard item.status == .approved || item.status == .edited,
               let publishedText = item.publishedText else { return }
@@ -48,7 +49,7 @@ enum ReviewItemPublisher {
         case .quiz:
             guard let quizzes else { return }
             let questions = parsedQuiz(publishedText, item: item, provenance: provenance)
-            try await quizzes.add(Quiz(id: item.id, title: item.materialTitle, materialId: item.materialId, questionType: .multipleChoice, questions: questions))
+            try await quizzes.add(Quiz(id: item.id, title: item.materialTitle, materialId: item.materialId, questionType: .multipleChoice, questions: questions, ownerUid: ownerUid))
         }
     }
 

@@ -31,7 +31,8 @@ struct ReviewQueueView: View {
             store: container.courses,
             summaries: container.summaries,
             decks: container.decks,
-            quizzes: container.quizzes
+            quizzes: container.quizzes,
+            ownerUid: container.session?.id
         ))
     }
 

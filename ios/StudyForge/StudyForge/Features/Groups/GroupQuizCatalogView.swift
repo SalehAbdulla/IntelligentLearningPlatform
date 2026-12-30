@@ -23,6 +23,8 @@ struct GroupQuizCatalogView: View {
     @State private var isLoading = false
     @State private var error: AppError?
     @State private var activeSheet: Sheet?
+    @State private var usageError: AppError?
+    @State private var competitionsStartedThisMonth = 0
 
     let group: StudyGroup?
     let me: String
@@ -72,7 +74,8 @@ struct GroupQuizCatalogView: View {
                         group: group,
                         me: me,
                         quizStore: quizStore,
-                        initialQuizId: quiz.id
+                        initialQuizId: quiz.id,
+                        meUid: container?.session?.id
                     )
                 }
             }
@@ -85,7 +88,7 @@ struct GroupQuizCatalogView: View {
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
 
-            Text("Plus and Pro plans can use the group quiz flow.")
+            Text("Free users cannot start group competitions. Plus includes 10 starts per calendar month; Pro is unlimited.")
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
 
@@ -131,7 +134,7 @@ struct GroupQuizCatalogView: View {
                 } else {
                     ForEach(quizzes) { quiz in
                         Button {
-                            activeSheet = .competition(quiz)
+                            Task { await startCompetition(quiz) }
                         } label: {
                             VStack(alignment: .leading, spacing: Spacing.s2) {
                                 HStack {
@@ -143,7 +146,16 @@ struct GroupQuizCatalogView: View {
                                     Image(systemName: "arrow.up.right")
                                         .foregroundStyle(ColorTokens.primary)
                                 }
-                                Text("Local code: \(quiz.id)")
+                                if let average = quiz.averageRating {
+                                    Text(String(format: "%.1f ★ average · %@", average, ratingCountText(quiz.ratings.count)))
+                                        .font(.sfCaption)
+                                        .foregroundStyle(ColorTokens.textSecondary)
+                                } else {
+                                    Text("No ratings yet · 0 ratings")
+                                        .font(.sfCaption)
+                                        .foregroundStyle(ColorTokens.textSecondary)
+                                }
+                                Text("Local join code: \(quiz.joinCode)")
                                     .font(.sfCaption)
                                     .foregroundStyle(ColorTokens.textSecondary)
                                     .textSelection(.enabled)
@@ -154,6 +166,20 @@ struct GroupQuizCatalogView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                }
+
+                if let usageError {
+                    SFErrorBanner(error: usageError, onRecover: nil)
+                }
+
+                if plan == .plus {
+                    Text("\(competitionsStartedThisMonth) of 10 this month")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                } else if plan == .pro {
+                    Text("Unlimited competitions this month")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textSecondary)
                 }
             }
             .padding(Layout.screenMargin)
@@ -170,8 +196,40 @@ struct GroupQuizCatalogView: View {
 
         do {
             quizzes = try await quizStore.all()
+
+            if let session = container?.session {
+                competitionsStartedThisMonth = try await GroupQuizUsageStore(userID: session.id)
+                    .usage().competitionsStarted
+            }
         } catch {
             self.error = AppError.from(error)
         }
+    }
+
+    private func startCompetition(_ quiz: Quiz) async {
+        guard let session = container?.session else {
+            usageError = .authInvalidInput(reason: "Sign in to start a group quiz.")
+            return
+        }
+
+        let usageStore = GroupQuizUsageStore(userID: session.id)
+        do {
+            let canStart = try await usageStore.recordStart(plan: session.plan)
+            if canStart {
+                usageError = nil
+                competitionsStartedThisMonth = try await usageStore.usage().competitionsStarted
+                activeSheet = .competition(quiz)
+            } else {
+                usageError = session.plan == .free
+                    ? .authInvalidInput(reason: "Upgrade to Plus or Pro to start group quizzes.")
+                    : .authInvalidInput(reason: "You have reached 10 group competitions this month.")
+            }
+        } catch {
+            usageError = AppError.from(error)
+        }
+    }
+
+    private func ratingCountText(_ count: Int) -> String {
+        count == 1 ? "1 rating" : "\(count) ratings"
     }
 }

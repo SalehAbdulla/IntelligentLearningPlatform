@@ -243,7 +243,8 @@ struct ReviewDetailViewModelTests {
         let viewModel = ReviewDetailViewModel(
             item: item,
             store: courseStore,
-            quizzes: quizStore
+            quizzes: quizStore,
+            ownerUid: "tutor-1"
         )
 
         await viewModel.approve()
@@ -252,6 +253,7 @@ struct ReviewDetailViewModelTests {
         #expect(quiz?.questions.count == 1)
         #expect(quiz?.questions.first?.correctOptionIndex == 1)
         #expect(quiz?.questions.first?.options.count == 4)
+        #expect(quiz?.ownerUid == "tutor-1")
     }
 
     @Test("A decided item shows a banner and cannot be decided again")

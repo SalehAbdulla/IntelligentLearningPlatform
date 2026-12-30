@@ -33,19 +33,22 @@ final class ReviewQueueViewModel {
     private let summaries: (any SummaryStore)?
     private let decks: (any DeckStore)?
     private let quizzes: (any QuizStore)?
+    private let ownerUid: String?
 
     init(
         courseId: String,
         store: any CourseStore,
         summaries: (any SummaryStore)? = nil,
         decks: (any DeckStore)? = nil,
-        quizzes: (any QuizStore)? = nil
+        quizzes: (any QuizStore)? = nil,
+        ownerUid: String? = nil
     ) {
         self.courseId = courseId
         self.store = store
         self.summaries = summaries
         self.decks = decks
         self.quizzes = quizzes
+        self.ownerUid = ownerUid
     }
 
     // MARK: Derived
@@ -138,7 +141,8 @@ final class ReviewQueueViewModel {
                     item,
                     summaries: summaries,
                     decks: decks,
-                    quizzes: quizzes
+                    quizzes: quizzes,
+                    ownerUid: ownerUid
                 )
 
                 do {

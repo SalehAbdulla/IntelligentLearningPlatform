@@ -22,14 +22,16 @@ struct QuizGenerateView: View {
         materialStore: any MaterialStore,
         quizStore: any QuizStore,
         router: AIRouter,
-        learningStyle: LearningStyle = .visual
+        learningStyle: LearningStyle = .visual,
+        ownerUid: String? = nil
     ) {
         _viewModel = State(initialValue: QuizGenerateViewModel(
             initialMaterial: initialMaterial,
             materialStore: materialStore,
             quizStore: quizStore,
             router: router,
-            learningStyle: learningStyle
+            learningStyle: learningStyle,
+            ownerUid: ownerUid
         ))
     }
 

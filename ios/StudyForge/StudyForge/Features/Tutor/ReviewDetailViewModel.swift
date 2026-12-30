@@ -39,13 +39,15 @@ final class ReviewDetailViewModel {
     private let summaries: (any SummaryStore)?
     private let decks: (any DeckStore)?
     private let quizzes: (any QuizStore)?
+    private let ownerUid: String?
 
     init(
         item: ReviewItem,
         store: any CourseStore,
         summaries: (any SummaryStore)? = nil,
         decks: (any DeckStore)? = nil,
-        quizzes: (any QuizStore)? = nil
+        quizzes: (any QuizStore)? = nil,
+        ownerUid: String? = nil
     ) {
         self.item = item
         self.editedDraft = item.draft
@@ -53,6 +55,7 @@ final class ReviewDetailViewModel {
         self.summaries = summaries
         self.decks = decks
         self.quizzes = quizzes
+        self.ownerUid = ownerUid
     }
 
     // MARK: Derived
@@ -125,7 +128,7 @@ final class ReviewDetailViewModel {
             var updated = item
             try updated.decide(decision, editedText: editedDraft, reason: rejectReason)
             if decision.requiresEditedText || decision == .approve {
-                try await ReviewItemPublisher.publish(updated, summaries: summaries, decks: decks, quizzes: quizzes)
+                try await ReviewItemPublisher.publish(updated, summaries: summaries, decks: decks, quizzes: quizzes, ownerUid: ownerUid)
             }
             try await store.upsert(updated)
             item = updated

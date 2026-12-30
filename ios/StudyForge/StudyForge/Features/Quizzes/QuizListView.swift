@@ -18,6 +18,8 @@ struct QuizListView: View {
     private let quizStore: any QuizStore
     private let router: AIRouter
 
+    @Environment(AppContainer.self) private var container: AppContainer?
+
     init(
         materialStore: any MaterialStore,
         quizStore: any QuizStore,
@@ -59,7 +61,8 @@ struct QuizListView: View {
                 initialMaterial: nil,
                 materialStore: materialStore,
                 quizStore: quizStore,
-                router: router
+                router: router,
+                ownerUid: container?.session?.id
             )
         }
         .sheet(item: $quizToTake) { quiz in
