@@ -105,13 +105,6 @@ struct GroupChatView: View {
                     }
                 }
             }
-            if let moderationFeedback {
-                Text(moderationFeedback)
-                    .font(.sfCaption)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .padding(.horizontal, Layout.screenMargin)
-            }
-
             // The composer is a BOTTOM INSET of the scrolling list rather than a row underneath it, so
             // the newest message ends ABOVE it and the bar clears both the floating tab bar and the
             // keyboard.
@@ -123,6 +116,13 @@ struct GroupChatView: View {
             // drawn on top of it.
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 inputBar
+            }
+
+            if let moderationFeedback {
+                Text(moderationFeedback)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .padding(.horizontal, Layout.screenMargin)
             }
         }
     }
