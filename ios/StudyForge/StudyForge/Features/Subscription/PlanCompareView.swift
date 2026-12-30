@@ -51,11 +51,12 @@ struct PlanCompareView: View {
 
                     Divider()
 
-                    featureRow(L10n.subscriptionFeatureAI.string) { viewModel.compareAIText($0) }
-                    featureRow(L10n.subscriptionFeatureMaterials.string) { limitText($0.includedMaterials) }
-                    featureRow(L10n.subscriptionFeatureGroups.string) { limitText($0.includedGroupSpaces) }
-                    featureRow(L10n.subscriptionFeatureMembers.string) {
-                        "\(viewModel.proposedMemberCap($0))"
+                    // Every limit the plans are judged by, straight from the catalogue: a number, and
+                    // the difference between Free, Plus and Pro is what locks a row.
+                    ForEach(viewModel.entitlementFeatures) { feature in
+                        featureRow(viewModel.entitlementTitle(feature)) { plan in
+                            viewModel.entitlementValue(feature, plan)
+                        }
                     }
                 }
 
@@ -73,19 +74,13 @@ struct PlanCompareView: View {
                     }
                 }
 
-                // What is actually checked today, and what is still to come. `SFBadge` is the
-                // static pill — `SFChoiceChip` is a control and these are not choices — wrapped in
-                // `SFChipFlow` so a large Dynamic Type setting wraps instead of clipping.
+                // What the limits above mean, in two words. The member cap is no longer "proposed":
+                // the catalogue states it, so the chip would contradict the row above it.
                 SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
                     SFBadge(
                         title: L10n.subscriptionChipAILimitOnly.string,
                         systemImage: "checkmark.circle",
                         tint: ColorTokens.secondaryText
-                    )
-                    SFBadge(
-                        title: L10n.subscriptionChipMembersProposed.string,
-                        systemImage: "flag",
-                        tint: ColorTokens.warningText
                     )
                 }
 
@@ -130,12 +125,6 @@ struct PlanCompareView: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    /// `nil` means unlimited in the catalogue, which reads as "Unlimited" rather than "—".
-    private func limitText(_ value: Int?) -> String {
-        guard let value else { return L10n.subscriptionUnlimited.string }
-        return "\(value)"
     }
 
     /// One tier's "leaves out" card: what the tier above it adds, in the student's terms.
