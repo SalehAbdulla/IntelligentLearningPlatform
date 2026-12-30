@@ -463,7 +463,9 @@ struct SignedInHomeView: View {
                 materials: container.materials,
                 ownerName: session?.displayName ?? "",
                 ownerUid: session?.id,
-                courses: LibraryFolderCourseProvider(materials: container.materials)
+                courses: LibraryFolderCourseProvider(materials: container.materials),
+                role: session?.role ?? .student,
+                groups: container.groups
             )
         } label: {
             linkRow(L10n.folderTitle.string, systemImage: "folder")
