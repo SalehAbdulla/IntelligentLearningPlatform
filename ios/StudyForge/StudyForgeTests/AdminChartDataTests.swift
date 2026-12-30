@@ -9,6 +9,7 @@ import Foundation
 import Testing
 @testable import StudyForge
 
+@MainActor
 @Suite("Admin chart data")
 struct AdminChartDataTests {
 
