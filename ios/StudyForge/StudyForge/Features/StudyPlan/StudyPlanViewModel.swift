@@ -145,12 +145,13 @@ final class StudyPlanViewModel {
         }
     }
 
-    /// The hours this week planned, and the hours of it that are done.
+    /// The hours this week planned, and the ones it has earned.
     ///
-    /// BOTH SIDES ARE THE PLAN'S OWN ESTIMATES: a finished session contributes the length the plan
-    /// gave it, because that is the part of the week the plan can account for to itself. A session
-    /// outside this Saturday–Friday week is in neither figure — the header is about the week the
-    /// chips below it show, not about the whole plan.
+    /// THE TWO SIDES ARE DIFFERENT MEASUREMENTS. "Planned" is the plan's own estimate: the whole
+    /// length every session in the week was given. "Done" is `creditedMinutes` — what the finished
+    /// sessions actually earned, capped at their planned length — so a week whose sessions ran short
+    /// says so instead of borrowing the promise. A session outside this Saturday–Friday week is in
+    /// neither figure: the header is about the week the chips below it show, not the whole plan.
     private func weekMinutes() -> (done: Int, planned: Int) {
         let calendar = Calendar.current
         let start = weekStart
@@ -159,7 +160,7 @@ final class StudyPlanViewModel {
         }
         let sessions = (plan?.sessions ?? []).filter { $0.scheduledAt >= start && $0.scheduledAt < end }
         return (
-            done: sessions.filter { $0.status == .completed }.reduce(0) { $0 + $1.estimatedMinutes },
+            done: sessions.filter { $0.status == .completed }.reduce(0) { $0 + $1.creditedMinutes },
             planned: sessions.reduce(0) { $0 + $1.estimatedMinutes }
         )
     }
@@ -204,7 +205,10 @@ final class StudyPlanViewModel {
 
         let sessions = plan.sessions.filter { $0.subject == exam.subject && $0.scheduledAt < exam.date }
         let planned = sessions.reduce(0) { $0 + $1.estimatedMinutes }
-        let done = sessions.filter { $0.status == .completed }.reduce(0) { $0 + $1.estimatedMinutes }
+        // Done is the STUDY time those finished sessions earned, never the hours they were merely
+        // given: the card is a readiness figure, and crediting the plan's own promise would let a
+        // half-done afternoon read as a finished one.
+        let done = sessions.filter { $0.status == .completed }.reduce(0) { $0 + $1.creditedMinutes }
         let days = calendar.dateComponents(
             [.day], from: today, to: calendar.startOfDay(for: exam.date)
         ).day ?? 0
@@ -543,7 +547,9 @@ final class StudyPlanViewModel {
     /// The sheet's primary action once the session has been started, replacing `Start now`.
     var finishSessionTitle: String { L10n.planFinishSession.string }
 
-    /// The two rows a FINISHED session adds: when it ended, and how long it actually took.
+    /// The two rows a FINISHED session adds: when it ended, and how long the student actually
+    /// studied. The second one is labelled "Study time" now that the same words name the same fact
+    /// on the celebration — "Actual" named the provenance of a number rather than the number.
     var finishedLabel: String { L10n.planSessionFinished.string }
     var actualLabel: String { L10n.planSessionActual.string }
 
@@ -552,8 +558,10 @@ final class StudyPlanViewModel {
     /// "Reminders" — the heading of the sheet's reminder list.
     var remindersHeading: String { L10n.planRemindersHeading.string }
 
-    /// The note a RUNNING session carries. The app watches the session's window, so a forgotten
-    /// Mark done costs the student nothing — and saying so is the only way that is not a surprise.
+    /// The note a RUNNING session carries. The app watches the session's window, so a student who
+    /// forgets to finish it loses nothing — and saying so is the only way that is not a surprise.
+    /// It says "finish the session", not "Mark done", because Mark done is not on the sheet while
+    /// the session runs: `Finish session` is.
     var sessionActivityNote: String { L10n.planSessionActivityNote.string }
 
     /// One row of the week screen's "Exams and project" card.
@@ -681,16 +689,19 @@ final class StudyPlanViewModel {
     }
 
     // Board 17 — the celebration. The studied figure is a LABEL with the duration as its value, the
-    // same shape every other row uses ("Time studied … 25 min"), so the label lives here and the
-    // value is the catalogue's one duration string (`plan.minutes`).
+    // same shape every other row uses ("Study time … 25 min"), so the label lives here and the value
+    // is the catalogue's one duration string (`plan.minutes`).
     var completeTitle: String { L10n.planOutcomeCompleteTitle.string }
     var backToPlanTitle: String { L10n.planOutcomeBackToPlan.string }
+    /// The MEASURED minutes' label, and the same words the sheet's `Actual`-derived row now uses:
+    /// one name for "how long the student actually studied" wherever the app prints it.
     var timeStudiedLabel: String { L10n.planOutcomeTimeStudied.string }
 
     /// The celebration's one ALWAYS-present line — "Added to Progress: 45 min" — built from the same
-    /// duration text every other row uses, so the figure cannot be worded two ways.
-    func addedToProgressText(_ plannedMinutes: String) -> String {
-        L10n.planOutcomeAddedToProgress.string(plannedMinutes)
+    /// duration text every other row uses, so the figure cannot be worded two ways. The argument is
+    /// the CREDITED length (`StudySession.creditedMinutes`), not the plan's estimate.
+    func addedToProgressText(_ creditedMinutes: String) -> String {
+        L10n.planOutcomeAddedToProgress.string(creditedMinutes)
     }
 
     // Board 18 — the missed explanation. Its two buttons keep their own words here ("Try again",
@@ -786,9 +797,12 @@ final class StudyPlanViewModel {
             // the student, and starting it would record a start for a window that has already closed.
             canStart: session.status == .pending && !session.isInProgress && status != .missed,
             canFinish: session.isInProgress,
-            // Mark done stays available for everything except a missed session, whose honest
-            // decisions are to move it (Reschedule) or let it go (Skip).
-            canMarkDone: status != .missed,
+            // Mark done is for a session that has NOT begun. Once it is under way the honest finish
+            // is "Finish session", which records the same finish while the sheet shows the measured
+            // length; offering both invited the student to take the button that skips the record.
+            // A missed session's only honest decisions are to move it (Reschedule) or let it go
+            // (Skip), so it does not offer Mark done either.
+            canMarkDone: status != .missed && !session.isInProgress,
             // Both recovery actions stay available in every state, exactly as they are today.
             canReschedule: true,
             canSkip: true
@@ -849,15 +863,16 @@ final class StudyPlanViewModel {
 
         /// Board 17 — finished in THIS app run.
         ///
-        /// `plannedText` is what the finish ADDED to Progress: the session's planned length, which is
-        /// always shown — a finished session contributes that many minutes to the record whether or
-        /// not a stopwatch ever ran, and that is the fact the student earned.
+        /// `creditedText` is what the finish ADDED to Progress: `StudySession.creditedMinutes` — the
+        /// length actually studied, capped at the length the plan granted, at least a minute, and the
+        /// plan's length when nothing was measured. It is always shown: finishing the session earned
+        /// a figure either way.
         ///
         /// `minutesText` is the MEASURED length, or `nil` when there is nothing to measure: a session
         /// marked done without ever being started, or one finished inside its first minute. There is
         /// no measurement then, and filling the row with the estimate would pass a plan off as a fact.
         /// No percentages, no quiz counts — an outcome counts only what this sheet actually knows.
-        case celebration(plannedText: String, minutesText: String?)
+        case celebration(creditedText: String, minutesText: String?)
 
         /// Board 18 — its planned end passed and it was never started.
         case missed
@@ -871,11 +886,11 @@ final class StudyPlanViewModel {
         // Celebration first: a session finished in this run is never missed, and this order makes
         // that explicit rather than incidental.
         if live.id == celebratedSessionId {
-            // A whole minute is the smallest length worth printing: "Time studied … 0 min" would be a
+            // A whole minute is the smallest length worth printing: "Study time … 0 min" would be a
             // measurement of a session that had not visibly begun.
             let measured = live.actualMinutes.flatMap { $0 >= 1 ? durationTitle($0) : nil }
             return .celebration(
-                plannedText: durationTitle(live.estimatedMinutes),
+                creditedText: durationTitle(live.creditedMinutes),
                 minutesText: measured
             )
         }
