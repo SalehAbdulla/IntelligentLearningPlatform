@@ -13,10 +13,14 @@ final class QuizListViewModel {
 
     private(set) var state: LoadState<[Quiz]> = .idle
 
-    private let store: any QuizStore
+    private(set) var materialTitles: [String: String] = [:]
 
-    init(store: any QuizStore) {
+    private let store: any QuizStore
+    private let materialStore: (any MaterialStore)?
+
+    init(store: any QuizStore, materials: (any MaterialStore)? = nil) {
         self.store = store
+        self.materialStore = materials
     }
 
     // MARK: Derived
@@ -33,10 +37,35 @@ final class QuizListViewModel {
     var emptyBody: String { L10n.quizEmptyBody.string }
     var retakeTitle: String { L10n.quizRetake.string }
 
+    var averageScore: Int? {
+        let attempts = quizzes.compactMap(\.latestAttempt)
+        guard !attempts.isEmpty else { return nil }
+        let total = attempts.reduce(0) { $0 + $1.scorePercent }
+        return Int((Double(total) / Double(attempts.count)).rounded())
+    }
+
+    func sourceTitle(_ quiz: Quiz) -> String? {
+        quiz.materialId.flatMap { materialTitles[$0] }
+    }
+
+    func missedTopics(_ quiz: Quiz) -> [String] {
+        guard let attempt = quiz.latestAttempt else { return [] }
+        return Array(quiz.missedTopics(for: attempt).prefix(3))
+    }
+
     // MARK: Actions
 
     func load() async {
-        state = .loading
+        if let materialStore, let materials = try? await materialStore.all() {
+            var titles: [String: String] = [:]
+            for material in materials {
+                titles[material.id] = material.title
+            }
+            materialTitles = titles
+        }
+        if state.value == nil {
+            state = .loading
+        }
         do {
             let quizzes = try await store.all()
             state = quizzes.isEmpty ? .empty : .loaded(quizzes)

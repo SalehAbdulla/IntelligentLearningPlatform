@@ -719,7 +719,10 @@ extension AppContainer {
         // differently about the same file.
         let sharedSummaries = FileSummaryStore()
         let sharedDecks = FileDeckStore()
-        let sharedQuizzes = FileQuizStore()
+        // F05: a configured project keeps quizzes in Firestore.
+        let sharedQuizzes: any QuizStore = source == .skippedForTests
+            ? FileQuizStore()
+            : FirestoreQuizStore(auth: auth)
         let sharedCoach = FileCoachStore()
         let sharedActivity: any StudyActivitySource = StoreStudyActivitySource(
             quizzes: sharedQuizzes,
