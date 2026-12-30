@@ -1404,16 +1404,16 @@
 "coach.title"                     = "Study companion";
 "coach.homeSubtitle"              = "Ask anything about your own material. Every answer shows its source.";
 "coach.askPlaceholder"            = "Ask a question";
+"coach.askFollowUp"               = "Ask a follow-up";
 "coach.ask"                       = "Ask";
 "coach.scopeAll"                  = "All materials";
 "coach.scopeLabel"                = "Searching";
-"coach.suggestionExplain"         = "Explain chapter 4 simply";
-"coach.suggestionQuiz"            = "Quiz me on lecture 3";
-"coach.suggestionCompare"         = "Compare the two definitions";
 "coach.noSource"                  = "I couldn't find that in your materials. Try rephrasing, or add the material first.";
 "coach.emptyTitle"                = "Ask about your material";
 "coach.emptyBody"                 = "The coach answers only from what you have imported, and shows you where each answer came from.";
 "coach.newThread"                 = "New conversation";
+"coach.history.title"             = "Previous chats";
+"coach.history.showMore"          = "Show more";
 "coach.thinking"                  = "Looking through your materials…";
 "coach.levelLabel"                = "Explain level";
 "coach.levelSimply"               = "Explain simply";
@@ -1427,6 +1427,7 @@
 "coach.sourceTitle"               = "Source";
 "coach.passage"                   = "Passage";
 "coach.openInViewer"              = "Open in material";
+"coach.sourceMissing"             = "This material is no longer in your library.";
 "coach.pathTitle"                 = "Your study path";
 "coach.pathSubtitle"              = "Built from your weakest topics.";
 "coach.pathAddAll"                = "Add all to plan";
@@ -1448,11 +1449,19 @@
 "coach.feedbackCommentLabel"      = "Anything else? (optional)";
 "coach.feedbackSubmit"            = "Submit";
 "coach.feedbackThanks"            = "Thanks. That helps the coach improve.";
-"coach.unavailableTitle"          = "On-device AI isn't available";
-"coach.unavailableBody"           = "Apple Intelligence isn't available on this device or in the Simulator. You can use the cloud engine, or keep working offline.";
-"coach.useCloud"                  = "Use cloud engine";
-"coach.cloudPrivacyNote"          = "The cloud generates the wording, but the passages are found on your device. Your files are never uploaded.";
-"coach.continueOffline"           = "Continue offline";
+"coach.unavailableTitle"          = "The online engine couldn't answer";
+"coach.unavailableBody"           = "It may have reached today's limit, or not be set up in this build. You can get the answer on this device instead.";
+"coach.useOnDevice"               = "Answer on this device";
+"coach.onDevicePrivacyNote"       = "Your question and your materials stay on this device. You can switch back in Settings.";
+"coach.mode.heading"              = "Study companion answers";
+"coach.mode.online"               = "Online";
+"coach.mode.onDevice"             = "On this device";
+"coach.mode.onlineNote"           = "Your question, recent messages and the matching passages are sent to Google Gemini. With no connection, the companion answers on this device.";
+"coach.mode.onDeviceNote"         = "Works offline. Apple Intelligence writes the answers and nothing is sent.";
+"coach.mode.passagesNote"         = "Works offline and nothing is sent. Apple Intelligence can't be used right now, so the companion shows the matching passages from your materials word for word.";
+"coach.mode.lockedNote"           = "Your institution keeps AI on this device.";
+"coach.passages.intro"            = "Here is what your materials say:";
+"coach.passages.label"            = "Quoted from your materials";
 
 
 

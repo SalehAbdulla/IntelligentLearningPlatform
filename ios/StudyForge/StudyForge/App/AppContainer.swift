@@ -277,6 +277,9 @@ final class AppContainer {
     /// `LocalRetrievalService` for why that is a privacy decision rather than a storage one.
     let retrieval: any RetrievalService
 
+    /// Whether the companion's answers are written online or on this device (Settings).
+    let coachSettings: CoachSettings
+
     /// The adaptive study-path planner (F15, M3's layer).
     let coachPlanner: any CoachPlanningService
 
@@ -380,6 +383,7 @@ final class AppContainer {
         courses: any CourseStore = InMemoryCourseStore(),
         coach: any CoachStore = InMemoryCoachStore(),
         retrieval: any RetrievalService = LocalRetrievalService(),
+        coachSettings: CoachSettings? = nil,
         coachPlanner: any CoachPlanningService = LocalCoachPlanner(),
         coachService: CoachService? = nil,
         onboarding: any OnboardingStore = UserDefaultsOnboardingStore(),
@@ -428,11 +432,13 @@ final class AppContainer {
         self.courses = courses
         self.coach = coach
         self.retrieval = retrieval
+        let coachSettings = coachSettings ?? CoachSettings()
+        self.coachSettings = coachSettings
         self.coachPlanner = coachPlanner
         // Built from the router and library above rather than injected, so a preview or a test that
         // swaps either one gets a coach that follows it.
         self.coachService = coachService
-            ?? CoachService(retrieval: retrieval, router: ai, materials: materials)
+            ?? CoachService(retrieval: retrieval, router: ai, materials: materials, settings: coachSettings)
         self.onboarding = onboarding
         self.hasResolvedAuth = false
         self.session = auth.currentSession()
@@ -817,6 +823,9 @@ extension AppContainer {
             // ONE instance, shared with the activity adapter above — two FileCoachStore()s would
             // cache independently and could answer differently about the same file.
             coach: sharedCoach,
+            // The companion's chunks and vectors, saved on this device and nowhere else.
+            retrieval: LocalRetrievalService(directory: VectorIndexStore.defaultDirectory),
+            coachSettings: CoachSettings(defaults: .standard),
             cloudBackup: source == .skippedForTests ? nil : CloudBackup(auth: auth)
         )
     }

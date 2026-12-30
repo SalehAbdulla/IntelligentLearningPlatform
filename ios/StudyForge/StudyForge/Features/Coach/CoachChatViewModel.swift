@@ -28,16 +28,19 @@ final class CoachChatViewModel {
     var ratingMessage: CoachMessage?
 
     private(set) var didRate = false
+    private(set) var ratedMessageIds: Set<String> = []
 
     private let uid: String
     private let service: CoachService
     private let store: any CoachStore
+    private let materials: any MaterialStore
 
-    init(uid: String, thread: CoachThread, service: CoachService, store: any CoachStore) {
+    init(uid: String, thread: CoachThread, service: CoachService, store: any CoachStore, materials: any MaterialStore) {
         self.uid = uid
         self.thread = thread
         self.service = service
         self.store = store
+        self.materials = materials
     }
 
     // MARK: Derived
@@ -51,7 +54,9 @@ final class CoachChatViewModel {
     // MARK: Copy
 
     var title: String { L10n.coachTitle.string }
-    var placeholder: String { L10n.coachAskPlaceholder.string }
+    var placeholder: String {
+        isEmpty ? L10n.coachAskPlaceholder.string : L10n.coachAskFollowUp.string
+    }
     var sendTitle: String { L10n.coachAsk.string }
     var thinkingTitle: String { L10n.coachThinking.string }
     var levelLabel: String { L10n.coachLevelLabel.string }
@@ -70,12 +75,20 @@ final class CoachChatViewModel {
         }
     }
 
+    func hasRated(_ message: CoachMessage) -> Bool {
+        ratedMessageIds.contains(message.id)
+    }
+
     func relevanceLabel(_ citation: Citation) -> String {
         L10n.coachRelevance.string(Int((citation.score * 100).rounded()))
     }
 
     func engineLabel(_ message: CoachMessage) -> String? {
-        message.engineTier.map { L10n.coachEngineLabel.string($0) }
+        message.engineTier.map {
+            $0 == PassageAnswer.engineTier
+                ? L10n.coachPassagesLabel.string
+                : L10n.coachEngineLabel.string($0)
+        }
     }
 
     // MARK: Actions
@@ -89,7 +102,8 @@ final class CoachChatViewModel {
     /// Sends the composer's question.
     func send() async {
         let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty else { return }
+        // Checked before clearing, so a question typed while the coach is thinking is kept.
+        guard canSend else { return }
         draft = ""
         await ask(question)
     }
@@ -103,6 +117,14 @@ final class CoachChatViewModel {
         await ask(question)
     }
 
+    /// H08: asks the unanswered question again, after the student chose to answer on the device.
+    func retryUnanswered() async {
+        guard !isThinking, let last = thread.messages.last, last.role == .student else { return }
+        // Taken back out first, or the conversation would show the question twice.
+        thread.messages.removeLast()
+        await ask(last.text)
+    }
+
     private func ask(_ question: String) async {
         guard !isThinking else { return }
 
@@ -111,10 +133,11 @@ final class CoachChatViewModel {
         error = nil
         defer { isThinking = false }
 
+        let history = thread.messages
         thread.append(.question(question))
 
         do {
-            let answer = try await service.ask(question, scope: thread.scope, level: level)
+            let answer = try await service.ask(question, scope: thread.scope, level: level, history: history)
             thread.append(.answer(
                 answer.text,
                 level: level,
@@ -136,6 +159,11 @@ final class CoachChatViewModel {
         }
     }
 
+    /// The material a citation came from, or `nil` when the student has since removed it.
+    func material(for citation: Citation) async -> Material? {
+        try? await materials.material(id: citation.materialId)
+    }
+
     /// Records a rating (H07).
     func rate(stars: Int, reasons: [FeedbackReason], comment: String?) async {
         guard let message = ratingMessage else { return }
@@ -150,6 +178,7 @@ final class CoachChatViewModel {
 
         try? await store.record(feedback)
         didRate = true
+        ratedMessageIds.insert(message.id)
         ratingMessage = nil
     }
 

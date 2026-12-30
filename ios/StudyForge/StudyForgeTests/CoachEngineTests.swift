@@ -202,6 +202,66 @@ struct GroundedAnsweringTests {
         #expect(citation.pageLabel == "p.12")
     }
 
+    @Test("A follow-up with no topic of its own is answered from the question before it")
+    func followUpKeepsTheTopic() async throws {
+        let service = await makeService(
+            materialText: "\(PageMarker.forPage(12))Normalisation removes redundancy by organising columns."
+        )
+
+        let alone = try await service.ask("why does it do that?", scope: [], level: .standard)
+        let followUp = try await service.ask(
+            "why does it do that?",
+            scope: [],
+            level: .standard,
+            history: [.question("what does normalisation remove")]
+        )
+
+        #expect(!alone.isGrounded)
+        #expect(followUp.isGrounded)
+        #expect(followUp.citations.first?.page == 12)
+    }
+
+    @Test("Changing the subject does not drag the old topic's passages along")
+    func newTopicIsSearchedAlone() async throws {
+        let service = await makeService(
+            materialText: "\(PageMarker.forPage(1))Normalisation removes redundancy from a schema."
+        )
+
+        let answer = try await service.ask(
+            "quantum chromodynamics",
+            scope: [],
+            level: .standard,
+            history: [.question("what does normalisation remove")]
+        )
+
+        #expect(!answer.isGrounded)
+    }
+
+    @Test("A chat takes several questions, and each citation resolves to its material")
+    func chatContinues() async throws {
+        let text = "\(PageMarker.forPage(12))Normalisation removes redundancy by organising columns."
+        let store = InMemoryCoachStore()
+        let model = CoachChatViewModel(
+            uid: "u1",
+            thread: CoachThread(),
+            service: await makeService(materialText: text),
+            store: store,
+            materials: InMemoryMaterialStore(seededWith: [
+                Material(id: "m1", title: "Lecture 4", source: .pdf, text: text),
+            ])
+        )
+
+        await model.startIfNeeded(question: "what does normalisation remove")
+        model.draft = "give me an example"
+        await model.send()
+
+        #expect(model.messages.map(\.role) == [.student, .coach, .student, .coach])
+        #expect(try await store.threads().first?.messages.count == 4)
+
+        let citation = try #require(model.messages.last?.citations.first)
+        #expect(await model.material(for: citation)?.id == "m1")
+    }
+
     @Test("An empty question is refused before any work happens")
     func emptyQuestion() async {
         let service = await makeService(materialText: "\(PageMarker.forPage(1))Some real text here.")
