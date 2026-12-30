@@ -99,9 +99,11 @@ struct PaywallViewModelTests {
         let viewModel = makeViewModel()
 
         #expect(viewModel.limitRows(.free) == [
-            "\(L10n.subscriptionFeatureAI.string) 15",
-            "\(L10n.subscriptionFeatureMaterials.string) 20",
-            "\(L10n.subscriptionFeatureGroups.string) 1",
+            "AI generations a month: 15",
+            "Saved materials: 20",
+            "Private groups × members: 1 × 5 members",
+            "Publish a quiz and earn stars: Locked",
+            "Competitions: Locked",
         ])
     }
 
@@ -110,21 +112,23 @@ struct PaywallViewModelTests {
         let viewModel = makeViewModel()
 
         #expect(viewModel.limitRows(.plus) == [
-            "\(L10n.subscriptionFeatureAI.string) 100",
-            "\(L10n.subscriptionFeatureMaterials.string) 200",
-            "\(L10n.subscriptionFeatureGroups.string) 5",
+            "AI generations a month: 100",
+            "Saved materials: 200",
+            "Private groups × members: 3 × 7 members",
+            "Publish a quiz and earn stars: Unlimited",
+            "Competitions: 10 a month",
         ])
     }
 
     @Test("A pro card reads Unlimited on all three rows")
     func proLimitRows() {
         let viewModel = makeViewModel()
-        let unlimited = L10n.subscriptionUnlimited.string
-
         #expect(viewModel.limitRows(.pro) == [
-            "\(L10n.subscriptionFeatureAI.string) \(unlimited)",
-            "\(L10n.subscriptionFeatureMaterials.string) \(unlimited)",
-            "\(L10n.subscriptionFeatureGroups.string) \(unlimited)",
+            "AI generations a month: Unlimited",
+            "Saved materials: Unlimited",
+            "Private groups × members: 5 × 10 members",
+            "Publish a quiz and earn stars: Unlimited",
+            "Competitions: Unlimited",
         ])
     }
 
