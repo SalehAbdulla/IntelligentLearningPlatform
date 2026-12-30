@@ -154,6 +154,19 @@
 "home.unavailable"           = "Not available";
 
 /* ── B01 Profile setup, academic (docs/03 §B, step 1 of 3) ─────────────── */
+"profile.myPlan"                         = "My plan";
+"reward.ratingsPlanned"                  = "Rating collection: Planned";
+"reward.balanceLabel"                    = "Stars available";
+"reward.contributionsTitle"              = "Your contributions";
+"reward.noContributions"                 = "No contributions yet";
+"reward.contributionRatings"             = "%d ratings";
+"reward.contributionAverage"             = "%@ average";
+"reward.contributionStars"               = "%d stars";
+"reward.contributionUntitled"            = "Untitled quiz";
+"reward.statePending"                    = "Pending";
+"reward.stateAwarded"                    = "Awarded";
+"reward.stateNotEligible"                = "Not eligible";
+"reward.sample"                          = "Sample";
 "profile.academic.title"                 = "Your studies";
 "profile.academic.subtitle"              = "This is how we file your material and shape your study plan. You can change it later.";
 "profile.academic.university"            = "University";
@@ -483,6 +496,10 @@
 "progress.radarEmpty"     = "Take a quiz to build your topic map.";
 "progress.weakTopicsHeading" = "Focus on these";
 "progress.noWeakTopics"   = "No weak topics yet. Take a quiz to find them.";
+"progress.starsTitle"     = "Stars";
+"progress.starsBalance"   = "Balance";
+"progress.starsEarnedThisMonth" = "Earned this month";
+"progress.starsPending"   = "Pending items";
 "progress.masteryValue"   = "%d%%";
 "progress.streakValue"    = "%d";
 "progress.quizzesTaken"   = "Quizzes taken";
@@ -832,6 +849,17 @@
 "subscription.featureMaterials"   = "Saved materials";
 "subscription.featureGroups"      = "Group spaces";
 "subscription.featureMembers"     = "Members per group";
+"subscription.featureGroupsMembers" = "Private groups × members";
+"subscription.featurePublish"     = "Publish a quiz and earn stars";
+"subscription.featureCompetitions" = "Competitions";
+"subscription.locked"             = "Locked";
+"subscription.groupsMembersValue" = "%1$d × %2$d members";
+"subscription.perMonthValue"      = "%d a month";
+"subscription.aiUsageLine"        = "AI generations: used %1$d of %2$d this month";
+"subscription.aiUsageUnlimited"   = "AI generations: used %d this month, unlimited";
+"subscription.privateGroupsUsed"  = "Private groups: %1$d of %2$d";
+"subscription.competitionsUsed"   = "Competitions this month: %1$d of %2$d";
+"subscription.competitionsUnlimitedUsed" = "Competitions this month: %d, unlimited";
 "subscription.unlimited"          = "Unlimited";
 "subscription.unlimitedMarked"    = "Unlimited*";
 "subscription.proposedMembers"    = "Up to %d members per group (coming soon)";
@@ -880,10 +908,8 @@
 "subscription.otherMethod"        = "Try another method";
 "subscription.cardEnding"         = "•••• %@";
 "subscription.currentPlanLabel"   = "Current plan";
-"subscription.renewsOn"           = "Renews on %@";
-"subscription.endsOn"             = "Access ends %@";
-"subscription.autoRenewOn"        = "Renews automatically";
-"subscription.autoRenewOff"       = "Won't renew";
+"subscription.endsOn"             = "Ends on %@";
+"subscription.cancelledEndsOn"    = "Cancelled. Ends on %@";
 "subscription.paymentMethods"     = "Payment methods";
 "subscription.defaultBadge"       = "Default";
 "subscription.makeDefault"        = "Make default";
@@ -897,10 +923,64 @@
 "subscription.freeBody"           = "You're on the free plan. Upgrade for more AI generations and materials.";
 "subscription.history"            = "Billing history";
 "subscription.noHistory"          = "No payments yet";
-"subscription.rewardCouponOffer"     = "Your reward coupon: %d%% off %@";
+"subscription.wallet"             = "Wallet";
+"subscription.walletBalance"      = "Balance";
+"subscription.walletEmpty"        = "No wallet activity yet";
+"subscription.walletUsed"         = "Wallet used";
+"subscription.walletCoversOrder"  = "Your wallet covers this order.";
+"wallet.reason.unusedPeriod"      = "Unused value from your previous plan";
+"wallet.reason.cancelledNow"      = "Unused value from cancelling early";
+"wallet.reason.payment"           = "Wallet used for a payment";
+"subscription.totalToPay"         = "Total to pay";
+"subscription.discountUsedThisMonth" = "You already used a discount this month";
+"subscription.sandboxDeclineHint" = "Sandbox: a card ending in 0002 is declined.";
+"subscription.completeOrder"      = "Complete order";
+"subscription.currentPlanButton"  = "This is your current plan";
+"subscription.availableAfterPro"  = "Available when your Pro period ends";
+"subscription.cancelNow"          = "Cancel now";
+"subscription.resume"             = "Resume";
+"subscription.declined"           = "Declined";
+"subscription.upgradeToPro"       = "Upgrade to Pro";
+"subscription.cancelNowCredit"    = "Cancel now adds %@ to your wallet.";
+"subscription.rewardCouponOffer"     = "Your reward coupon: %@ off %@";
 "subscription.rewardCouponApply"     = "Use coupon";
 "subscription.rewardCouponApplied"   = "Reward coupon %@ applied";
 "subscription.rewardCouponExclusive" = "A reward coupon can't be combined with another code. Remove it first.";
+"subscription.rewardCouponUnavailable" = "That reward coupon can't be used any more.";
+"subscription.rewardCouponOtherPlan" = "That reward coupon is for %@.";
+"subscription.availableAfterAnnual"  = "Available when your annual period ends";
+"subscription.termsLink"             = "Subscription terms";
+
+/* F13 — "Before you subscribe". The benefit lines are built from the entitlement table, so the
+ * figures are the ones the app enforces. beforePlanLine takes the plan, the price and the term. */
+"subscription.beforeTitle"           = "Before you subscribe";
+"subscription.beforePlanLine"        = "%@ — %@ %@";
+"subscription.beforeGetTitle"        = "What you get";
+"subscription.beforeKnowTitle"       = "What to know";
+"subscription.beforeAccept"          = "I understand and agree";
+"subscription.perYear"               = "per year";
+"subscription.beforeBenefitAI"       = "%d AI generations each month";
+"subscription.beforeBenefitAIUnlimited" = "Unlimited AI generations";
+"subscription.beforeBenefitMaterials" = "%d saved materials";
+"subscription.beforeBenefitMaterialsUnlimited" = "Unlimited saved materials";
+"subscription.beforeBenefitGroups"   = "%1$d private groups of %2$d members";
+"subscription.beforeBenefitPublish"  = "Publish quizzes and collect stars";
+"subscription.beforeBenefitCompetitions" = "%d competitions each month";
+"subscription.beforeBenefitCompetitionsUnlimited" = "Unlimited competitions";
+"subscription.beforeBenefitLocked"   = "%@: Locked";
+"subscription.beforeKnowSimulated"   = "Payment is simulated. No real money is taken.";
+"subscription.beforeKnowOneDiscount" = "One discount a month: a promo code or a star coupon.";
+"subscription.beforeKnowCancelAtEnd" = "Cancel at period end: you keep the plan until that date. No money back.";
+"subscription.beforeKnowCancelNow"   = "Cancel now: you move to Free today. Unused value goes to your wallet.";
+"subscription.beforeKnowWallet"      = "Wallet money pays for plans only. It cannot be taken out.";
+"subscription.beforeKnowCoupons"     = "Star coupons last %d days. Stars are taken only when payment succeeds.";
+
+/* F13 — the subscription screen's plan summary: what the plan unlocks and locks, and one line for
+ * the star balance with either the coupon it earned or the stars left to the next tier. */
+"subscription.includesTitle"         = "What your plan includes";
+"subscription.starsBalance"          = "Stars: %d";
+"subscription.starsCoupon"           = "Coupon %@ — %@ off %@";
+"subscription.starsToNext"           = "%d more stars to %@";
 
 /* ── F13 saved cards ("Card details") ─────────────────────────────────────
  * The saved-card list and its add-card sheet. Every line here is used by
@@ -945,7 +1025,8 @@
  * coupons those tiers issue. Every line here says a coupon is simulated: it
  * discounts the in-app checkout and is not a real voucher.
  * `reward.progressOf` takes the stars earned and the next tier's; `%@` in
- * `reward.progressRemaining` is the next reward ("20% off Pro").
+ * `reward.progressRemaining` is the next reward ("BHD 1.500 off Pro"), built by
+ * `reward.couponLine` from the coupon's FIXED amount.
  * ──────────────────────────────────────────────────────────────────────── */
 "reward.title"                   = "My stars & coupons";
 "reward.starsLabel"              = "Stars earned";
@@ -953,7 +1034,23 @@
 "reward.progressRemaining"       = "%d more to unlock %@";
 "reward.allUnlocked"             = "Every reward is unlocked.";
 "reward.couponsTitle"            = "Coupons";
-"reward.couponLine"              = "%d%% off %@";
+"reward.couponLine"              = "%@ off %@";
+"reward.couponCode"              = "Code: %@";
+
+/* F13 — "How stars work": the explainer card on the stars screen. The figures in these sentences
+ * are computed from StarRewards, RewardTier and RewardCoupon; only the words live here.
+ * howBelowQualifying takes the qualifying average; howTierStars takes a tier's star cost;
+ * howExample takes quizzes, the average, the stars earned, the tier cost and what is left. */
+"reward.howTitle"                = "How stars work";
+"reward.howRatingHeading"        = "Average quiz rating → stars";
+"reward.howCouponHeading"        = "Stars → coupon";
+"reward.howBelowQualifying"      = "Below %@";
+"reward.howTierStars"            = "%d stars";
+"reward.howExampleTitle"         = "Example";
+"reward.howExample"              = "%1$d quizzes rated %2$@ = %3$d stars. Use %4$d, %5$d stay.";
+"reward.howNotePaidOnly"         = "Only Plus and Pro members' ratings count.";
+"reward.howNoteQuorum"           = "A quiz needs %1$d to %2$d Plus and Pro ratings before its stars count, depending on the group size.";
+"reward.howNoteValidity"         = "A coupon lasts %d days.";
 "reward.couponExpiry"            = "Expires %@";
 "reward.couponUsed"              = "Used";
 "reward.couponExpired"           = "Expired";
