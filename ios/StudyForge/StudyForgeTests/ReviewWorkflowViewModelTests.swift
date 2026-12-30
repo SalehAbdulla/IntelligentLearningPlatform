@@ -73,7 +73,7 @@ struct ReviewQueueViewModelTests {
             item(id: "high", confidence: 0.95),
             item(id: "low", confidence: 0.5),
         ])
-        let viewModel = ReviewQueueViewModel(courseId: "c1", store: store)
+        let viewModel = ReviewQueueViewModel(courseId: "c1", store: store, summaries: InMemorySummaryStore())
         await viewModel.load()
 
         viewModel.lowConfidenceOnly = true
@@ -92,7 +92,7 @@ struct ReviewQueueViewModelTests {
             item(id: "a", confidence: 0.9),
             item(id: "b", confidence: 0.9),
         ])
-        let viewModel = ReviewQueueViewModel(courseId: "c1", store: store)
+        let viewModel = ReviewQueueViewModel(courseId: "c1", store: store, summaries: InMemorySummaryStore())
         await viewModel.load()
         await store.forceFailure(.storageFailed)
 
@@ -261,5 +261,94 @@ struct ReviewDetailViewModelTests {
 
         #expect(viewModel.canDecide == false)
         #expect(viewModel.bannerText != nil)
+    }
+
+    @Test("A publication failure leaves the review pending for retry")
+    func publicationFailureLeavesPending() async throws {
+        let item = item(draft: "A concise summary")
+        let courseStore = InMemoryCourseStore(reviewItems: [item])
+        let summaryStore = InMemorySummaryStore()
+        await summaryStore.forceFailure(.storageFailed)
+        let viewModel = ReviewDetailViewModel(
+            item: item,
+            store: courseStore,
+            summaries: summaryStore
+        )
+
+        await viewModel.approve()
+
+        let stored = try await courseStore.reviewItems(courseId: item.courseId).first
+        #expect(stored?.status == .pending)
+        #expect(viewModel.error != nil)
+    }
+
+    private actor PartiallyFailingSummaryStore: SummaryStore {
+        private var summaries: [String: Summary] = [:]
+        private var successfulAdds = 0
+        private var failOnAddNumber: Int?
+
+        init(failOnAddNumber: Int) {
+            self.failOnAddNumber = failOnAddNumber
+        }
+
+        func all() async throws -> [Summary] {
+            Array(summaries.values)
+        }
+
+        func add(_ summary: Summary) async throws {
+            successfulAdds += 1
+            if successfulAdds == failOnAddNumber {
+                failOnAddNumber = nil
+                throw SummaryError.storageFailed
+            }
+            summaries[summary.id] = summary
+        }
+
+        func delete(id: String) async throws {
+            summaries[id] = nil
+        }
+
+        func summary(id: String) async throws -> Summary? {
+            summaries[id]
+        }
+
+        func allowRetry() {
+            failOnAddNumber = nil
+        }
+    }
+
+    @Test("Partial bulk publication failure approves successes and leaves only failure pending for retry")
+    func partialPublicationFailureRetainsRetryableItem() async throws {
+        let store = InMemoryCourseStore(reviewItems: [
+            ReviewItem(
+                id: "a", courseId: "c1", materialId: "m1", materialTitle: "Lecture 4",
+                kind: .summary, draft: "Draft a", sourceSnippet: "Source", confidence: 0.9
+            ),
+            ReviewItem(
+                id: "b", courseId: "c1", materialId: "m1", materialTitle: "Lecture 4",
+                kind: .summary, draft: "Draft b", sourceSnippet: "Source", confidence: 0.9
+            ),
+        ])
+        let summaries = PartiallyFailingSummaryStore(failOnAddNumber: 2)
+        let viewModel = ReviewQueueViewModel(courseId: "c1", store: store, summaries: summaries)
+        await viewModel.load()
+
+        await viewModel.approveAll()
+
+        let afterFailure = try await store.reviewItems(courseId: "c1")
+        let statuses: [String: ReviewStatus] = Dictionary(
+            uniqueKeysWithValues: afterFailure.map { ($0.id, $0.status) }
+        )
+        #expect(statuses.values.filter { $0 == ReviewStatus.approved }.count == 1)
+        #expect(statuses.values.filter { $0 == ReviewStatus.pending }.count == 1)
+        #expect(viewModel.error == AppError.server(reference: "summary-store-failed"))
+        #expect(try await summaries.all().count == 1)
+
+        await summaries.allowRetry()
+        await viewModel.approveAll()
+
+        let afterRetry = try await store.reviewItems(courseId: "c1")
+        #expect(afterRetry.allSatisfy { $0.status == ReviewStatus.approved })
+        #expect(try await summaries.all().count == 2)
     }
 }
