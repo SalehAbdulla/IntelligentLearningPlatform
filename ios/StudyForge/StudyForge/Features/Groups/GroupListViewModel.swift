@@ -271,12 +271,28 @@ final class GroupListViewModel {
         group.hasUnreadChat(uid: meUid, named: name)
     }
 
-    func delete(_ group: StudyGroup) async {
+    /// Deletes a group — the OWNER's act, enforced HERE and not only by hiding the swipe action.
+    ///
+    /// The list offers the swipe only on a group this student owns, but a UI that hides a control is not
+    /// an authorisation: this gate is what makes a non-owner's call do NOTHING rather than rely on a
+    /// button never being tapped. It is the same `isHost` rule the board's delete and the usage count
+    /// use, so the three cannot disagree about who owns what.
+    ///
+    /// The deletion IS the cascade — the chat messages, the shared resources, the planner's tasks and
+    /// every read marker are fields of the record — so there is nothing else to clean up here.
+    /// `load()` then refreshes the list and the "Private groups used" line together.
+    ///
+    /// - Returns: `true` when the group was removed, so a caller can reason about it.
+    @discardableResult
+    func delete(_ group: StudyGroup) async -> Bool {
+        guard group.isHost(uid: meUid, named: me) else { return false }
         do {
             try await store.delete(id: group.id)
             await load()
+            return true
         } catch {
             state = .failed(AppError.from(error))
+            return false
         }
     }
 
