@@ -87,10 +87,13 @@ struct GroupListViewModelTests {
         #expect(viewModel.joinError == L10n.groupJoinAlreadyMember.string)
     }
 
-    @Test("Only one group may exist for a subject")
+    @Test("Only one private group may exist for a subject")
     func duplicateSubjectIsRefused() async throws {
+        // The guard is about a student's own groups. A PUBLIC subject group is the shared space a
+        // tutor's course opened, so it must not stop that student opening a private one — see
+        // `GroupRulesTests`.
         let store = InMemoryGroupStore(seededWith: [
-            StudyGroup(id: "g1", name: "Databases", subject: "Databases")
+            StudyGroup(id: "g1", name: "Databases", subject: "Databases", kind: .privateRevision)
         ])
         let viewModel = GroupListViewModel(store: store)
         viewModel.name = "Second Databases"
