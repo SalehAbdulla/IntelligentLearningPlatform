@@ -196,7 +196,7 @@ struct ManageSubscriptionViewModelTests {
 
         #expect(viewModel.availableStars == 0)
         #expect(viewModel.availableCoupon == nil)
-        #expect(viewModel.starsAndDiscountLine == "Stars: 0 · 50 more stars to BHD 0.580 off Plus")
+        #expect(viewModel.starsAndDiscountLine == "Stars: 0 · 50 more stars to BHD\u{00A0}0.580 off Plus")
     }
 
     @Test("100 stars issues both coupons, and the line names the bigger one with its code")
@@ -216,7 +216,7 @@ struct ManageSubscriptionViewModelTests {
         #expect(pro.plan == .pro, "the most valuable coupon the balance covers")
         #expect(pro.amountFils == 1_500)
         #expect(viewModel.starsAndDiscountLine
-            == "Stars: 100 · Coupon \(pro.code) — BHD 1.500 off Pro")
+            == "Stars: 100 · Coupon \(pro.code) — BHD\u{00A0}1.500 off Pro")
 
         // Both tiers were issued here too, exactly as the stars screen and the checkout issue them.
         #expect(try await coupons.coupons(for: "u1").map(\.plan) == [.plus, .pro])
