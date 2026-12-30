@@ -115,6 +115,8 @@ struct L10nTests {
             "savedCards", "receipt",
             // F13 — the star rewards screen and the coupons its tiers issue.
             "reward",
+            // F13 — the wallet ledger's reasons.
+            "wallet",
         ]
 
         for key in L10n.allCases {
