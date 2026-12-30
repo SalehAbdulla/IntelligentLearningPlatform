@@ -152,7 +152,11 @@ struct GroupListView: View {
                 groupList
             }
         }
-        .background(ColorTokens.surface)
+        // ONE navy surface for the WHOLE screen, edge to edge. `ignoresSafeArea` is the load-bearing
+        // part: a plain `.background(_:)` fills the view's FRAME, and a frame stops at the safe-area
+        // insets — so the status-bar strip, the home-indicator strip and the area behind the floating
+        // tab bar were left to the window, which paints BLACK in dark mode. Those strips are the black.
+        .background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -202,6 +206,9 @@ struct GroupListView: View {
                 } label: {
                     row(group)
                 }
+                // The row paints nothing of its own, so the List can never draw a different colour
+                // behind one row than behind the screen.
+                .listRowBackground(Color.clear)
             }
 
             // Lets the last group scroll fully clear of the floating tab bar.
@@ -212,6 +219,9 @@ struct GroupListView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        // Stated on the list as well as on the screen, so the platform's own list background can never
+        // show through a transparent scroll view.
+        .background(ColorTokens.surface)
     }
 
     private func row(_ group: StudyGroup) -> some View {
@@ -323,8 +333,11 @@ struct GroupListView: View {
             }
             .padding(.top, Spacing.s2)
         }
-        .frame(maxWidth: .infinity, alignment: .center)
+        // Capped and centred: no container, no fill, no stroke — the copy and the two buttons sit
+        // directly on the navy, and on an iPad the column stays readable instead of stretching.
+        .frame(maxWidth: Layout.maxContentWidth, alignment: .center)
         .padding(Layout.screenMargin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         // `.contain`, not `.combine`: the two buttons stay reachable controls.
         .accessibilityElement(children: .contain)
     }
@@ -388,7 +401,7 @@ struct GroupListView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.newGroupTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -444,7 +457,7 @@ struct GroupListView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.joinTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
