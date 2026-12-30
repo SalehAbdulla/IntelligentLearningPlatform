@@ -120,6 +120,22 @@ struct GroupResource: Identifiable, Equatable, Sendable, Codable {
 }
 
 /// A group revision space.
+///
+/// Two KINDS, because a group is created two different ways and offers different things.
+///
+/// A **public subject** group is created with a tutor's course: one shared space per subject, where
+/// the competitions live. A **private revision** group is one a student makes by hand for their own
+/// circle; it keeps its chat and its board, and offers no competitions, because nothing was published
+/// to it.
+enum GroupKind: String, Sendable, CaseIterable, Codable {
+
+    /// The shared space for one subject. Competitions run here.
+    case publicSubject
+
+    /// A student's own revision space, created by hand.
+    case privateRevision
+}
+
 struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
     let id: String
     var name: String
@@ -133,6 +149,12 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
 
     /// Optional public subject key. A group is one shared revision space for a subject.
     var subject: String?
+
+    /// What the group is for: a public subject space or a student's private revision space.
+    ///
+    /// Defaulted to `publicSubject` because every group stored before this field existed WAS a
+    /// subject space, and that is also what a tutor's course creates.
+    var kind: GroupKind
 
     var members: [GroupMember]
     var messages: [GroupMessage]
@@ -150,6 +172,7 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         coverSeed: Int? = nil,
         inviteCode: String = StudyGroup.makeInviteCode(),
         subject: String? = nil,
+        kind: GroupKind = .publicSubject,
         members: [GroupMember] = [],
         messages: [GroupMessage] = [],
         resources: [GroupResource] = [],
@@ -162,6 +185,7 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         self.coverSeed = coverSeed ?? Self.seed(for: name)
         self.inviteCode = inviteCode
         self.subject = subject
+        self.kind = kind
         self.members = members
         self.messages = messages
         self.resources = resources
@@ -169,6 +193,9 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
+
+    /// Whether this group is the shared subject space, and so the only place competitions run.
+    var isPublicSubject: Bool { kind == .publicSubject }
 
     var memberCount: Int { members.count }
 
@@ -206,5 +233,50 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
     static func makeInviteCode() -> String {
         let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
         return String((0..<6).map { _ in alphabet.randomElement() ?? "A" })
+    }
+}
+
+// MARK: - Codable
+
+extension StudyGroup {
+
+    /// Keys spelled out because `init(from:)` reads `kind` leniently.
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case coverSeed
+        case inviteCode
+        case subject
+        case kind
+        case members
+        case messages
+        case resources
+        case nextSessionAt
+        case createdAt
+        case updatedAt
+    }
+
+    /// Decodes a stored group, tolerating one field earlier builds never wrote.
+    ///
+    /// `kind` arrived with the public/private split. A group saved before it has no key at all, and a
+    /// strict decoder would refuse the file — taking every group, its chat and its board with it. So
+    /// the absent key reads as `publicSubject`, which is what those groups were. Every field that has
+    /// always existed stays required, because a missing one of those is real corruption.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(String.self, forKey: .id),
+            name: try container.decode(String.self, forKey: .name),
+            coverSeed: try container.decodeIfPresent(Int.self, forKey: .coverSeed),
+            inviteCode: try container.decode(String.self, forKey: .inviteCode),
+            subject: try container.decodeIfPresent(String.self, forKey: .subject),
+            kind: try container.decodeIfPresent(GroupKind.self, forKey: .kind) ?? .publicSubject,
+            members: try container.decode([GroupMember].self, forKey: .members),
+            messages: try container.decode([GroupMessage].self, forKey: .messages),
+            resources: try container.decode([GroupResource].self, forKey: .resources),
+            nextSessionAt: try container.decodeIfPresent(Date.self, forKey: .nextSessionAt),
+            createdAt: try container.decode(Date.self, forKey: .createdAt),
+            updatedAt: try container.decode(Date.self, forKey: .updatedAt)
+        )
     }
 }
