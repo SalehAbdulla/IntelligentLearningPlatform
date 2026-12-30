@@ -389,13 +389,15 @@ struct StudyPlanWizardClockTests {
     }
 
     /// Everything `generate()` requires, set explicitly through the public API so the fixture never
-    /// depends on the view model's current defaults: one subject, weekly hours, intensity.
-    /// `availabilityIsValid` is satisfied because `blockedDays` starts empty, and each case sets
+    /// depends on the view model's current defaults: one subject, days, part of the day, intensity.
+    /// Selecting every day leaves `blockedDays` empty, and each case sets
     /// `hasDeadline`/`deadline` itself.
     private func configureGeneration(_ viewModel: StudyPlanWizardViewModel) {
         viewModel.subjectText = "Maths"
         viewModel.addSubject()
-        viewModel.weeklyHours = 8
+        // Weekly hours are derived, so choose what they come from: every day, in the evening.
+        for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
+        viewModel.select(.evening)
         viewModel.intensity = .balanced
     }
 
