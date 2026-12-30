@@ -1480,6 +1480,129 @@ struct GroupDeleteCascadeTests {
     }
 }
 
+// MARK: - Owner-only delete, and a group deleted under a member's feet
+
+@Suite("Owner-only delete and deleted groups (F09)")
+@MainActor
+struct GroupOwnerDeleteTests {
+
+    /// A group with an owner (Sara), another member (Omar), and something of each kind to cascade.
+    private func doomed() -> StudyGroup {
+        StudyGroup(
+            id: "g1",
+            name: "Database revision",
+            members: [
+                GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara"),
+                GroupMember(name: "Omar", uid: "uid_omar"),
+            ],
+            messages: [GroupMessage(senderName: "Omar", text: "Anyone free at 6?")],
+            resources: [GroupResource(kind: .deck, referenceId: "d1", title: "Hashing", pinnedBy: "Omar")],
+            tasks: [GroupTask(title: "Read chapter 4", createdByName: "Sara Ali")]
+        )
+    }
+
+    /// Nothing bought, so the plan is Free: one group of five members. Pinned with an in-memory store
+    /// rather than left to the default file store, so the usage assertions below cannot pick up a
+    /// subscription file from the machine.
+    private func freePlan() -> InMemorySubscriptionStore { InMemorySubscriptionStore() }
+
+    @Test("A member's swipe delete does nothing — the MODEL refuses it, not only the hidden button")
+    func memberCannotDeleteFromTheList() async throws {
+        let store = InMemoryGroupStore(seededWith: [doomed()])
+        let viewModel = GroupListViewModel(
+            store: store, meUid: "uid_omar", me: "Omar", subscriptions: freePlan()
+        )
+        await viewModel.load()
+        let group = try #require(viewModel.groups.first)
+
+        let removed = await viewModel.delete(group)
+
+        #expect(removed == false, "a non-owner's delete is refused")
+        #expect(try await store.group(id: "g1") != nil, "the group is untouched")
+        #expect(viewModel.groups.count == 1, "and it is still on the list")
+    }
+
+    @Test("A stranger's swipe delete does nothing either")
+    func strangerCannotDeleteFromTheList() async throws {
+        let store = InMemoryGroupStore(seededWith: [doomed()])
+        let viewModel = GroupListViewModel(
+            store: store, meUid: "uid_nobody", me: "Nobody", subscriptions: freePlan()
+        )
+        await viewModel.load()
+        let group = try #require(viewModel.groups.first)
+
+        #expect(await viewModel.delete(group) == false)
+        #expect(try await store.group(id: "g1") != nil)
+    }
+
+    @Test("The owner's delete removes the group, its chat and its pins, and frees the slot")
+    func ownerDeleteRemovesAndFreesTheSlot() async throws {
+        let store = InMemoryGroupStore(seededWith: [doomed()])
+        let viewModel = GroupListViewModel(
+            store: store, meUid: "uid_sara", me: "Sara Ali", subscriptions: freePlan()
+        )
+        await viewModel.load()
+        #expect(viewModel.usageTitle == "Private groups used: 1 of 1", "Free allows one, and it is used")
+        let group = try #require(viewModel.groups.first)
+
+        let removed = await viewModel.delete(group)
+
+        #expect(removed)
+        #expect(try await store.group(id: "g1") == nil,
+                "the record is gone — and the chat, the pins and the planner are fields of it")
+        #expect(viewModel.usageTitle == "Private groups used: 0 of 1", "the slot is free again")
+    }
+
+    @Test("The board refuses a member's delete too")
+    func memberCannotDeleteFromTheBoard() async throws {
+        let store = InMemoryGroupStore(seededWith: [doomed()])
+        let viewModel = GroupDetailViewModel(groupId: "g1", store: store)
+        await viewModel.load()
+
+        let removed = await viewModel.deleteGroup(uid: "uid_omar", name: "Omar")
+
+        #expect(removed == false)
+        #expect(try await store.group(id: "g1") != nil)
+    }
+
+    @Test("A reload that finds the group gone reports it as deleted, so the board can pop")
+    func reloadNoticesTheDelete() async throws {
+        let store = InMemoryGroupStore(seededWith: [doomed()])
+        let viewModel = GroupDetailViewModel(groupId: "g1", store: store)
+        await viewModel.load()
+        #expect(viewModel.wasDeleted == false, "it is there when the board opens")
+
+        // The owner deletes it — this store is where that lands for everyone on the device.
+        try await store.delete(id: "g1")
+        await viewModel.reload()
+
+        #expect(viewModel.wasDeleted, "the board knows to leave, and the list explains why")
+    }
+
+    @Test("A reload leaves the board on screen until the answer arrives")
+    func reloadDoesNotBlankTheBoard() async throws {
+        let store = InMemoryGroupStore(seededWith: [doomed()])
+        let viewModel = GroupDetailViewModel(groupId: "g1", store: store)
+        await viewModel.load()
+
+        await viewModel.reload()
+
+        #expect(viewModel.group != nil, "a reload must not flash the spinner over a board that is fine")
+        #expect(viewModel.isLoading == false)
+    }
+
+    @Test("A first read that finds nothing is a stale id, NOT a deletion")
+    func missingGroupIsNotADeletion() async {
+        let viewModel = GroupDetailViewModel(groupId: "gone", store: InMemoryGroupStore())
+
+        await viewModel.load()
+
+        #expect(viewModel.wasDeleted == false,
+                "\"your owner deleted it\" would be a lie about an id that never resolved")
+        #expect(viewModel.error != nil, "it is the error state the board already knows how to show")
+    }
+}
+
 // MARK: - Plan limits
 
 @Suite("Group plan limits (F09)")
