@@ -144,7 +144,7 @@ struct GroupDetailView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(ColorTokens.surface)
+        .background { ColorTokens.surface.ignoresSafeArea() }
         .modifier(GroupBoardBar(title: viewModel.group?.name ?? "", menu: groupMenu))
         // ONE task for both, deliberately: the presence watch has to be cancelled with the screen, so
         // it belongs to the same lifecycle as loading rather than to a second, parallel modifier.
@@ -463,7 +463,7 @@ struct GroupDetailView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.editTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -770,7 +770,7 @@ struct GroupDetailView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.addResourceTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -943,7 +943,7 @@ struct GroupDetailView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.examHeading)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
