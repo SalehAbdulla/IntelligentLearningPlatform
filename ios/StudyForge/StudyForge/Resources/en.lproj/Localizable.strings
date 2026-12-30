@@ -472,7 +472,14 @@
 "progress.emptyBody"      = "Import a material, take a quiz or complete a study session and your progress will appear here.";
 "progress.mastery"        = "Mastery";
 "progress.streak"         = "Day streak";
-"progress.hoursThisWeek"  = "This week";
+"progress.hoursThisWeek"  = "Planned time this week";
+"progress.contributions"  = "Your contributions";
+"progress.contributionsEmpty" = "Nothing saved yet. Summaries, decks and quiz attempts appear here.";
+"progress.noCourse"       = "No course";
+"progress.forgottenCount" = "Forgotten %d times";
+"progress.topicCorrectWrong" = "%1$d correct · %2$d wrong";
+"progress.quizTopics"     = "Quiz topics";
+"progress.deckForgotten"  = "Flashcard decks";
 "progress.hoursValue"     = "%d h";
 "progress.weeklyHeading"  = "This week's activity";
 "progress.goalHeading"    = "Weekly goal";
@@ -485,7 +492,7 @@
 "progress.noSubjects"     = "Create a study plan to track subjects here.";
 "progress.noSessions"     = "No sessions yet";
 "progress.radarTitle"     = "Topic strength";
-"progress.radarEmpty"     = "Take a quiz to build your topic map.";
+"progress.radarEmpty"     = "Answer quizzes in at least 3 topics to see your topic map.";
 "progress.weakTopicsHeading" = "Focus on these";
 "progress.noWeakTopics"   = "No weak topics yet. Take a quiz to find them.";
 "progress.masteryValue"   = "%d%%";
@@ -509,7 +516,7 @@
 "progress.durationMinutes"      = "%dm";
 "progress.durationHoursMinutes" = "%dh %dm";
 "progress.openStudyPlan"  = "Open study plan";
-"progress.subjectBreakdown" = "%d done, %d skipped, %d missed, %d upcoming · %@ studied";
+"progress.subjectBreakdown" = "%d done, %d skipped, %d missed, %d upcoming · %@ planned";
 "progress.studyBest"      = "Best";
 "progress.studyRecent"    = "Last 3";
 "progress.spacedBreakdown" = "%d overdue, %d today, %d in the next 7 days";
@@ -552,7 +559,7 @@
 /* ── F07 Export report (G13) ────────────────────────────────────────────── */
 "progress.export.title"        = "Export report";
 "progress.export.period"       = "Period";
-"progress.export.minutes"      = "Minutes studied";
+"progress.export.minutes"      = "Planned minutes";
 "progress.export.activeDays"   = "Active days";
 "progress.export.planCompletion" = "Plan completion";
 "progress.export.planCompletionValue" = "%d of %d sessions";
@@ -569,7 +576,7 @@
 "progress.subjectNextSession"  = "Next session";
 "progress.subjectLastCompleted" = "Last completed";
 "progress.subjectDoneOfTotal"  = "%d of %d sessions done";
-"progress.subjectTimeStudied"  = "Time studied";
+"progress.subjectTimeStudied"  = "Planned time";
 "progress.subjectAdherenceNote" = "This shows how much of your plan is done, not how well you know the subject.";
 "progress.openAchievements"    = "Achievements";
 "progress.openExport"          = "Export report";
