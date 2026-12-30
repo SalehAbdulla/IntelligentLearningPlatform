@@ -164,4 +164,37 @@ struct CalendarStudyPlanTests {
         #expect(entries.dropFirst().first?.status == .skipped, "a skipped session says skipped")
         #expect(entries.last?.status == .upcoming)
     }
+
+    @Test("A started session reads In progress, not Upcoming")
+    func startedSessionReadsInProgress() async {
+        // 22:13 is the pinned clock, so the 10:00 session is under way and the 23:00 one is still
+        // ahead — both on the same day, which is the day being asked about.
+        let running = StudySession(
+            id: "running",
+            subject: "Databases",
+            estimatedMinutes: 45,
+            scheduledAt: moment(hour: 10, on: today),
+            startedAt: moment(hour: 10, on: today)
+        )
+        let model = viewModel(sessions: [
+            running,
+            session(id: "ahead", at: moment(hour: 23, on: today)),
+        ])
+        await model.load()
+
+        let entries = model.planEntries(on: today)
+        let inProgress = entries.first { $0.id == "plan-session-running" }
+        let ahead = entries.first { $0.id == "plan-session-ahead" }
+
+        // The derivation cannot tell the two apart — a started session is `.upcoming` too — which is
+        // exactly why the row carries `isInProgress` and words the state from it.
+        #expect(inProgress?.status == .upcoming)
+        #expect(inProgress?.isInProgress == true)
+        #expect(inProgress?.statusText == L10n.planInProgress.string, "a session under way says In progress")
+        #expect(ahead?.isInProgress == false)
+        #expect(
+            ahead?.statusText == L10n.calendarStudyPlanUpcoming.string,
+            "one that has not begun still says Upcoming"
+        )
+    }
 }
