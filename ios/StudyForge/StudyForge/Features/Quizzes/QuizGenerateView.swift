@@ -16,6 +16,7 @@ struct QuizGenerateView: View {
 
     @State private var viewModel: QuizGenerateViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         initialMaterial: Material?,
@@ -54,6 +55,8 @@ struct QuizGenerateView: View {
                 .padding(Layout.screenMargin)
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
+                .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.phase)
+                .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.questions.map(\.id))
             }
             .background(ColorTokens.surface)
             .navigationTitle(viewModel.title)
@@ -80,9 +83,10 @@ struct QuizGenerateView: View {
                 Button { viewModel.choose(material) } label: {
                     HStack(spacing: Spacing.s3) {
                         Image(systemName: material.source.symbolName)
-                            .font(.sfBody)
+                            .font(.sfBodyEmph)
                             .foregroundStyle(ColorTokens.primary)
-                            .frame(minWidth: Spacing.s6, alignment: .leading)
+                            .frame(width: 40, height: 40)
+                            .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
                             .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: Spacing.s1) {
@@ -96,12 +100,22 @@ struct QuizGenerateView: View {
                         }
 
                         Spacer(minLength: 0)
+
+                        Image(systemName: "chevron.right")
+                            .font(.sfFootnote.weight(.semibold))
+                            .foregroundStyle(ColorTokens.textTertiary)
+                            .accessibilityHidden(true)
                     }
                     .padding(Spacing.s3)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                            .strokeBorder(ColorTokens.outline)
+                    )
+                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(QuizPressStyle(reduceMotion: reduceMotion))
             }
         }
     }
@@ -111,9 +125,12 @@ struct QuizGenerateView: View {
     private var config: some View {
         VStack(alignment: .leading, spacing: Spacing.s6) {
             if let material = viewModel.selectedMaterial {
-                Text(material.title)
+                Label(material.title, systemImage: material.source.symbolName)
                     .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textSecondary)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .padding(.horizontal, Spacing.s3)
+                    .padding(.vertical, Spacing.s2)
+                    .background(ColorTokens.primaryContainer, in: Capsule())
             }
 
             SFSegmentedField(
@@ -143,8 +160,16 @@ struct QuizGenerateView: View {
                         options: [5, 10, 15, 20],
                         title: { viewModel.minutesTitle($0) }
                     )
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
+            .padding(Spacing.s4)
+            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+            .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.timerEnabled)
+
+            Label(QuizCopy.grounded, systemImage: "checkmark.shield.fill")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.successText)
 
             SFPrimaryButton(
                 title: viewModel.generateTitle,
@@ -159,8 +184,14 @@ struct QuizGenerateView: View {
 
     private var generating: some View {
         VStack(spacing: Spacing.s4) {
+            Image(systemName: "sparkles")
+                .font(.sfDisplayL)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(width: 96, height: 96)
+                .background(ColorTokens.primaryContainer, in: .circle)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+
             ProgressView()
-                .controlSize(.large)
                 .tint(ColorTokens.primary)
 
             Text(viewModel.generatingTitle)
@@ -172,6 +203,10 @@ struct QuizGenerateView: View {
                 .foregroundStyle(ColorTokens.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+
+            Label(QuizCopy.grounded, systemImage: "checkmark.shield.fill")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.successText)
         }
         // The spinner and both lines are one announcement while the router works.
         .accessibilityElement(children: .combine)
@@ -188,20 +223,56 @@ struct QuizGenerateView: View {
                 .foregroundStyle(ColorTokens.textPrimary)
 
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                ForEach(Array(viewModel.questions.enumerated()), id: \.offset) { _, question in
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
-                        Text(question.stem)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(question.topic)
-                            .font(.sfCaption)
-                            .foregroundStyle(ColorTokens.textSecondary)
+                ForEach(Array(viewModel.questions.enumerated()), id: \.element.id) { index, question in
+                    HStack(alignment: .top, spacing: Spacing.s3) {
+                        Text("\(index + 1)")
+                            .font(.sfCaption.weight(.bold))
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(width: 26, height: 26)
+                            .background(ColorTokens.primaryContainer, in: .circle)
+                            .accessibilityHidden(true)
+
+                        VStack(alignment: .leading, spacing: Spacing.s2) {
+                            Text(question.stem)
+                                .font(.sfBodyEmph)
+                                .foregroundStyle(ColorTokens.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            if question.options.indices.contains(question.correctOptionIndex) {
+                                Label(question.options[question.correctOptionIndex], systemImage: "checkmark.circle.fill")
+                                    .font(.sfFootnote)
+                                    .foregroundStyle(ColorTokens.successText)
+                                    .lineLimit(2)
+                            }
+
+                            Label(question.topic, systemImage: "tag.fill")
+                                .font(.sfCaption.weight(.semibold))
+                                .foregroundStyle(ColorTokens.secondaryText)
+                                .padding(.horizontal, Spacing.s2)
+                                .padding(.vertical, 2)
+                                .background(ColorTokens.secondary.opacity(0.16), in: Capsule())
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+
+                        Button {
+                            viewModel.removeQuestion(id: question.id)
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.sfFootnote)
+                                .foregroundStyle(ColorTokens.error)
+                                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(QuizCopy.remove)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(Spacing.s3)
-                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
-                    .accessibilityElement(children: .combine)
+                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                            .strokeBorder(ColorTokens.outline)
+                    )
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }
 
@@ -230,6 +301,7 @@ struct QuizGenerateView: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.sfDisplayL)
                 .foregroundStyle(ColorTokens.successText)
+                .symbolEffect(.bounce, value: viewModel.savedQuiz != nil)
                 .accessibilityHidden(true)
 
             Text(viewModel.savedTitle)

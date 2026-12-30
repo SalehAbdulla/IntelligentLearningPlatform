@@ -171,7 +171,7 @@ struct QuizQuestion: Identifiable, Equatable, Sendable, Codable {
 struct QuizResponse: Identifiable, Equatable, Sendable, Codable {
     let questionId: String
 
-    /// `nil` means the question was skipped — kept optional for the day skipping is added.
+    /// `nil` means the question was skipped.
     var selectedOptionIndex: Int?
 
     var isCorrect: Bool
@@ -185,13 +185,22 @@ struct QuizAttempt: Identifiable, Equatable, Sendable, Codable {
     let id: String
     var responses: [QuizResponse]
     let createdAt: Date
+    var durationSeconds: Int?
 
-    init(id: String = UUID().uuidString, responses: [QuizResponse] = [], createdAt: Date = .now) {
+    init(
+        id: String = UUID().uuidString,
+        responses: [QuizResponse] = [],
+        createdAt: Date = .now,
+        durationSeconds: Int? = nil
+    ) {
         self.id = id
         self.responses = responses
         self.createdAt = createdAt
+        self.durationSeconds = durationSeconds
     }
 
+    var answeredCount: Int { responses.filter { $0.selectedOptionIndex != nil }.count }
+    var skippedCount: Int { totalCount - answeredCount }
     var correctCount: Int { responses.filter(\.isCorrect).count }
     var totalCount: Int { responses.count }
     var scoreFraction: Double { totalCount == 0 ? 0 : Double(correctCount) / Double(totalCount) }
@@ -220,5 +229,61 @@ struct QuizRating: Identifiable, Equatable, Sendable, Codable {
         self.reviewerUid = reviewerUid
         self.rating = min(5, max(1, rating))
         self.createdAt = createdAt
+    }
+}
+
+extension Quiz {
+
+    static let weakTopicThreshold = 0.6
+
+    func topicScores(for attempt: QuizAttempt) -> [QuizTopicScore] {
+        var order: [String] = []
+        var grouped: [String: [QuizQuestion]] = [:]
+        for question in questions {
+            if grouped[question.topic] == nil {
+                order.append(question.topic)
+            }
+            grouped[question.topic, default: []].append(question)
+        }
+        var scores: [QuizTopicScore] = []
+        for topic in order {
+            let ids = Set((grouped[topic] ?? []).map(\.id))
+            let relevant = attempt.responses.filter { ids.contains($0.questionId) }
+            scores.append(QuizTopicScore(
+                topic: topic,
+                correct: relevant.filter(\.isCorrect).count,
+                total: relevant.count
+            ))
+        }
+        return scores
+    }
+
+    func weakTopics(for attempt: QuizAttempt) -> [QuizTopicScore] {
+        topicScores(for: attempt)
+            .filter { $0.total > 0 && $0.fraction < Self.weakTopicThreshold }
+            .sorted { $0.fraction < $1.fraction }
+    }
+
+    func missedTopics(for attempt: QuizAttempt) -> [String] {
+        let missed = Set(attempt.responses.filter { !$0.isCorrect }.map(\.questionId))
+        var topics: [String] = []
+        for question in questions where missed.contains(question.id) && !topics.contains(question.topic) {
+            topics.append(question.topic)
+        }
+        return topics
+    }
+
+    func retake(topics: [String], now: Date = .now) -> Quiz? {
+        let wanted = Set(topics)
+        let picked = questions.filter { wanted.contains($0.topic) }
+        guard !picked.isEmpty else { return nil }
+        return Quiz(
+            title: title,
+            materialId: materialId,
+            questionType: questionType,
+            questions: picked,
+            timerMinutes: nil,
+            createdAt: now
+        )
     }
 }

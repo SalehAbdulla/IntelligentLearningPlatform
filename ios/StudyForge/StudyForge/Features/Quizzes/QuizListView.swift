@@ -13,6 +13,9 @@ struct QuizListView: View {
     @State private var viewModel: QuizListViewModel
     @State private var isCreating = false
     @State private var quizToTake: Quiz?
+    @State private var pendingDeletion: Quiz?
+    @State private var hasAppeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let materialStore: any MaterialStore
     private let quizStore: any QuizStore
@@ -28,23 +31,25 @@ struct QuizListView: View {
         self.materialStore = materialStore
         self.quizStore = quizStore
         self.router = router
-        _viewModel = State(initialValue: QuizListViewModel(store: quizStore))
+        _viewModel = State(initialValue: QuizListViewModel(store: quizStore, materials: materialStore))
     }
 
     var body: some View {
-        Group {
-            if viewModel.isLoading {
+        ZStack {
+            if viewModel.isLoading && viewModel.quizzes.isEmpty {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = viewModel.error {
                 SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                     .padding(Layout.screenMargin)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else if viewModel.isEmpty {
                 emptyState
             } else {
                 quizList
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -56,7 +61,9 @@ struct QuizListView: View {
                 .accessibilityLabel(L10n.quizNewQuiz.string)
             }
         }
-        .sheet(isPresented: $isCreating) {
+        .sheet(isPresented: $isCreating, onDismiss: {
+            Task { await viewModel.load() }
+        }) {
             QuizGenerateView(
                 initialMaterial: nil,
                 materialStore: materialStore,
@@ -65,71 +72,232 @@ struct QuizListView: View {
                 ownerUid: container?.session?.id
             )
         }
-        .sheet(item: $quizToTake) { quiz in
+        .sheet(item: $quizToTake, onDismiss: {
+            Task { await viewModel.load() }
+        }) { quiz in
             QuizTakeView(quiz: quiz, store: quizStore)
+        }
+        .confirmationDialog(
+            QuizCopy.deleteTitle(pendingDeletion?.title ?? ""),
+            isPresented: isConfirmingDeletion,
+            titleVisibility: .visible,
+            presenting: pendingDeletion
+        ) { quiz in
+            Button(QuizCopy.deleteConfirm, role: .destructive) {
+                Task { await viewModel.delete(quiz) }
+            }
+            Button(L10n.commonCancel.string, role: .cancel) {}
+        } message: { _ in
+            Text(QuizCopy.deleteMessage)
         }
         .task { await viewModel.load() }
     }
 
+    private var isConfirmingDeletion: Binding<Bool> {
+        Binding(
+            get: { pendingDeletion != nil },
+            set: { isPresented in
+                if !isPresented {
+                    pendingDeletion = nil
+                }
+            }
+        )
+    }
+
     private var quizList: some View {
         List {
-            ForEach(viewModel.quizzes) { quiz in
+            if let average = viewModel.averageScore {
+                summaryCard(average: average)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: Spacing.s2, leading: Layout.screenMargin, bottom: Spacing.s2, trailing: Layout.screenMargin))
+            }
+
+            ForEach(Array(viewModel.quizzes.enumerated()), id: \.element.id) { index, quiz in
                 row(quiz)
+                    .opacity(hasAppeared ? 1 : 0)
+                    .offset(y: hasAppeared || reduceMotion ? 0 : 14)
+                    .animation(
+                        Motion.respecting(Motion.standard, reduceMotion: reduceMotion)
+                            .delay(reduceMotion ? 0 : Double(min(index, 10)) * 0.05),
+                        value: hasAppeared
+                    )
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: Spacing.s1, leading: Layout.screenMargin, bottom: Spacing.s1, trailing: Layout.screenMargin))
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            pendingDeletion = quiz
+                        } label: {
+                            Label(L10n.commonDelete.string, systemImage: "trash")
+                        }
+                    }
+                    .accessibilityAction(named: L10n.commonDelete.string) {
+                        pendingDeletion = quiz
+                    }
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .refreshable { await viewModel.load() }
+        .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.quizzes.map(\.id))
+        .onAppear { hasAppeared = true }
+    }
+
+    private func summaryCard(average: Int) -> some View {
+        HStack(spacing: Spacing.s4) {
+            scoreRing(percent: average, size: 56, lineWidth: 6)
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(viewModel.title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                Text(QuizCopy.questionCount(viewModel.quizzes.reduce(0) { $0 + $1.questions.count }))
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Spacing.s4)
+        .background {
+            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                .fill(ColorTokens.surfaceVariant)
+            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                .fill(LinearGradient(colors: [ColorTokens.primary.opacity(0.16), .clear], startPoint: .leading, endPoint: .trailing))
+        }
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                .strokeBorder(ColorTokens.primary.opacity(0.35))
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    private func tint(for percent: Int) -> Color {
+        switch percent {
+        case 80...: ColorTokens.success
+        case 50..<80: ColorTokens.warning
+        default: ColorTokens.error
+        }
+    }
+
+    private func scoreRing(percent: Int?, size: CGFloat, lineWidth: CGFloat) -> some View {
+        let color = percent.map { tint(for: $0) } ?? ColorTokens.textTertiary
+        return ZStack {
+            Circle().stroke(color.opacity(0.2), lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: hasAppeared ? Double(percent ?? 0) / 100 : 0)
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion).delay(reduceMotion ? 0 : 0.2), value: hasAppeared)
+            Text(percent.map { "\($0)%" } ?? "–")
+                .font(.sfCaption.weight(.bold))
+                .foregroundStyle(ColorTokens.textPrimary)
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 
     private func row(_ quiz: Quiz) -> some View {
-        HStack(spacing: Spacing.s3) {
-            VStack(alignment: .leading, spacing: Spacing.s1) {
-                Text(quiz.title)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .lineLimit(2)
+        let attempt = quiz.latestAttempt
+        let missed = viewModel.missedTopics(quiz)
+        return VStack(alignment: .leading, spacing: Spacing.s3) {
+            HStack(alignment: .top, spacing: Spacing.s3) {
+                scoreRing(percent: attempt?.scorePercent, size: 52, lineWidth: 5)
 
-                if let attempt = quiz.latestAttempt {
-                    Text(L10n.quizScore.string(attempt.correctCount, attempt.totalCount))
-                        .font(.sfFootnote)
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    Text(quiz.title)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textPrimary)
+                        .lineLimit(2)
+
+                    if let source = viewModel.sourceTitle(quiz) {
+                        Label(source, systemImage: "doc.text")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .lineLimit(1)
+                    }
+
+                    HStack(spacing: Spacing.s3) {
+                        Label(QuizCopy.questionCount(quiz.questions.count), systemImage: "list.number")
+                        if let minutes = quiz.timerMinutes {
+                            Label(L10n.quizMinutes.string(minutes), systemImage: "timer")
+                        }
+                        if let attempt {
+                            Label(QuizCopy.relativeDate(attempt.createdAt), systemImage: "clock")
+                        } else {
+                            Label(QuizCopy.notTaken, systemImage: "sparkles")
+                        }
+                    }
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .labelStyle(.titleAndIcon)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if !missed.isEmpty {
+                SFChipFlow(spacing: Spacing.s1, lineSpacing: Spacing.s1) {
+                    Text(QuizCopy.missed)
+                        .font(.sfCaption.weight(.semibold))
                         .foregroundStyle(ColorTokens.textSecondary)
+                    ForEach(missed, id: \.self) { topic in
+                        Text(topic)
+                            .font(.sfCaption)
+                            .foregroundStyle(ColorTokens.error)
+                            .lineLimit(1)
+                            .padding(.horizontal, Spacing.s2)
+                            .padding(.vertical, 2)
+                            .background(ColorTokens.error.opacity(0.14), in: Capsule())
+                    }
                 }
             }
 
-            Spacer(minLength: Spacing.s2)
-
             Button { quizToTake = quiz } label: {
-                Text(viewModel.retakeTitle)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(minHeight: Layout.minTouchTarget)
+                Label(attempt == nil ? L10n.quizTakeTitle.string : viewModel.retakeTitle, systemImage: attempt == nil ? "play.fill" : "arrow.clockwise")
+                    .font(.sfCallout.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                    .background(ColorTokens.primary, in: .rect(cornerRadius: Radius.m))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(viewModel.retakeTitle)
+            .buttonStyle(QuizPressStyle(reduceMotion: reduceMotion))
         }
-        .padding(.vertical, Spacing.s2)
-        .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                Task { await viewModel.delete(quiz) }
-            } label: {
-                Label(L10n.commonDelete.string, systemImage: "trash")
-            }
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .overlay(alignment: .leading) {
+            UnevenRoundedRectangle(topLeadingRadius: Radius.l, bottomLeadingRadius: Radius.l)
+                .fill(attempt.map { tint(for: $0.scorePercent) } ?? ColorTokens.primary)
+                .frame(width: 4)
         }
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.l, style: .continuous)
+                .strokeBorder(ColorTokens.outline)
+        )
     }
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
+        VStack(spacing: Spacing.s4) {
+            Image(systemName: "checklist")
+                .font(.sfDisplayL)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(width: 88, height: 88)
+                .background(ColorTokens.primaryContainer, in: .circle)
+                .symbolEffect(.bounce, value: hasAppeared)
+                .accessibilityHidden(true)
             Text(viewModel.emptyTitle)
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
             Text(viewModel.emptyBody)
                 .font(.sfCallout)
                 .foregroundStyle(ColorTokens.textSecondary)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            SFPrimaryButton(title: L10n.quizNewQuiz.string) { isCreating = true }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Layout.screenMargin)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: Layout.maxContentWidth)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { hasAppeared = true }
     }
 }
 
