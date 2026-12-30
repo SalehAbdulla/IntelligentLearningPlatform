@@ -448,8 +448,8 @@ struct GroupDetailView: View {
                         onSubmit: {}
                     )
 
-                    iconPicker
-                    colourPicker
+                    GroupIconPicker(label: viewModel.iconHeading, selection: $iconDraft)
+                    GroupColourPicker(label: viewModel.colourHeading, selection: $colorDraft)
 
                     // Disabled on an empty name — the same rule the create sheet applies, so the two
                     // sheets cannot disagree about what the app will store.
@@ -472,84 +472,6 @@ struct GroupDetailView: View {
                 }
             }
         }
-    }
-
-    /// The icon grid: a wrapping flow rather than a fixed grid, so eight choices reflow instead of
-    /// crowding at a large Dynamic Type size.
-    private var iconPicker: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.iconHeading)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .accessibilityAddTraits(.isHeader)
-
-            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
-                ForEach(GroupAppearance.icons) { option in
-                    iconChoice(option)
-                }
-            }
-        }
-    }
-
-    private func iconChoice(_ option: GroupAppearance.IconOption) -> some View {
-        let isSelected = (iconDraft ?? GroupAppearance.defaultIcon) == option.id
-        return Button {
-            iconDraft = option.id
-        } label: {
-            Image(systemName: option.id)
-                .font(.sfBody)
-                .foregroundStyle(isSelected ? ColorTokens.onPrimaryContainer : ColorTokens.textPrimary)
-                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
-                .background(
-                    isSelected ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
-                    in: .rect(cornerRadius: Radius.m)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Radius.m)
-                        .stroke(isSelected ? ColorTokens.primary : ColorTokens.outline, lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(GroupCopy.iconLabel(option.labelKey))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// The colour swatches, from the design-system subject palette — no raw hex anywhere.
-    private var colourPicker: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.colourHeading)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .accessibilityAddTraits(.isHeader)
-
-            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
-                ForEach(GroupAppearance.colors) { option in
-                    colourChoice(option)
-                }
-            }
-        }
-    }
-
-    private func colourChoice(_ option: GroupAppearance.ColorOption) -> some View {
-        let isSelected = colorDraft == option.id
-        return Button {
-            colorDraft = option.id
-        } label: {
-            Circle()
-                .fill(option.value)
-                .frame(width: 28, height: 28)
-                .overlay(
-                    Circle().strokeBorder(
-                        isSelected ? ColorTokens.textPrimary : ColorTokens.outline,
-                        lineWidth: isSelected ? 3 : 1
-                    )
-                )
-                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(GroupCopy.colorLabel(option.id))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func saveAppearance() async {
