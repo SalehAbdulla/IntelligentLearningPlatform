@@ -351,6 +351,11 @@ struct GroupQuizCatalogView: View {
     /// otherwise — so a quiz saved before authorship existed is simply not registered. The audience
     /// is the group's other members, which is what sizes the star quorum.
     ///
+    /// The competition date is passed as NOW: starting a competition opens the window, and the star
+    /// rule holds the contribution pending for its seven days rather than awarding it the moment the
+    /// quorum arrives. That is what makes the window a fact about the competition instead of a number
+    /// the rule guessed at.
+    ///
     /// A failure here must not stop the competition: the start is already counted against the
     /// allowance, and a store that could not be written is not a reason to strand the student in a
     /// catalogue they have paid for. The stars card reports its own read failures.
@@ -367,7 +372,8 @@ struct GroupQuizCatalogView: View {
                 title: quiz.title,
                 course: group?.subject ?? group?.name ?? "",
                 otherPaidMembers: otherPaidMembers,
-                publishedAt: .now
+                publishedAt: .now,
+                competitionEndedAt: .now
             )
         } catch {
             // Deliberately silent: the competition is the student's action here, and a star ledger
