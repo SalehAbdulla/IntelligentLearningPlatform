@@ -129,6 +129,13 @@ final class RecallSessionViewModel {
     /// The clock, injected so a test can pin "now" instead of waiting a day for an interval.
     private let now: @Sendable () -> Date
 
+    /// The callback to persist progress, so it can survive app restarts.
+    private let onProgress: ((RecallSettings) async -> AppError?)?
+
+    /// Progress waiting for a second attempt to persist. Keeping it separate from deck writes prevents
+    /// a successful deck retry from clearing a still-failed usage-progress write.
+    private var unsavedProgress: RecallSettings?
+
     // MARK: Init
 
     /// - Parameters:
@@ -144,7 +151,8 @@ final class RecallSessionViewModel {
         store: any DeckStore,
         settings: RecallSettings = .default,
         learningSteps: [String: Int] = [:],
-        now: @escaping @Sendable () -> Date = { .now }
+        now: @escaping @Sendable () -> Date = { .now },
+        onProgress: ((RecallSettings) async -> AppError?)? = nil
     ) {
         self.items = items
         self.decks = decks
@@ -152,6 +160,7 @@ final class RecallSessionViewModel {
         self.settings = settings
         self.now = now
         self.total = items.count
+        self.onProgress = onProgress
 
         var seeded = learningSteps
         for item in items {
@@ -276,6 +285,33 @@ final class RecallSessionViewModel {
         // from its own new state, and the write must not wait on the next card being drawn.
         updateDeck(item.deckId, with: card, at: instant)
         await persist(deckId: item.deckId)
+
+        var progress = settings
+        let key = Self.usageKey(for: instant)
+        if progress.usageDate != key {
+            progress.usageDate = key
+            progress.newCardsIntroducedToday = 0
+            progress.reviewsCompletedToday = 0
+        }
+        switch item.state {
+        case .new:
+            progress.newCardsIntroducedToday += 1
+        case .young, .mature:
+            progress.reviewsCompletedToday += 1
+        case .learning:
+            break
+        }
+        progress.learningSteps = learningSteps
+        settings = progress
+        if let onProgress {
+            if let progressError = await onProgress(progress) {
+                unsavedProgress = progress
+                error = progressError
+            } else {
+                unsavedProgress = nil
+                refreshPersistenceError()
+            }
+        }
     }
 
     /// What a rating would do to the card on screen, for the four buttons' interval hints.
@@ -465,10 +501,14 @@ final class RecallSessionViewModel {
     /// cannot duplicate anything. The learner's answer is still in the in-memory deck — nothing was
     /// rolled back — so this retry is what turns "answered but not saved" back into "saved".
     func retryFailedSaves() async {
-        // `unsavedDeckIds` is a value type, so the loop iterates a copy while `persist` edits the
-        // property; removing an id mid-iteration cannot skip another one.
         for deckId in unsavedDeckIds {
             await persist(deckId: deckId)
+        }
+        if let progress = unsavedProgress, let onProgress {
+            if await onProgress(progress) == nil {
+                unsavedProgress = nil
+                refreshPersistenceError()
+            }
         }
     }
 
@@ -483,10 +523,21 @@ final class RecallSessionViewModel {
         do {
             try await store.add(deck)
             unsavedDeckIds.remove(deckId)
-            if unsavedDeckIds.isEmpty { error = nil }
+            refreshPersistenceError()
         } catch {
             unsavedDeckIds.insert(deckId)
             self.error = AppError.from(error)
+        }
+    }
+
+    private static func usageKey(for date: Date) -> String {
+        let components = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
+    }
+
+    private func refreshPersistenceError() {
+        if unsavedDeckIds.isEmpty, unsavedProgress == nil {
+            error = nil
         }
     }
 }

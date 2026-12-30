@@ -77,6 +77,19 @@ struct RecallSettings: Equatable, Sendable, Codable {
     /// The interval in days at which a card stops being `young` and becomes `mature`.
     var matureAfterDays: Int
 
+    /// Card id to the learner's current in-session learning step. Persisted on session close
+    /// and restored by the queue builder when a sitting resumes.
+    var learningSteps: [String: Int]
+
+    /// ISO local-date key for the usage counters below.
+    var usageDate: String?
+
+    /// New cards introduced today across all decks.
+    var newCardsIntroducedToday: Int
+
+    /// Review cards answered today across all decks.
+    var reviewsCompletedToday: Int
+
     /// Anki's own defaults, which is what O04 shows a learner who has never opened the screen.
     static let `default` = RecallSettings()
 
@@ -85,7 +98,11 @@ struct RecallSettings: Equatable, Sendable, Codable {
         newCardsPerDay: Int = 20,
         maxReviewsPerDay: Int = 200,
         graduatingIntervalDays: Int = 1,
-        matureAfterDays: Int = 21
+        matureAfterDays: Int = 21,
+        learningSteps: [String: Int] = [:],
+        usageDate: String? = nil,
+        newCardsIntroducedToday: Int = 0,
+        reviewsCompletedToday: Int = 0
     ) {
         // A step list is the one field that can be empty, and an empty list would mean a new
         // card has nowhere to go before graduating. Falling back to the default keeps that
@@ -101,6 +118,10 @@ struct RecallSettings: Equatable, Sendable, Codable {
         // Maturity below graduation would make a card mature the instant it graduates, which
         // is a contradiction rather than a preference.
         self.matureAfterDays = max(graduate, matureAfterDays)
+        self.learningSteps = learningSteps.filter { $0.value >= 0 }
+        self.usageDate = usageDate
+        self.newCardsIntroducedToday = max(0, newCardsIntroducedToday)
+        self.reviewsCompletedToday = max(0, reviewsCompletedToday)
     }
 
     /// How many learning steps a card must clear before it graduates.
@@ -112,6 +133,10 @@ struct RecallSettings: Equatable, Sendable, Codable {
         case maxReviewsPerDay
         case graduatingIntervalDays
         case matureAfterDays
+        case learningSteps
+        case usageDate
+        case newCardsIntroducedToday
+        case reviewsCompletedToday
     }
 
     init(from decoder: Decoder) throws {
@@ -132,7 +157,19 @@ struct RecallSettings: Equatable, Sendable, Codable {
             ) ?? 1,
             matureAfterDays: try container.decodeIfPresent(
                 Int.self, forKey: .matureAfterDays
-            ) ?? 21
+            ) ?? 21,
+            learningSteps: try container.decodeIfPresent(
+                [String: Int].self, forKey: .learningSteps
+            ) ?? [:],
+            usageDate: try container.decodeIfPresent(
+                String.self, forKey: .usageDate
+            ),
+            newCardsIntroducedToday: try container.decodeIfPresent(
+                Int.self, forKey: .newCardsIntroducedToday
+            ) ?? 0,
+            reviewsCompletedToday: try container.decodeIfPresent(
+                Int.self, forKey: .reviewsCompletedToday
+            ) ?? 0
         )
     }
 

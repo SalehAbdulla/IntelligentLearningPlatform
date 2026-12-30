@@ -52,4 +52,23 @@ struct RecallFeaturePersistenceTests {
 
         #expect(try await secondStore.settings() == settings)
     }
+
+    @Test("Learning progress and same-day usage survive a fresh settings store")
+    func progressAndUsagePersist() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var settings = RecallSettings()
+        settings.learningSteps = ["card-1": 1, "card-2": 0]
+        settings.usageDate = "2026-12-30"
+        settings.newCardsIntroducedToday = 3
+        settings.reviewsCompletedToday = 12
+
+        try await FileRecallSettingsStore(userID: "learner-a", directory: directory).save(settings)
+        let reloaded = try await FileRecallSettingsStore(userID: "learner-a", directory: directory).settings()
+
+        #expect(reloaded.learningSteps == settings.learningSteps)
+        #expect(reloaded.usageDate == "2026-12-30")
+        #expect(reloaded.newCardsIntroducedToday == 3)
+        #expect(reloaded.reviewsCompletedToday == 12)
+    }
 }

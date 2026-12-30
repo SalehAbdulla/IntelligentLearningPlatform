@@ -308,7 +308,15 @@ struct RecallSpaceView: View {
             store: deckStore,
             settings: viewModel.settings,
             learningSteps: viewModel.learningSteps,
-            onClose: { steps in sessionSteps = steps },
+            onClose: { steps in
+                sessionSteps = steps
+                viewModel.setLearningSteps(steps)
+                Task {
+                    var settings = viewModel.settings
+                    settings.learningSteps = steps
+                    _ = await viewModel.saveSettings(settings)
+                }
+            },
             onSaveSettings: { newSettings in
                 await viewModel.saveSettings(newSettings)
             }

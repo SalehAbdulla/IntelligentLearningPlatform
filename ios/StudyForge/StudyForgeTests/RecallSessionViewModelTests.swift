@@ -46,7 +46,9 @@ struct RecallSessionViewModelTests {
         cards: [Flashcard],
         states: [RecallCardState]? = nil,
         steps: [String: Int] = [:],
-        settings: RecallSettings = .default
+        settings: RecallSettings = .default,
+        now: @escaping @Sendable () -> Date = { pinnedNow },
+        onProgress: ((RecallSettings) async -> AppError?)? = nil
     ) -> (RecallSessionViewModel, InMemoryDeckStore) {
         let builtDeck = deck(cards: cards)
         let store = InMemoryDeckStore(seededWith: [builtDeck])
@@ -69,7 +71,8 @@ struct RecallSessionViewModelTests {
             store: store,
             settings: settings,
             learningSteps: steps,
-            now: { pinnedNow }
+            now: now,
+            onProgress: onProgress
         )
         return (viewModel, store)
     }
@@ -260,6 +263,84 @@ struct RecallSessionViewModelTests {
         #expect(viewModel.againCount == 5)
         #expect(viewModel.answeredCount == 5)
         #expect(viewModel.phase == .reviewing)
+    }
+
+    // MARK: Daily usage counters
+
+    @Test("Answering a new card increments new cards exactly once")
+    func newCardUsageCountsOnce() async {
+        let (viewModel, _) = makeSession(cards: [card(id: "c1")], states: [.new])
+
+        await viewModel.rate(.good)
+        #expect(viewModel.settings.newCardsIntroducedToday == 1)
+
+        await viewModel.rate(.good)
+        #expect(viewModel.settings.newCardsIntroducedToday == 1)
+    }
+
+    @Test("Answering a review card increments reviews exactly once")
+    func reviewUsageCountsOnce() async {
+        let (viewModel, _) = makeSession(
+            cards: [card(id: "c1", sr: reviewState())],
+            states: [.young]
+        )
+
+        await viewModel.rate(.good)
+        #expect(viewModel.settings.reviewsCompletedToday == 1)
+
+        await viewModel.rate(.again)
+        await viewModel.rate(.good)
+        #expect(viewModel.settings.reviewsCompletedToday == 1)
+    }
+
+    @Test("Learning cards do not increment new or review usage counters")
+    func learningUsageDoesNotIncrement() async {
+        let (viewModel, _) = makeSession(
+            cards: [card(id: "c1")],
+            states: [.learning],
+            steps: ["c1": 0]
+        )
+
+        await viewModel.rate(.good)
+
+        #expect(viewModel.settings.newCardsIntroducedToday == 0)
+        #expect(viewModel.settings.reviewsCompletedToday == 0)
+    }
+
+    @Test("Usage counters reset when the local calendar date changes")
+    func usageCountersResetForNewLocalDate() async {
+        var settings = RecallSettings.default
+        settings.usageDate = "2000-01-01"
+        settings.newCardsIntroducedToday = 99
+        settings.reviewsCompletedToday = 88
+        let (viewModel, _) = makeSession(
+            cards: [card(id: "c1"), card(id: "c2", sr: reviewState())],
+            states: [.new, .young],
+            settings: settings
+        )
+
+        await viewModel.rate(.easy)
+        await viewModel.rate(.good)
+
+        #expect(viewModel.settings.usageDate == "2025-10-09")
+        #expect(viewModel.settings.newCardsIntroducedToday == 1)
+        #expect(viewModel.settings.reviewsCompletedToday == 1)
+    }
+
+    @Test("A progress persistence failure is visible in the session")
+    func progressPersistenceFailureIsVisible() async {
+        let (viewModel, _) = makeSession(
+            cards: [card(id: "c1")],
+            states: [.new],
+            onProgress: { _ in
+                AppError.server(reference: "recall-progress-store-failed")
+            }
+        )
+
+        await viewModel.rate(.easy)
+
+        #expect(viewModel.error == AppError.server(reference: "recall-progress-store-failed"))
+        #expect(viewModel.settings.newCardsIntroducedToday == 1)
     }
 
     // MARK: Shrinking underneath the learner

@@ -67,7 +67,8 @@ struct RecallSessionView: View {
             decks: decks,
             store: store,
             settings: settings,
-            learningSteps: learningSteps
+            learningSteps: learningSteps,
+            onProgress: onSaveSettings
         ))
     }
 
