@@ -46,10 +46,67 @@ struct RewardRating: Identifiable, Equatable, Sendable, Codable {
 
     let publishedAt: Date
 
+    /// When the competition the quiz ran in ended, or `nil` when it never ran one.
+    ///
+    /// Carried so the star rule can hold a contribution PENDING for the seven-day rating window
+    /// instead of awarding it the moment the quorum arrives. `nil` — the value an older record
+    /// decodes to — means "no window", which is how a publication with no competition behind it is
+    /// still judged immediately.
+    var competitionEndedAt: Date?
+
     /// One entry per rater, holding their LATEST answer.
     var ratings: [RewardItem.Rating]
 
     var id: String { itemID }
+
+    private enum CodingKeys: String, CodingKey {
+        case itemID
+        case authorUID
+        case title
+        case course
+        case otherPaidMembers
+        case publishedAt
+        case competitionEndedAt
+        case ratings
+    }
+
+    /// Decodes a stored record, tolerating the field this store did not always write.
+    ///
+    /// `competitionEndedAt` arrived with the competition window. A record saved before it has no key,
+    /// and a strict decoder would refuse the whole file — losing every publication and every rating
+    /// the device had collected. Absent reads as `nil`, which is exactly what those records meant.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        itemID = try container.decode(String.self, forKey: .itemID)
+        authorUID = try container.decode(String.self, forKey: .authorUID)
+        title = try container.decode(String.self, forKey: .title)
+        course = try container.decode(String.self, forKey: .course)
+        otherPaidMembers = try container.decode(Int.self, forKey: .otherPaidMembers)
+        publishedAt = try container.decode(Date.self, forKey: .publishedAt)
+        competitionEndedAt = try container.decodeIfPresent(Date.self, forKey: .competitionEndedAt)
+        ratings = try container.decodeIfPresent([RewardItem.Rating].self, forKey: .ratings) ?? []
+    }
+
+    /// Builds a record. Written out because `init(from:)` suppresses the memberwise one.
+    init(
+        itemID: String,
+        authorUID: String,
+        title: String,
+        course: String,
+        otherPaidMembers: Int,
+        publishedAt: Date,
+        competitionEndedAt: Date? = nil,
+        ratings: [RewardItem.Rating] = []
+    ) {
+        self.itemID = itemID
+        self.authorUID = authorUID
+        self.title = title
+        self.course = course
+        self.otherPaidMembers = otherPaidMembers
+        self.publishedAt = publishedAt
+        self.competitionEndedAt = competitionEndedAt
+        self.ratings = ratings
+    }
 }
 
 /// Reads and writes the publications and ratings this device has recorded.
@@ -72,14 +129,16 @@ extension RewardRatingStore {
     ///
     /// Registering the same id twice REPLACES the publication facts and keeps the ratings already
     /// collected: a re-publication (a title fix, a bigger audience) must not throw away the opinions
-    /// the quiz has earned.
+    /// the quiz has earned. The competition date is the exception — the FIRST one recorded wins, so a
+    /// re-registration cannot restart a window that is already running (see `RewardRatingRules`).
     func registerPublication(
         itemID: String,
         authorUID: String,
         title: String,
         course: String,
         otherPaidMembers: Int,
-        publishedAt: Date
+        publishedAt: Date,
+        competitionEndedAt: Date? = nil
     ) async throws {
         let publication = RewardRating(
             itemID: itemID,
@@ -88,6 +147,7 @@ extension RewardRatingStore {
             course: course,
             otherPaidMembers: max(0, otherPaidMembers),
             publishedAt: publishedAt,
+            competitionEndedAt: competitionEndedAt,
             ratings: []
         )
 
@@ -122,8 +182,10 @@ extension RewardRatingStore {
     /// The items `uid` authored, as the star rule reads them — newest first, so the screen shows the
     /// quiz just published at the top.
     ///
-    /// A published quiz has no competition behind it, so `competitionEndedAt` is `nil`: the rule then
-    /// treats it as closed from the moment it exists and awards it as soon as the quorum is in.
+    /// `competitionEndedAt` is the record's own date: a quiz published into a competition carries the
+    /// instant that competition started, so the star rule holds it PENDING for its seven-day rating
+    /// window and then awards it. A record with no date is judged at once, which is what a
+    /// publication that never ran a competition means.
     func items(for uid: String) async throws -> [RewardItem] {
         try await records()
             .filter { $0.authorUID == uid }
@@ -135,7 +197,7 @@ extension RewardRatingStore {
                     otherPaidMembers: record.otherPaidMembers,
                     ratings: record.ratings,
                     title: record.title,
-                    competitionEndedAt: nil,
+                    competitionEndedAt: record.competitionEndedAt,
                     publishedAt: record.publishedAt
                 )
             }
@@ -151,7 +213,9 @@ enum RewardRatingRules {
     /// The list with `publication` registered, or `nil` when nothing changed.
     ///
     /// A re-registration keeps the ratings: it is the same quiz, and the opinions it collected are not
-    /// the publisher's to reset.
+    /// the publisher's to reset. It also keeps the FIRST competition date, for the same reason a second
+    /// hand cannot restart a clock: re-registering a quiz weeks later must not reopen a window the
+    /// star rule has already closed.
     static func registering(
         _ publication: RewardRating,
         into records: [RewardRating]
@@ -161,6 +225,7 @@ enum RewardRatingRules {
         if let index = result.firstIndex(where: { $0.itemID == publication.itemID }) {
             var merged = publication
             merged.ratings = result[index].ratings
+            merged.competitionEndedAt = result[index].competitionEndedAt ?? publication.competitionEndedAt
             guard merged != result[index] else { return nil }
             result[index] = merged
         } else {
