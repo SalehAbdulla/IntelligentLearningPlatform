@@ -255,8 +255,34 @@ struct GroupDetailView: View {
             }
 
             membersSummary
+            streakChip
         }
         .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    /// The streak chip, directly under the presence line and ALWAYS drawn.
+    ///
+    /// It used to live inside the study-plan card and only when the streak was above zero, which is how
+    /// it went unseen: with no completed tasks the card drew no footer at all, and a student had no way
+    /// to learn the feature existed. The number is the DISCUSSION streak — consecutive calendar days
+    /// with a message — and zero says what would start one.
+    private var streakChip: some View {
+        let tint: Color = viewModel.hasStreak ? ColorTokens.accentGold : ColorTokens.textSecondary
+        return HStack(spacing: Spacing.s1) {
+            Image(systemName: "flame.fill")
+                .font(.sfCaption)
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+
+            Text(viewModel.streakTitle)
+                .font(.sfFootnote.weight(.semibold))
+                .foregroundStyle(tint)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, Spacing.s3)
+        .padding(.vertical, Spacing.s1)
+        .background(tint.opacity(0.14), in: .capsule)
+        .accessibilityLabel(viewModel.streakAccessibilityLabel)
     }
 
     /// "3 members" · a green dot · "1 online" — the two counts the header carries, both from the
@@ -951,8 +977,6 @@ struct GroupDetailView: View {
                     .font(.sfCallout)
                     .foregroundStyle(ColorTokens.textSecondary)
             }
-
-            streakFooter
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
@@ -1021,29 +1045,9 @@ struct GroupDetailView: View {
 
     // MARK: Revision streak
 
-    /// The group's revision streak — consecutive days with a completed shared task — kept from the
-    /// previous layout as a compact footer on the study-plan card.
-    ///
-    /// Shown only when there IS a streak: "Day streak 0" reads as a telling-off, and the catalogue has
-    /// no copy for "nothing yet" (M1's lane).
-    @ViewBuilder
-    private var streakFooter: some View {
-        let days = viewModel.revisionStreakDays()
-
-        if days > 0 {
-            HStack(spacing: Spacing.s2) {
-                Image(systemName: "flame.fill")
-                    .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.accentGold)
-                    .accessibilityHidden(true)
-                Text("\(viewModel.streakLabel) \(viewModel.streakValueTitle(days))")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                Spacer(minLength: 0)
-            }
-            .accessibilityElement(children: .combine)
-        }
-    }
+    // The streak moved to the board HEADER (`streakChip`), where it is always drawn — see the note
+    // there. It is no longer a footer on the study-plan card, so there is no second copy of it and no
+    // card that shows nothing when the streak is zero.
 
     /// The 22 pt plan checkbox: a filled accent circle with a white check when done, an empty ring
     /// when not.

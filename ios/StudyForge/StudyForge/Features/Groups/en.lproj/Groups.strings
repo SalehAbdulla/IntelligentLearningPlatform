@@ -53,6 +53,10 @@
 "group.icon.world" = "World";
 "group.icon.music" = "Music";
 
+/* The board header's streak chip. */
+"group.streak.days" = "%1$d-day streak";
+"group.streak.none" = "Chat today to start a streak";
+
 /* Group options: delete (owner) and leave (member). */
 "group.options" = "Group options";
 "group.deleteGroup" = "Delete group";

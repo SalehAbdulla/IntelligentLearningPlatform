@@ -109,6 +109,17 @@ enum GroupCopy {
     /// The name of a choosable icon, for its accessibility label.
     static func iconLabel(_ key: String) -> String { text("group.icon.\(key)") }
 
+    // MARK: Streak
+
+    /// "3-day streak" — the board header's streak chip. `%1$d` carries the day count, so "1-day
+    /// streak" is the singular form without a second key.
+    static func streakDays(_ days: Int) -> String {
+        String(format: text("group.streak.days"), days)
+    }
+
+    /// "Chat today to start a streak" — the chip's hint when the streak is zero.
+    static var streakNone: String { text("group.streak.none") }
+
     // MARK: Plan limits
 
     /// "Private groups used: 1 of 3" — the group list's accounting line.

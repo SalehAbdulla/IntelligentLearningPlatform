@@ -190,6 +190,25 @@ final class GroupDetailViewModel {
     var unreadMessagesLabel: String { GroupCopy.unreadMessages }
     var unshareLabel: String { GroupCopy.unshare }
 
+    // MARK: Streak
+
+    /// The board's streak chip: "3-day streak", or the hint that says what would start one.
+    ///
+    /// ALWAYS drawn, deliberately. It used to be a footer inside the study-plan card and only when the
+    /// streak was above zero, which is exactly how it went unseen on the simulator: with no completed
+    /// tasks there was no card footer at all, so a student had no way to learn the feature existed.
+    /// The number is the DISCUSSION streak — consecutive calendar days with a message.
+    var streakTitle: String {
+        let days: Int = revisionStreakDays()
+        return days > 0 ? GroupCopy.streakDays(days) : GroupCopy.streakNone
+    }
+
+    /// Whether there is a streak to celebrate — what the chip's tint reads.
+    var hasStreak: Bool { revisionStreakDays() > 0 }
+
+    /// The chip read as one statement, so VoiceOver hears the flame and the words together.
+    var streakAccessibilityLabel: String { streakTitle }
+
     // MARK: Appearance copy
 
     var editTitle: String { GroupCopy.editGroup }
