@@ -35,19 +35,47 @@ struct PaymentCatalogueTests {
         #expect(PaymentCatalogue.annualSavingPercent(.free) == nil)
     }
 
-    @Test("Plan entitlements match the documented tiers")
-    func entitlements() {
-        #expect(SubscriptionPlan.free.monthlyAIGenerationLimit == 15)
-        #expect(SubscriptionPlan.free.includedMaterials == 20)
-        #expect(SubscriptionPlan.free.includedGroupSpaces == 1)
+    @Test("The limit table locks publishing and competitions on Free and caps Plus's competitions")
+    func entitlementTable() {
+        // One row per feature, in display order, for every tier.
+        for plan in SubscriptionPlan.allCases {
+            #expect(PaymentCatalogue.entitlements(for: plan).count
+                == PlanEntitlement.Feature.allCases.count)
+        }
 
-        #expect(SubscriptionPlan.plus.monthlyAIGenerationLimit == 100)
-        #expect(SubscriptionPlan.plus.includedMaterials == 200)
-        #expect(SubscriptionPlan.plus.includedGroupSpaces == 5)
+        // Free: publishing a quiz and competitions are LOCKED, not zero.
+        #expect(PaymentCatalogue.entitlement(.publishQuiz, for: .free)?.isUnlocked == false)
+        #expect(PaymentCatalogue.entitlement(.competitions, for: .free)?.isUnlocked == false)
+        #expect(PaymentCatalogue.entitlement(.publishQuiz, for: .free)?.displayValue
+            == L10n.subscriptionLocked.string)
 
-        #expect(SubscriptionPlan.pro.includedMaterials == nil, "nil means unlimited")
-        #expect(SubscriptionPlan.pro.includedGroupSpaces == nil)
+        // Plus: both unlocked, competitions capped at ten a month.
+        #expect(PaymentCatalogue.entitlement(.publishQuiz, for: .plus)?.isUnlocked == true)
+        #expect(PaymentCatalogue.entitlement(.competitions, for: .plus)?.cap == 10)
 
+        // Pro: publishing stays unlocked and competitions are uncapped.
+        #expect(PaymentCatalogue.entitlement(.competitions, for: .pro)?.cap == nil)
+        #expect(PaymentCatalogue.entitlement(.aiGenerations, for: .pro)?.cap == nil, "unlimited AI")
+
+        // The private-group pair: groups × members.
+        #expect(PaymentCatalogue.entitlement(.privateGroups, for: .plus)?.cap == 3)
+        #expect(PaymentCatalogue.entitlement(.privateGroups, for: .plus)?.perUnit == 7)
+        #expect(PaymentCatalogue.entitlement(.privateGroups, for: .pro)?.displayValue
+            == L10n.subscriptionGroupsMembersValue.string(5, 10))
+    }
+
+    @Test("Plan entitlements are the catalogue's, so screens cannot drift from it")
+    func entitlementsAreTheCatalogueTable() {
+        #expect(SubscriptionPlan.free.includedMaterials == PaymentCatalogue.savedMaterials(for: .free))
+        #expect(SubscriptionPlan.plus.includedGroupSpaces == PaymentCatalogue.privateGroups(for: .plus))
+        #expect(SubscriptionPlan.pro.membersPerGroup == PaymentCatalogue.membersPerGroup(for: .pro))
+        #expect(PaymentCatalogue.entitlement(.aiGenerations, for: .plus)?.cap
+            == SubscriptionPlan.plus.monthlyAIGenerationLimit,
+            "the row quotes the ceiling the governor enforces")
+    }
+
+    @Test("Every paid tier is sold and Free is not")
+    func paidTiers() {
         #expect(SubscriptionPlan.free.isPaid == false)
         #expect(SubscriptionPlan.plus.isPaid)
         #expect(SubscriptionPlan.pro.isPaid)
