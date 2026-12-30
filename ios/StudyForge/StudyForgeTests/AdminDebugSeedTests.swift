@@ -55,7 +55,8 @@ struct AdminDebugSeedTests {
     @Test("There are three open reports, one for spam, copyright and harassment")
     func threeOpenReports() {
         #expect(seed.reports.count == 3)
-        #expect(seed.reports.allSatisfy(\.isPending), "the queue starts in its workflow's first state")
+        let reportsArePending = seed.reports.allSatisfy(\.isPending)
+        #expect(reportsArePending, "the queue starts in its workflow's first state")
 
         let reasons = Set(seed.reports.map(\.reason))
         #expect(reasons == [.spam, .copyright, .harassment])
@@ -83,7 +84,8 @@ struct AdminDebugSeedTests {
     func fiveTags() {
         #expect(seed.taxonomy.count == 5)
         #expect(seed.taxonomy.allSatisfy { $0.kind == .tag })
-        #expect(seed.taxonomy.contains(where: \.isUnused), "K06's unused state needs a zero-count term")
+        let hasUnusedTaxonomyTerm = seed.taxonomy.contains(where: \.isUnused)
+        #expect(hasUnusedTaxonomyTerm, "K06's unused state needs a zero-count term")
         #expect(seed.taxonomy.contains { $0.usageCount > 0 }, "so does its count and merge maths")
     }
 
