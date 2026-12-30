@@ -112,6 +112,24 @@ enum FolderCopy {
     static var coursesEmptyBodyTutor: String { text("folder.course.emptyBodyTutor") }
     static var coursesEmptyBodyStudent: String { text("folder.course.emptyBodyStudent") }
 
+    /// The course's study-group action, and the three sentences that can follow it.
+    static var courseGroupAction: String { text("folder.course.group.action") }
+
+    /// What to say about a group-creation outcome.
+    ///
+    /// The mapping from the collaborator's result to words lives here with the rest of the feature's
+    /// wording, so `CourseGroupCreator` stays a pure rule and no screen holds a bare key.
+    static func courseGroupMessage(for outcome: CourseGroupOutcome) -> String {
+        switch outcome {
+        case .created: text("folder.course.group.created")
+        case .alreadyOwns: text("folder.course.group.exists")
+        // Not a course, not the owner, or the store failed: three causes, one honest sentence — the
+        // student can act on none of them differently, and a screen that guessed which one it was would
+        // be inventing a reason.
+        case .notACourse, .notTheOwner, .failed: text("folder.course.group.failed")
+        }
+    }
+
     /// The Items tab's empty-state help line.
     static var itemsEmptyHelp: String { text("folder.items.emptyHelp") }
 }

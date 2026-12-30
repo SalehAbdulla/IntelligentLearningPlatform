@@ -30,4 +30,8 @@
 "folder.course.emptyTitle"  = "No courses yet";
 "folder.course.emptyBodyTutor"   = "Create a course to give a cohort its own space. A course can be public or private, and can start a study group.";
 "folder.course.emptyBodyStudent" = "Courses your tutors create will appear here.";
+"folder.course.group.action"  = "Create study group";
+"folder.course.group.created" = "Study group created";
+"folder.course.group.exists"  = "This course already has its study group";
+"folder.course.group.failed"  = "The study group could not be created";
 

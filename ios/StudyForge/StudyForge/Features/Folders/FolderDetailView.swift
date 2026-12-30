@@ -58,6 +58,22 @@ struct FolderDetailView: View {
     /// already reads it through the view model; this is the same store, for the item destination.
     private let materials: any MaterialStore
 
+    /// The signed-in student, kept here as well as on the view model because the course's study group is
+    /// created by a collaborator OUTSIDE this screen's own logic — see `createStudyGroup()`.
+    private let me: String
+    private let meUid: String?
+
+    /// Where a course's study group is written. Defaulted to the on-device store the group screens use,
+    /// so a course's group appears in the group list beside every other group.
+    private let groups: any GroupStore
+
+    /// What the last "Create study group" said, shown under the button.
+    ///
+    /// INLINE rather than in an alert, deliberately: this screen's `body` already carries three sheets, a
+    /// toolbar and two confirmation dialogs, and a twelfth modifier on one expression is exactly what made
+    /// F09's board fail to type-check. One line of text under the button says the same thing for free.
+    @State private var studyGroupMessage: String?
+
     init(
         folderId: String,
         store: any FolderStore,
@@ -65,9 +81,13 @@ struct FolderDetailView: View {
         me: String,
         meUid: String? = nil,
         directory: any FolderMemberDirectory = UnavailableFolderMemberDirectory(),
-        courses: any FolderCourseProvider = UnavailableFolderCourseProvider()
+        courses: any FolderCourseProvider = UnavailableFolderCourseProvider(),
+        groups: any GroupStore = FileGroupStore()
     ) {
         self.materials = materials
+        self.me = me
+        self.meUid = meUid
+        self.groups = groups
         _viewModel = State(initialValue: FolderDetailViewModel(
             folderId: folderId,
             folders: store,
@@ -175,6 +195,12 @@ struct FolderDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 header(folder)
+
+                // The course's one extra action. Drawn only for a COURSE and only for its OWNER; the rule
+                // itself is enforced inside `CourseGroupCreator`, not by this being visible.
+                if folder.kind == .course, viewModel.role == .owner {
+                    courseGroupSection
+                }
 
                 Picker(viewModel.itemsTabTitle, selection: $tab) {
                     Text(viewModel.itemsTabTitle).tag(Tab.items)
@@ -400,6 +426,42 @@ struct FolderDetailView: View {
     }
 
     // MARK: Members (I04 + I06)
+
+    // MARK: Course study group
+
+    /// The course's "Create study group", with the sentence its result earns.
+    ///
+    /// The message sits under the button rather than in an alert — see `studyGroupMessage`.
+    private var courseGroupSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            SFPrimaryButton(title: FolderCopy.courseGroupAction) {
+                Task { await createStudyGroup() }
+            }
+
+            if let studyGroupMessage {
+                Text(studyGroupMessage)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(studyGroupMessage)
+            }
+        }
+    }
+
+    /// Creates the course's default study group.
+    ///
+    /// Everything that decides whether this is ALLOWED — that the record is a course, and that the caller
+    /// owns it — lives in `CourseGroupCreator`, so the rule is one function the tests can drive rather
+    /// than an `if` in a view.
+    private func createStudyGroup() async {
+        guard let folder = viewModel.folder else { return }
+        let outcome = await CourseGroupCreator(groups: groups).createGroup(
+            for: folder,
+            ownerName: me,
+            ownerUid: meUid
+        )
+        studyGroupMessage = FolderCopy.courseGroupMessage(for: outcome)
+    }
 
     @ViewBuilder
     private var membersSection: some View {
