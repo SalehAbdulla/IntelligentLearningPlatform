@@ -101,6 +101,32 @@ final class PaywallViewModel {
         return L10n.subscriptionSavePercent.string(percent)
     }
 
+    /// The three limits the card lists under the price, as "label value" rows: AI generations
+    /// per day, saved materials and group spaces.
+    ///
+    /// WHY THE WORDS COME FROM `L10n` AND NOT A NEW STRING
+    /// ---------------------------------------------------
+    /// The compare screen already names these three limits, so the card reuses the same keys.
+    /// Nothing is added to the string catalogue, and the rows follow the app's language
+    /// automatically once that language's catalogue is present in the bundle.
+    ///
+    /// `nil` and `Int.max` both read as "Unlimited": the catalogue uses `nil` for a limit it
+    /// does not cap and `.max` for the AI ceiling, and a student should not have to know which
+    /// is which.
+    func limitRows(_ plan: SubscriptionPlan) -> [String] {
+        [
+            "\(L10n.subscriptionFeatureAI.string) \(capLabel(plan.dailyAIGenerationLimit))",
+            "\(L10n.subscriptionFeatureMaterials.string) \(capLabel(plan.includedMaterials))",
+            "\(L10n.subscriptionFeatureGroups.string) \(capLabel(plan.includedGroupSpaces))",
+        ]
+    }
+
+    /// One limit's value: the number, or "Unlimited" for the two sentinels the catalogue uses.
+    private func capLabel(_ value: Int?) -> String {
+        guard let value, value != .max else { return L10n.subscriptionUnlimited.string }
+        return "\(value)"
+    }
+
     // MARK: Actions
 
     /// Reads the entitlement the account actually holds.
