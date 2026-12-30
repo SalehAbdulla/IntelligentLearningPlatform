@@ -528,7 +528,10 @@ struct StudyPlanWizardView: View {
 
             if viewModel.hasDeadline {
                 DatePicker(
-                    viewModel.deadlineHeading,
+                    // The step's heading now names BOTH halves of the step — the project deadline
+                    // and the exam dates — so the picker keeps a label of its own instead of
+                    // repeating it. `plan.dates.project` is the same "Project due" the date rows use.
+                    L10n.planDatesProject.string,
                     selection: $viewModel.deadline,
                     // The picker cannot scroll before today; the view model enforces the same rule
                     // on any path that never touches this control (see `deadlineIsValid`).
