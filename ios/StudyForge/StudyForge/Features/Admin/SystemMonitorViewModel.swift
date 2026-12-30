@@ -58,6 +58,21 @@ final class SystemMonitorViewModel {
         entries.filter { sourceFilter == nil || $0.source == sourceFilter }
     }
 
+    /// Recorded errors grouped by the source already present in the error log.
+    var chartData: [(label: String, count: Int)] { Self.chartData(entries: entries) }
+
+    static func chartData(entries: [SystemErrorEntry]) -> [(label: String, count: Int)] {
+        Dictionary(grouping: entries, by: \\.source)
+            .map { (label: $0.key, count: $0.value.count) }
+            .sorted { $0.label < $1.label }
+    }
+
+    var chartAccessibilitySummary: String {
+        AdminCopy.systemChartAccessibility(
+            chartData.map { "\($0.label) \($0.count)" }.joined(separator: ", ")
+        )
+    }
+
     var isFilteredEmpty: Bool { !entries.isEmpty && visibleEntries.isEmpty }
 
     /// Whether the nightly job looks overdue, or has never run at all.

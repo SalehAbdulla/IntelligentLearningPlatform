@@ -17,16 +17,8 @@
 //  never asks for them. The most sensitive thing on screen is an opaque account id.
 //
 
-import Charts
 import Foundation
 import SwiftUI
-
-/// One bar in the payment chart: a status and how many of the last 30 days' charges it holds.
-private struct PaymentChartItem: Identifiable {
-    let status: PaymentMonitorStatus
-    let count: Int
-    var id: String { status.rawValue }
-}
 
 /// The payment screen's segmented filter: All / Failed / Needs check.
 ///
@@ -84,7 +76,7 @@ struct PaymentMonitorView: View {
                 list
             }
         }
-        .background(ColorTokens.surface)
+        .background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPlaceholder))
@@ -238,46 +230,23 @@ struct PaymentMonitorView: View {
 
     // MARK: Chart
 
-    /// The charges recorded in the last 30 days, grouped by status. Derived from the set the monitor
-    /// already loaded, so the chart needs no query of its own.
-    private var chartItems: [PaymentChartItem] {
-        let cutoff = Calendar.current.date(byAdding: .day, value: -30, to: .now) ?? .distantPast
-        let recent = viewModel.payments.filter { $0.createdAt >= cutoff }
-        return PaymentMonitorStatus.allCases.compactMap { status in
-            let count = recent.filter { $0.status == status }.count
-            return count > 0 ? PaymentChartItem(status: status, count: count) : nil
-        }
-    }
-
     private var chartCard: some View {
-        AdminCard {
-            VStack(alignment: .leading, spacing: Spacing.s3) {
-                Text(AdminCopy.paymentChartTitle)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(AdminCopy.paymentChartTitle)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
 
-                if chartItems.isEmpty {
-                    Text(AdminCopy.paymentChartEmpty)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Chart(chartItems) { item in
-                        BarMark(
-                            x: .value("Status", viewModel.statusTitle(item.status)),
-                            y: .value("Charges", item.count)
-                        )
-                        .foregroundStyle(tint(item.status))
-                    }
-                    .frame(height: AdminMetrics.chartHeight)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(AdminCopy.paymentChartAccessibility(
-                        chartItems
-                            .map { "\(viewModel.statusTitle($0.status)) \($0.count)" }
-                            .joined(separator: ", ")
-                    ))
-                }
+            if viewModel.chartData.isEmpty {
+                Text(AdminCopy.paymentChartEmpty)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                AdminStatusBarChart(
+                    data: viewModel.chartData,
+                    accessibilitySummary: viewModel.chartAccessibilitySummary
+                )
             }
         }
     }

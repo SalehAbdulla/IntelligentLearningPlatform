@@ -408,4 +408,7 @@ enum AdminCopy {
     static func systemChartAccessibility(_ values: String) -> String {
         format("admin.system.chart.a11y", values)
     }
+
+    static var chartCategoryAxis: String { text("admin.chart.axis.category") }
+    static var chartCountAxis: String { text("admin.chart.axis.count") }
 }

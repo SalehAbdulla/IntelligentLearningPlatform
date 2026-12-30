@@ -98,6 +98,30 @@ final class PaymentMonitorViewModel {
     /// worth drawing an admin's eye to.
     var pendingCount: Int { count(of: .pending) }
 
+    /// Counts in the existing 30-day payment window, ordered by the stored status vocabulary.
+    var chartData: [(label: String, count: Int)] {
+        let since = Calendar.current.date(byAdding: .day, value: -30, to: .now) ?? .distantPast
+        return Self.chartData(payments: payments, since: since)
+    }
+
+    static func chartData(
+        payments: [MonitoredPayment],
+        since: Date
+    ) -> [(label: String, count: Int)] {
+        let recent = payments.filter { $0.createdAt >= since }
+        return PaymentMonitorStatus.allCases.compactMap { status in
+            let count = recent.filter { $0.status == status }.count
+            guard count > 0 else { return nil }
+            return (label: AdminCopy.paymentStatus(status), count: count)
+        }
+    }
+
+    var chartAccessibilitySummary: String {
+        AdminCopy.paymentChartAccessibility(
+            chartData.map { "\($0.label) \($0.count)" }.joined(separator: ", ")
+        )
+    }
+
     // MARK: Copy
 
     var title: String { AdminCopy.paymentMonitorTitle }

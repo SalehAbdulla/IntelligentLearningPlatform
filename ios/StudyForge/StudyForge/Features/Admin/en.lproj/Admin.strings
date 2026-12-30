@@ -220,4 +220,6 @@
 "admin.payment.chart.a11y"             = "Bar chart of charges by status over the last 30 days: %1$@.";
 "admin.system.chart.title"             = "Recorded errors by source";
 "admin.system.chart.empty"             = "No errors recorded.";
-"admin.system.chart.a11y"              = "Bar chart of recorded errors by source: %1$@.";
+"admin.system.chart.a11y"              = "Donut chart of recorded errors by source: %1$@.";
+"admin.chart.axis.category"            = "Category";
+"admin.chart.axis.count"               = "Count";

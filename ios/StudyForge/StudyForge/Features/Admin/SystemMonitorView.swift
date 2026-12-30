@@ -6,15 +6,7 @@
 //  has logged, with the coverage limit stated on the screen.
 //
 
-import Charts
 import SwiftUI
-
-/// One bar in the errors chart: a source and how many recorded errors it holds.
-private struct SystemChartItem: Identifiable {
-    let source: String
-    let count: Int
-    var id: String { source }
-}
 
 struct SystemMonitorView: View {
 
@@ -42,7 +34,7 @@ struct SystemMonitorView: View {
                 list
             }
         }
-        .background(ColorTokens.surface)
+        .background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -224,41 +216,23 @@ struct SystemMonitorView: View {
 
     // MARK: Chart
 
-    /// The recorded errors grouped by source. Derived from the entries the screen already loaded, so
-    /// the chart needs no query of its own.
-    private var errorChartItems: [SystemChartItem] {
-        Dictionary(grouping: viewModel.entries, by: \.source)
-            .map { SystemChartItem(source: $0.key, count: $0.value.count) }
-            .sorted { $0.source < $1.source }
-    }
-
     private var errorChartCard: some View {
-        AdminCard {
-            VStack(alignment: .leading, spacing: Spacing.s3) {
-                Text(AdminCopy.systemChartTitle)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Text(AdminCopy.systemChartTitle)
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
 
-                if errorChartItems.isEmpty {
-                    Text(AdminCopy.systemChartEmpty)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Chart(errorChartItems) { item in
-                        BarMark(
-                            x: .value("Source", item.source),
-                            y: .value("Errors", item.count)
-                        )
-                        .foregroundStyle(ColorTokens.error)
-                    }
-                    .frame(height: AdminMetrics.chartHeight)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(AdminCopy.systemChartAccessibility(
-                        errorChartItems.map { "\($0.source) \($0.count)" }.joined(separator: ", ")
-                    ))
-                }
+            if viewModel.chartData.isEmpty {
+                Text(AdminCopy.systemChartEmpty)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                AdminSourceDonutChart(
+                    data: viewModel.chartData,
+                    accessibilitySummary: viewModel.chartAccessibilitySummary
+                )
             }
         }
     }
