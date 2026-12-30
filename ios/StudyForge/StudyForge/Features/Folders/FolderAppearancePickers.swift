@@ -31,7 +31,12 @@ struct FolderColourPicker: View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             FolderSectionLabel(text: label)
 
-            HStack(spacing: Spacing.s3) {
+            // A WRAPPING flow, not an `HStack`. Eight 44 pt tap targets plus their spacing come to more
+            // than a phone's content width — 8 × 44 + 7 × 8 = 408 pt against 390 − 32 = 358 pt — and an
+            // `HStack` does not wrap: it grows, which widens this VStack, which centres and CROPS the
+            // whole sheet. That is the clipped "DLOUR"/"ON" labels and the bleeding swatch row seen on
+            // the simulator. `SFChipFlow` is the app's own wrapping row, the one the group picker uses.
+            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
                 ForEach(FolderColor.allCases) { colour in
                     Button {
                         selection = colour
@@ -45,9 +50,8 @@ struct FolderColourPicker: View {
                                     lineWidth: selection == colour ? 3 : 1
                                 )
                             }
-                            // The swatch stays 28 pt so eight fit a row at Dynamic Type, but the TAP
-                            // TARGET is a 44 pt box around it — the accessibility minimum — so a
-                            // small-looking swatch is not a small-looking hit area.
+                            // The swatch keeps its 28 pt circle and its 44 pt TAP TARGET — the
+                            // accessibility minimum — on whichever line it lands on.
                             .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
                             .contentShape(.rect)
                     }
@@ -73,7 +77,9 @@ struct FolderIconPicker: View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             FolderSectionLabel(text: label)
 
-            HStack(spacing: Spacing.s3) {
+            // The same wrapping flow the swatches use, for the same arithmetic: eight 44 pt icon tiles
+            // do not fit one phone row, and an `HStack` would widen the sheet instead of wrapping.
+            SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
                 ForEach(FolderIcon.allCases) { icon in
                     Button {
                         selection = icon
