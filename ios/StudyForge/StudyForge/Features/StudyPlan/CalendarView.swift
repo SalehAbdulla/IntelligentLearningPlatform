@@ -45,8 +45,6 @@ struct CalendarView: View {
             .frame(maxWidth: .infinity)
         }
         .background(ColorTokens.surface)
-        .navigationTitle(L10n.calendarTitle.string)
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -525,5 +523,6 @@ struct CalendarView: View {
 #Preview("F06 Calendar") {
     NavigationStack {
         CalendarView(planStore: InMemoryStudyPlanStore(), store: InMemoryCalendarItemStore())
+            .navigationTitle(L10n.calendarTitle.string)
     }
 }
