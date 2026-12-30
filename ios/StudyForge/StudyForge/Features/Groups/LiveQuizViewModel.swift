@@ -263,6 +263,15 @@ final class LiveQuizViewModel {
 
     // MARK: Rating
 
+    /// Where the star rule's publications live, when the screen was given one.
+    ///
+    /// Set from the view's container rather than injected through `init`, because a view cannot read
+    /// its environment in `init`. `nil` in a preview or a test that only drives the quiz itself.
+    var rewardRatings: (any RewardRatingStore)?
+
+    /// The rater's plan at the moment they rate. Only a Plus or Pro opinion counts toward stars.
+    var raterPlan: SubscriptionPlan?
+
     func saveRating(_ rating: Int) async {
         guard (1...5).contains(rating) else {
             error = .authInvalidInput(reason: "Choose a rating from 1 to 5.")
@@ -283,9 +292,25 @@ final class LiveQuizViewModel {
             if let index = quizzes.firstIndex(where: { $0.id == quiz.id }) {
                 quizzes[index] = quiz
             }
+            await recordStarRating(itemID: quiz.id, uid: uid, stars: rating)
         } catch {
             self.error = AppError.from(error)
         }
+    }
+
+    /// Hands the rating to the star rule's store, which decides whether it counts.
+    ///
+    /// Nothing is shown for a refusal: "your own rating does not count" and "a Free account's rating
+    /// does not count" are RULES, not failures, and the screen already says the first one out loud.
+    /// The quiz rating above stands either way — only the star is withheld.
+    private func recordStarRating(itemID: String, uid: String, stars: Int) async {
+        guard let rewardRatings, let raterPlan else { return }
+        _ = try? await rewardRatings.recordRating(
+            itemID: itemID,
+            raterUID: uid,
+            raterPlan: raterPlan,
+            stars: stars
+        )
     }
 
     var selectedQuiz: Quiz? { quizzes.first(where: { $0.id == selectedQuizId }) }
