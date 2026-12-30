@@ -78,10 +78,10 @@ struct StudyPlanOutcomeTests {
         #expect(
             model.outcome(for: running)
                 == .celebration(
-                    plannedText: model.durationTitle(45),
+                    creditedText: model.durationTitle(30),
                     minutesText: model.durationTitle(30)
                 ),
-            "the planned 45 minutes it added, and the measured 30 it took"
+            "30 minutes studied inside a 45-minute plan are 30 minutes added to Progress"
         )
     }
 
@@ -94,8 +94,28 @@ struct StudyPlanOutcomeTests {
         await model.markDone(neverStarted)
 
         #expect(
-            model.outcome(for: neverStarted) == .celebration(plannedText: model.durationTitle(45), minutesText: nil),
-            "the planned length is still added; no start means no MEASUREMENT to print beside it"
+            model.outcome(for: neverStarted)
+                == .celebration(creditedText: model.durationTitle(45), minutesText: nil),
+            "the planned length stands in for a measurement that never ran; the Study time row stays empty"
+        )
+    }
+
+    @Test("Studying past the planned length adds only the planned length to Progress")
+    func overrunIsCappedAtThePlannedLength() async {
+        // Started on time and finished 70 minutes later on a 45-minute session.
+        let overrun = session(startedAt: start)
+        let model = viewModel(overrun, clock: TestClock(start.addingTimeInterval(70 * 60)))
+        await model.load()
+
+        await model.finish(overrun)
+
+        #expect(
+            model.outcome(for: overrun)
+                == .celebration(
+                    creditedText: model.durationTitle(45),
+                    minutesText: model.durationTitle(70)
+                ),
+            "the stopwatch says 70, but the plan granted 45 — and the measured row is not capped"
         )
     }
 
@@ -237,7 +257,7 @@ struct StudyPlanOutcomeTests {
 
         #expect(
             model.outcome(for: sheetSession)
-                == .celebration(plannedText: model.durationTitle(45), minutesText: model.durationTitle(30))
+                == .celebration(creditedText: model.durationTitle(30), minutesText: model.durationTitle(30))
         )
     }
 
@@ -288,8 +308,8 @@ struct StudyPlanOutcomeTests {
         #expect(model.statusTitle(for: lateSession) == model.inProgressTitle)
     }
 
-    @Test("A finish inside the first minute reports the planned length, and no Time studied")
-    func finishInsideTheFirstMinuteHasNoMeasurement() async {
+    @Test("A finish inside the first minute credits one minute, and shows no Study time")
+    func finishInsideTheFirstMinuteCreditsAMinute() async {
         let barelyStarted = session(startedAt: start)
         let model = viewModel(barelyStarted, clock: TestClock(start.addingTimeInterval(20)))
         await model.load()
@@ -298,8 +318,9 @@ struct StudyPlanOutcomeTests {
 
         #expect(
             model.outcome(for: barelyStarted)
-                == .celebration(plannedText: model.durationTitle(45), minutesText: nil),
-            "twenty seconds is not a whole minute to report as a measurement"
+                == .celebration(creditedText: model.durationTitle(1), minutesText: nil),
+            "twenty seconds is not a whole minute to report as a measurement, but the student did "
+                + "study — so it credits one minute, not the plan's 45"
         )
     }
 }
