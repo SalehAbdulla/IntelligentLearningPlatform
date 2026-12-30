@@ -299,8 +299,34 @@ final class CalendarViewModel {
         /// The session's state, or `nil` for a weekly block: a block is geometry, not a record, so
         /// there is nothing about it to be done or missed.
         let status: DerivedStudySessionStatus?
+        /// Whether the session has STARTED and has not been finished.
+        ///
+        /// `.upcoming` cannot answer this on its own: it is also what a session that has not begun
+        /// reads, which is how the calendar came to call a session the student was in the middle of
+        /// "Upcoming". This carries `StudySession.isInProgress` onto the row so the word below does
+        /// not have to re-derive it — and so a test can assert it.
+        let isInProgress: Bool
         /// A weekly CLASS rather than a self-study block. The row's symbol uses it.
         let isClass: Bool
+
+        /// The word the row prints: "In progress" while the session runs, and the calendar's own
+        /// words otherwise.
+        ///
+        /// WHY THE WORD LIVES HERE
+        /// -----------------------
+        /// The same reasoning `StudyPlanViewModel.DayRow` records: "a session under way is in
+        /// progress" is a RULE, and a rule buried inside `some View` cannot be asserted. A block has
+        /// no state, so it has no word either.
+        var statusText: String? {
+            guard let status else { return nil }
+            if isInProgress { return L10n.planInProgress.string }
+            switch status {
+            case .completed: return L10n.calendarStatusDone.string
+            case .skipped: return L10n.calendarStatusSkipped.string
+            case .missed: return L10n.calendarStatusMissed.string
+            case .upcoming: return L10n.calendarStudyPlanUpcoming.string
+            }
+        }
     }
 
     /// The plan's own content for `day`, in time order.
@@ -325,6 +351,7 @@ final class CalendarViewModel {
                 title: session.subject,
                 minutes: session.estimatedMinutes,
                 status: session.derivedStatus(at: now()),
+                isInProgress: session.isInProgress,
                 isClass: false
             ))
         }
@@ -338,6 +365,8 @@ final class CalendarViewModel {
                     title: block.title,
                     minutes: block.durationMinutes,
                     status: nil,
+                    // A block is geometry, not a session: nothing about it can be under way.
+                    isInProgress: false,
                     isClass: block.kind == .class
                 ))
             }
