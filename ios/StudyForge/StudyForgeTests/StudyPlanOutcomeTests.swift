@@ -319,8 +319,7 @@ struct StudyPlanOutcomeTests {
         #expect(
             model.outcome(for: barelyStarted)
                 == .celebration(creditedText: model.durationTitle(1), minutesText: nil),
-            "twenty seconds is not a whole minute to report as a measurement, but the student did "
-                + "study — so it credits one minute, not the plan's 45"
+            "under a whole minute is no measurement, but it was studied, so it credits one minute"
         )
     }
 }
