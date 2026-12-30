@@ -446,7 +446,9 @@ struct SignedInHomeView: View {
                 decks: container.decks,
                 quizzes: container.quizzes,
                 studyPlans: container.studyPlans,
-                profile: container.profile
+                profile: container.profile,
+                // Same store the shell passes: the contributions panel lists saved summaries too.
+                summaries: container.summaries
             )
         } label: {
             linkRow(L10n.progressTitle.string, systemImage: "chart.bar")
