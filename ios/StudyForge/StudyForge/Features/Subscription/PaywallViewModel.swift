@@ -46,7 +46,17 @@ final class PaywallViewModel {
 
     var plans: [SubscriptionPlan] { PaymentCatalogue.purchasablePlans }
     var subscription: Subscription? { state.value ?? nil }
-    var currentPlan: SubscriptionPlan { subscription?.plan ?? .free }
+
+    /// The plan the account is ON — and an EXPIRED paid plan is not one.
+    ///
+    /// An ended Pro period must read as Free, or the paywall would mark Pro "Current plan", refuse
+    /// to sell it again, and hide Plus behind a period that is over — a student locked out of
+    /// everything they could actually buy. A CANCELLED plan still inside its period stays current,
+    /// which is the whole point of cancelling at period end.
+    var currentPlan: SubscriptionPlan {
+        guard let subscription, subscription.isEntitled else { return .free }
+        return subscription.plan
+    }
     var isPremium: Bool { subscription?.isPremium ?? false }
     var isLoading: Bool { state.isLoading }
     var error: AppError? { state.error }
@@ -112,6 +122,73 @@ final class PaywallViewModel {
 
     func isCurrent(_ plan: SubscriptionPlan) -> Bool { plan == currentPlan }
 
+    /// Whether the account holds Pro (active OR cancelled-but-still-entitled).
+    ///
+    /// The cancelled case matters: a Pro student who has cancelled still owns Pro until the period
+    /// ends, so buying Plus now would take money for a downgrade they did not ask for.
+    var proBlocksPlus: Bool { isPremium && currentPlan == .pro }
+
+    /// The term the CURRENT period is billed on, or `nil` when there is no paid period.
+    ///
+    /// Read because the same plan can still be bought for the OTHER term: a monthly subscriber may
+    /// switch to annual now, and an annual one may not switch to monthly until the period ends.
+    var currentTerm: BillingTerm? {
+        guard let subscription, subscription.isEntitled, subscription.plan.isPaid else {
+            return nil
+        }
+        return subscription.term
+    }
+
+    /// Whether `plan` can be bought right now.
+    ///
+    /// Four refusals, and each is a different sentence on the screen: Free is not bought, the plan
+    /// the account already holds cannot be bought again — except monthly → annual, which buys MORE
+    /// of the same plan and starts the annual period now — Plus cannot be bought while Pro is
+    /// running, and annual → monthly waits until the annual period ends.
+    func canBuy(_ plan: SubscriptionPlan) -> Bool {
+        guard plan.isPaid else { return false }
+
+        if plan == currentPlan {
+            return currentTerm == .monthly && term == .annual
+        }
+
+        if plan == .plus && proBlocksPlus { return false }
+        return true
+    }
+
+    /// "This is your current plan" — what the primary action says instead of a disabled "Continue
+    /// with", because a dead button leaves the student guessing why.
+    var currentPlanButtonTitle: String { L10n.subscriptionCurrentPlanButton.string }
+
+    /// "Available when your Pro period ends" — the reason Plus is not offered.
+    var availableAfterProTitle: String { L10n.subscriptionAvailableAfterPro.string }
+
+    /// "Available when your annual period ends" — the reason a monthly term is not offered to an
+    /// annual subscriber. Saying "this is your current plan" there would be true and useless: what
+    /// they asked for is the monthly price, and the answer is a date.
+    var availableAfterAnnualTitle: String { L10n.subscriptionAvailableAfterAnnual.string }
+
+    /// The primary action's label for whatever is selected.
+    var primaryActionTitle: String {
+        if canContinue { return continueTitle }
+        if selectedPlan == .plus && proBlocksPlus { return availableAfterProTitle }
+        if selectedPlan == currentPlan && currentTerm == .annual && term == .monthly {
+            return availableAfterAnnualTitle
+        }
+        return currentPlanButtonTitle
+    }
+
+    /// Whether the primary action is a STATEMENT rather than a button.
+    ///
+    /// True whenever the selected plan cannot be bought: the plan the account already holds, Plus
+    /// while Pro runs, or the monthly term while an annual period is live. In each case the screen
+    /// has something to say, and a disabled button would say it as a greyed-out "Continue with" —
+    /// which reads like a bug rather than an explanation.
+    var showsPrimaryAsLabel: Bool { !canContinue }
+
+    /// Whether the primary action can be pressed at all.
+    var canContinue: Bool { canBuy(selectedPlan) }
+
     /// The price for the selected term, or `nil` when the plan is not sold for it.
     ///
     /// Free resolves to `BHD 0.000` rather than `nil`, because L01 shows a price even on
@@ -166,67 +243,39 @@ final class PaywallViewModel {
         return L10n.subscriptionOrAnnual.string(MoneyText.price(annual), percent)
     }
 
-    /// The three limits the card lists under the price, as "label value" rows: AI generations
-    /// a month, saved materials and group spaces.
+    /// The limits the card lists under the price, as "label: value" rows.
     ///
-    /// WHY THE WORDS COME FROM `L10n` AND NOT A NEW STRING
-    /// ---------------------------------------------------
-    /// The compare screen already names these three limits, so the card reuses the same keys.
-    /// Nothing is added to the string catalogue, and the rows follow the app's language
-    /// automatically once that language's catalogue is present in the bundle.
-    ///
-    /// `nil` and `Int.max` both read as "Unlimited": the catalogue uses `nil` for a limit it
-    /// does not cap and `.max` for the AI ceiling, and a student should not have to know which
-    /// is which.
-    ///
-    /// The proposed member row is deliberately NOT in this array. These three are entitlements
-    /// the catalogue grants; that one is a proposal the app does not enforce, it is worded
-    /// differently ("Proposed: up to …") and it is styled differently, so folding it in here
-    /// would make one list hold two different kinds of claim.
+    /// Read straight from `PaymentCatalogue.entitlements`, which is the one table: the AI ceiling,
+    /// the material cap, the private-group pair, publishing a quiz and competitions all come from
+    /// there, so the card cannot promise a limit the compare table or the governor contradicts. A
+    /// tier that does not have a feature reads "Locked" rather than "0" — "0 a month" sounds like a
+    /// quota, and it is not one.
     func limitRows(_ plan: SubscriptionPlan) -> [String] {
-        [
-            "\(L10n.subscriptionFeatureAI.string) \(capLabel(plan.monthlyAIGenerationLimit))",
-            "\(L10n.subscriptionFeatureMaterials.string) \(capLabel(plan.includedMaterials))",
-            "\(L10n.subscriptionFeatureGroups.string) \(capLabel(plan.includedGroupSpaces))",
-        ]
+        PaymentCatalogue.entitlements(for: plan)
+            .map { "\($0.feature.title): \($0.displayValue)" }
     }
 
-    /// One limit's value: the number, or "Unlimited" for the two sentinels the catalogue uses.
-    private func capLabel(_ value: Int?) -> String {
-        guard let value, value != .max else { return L10n.subscriptionUnlimited.string }
-        return "\(value)"
+    /// Every entitlement row, in display order — the compare table's rows.
+    var entitlementFeatures: [PlanEntitlement.Feature] { PlanEntitlement.Feature.allCases }
+
+    /// One feature's title, for the compare table's first column.
+    func entitlementTitle(_ feature: PlanEntitlement.Feature) -> String { feature.title }
+
+    /// One feature's cell for one tier: a number, "Unlimited" or "Locked".
+    func entitlementValue(_ feature: PlanEntitlement.Feature, _ plan: SubscriptionPlan) -> String {
+        PaymentCatalogue.entitlement(feature, for: plan)?.displayValue
+            ?? L10n.subscriptionLocked.string
     }
 
-    // MARK: Proposed member caps (DISPLAY ONLY)
+    // MARK: Members per group (F13)
 
-    /// The PROPOSED cap on members per group, one per plan — **display only**.
+    /// Members a private group may hold on this plan, read from the catalogue.
     ///
-    /// NOT ENFORCED, NOT MIRRORED ON THE SERVER. No code path reads this to admit or refuse a
-    /// group member: `Core/Groups/StudyGroup` has no capacity, `GroupStore` has no count check,
-    /// and `backend/functions` has no copy of these numbers. It lives here, in the view model,
-    /// precisely because it is COPY — a limit the design asks the screens to state ("Up to 15
-    /// members per group (coming soon)") — and putting it in `PaymentCatalogue` would present it as
-    /// an entitlement the app does not implement.
-    ///
-    /// When the cap becomes real it has to move: into `PaymentCatalogue` as an entitlement, into
-    /// the group join/create path as an enforced limit, and into the backend table so a client
-    /// cannot raise its own ceiling. Until then this is the single place to edit the limit, and
-    /// every string that shows one says it is coming soon for exactly that reason.
-    private static let proposedMemberCaps: [SubscriptionPlan: Int] = [
-        .free: 5,
-        .plus: 15,
-        .pro: 30,
-    ]
-
-    /// The proposed member cap as a plain number — L02's table cell, which has no room for the
-    /// word "Proposed" and carries the footnote instead.
-    func proposedMemberCap(_ plan: SubscriptionPlan) -> Int {
-        Self.proposedMemberCaps[plan] ?? 0
-    }
-
-    /// "Up to 15 members per group (coming soon)" — the fourth row on the card.
-    func proposedMembersRow(_ plan: SubscriptionPlan) -> String {
-        L10n.subscriptionProposedMembers.string(proposedMemberCap(plan))
+    /// This replaces the "proposed" 5 / 15 / 30 caps the card used to show. The limits are real now
+    /// — Free 5, Plus 7, Pro 10 — and they live in `PaymentCatalogue` with every other limit, so the
+    /// card states them as entitlements rather than as a promise the app does not keep.
+    func membersPerGroup(_ plan: SubscriptionPlan) -> Int {
+        PaymentCatalogue.membersPerGroup(for: plan) ?? 0
     }
 
     // MARK: Compare screen (L02)
@@ -241,20 +290,20 @@ final class PaywallViewModel {
 
     /// The body of one tier's "leaves out" card on L02.
     ///
-    /// The numbers are read from the catalogue and the proposed caps rather than typed into the
-    /// sentence, so a price-list change cannot leave this card describing the old limits. The
-    /// words are the agreed design copy; only the figures are substituted. Free's materials limit
-    /// is non-optional in the catalogue, and `?? 0` only keeps the format call total.
+    /// The numbers are read from the catalogue rather than typed into the sentence, so a change to
+    /// the limits cannot leave this card describing the old ones. The words are the agreed design
+    /// copy; only the figures are substituted. Free's materials limit is non-optional in the
+    /// catalogue, and `?? 0` only keeps the format call total.
     func leavesOutBody(_ plan: SubscriptionPlan) -> String {
         switch plan {
         case .free:
             return L10n.subscriptionLeavesOutFree.string(
                 plan.monthlyAIGenerationLimit,
                 plan.includedMaterials ?? 0,
-                proposedMemberCap(plan)
+                membersPerGroup(plan)
             )
         case .plus:
-            return L10n.subscriptionLeavesOutPlus.string(proposedMemberCap(plan))
+            return L10n.subscriptionLeavesOutPlus.string(membersPerGroup(plan))
         case .pro:
             return L10n.subscriptionLeavesOutPro.string
         }
