@@ -335,7 +335,6 @@ line I claim. Then read: `docs/12-GIT-WORKFLOW.md`, `docs/13-PER-MEMBER-TASKS.md
 | **F03** | AI Summary & Notes |
 | **F04** | Flashcards & Spaced Repetition |
 | **F05** | Quiz Generation & Analytics |
-| **F11** | Tutor Content Studio |
 | **F15** | AI Study Companion *advanced feature, co-owned with Tasbeeh (M3)* |
 
 > **HARD ACCEPTANCE CRITERION.** By the end, **at least TWO** of the features above must
@@ -515,7 +514,7 @@ my lane; name files distinctly, e.g. `F06-mohammed.md`, so nobody collides).
 
 ```
 [ ] A written plan was produced BEFORE any code was written
-[ ] At least TWO of my features (F03 F04 F05 F11 F15) have a real, tested, committed change
+[ ] At least TWO of my features (F03 F04 F05 F15) have a real, tested, committed change
 [ ] Every changed file was committed SEPARATELY with a Conventional Commit message
 [ ] `bash tools/check-lane.sh M2` exits 0 on my branch
 [ ] Nothing was ever committed to main or develop

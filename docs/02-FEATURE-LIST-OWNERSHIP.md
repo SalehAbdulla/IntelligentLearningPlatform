@@ -40,7 +40,7 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 | Handle | Name | Student ID | Role in team | Features owned | Frame suffix | Count |
 |---|---|---|---|---|---|---|
 | **M1** | **Saleh Abdulla** | `202300540` | Data, Auth & Admin lead | F01, F02, F14 | `Saleh_202300540` | 3 |
-| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F04, F05, **F11**, **F15 (co)** | `Mohammed_202401702` | 4 + shared |
+| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F04, F05, **F15 (co)** | `Mohammed_202401702` | 3 + shared |
 | **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, **F13**, **F15 (co)** | `Tasbeeh_202305409` | 3 + shared |
 
 > **M3's student ID — the one value to read carefully.** Her ID was recorded as `202300549` until
@@ -51,7 +51,9 @@ Feature IDs are **stable** and referenced across every other document (`F03` →
 > `202300549@student.polytechnic.bh`, and rewriting merged history is not an option, so that address
 > is kept as an **alias** so `git shortlog` still credits her. Deleting it would orphan all twelve.
 | **M4** | **Shahad Ashoor** | `202305767` | UI/UX, Collaboration & Admin lead | F08, F09, F10, **F12** | `Shahad_202305767` | 4 |
-| **M5** | **Fatema Ghareeb** | `202304804` | Collaboration & Recall lead | **F16**, **F17** | — (owns both features; the F16/F17 frames were drawn by M1 and M3) | 2 |
+| **M5** | **Fatema Ghareeb** | `202304804` | Collaboration & Recall lead | **F11**, **F16**, **F17** | — (owns all three; the F16/F17 frames were drawn by M1 and M3) | 3 |
+
+> **Dated team decision — 14 Dec 2026 (confirmed by Tasbeeh).** **F11 Tutor Content Studio moved from M2 to M5.** **F04 stays with M2.** Developer counts are now **3 / 3 / 3 / 4 / 3**, and M5 owns **three** features — F11 inherited from M2, plus the net-new F16 and F17. The §2.1 narrative and its "Result" line below still describe the **14 Oct** state and are kept as history; the roster above and the §4 and §7 tables are current.
 
 **How the assignment was made:** the two heaviest workstreams (the F01/F02 data foundation and the F15 advanced feature) were matched to technical fit rather than spread evenly, and the two members sharing F15 (M2 + M3) were deliberately given **disjoint** feature areas so neither can block the other. Every member owns at least two features, above the rubric's minimum, and the four feature areas map cleanly onto the four rubric roles (Student = M1, Tutor = M2, Admin = M1/M4, Study Group Member = M4/M5).
 
@@ -85,18 +87,18 @@ Counted the way the rubric counts it:
 | Handle | Member | Features as **developer** | Tests (count) | Screens authored | Figma pages | Weighted effort |
 |---|---|---|---|---|---|---|
 | **M1** | Saleh Abdulla | 3 | 4 | 54 | 4 (A, B, C, M) | ~3.2 |
-| **M2** | Mohammed Almadhoon | 4 + F15 (co) | 3 | 41 | 4 (D, E, F, J) | ~3.3 |
+| **M2** | Mohammed Almadhoon | 3 + F15 (co) | 3 | 41 | 4 (D, E, F, J) | ~3.3 |
 | **M3** | Tasbeeh Saeed | 3 + F15 (co) | 4 | 32 | 2 (G, L) | ~3.1 |
 | **M4** | Shahad Ashoor | 4 | 3 | 27 | 2 (I, K) | ~3.0 |
-| **M5** | Fatema Ghareeb | 2 | 3 | 0 | 2 (N, O) — features only; the frames were drawn by M1 and M3 | ~3.1 |
+| **M5** | Fatema Ghareeb | 3 | 3 | 0 | 2 (N, O) — features only; the frames were drawn by M1 and M3 | ~3.1 |
 
-**Balance rationale (state this in the document, markers reward the reasoning):** feature counts run 3/4/3/4/2 and frame counts 54/41/32/27/0, counted **by who drew each frame** as the brief's naming rule requires. The spread is intentional rather than accidental:
+**Balance rationale (state this in the document, markers reward the reasoning):** feature counts run 3/3/3/4/3 and frame counts 54/41/32/27/0, counted **by who drew each frame** as the brief's naming rule requires. The spread is intentional rather than accidental:
 
 - **M1** carries the most frames (54) because Groups A, B, C and M are the most interconnected, **plus the six F16 frames he drew**; **13 of those (Group B) are settings forms and 14 (Group M) are shared state/kit frames**, both low-complexity. Excluding them, M1's genuinely bespoke screens number ~27.
-- **M2** carries the most features (4) plus a share of F15, so their frame count (41) is held moderate by keeping their individual feature groups (D, E, F, J) mid-sized, the largest of which is 10 frames. Three of those four features (F03, F05, F11) share **one** AI generation pipeline, so the marginal cost of the fourth is small.
+- **M2** carries three features (F03, F04, F05) plus a share of F15, so their frame count (41) is held moderate by keeping their individual feature groups (D, E, F, J) mid-sized, the largest of which is 10 frames. Two of those three (F03, F05) share **one** AI generation pipeline, so the marginal cost of the third is small.
 - **M3** carries 32 frames and co-owns F15, the highest-risk workstream, and owns F13, the only feature with an external financial dependency and the only one requiring server-side payment verification; the seven F17 frames are hers.
 - **M4** owns the most interaction-heavy group (I: 18 frames with realtime and permission states) plus the admin moderation surface (K).
-- **M5** owns the fewest features (2) and drew none of the frames, but each feature is **net-new** — a new Swift module, new security rules and new tests — and she carries a full three-feature testing rotation. Feature *count* understates her load, and the frame column deliberately does not inflate it: the frames are credited to whoever drew them.
+- **M5** owns three features (F11, F16, F17) and drew none of the frames; F16 and F17 are **net-new** — a new Swift module, new security rules and new tests — and F11 is inherited from M2 with its code already written. She carries a full three-feature testing rotation, and the frame column deliberately does not inflate her load: the frames are credited to whoever drew them.
 
 **The honest statement for the document:** *feature count alone is not the fairness metric.* Effort is balanced across feature count, frame count, risk ownership (F15, F13), interaction complexity and how much of the work is net-new, and the weighting column above makes that auditable rather than a claim.
 
@@ -124,7 +126,7 @@ Counted the way the rubric counts it:
 | **F08** | Shared Study Folders | Study Group Member | Share resources with a study group, with real permissions | Create folder → invite by code / link / picker → assign view / comment / edit → members add materials and AI artefacts → folder activity feed | M4 | M3 |
 | **F09** | Group Revision Spaces | Study Group Member | Revise together, synchronously, in real time | Join by code → shared board + pinned resources → group chat → launch live group quiz → real-time progress + leaderboard → results summary | M4 | M1 |
 | **F10** | Resource Bookmarking & Collections | Student | Save anything for later and actually revisit it | Bookmark from any screen (long-press or toolbar) → choose / create collection → offline cache → collection view → resume navigation via deep link | M4 | M3 |
-| **F11** | Tutor Content Studio | Tutor | Publish and manage course material for a cohort | Create course → build roster → publish material → AI content review queue → approve / edit / reject → cohort progress view → send announcement → export gradebook | M2 | M4 |
+| **F11** | Tutor Content Studio | Tutor | Publish and manage course material for a cohort | Create course → build roster → publish material → AI content review queue → approve / edit / reject → cohort progress view → send announcement → export gradebook | M5 | M4 |
 | **F12** | Admin Content Management & Moderation | Admin | Keep content correct, safe and compliant | Admin home KPIs → user list → user detail (role change / suspend) → moderation queue → flagged reports → taxonomy manage → AI config → audit log | M4 | M2 |
 | **F13** | Subscription & Payments | Student | Buy and manage a premium tier securely | Paywall → plan select → compare → order summary (BHD) → Tap card / BenefitPay → processing → server-side verification → entitlement written → receipt → manage / cancel | M3 | M5 |
 | **F14** | Notifications & Reminders | All | Bring the user back at exactly the right moment | Server event or local schedule → relevance / quiet-hours filter → FCM push or local notification → tap → deep link → inbox → preferences | M1 | M3 |
@@ -221,7 +223,7 @@ The rubric asks for *"Sub-Tasks/Steps: Describe a brief flow or individual steps
 | F08 Shared Study Folders | M4 | **M3** | M1 |
 | F09 Group Revision Spaces | M4 | **M1** | M2 |
 | F10 Resource Bookmarking | M4 | **M3** | M2 |
-| F11 Tutor Content Studio | M2 | **M4** | M3 |
+| F11 Tutor Content Studio | M5 | **M4** | M3 |
 | F12 Admin Content Management | M4 | **M2** | M3 |
 | F13 Subscription & Payments | M3 | **M5** | M4 |
 | F14 Notifications & Reminders | M1 | **M3** | M2 |

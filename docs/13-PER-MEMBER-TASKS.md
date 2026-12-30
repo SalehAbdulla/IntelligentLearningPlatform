@@ -48,10 +48,10 @@
 
 ## M2, Mohammed Almadhoon (`202401702`)
 
-**Develops:** F03 (summary), F04 (flashcards and SM-2), F05 (quiz), F11 (tutor studio), F15 (co: RAG and retrieval).
+**Develops:** F03 (summary), F04 (flashcards and SM-2), F05 (quiz), F15 (co: RAG and retrieval).
 **Tests:** F06, F12, F13.
 
-- [ ] **Take ownership of your five features.** Open each in the app, read the code, and find at least one real improvement per feature; commit it yourself (`git log --author` must show you).
+- [ ] **Take ownership of your four features.** Open each in the app, read the code, and find at least one real improvement per feature; commit it yourself (`git log --author` must show you).
 - [ ] Own the **AI-quality story**: write prompt-evaluation notes and an accuracy review of generated summaries, cards and quiz answers (this is a headline innovation, §13 items 1, 2).
 - [ ] Hand-write the parts that matter: the **SM-2 interval maths** and the **retrieval scoring**, so there is at least one piece of your work with no AI tool behind it.
 - [ ] Write and commit **test logs** for F06, F12, F13 in `research/testing/`.
@@ -85,12 +85,12 @@
 
 ## M5, Fatema Ghareeb (`202304804`)
 
-**Develops:** F16 (admin-moderated group chat), F17 (active recall space).
+**Develops:** F11 (tutor content studio), F16 (admin-moderated group chat), F17 (active recall space).
 **Tests:** F01, F05, F13.
 
-> **Joined 14 Oct 2026**, filling the brief's default fifth seat. Her two features were added with her and are **net-new**, so she authors them from her first commit - there is no "someone else wrote this" problem to work around, which is the whole point of this file.
+> **Joined 14 Oct 2026**, filling the brief's default fifth seat. F16 and F17 were added with her and are **net-new**, so she authors them from her first commit; **F11 was inherited from M2 on 14 Dec 2026 and its code is already written** — the inherited-code case this file exists to manage, not a rebuild.
 
-- [ ] **Take ownership of your two features.** Read the surrounding code first (F09's `GroupChatView`, F04's `SpacedRepetition`), write a plan, then build F17's queue and settings and F16's moderator model; commit under your own name.
+- [ ] **Take ownership of your three features.** Read the surrounding code first (F09's `GroupChatView`, F04's `SpacedRepetition`), write a plan, then build F17's queue and settings and F16's moderator model; commit under your own name.
 - [ ] Own the **spaced-repetition story**: be able to explain, out loud, how SM-2 computes the next interval and exactly where your Recall Space calls it. This is the F17 answer to the VIVA question *"what does this specific function do?"*.
 - [ ] Hand-write the parts that matter: the **due-today queue ordering** and the **daily-limit / learning-step state machine**.
 - [ ] Write and commit **test logs** for F01, F05, F13 in `research/testing/`.

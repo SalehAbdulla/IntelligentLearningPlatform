@@ -184,13 +184,13 @@ Exit 0 = safe to commit and push. Exit 1 = stop and fix.
 | | |
 |---|---|
 | **Handle** | M5 |
-| **Features** | **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
+| **Features** | **F11** Tutor Content Studio · **F16** Admin-Moderated Group Chat · **F17** Active Recall Space |
 | **Primary tester for** | **F01** (M1's auth) · **F05** (M2's quiz) · **F13** (M3's payments) |
-| **Figma frames** | **None carry your name.** The F16/F17 frames - screens `142`–`154`, their dark variants and their wireframes - were drawn by **M1 (F16)** and **M3 (F17)** on 24 Oct 2026 and are named for them. You own both features; the frames are credited to whoever drew them |
+| **Figma frames** | **None carry your name.** The F16/F17 frames - screens `142`–`154`, their dark variants and their wireframes - were drawn by **M1 (F16)** and **M3 (F17)** on 24 Oct 2026 and are named for them. You own all three features; the frames are credited to whoever drew them |
 | **Team role** | Collaboration & Recall lead |
 
-You own **two** features, the rubric's minimum, and both are **net-new**: each brings its own
-Swift module, its own Figma frame group, its own security rules and its own tests. You also
+You own **three** features: F16 and F17 are **net-new** — each brings its own
+Swift module, its own Figma frame group, its own security rules and its own tests — and F11 is inherited from M2, its code already written. You also
 carry a full three-feature testing rotation. Effort, not feature count, is what is balanced -
 see [doc 02 §3](02-FEATURE-LIST-OWNERSHIP.md).
 
