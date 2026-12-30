@@ -17,12 +17,12 @@ import Testing
 @Suite("AI cost governor")
 struct AICostGovernorTests {
 
-    /// A controllable clock, so crossing midnight does not require waiting for it.
+    /// A controllable clock, so crossing the 1st of a month does not require waiting for it.
     private final class TestClock: @unchecked Sendable {
         var now: Date
         init(_ now: Date) { self.now = now }
-        func advance(days: Int) {
-            now = Calendar.current.date(byAdding: .day, value: days, to: now) ?? now
+        func advance(months: Int) {
+            now = Calendar.current.date(byAdding: .month, value: months, to: now) ?? now
         }
     }
 
@@ -44,7 +44,7 @@ struct AICostGovernorTests {
             governor.record(tier: .onDevice, task: .summarize)
         }
 
-        #expect(governor.usedToday == 0)
+        #expect(governor.usedThisMonth == 0)
         #expect(governor.remaining == governor.limit)
         #expect(governor.hasBudget)
     }
@@ -54,10 +54,10 @@ struct AICostGovernorTests {
         let (governor, _) = makeGovernor()
 
         governor.record(tier: .firebaseAI, task: .makeFlashcards)
-        #expect(governor.usedToday == 1)
+        #expect(governor.usedThisMonth == 1)
 
         governor.record(tier: .cloudFunction, task: .makeQuiz)
-        #expect(governor.usedToday == 2)
+        #expect(governor.usedThisMonth == 2)
         #expect(governor.remaining == governor.limit - 2)
     }
 
@@ -68,7 +68,7 @@ struct AICostGovernorTests {
         let (governor, _) = makeGovernor(plan: .free)
         let limit = governor.limit
 
-        governor.seed(usedToday: limit - 1)
+        governor.seed(usedThisMonth: limit - 1)
         #expect(governor.hasBudget, "still one generation left")
         #expect(governor.remaining == 1)
 
@@ -80,34 +80,37 @@ struct AICostGovernorTests {
     @Test("The pro plan has no practical ceiling")
     func proPlanIsUnlimited() {
         let (governor, _) = makeGovernor(plan: .pro)
-        governor.seed(usedToday: 100_000)
+        governor.seed(usedThisMonth: 100_000)
         #expect(governor.hasBudget, "pro must not run out during a demo")
     }
 
-    // MARK: - Daily reset
+    // MARK: - Monthly reset
 
-    @Test("Crossing midnight refills the allowance")
-    func dailyReset() {
+    @Test("Crossing into a new month refills the allowance")
+    func monthlyReset() {
         let (governor, clock) = makeGovernor()
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
         #expect(governor.hasBudget == false)
 
-        clock.advance(days: 1)
+        clock.advance(months: 1)
 
-        #expect(governor.hasBudget, "a new day must restore the allowance")
-        #expect(governor.usedToday == 0)
+        #expect(governor.hasBudget, "a new calendar month must restore the allowance")
+        #expect(governor.usedThisMonth == 0)
         #expect(governor.remaining == governor.limit)
     }
 
-    @Test("Staying within the same day does not refill the allowance")
-    func noResetWithinTheSameDay() {
-        let noon = Calendar.current.startOfDay(for: Date()).addingTimeInterval(43_200)
-        let (governor, clock) = makeGovernor(at: noon)
-        governor.seed(usedToday: governor.limit)
+    @Test("Staying within the same month does not refill the allowance")
+    func noResetWithinTheSameMonth() {
+        // Midday on the 2nd, so an hour later is comfortably inside the same month whatever its
+        // length.
+        let monthStart = AIUsageMonth.start(of: Date())
+        let earlyInMonth = monthStart.addingTimeInterval(25 * 3_600)
+        let (governor, clock) = makeGovernor(at: earlyInMonth)
+        governor.seed(usedThisMonth: governor.limit)
 
-        clock.now = noon.addingTimeInterval(3_600)   // one hour later, same day
+        clock.now = earlyInMonth.addingTimeInterval(3_600)   // one hour later, same month
 
-        #expect(governor.hasBudget == false, "the counter must not reset hourly")
+        #expect(governor.hasBudget == false, "the counter must not reset hourly or daily")
     }
 
     // MARK: - Response cache key

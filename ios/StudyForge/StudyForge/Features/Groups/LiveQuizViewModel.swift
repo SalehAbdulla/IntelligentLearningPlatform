@@ -46,14 +46,30 @@ final class LiveQuizViewModel {
     private let group: StudyGroup?
     private let quizStore: any QuizStore
     private let myPlayerId: String
+    private let initialQuizId: String?
+    private let meUid: String?
 
-    init(group: StudyGroup?, me: String, quizStore: any QuizStore) {
+    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil, meUid: String? = nil) {
         self.group = group
         self.me = me
+        self.meUid = meUid
         self.quizStore = quizStore
+        self.initialQuizId = initialQuizId
         self.groupName = group?.name ?? ""
-        self.isHost = group?.members.contains { $0.name == me && $0.isOwner } ?? true
+        // A PUBLIC subject group is hosted by whoever opened the competition: the plan gate already
+        // decided they may compete, and in a class of thirty waiting for the tutor to appear would
+        // leave everyone in a lobby nobody can start. A PRIVATE revision group keeps its owner as the
+        // host, because there the group is that person's own space.
+        self.isHost = Self.hostsCompetition(group: group, me: me)
         self.myPlayerId = group?.members.first { $0.name == me }?.id ?? "me"
+    }
+
+    /// Whether `me` may start the competition in `group`.
+    private static func hostsCompetition(group: StudyGroup?, me: String) -> Bool {
+        // No group at all is a solo run: there is nobody else to wait for.
+        guard let group else { return true }
+        if group.isPublicSubject { return true }
+        return group.members.contains { $0.name == me && $0.isOwner }
     }
 
     // MARK: Derived
@@ -103,7 +119,11 @@ final class LiveQuizViewModel {
     func load() async {
         do {
             quizzes = try await quizStore.all()
-            if selectedQuizId == nil { selectedQuizId = quizzes.first?.id }
+            if let initialQuizId, quizzes.contains(where: { $0.id == initialQuizId }) {
+                selectedQuizId = initialQuizId
+            } else if selectedQuizId == nil {
+                selectedQuizId = quizzes.first?.id
+            }
         } catch {
             self.error = AppError.from(error)
         }
@@ -251,5 +271,69 @@ final class LiveQuizViewModel {
                 LiveQuizAnswer(playerId: session.players[index].id, questionId: question.id, isCorrect: correct)
             )
         }
+    }
+
+    // MARK: Rating
+
+    /// Where the star rule's publications live, when the screen was given one.
+    ///
+    /// Set from the view's container rather than injected through `init`, because a view cannot read
+    /// its environment in `init`. `nil` in a preview or a test that only drives the quiz itself.
+    var rewardRatings: (any RewardRatingStore)?
+
+    /// The rater's plan at the moment they rate. Only a Plus or Pro opinion counts toward stars.
+    var raterPlan: SubscriptionPlan?
+
+    func saveRating(_ rating: Int) async {
+        guard (1...5).contains(rating) else {
+            error = .authInvalidInput(reason: "Choose a rating from 1 to 5.")
+            return
+        }
+        guard let uid = meUid, !uid.isEmpty,
+              let quizId = selectedQuizId,
+              var quiz = quizzes.first(where: { $0.id == quizId }) else { return }
+        guard quiz.ownerUid != uid else {
+            error = .notPermitted
+            return
+        }
+
+        quiz.ratings.removeAll { $0.reviewerUid == uid }
+        quiz.ratings.append(QuizRating(reviewerUid: uid, rating: rating))
+        do {
+            try await quizStore.add(quiz)
+            if let index = quizzes.firstIndex(where: { $0.id == quiz.id }) {
+                quizzes[index] = quiz
+            }
+            await recordStarRating(itemID: quiz.id, uid: uid, stars: rating)
+        } catch {
+            self.error = AppError.from(error)
+        }
+    }
+
+    /// Hands the rating to the star rule's store, which decides whether it counts.
+    ///
+    /// Nothing is shown for a refusal: "your own rating does not count" and "a Free account's rating
+    /// does not count" are RULES, not failures, and the screen already says the first one out loud.
+    /// The quiz rating above stands either way — only the star is withheld.
+    private func recordStarRating(itemID: String, uid: String, stars: Int) async {
+        guard let rewardRatings, let raterPlan else { return }
+        _ = try? await rewardRatings.recordRating(
+            itemID: itemID,
+            raterUID: uid,
+            raterPlan: raterPlan,
+            stars: stars
+        )
+    }
+
+    var selectedQuiz: Quiz? { quizzes.first(where: { $0.id == selectedQuizId }) }
+    var averageRating: Double? { selectedQuiz?.averageRating }
+    var ratingCount: Int { selectedQuiz?.ratings.count ?? 0 }
+    var currentUserRating: Int? {
+        guard let meUid else { return nil }
+        return selectedQuiz?.ratings.first(where: { $0.reviewerUid == meUid })?.rating
+    }
+    var canCurrentUserRate: Bool {
+        guard let meUid, let quiz = selectedQuiz else { return false }
+        return quiz.ownerUid != meUid
     }
 }

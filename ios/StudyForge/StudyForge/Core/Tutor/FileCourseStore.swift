@@ -97,6 +97,14 @@ actor FileCourseStore: CourseStore {
         try persist(database)
     }
 
+    func approveReviewItems(_ items: [ReviewItem]) async throws {
+        var database = try load()
+        for item in items {
+            database.reviewItems[item.id] = item
+        }
+        try persist(database)
+    }
+
     // MARK: Announcements
 
     func announcements(courseId: String) async throws -> [Announcement] {

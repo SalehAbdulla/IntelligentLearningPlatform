@@ -29,6 +29,7 @@ struct GroupListViewModelTests {
         let store = InMemoryGroupStore()
         let viewModel = GroupListViewModel(store: store)
         viewModel.name = "  Database revision  "
+        viewModel.subject = "Databases"
 
         await viewModel.create(ownerName: "Sara Ali")
 
@@ -86,6 +87,47 @@ struct GroupListViewModelTests {
         #expect(viewModel.joinError == L10n.groupJoinAlreadyMember.string)
     }
 
+    @Test("Only one private group may exist for a subject")
+    func duplicateSubjectIsRefused() async throws {
+        // The guard is about a student's own groups. A PUBLIC subject group is the shared space a
+        // tutor's course opened, so it must not stop that student opening a private one — see
+        // `GroupRulesTests`.
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(id: "g1", name: "Databases", subject: "Databases", kind: .privateRevision)
+        ])
+        let viewModel = GroupListViewModel(store: store)
+        viewModel.name = "Second Databases"
+        viewModel.subject = "databases"
+
+        await viewModel.create(ownerName: "Sara Ali")
+
+        #expect(try await store.all().count == 1)
+    }
+
+    @Test("Joining refuses a private group at 100 members")
+    func memberLimitIsEnforced() async throws {
+        // A PRIVATE group keeps the hard cap: there is nowhere else to put the hundred-and-first
+        // member of one student's study circle. A public subject group overflows instead — see
+        // `GroupRulesTests`.
+        let members = (1...100).map { GroupMember(name: "Member \($0)") }
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(
+                id: "g1",
+                name: "Database revision",
+                inviteCode: "ABC123",
+                kind: .privateRevision,
+                members: members
+            )
+        ])
+        let viewModel = GroupListViewModel(store: store)
+        viewModel.code = "ABC123"
+
+        await viewModel.join(as: "One more")
+
+        #expect(viewModel.joinError == "This revision group has reached 100 members.")
+        #expect(try await store.group(id: "g1")?.members.count == 100)
+    }
+
     @Test("Every string comes from the catalogue")
     func copyIsLocalised() {
         let viewModel = GroupListViewModel(store: InMemoryGroupStore())
@@ -95,6 +137,84 @@ struct GroupListViewModelTests {
         #expect(viewModel.emptyTitle == L10n.groupEmptyTitle.string)
         #expect(viewModel.memberCount(sample) == L10n.groupMemberCount.string(1))
         #expect(viewModel.onlineCount(sample) == L10n.groupPresenceOnline.string(1))
+    }
+
+    @Test("A restarted create retries the same committed logical group")
+    func logicalGroupRetrySurvivesViewModelRestart() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("f016-retry-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let firstStore = FileGroupStore(directory: directory)
+        let caller = InMemoryGroupModeratorAssignmentCaller()
+        let firstViewModel = GroupListViewModel(
+            store: firstStore,
+            ownerUid: "student-1",
+            assignmentCaller: caller
+        )
+        firstViewModel.name = "Databases"
+        firstViewModel.subject = "Databases"
+
+        await caller.simulateResponseLossAfterNextCommit()
+        await firstViewModel.create(ownerName: "Sara Ali")
+        #expect(try await firstStore.all().isEmpty)
+
+        let restartedStore = FileGroupStore(directory: directory)
+        let restartedViewModel = GroupListViewModel(
+            store: restartedStore,
+            ownerUid: "student-1",
+            assignmentCaller: caller
+        )
+        restartedViewModel.name = "A different retry label"
+        restartedViewModel.subject = " databases "
+        await restartedViewModel.create(ownerName: "Sara Ali")
+
+        let assigned = await caller.assigned
+        let attemptedGroupIDs = await caller.attemptedGroupIDs
+        #expect(assigned.count == 1)
+        #expect(assigned.values.first?.moderatorUid == "admin-test")
+        #expect(attemptedGroupIDs.count == 2)
+        #expect(attemptedGroupIDs[0] == attemptedGroupIDs[1])
+        let persisted = try await restartedStore.all()
+        #expect(persisted.count == 1)
+        #expect(persisted[0].id == attemptedGroupIDs[0])
+        #expect(persisted[0].name == "Databases")
+    }
+
+    @Test("Retrying an existing local subject preserves local members and chat data")
+    func retryPreservesExistingLocalGroupData() async throws {
+        let stableID = GroupLogicalIdentity.groupID(ownerUid: "student-1", subject: "Databases")
+        var existing = StudyGroup(
+            id: stableID,
+            name: "Old local name",
+            inviteCode: "OLD123",
+            subject: "Databases",
+            members: [
+                GroupMember(name: "Sara Ali", isOwner: true),
+                GroupMember(name: "Omar", isOwner: false),
+            ],
+            messages: [GroupMessage(id: "m1", senderName: "Omar", text: "Keep this")]
+        )
+        existing.resources = [GroupResource(id: "r1", kind: .summary, referenceId: "summary-1", title: "Keep resource", pinnedBy: "Sara Ali")]
+        let store = InMemoryGroupStore(seededWith: [existing])
+        let caller = InMemoryGroupModeratorAssignmentCaller()
+        let viewModel = GroupListViewModel(
+            store: store,
+            ownerUid: "student-1",
+            assignmentCaller: caller
+        )
+        viewModel.name = "Canonical name"
+        viewModel.subject = " databases "
+
+        await viewModel.create(ownerName: "Sara Ali")
+
+        let persisted = try await store.all()
+        #expect(persisted.count == 1)
+        #expect(persisted[0].id == stableID)
+        #expect(persisted[0].name == "Canonical name")
+        #expect(persisted[0].members.count == 2)
+        #expect(persisted[0].messages.count == 1)
+        #expect(persisted[0].resources.count == 1)
     }
 }
 

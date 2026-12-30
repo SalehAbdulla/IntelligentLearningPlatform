@@ -69,7 +69,7 @@ struct AdminDashboardView: View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             if viewModel.isQuotaNearlySpent {
                 Label(
-                    viewModel.costUsedTitle(used: viewModel.usedToday, limit: viewModel.aiLimit),
+                    viewModel.costUsedTitle(used: viewModel.usedThisMonth, limit: viewModel.aiLimit),
                     systemImage: "exclamationmark.triangle.fill"
                 )
                 .font(.sfCallout)
@@ -127,6 +127,37 @@ struct AdminDashboardView: View {
         .buttonStyle(.plain)
     }
 
+    // MARK: KPIs
+
+    private var kpiGrid: some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Spacing.s3) {
+            kpi(viewModel.kpiUsers, "\(viewModel.accountCount)", "person.3")
+            kpi(viewModel.kpiActive, "\(viewModel.activeThisWeek)", "clock.arrow.circlepath")
+            kpi(viewModel.kpiAtRisk, "\(viewModel.atRiskCount)", "exclamationmark.triangle")
+            kpi(viewModel.kpiAIToday, "\(viewModel.usedThisMonth) / \(viewModel.aiLimit)", "bolt")
+        }
+    }
+
+    private func kpi(_ label: String, _ value: String, _ symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Image(systemName: symbol)
+                .font(.sfBody)
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+            Text(value)
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.textPrimary)
+            Text(label)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .accessibilityElement(children: .combine)
+    }
+
     // MARK: Stat tiles (K01)
 
     /// The dashboard tiles, in the restyle's two-column grid.
@@ -143,7 +174,7 @@ struct AdminDashboardView: View {
             AdminStatTile(value: "\(viewModel.dailyActiveCount())", label: viewModel.kpiDAU, systemImage: "calendar")
             AdminStatTile(value: "\(viewModel.activeThisWeek)", label: viewModel.kpiActive, systemImage: "clock.arrow.circlepath")
             AdminStatTile(value: "\(viewModel.atRiskCount)", label: viewModel.kpiAtRisk, systemImage: "exclamationmark.triangle")
-            AdminStatTile(value: "\(viewModel.usedToday) / \(viewModel.aiLimit)", label: viewModel.kpiAIToday, systemImage: "bolt")
+            AdminStatTile(value: "\(viewModel.usedThisMonth) / \(viewModel.aiLimit)", label: viewModel.kpiAIToday, systemImage: "bolt")
         }
     }
 

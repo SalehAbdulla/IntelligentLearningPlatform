@@ -93,12 +93,12 @@ final class AdminDashboardViewModel {
     }
 
     /// The governor's own counter and ceiling, read live rather than copied.
-    var usedToday: Int { governor.usedToday }
+    var usedThisMonth: Int { governor.usedThisMonth }
     var aiLimit: Int { governor.limit }
 
     /// Whether the AI allowance is nearly spent — K01's alert banner.
     var isQuotaNearlySpent: Bool {
-        aiLimit > 0 && Double(usedToday) / Double(aiLimit) >= 0.8
+        aiLimit > 0 && Double(usedThisMonth) / Double(aiLimit) >= 0.8
     }
 
     /// Whether anything needs the admin's attention.

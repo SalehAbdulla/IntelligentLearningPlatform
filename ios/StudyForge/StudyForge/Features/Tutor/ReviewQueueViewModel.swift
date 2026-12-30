@@ -30,10 +30,25 @@ final class ReviewQueueViewModel {
 
     let courseId: String
     private let store: any CourseStore
+    private let summaries: (any SummaryStore)?
+    private let decks: (any DeckStore)?
+    private let quizzes: (any QuizStore)?
+    private let ownerUid: String?
 
-    init(courseId: String, store: any CourseStore) {
+    init(
+        courseId: String,
+        store: any CourseStore,
+        summaries: (any SummaryStore)? = nil,
+        decks: (any DeckStore)? = nil,
+        quizzes: (any QuizStore)? = nil,
+        ownerUid: String? = nil
+    ) {
         self.courseId = courseId
         self.store = store
+        self.summaries = summaries
+        self.decks = decks
+        self.quizzes = quizzes
+        self.ownerUid = ownerUid
     }
 
     // MARK: Derived
@@ -93,6 +108,8 @@ final class ReviewQueueViewModel {
 
     func load() async {
         state = .loading
+        error = nil
+
         do {
             let items = try await store.reviewItems(courseId: courseId)
             state = .from(items)
@@ -114,11 +131,44 @@ final class ReviewQueueViewModel {
         do {
             for var item in items {
                 try item.decide(.approve)
-                try await store.upsert(item)
+
+                let shouldPublish = item.publishedText != nil
+                    && ((item.kind == .summary && summaries != nil)
+                        || (item.kind == .flashcards && decks != nil)
+                        || (item.kind == .quiz && quizzes != nil))
+
+                try await ReviewItemPublisher.publish(
+                    item,
+                    summaries: summaries,
+                    decks: decks,
+                    quizzes: quizzes,
+                    ownerUid: ownerUid
+                )
+
+                do {
+                    try await store.approveReviewItems([item])
+                } catch {
+                    if shouldPublish {
+                        try? await rollbackPublication(item)
+                    }
+                    throw error
+                }
             }
             await load()
         } catch {
+            await load()
             self.error = AppError.from(error)
+        }
+    }
+
+    private func rollbackPublication(_ item: ReviewItem) async {
+        switch item.kind {
+        case .summary:
+            try? await summaries?.delete(id: item.id)
+        case .flashcards:
+            try? await decks?.delete(id: item.id)
+        case .quiz:
+            try? await quizzes?.delete(id: item.id)
         }
     }
 }

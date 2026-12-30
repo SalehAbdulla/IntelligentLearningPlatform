@@ -60,6 +60,7 @@ const as = {
   otherStudent: () => env.authenticatedContext('student_2', { role: 'student', plan: 'free' }),
   tutor:        () => env.authenticatedContext('tutor_1',   { role: 'tutor',   plan: 'plus' }),
   admin:        () => env.authenticatedContext('admin_1',   { role: 'admin',   plan: 'pro' }),
+  otherAdmin:   () => env.authenticatedContext('admin_2',   { role: 'admin',   plan: 'pro' }),
   anonymous:    () => env.unauthenticatedContext(),
 };
 
@@ -543,7 +544,181 @@ test('folders: DENY a member removing the owner from the folder', async () => {
   await assertFails(deleteDoc(doc(db, 'folders/f1/members/student_1')));
 });
 
-// ═════════════ 6. tutor review queue — the human-in-the-loop gate ═════════
+// ═════════════ 6. F16 group moderation — assigned-admin enforcement ════════
+
+async function seedAssignedGroup() {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'groups/g1'), {
+      ownerUid: 'student_1',
+      name: 'Revision',
+      moderatorUid: 'admin_1',
+    });
+    await setDoc(doc(db, 'groups/g1/members/admin_1'), {
+      role: 'moderator',
+      displayName: 'Amina',
+      isSystemAdmin: true,
+      memberId: 'admin_1',
+    });
+    await setDoc(doc(db, 'groups/g1/members/student_1'), {
+      role: 'member',
+      displayName: 'Sara',
+    });
+    await setDoc(doc(db, 'groups/g1/members/student_2'), {
+      role: 'member',
+      displayName: 'Omar',
+    });
+    await setDoc(doc(db, 'groups/g1/messages/m1'), {
+      uid: 'student_2',
+      senderName: 'Omar',
+      text: 'Original body',
+    });
+  });
+}
+
+function validAction(kind = 'hide', reason = 'spam', note = null, moderatorUid = 'admin_1') {
+  return {
+    kind,
+    messageId: 'm1',
+    moderatorUid,
+    reason,
+    note,
+    at: 3100000,
+  };
+}
+
+test('F16: assigned moderator MAY create hide/delete/pin/flag records', async () => {
+  await seedAssignedGroup();
+  const db = as.admin().firestore();
+
+  await assertSucceeds(setDoc(doc(db, 'groups/g1/moderation/hide'), validAction('hide')));
+  await assertSucceeds(setDoc(doc(db, 'groups/g1/moderation/delete'), validAction('delete', 'unsafe')));
+  await assertSucceeds(setDoc(doc(db, 'groups/g1/moderation/pin'), validAction('pin', 'offTopic')));
+  await assertSucceeds(setDoc(doc(db, 'groups/g1/moderation/flag'), validAction('flag')));
+});
+
+test('F16: an unassigned admin MAY NOT create moderation records', async () => {
+  await seedAssignedGroup();
+  const db = as.otherAdmin().firestore();
+  await assertFails(setDoc(
+    doc(db, 'groups/g1/moderation/unassigned'),
+    validAction('hide', 'spam', null, 'admin_2'),
+  ));
+});
+
+test('F16: a student MAY NOT create moderation records', async () => {
+  await seedAssignedGroup();
+  const db = as.student().firestore();
+  await assertFails(setDoc(doc(db, 'groups/g1/moderation/student'), validAction()));
+});
+
+test('F16: invalid action kind, reason, and moderator UID are denied', async () => {
+  await seedAssignedGroup();
+  const db = as.admin().firestore();
+
+  await assertFails(setDoc(doc(db, 'groups/g1/moderation/bad-kind'), { ...validAction(), kind: 'ban' }));
+  await assertFails(setDoc(doc(db, 'groups/g1/moderation/bad-reason'), { ...validAction(), reason: 'vulgar' }));
+  await assertFails(setDoc(doc(db, 'groups/g1/moderation/bad-uid'), { ...validAction(), moderatorUid: 'admin_2' }));
+});
+
+test('F16: moderation accepts IDs from the current local-only group chat', async () => {
+  await seedAssignedGroup();
+  const db = as.admin().firestore();
+  await assertSucceeds(setDoc(
+    doc(db, 'groups/g1/moderation/local-message'),
+    { ...validAction(), messageId: 'local-only-message-id' },
+  ));
+});
+
+test('F16: other requires a non-empty note', async () => {
+  await seedAssignedGroup();
+  const db = as.admin().firestore();
+
+  await assertFails(setDoc(
+    doc(db, 'groups/g1/moderation/other-empty'),
+    validAction('hide', 'other', ''),
+  ));
+  await assertSucceeds(setDoc(
+    doc(db, 'groups/g1/moderation/other-note'),
+    validAction('hide', 'other', 'Policy-specific reason'),
+  ));
+});
+
+test('F16: moderation history is append-only', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'groups/g1'), { ownerUid: 'student_1', moderatorUid: 'admin_1' });
+    await setDoc(doc(db, 'groups/g1/members/admin_1'), { role: 'moderator', isSystemAdmin: true, memberId: 'admin_1', displayName: 'Amina' });
+    await setDoc(doc(db, 'groups/g1/messages/m1'), { uid: 'student_2', text: 'Body' });
+    await setDoc(doc(db, 'groups/g1/moderation/a1'), validAction());
+  });
+
+  const db = as.admin().firestore();
+  await assertFails(updateDoc(doc(db, 'groups/g1/moderation/a1'), { kind: 'delete' }));
+  await assertFails(deleteDoc(doc(db, 'groups/g1/moderation/a1')));
+});
+
+test('F16: assigned moderator assignment cannot be changed or demoted', async () => {
+  await seedAssignedGroup();
+
+  const assigned = as.admin().firestore();
+  await assertFails(updateDoc(doc(assigned, 'groups/g1/members/admin_1'), { role: 'member' }));
+  await assertFails(deleteDoc(doc(assigned, 'groups/g1/members/admin_1')));
+  await assertFails(updateDoc(doc(assigned, 'groups/g1'), { moderatorUid: 'admin_2' }));
+});
+
+test('F16: only the parent-assigned admin may become the moderator', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'groups/g1'), { ownerUid: 'student_1', moderatorUid: 'admin_1' });
+  });
+
+  await assertSucceeds(setDoc(doc(as.admin().firestore(), 'groups/g1/members/admin_1'), {
+    role: 'moderator',
+    displayName: 'Amina',
+    isSystemAdmin: true,
+    memberId: 'admin_1',
+  }));
+
+  await assertFails(setDoc(doc(as.otherAdmin().firestore(), 'groups/g1/members/admin_2'), {
+    role: 'moderator',
+    displayName: 'Other',
+    isSystemAdmin: true,
+    memberId: 'admin_2',
+  }));
+});
+
+test('F16: owner may assign ordinary members and a student cannot assign themselves', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'groups/g1'), { ownerUid: 'student_1', moderatorUid: 'admin_1' });
+  });
+
+  await assertSucceeds(setDoc(doc(as.student().firestore(), 'groups/g1/members/student_2'), {
+    role: 'member',
+    displayName: 'Omar',
+  }));
+
+  await assertFails(setDoc(doc(as.otherStudent().firestore(), 'groups/g1/members/student_2'), {
+    role: 'member',
+    displayName: 'Omar',
+  }));
+});
+
+test('F16: ordinary member may edit text but may not touch moderation fields or delete', async () => {
+  await seedAssignedGroup();
+
+  const own = as.otherStudent().firestore();
+  await assertSucceeds(updateDoc(doc(own, 'groups/g1/messages/m1'), { text: 'Edited body' }));
+  await assertFails(updateDoc(doc(own, 'groups/g1/messages/m1'), { deletedAt: 1234 }));
+  await assertFails(deleteDoc(doc(own, 'groups/g1/messages/m1')));
+});
+
+test('F16: admins cannot directly edit or delete group messages', async () => {
+  await seedAssignedGroup();
+  const db = as.admin().firestore();
+
+  await assertFails(updateDoc(doc(db, 'groups/g1/messages/m1'), { text: 'Admin bypass' }));
+  await assertFails(deleteDoc(doc(db, 'groups/g1/messages/m1')));
+});
+
+// ═════════════ 7. tutor review queue — the human-in-the-loop gate ═════════
 
 test('reviewQueue: a tutor may read the queue', async () => {
   await seed(async (db) => {
@@ -564,7 +739,7 @@ test('reviewQueue: DENY a student writing the queue', async () => {
   await assertFails(setDoc(doc(db, 'reviewQueue/q2'), { courseId: 'cs201', status: 'approved' }));
 });
 
-// ══════════════ 7. deny-by-default, across the board ══════════════════
+// ══════════════ 8. deny-by-default, across the board ══════════════════
 
 test('auditLog: DENY every client write, even by an admin (append-only via Cloud Functions)', async () => {
   const admin = as.admin().firestore();

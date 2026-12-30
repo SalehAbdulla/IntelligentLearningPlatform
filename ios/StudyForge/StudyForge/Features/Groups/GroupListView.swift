@@ -21,15 +21,33 @@ struct GroupListView: View {
     private let materials: any MaterialStore
     private let quizzes: any QuizStore
     private let me: String
+    private let currentUserID: String
+    private let currentUserRole: AppRole
+    private let assignmentCaller: any GroupModeratorAssignmentCaller
 
-    init(store: any GroupStore, materials: any MaterialStore, quizzes: any QuizStore, me: String) {
+    init(
+        store: any GroupStore,
+        materials: any MaterialStore,
+        quizzes: any QuizStore,
+        me: String,
+        currentUserID: String = "",
+        currentUserRole: AppRole = .student,
+        assignmentCaller: (any GroupModeratorAssignmentCaller)? = nil
+    ) {
+        let caller = assignmentCaller ?? FirebaseGroupModeratorAssignmentCaller()
         self.store = store
         self.materials = materials
         self.quizzes = quizzes
         self.me = me
-        _viewModel = State(initialValue: GroupListViewModel(store: store))
+        self.currentUserID = currentUserID
+        self.currentUserRole = currentUserRole
+        self.assignmentCaller = caller
+        _viewModel = State(initialValue: GroupListViewModel(
+            // `ownerUid` and `assignmentCaller` are left out until `createStudyGroupWithModerator`
+            // is deployed: calling a function that does not exist made every create fail.
+            store: store
+        ))
     }
-
     var body: some View {
         Group {
             if viewModel.isLoading {
@@ -60,7 +78,6 @@ struct GroupListView: View {
         .sheet(isPresented: $isJoining) { joinSheet }
         .task { await viewModel.load() }
     }
-
     private var groupList: some View {
         List {
             ForEach(viewModel.groups) { group in
@@ -70,7 +87,9 @@ struct GroupListView: View {
                         store: store,
                         materials: materials,
                         quizzes: quizzes,
-                        me: me
+                        me: me,
+                        currentUserID: currentUserID,
+                        currentUserRole: currentUserRole
                     )
                 } label: {
                     row(group)
@@ -182,10 +201,20 @@ struct GroupListView: View {
                         onSubmit: { Task { await create() } }
                     )
 
+                    SFTextField(
+                        label: "Subject",
+                        text: $viewModel.subject,
+                        placeholder: "e.g. Databases",
+                        submitLabel: .done,
+                        autocorrectionDisabled: false,
+                        onSubmit: { Task { await create() } }
+                    )
+
                     SFPrimaryButton(
                         title: viewModel.createTitle,
                         isLoading: viewModel.isCreating,
-                        isEnabled: !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                        isEnabled: !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            && !viewModel.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                         action: { Task { await create() } },
                         loadingTitle: viewModel.creatingTitle
                     )

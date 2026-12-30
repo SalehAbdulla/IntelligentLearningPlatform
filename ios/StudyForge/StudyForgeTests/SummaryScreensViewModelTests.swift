@@ -85,15 +85,15 @@ struct SummaryScreensViewModelTests {
         #expect(source?.fileName == "Lecture 4, Trees.pdf")
     }
 
-    @Test("A cloud generation spends one of today's free generations")
+    @Test("A cloud generation spends one of this month's free generations")
     func cloudGenerationSpendsQuota() async {
         let governor = AICostGovernor()
         let viewModel = model(router: router(governor: governor))
-        let before = viewModel.remainingToday
+        let before = viewModel.remainingThisMonth
 
         await viewModel.generate()?.value
 
-        #expect(viewModel.remainingToday == before - 1)
+        #expect(viewModel.remainingThisMonth == before - 1)
     }
 
     @Test("Asking again for the same summary is served from the cache without spending quota")
@@ -103,13 +103,13 @@ struct SummaryScreensViewModelTests {
 
         await viewModel.generate()?.value
         let first = viewModel.summary
-        let afterFirst = viewModel.remainingToday
+        let afterFirst = viewModel.remainingThisMonth
         viewModel.backToConfigure()
         await viewModel.generate()?.value
 
         #expect(viewModel.step == .result)
         #expect(viewModel.servedFromCache)
-        #expect(viewModel.remainingToday == afterFirst)
+        #expect(viewModel.remainingThisMonth == afterFirst)
         #expect(viewModel.summary?.tldr == first?.tldr)
     }
 
@@ -119,19 +119,19 @@ struct SummaryScreensViewModelTests {
         let viewModel = model(router: router(governor: governor))
 
         await viewModel.generate()?.value
-        let afterFirst = viewModel.remainingToday
+        let afterFirst = viewModel.remainingThisMonth
         viewModel.backToConfigure()
         viewModel.length = .examReady
         await viewModel.generate()?.value
 
         #expect(viewModel.servedFromCache == false)
-        #expect(viewModel.remainingToday == afterFirst - 1)
+        #expect(viewModel.remainingThisMonth == afterFirst - 1)
     }
 
     @Test("With the allowance spent, generating shows the quota screen instead of an error")
     func exhaustedQuotaShowsQuotaScreen() async {
         let governor = AICostGovernor()
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
         let viewModel = model(router: router(governor: governor))
 
         await viewModel.generate()?.value
@@ -147,7 +147,7 @@ struct SummaryScreensViewModelTests {
         let viewModel = model(router: router(governor: governor))
         await viewModel.generate()?.value
         viewModel.backToConfigure()
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
 
         await viewModel.generate()?.value
 
@@ -158,7 +158,7 @@ struct SummaryScreensViewModelTests {
     @Test("Switching to on-device generates without spending the cloud allowance")
     func switchToOnDeviceBypassesQuota() async {
         let governor = AICostGovernor()
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
         let router = self.router(
             providers: [
                 .onDevice: MockProvider(tier: .onDevice, latency: .zero),
@@ -181,7 +181,7 @@ struct SummaryScreensViewModelTests {
     @Test("Switching to on-device is refused honestly when there is no on-device engine")
     func switchToOnDeviceWithoutEngine() async {
         let governor = AICostGovernor()
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
         let viewModel = model(router: router(governor: governor))
 
         let task = viewModel.switchToOnDevice()

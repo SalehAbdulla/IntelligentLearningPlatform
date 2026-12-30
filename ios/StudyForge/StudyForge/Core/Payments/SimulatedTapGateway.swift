@@ -38,6 +38,14 @@ actor SimulatedTapGateway: PaymentGateway {
 
     private let store: any SubscriptionStore
 
+    /// The account's store credit, when the app has one wired in.
+    ///
+    /// Optional so a test that only cares about the entitlement does not have to build a wallet.
+    /// When it IS present, a successful charge writes the two rows a wallet purchase produces —
+    /// and a declined one writes none, which is what makes "a decline changes nothing" true of the
+    /// wallet as well as of the plan.
+    private let wallet: (any WalletStore)?
+
     /// How long the "processing" state lingers, so the flow is observable. Tests pass
     /// `.zero` and never wait.
     private let latency: Duration
@@ -46,12 +54,23 @@ actor SimulatedTapGateway: PaymentGateway {
     /// only way to reach it on demand.
     private var forcedFailure: PaymentFailureReason?
 
-    /// Last-four shown on a simulated card receipt. Tap's documented sandbox card ends in
-    /// 4242, so a screenshot of a test receipt is recognisably a test receipt.
+    /// Last-four shown on a simulated card receipt when the order carries none. Tap's documented
+    /// sandbox card ends in 4242.
     private let sandboxCardLast4 = "4242"
 
-    init(store: any SubscriptionStore, latency: Duration = .milliseconds(700)) {
+    /// The card ending that the sandbox rejects, on purpose.
+    ///
+    /// A fixed, documented value rather than a random decline: a demo needs a way to reach the
+    /// failure screen on demand, and a tester who has been told "end in 0002" can do it every time.
+    static let declinedCardLast4 = "0002"
+
+    init(
+        store: any SubscriptionStore,
+        wallet: (any WalletStore)? = nil,
+        latency: Duration = .milliseconds(700)
+    ) {
         self.store = store
+        self.wallet = wallet
         self.latency = latency
     }
 
@@ -62,16 +81,36 @@ actor SimulatedTapGateway: PaymentGateway {
             try? await Task.sleep(for: latency)
         }
 
-        // 1. Idempotency. A retried tap on the same day reuses the charge that already
-        //    happened rather than creating a second one (docs/04 §6 point 4).
+        // 1. Idempotency — but ONLY for the thing this order actually buys.
+        //
+        //    A retried tap on the same day must reuse the charge that already happened rather than
+        //    take the money twice (docs/04 §6 point 4). What it must NOT do is answer a NEW purchase
+        //    with an OLD receipt: after "Cancel now" the account is Free while the receipt for the
+        //    cancelled period still carries this order's key, and reusing it would return a
+        //    success that grants nothing — the student pays attention, sees a receipt, and stays on
+        //    Free. So the reuse requires the CURRENT subscription to be paid, still entitled, and
+        //    for the same plan and term this order is buying.
         if let existing = try await store.succeededPayment(idempotencyKey: order.idempotencyKey),
-           let subscription = try await store.subscription(for: order.uid) {
+           let subscription = try await store.subscription(for: order.uid),
+           subscription.plan.isPaid,
+           subscription.isEntitled,
+           subscription.plan == order.plan,
+           subscription.term == order.term {
             return .succeeded(subscription: subscription, receipt: existing)
         }
 
-        // 2. The injected decline. A failed attempt is recorded for an honest history, but
-        //    NO entitlement is written — a decline must not leave a half-upgraded account.
-        if let reason = forcedFailure {
+        // 2. The injected decline, and the documented SANDBOX card. A failed attempt is recorded
+        //    for an honest history, but NO entitlement and NO wallet row is written — a decline
+        //    must leave the account exactly as it was, which is what the failure screen promises.
+        //
+        //    The sandbox card only counts when a CARD is actually being charged: a wallet-covered
+        //    order takes no card, so nothing about a card can decline it.
+        let sandboxReason: PaymentFailureReason? =
+            method == .card && order.totalFils > 0 && order.cardLast4 == Self.declinedCardLast4
+                ? .cardDeclined
+                : nil
+
+        if let reason = forcedFailure ?? sandboxReason {
             try await store.record(declineRecord(for: order, reason: reason, method: method))
             return .failed(reason)
         }
@@ -88,7 +127,9 @@ actor SimulatedTapGateway: PaymentGateway {
             periodStart: now,
             periodEnd: Self.periodEnd(for: order.term, from: now),
             tapChargeId: chargeId,
-            autoRenews: true
+            autoRenews: true,
+            term: order.term,
+            paidFils: order.valuePaidFils
         )
 
         let receipt = PaymentRecord(
@@ -100,15 +141,22 @@ actor SimulatedTapGateway: PaymentGateway {
             vatFils: order.vatFils,
             currency: order.currency,
             method: method,
-            last4: method == .card ? sandboxCardLast4 : nil,
+            // A card's digits belong on the receipt only when a card was charged. A wallet-covered
+            // order has no PAN behind it — not even the sandbox's stand-in.
+            last4: method == .card && order.totalFils > 0
+                ? (order.cardLast4 ?? sandboxCardLast4)
+                : nil,
             tapChargeId: chargeId,
             idempotencyKey: order.idempotencyKey,
             status: .succeeded,
-            paidAt: now
+            paidAt: now,
+            discountFils: order.discountFils,
+            walletFils: order.walletFils
         )
 
         try await store.upsert(subscription)
         try await store.record(receipt)
+        await writeWalletRows(for: order, at: now)
 
         return .succeeded(subscription: subscription, receipt: receipt)
     }
@@ -136,6 +184,40 @@ actor SimulatedTapGateway: PaymentGateway {
             value: 1,
             to: start
         ) ?? start
+    }
+
+    /// Writes the ledger rows a successful wallet purchase produces.
+    ///
+    /// Two rows, in this order, because that is what actually happened: the unused value of the plan
+    /// being moved off becomes credit, and the credit spent on this order becomes a debit. Nothing
+    /// is written when the order neither creates nor spends credit, so an ordinary card purchase
+    /// leaves no noise in the history.
+    ///
+    /// A store failure is swallowed: the payment HAS succeeded, and turning a completed purchase
+    /// into a failure because a ledger row could not be written would be the worse outcome. The
+    /// entitlement is already correct; the wallet row is the record of it, not the cause.
+    private func writeWalletRows(for order: Order, at now: Date) async {
+        guard let wallet else { return }
+
+        if order.pendingCreditFils > 0 {
+            try? await wallet.append(WalletEntry(
+                uid: order.uid,
+                kind: .credit,
+                amountFils: order.pendingCreditFils,
+                reason: .unusedPeriod,
+                createdAt: now
+            ))
+        }
+
+        if order.walletFils > 0 {
+            try? await wallet.append(WalletEntry(
+                uid: order.uid,
+                kind: .debit,
+                amountFils: order.walletFils,
+                reason: .payment,
+                createdAt: now
+            ))
+        }
     }
 
     /// The record left behind by a decline. `status: .failed`, and a charge id that is

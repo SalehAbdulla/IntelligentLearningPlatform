@@ -136,12 +136,12 @@ struct AIErrorMappingTests {
 
     @Test("A quota failure carries a reset time in the future")
     func quotaErrorCarriesAResetTime() {
-        guard case .aiQuotaExceeded(let resetsAt) = AIError.unavailable(.quotaExhausted).asAppError
+        guard case .aiQuotaExceeded(let renewsAt) = AIError.unavailable(.quotaExhausted).asAppError
         else {
             Issue.record("quotaExhausted must map to .aiQuotaExceeded")
             return
         }
-        #expect(resetsAt > Date(), "telling the user to come back in the past is nonsense")
+        #expect(renewsAt > Date(), "telling the user to come back in the past is nonsense")
     }
 
     @Test("Offline maps to offline, not to a generic failure")

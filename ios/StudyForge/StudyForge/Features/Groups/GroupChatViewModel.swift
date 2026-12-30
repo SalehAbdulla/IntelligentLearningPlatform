@@ -28,11 +28,105 @@ final class GroupChatViewModel {
     private let groupId: String
     private let store: any GroupStore
     private let me: String
+    private var moderationStore: (any GroupModerationStore)?
 
-    init(groupId: String, store: any GroupStore, me: String) {
+    private(set) var currentUserID: String = ""
+    private(set) var currentUserRole: AppRole = .student
+    private(set) var moderationState: ChatModerationState?
+    private(set) var isModerating = false
+
+    init(groupId: String, store: any GroupStore, me: String, moderationStore: (any GroupModerationStore)? = nil) {
         self.groupId = groupId
         self.store = store
         self.me = me
+        self.moderationStore = moderationStore
+    }
+
+    /// Supplies the authenticated identity without assuming that every admin
+    /// is automatically the moderator of every group.
+    func configureCurrentUser(id: String, role: AppRole) {
+        currentUserID = id
+        currentUserRole = role
+    }
+
+    /// Loads an explicitly assigned moderator for this group.
+    /// A missing assignment leaves moderation unavailable (fail closed).
+    func configureModerator(_ moderator: GroupModerator?) {
+        guard let moderator else {
+            moderationState = nil
+            return
+        }
+        moderationState = ChatModerationState(moderator: moderator)
+    }
+
+    func configureModerationStore(_ store: any GroupModerationStore) {
+        moderationStore = store
+    }
+
+    var canModerate: Bool {
+        guard let moderationState else { return false }
+        return ModerationPolicy.mayModerate(
+            uid: currentUserID,
+            role: currentUserRole,
+            state: moderationState
+        )
+    }
+
+    @discardableResult
+    func moderate(
+        messageId: String,
+        kind: ModerationActionKind,
+        reason: ModerationReason,
+        note: String? = nil
+    ) async throws -> ModerationAction {
+        guard !isModerating else { throw ChatModerationError.actionInProgress }
+        guard let currentState = moderationState else {
+            throw ChatModerationError.notTheModerator
+        }
+        guard ModerationPolicy.mayModerate(
+            uid: currentUserID,
+            role: currentUserRole,
+            state: currentState
+        ) else {
+            throw ChatModerationError.notTheModerator
+        }
+
+        var proposedState = currentState
+        let action = try proposedState.apply(
+            kind,
+            to: messageId,
+            reason: reason,
+            note: note,
+            by: currentUserID
+        )
+
+        guard let moderationStore else { throw GroupModerationError.storageFailed }
+
+        // Do not publish the visible effect until the server confirms the append-only write.
+        isModerating = true
+        defer { isModerating = false }
+        let confirmedAction = try await moderationStore.record(action, for: groupId)
+        guard confirmedAction.moderatorUid == currentUserID else {
+            throw ChatModerationError.notTheModerator
+        }
+
+        var committedState = currentState
+        try committedState.apply(confirmedAction)
+        moderationState = committedState
+        return confirmedAction
+    }
+
+    func visibleBody(of message: GroupMessage) -> String? {
+        guard let moderationState else { return message.text }
+        return moderationState.visibleBody(of: message)
+    }
+
+    func hiddenReason(for message: GroupMessage) -> ModerationReason? {
+        moderationState?.hiddenReason(for: message.id)
+    }
+
+    func deletedReason(for message: GroupMessage) -> ModerationReason? {
+        moderationState?.deletedReason(for: message.id)
     }
 
     // MARK: Derived
@@ -67,15 +161,44 @@ final class GroupChatViewModel {
 
     func load() async {
         state = .loading
+        error = nil
+        moderationState = nil
         do {
             guard let group = try await store.group(id: groupId) else {
                 state = .empty
                 return
             }
             state = .loaded(group)
+
+            // Load saved moderation state when reopening a group chat.
+            // The moderator is read from Firestore — never inferred from the
+            // current user's role (not every admin is the moderator).
+            if let moderationStore {
+                do {
+                    if let moderator = try await moderationStore.moderator(for: groupId) {
+                        let storedActions = try await moderationStore.moderationActions(for: groupId)
+                        moderationState = try ChatModerationState(
+                            moderator: moderator,
+                            actions: storedActions
+                        )
+                    } else {
+                        // No moderator assigned — moderation is unavailable, fail closed.
+                        moderationState = nil
+                    }
+                } catch {
+                    self.error = Self.appError(error)
+                }
+            }
         } catch {
-            self.error = AppError.from(error)
+            self.error = Self.appError(error)
         }
+    }
+
+    private static func appError(_ error: any Error) -> AppError {
+        if let moderationError = error as? GroupModerationError {
+            return moderationError.asAppError
+        }
+        return AppError.from(error)
     }
 
     func send() async {

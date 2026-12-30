@@ -9,7 +9,7 @@ Worth being explicit about, because the split is deliberately **asymmetric**:
 
 | | `ios/` | `backend/` |
 |---|---|---|
-| What it is | The product — **60% must-pass** deliverable | ~95% declarative config + **2 Cloud Functions** |
+| What it is | The product — **60% must-pass** deliverable | ~95% declarative config + **6 Cloud Functions** |
 | Language | Swift 6, SwiftUI | Firestore rules syntax · TypeScript (functions only) |
 | Move to the app? | — | No. The AI router, repositories, offline cache and data model all live in `ios/`, because generation is on-device-first |
 
@@ -32,7 +32,7 @@ The configuration is written and the rules are **verified against the emulator**
 | `firestore.indexes.json` | 10 composite indexes — no cold-query crashes | ✅ |
 | `storage.rules` | Owner-only paths plus shared-folder grants resolved from Firestore | ✅ 18 tests |
 | `rules-tests/` | Emulator suites, **negative tests first** | ✅ |
-| `functions/src/index.ts` | **Five functions, all implemented**: `onUserCreate` (the role claim), `createCharge` (server-resolved price, **enforced idempotency**), `tapWebhook` (HMAC-verified), `refundCharge` (admin-only, one transaction) and `rollupDailyMetrics` (nightly, chunked) | ✅ 36 payment-rule tests · ⚠️ not deployed |
+| `functions/src/index.ts` | **Six functions, all implemented**: `onUserCreate`, `createCharge`, `tapWebhook`, `refundCharge`, `rollupDailyMetrics`, and `createStudyGroupWithModerator` | ✅ Typechecked · ⚠️ not deployed |
 | `functions/.env.example` | Required secrets, documented; the real `.env` is gitignored | ✅ |
 
 Full schema, role model and rule rationale: [docs/05-DATA-MODEL-SECURITY.md](../docs/05-DATA-MODEL-SECURITY.md).
@@ -104,6 +104,29 @@ node --test rules-tests/*.test.mjs                          # 56/58 — cross-ta
 ```bash
 npm test && npm run deploy:rules
 ```
+
+## F16 — system moderator assignment
+
+New groups created from the signed-in iOS group flow call the `createStudyGroupWithModerator`
+callable before local persistence. The callable chooses the first active Auth account (UID-sorted)
+with custom claim `role == "admin"`, then atomically creates the Firestore group, owner membership,
+and permanent moderator membership. Clients cannot set `moderatorUid`; the Admin SDK callable and
+migration are the assignment authorities. Deploy the Functions and Firestore rules before enabling
+this path in a real Firebase project.
+
+For existing Firestore groups, first inspect the proposed changes using
+`npm run migrate:moderators -- --dry-run`, then apply with
+`npm run migrate:moderators`. The script uses Application Default Credentials, requires each
+owner UID to resolve to an Auth account, preserves a valid single assignment, and skips groups
+with conflicting valid moderators rather than choosing between them. Stale moderator-role entries
+are demoted to ordinary members by changing role fields only; member documents and other member
+data are retained. Review all `SKIP` lines before considering the migration complete.
+
+**Current chat boundary:** group membership and messages remain in the app's `FileGroupStore`;
+the callable mirrors group ownership and moderator membership to Firestore, while Firestore stores
+the append-only moderation log. Moderation records therefore reference local chat message IDs; the
+rules intentionally do not require a Firestore message document. Firestore's `/messages` rules
+remain deny-by-default for moderation-field edits and hard deletes if message sync is added later.
 
 ---
 

@@ -29,7 +29,7 @@ final class AIRouter {
 
     /// The budget the router spends against.
     ///
-    /// Deliberately reachable (F12, K07): the admin configuration moves the daily ceiling on the
+    /// Deliberately reachable (F12, K07): the admin configuration moves the monthly ceiling on the
     /// object that ENFORCES it, so there is one counter rather than a settings screen reading a
     /// number the router never consults.
     let governor: AICostGovernor
@@ -127,7 +127,7 @@ final class AIRouter {
     }
 
     /// Answers a grounded question (F15). Routed like every other task, so the admin's policy and
-    /// the daily budget apply to the coach exactly as they do to a summary.
+    /// the monthly budget apply to the coach exactly as they do to a summary.
     func answer(_ prompt: AICoachPrompt) async throws -> AIGenerated<AICoachAnswer> {
         try await execute(task: .coachAnswer) { try await $0.answer(prompt) }
     }

@@ -34,6 +34,15 @@ struct StudyPlanAvailabilityTests {
         calendar.date(byAdding: .day, value: offset, to: baseDay) ?? baseDay
     }
 
+    /// How many minutes into its own day `date` sits — 17:30 is 1050.
+    ///
+    /// Read through `Calendar.current`, the same calendar the planner schedules with, so "ends
+    /// before midnight" is asserted in the planner's own units rather than in UTC's.
+    private func minutesIntoDay(_ date: Date) -> Int {
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
     /// A two-subject plan: 8 h of 30-minute sessions = 16, so `occurrence` runs 0...7 —
     /// the sizes the planner's round-robin is exercised at everywhere else too.
     private func input(
@@ -53,6 +62,11 @@ struct StudyPlanAvailabilityTests {
     private func makeWizard() -> (StudyPlanWizardViewModel, InMemoryStudyPlanStore) {
         let store = InMemoryStudyPlanStore()
         return (StudyPlanWizardViewModel(store: store), store)
+    }
+
+    /// Step 2 no longer preselects days, so a test that wants a whole week asks for one.
+    private func selectEveryDay(_ viewModel: StudyPlanWizardViewModel) {
+        for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
     }
 
     // MARK: The model survives its own absence
@@ -93,12 +107,13 @@ struct StudyPlanAvailabilityTests {
         let sessions = StudyPlanner.schedule(input(), now: now)
 
         #expect(sessions.count == 16, "8 h ÷ 30 min, both subjects, nothing skipped")
+        let slot = 30 + StudyPlanner.breakMinutes     // 30-minute session + its 10-minute break
         for (index, session) in sessions.enumerated() {
             let occurrence = index / 2                       // two subjects, cycled
             let expectedDay = day(occurrence % span)         // round-robin over the horizon
             let expected = calendar.date(
                 bySettingHour: 17,
-                minute: (occurrence / span) * 30,            // 17:00, second lap at 17:30
+                minute: (occurrence / span) * slot,          // 17:00, second lap at 17:40
                 second: 0,
                 of: expectedDay
             )
@@ -156,9 +171,9 @@ struct StudyPlanAvailabilityTests {
 
     @Test("Sessions stack onto the single free day instead of spilling past midnight")
     func scarceDaysStackInsteadOfSpilling() {
-        // Six of seven days blocked: 16 sessions must share the one day left. Deep slot
-        // stacking would run 17:00 past midnight onto the NEXT day — which is blocked here —
-        // so every session has to stay on the single legal day.
+        // Six of seven days blocked: the 16 sessions must share the one day left. Slot stacking
+        // would run 17:00 past midnight onto the NEXT day — which is blocked here — so every
+        // session has to stay on the single legal day, and every one still ends by 24:00.
         let blocked = [2, 3, 4, 5, 6, 7]
         let free = (1...7).first { !blocked.contains($0) } ?? 1
         let sessions = StudyPlanner.schedule(input(blockedDays: blocked), now: now)
@@ -166,6 +181,7 @@ struct StudyPlanAvailabilityTests {
         #expect(sessions.count == 16, "the same work still fits, on one day")
         for session in sessions {
             #expect(weekday(of: session.scheduledAt) == free, "never past midnight, never blocked")
+            #expect(minutesIntoDay(session.scheduledAt) + session.estimatedMinutes <= 24 * 60)
         }
     }
 
@@ -175,9 +191,11 @@ struct StudyPlanAvailabilityTests {
     func continueDisabledWhenAllDaysBlocked() {
         let (viewModel, _) = makeWizard()
         viewModel.step = .availability
-        viewModel.weeklyHours = 8
 
-        #expect(viewModel.canContinue, "nothing blocked is the default, and it is valid")
+        #expect(viewModel.canContinue == false, "no day is chosen yet")
+
+        selectEveryDay(viewModel)
+        #expect(viewModel.canContinue, "a whole week and the default part is valid")
 
         for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
 
@@ -190,6 +208,7 @@ struct StudyPlanAvailabilityTests {
         let (viewModel, store) = makeWizard()
         viewModel.subjectText = "Maths"
         viewModel.addSubject()
+        selectEveryDay(viewModel)
         for weekday in 1...7 { viewModel.toggleBlockedDay(weekday) }
 
         await viewModel.generate()
@@ -204,6 +223,7 @@ struct StudyPlanAvailabilityTests {
     @Test("Toggling blocks and unblocks a day, keeping the list sorted, unique and in range")
     func toggleBlocksAndUnblocks() {
         let (viewModel, _) = makeWizard()
+        selectEveryDay(viewModel)
 
         viewModel.toggleBlockedDay(6)
         viewModel.toggleBlockedDay(2)
@@ -227,6 +247,7 @@ struct StudyPlanAvailabilityTests {
         let (viewModel, store) = makeWizard()
         viewModel.subjectText = "Maths"
         viewModel.addSubject()
+        selectEveryDay(viewModel)
         viewModel.toggleBlockedDay(6)
         viewModel.toggleBlockedDay(2)
 

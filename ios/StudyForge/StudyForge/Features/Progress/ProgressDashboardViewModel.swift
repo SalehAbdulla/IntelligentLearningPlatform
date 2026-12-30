@@ -20,25 +20,85 @@ final class ProgressDashboardViewModel {
 
     private(set) var state: LoadState<ProgressSnapshot> = .idle
 
+    /// The hours a week the current plan schedules, or `nil` when the student has no plan.
+    ///
+    /// Read in `load()` alongside the snapshot, and used for exactly one thing: the secondary note
+    /// comparing the plan's hours with the goal the student chose.
+    private(set) var planWeeklyHours: Int?
+
     private let materials: any MaterialStore
     private let decks: any DeckStore
     private let quizzes: any QuizStore
     private let studyPlans: any StudyPlanStore
     private let profile: any ProfileService
 
+    /// The ONE clock the Progress screen reads.
+    ///
+    /// Injected rather than read inline so the snapshot, the export report and the "next session"
+    /// rows all describe the same moment, and so a test can pin that moment. This is the only place
+    /// in F07 that asks the device what time it is.
+    private let clock: () -> Date
+
+    /// The calendar every date on this screen is computed with — again, one value, injected.
+    let calendar: Calendar
+
+    private let summaries: (any SummaryStore)?
+
+    /// "Your contributions", grouped by month then course. Derived on load; never stored.
+    private(set) var contributionMonths: [ContributionMonthGroup] = []
+
+    /// Every contribution, newest first — the flat list behind `contributionMonths`, and the one the
+    /// export report prints.
+    ///
+    /// `nil` until `loadContributions()` has read the stores, which is a different fact from an empty
+    /// list: "not read yet" leaves the report's section out, while an empty list is a real answer the
+    /// report states in words. Handing the report `[]` before the load has run would be a claim about
+    /// stores nobody opened.
+    private(set) var contributions: [Contribution]?
+
+    /// Correct and wrong per quiz topic, from the attempt each quiz last recorded.
+    private(set) var quizTopicRows: [QuizTopicRow] = []
+
+    /// "Forgotten N times" per deck, from the cards' SM-2 lapse counts — the only failure figure the
+    /// stored data supports, because no per-card correct/wrong is recorded.
+    private(set) var deckForgottenRows: [DeckForgottenRow] = []
+
+    struct QuizTopicRow: Identifiable, Equatable {
+        let id: String
+        let quizTitle: String
+        let topic: String
+        let line: String
+    }
+
+    struct DeckForgottenRow: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let line: String
+    }
+
     init(
         materials: any MaterialStore,
         decks: any DeckStore,
         quizzes: any QuizStore,
         studyPlans: any StudyPlanStore,
-        profile: any ProfileService
+        profile: any ProfileService,
+        summaries: (any SummaryStore)? = nil,
+        clock: @escaping () -> Date = { Date() },
+        calendar: Calendar = .current
     ) {
         self.materials = materials
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
         self.profile = profile
+        self.summaries = summaries
+        self.clock = clock
+        self.calendar = calendar
     }
+
+    /// Now, from the injected clock. Used by the export report, which must print the same period the
+    /// snapshot was built for.
+    var currentDate: Date { clock() }
 
     // MARK: Derived
 
@@ -48,6 +108,268 @@ final class ProgressDashboardViewModel {
 
     /// True only when the stores loaded but there is genuinely nothing to show.
     var showsEmpty: Bool { state.value?.hasData == false }
+
+    // MARK: Contributions
+
+    /// Loads "Your contributions" alongside the snapshot.
+    ///
+    /// Separate from `load()` on purpose: the list is independent of the metrics, so a summary store
+    /// that cannot be read leaves the dashboard's numbers intact rather than blanking the screen.
+    /// Nothing is persisted — every row is an artefact that already exists (see `ContributionLog`).
+    func loadContributions() async {
+        let summaryList = (try? await summaries?.all()) ?? []
+        let deckList = (try? await decks.all()) ?? []
+        let quizList = (try? await quizzes.all()) ?? []
+        let materialList = (try? await materials.all()) ?? []
+
+        let created = ContributionLog.all(
+            summaries: summaryList,
+            decks: deckList,
+            quizzes: quizList,
+            materials: materialList
+        )
+
+        // Kept flat as well as grouped: the screen wants the months, the export report wants one row
+        // per artefact, and both come from this ONE derivation so the two cannot disagree.
+        contributions = created
+        contributionMonths = ContributionLog.byMonth(created, calendar: calendar)
+
+        // The two per-artefact breakdowns. Both come straight from the stores — no stored totals.
+        quizTopicRows = quizList.flatMap { quiz in
+            ContributionLog.topicScores(for: quiz).map { score in
+                QuizTopicRow(
+                    id: "\(quiz.id):\(score.topic)",
+                    quizTitle: quiz.title,
+                    topic: score.topic,
+                    line: topicLine(score)
+                )
+            }
+        }
+
+        deckForgottenRows = deckList.map { deck in
+            DeckForgottenRow(
+                id: deck.id,
+                title: deck.title,
+                line: forgottenLine(ContributionLog.forgottenCount(deck))
+            )
+        }
+    }
+
+    var hasContributions: Bool { !contributionMonths.isEmpty }
+    var contributionsTitle: String { L10n.progressContributions.string }
+    var contributionsEmptyTitle: String { L10n.progressContributionsEmpty.string }
+
+    /// A month's heading, in the screen's own locale.
+    func monthTitle(_ month: Date) -> String {
+        month.formatted(.dateTime.month(.wide).year())
+    }
+
+    /// One contribution's second line: when it was made.
+    func contributionDateText(_ item: Contribution) -> String {
+        item.date.formatted(date: .abbreviated, time: .omitted)
+    }
+
+    /// "Forgotten 4 times" for a deck — the failure count the stored SM-2 state supports.
+    func forgottenLine(_ count: Int) -> String { L10n.progressForgottenCount.string(count) }
+
+    /// "3 correct · 1 wrong" for one quiz topic.
+    func topicLine(_ score: QuizTopicScore) -> String {
+        L10n.progressTopicCorrectWrong.string(score.correct, score.total - score.correct)
+    }
+
+    var quizTopicsTitle: String { L10n.progressQuizTopics.string }
+    var deckForgottenTitle: String { L10n.progressDeckForgotten.string }
+
+    /// True when there is a plan with sessions in it, whether or not the student has any activity.
+    ///
+    /// Deliberately NOT the inverse of `showsEmpty`. A student can own a plan full of upcoming
+    /// sessions and have no activity yet, and the plan card must be able to say something true
+    /// about that case instead of borrowing the empty screen's sentence.
+    var hasPlanData: Bool { state.value?.planCompletion != nil }
+
+    // MARK: Plan card
+
+    /// The ring's centre: the percentage, or an em dash when there is no plan to be a percentage of.
+    ///
+    /// NEVER "0%". A student with no plan has not completed 0% of anything — they have nothing to
+    /// complete — and a zero would read as a verdict on their work rather than on the data we hold.
+    ///
+    /// The number itself is formatted with the catalogue's generic `%d%%` (`progress.masteryValue`),
+    /// because `progress.planDoneRing` carries the words "of plan done" and so cannot produce a bare
+    /// "32%". No eleventh key was invented for it.
+    var planPercentText: String {
+        guard let completion = snapshot?.planCompletion else { return "—" }
+        return L10n.progressMasteryValue.string(completion.percent)
+    }
+
+    /// The card's heading when there is a plan: "32% of plan done".
+    var planRingCaption: String {
+        guard let completion = snapshot?.planCompletion else { return noPlanDataTitle }
+        return L10n.progressPlanDoneRing.string(completion.percent)
+    }
+
+    var planDoneCount: Int { snapshot?.planCompletion?.done ?? 0 }
+    var planSkippedCount: Int { snapshot?.planCompletion?.skipped ?? 0 }
+    var planMissedCount: Int { snapshot?.planCompletion?.missed ?? 0 }
+    var planUpcomingCount: Int { snapshot?.planCompletion?.upcoming ?? 0 }
+
+    /// The ring as one spoken sentence, so VoiceOver does not announce five separate fragments.
+    ///
+    /// Composed from the localised parts rather than stored as an eleventh key, the same way the
+    /// weekly bars build their label — a baked sentence would fix English word order into the
+    /// catalogue. Capitalisation follows the row labels ("Done"), not the sample in the brief.
+    var planAccessibilityLabel: String {
+        guard let completion = snapshot?.planCompletion else { return notAvailableTitle }
+        return [
+            L10n.progressPlanDoneRing.string(completion.percent),
+            "\(completion.done) \(planDoneLabel)",
+            "\(completion.skipped) \(planSkippedLabel)",
+            "\(completion.missed) \(planMissedLabel)",
+            "\(completion.upcoming) \(planUpcomingLabel)",
+        ].joined(separator: ", ")
+    }
+
+    // MARK: Subject rows
+
+    /// "No sessions yet" — what a subject row prints in place of its bar and its percentage.
+    var noSessionsTitle: String { L10n.progressNoSessions.string }
+
+    /// The percentage a subject row prints, or `nil` when the plan gave that subject no sessions.
+    ///
+    /// `nil` RATHER THAN "0%", and the distinction is the whole point of the board's empty row: a
+    /// subject with sessions and none done IS 0% (a real answer about a real plan), while a subject
+    /// the planner never scheduled has no percentage at all — printing `0%` would claim it was
+    /// planned and neglected. The caller prints `noSessionsTitle` in the `nil` case.
+    func subjectPercentText(_ subject: SubjectProgress) -> String? {
+        guard subject.hasSessions else { return nil }
+        return L10n.progressMasteryValue.string(subject.percent)
+    }
+
+    /// "4 done, 1 skipped, 2 missed, 3 upcoming · 1h 30m studied" — or `nil` with no sessions.
+    ///
+    /// The four counts come from `SubjectProgress`, which buckets them with the same function the
+    /// plan ring uses — so a subject's row and the ring above it cannot describe the same session
+    /// two different ways. Composed through one key with four placeholders rather than four
+    /// concatenated fragments, so a translator controls the punctuation and the word order.
+    ///
+    /// `nil` when the subject has no sessions: there is nothing to break down, and a line of four
+    /// zeroes then a studied time would be four statements about sessions that do not exist.
+    func subjectBreakdown(_ subject: SubjectProgress) -> String? {
+        guard subject.hasSessions else { return nil }
+        return L10n.progressSubjectBreakdown.string(
+            subject.doneSessions,
+            subject.skippedSessions,
+            subject.missedSessions,
+            subject.upcomingSessions,
+            studyTime(subject.minutesStudied)
+        )
+    }
+
+    /// The one sentence an empty subject row speaks — "<subject>, no sessions yet" — or `nil` for a
+    /// row whose own children already read correctly together.
+    ///
+    /// Only the empty row needs a composed sentence: it has no percentage and no bar for a screen
+    /// reader to walk through, so without this VoiceOver would announce the subject name and then
+    /// the note as two unrelated fragments.
+    ///
+    /// The note is lowercased INSIDE the sentence only, and only its first letter: after a subject
+    /// name the clause reads "no sessions yet", while the row's own visible label keeps the capital
+    /// it needs to stand alone as a title.
+    func subjectAccessibilityLabel(_ subject: SubjectProgress) -> String? {
+        guard !subject.hasSessions else { return nil }
+        var clause = noSessionsTitle
+        if let first = clause.first {
+            clause = String(first).lowercased() + String(clause.dropFirst())
+        }
+        return "\(subject.subject), \(clause)"
+    }
+
+    // MARK: Study tools
+
+    var tabPlanTitle: String { L10n.progressTabPlan.string }
+    var tabStudyToolsTitle: String { L10n.progressTabStudyTools.string }
+
+    /// The quizzes card's heading — the quiz feature's own word, reused so the two screens agree.
+    var quizzesHeading: String { L10n.quizTitle.string }
+    var studyTakenLabel: String { L10n.progressStudyTaken.string }
+    var studyAccuracyLabel: String { L10n.progressStudyAccuracy.string }
+
+    /// Whether the student has taken a quiz at all. Gates both tiles below.
+    private var hasQuizAttempts: Bool { (snapshot?.quizzesTaken ?? 0) > 0 }
+
+    /// Attempts taken, or "Not available" until there is at least one.
+    ///
+    /// A zero would be a measurement of nothing: "0" beside "0%" reads as a poor result rather than
+    /// an empty history, so both tiles state the absence plainly instead. That is the same rule the
+    /// plan ring follows for a missing plan.
+    var studyTakenValue: String {
+        guard hasQuizAttempts, let taken = snapshot?.quizzesTaken else { return notAvailableTitle }
+        return taken.formatted()
+    }
+
+    /// Pooled accuracy across every answered question, not the mean of per-attempt marks — see
+    /// `ProgressCalculator.quizStatistics`. Stated here so the tile's label cannot over-claim.
+    var studyAccuracyValue: String {
+        guard hasQuizAttempts else { return notAvailableTitle }
+        return L10n.progressMasteryValue.string(snapshot?.averageQuizScore ?? 0)
+    }
+
+    var studyBestLabel: String { L10n.progressStudyBest.string }
+    var studyRecentLabel: String { L10n.progressStudyRecent.string }
+
+    /// The best single attempt, or "Not available" when the student has taken no quiz.
+    ///
+    /// A first attempt scoring 0% reports "0%" — that IS a real best, unlike the no-attempts case,
+    /// which reports absence.
+    var studyBestValue: String {
+        guard let best = snapshot?.quizBestScore else { return notAvailableTitle }
+        return L10n.progressMasteryValue.string(best)
+    }
+
+    /// The last three attempt scores, newest first, e.g. "80%, 60%, 90%".
+    ///
+    /// At most three because `ProgressCalculator.quizStatistics` caps it there, so the "Last 3"
+    /// label beside it is a statement about the data rather than a promise the view keeps.
+    var studyRecentValue: String {
+        guard let scores = snapshot?.recentQuizScores, !scores.isEmpty else { return notAvailableTitle }
+        return scores.map { L10n.progressMasteryValue.string($0) }.joined(separator: ", ")
+    }
+
+    var toolFlashcardsLabel: String { L10n.progressToolFlashcards.string }
+    var toolSpacedRepetitionLabel: String { L10n.progressToolSpacedRepetition.string }
+    var toolActiveRecallLabel: String { L10n.progressToolActiveRecall.string }
+    var toolSummariesLabel: String { L10n.progressToolSummaries.string }
+
+    /// "7 of 12 mastered", or `nil` when the student has no cards — the row then reads
+    /// "Not available" rather than a grinding "0 of 0".
+    var flashcardsValue: String? {
+        guard let snapshot, snapshot.cardsTotal > 0 else { return nil }
+        return L10n.progressCardsMasteredValue.string(snapshot.cardsMastered, snapshot.cardsTotal)
+    }
+
+    /// "7 due", or `nil` when the student has no cards at all — the row then reads "Not available",
+    /// exactly as the Flashcards row beside it does.
+    ///
+    /// A genuine "0 due" IS shown when cards exist and none are due: that is a real answer about a
+    /// real deck, and it is the same number Home's due badge reports.
+    var spacedRepetitionValue: String? {
+        guard let snapshot, snapshot.cardsTotal > 0 else { return nil }
+        return L10n.progressCardsDueValue.string(snapshot.cardsDue)
+    }
+
+    /// The schedule behind the due count: "2 overdue, 1 today, 5 in the next 7 days".
+    ///
+    /// `nil` with no cards, so the row falls back to the same "Not available" the value does. The
+    /// three counts are disjoint — overdue and today add up to the "N due" figure above them, and
+    /// "the next 7 days" starts tomorrow — so the line reads as a plan rather than as restatement.
+    var spacedRepetitionBreakdown: String? {
+        guard let snapshot, snapshot.cardsTotal > 0 else { return nil }
+        return L10n.progressSpacedBreakdown.string(
+            snapshot.cardsOverdue,
+            snapshot.cardsDueToday,
+            snapshot.cardsDueNext7Days
+        )
+    }
 
     // MARK: Copy
 
@@ -68,16 +390,60 @@ final class ProgressDashboardViewModel {
     var quizzesTakenLabel: String { L10n.progressQuizzesTaken.string }
     var cardsMasteredLabel: String { L10n.progressCardsMastered.string }
 
+    // The plan card's own copy, so the view never spells a sentence inline.
+    var planDoneLabel: String { L10n.progressPlanDone.string }
+    var planSkippedLabel: String { L10n.progressPlanSkipped.string }
+    var planMissedLabel: String { L10n.progressPlanMissed.string }
+    var planUpcomingLabel: String { L10n.progressPlanUpcoming.string }
+    var adherenceNote: String { L10n.progressAdherenceNote.string }
+    var noPlanDataTitle: String { L10n.progressNoPlanData.string }
+    var noPlanBody: String { L10n.progressNoPlanBody.string }
+    var notAvailableTitle: String { L10n.progressNotAvailable.string }
+    var notTrackedTitle: String { L10n.progressNotTracked.string }
+    var openStudyPlanTitle: String { L10n.progressOpenStudyPlan.string }
+
     func masteryValue(_ percent: Int) -> String { L10n.progressMasteryValue.string(percent) }
     func streakValue(_ days: Int) -> String { L10n.progressStreakValue.string(days) }
-    func hoursValue(_ hours: Int) -> String { L10n.progressHoursValue.string(hours) }
 
-    /// Whole hours, rounded — a dashboard states "5 h", not "4 h 37 m".
-    func hours(fromMinutes minutes: Int) -> Int { Int((Double(minutes) / 60).rounded()) }
+    /// "0m", "45m", "2h", "1h 30m" — every study duration the dashboard prints.
+    ///
+    /// One function for all of them: the hero's "this week" figure, the weekly-goal caption and the
+    /// per-subject time, so the three cannot disagree about how a duration is worded.
+    func studyTime(_ minutes: Int) -> String { StudyDuration.text(fromMinutes: minutes) }
 
     func goalCaption(_ progress: ProgressSnapshot) -> String {
         guard let goal = progress.weeklyGoalHours else { return "" }
-        return L10n.progressGoalCaption.string(hours(fromMinutes: progress.minutesThisWeek), goal)
+        return L10n.progressGoalCaption.string(studyTime(progress.minutesThisWeek), goal)
+    }
+
+    /// The encouraging line under the goal caption, or `nil` when no goal is set.
+    ///
+    /// The student chose this goal; the app never restates it as an instruction. So a week with
+    /// nothing studied yet is not a failure to report — it gets "you set the pace", which is the
+    /// only thing that is both true and encouraging at that point. With time on the clock the line
+    /// names what is left, in the same words the hero's figure uses, and once the goal is met it
+    /// stops asking for anything at all.
+    func goalMessage(_ progress: ProgressSnapshot) -> String? {
+        guard let goal = progress.weeklyGoalHours else { return nil }
+        guard progress.minutesThisWeek > 0 else { return L10n.progressGoalMessageStart.string }
+        let remaining = goal * 60 - progress.minutesThisWeek
+        guard remaining > 0 else { return L10n.progressGoalMessageReached.string }
+        return L10n.progressGoalMessageProgress.string(studyTime(remaining))
+    }
+
+    /// The secondary note for a plan that schedules fewer hours a week than the goal — or `nil`.
+    ///
+    /// Secondary on purpose: plain secondary text, no button and no warning colour. The goal is the
+    /// student's own, and a plan that asks for less than it is a fact worth mentioning, not a fault
+    /// to correct. Silent when there is no plan, when the plan schedules nothing, and when it meets
+    /// or exceeds the goal.
+    func goalPlanNote(_ progress: ProgressSnapshot) -> String? {
+        guard let goal = progress.weeklyGoalHours,
+              let planHours = planWeeklyHours,
+              planHours > 0,
+              planHours < goal
+        else { return nil }
+        return L10n.progressGoalPlanNote.string(planHours, goal)
     }
 
     func cardsValue(_ mastered: Int, _ total: Int) -> String {
@@ -92,20 +458,31 @@ final class ProgressDashboardViewModel {
             async let materials = materials.all()
             async let decks = decks.all()
             async let quizzes = quizzes.all()
-            async let plans = studyPlans.all()
+            async let storedPlans = studyPlans.all()
 
             // The goal comes from the profile, which may not be readable — a dashboard should still
             // render without it, so the goal bar is simply omitted rather than the screen failing.
             let stored = try? await profile.fetchProfile()
+
+            // ONE read of the plan history: the newest plan is the current one, and everything it
+            // replaced travels with it. Reading only `plans.first` was the bug — a re-plan erased
+            // every session the student had already done under the older plans.
+            let plans = try await storedPlans
+
+            // Kept so the goal section can compare the plan's own weekly hours with the goal the
+            // student chose. Not part of the snapshot: the snapshot is what was STUDIED, the plan's
+            // hours are what was SCHEDULED, and the two only meet in one sentence.
+            planWeeklyHours = plans.first?.input.weeklyHours
 
             let snapshot = ProgressCalculator.snapshot(
                 ProgressInput(
                     materials: try await materials,
                     decks: try await decks,
                     quizzes: try await quizzes,
-                    plan: try await plans.first,
+                    plan: plans.first,
+                    pastPlans: Array(plans.dropFirst()),
                     weeklyGoalHours: stored?.weeklyStudyGoalHours,
-                    now: .now
+                    now: clock()
                 )
             )
             state = .loaded(snapshot)
