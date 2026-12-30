@@ -151,45 +151,54 @@ struct GroupListViewModelTests {
 @MainActor
 struct GroupDetailViewModelTests {
 
-    @Test("Pinning a material shares it once, and unpinning removes it")
-    func pinAndUnpin() async throws {
-        let material = Material(title: "Lecture 4", source: .text, text: "body")
-        let store = InMemoryGroupStore(seededWith: [StudyGroup(id: "g1", name: "Group")])
-        let viewModel = GroupDetailViewModel(
-            groupId: "g1",
-            store: store,
-            materials: InMemoryMaterialStore(seededWith: [material])
-        )
-        await viewModel.load()
-
-        await viewModel.pin(material, by: "Sara Ali")
-        await viewModel.pin(material, by: "Sara Ali")
-        #expect(viewModel.resources.count == 1)
-        #expect(viewModel.resources.first?.pinnedBy == "Sara Ali")
-
-        let resource = try #require(viewModel.resources.first)
-        await viewModel.unpin(resource)
-        #expect(viewModel.resources.isEmpty)
-    }
-
-    @Test("Only materials not already pinned are offered")
-    func availableMaterialsExcludePinned() async {
-        let a = Material(title: "A", source: .text, text: "a")
-        let b = Material(title: "B", source: .text, text: "b")
+    @Test("Sharing a deck shares it once, and its sharer can take it back")
+    func shareAndRemove() async throws {
+        let deck = Deck(title: "Hashing")
         let store = InMemoryGroupStore(seededWith: [
             StudyGroup(
                 id: "g1",
                 name: "Group",
-                resources: [GroupResource(kind: .material, referenceId: a.id, title: "A", pinnedBy: "Omar")]
+                members: [GroupMember(name: "Sara Ali", isOwner: true, uid: "uid_sara")]
             )
         ])
         let viewModel = GroupDetailViewModel(
-            groupId: "g1", store: store, materials: InMemoryMaterialStore(seededWith: [a, b])
+            groupId: "g1",
+            store: store,
+            decks: InMemoryDeckStore(seededWith: [deck])
         )
         await viewModel.load()
 
-        let available = await viewModel.availableMaterials()
-        #expect(available.map(\.title) == ["B"])
+        await viewModel.pin(deck, by: "Sara Ali")
+        await viewModel.pin(deck, by: "Sara Ali")
+        #expect(viewModel.resources.count == 1, "the same deck is shared once")
+        #expect(viewModel.resources.first?.pinnedBy == "Sara Ali")
+        #expect(viewModel.resources.first?.kind == .deck)
+
+        let resource = try #require(viewModel.resources.first)
+        #expect(viewModel.canRemove(resource, uid: "uid_sara", name: "Sara Ali"),
+                "the member who shared it may take it back")
+        await viewModel.unpin(resource, uid: "uid_sara", name: "Sara Ali")
+        #expect(viewModel.resources.isEmpty)
+    }
+
+    @Test("Only decks not already shared are offered")
+    func availableDecksExcludeShared() async {
+        let a = Deck(title: "A")
+        let b = Deck(title: "B")
+        let store = InMemoryGroupStore(seededWith: [
+            StudyGroup(
+                id: "g1",
+                name: "Group",
+                resources: [GroupResource(kind: .deck, referenceId: a.id, title: a.title, pinnedBy: "Omar")]
+            )
+        ])
+        let viewModel = GroupDetailViewModel(
+            groupId: "g1", store: store, decks: InMemoryDeckStore(seededWith: [a, b])
+        )
+        await viewModel.load()
+
+        let available = await viewModel.availableDecks()
+        #expect(available.map(\.title) == [b.title])
     }
 
     @Test("The owner is recognised as the host")
