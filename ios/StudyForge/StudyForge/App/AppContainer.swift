@@ -263,6 +263,8 @@ final class AppContainer {
     /// The student's coach conversations and their answer ratings (F15). LOCAL-FIRST, like the
     /// other derived stores, so the companion is demonstrable before a Firebase project exists.
     let coach: any CoachStore
+    /// Cloud copy of the device-only files. `nil` in tests and previews.
+    let cloudBackup: CloudBackup?
 
     /// The on-device retrieval index (F15). The vectors never leave the device, see
     /// `LocalRetrievalService` for why that is a privacy decision rather than a storage one.
@@ -371,8 +373,10 @@ final class AppContainer {
         retrieval: any RetrievalService = LocalRetrievalService(),
         coachPlanner: any CoachPlanningService = LocalCoachPlanner(),
         coachService: CoachService? = nil,
-        onboarding: any OnboardingStore = UserDefaultsOnboardingStore()
+        onboarding: any OnboardingStore = UserDefaultsOnboardingStore(),
+        cloudBackup: CloudBackup? = nil
     ) {
+        self.cloudBackup = cloudBackup
         self.environment = environment
         self.firebaseSource = firebaseSource
         self.auth = auth
@@ -479,10 +483,14 @@ final class AppContainer {
         // render with them already in hand rather than asking while the student is looking at it.
         Task { await loadCatalogue() }
 
+        if let cloudBackup { Task { await cloudBackup.run() } }
+
         let task = Task { [weak self] in
             guard let stream = self?.auth.stateChanges() else { return }
             for await state in stream {
                 guard let self else { return }
+                // Read the account's files back before any screen is built on them.
+                if let uid = state.session?.id { await self.cloudBackup?.restore(uid: uid) }
                 self.session = state.session
                 // A different account, or a refreshed claim, moves the ceiling with the session —
                 // and the counter moves to THAT account's stored row, so switching accounts on one
@@ -772,7 +780,8 @@ extension AppContainer {
             // data, so `EmptyRewardItemProvider` is the real implementation rather than a stub.
             rewardCoupons: FileRewardCouponStore(),
             courses: FileCourseStore(),
-            coach: sharedCoach
+            coach: sharedCoach,
+            cloudBackup: source == .skippedForTests ? nil : CloudBackup(auth: auth)
         )
     }
 
