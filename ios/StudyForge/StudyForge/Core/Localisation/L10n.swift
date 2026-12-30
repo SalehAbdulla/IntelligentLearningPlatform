@@ -499,6 +499,18 @@ enum L10n: String, CaseIterable, Sendable {
     case progressMastery        = "progress.mastery"
     case progressStreak         = "progress.streak"
     case progressHoursThisWeek  = "progress.hoursThisWeek"
+    /// The contribution list: what the student made, by month then course.
+    case progressContributions      = "progress.contributions"
+    case progressContributionsEmpty = "progress.contributionsEmpty"
+    /// The bucket an artefact lands in when nothing recorded which course it belongs to.
+    case progressNoCourse           = "progress.noCourse"
+    /// "Forgotten 4 times" — the only failure figure the stored SM-2 state supports for a deck.
+    case progressForgottenCount     = "progress.forgottenCount"
+    /// "%1$d correct · %2$d wrong" — one quiz topic's split.
+    case progressTopicCorrectWrong  = "progress.topicCorrectWrong"
+    /// The two per-artefact breakdowns inside "Your contributions".
+    case progressQuizTopics        = "progress.quizTopics"
+    case progressDeckForgotten     = "progress.deckForgotten"
     case progressHoursValue     = "progress.hoursValue"
     case progressWeeklyHeading  = "progress.weeklyHeading"
     case progressGoalHeading    = "progress.goalHeading"
