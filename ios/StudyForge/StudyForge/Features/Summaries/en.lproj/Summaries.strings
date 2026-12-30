@@ -52,7 +52,7 @@
 "summary.quota.onDevice"           = "Switch to on-device engine";
 "summary.quota.onDeviceSubtitle"   = "Unlimited · private";
 "summary.quota.upgrade"            = "Upgrade plan";
-"summary.quota.upgradeSubtitle"    = "Plus BHD 1.900 / term";
+"summary.quota.upgradeSubtitle"    = "Plus BHD 2.900 / month";
 "summary.quota.later"              = "Try again later";
 "summary.quota.upgradeUnavailable" = "Sign in to see the plans available to you.";
 "summary.viewer.page"              = "Page %lld";
