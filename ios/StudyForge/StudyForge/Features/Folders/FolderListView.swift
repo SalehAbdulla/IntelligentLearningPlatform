@@ -1,3 +1,4 @@
+
 //
 //  FolderListView.swift
 //  StudyForge
@@ -86,7 +87,7 @@ struct FolderListView: View {
                 folderList
             }
         }
-        .background(ColorTokens.surface)
+        .background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -424,44 +425,40 @@ struct FolderListView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: Spacing.s3) {
-            // The filter again, so the two sides are reachable even when one of them has nothing in it —
-            // which is exactly the state a student lands in when they switch to an empty Courses side.
+        VStack(spacing: Spacing.s6) {
+            // The filter stays at the top, so the other side is always reachable.
             kindFilterRow
+                .frame(maxWidth: Layout.maxContentWidth)
 
-            Image(systemName: viewModel.kindFilter.symbolName)
-                .font(.sfDisplayL)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .accessibilityHidden(true)
-            Text(viewModel.emptyStateTitle)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(viewModel.emptyStateBody)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: Spacing.s3) {
+                Image(systemName: viewModel.kindFilter.symbolName)
+                    .font(.sfDisplayL)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .accessibilityHidden(true)
+                Text(viewModel.emptyStateTitle)
+                    .font(.sfTitleM)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(viewModel.emptyStateBody)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            // Offered only where it can work: a folder always, a course only for a tutor or an admin — the
-            // same rule the toolbar's action and the view model's write gate use.
-            if viewModel.canCreateForCurrentKind {
-                SFPrimaryButton(title: viewModel.createActionTitle(for: viewModel.kindFilter)) {
-                    beginCreate(kind: viewModel.kindFilter)
+                // Offered only where it can work: a folder always, a course only for a tutor or an admin.
+                if viewModel.canCreateForCurrentKind {
+                    SFPrimaryButton(title: viewModel.createActionTitle(for: viewModel.kindFilter)) {
+                        beginCreate(kind: viewModel.kindFilter)
+                    }
                 }
             }
+            .frame(maxWidth: Layout.maxContentWidth)
+            .frame(maxHeight: .infinity)
         }
-        .frame(maxWidth: .infinity, alignment: .center)
         .padding(Layout.screenMargin)
-        // A CARD inside the screen margins, not a full-bleed block. The state used to draw straight
-        // onto the screen, so its surface-coloured area ran edge to edge with square corners and the
-        // dark canvas around it read as a rendering fault rather than as an empty page.
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.l)
-                .stroke(ColorTokens.outline, lineWidth: 1)
-        )
-        .padding(Layout.screenMargin)
+        // Fills the whole screen, so the navy background behind it covers every edge: a view that
+        // only sizes to its content leaves the rest of the screen to the system's black.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         // `.contain`, not `.combine`: the Create button stays a reachable control.
         .accessibilityElement(children: .contain)
     }
@@ -531,7 +528,7 @@ struct FolderListView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.newTitle(for: viewModel.newFolderKind))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
