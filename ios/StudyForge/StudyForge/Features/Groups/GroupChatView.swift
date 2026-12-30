@@ -15,10 +15,6 @@ struct GroupChatView: View {
 
     @State private var viewModel: GroupChatViewModel
 
-    /// Whether the composer holds focus — the app's proxy for "the keyboard is up", which is what the
-    /// composer's bottom clearance turns on.
-    @FocusState private var isComposerFocused: Bool
-
     /// The scroll-to-newest on send is a motion, so it is the one thing here that answers to Reduce
     /// Motion: with it on, the list jumps to the newest message instead of gliding to it.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -66,6 +62,9 @@ struct GroupChatView: View {
                     .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 }
+                // The keyboard can be dismissed by dragging the conversation — the standard gesture for a
+                // chat, and the reason this sits on the list rather than on the composer.
+                .scrollDismissesKeyboard(.interactively)
                 .onChange(of: viewModel.messages.count) { _, _ in
                     // A sent message should be visible without the student scrolling for it. The scroll
                     // is animated only when Reduce Motion is off; with it on, jumping to the newest
@@ -134,7 +133,6 @@ struct GroupChatView: View {
             TextField(viewModel.placeholder, text: $viewModel.draft, axis: .vertical)
                 .font(.sfCallout)
                 .lineLimit(1...4)
-                .focused($isComposerFocused)
                 .padding(Spacing.s3)
                 .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
 
@@ -150,9 +148,10 @@ struct GroupChatView: View {
             .accessibilityLabel(viewModel.sendTitle)
         }
         .padding(Layout.screenMargin)
-        // Clears the floating tab bar while the keyboard is DOWN. While it is UP the system already
-        // insets the bottom for the keyboard, and adding this as well would leave a double gap.
-        .padding(.bottom, isComposerFocused ? 0 : GroupLayout.tabBarClearance)
+        // The clearance follows the REAL keyboard, not the field's focus: with a hardware keyboard there
+        // is no software keyboard to make room for, so focus alone would drop the bar under the tab bar.
+        // See `KeyboardClearance.swift`.
+        .composerBottomClearance()
         .background(ColorTokens.surface)
         .overlay(alignment: .top) {
             Divider()
