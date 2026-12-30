@@ -207,6 +207,13 @@ final class GroupDetailViewModel {
     var leaveTitle: String { GroupCopy.leaveGroup }
     var leaveConfirmTitle: String { GroupCopy.leaveConfirmTitle }
     var leaveConfirmBody: String { GroupCopy.leaveConfirmBody }
+
+    /// "Leave group" — the destructive action in the leave confirmation.
+    ///
+    /// The menu item's OWN words, reused rather than duplicated: the button that leaves says what it
+    /// does, and a second key saying the same thing would be a second thing to keep in step with it.
+    var leaveActionTitle: String { GroupCopy.leaveGroup }
+
     var leaveBlockedTitle: String { GroupCopy.leaveBlockedTitle }
     var leaveBlockedBody: String { GroupCopy.leaveBlockedBody }
 
