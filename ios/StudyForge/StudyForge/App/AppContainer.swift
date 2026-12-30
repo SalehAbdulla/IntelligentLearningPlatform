@@ -574,6 +574,10 @@ extension AppContainer {
             summaries: sharedSummaries,
             decks: sharedDecks
         )
+        // F06: with a configured project, plans are also copied to Firestore.
+        let livePlans: any StudyPlanStore = source == .skippedForTests
+            ? FileStudyPlanStore()
+            : CloudStudyPlanStore(local: FileStudyPlanStore(), auth: auth)
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -584,7 +588,7 @@ extension AppContainer {
             decks: sharedDecks,
             quizzes: sharedQuizzes,
             studyPlans: ReminderSyncingStudyPlanStore(
-                inner: FileStudyPlanStore(),
+                inner: livePlans,
                 notifications: sharedNotificationStore,
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
