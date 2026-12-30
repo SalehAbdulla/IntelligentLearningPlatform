@@ -170,6 +170,127 @@ struct ProgressExportLayoutTests {
         #expect(noted.count == plain.count + 1)
     }
 
+    // MARK: Contributions
+
+    private func contribution(
+        _ id: String,
+        course: String,
+        title: String,
+        on year: Int, _ month: Int, _ day: Int
+    ) -> Contribution {
+        Contribution(
+            id: id,
+            kind: .summary,
+            title: title,
+            course: course,
+            date: calendar.date(from: DateComponents(year: year, month: month, day: day))!
+        )
+    }
+
+    private func contributionIDs(_ lines: [ProgressExportLine]) -> [String] {
+        rowIDs(lines).filter { $0.hasPrefix("contribution-") }
+    }
+
+    private func row(_ id: String, in lines: [ProgressExportLine]) -> ProgressExportRow? {
+        lines.compactMap { line -> ProgressExportRow? in
+            if case .row(let row) = line, row.id == id { return row }
+            return nil
+        }.first
+    }
+
+    @Test("Contributions are printed one row each, under a heading per course")
+    func contributionsArePrintedUnderTheirCourse() {
+        let items = [
+            contribution("a", course: "Biology", title: "Cell division", on: 2026, 11, 4),
+            contribution("b", course: "Biology", title: "Mitosis", on: 2026, 11, 1),
+            contribution("c", course: ContributionLog.noCourse, title: "Photosynthesis", on: 2026, 11, 3)
+        ]
+        let lines = ProgressExportLayout.lines(
+            document: document(), snapshot: snapshot, contributions: items, calendar: calendar
+        )
+
+        #expect(lines.contains(.heading(L10n.progressContributions.string)),
+                "the report names the section with the screen's own words")
+        #expect(lines.contains(.heading("Biology")))
+        #expect(lines.contains(.heading(ContributionLog.noCourse)),
+                "unfiled work is kept under its named bucket, as on the screen")
+        #expect(contributionIDs(lines) == ["contribution-a", "contribution-b", "contribution-c"],
+                "Biology's two artefacts newest first, then the unfiled one")
+    }
+
+    @Test("A contribution row carries its title, its byte-stable date and the current scope")
+    func contributionRowContent() {
+        let items = [contribution("a", course: "Biology", title: "Cell division", on: 2026, 11, 4)]
+        let lines = ProgressExportLayout.lines(
+            document: document(), snapshot: snapshot, contributions: items, calendar: calendar
+        )
+        let printed = row("contribution-a", in: lines)
+
+        #expect(printed?.label == "Cell division", "the artefact's own title, not a category")
+        #expect(printed?.value == "2026-11-04",
+                "the date is printed in the report's byte-stable form, the way the period line is")
+        #expect(printed?.scope == ProgressExportScope.current,
+                "an artefact stands as it is now; it is not clipped to the export window")
+    }
+
+    @Test("An empty list prints the catalogue's empty sentence, not a bare heading")
+    func emptyContributionsPrintTheEmptySentence() {
+        let lines = ProgressExportLayout.lines(
+            document: document(), snapshot: snapshot, contributions: [], calendar: calendar
+        )
+
+        #expect(lines.contains(.heading(L10n.progressContributions.string)))
+        #expect(lines.contains(.note(L10n.progressContributionsEmpty.string)),
+                "a heading with nothing under it reads on paper as a defect")
+        #expect(contributionIDs(lines).isEmpty)
+    }
+
+    @Test("No list at all leaves the section out: unread is not the same as none")
+    func omittedContributionsAddNoSection() {
+        let omitted = ProgressExportLayout.lines(document: document(), snapshot: snapshot)
+        let readAndEmpty = ProgressExportLayout.lines(
+            document: document(), snapshot: snapshot, contributions: [], calendar: calendar
+        )
+
+        #expect(!omitted.contains(.heading(L10n.progressContributions.string)))
+        #expect(!omitted.contains(.note(L10n.progressContributionsEmpty.string)),
+                "\"not read yet\" must never be reported as \"nothing made\"")
+        #expect(readAndEmpty.count == omitted.count + 2,
+                "the empty state is one heading plus one sentence")
+    }
+
+    @Test("The caller's order cannot change the page: the layout orders the rows itself")
+    func contributionOrderIsDeterministic() {
+        let a = contribution("a", course: "Biology", title: "Cell division", on: 2026, 11, 4)
+        let b = contribution("b", course: "Biology", title: "Mitosis", on: 2026, 11, 4)
+        let c = contribution("c", course: "Algebra", title: "Matrices", on: 2026, 10, 9)
+
+        let forward = ProgressExportLayout.lines(
+            document: document(), snapshot: snapshot, contributions: [a, b, c], calendar: calendar
+        )
+        let reversed = ProgressExportLayout.lines(
+            document: document(), snapshot: snapshot, contributions: [c, b, a], calendar: calendar
+        )
+
+        #expect(forward == reversed)
+        #expect(contributionIDs(forward) == ["contribution-c", "contribution-a", "contribution-b"],
+                "courses alphabetically, then the same-day tie broken by id")
+    }
+
+    @Test("The adherence note still closes the report, after the contributions")
+    func adherenceNoteFollowsContributions() {
+        let items = [contribution("a", course: "Biology", title: "Cell division", on: 2026, 11, 4)]
+        let lines = ProgressExportLayout.lines(
+            document: document(note: "Plan completion, not mastery."),
+            snapshot: snapshot,
+            contributions: items,
+            calendar: calendar
+        )
+
+        #expect(lines.last == .note("Plan completion, not mastery."),
+                "the qualification still sits under every figure it qualifies")
+    }
+
     // MARK: Page arithmetic
 
     @Test("The page is A4 portrait and always holds at least one line")
