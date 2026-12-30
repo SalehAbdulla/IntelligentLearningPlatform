@@ -24,6 +24,9 @@ struct LiveQuizView: View {
     @State private var viewModel: LiveQuizViewModel
     @State private var selectedRating: Int?
     @Environment(\.dismiss) private var dismiss
+    /// The container, read for the star rule's store and the rater's plan. Optional because a preview
+    /// may not have one; the results screen then still rates the quiz, it just earns no star.
+    @Environment(AppContainer.self) private var container: AppContainer?
 
     /// Drives both clocks: the lobby filling in, and the per-question countdown.
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -74,6 +77,10 @@ struct LiveQuizView: View {
                 }
             }
             .task {
+                // The star rule's store and the rater's plan come from the container: the rating is
+                // recorded where the stars card reads, and only a Plus or Pro opinion counts.
+                viewModel.rewardRatings = container?.rewardRatings
+                viewModel.raterPlan = container?.session?.plan
                 await viewModel.load()
                 selectedRating = viewModel.currentUserRating
                 viewModel.readyUp()
