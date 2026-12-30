@@ -151,7 +151,7 @@ struct StudySessionFinishTests {
         #expect(finishedRow.value == L10n.planStatusCompleted.string)
     }
 
-    @Test("The started row counts the elapsed minutes, then Finished and Actual appear")
+    @Test("The started row counts the elapsed minutes, then Finished and Study time appear")
     func detailRowsTellTheFinish() async throws {
         let clock = TestClock(day)
         let store = InMemoryStudyPlanStore(seededWith: [plan(sessions: [session()])])
