@@ -326,6 +326,10 @@ struct GroupQuizCatalogView: View {
             if canStart {
                 usageError = nil
                 competitionsStartedThisMonth = try await usageStore.usage().competitionsStarted
+                // Registered BEFORE the sheet opens: a competition that starts is the moment the
+                // quiz becomes something the star rule can judge, and the register call is what
+                // tells it who published it and how big the audience is.
+                await publishToStarRule(quiz, in: session)
                 activeSheet = .competition(quiz)
             } else {
                 usageError = session.plan == .free
@@ -339,5 +343,35 @@ struct GroupQuizCatalogView: View {
 
     private func ratingCountText(_ count: Int) -> String {
         count == 1 ? "1 rating" : "\(count) ratings"
+    }
+
+    /// Tells the star rule's store that this quiz is being competed on.
+    ///
+    /// Only a quiz with a recorded author can earn stars — there is nobody to award them to
+    /// otherwise — so a quiz saved before authorship existed is simply not registered. The audience
+    /// is the group's other members, which is what sizes the star quorum.
+    ///
+    /// A failure here must not stop the competition: the start is already counted against the
+    /// allowance, and a store that could not be written is not a reason to strand the student in a
+    /// catalogue they have paid for. The stars card reports its own read failures.
+    private func publishToStarRule(_ quiz: Quiz, in session: UserSession) async {
+        guard let container,
+              let authorUID = quiz.ownerUid,
+              !authorUID.isEmpty else { return }
+
+        let otherPaidMembers = max(0, (group?.members.count ?? 1) - 1)
+        do {
+            try await container.rewardRatings.registerPublication(
+                itemID: quiz.id,
+                authorUID: authorUID,
+                title: quiz.title,
+                course: group?.subject ?? group?.name ?? "",
+                otherPaidMembers: otherPaidMembers,
+                publishedAt: .now
+            )
+        } catch {
+            // Deliberately silent: the competition is the student's action here, and a star ledger
+            // that could not be written is not their problem to solve on this screen.
+        }
     }
 }
