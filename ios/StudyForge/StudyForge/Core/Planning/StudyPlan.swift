@@ -410,6 +410,25 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
         guard let startedAt, let completedAt, completedAt >= startedAt else { return nil }
         return Int((completedAt.timeIntervalSince(startedAt) / 60).rounded())
     }
+
+    /// The minutes this session counts towards Progress.
+    ///
+    /// THE MEASURED LENGTH, CAPPED AT THE PLANNED ONE — a session cannot add more to Progress than
+    /// the plan gave it, so 70 minutes spent on a 45-minute session still credit 45. A session that
+    /// was never measured has no `actualMinutes` at all (it was marked done without a start), so the
+    /// planned length stands in: finishing the work is worth what the plan said it was worth.
+    ///
+    /// The floor is ONE, not zero: a student who sits down and finishes twenty seconds in did study,
+    /// and "0 min" would say they added nothing to Progress for work they actually did. The ceiling
+    /// is the plan's own length, so no session can inflate the week.
+    ///
+    /// DERIVED, like `actualMinutes` and `end` — one rule, here, for every screen that counts done
+    /// minutes (the week header, the exam card, the session sheet's celebration and Progress), so
+    /// those surfaces cannot disagree about a session they all describe.
+    var creditedMinutes: Int {
+        guard let actualMinutes else { return estimatedMinutes }
+        return min(max(actualMinutes, 1), estimatedMinutes)
+    }
 }
 
 /// A generated plan.
