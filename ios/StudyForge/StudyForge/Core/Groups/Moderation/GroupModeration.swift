@@ -56,7 +56,7 @@ struct GroupModerator: Identifiable, Equatable, Sendable, Codable {
 enum ModerationActionKind: String, Sendable, Equatable, CaseIterable, Codable, Identifiable {
     /// Replace the body with a tombstone for everyone.
     case hide
-    /// Remove the message outright.
+    /// Replace the body with a deleted-message tombstone while retaining the audit trail.
     case delete
     /// Make it the group's single pinned announcement.
     case pin
@@ -125,6 +125,8 @@ enum ChatModerationError: Error, Equatable {
     case notTheModerator
     /// A reason of `other` with no note explains nothing, so it is refused rather than stored.
     case reasonRequiresNote
+    /// Another moderation write is still awaiting server confirmation.
+    case actionInProgress
 
     // TODO(M5 · F16): Map these to `AppError` with localised copy, in the same commit that adds
     // the moderation strings to `Localizable.strings`. Done when: the refusal on N02 renders in
@@ -148,6 +150,9 @@ struct ChatModerationState: Equatable, Sendable, Codable {
     /// Hidden message id to the reason it was hidden. Drives N03's tombstone.
     var hidden: [String: ModerationReason]
 
+    /// Deleted message ids to the reason they were deleted.
+    var deleted: [String: ModerationReason]
+
     /// The group's single pinned announcement (N04). One, not many: a board of pins is a
     /// noticeboard nobody reads.
     var pinnedMessageId: String?
@@ -158,8 +163,17 @@ struct ChatModerationState: Equatable, Sendable, Codable {
     init(moderator: GroupModerator) {
         self.moderator = moderator
         self.hidden = [:]
+        self.deleted = [:]
         self.pinnedMessageId = nil
         self.actions = []
+    }
+
+    /// Rebuilds visible state from the persisted append-only action history.
+    init(moderator: GroupModerator, actions: [ModerationAction]) throws {
+        self.init(moderator: moderator)
+        for action in actions.sorted(by: Self.actionOrder) {
+            try apply(action)
+        }
     }
 
     /// Whether a message is hidden, so the chat renders a tombstone rather than the body.
@@ -168,12 +182,16 @@ struct ChatModerationState: Equatable, Sendable, Codable {
     /// Why a message was hidden, for the tombstone's reason line.
     func hiddenReason(for messageId: String) -> ModerationReason? { hidden[messageId] }
 
+    /// Why a message was deleted.
+    func deletedReason(for messageId: String) -> ModerationReason? { deleted[messageId] }
+
     /// The body a member sees, or `nil` when the message has been hidden.
     ///
     /// The single place that decides visibility, so no screen can accidentally render a hidden
     /// message by reading `message.text` directly.
     func visibleBody(of message: GroupMessage) -> String? {
-        isHidden(message.id) ? nil : message.text
+        if hidden[message.id] != nil || deleted[message.id] != nil { return nil }
+        return message.text
     }
 
     /// Records a moderation action and applies its visible effect.
@@ -190,7 +208,7 @@ struct ChatModerationState: Equatable, Sendable, Codable {
         by uid: String,
         at now: Date = .now
     ) throws -> ModerationAction {
-        guard ModerationPolicy.mayModerate(uid: uid, state: self) else {
+        guard ModerationPolicy.isAssignedModerator(uid: uid, state: self) else {
             throw ChatModerationError.notTheModerator
         }
 
@@ -208,18 +226,35 @@ struct ChatModerationState: Equatable, Sendable, Codable {
             at: now
         )
 
-        switch kind {
-        case .hide, .delete:
-            hidden[messageId] = reason
-        case .pin:
-            pinnedMessageId = messageId
-        case .flag:
-            // Flagging changes nothing a member sees; it raises the message to the admin queue.
-            break
+        try apply(action)
+        return action
+    }
+
+    /// Applies one persisted or server-confirmed action to the derived state.
+    mutating func apply(_ action: ModerationAction) throws {
+        guard ModerationPolicy.isAssignedModerator(uid: action.moderatorUid, state: self) else {
+            throw ChatModerationError.notTheModerator
+        }
+        let trimmed = action.note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !ModerationPolicy.requiresNote(reason: action.reason) || trimmed?.isEmpty == false else {
+            throw ChatModerationError.reasonRequiresNote
         }
 
+        switch action.kind {
+        case .hide:
+            hidden[action.messageId] = action.reason
+        case .delete:
+            deleted[action.messageId] = action.reason
+        case .pin:
+            pinnedMessageId = action.messageId
+        case .flag:
+            break
+        }
         actions.append(action)
-        return action
+    }
+
+    private static func actionOrder(_ lhs: ModerationAction, _ rhs: ModerationAction) -> Bool {
+        lhs.at == rhs.at ? lhs.id < rhs.id : lhs.at < rhs.at
     }
 }
 
@@ -240,9 +275,15 @@ enum ModerationPolicy {
     /// reason as `canRemoveModerator`: a demotion is a removal with better manners.
     static func canDemoteModerator() -> Bool { false }
 
-    /// Whether this person may moderate this chat.
-    static func mayModerate(uid: String, state: ChatModerationState) -> Bool {
+    /// Whether this identity is the moderator assigned to this chat.
+    static func isAssignedModerator(uid: String, state: ChatModerationState) -> Bool {
         uid == state.moderator.id
+    }
+
+    /// Whether an authenticated system admin may moderate this chat.
+    /// Both the signed-in role and explicit group assignment are required.
+    static func mayModerate(uid: String, role: AppRole, state: ChatModerationState) -> Bool {
+        role == .admin && state.moderator.isSystemAdmin && isAssignedModerator(uid: uid, state: state)
     }
 
     /// Whether a reason is too vague to stand on its own.

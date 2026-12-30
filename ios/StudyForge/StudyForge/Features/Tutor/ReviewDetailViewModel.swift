@@ -36,11 +36,23 @@ final class ReviewDetailViewModel {
     private(set) var validationMessage: String?
 
     private let store: any CourseStore
+    private let summaries: (any SummaryStore)?
+    private let decks: (any DeckStore)?
+    private let quizzes: (any QuizStore)?
 
-    init(item: ReviewItem, store: any CourseStore) {
+    init(
+        item: ReviewItem,
+        store: any CourseStore,
+        summaries: (any SummaryStore)? = nil,
+        decks: (any DeckStore)? = nil,
+        quizzes: (any QuizStore)? = nil
+    ) {
         self.item = item
         self.editedDraft = item.draft
         self.store = store
+        self.summaries = summaries
+        self.decks = decks
+        self.quizzes = quizzes
     }
 
     // MARK: Derived
@@ -112,6 +124,9 @@ final class ReviewDetailViewModel {
         do {
             var updated = item
             try updated.decide(decision, editedText: editedDraft, reason: rejectReason)
+            if decision.requiresEditedText || decision == .approve {
+                try await ReviewItemPublisher.publish(updated, summaries: summaries, decks: decks, quizzes: quizzes)
+            }
             try await store.upsert(updated)
             item = updated
         } catch let reviewError as ReviewError {

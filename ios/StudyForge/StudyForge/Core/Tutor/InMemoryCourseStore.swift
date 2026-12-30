@@ -91,6 +91,15 @@ actor InMemoryCourseStore: CourseStore {
         reviewItems[item.id] = item
     }
 
+    func approveReviewItems(_ items: [ReviewItem]) async throws {
+        try failIfForced()
+        var updated = reviewItems
+        for item in items {
+            updated[item.id] = item
+        }
+        reviewItems = updated
+    }
+
     // MARK: Announcements
 
     func announcements(courseId: String) async throws -> [Announcement] {

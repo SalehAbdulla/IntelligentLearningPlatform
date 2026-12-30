@@ -16,27 +16,36 @@ struct GroupDetailView: View {
     @State private var viewModel: GroupDetailViewModel
     @State private var isPinning = false
     @State private var availableMaterials: [Material] = []
-    @State private var isStartingQuiz = false
+    @State private var isShowingQuizzes = false
 
     private let store: any GroupStore
     private let materials: any MaterialStore
     private let quizzes: any QuizStore
     private let me: String
+    private let currentUserID: String
+    private let currentUserRole: AppRole
 
     init(
-        groupId: String,
-        store: any GroupStore,
-        materials: any MaterialStore,
-        quizzes: any QuizStore,
-        me: String
-    ) {
-        self.store = store
-        self.materials = materials
-        self.quizzes = quizzes
-        self.me = me
-        _viewModel = State(initialValue: GroupDetailViewModel(
-            groupId: groupId, store: store, materials: materials
-        ))
+    groupId: String,
+    store: any GroupStore,
+    materials: any MaterialStore,
+    quizzes: any QuizStore,
+    me: String,
+    currentUserID: String = "",
+    currentUserRole: AppRole = .student
+) {
+    self.store = store
+    self.materials = materials
+    self.quizzes = quizzes
+    self.me = me
+    self.currentUserID = currentUserID
+    self.currentUserRole = currentUserRole
+
+    _viewModel = State(initialValue: GroupDetailViewModel(
+        groupId: groupId,
+        store: store,
+        materials: materials
+    ))
     }
 
     var body: some View {
@@ -56,8 +65,8 @@ struct GroupDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
         .sheet(isPresented: $isPinning) { pinSheet }
-        .sheet(isPresented: $isStartingQuiz) {
-            LiveQuizView(
+        .sheet(isPresented: $isShowingQuizzes) {
+            GroupQuizCatalogView(
                 group: viewModel.group,
                 me: me,
                 quizStore: quizzes
@@ -79,19 +88,23 @@ struct GroupDetailView: View {
                 // The two primaries I10 names. Chat is a push; the quiz is a sheet, because it runs
                 // to its own completion and then hands back.
                 HStack(spacing: Spacing.s3) {
-                    NavigationLink {
-                        GroupChatView(groupId: group.id, store: store, me: me)
-                    } label: {
-                        Label(viewModel.chatTitle, systemImage: "bubble.left.and.bubble.right")
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.primary)
-                            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
-                    }
-
+          NavigationLink {
+    GroupChatView(
+        groupId: group.id,
+        store: store,
+        me: me
+    )
+} label: {
+    Label("Group Chat", systemImage: "message")
+        .font(.sfBodyEmph)
+        .foregroundStyle(ColorTokens.primary)
+        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+}
+.buttonStyle(.plain)
                     Button {
-                        isStartingQuiz = true
+                        isShowingQuizzes = true
                     } label: {
-                        Label(viewModel.startQuizTitle, systemImage: "bolt.fill")
+                        Label(L10n.quizTitle.string, systemImage: "bolt.fill")
                             .font(.sfBodyEmph)
                             .foregroundStyle(ColorTokens.primary)
                             .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)

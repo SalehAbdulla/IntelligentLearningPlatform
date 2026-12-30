@@ -211,6 +211,21 @@ extension AppError {
             }
         }
 
+        if let assignmentError = error as? GroupModeratorAssignmentError {
+            switch assignmentError {
+            case .unavailable:
+                return .server(reference: "group-moderator-assignment-unavailable")
+            case .noSystemModerator:
+                return .authInvalidInput(reason: "No eligible system moderator is available. Ask an administrator to verify the admin account.")
+            case .invalidResponse:
+                return .server(reference: "group-moderator-assignment-invalid-response")
+            case .conflict:
+                return .server(reference: "group-moderator-assignment-conflict")
+            case .rejected:
+                return .notPermitted
+            }
+        }
+
         return .unknown
     }
 }

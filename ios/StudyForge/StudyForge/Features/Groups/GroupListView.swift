@@ -21,15 +21,25 @@ struct GroupListView: View {
     private let materials: any MaterialStore
     private let quizzes: any QuizStore
     private let me: String
+    private let currentUserID: String
+    private let currentUserRole: AppRole
 
-    init(store: any GroupStore, materials: any MaterialStore, quizzes: any QuizStore, me: String) {
+    init(
+        store: any GroupStore,
+        materials: any MaterialStore,
+        quizzes: any QuizStore,
+        me: String,
+        currentUserID: String = "",
+        currentUserRole: AppRole = .student
+    ) {
         self.store = store
         self.materials = materials
         self.quizzes = quizzes
         self.me = me
+        self.currentUserID = currentUserID
+        self.currentUserRole = currentUserRole
         _viewModel = State(initialValue: GroupListViewModel(store: store))
     }
-
     var body: some View {
         Group {
             if viewModel.isLoading {
@@ -60,7 +70,6 @@ struct GroupListView: View {
         .sheet(isPresented: $isJoining) { joinSheet }
         .task { await viewModel.load() }
     }
-
     private var groupList: some View {
         List {
             ForEach(viewModel.groups) { group in
@@ -70,7 +79,9 @@ struct GroupListView: View {
                         store: store,
                         materials: materials,
                         quizzes: quizzes,
-                        me: me
+                        me: me,
+                        currentUserID: currentUserID,
+                        currentUserRole: currentUserRole
                     )
                 } label: {
                     row(group)

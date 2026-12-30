@@ -131,6 +131,9 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
     /// The six-character code a classmate types to join (I09).
     var inviteCode: String
 
+    /// Optional public subject key. A group is one shared revision space for a subject.
+    var subject: String?
+
     var members: [GroupMember]
     var messages: [GroupMessage]
     var resources: [GroupResource]
@@ -146,6 +149,7 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         name: String,
         coverSeed: Int? = nil,
         inviteCode: String = StudyGroup.makeInviteCode(),
+        subject: String? = nil,
         members: [GroupMember] = [],
         messages: [GroupMessage] = [],
         resources: [GroupResource] = [],
@@ -157,6 +161,7 @@ struct StudyGroup: Identifiable, Equatable, Sendable, Codable {
         self.name = name
         self.coverSeed = coverSeed ?? Self.seed(for: name)
         self.inviteCode = inviteCode
+        self.subject = subject
         self.members = members
         self.messages = messages
         self.resources = resources

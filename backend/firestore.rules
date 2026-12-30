@@ -362,10 +362,22 @@ service cloud.firestore {
         return signedIn()
           && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(uid()));
       }
+      function isAssignedModerator() {
+        return isAdmin()
+          && 'moderatorUid' in group()
+          && group().moderatorUid == uid()
+          && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(uid()))
+          && get(/databases/$(database)/documents/groups/$(groupId)/members/$(uid())).data.role == 'moderator'
+          && get(/databases/$(database)/documents/groups/$(groupId)/members/$(uid())).data.isSystemAdmin == true;
+      }
 
       allow read:   if isAdmin() || isMember();
-      allow create: if signedIn() && request.resource.data.ownerUid == uid();
-      allow update: if isAdmin() || (isMember() && group().ownerUid == uid());
+      allow create:
+        if signedIn()
+        && request.resource.data.ownerUid == uid()
+        && !('moderatorUid' in request.resource.data);
+      allow update: if (isAdmin() || (isMember() && group().ownerUid == uid()))
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['moderatorUid']);
       allow delete: if isAdmin() || (isMember() && group().ownerUid == uid());
 
       // F16 — the admin is ALWAYS in the space, and that is enforced here rather than
@@ -377,10 +389,33 @@ service cloud.firestore {
       match /members/{memberUid} {
         function isModerator() { return resource.data.role == 'moderator'; }
 
-        allow read:   if isAdmin() || isMember();
-        allow create: if isAdmin() || group().ownerUid == uid();
-        allow update: if (isAdmin() || group().ownerUid == uid()) && !isModerator();
-        allow delete: if (isAdmin() || group().ownerUid == uid()) && !isModerator();
+        allow read: if isAdmin() || isMember();
+
+        allow create:
+          if !exists(/databases/$(database)/documents/groups/$(groupId)/members/$(memberUid))
+          && (
+            ((isAdmin() || group().ownerUid == uid())
+             && request.resource.data.role != 'moderator')
+            || (
+              isAdmin()
+              && 'moderatorUid' in group()
+              && group().moderatorUid == memberUid
+              && memberUid == uid()
+              && request.resource.data.role == 'moderator'
+              && request.resource.data.isSystemAdmin == true
+              && request.resource.data.memberId == memberUid
+              && request.resource.data.displayName is string
+            )
+          );
+
+        allow update:
+          if (isAdmin() || group().ownerUid == uid())
+          && !isModerator()
+          && request.resource.data.role != 'moderator';
+
+        allow delete:
+          if (isAdmin() || group().ownerUid == uid())
+          && !isModerator();
       }
 
       // Any member may contribute to the group conversation. The moderator may moderate
@@ -390,15 +425,24 @@ service cloud.firestore {
       match /messages/{messageId} {
         function touchedModerationFields() {
           return request.resource.data.diff(resource.data).affectedKeys()
-                   .hasAny(['hiddenAt', 'hiddenBy', 'hiddenReason', 'pinnedBy']);
+                   .hasAny([
+                     'hiddenAt', 'hiddenBy', 'hiddenReason',
+                     'deletedAt', 'deletedBy', 'deletedReason',
+                     'pinnedBy'
+                   ]);
         }
 
-        allow read:   if isAdmin() || isMember();
+        allow read: if isAdmin() || isMember();
         allow create: if (isAdmin() || isMember())
                        && request.resource.data.uid == uid();
-        allow update: if isAdmin() || (isMember() && resource.data.uid == uid()
-                                       && !touchedModerationFields());
-        allow delete: if isAdmin() || (isMember() && resource.data.uid == uid());
+
+        allow update:
+          if isMember()
+          && resource.data.uid == uid()
+          && !touchedModerationFields()
+          && onlyChanges(['text']);
+
+        allow delete: if false;
       }
 
       // F16's moderation log. Append-only in the strongest sense available: the create
@@ -406,8 +450,31 @@ service cloud.firestore {
       // are refused outright, so a moderation action cannot be rewritten or erased.
       // Members may READ it, so moderation is transparent rather than secret.
       match /moderation/{actionId} {
-        allow read:   if isAdmin() || isMember();
-        allow create: if isAdmin() && request.resource.data.moderatorUid == uid();
+        allow read: if isAdmin() || isMember();
+
+        allow create:
+          if isAssignedModerator()
+          && request.resource.data.keys().hasOnly([
+            'kind', 'messageId', 'moderatorUid', 'reason', 'note', 'at', 'createdAt'
+          ])
+          && request.resource.data.moderatorUid == uid()
+          && request.resource.data.kind is string
+          && request.resource.data.kind in ['hide', 'delete', 'pin', 'flag']
+          && request.resource.data.messageId is string
+          && request.resource.data.reason is string
+          && request.resource.data.reason in ['spam', 'offTopic', 'unsafe', 'other']
+          && (
+            request.resource.data.reason != 'other'
+            || (
+              request.resource.data.note is string
+              && request.resource.data.note.size() > 0
+            )
+          )
+          && (!('note' in request.resource.data)
+              || request.resource.data.note == null
+              || request.resource.data.note is string)
+          && request.resource.data.at is number;
+
         allow update, delete: if false;
       }
     }

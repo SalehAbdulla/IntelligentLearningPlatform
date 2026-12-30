@@ -66,6 +66,9 @@ final class CourseDetailViewModel {
     var isLoading: Bool { state.isLoading }
     var isArchived: Bool { course?.isArchived ?? false }
 
+    /// Only the tutor who owns this course can open Content Studio.
+    var isTutor: Bool { course.map { $0.tutorUid == uid } ?? false }
+
     /// Cohort figures for this course, from the roster already loaded.
     var cohort: CohortSnapshot { CohortSnapshot.from(enrollments) }
 

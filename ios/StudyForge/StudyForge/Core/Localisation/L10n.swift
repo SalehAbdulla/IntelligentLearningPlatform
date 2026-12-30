@@ -1010,6 +1010,15 @@ enum L10n: String, CaseIterable, Sendable {
     case tutorGradebookTitle        = "tutor.gradebookTitle"
     case tutorGradebookColumns      = "tutor.gradebookColumns"
 
+    case tutorContentStudioTitle = "tutor.contentStudio.title"
+    case tutorContentStudioMaterialLabel = "tutor.contentStudio.materialLabel"
+    case tutorContentStudioGenerateSummary = "tutor.contentStudio.generateSummary"
+    case tutorContentStudioGenerateFlashcards = "tutor.contentStudio.generateFlashcards"
+    case tutorContentStudioGenerateQuiz = "tutor.contentStudio.generateQuiz"
+    case tutorContentStudioGenerating = "tutor.contentStudio.generating"
+    case tutorContentStudioSuccess = "tutor.contentStudio.success"
+    case tutorContentStudioNoMaterials = "tutor.contentStudio.noMaterials"
+
     // MARK: F15 AI study companion (H01–H08)
     case coachTitle              = "coach.title"
     case coachHomeSubtitle       = "coach.homeSubtitle"
