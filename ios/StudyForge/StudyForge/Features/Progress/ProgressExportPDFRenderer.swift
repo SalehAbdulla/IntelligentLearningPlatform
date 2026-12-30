@@ -13,9 +13,10 @@
 //
 //  WHAT IT ADDS NO WORDS FOR
 //  -------------------------
-//  Every string drawn comes from `ProgressExportLabels`, which the caller localises. The page
-//  indicator is `1 / 3` and the subject rows are `3/8 · 90` — numbers and separators, because inventing
-//  a caption would be inventing a catalogue key the owner has not approved.
+//  Every string drawn comes from the body `ProgressExportLayout` hands it: the metric rows are
+//  labelled by `ProgressExportLabels`, which the caller localises, and the per-artefact blocks
+//  (subjects, contributions) reuse the catalogue keys the owner already approved. The page indicator
+//  is `1 / 3` — digits and a separator — because inventing a caption would be inventing a key.
 //
 
 import SwiftUI
@@ -28,6 +29,7 @@ enum ProgressExportPDFRenderer {
     static func makeData(
         document: ProgressExportDocument,
         snapshot: ProgressSnapshot?,
+        contributions: [Contribution]? = nil,
         labels: ProgressExportLabels,
         periodHeading: String? = nil,
         currentHeading: String? = nil,
@@ -38,9 +40,11 @@ enum ProgressExportPDFRenderer {
         let body = ProgressExportLayout.lines(
             document: document,
             snapshot: snapshot,
+            contributions: contributions,
             periodHeading: periodHeading,
             currentHeading: currentHeading,
-            subjectsHeading: subjectsHeading
+            subjectsHeading: subjectsHeading,
+            calendar: calendar
         )
         // Heights are MEASURED, not assumed. A subject called "Advanced Mathematics for Engineers" wraps
         // to three lines; counting it as one row is how a paginated report overflows its footer.
@@ -86,6 +90,7 @@ enum ProgressExportPDFRenderer {
     static func writeSharedFile(
         document: ProgressExportDocument,
         snapshot: ProgressSnapshot?,
+        contributions: [Contribution]? = nil,
         labels: ProgressExportLabels,
         periodHeading: String? = nil,
         currentHeading: String? = nil,
@@ -96,6 +101,7 @@ enum ProgressExportPDFRenderer {
         let data = makeData(
             document: document,
             snapshot: snapshot,
+            contributions: contributions,
             labels: labels,
             periodHeading: periodHeading,
             currentHeading: currentHeading,
