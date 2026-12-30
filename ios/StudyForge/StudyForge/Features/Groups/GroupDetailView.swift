@@ -115,6 +115,21 @@ struct GroupDetailView: View {
     }
 
     var body: some View {
+        board.modifier(confirmations)
+    }
+
+    /// The board itself: the four load states, the surface behind them, the bar's chrome and the ONE
+    /// task that loads the group and then watches presence.
+    ///
+    /// WHY THIS IS NOT `body`
+    /// ----------------------
+    /// Swift type-checks a view's `body` as a SINGLE expression, and a modifier chain is one expression
+    /// however it is written. This board used to carry the switch, the background, the title, the
+    /// toolbar, the task, three sheets, an alert and two confirmation dialogs — twelve modifiers — and
+    /// the compiler gave up: "unable to type-check this expression in reasonable time". Each named unit
+    /// below is small enough to solve on its own, and every value it needs has an explicit type.
+    /// Behaviour, copy, layout and accessibility are unchanged.
+    private var board: some View {
         Group {
             if viewModel.isLoading {
                 ProgressView()
@@ -130,63 +145,74 @@ struct GroupDetailView: View {
             }
         }
         .background(ColorTokens.surface)
-        // The system bar carries the title and the back button, exactly as it did before the
-        // restyle. Hiding it was what left the board laid out with nothing to draw.
-        .navigationTitle(viewModel.group?.name ?? "")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) { groupMenu }
-        }
+        .modifier(GroupBoardBar(title: viewModel.group?.name ?? "", menu: groupMenu))
         // ONE task for both, deliberately: the presence watch has to be cancelled with the screen, so
         // it belongs to the same lifecycle as loading rather than to a second, parallel modifier.
         .task {
             await viewModel.load()
             await viewModel.observePresence()
         }
-        .sheet(isPresented: $isPinning) { pinSheet }
-        .sheet(isPresented: $isEditingExam) { examSheet }
-        .sheet(isPresented: $isEditingGroup) { editSheet }
-        .alert(viewModel.plannerHeading, isPresented: $isAddingTask) {
-            TextField("", text: $taskTitleDraft)
-            Button(L10n.commonCancel.string, role: .cancel) { taskTitleDraft = "" }
-            Button(L10n.commonDone.string) { Task { await addTask() } }
-        }
-        // Both are confirmations rather than a single tap: one destroys the group for everyone, the
-        // other removes this student's own seat, and neither is recoverable by tapping "back".
-        .confirmationDialog(
-            viewModel.deleteConfirmTitle,
-            isPresented: $isConfirmingDelete,
-            titleVisibility: .visible
-        ) {
-            Button(viewModel.deleteActionTitle, role: .destructive) {
-                Task {
-                    if await viewModel.deleteGroup(uid: meUid, name: me) { dismiss() }
-                }
-            }
-        } message: {
-            Text(viewModel.deleteConfirmBody)
-        }
-        .confirmationDialog(
-            viewModel.leaveConfirmTitle,
-            isPresented: $isConfirmingLeave,
-            titleVisibility: .visible
-        ) {
-            Button(viewModel.leaveActionTitle, role: .destructive) {
-                Task {
-                    if await viewModel.leave(uid: meUid, name: me) { dismiss() }
-                }
-            }
-        } message: {
-            Text(viewModel.leaveConfirmBody)
-        }
-        .alert(viewModel.leaveBlockedTitle, isPresented: $isShowingOwnerLeaveNotice) {
-            Button(L10n.commonDone.string, role: .cancel) {}
-        } message: {
-            Text(viewModel.leaveBlockedBody)
+    }
+
+    /// The two destructive confirmations and the owner's notice, as ONE value.
+    ///
+    /// Built here rather than inline so `body` carries a single `.modifier(...)`: the words are computed
+    /// once, their types fixed by `GroupConfirmations`' own `let` properties, and the two actions are
+    /// plain closures onto the methods below.
+    private var confirmations: GroupConfirmations {
+        GroupConfirmations(
+            isConfirmingDelete: $isConfirmingDelete,
+            isConfirmingLeave: $isConfirmingLeave,
+            isShowingOwnerLeaveNotice: $isShowingOwnerLeaveNotice,
+            deleteTitle: viewModel.deleteConfirmTitle,
+            deleteAction: viewModel.deleteActionTitle,
+            deleteBody: viewModel.deleteConfirmBody,
+            leaveTitle: viewModel.leaveConfirmTitle,
+            leaveAction: viewModel.leaveActionTitle,
+            leaveBody: viewModel.leaveConfirmBody,
+            blockedTitle: viewModel.leaveBlockedTitle,
+            blockedBody: viewModel.leaveBlockedBody,
+            acknowledge: L10n.commonDone.string,
+            onDelete: performDelete,
+            onLeave: performLeave
+        )
+    }
+
+    /// Deletes the group, and pops the board only when the delete actually happened.
+    private func performDelete() {
+        Task {
+            if await viewModel.deleteGroup(uid: meUid, name: me) { dismiss() }
         }
     }
 
+    /// Leaves the group, and pops the board only when the membership was actually removed.
+    private func performLeave() {
+        Task {
+            if await viewModel.leave(uid: meUid, name: me) { dismiss() }
+        }
+    }
+
+    /// The loaded board, with the four surfaces it can present attached — the pin/share sheet, the exam
+    /// editor, the appearance editor and the planner's "add a task" alert.
+    ///
+    /// The surfaces live HERE rather than in `board`, so no single chain carries them together with the
+    /// navigation chrome and the confirmations. Each is still attached to the same view it was: nothing
+    /// can present one of them before a group has loaded, so attaching them to the loaded board is
+    /// behaviour-preserving rather than a narrowing.
     private func content(_ group: StudyGroup) -> some View {
+        boardScroll(group)
+            .sheet(isPresented: $isPinning) { pinSheet }
+            .sheet(isPresented: $isEditingExam) { examSheet }
+            .sheet(isPresented: $isEditingGroup) { editSheet }
+            .alert(viewModel.plannerHeading, isPresented: $isAddingTask) {
+                TextField("", text: $taskTitleDraft)
+                Button(L10n.commonCancel.string, role: .cancel) { taskTitleDraft = "" }
+                Button(L10n.commonDone.string) { Task { await addTask() } }
+            }
+    }
+
+    /// The scrolling board itself, with nothing attached to it.
+    private func boardScroll(_ group: StudyGroup) -> some View {
         // A `ScrollView` root, deliberately: it fills whatever the navigation container gives it,
         // where a bare `VStack` sizes to its children and can collapse to nothing.
         ScrollView {
@@ -1039,6 +1065,81 @@ struct GroupDetailView: View {
     private func addTask() async {
         await viewModel.addTask(title: taskTitleDraft, byUid: meUid, byName: me)
         taskTitleDraft = ""
+    }
+}
+
+// MARK: - Chrome
+
+/// The board's navigation-bar chrome: the title, its inline mode and the one menu item.
+///
+/// Its own unit so the board's own chain stays short — see the note on `board`. Generic over the menu
+/// view rather than holding an `AnyView`, so nothing about the menu's type is erased.
+private struct GroupBoardBar<Menu: View>: ViewModifier {
+
+    let title: String
+    let menu: Menu
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) { menu }
+            }
+    }
+}
+
+/// The board's two destructive confirmations and the owner's notice, in one unit.
+///
+/// The words arrive already computed, as `let String`s, so nothing here reaches back into the view
+/// model and the compiler is not asked to infer anything from a long expression. The actions are plain
+/// closures, so a button carries no `await` and no call of its own.
+private struct GroupConfirmations: ViewModifier {
+
+    @Binding var isConfirmingDelete: Bool
+    @Binding var isConfirmingLeave: Bool
+    @Binding var isShowingOwnerLeaveNotice: Bool
+
+    let deleteTitle: String
+    let deleteAction: String
+    let deleteBody: String
+    let leaveTitle: String
+    let leaveAction: String
+    let leaveBody: String
+    let blockedTitle: String
+    let blockedBody: String
+    let acknowledge: String
+
+    let onDelete: () -> Void
+    let onLeave: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            // Both are confirmations rather than a single tap: one destroys the group for everyone,
+            // the other removes this student's own seat, and neither is recoverable by tapping "back".
+            .confirmationDialog(
+                deleteTitle,
+                isPresented: $isConfirmingDelete,
+                titleVisibility: .visible
+            ) {
+                Button(deleteAction, role: .destructive, action: onDelete)
+            } message: {
+                Text(deleteBody)
+            }
+            .confirmationDialog(
+                leaveTitle,
+                isPresented: $isConfirmingLeave,
+                titleVisibility: .visible
+            ) {
+                Button(leaveAction, role: .destructive, action: onLeave)
+            } message: {
+                Text(leaveBody)
+            }
+            .alert(blockedTitle, isPresented: $isShowingOwnerLeaveNotice) {
+                Button(acknowledge, role: .cancel) {}
+            } message: {
+                Text(blockedBody)
+            }
     }
 }
 
