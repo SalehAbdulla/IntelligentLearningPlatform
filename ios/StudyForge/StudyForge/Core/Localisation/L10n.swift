@@ -497,6 +497,8 @@ enum L10n: String, CaseIterable, Sendable {
     case planMarkDone        = "plan.markDone"
     case planSkip            = "plan.skip"
     case planWeekHeading     = "plan.weekHeading"
+    /// The first of the Study plan screen's two tabs; the second is `calendarTitle`.
+    case planTabWeek         = "plan.tab.week"
     /// The row a day with nothing planned gets on the week screen — one word, no sentence.
     case planWeekFree        = "plan.week.free"
     /// "Step 2 of 4. Tap the days, then choose when." — the line under the step bar.
