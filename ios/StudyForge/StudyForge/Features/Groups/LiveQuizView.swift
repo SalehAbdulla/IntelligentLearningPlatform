@@ -55,7 +55,7 @@ struct LiveQuizView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
