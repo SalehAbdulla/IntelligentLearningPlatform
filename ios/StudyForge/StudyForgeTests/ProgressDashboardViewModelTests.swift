@@ -332,12 +332,12 @@ struct ProgressDashboardViewModelTests {
         )
 
         // Asserted literally because this IS the sentence the design specifies, and a placeholder
-        // swapped here would still be a real defect on the screen. The studied time is part of that
-        // sentence — the key ends "· %@ studied" — and this fixture's 180 minutes is the catalogue's
+        // swapped here would still be a real defect on the screen. The PLANNED time is part of that
+        // sentence — the key ends "· %@ planned" — and this fixture's 180 minutes is the catalogue's
         // "3h" shape, so the whole line is stated here rather than only its first four counts.
         #expect(
             model().subjectBreakdown(subject)
-                == "4 done, 1 skipped, 2 missed, 3 upcoming · 3h studied"
+                == "4 done, 1 skipped, 2 missed, 3 upcoming · 3h planned"
         )
     }
 
