@@ -154,22 +154,33 @@ enum ProgressCalculator {
     /// WHAT A PAST PLAN STILL CONTRIBUTES
     /// ----------------------------------
     /// - a COMPLETED or SKIPPED session is a fact the student recorded, so it always counts;
-    /// - a PENDING session counts only when it falls BEFORE the plan that replaced it was CREATED
-    ///   (`createdAt`): nothing recorded it, and the newer plan had already taken over, which is
-    ///   exactly what "missed" means;
-    /// - a pending session scheduled at or after that moment was REPLACED by the newer plan's own
-    ///   scheduling, so counting it would report a miss the student never had the chance to keep.
+    /// - a PENDING session counts NOWHERE: it is not carried over at all, and it is not reported as
+    ///   missed either.
     ///
-    /// The plans are ordered by `createdAt` here rather than trusting the caller's order: the chain
-    /// of "which plan replaced which" is what the cut-off is measured in, and `StudyPlanStore.all()`
-    /// sorts by `updatedAt`.
+    /// WHY AN UNFINISHED SESSION FROM A PAST PLAN IS LEFT OUT
+    /// -----------------------------------------------------
+    /// The subject rows are the student's ACTIVITY RECORD across the plans they have had, and a
+    /// record holds work that HAPPENED: sessions they marked done, or explicitly skipped. A session
+    /// still `.pending` under a plan they have since replaced never happened — the newer plan took
+    /// its slot over — so calling it "missed" charged the student for a decision the app made on
+    /// their behalf, and put a number on the board that no recorded artefact supports.
+    ///
+    /// The rule is about the PAST plans only. A pending session on the CURRENT plan is still bucketed
+    /// by the clock (`sessionBucket`): missed once its window has gone and nobody started it,
+    /// upcoming before that. That is the plan the student is following, and the ring and the subject
+    /// rows beside it have to keep agreeing about it.
+    ///
+    /// The past plans are still ordered by `createdAt` here rather than trusting the caller's order:
+    /// with no cut-off left to measure, the order is what decides which copy of a reused id survives
+    /// (below), and `StudyPlanStore.all()` sorts by `updatedAt`.
     ///
     /// THE CURRENT PLAN IS TAKEN AS IT STANDS — every session, in order. Its list is the plan the
     /// student is following, and a plan can legitimately repeat an id (a seeded or hand-built plan
     /// does exactly that, and dropping the repeats would change the very counts its owner sees).
     /// De-duplication applies only to the PAST plans, where the point is that a session carried into
     /// a newer plan is not counted a second time — including one whose id the current plan already
-    /// holds.
+    /// holds. The past plans are read NEWEST FIRST, so a reused id resolves to the newest plan's
+    /// copy of it: the latest thing the student recorded is the one that counts.
     static func recordedSessions(_ input: ProgressInput) -> [StudySession] {
         var recorded = input.plan?.sessions ?? []
         var seen = Set(recorded.map(\.id))
@@ -179,20 +190,17 @@ enum ProgressCalculator {
             recorded.append(session)
         }
 
-        // The moment each past plan was replaced, walking from the newest plan backwards.
-        var newerCreatedAt = input.plan?.createdAt
         for past in input.pastPlans.sorted(by: { $0.createdAt > $1.createdAt }) {
             for session in past.sessions {
                 switch session.status {
                 case .completed, .skipped:
                     add(session)
                 case .pending:
-                    if let cutoff = newerCreatedAt, session.scheduledAt < cutoff {
-                        add(session)
-                    }
+                    // Left out on purpose: a superseded session is neither work nor a miss. See
+                    // "WHY AN UNFINISHED SESSION FROM A PAST PLAN IS LEFT OUT" above.
+                    continue
                 }
             }
-            newerCreatedAt = past.createdAt
         }
 
         return recorded
@@ -482,9 +490,12 @@ enum ProgressCalculator {
     /// percentage meaningful rather than decorative.
     ///
     /// THE SESSIONS ARE THE RECORDED ONES, not the current plan's alone: a subject the student has
-    /// since dropped keeps its done, skipped and missed sessions, so re-planning cannot make a
-    /// finished module look like it never happened. `recordedSessions` decides what counts (see its
-    /// own comment) — this function only groups the result.
+    /// since dropped keeps its done and skipped sessions, so re-planning cannot make a finished
+    /// module look like it never happened. An UNFINISHED session of a replaced plan is not part of
+    /// the record at all, so it is not reported as missed either — that charge belongs to the plan
+    /// the student is following, whose own pending sessions are still bucketed by the clock.
+    /// `recordedSessions` decides what counts (see its own comment) — this function only groups the
+    /// result.
     ///
     /// THE ROWS ARE THE CURRENT PLAN'S SUBJECTS plus whatever the recorded sessions name. A past
     /// plan contributes a subject ONLY through a session the student actually recorded: listing the
