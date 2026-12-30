@@ -41,10 +41,9 @@ struct PaywallView: View {
         ))
     }
 
-    /// Checkout is only meaningful for a PAID plan the account does not already hold.
-    private var canContinue: Bool {
-        viewModel.selectedPlan.isPaid && viewModel.selectedPlan != viewModel.currentPlan
-    }
+    /// Checkout is only meaningful for a PAID plan the account can actually buy — not Free, not the
+    /// plan it already holds, and not Plus while Pro is running.
+    private var canContinue: Bool { viewModel.canContinue }
 
     var body: some View {
         ScrollView {
@@ -64,12 +63,23 @@ struct PaywallView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                SFPrimaryButton(
-                    title: viewModel.continueTitle,
-                    isLoading: viewModel.isLoading,
-                    isEnabled: canContinue,
-                    action: { showingCheckout = true }
-                )
+                if viewModel.showsPrimaryAsLabel {
+                    // The design's answer to a "Continue with" that cannot be pressed: say WHY, in
+                    // words, where the button would be.
+                    Text(viewModel.primaryActionTitle)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isStaticText)
+                } else {
+                    SFPrimaryButton(
+                        title: viewModel.continueTitle,
+                        isLoading: viewModel.isLoading,
+                        isEnabled: canContinue,
+                        action: { showingCheckout = true }
+                    )
+                }
 
                 footer
             }
@@ -238,14 +248,6 @@ struct PaywallView: View {
                             .font(.sfFootnote)
                             .foregroundStyle(ColorTokens.textSecondary)
                     }
-
-                    // The fourth row is a PROPOSAL, not an entitlement, and is coloured as one:
-                    // `warningText` says "read this as not settled yet" without shouting, and the
-                    // sentence itself starts with "Proposed". The cap is not enforced anywhere.
-                    Text(viewModel.proposedMembersRow(plan))
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.warningText)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
