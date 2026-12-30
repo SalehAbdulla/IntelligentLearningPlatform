@@ -465,6 +465,7 @@
 "plan.markDone"        = "Mark done";
 "plan.skip"            = "Skip";
 "plan.weekHeading"     = "Your week";
+"plan.tab.week"        = "Week";
 "plan.week.free"       = "Free";
 "plan.week.studyWindow"        = "Study window %@";
 "plan.week.capacityFits.title" = "Everything fits";
