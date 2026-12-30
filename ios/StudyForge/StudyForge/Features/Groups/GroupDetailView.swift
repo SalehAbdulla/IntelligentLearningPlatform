@@ -242,22 +242,58 @@ struct GroupDetailView: View {
     private var header: some View {
         VStack(spacing: Spacing.s2) {
             if let group = viewModel.group {
-                RoundedRectangle(cornerRadius: Radius.m)
-                    .fill(GroupAppearance.tint(for: group).opacity(0.18))
-                    .frame(width: GroupLayout.headerMark, height: GroupLayout.headerMark)
-                    .overlay(
-                        Image(systemName: GroupAppearance.icon(for: group))
-                            .font(.sfTitleS)
-                            .foregroundStyle(GroupAppearance.tint(for: group))
-                    )
-                    // Decorative: the name is in the bar above, so the mark adds no word.
-                    .accessibilityHidden(true)
+                headerMark(group)
             }
 
             membersSummary
             streakChip
         }
         .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    /// The group's mark. For the OWNER it is a button onto the edit sheet, badged with a pencil so the
+    /// affordance is visible without opening the "..." menu; for everyone else it is the same mark,
+    /// unbuttoned. A non-owner therefore sees no control and no badge.
+    @ViewBuilder
+    private func headerMark(_ group: StudyGroup) -> some View {
+        if viewModel.canManage(uid: meUid, name: me) {
+            Button { beginEditingGroup() } label: {
+                markTile(group)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(viewModel.editTitle)
+        } else {
+            markTile(group)
+                // Decorative for a non-owner: the name is in the bar above, so the mark adds no word.
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The tinted tile, its icon, and the owner's pencil badge on the corner.
+    private func markTile(_ group: StudyGroup) -> some View {
+        RoundedRectangle(cornerRadius: Radius.m)
+            .fill(GroupAppearance.tint(for: group).opacity(0.18))
+            .frame(width: GroupLayout.headerMark, height: GroupLayout.headerMark)
+            .overlay(
+                Image(systemName: GroupAppearance.icon(for: group))
+                    .font(.sfTitleS)
+                    .foregroundStyle(GroupAppearance.tint(for: group))
+            )
+            .overlay(alignment: .bottomTrailing) { pencilBadge }
+    }
+
+    /// The badge, drawn ONLY when the mark is a control, so it never suggests an action that is not
+    /// there. Decorative: the button itself already carries the "Edit group" label.
+    @ViewBuilder
+    private var pencilBadge: some View {
+        if viewModel.canManage(uid: meUid, name: me) {
+            Image(systemName: "pencil")
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.onError)
+                .frame(width: Spacing.s5, height: Spacing.s5)
+                .background(ColorTokens.primary, in: .circle)
+                .accessibilityHidden(true)
+        }
     }
 
     /// The streak chip, directly under the presence line and ALWAYS drawn.
