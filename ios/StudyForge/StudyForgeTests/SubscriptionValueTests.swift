@@ -89,7 +89,7 @@ struct SubscriptionValueTests {
         let byTime = SubscriptionValue.unusedValueFils(
             paidFils: 2_900, periodStart: start, periodEnd: end, now: now, calendar: calendar
         )
-        #expect(byTime == 2_610, "the time share alone would pay out 29 / 30 of the month")
+        #expect(byTime == 2_706, "the time share alone would pay out 28 / 30 of the month")
 
         let credit = SubscriptionValue.cancelNowCreditFils(
             paidFils: 2_900, periodStart: start, periodEnd: end, term: .monthly,
