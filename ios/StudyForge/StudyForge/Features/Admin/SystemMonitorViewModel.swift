@@ -62,7 +62,7 @@ final class SystemMonitorViewModel {
     var chartData: [(label: String, count: Int)] { Self.chartData(entries: entries) }
 
     static func chartData(entries: [SystemErrorEntry]) -> [(label: String, count: Int)] {
-        Dictionary(grouping: entries, by: \\.source)
+        Dictionary(grouping: entries, by: \.source)
             .map { (label: $0.key, count: $0.value.count) }
             .sorted { $0.label < $1.label }
     }
