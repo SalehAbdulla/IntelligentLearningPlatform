@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftUI
 import Synchronization
 import Testing
 @testable import StudyForge
@@ -1731,5 +1732,92 @@ struct KeyboardVisibilityTests {
         #expect(KeyboardObserver.isKeyboardVisible(endFrame: .zero, screenHeight: screenHeight) == false)
         #expect(KeyboardObserver.isKeyboardVisible(endFrame: real, screenHeight: 0) == false,
                 "no screen height is no keyboard on screen")
+    }
+}
+
+// MARK: - Creating a group with an appearance
+
+@Suite("Group creation with an appearance (F09)")
+@MainActor
+struct GroupCreateAppearanceTests {
+
+    @Test("Creating with an icon and a colour stores both")
+    func createStoresAppearance() async throws {
+        let store = InMemoryGroupStore()
+        let viewModel = GroupListViewModel(store: store)
+        viewModel.name = "Database revision"
+
+        await viewModel.create(ownerName: "Sara Ali", iconName: "atom", colorName: "teal")
+
+        let created = try await store.all().first
+        #expect(created?.name == "Database revision")
+        #expect(created?.iconName == "atom")
+        #expect(created?.colorName == "teal")
+    }
+
+    @Test("Creating without touching the pickers stores neither, and the group wears the defaults")
+    func createWithoutAppearanceUsesDefaults() async throws {
+        let store = InMemoryGroupStore()
+        let viewModel = GroupListViewModel(store: store)
+        viewModel.name = "Database revision"
+
+        // The DEFAULTED call — the shape every caller and test used before the pickers existed, which
+        // must keep creating exactly the group it always did.
+        await viewModel.create(ownerName: "Sara Ali")
+
+        let created = try await store.all().first
+        #expect(created != nil)
+        #expect(created?.iconName == nil, "nothing is invented for a group nobody restyled")
+        #expect(created?.colorName == nil)
+
+        if let created {
+            // With neither stored the group resolves to the default mark and to the hue its own name
+            // seeds — the same look the list drew before an owner could choose one.
+            #expect(GroupAppearance.icon(for: created) == GroupAppearance.defaultIcon)
+            #expect(GroupAppearance.color(named: created.colorName) == nil)
+            #expect(GroupAppearance.tint(for: created) == GroupAppearance.seededTint(forName: created.name),
+                    "no chosen colour means the seeded hue, not a different one")
+        }
+    }
+
+    @Test("The create sheet's preview resolves a choice exactly as the saved group does")
+    func previewMatchesTheSavedGroup() {
+        // The preview has no group to read, so it resolves from the name and the two choices alone. If
+        // its rule ever drifted from `tint(for:)` / `icon(for:)`, the tile would change colour the
+        // instant Create was tapped.
+        for name in ["Database revision", "Algorithms", "Physics", ""] {
+            let saved = StudyGroup(name: name)
+            #expect(GroupAppearance.seededTint(forName: name) == GroupAppearance.tint(for: saved))
+        }
+
+        #expect(GroupAppearance.icon(named: nil) == GroupAppearance.defaultIcon,
+                "nothing chosen is the default mark")
+        #expect(GroupAppearance.icon(named: "atom") == "atom")
+        #expect(GroupAppearance.icon(named: "not.a.symbol") == GroupAppearance.defaultIcon,
+                "a symbol this build does not offer falls back rather than drawing nothing")
+    }
+
+    @Test("A group stored before the fields existed still decodes and creates like any other")
+    func legacyDecodeIsUnaffected() throws {
+        let legacy = Data("""
+        {
+          "id": "g1",
+          "name": "Database revision",
+          "coverSeed": 12,
+          "inviteCode": "ABC234",
+          "members": [],
+          "messages": [],
+          "resources": [],
+          "createdAt": 0,
+          "updatedAt": 0
+        }
+        """.utf8)
+
+        let decoded = try JSONDecoder().decode(StudyGroup.self, from: legacy)
+
+        #expect(decoded.iconName == nil)
+        #expect(decoded.colorName == nil)
+        #expect(GroupAppearance.icon(for: decoded) == GroupAppearance.defaultIcon)
+        #expect(GroupAppearance.tint(for: decoded) == GroupAppearance.seededTint(forName: decoded.name))
     }
 }
