@@ -152,6 +152,11 @@ final class AppContainer {
     /// `InMemoryStudyPlanStore`.
     let studyPlans: any StudyPlanStore
 
+    /// Where the plan finds the study activity that can record a session as Done on its own (F06 5a).
+    /// LOCAL-FIRST like the stores it reads, and defaulted to "nothing recorded", so previews and
+    /// tests keep behaving exactly as before.
+    let studyActivity: any StudyActivitySource
+
     /// The student's shared study folders (F08). LOCAL-FIRST, like the other derived artefacts, so a
     /// folder is usable before a Firebase project is configured. Protocol-backed so screens can be
     /// previewed and tested with `InMemoryFolderStore`.
@@ -334,6 +339,9 @@ final class AppContainer {
         decks: any DeckStore = InMemoryDeckStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
         studyPlans: any StudyPlanStore = InMemoryStudyPlanStore(),
+        // F06 5a — the seam that answers "did the student study in this window?". Defaulted to
+        // "nothing recorded" so every existing test and preview is unchanged.
+        studyActivity: any StudyActivitySource = NoStudyActivitySource(),
         folders: any FolderStore = InMemoryFolderStore(),
         bookmarks: any BookmarkStore = InMemoryBookmarkStore(),
         groups: any GroupStore = InMemoryGroupStore(),
@@ -377,6 +385,7 @@ final class AppContainer {
         self.decks = decks
         self.quizzes = quizzes
         self.studyPlans = studyPlans
+        self.studyActivity = studyActivity
         self.folders = folders
         self.bookmarks = bookmarks
         self.groups = groups
@@ -587,13 +596,41 @@ extension AppContainer {
         // D24 keeps materials on the device. `-seedLibrary` fills it with sample materials so the
         // screen can be shown without importing anything by hand (DEBUG only, like the other
         // hatches: a shipping build must never fabricate content).
+        //
+        // `-seedStudyData` includes the same library, because a plan and a deck are only meaningful
+        // beside the material they were "generated" from.
         let materials: any MaterialStore = {
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-seedLibrary") {
+            let arguments = ProcessInfo.processInfo.arguments
+            if arguments.contains("-seedLibrary") || arguments.contains("-seedStudyData") {
                 return InMemoryMaterialStore(seededWith: Material.samples)
             }
             #endif
             return FileMaterialStore()
+        }()
+
+        // `-seedStudyData`: a plan, a deck and a quiz, so F06 and F07 have something to show
+        // without the wizard, a generation call and three quiz sittings.
+        //
+        // Built HERE, above the `-seedDemo` branch below, because that branch returns early:
+        // when it was built further down, `-seedDemo -seedStudyData` silently discarded the seed
+        // and fell back to empty in-memory stores. One closure returning a tuple, mirroring the
+        // `materials` hatch above, and left nil in Release — `StudyDataSeed` is compiled out
+        // there, so the three stores keep their existing defaults.
+        let seeded: (decks: (any DeckStore)?, quizzes: (any QuizStore)?, plans: (any StudyPlanStore)?) = {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-seedStudyData") {
+                // One instant for all three fixtures, so a session that is "2 days ago" and a card
+                // that is "2 days overdue" cannot disagree by the microseconds between two `Date()`.
+                let seededAt = Date()
+                return (
+                    InMemoryDeckStore(seededWith: [StudyDataSeed.deck(now: seededAt)]),
+                    InMemoryQuizStore(seededWith: [StudyDataSeed.quiz(now: seededAt)]),
+                    InMemoryStudyPlanStore(seededWith: [StudyDataSeed.plan(now: seededAt)])
+                )
+            }
+            #endif
+            return (nil, nil, nil)
         }()
 
         // `-seedDemo` opens the app in the state the DEMO starts in: a verified student whose
@@ -612,7 +649,10 @@ extension AppContainer {
                 firebaseSource: source,
                 auth: MockAuthService(initialState: .signedIn(.preview), latency: .zero),
                 profile: MockProfileService(latency: .zero, seededProfile: .preview),
-                materials: InMemoryMaterialStore(seededWith: Material.samples)
+                materials: InMemoryMaterialStore(seededWith: Material.samples),
+                decks: seeded.decks ?? InMemoryDeckStore(),
+                quizzes: seeded.quizzes ?? InMemoryQuizStore(),
+                studyPlans: seeded.plans ?? InMemoryStudyPlanStore()
             )
         }
         #endif
@@ -666,6 +706,23 @@ extension AppContainer {
         // wrapper (one store/authorizer instance each, no duplicate services).
         let sharedNotificationStore = FileNotificationStore()
         let sharedNotificationAuthorizer = SystemNotificationAuthorizer()
+        // F06 5a — the stores the activity adapter READS. Hoisted so the adapter and the container
+        // share ONE instance each: two FileQuizStore()s would cache independently and could answer
+        // differently about the same file.
+        let sharedSummaries = FileSummaryStore()
+        let sharedDecks = FileDeckStore()
+        let sharedQuizzes = FileQuizStore()
+        let sharedCoach = FileCoachStore()
+        let sharedActivity: any StudyActivitySource = StoreStudyActivitySource(
+            quizzes: sharedQuizzes,
+            coach: sharedCoach,
+            summaries: sharedSummaries,
+            decks: sharedDecks
+        )
+        // F06: with a configured project, plans are also copied to Firestore.
+        let livePlans: any StudyPlanStore = source == .skippedForTests
+            ? FileStudyPlanStore()
+            : CloudStudyPlanStore(local: FileStudyPlanStore(), auth: auth)
         return AppContainer(
             environment: environment,
             firebaseSource: source,
@@ -673,17 +730,19 @@ extension AppContainer {
             profile: profile,
             materials: materials,
             media: CloudinaryMediaStorageService(),
-            summaries: FileSummaryStore(),
-            decks: FileDeckStore(),
-            quizzes: FileQuizStore(),
-            studyPlans: ReminderSyncingStudyPlanStore(
-                inner: FileStudyPlanStore(),
+            summaries: sharedSummaries,
+            decks: seeded.decks ?? sharedDecks,
+            quizzes: seeded.quizzes ?? sharedQuizzes,
+            studyPlans: seeded.plans ?? ReminderSyncingStudyPlanStore(
+                inner: livePlans,
                 notifications: sharedNotificationStore,
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
             ),
+            // The adapter above and the container now read the same four instances.
+            studyActivity: sharedActivity,
             folders: FileFolderStore(),
-            bookmarks: FirestoreBookmarkStore(auth: auth),
+            bookmarks: BookmarkDebugSeed.store() ?? FirestoreBookmarkStore(auth: auth),
             groups: FileGroupStore(),
             notifications: sharedNotificationStore,
             notificationAuthorizer: sharedNotificationAuthorizer,
@@ -713,7 +772,7 @@ extension AppContainer {
             // data, so `EmptyRewardItemProvider` is the real implementation rather than a stub.
             rewardCoupons: FileRewardCouponStore(),
             courses: FileCourseStore(),
-            coach: FileCoachStore()
+            coach: sharedCoach
         )
     }
 

@@ -24,6 +24,11 @@ final class CollectionListViewModel {
     /// The new collection's name, bound to the create sheet's field.
     var name = ""
 
+    /// The create sheet's colour and icon, bound to the pickers. Defaulted, so a student who
+    /// changes nothing gets the app's default look.
+    var newCollectionColor: BookmarkColor = .default
+    var newCollectionIcon: BookmarkIcon = .default
+
     private(set) var isCreating = false
 
     private(set) var state: LoadState<[BookmarkCollection]> = .idle
@@ -54,6 +59,10 @@ final class CollectionListViewModel {
     var createTitle: String { L10n.bookmarkCreate.string }
     var creatingTitle: String { L10n.bookmarkCreating.string }
     var offlineBadgeTitle: String { L10n.bookmarkOfflineBadge.string }
+
+    /// The create sheet's colour and icon labels. From `BookmarkCopy`.
+    var colourLabel: String { BookmarkCopy.colourLabel }
+    var iconLabel: String { BookmarkCopy.iconLabel }
 
     func itemCount(_ collection: BookmarkCollection) -> String {
         L10n.bookmarkItemCount.string(collection.bookmarks.count)
@@ -87,8 +96,14 @@ final class CollectionListViewModel {
         defer { isCreating = false }
 
         do {
-            try await store.add(BookmarkCollection(name: trimmed))
+            try await store.add(BookmarkCollection(
+                name: trimmed,
+                colorName: newCollectionColor.rawValue,
+                iconName: newCollectionIcon.rawValue
+            ))
             name = ""
+            newCollectionColor = .default
+            newCollectionIcon = .default
             await load()
         } catch {
             state = .failed(AppError.from(error))
