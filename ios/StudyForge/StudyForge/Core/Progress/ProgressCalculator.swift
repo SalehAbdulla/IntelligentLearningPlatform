@@ -116,15 +116,18 @@ enum ProgressCalculator {
         }
 
         for session in input.plan?.sessions ?? [] where session.status == .completed {
-            // A completed session is where the minutes come from: it is the only artefact that
-            // records an intended DURATION, and the student marked it done.
+            // A completed session is where the STUDY minutes come from: the only artefact that
+            // records how long the work was meant to take AND, once it was started and finished,
+            // how long it actually did. `creditedMinutes` is the one rule for that figure — measured,
+            // capped at the plan, and at least a minute — so the dashboard cannot credit a session
+            // differently from the week header or the sheet's celebration.
             //
             // It counts on the day it was COMPLETED, not the day it was SCHEDULED. Marking
             // tomorrow's session done today is work done today, and counting it on tomorrow would
             // move the minutes, the streak and the week's total to a day on which nothing happened.
             // A session finished before `completedAt` existed has no such moment — for those, the
             // scheduled date is all there is, which is the behaviour every old plan already had.
-            record(session.completedAt ?? session.scheduledAt, minutes: session.estimatedMinutes, items: 1)
+            record(session.completedAt ?? session.scheduledAt, minutes: session.creditedMinutes, items: 1)
         }
 
         return totals
@@ -281,6 +284,11 @@ enum ProgressCalculator {
     /// Subjects come from the PLAN rather than the library, because the plan is the only artefact
     /// that names a subject and records how many sessions it was given — which is what makes a
     /// percentage meaningful rather than decorative.
+    ///
+    /// The session counts are the plan's (how many of how many were done); `minutesStudied` is the
+    /// STUDY minutes those finished sessions earned, through the same `creditedMinutes` rule the
+    /// daily totals use. The percentage stays a session ratio — a subject's length is not what
+    /// makes it finished.
     static func subjectProgress(_ plan: StudyPlan?) -> [SubjectProgress] {
         guard let plan else { return [] }
 
@@ -291,7 +299,7 @@ enum ProgressCalculator {
                 subject: subject,
                 completedSessions: completed.count,
                 totalSessions: sessions.count,
-                minutesStudied: completed.reduce(0) { $0 + $1.estimatedMinutes }
+                minutesStudied: completed.reduce(0) { $0 + $1.creditedMinutes }
             )
         }
         .sorted { $0.subject < $1.subject }
