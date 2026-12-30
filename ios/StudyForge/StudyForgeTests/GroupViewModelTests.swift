@@ -1684,3 +1684,52 @@ struct GroupAppearanceTests {
         #expect(viewModel.group?.name == "New name", "an empty name is refused, not stored")
     }
 }
+
+// MARK: - Chat keyboard visibility
+
+@Suite("Chat keyboard visibility (F09)")
+struct KeyboardVisibilityTests {
+
+    /// iPhone 15/16 Pro portrait, in points — the screen the frame is measured against.
+    private let screenHeight: CGFloat = 852
+
+    @Test("A keyboard on screen is visible")
+    func onScreenKeyboard() {
+        let frame = CGRect(x: 0, y: 516, width: 393, height: 336)
+
+        #expect(KeyboardObserver.isKeyboardVisible(endFrame: frame, screenHeight: screenHeight))
+    }
+
+    @Test("A hardware keyboard's frame sits below the screen, so it is not visible")
+    func offScreenFrame() {
+        // What a hardware keyboard sends: a full-height frame whose origin is the screen's bottom edge.
+        let frame = CGRect(x: 0, y: screenHeight, width: 393, height: 336)
+
+        #expect(KeyboardObserver.isKeyboardVisible(endFrame: frame, screenHeight: screenHeight) == false,
+                "a hardware keyboard reports a frame the screen never sees")
+    }
+
+    @Test("An accessory bar alone does not count as a keyboard")
+    func accessoryBar() {
+        let frame = CGRect(x: 0, y: screenHeight - 44, width: 393, height: 44)
+
+        #expect(KeyboardObserver.isKeyboardVisible(endFrame: frame, screenHeight: screenHeight) == false)
+    }
+
+    @Test("A frame mostly off the bottom of the screen is not visible")
+    func partialOverlap() {
+        // Only 40 pt of the keyboard has come on screen — a dismissal caught mid-animation.
+        let frame = CGRect(x: 0, y: screenHeight - 40, width: 393, height: 336)
+
+        #expect(KeyboardObserver.isKeyboardVisible(endFrame: frame, screenHeight: screenHeight) == false)
+    }
+
+    @Test("Nothing to measure is never visible")
+    func nothingVisible() {
+        let real = CGRect(x: 0, y: 516, width: 393, height: 336)
+
+        #expect(KeyboardObserver.isKeyboardVisible(endFrame: .zero, screenHeight: screenHeight) == false)
+        #expect(KeyboardObserver.isKeyboardVisible(endFrame: real, screenHeight: 0) == false,
+                "no screen height is no keyboard on screen")
+    }
+}
