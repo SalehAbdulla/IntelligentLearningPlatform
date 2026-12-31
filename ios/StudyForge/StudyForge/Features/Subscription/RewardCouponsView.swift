@@ -51,14 +51,6 @@ struct RewardCouponsView: View {
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-
-                // COLLECTING RATINGS IS NOT BUILT YET — it belongs with the group and quiz authoring
-                // work (F16/F05). The screen says "Planned" rather than letting a student believe
-                // their stars are simply slow to arrive.
-                Text(L10n.rewardRatingsPlanned.string)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
