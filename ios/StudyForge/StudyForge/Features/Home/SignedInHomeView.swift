@@ -266,10 +266,7 @@ struct SignedInHomeView: View {
     /// "something is waiting".
     private var notificationsButton: some View {
         NavigationLink {
-            NotificationsInboxView(
-                store: container.notifications,
-                plans: container.studyPlans
-            )
+            NotificationsInboxView(container: container)
         } label: {
             Image(systemName: "bell")
                 .font(.sfBodyEmph)

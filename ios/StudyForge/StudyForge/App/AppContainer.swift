@@ -151,6 +151,10 @@ final class AppContainer {
     /// F14 — the one pending notification route, shared by the bell and the inbox.
     let notificationRoute: NotificationRoute
 
+    /// F14-g — the staff announcements (a tutor/admin can send one to a user, group, role or
+    /// everyone) and the record of what was sent.
+    let staffAnnouncements: any StaffAnnouncementStore
+
     /// F14 — the bell's unread count, read from the store and written to the app badge.
     @MainActor let notificationBadge: NotificationBadgeModel
 
@@ -402,6 +406,7 @@ final class AppContainer {
         libraryBrowseState: any LibraryBrowseStateStoring = InMemoryLibraryBrowseStateStore(),
         notificationRoute: NotificationRoute? = nil,
         notificationBadge: NotificationBadgeModel? = nil,
+        staffAnnouncements: any StaffAnnouncementStore = InMemoryStaffAnnouncementStore(),
         media: any MediaStorageService = InMemoryMediaStorageService(),
         summaries: any SummaryStore = InMemorySummaryStore(),
         // Tier 1 is the real Gemini engine, not the mock: the demo runs in the Simulator, where
@@ -478,6 +483,7 @@ final class AppContainer {
         self.libraryBrowseState = libraryBrowseState
         self.notificationRoute = notificationRoute ?? NotificationRoute()
         self.notificationBadge = notificationBadge ?? NotificationBadgeModel(store: notifications)
+        self.staffAnnouncements = staffAnnouncements
         self.summaries = summaries
         self.ai = ai
         self.decks = decks
