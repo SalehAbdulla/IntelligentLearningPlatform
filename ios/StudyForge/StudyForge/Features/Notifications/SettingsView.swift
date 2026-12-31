@@ -45,7 +45,8 @@ struct SettingsView: View {
                     NotificationPreferencesView(
                         store: container.notifications,
                         authorizer: container.notificationAuthorizer,
-                        scheduler: container.notificationScheduler
+                        scheduler: container.notificationScheduler,
+                        reconciler: container.reminderReconciler
                     )
                 } label: {
                     Label(L10n.notificationInboxTitle.string, systemImage: "bell")

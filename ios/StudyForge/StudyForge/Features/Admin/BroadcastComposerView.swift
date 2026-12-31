@@ -77,7 +77,7 @@ struct BroadcastComposerView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .background(ColorTokens.surface)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.navTitle)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }

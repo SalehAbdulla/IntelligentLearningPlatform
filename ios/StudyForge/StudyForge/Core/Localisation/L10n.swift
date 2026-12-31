@@ -1108,6 +1108,9 @@ enum L10n: String, CaseIterable, Sendable {
     case groupCreate             = "group.create"
     case groupCreating           = "group.creating"
     case groupMemberCount        = "group.memberCount"
+    /// The singular reading. English cannot say "1 members", and a `%d` key has no way to agree with
+    /// its noun, so a group of one gets a sentence of its own.
+    case groupMemberCountOne     = "group.memberCount.one"
     case groupJoinTitle          = "group.joinTitle"
     case groupJoinCodeLabel      = "group.joinCodeLabel"
     case groupJoinCodePlaceholder = "group.joinCodePlaceholder"
@@ -1946,6 +1949,9 @@ enum L10n: String, CaseIterable, Sendable {
     case coachAsk                = "coach.ask"
     case coachScopeAll           = "coach.scopeAll"
     case coachScopeLabel         = "coach.scopeLabel"
+    case coachScopePickerTitle   = "coach.scopePicker.title"
+    case coachScopePickerBody    = "coach.scopePicker.body"
+    case coachScopePickerEmpty   = "coach.scopePicker.empty"
     case coachNoSource           = "coach.noSource"
     case coachEmptyTitle         = "coach.emptyTitle"
     case coachEmptyBody          = "coach.emptyBody"

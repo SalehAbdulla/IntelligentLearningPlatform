@@ -33,6 +33,7 @@ struct ProfileView: View {
     let container: AppContainer
 
     @State private var viewModel: ProfileViewModel
+    @State private var showReportProblem = false
 
     /// B06's stat row and badge strip. Derived from the same snapshot G10 prints, so the two
     /// screens cannot disagree about a mastery percentage.
@@ -177,6 +178,12 @@ struct ProfileView: View {
             )
         }
         .sensoryFeedback(.warning, trigger: isConfirmingSignOut)
+        .sheet(isPresented: $showReportProblem) {
+            ReportProblemSheet(
+                reporterUid: container.session?.id ?? "",
+                reporterName: container.session?.displayName ?? ""
+            )
+        }
         #if DEBUG
         .sheet(isPresented: $showsAccountSwitcher) {
             DeveloperAccountSwitcherSheet(container: container)
@@ -510,7 +517,8 @@ struct ProfileView: View {
                 NotificationPreferencesView(
                     store: container.notifications,
                     authorizer: container.notificationAuthorizer,
-                    scheduler: container.notificationScheduler
+                    scheduler: container.notificationScheduler,
+                    reconciler: container.reminderReconciler
                 ),
                 title: L10n.notificationPreferencesTitle.string,
                 systemImage: "slider.horizontal.3"
@@ -578,6 +586,20 @@ struct ProfileView: View {
                 systemImage: "gearshape"
             )
 
+            // F12 — a signed-in user's door to the admins: what went wrong, in their own words.
+            // The report lands in the moderation queue (K04) as an ordinary content report.
+            shortcutDivider
+
+            Button {
+                showReportProblem = true
+            } label: {
+                shortcutRow(
+                    title: ReportProblemCopy.entryTitle,
+                    systemImage: "exclamationmark.bubble"
+                )
+            }
+            .buttonStyle(.sfPressSilent)
+
             // F11 — the studio, for the ADMIN only.
             //
             // The tutor reaches the studio as their shell's root, so a row here would be a link
@@ -605,29 +627,35 @@ struct ProfileView: View {
         NavigationLink {
             destination
         } label: {
-            HStack(spacing: Spacing.s3) {
-                Image(systemName: systemImage)
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(width: 30, height: 30)
-                    .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s))
-                    .accessibilityHidden(true)
-
-                Text(title)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.textPrimary)
-
-                Spacer(minLength: Spacing.s2)
-
-                Image(systemName: "chevron.forward")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
-            .contentShape(Rectangle())
+            shortcutRow(title: title, systemImage: systemImage)
         }
         .buttonStyle(.sfPressSilent)
+    }
+
+    /// One row of the shortcut card: glyph, title, chevron. Shared by the navigation rows and the
+    /// report-a-problem button so every row reads the same.
+    private func shortcutRow(title: String, systemImage: String) -> some View {
+        HStack(spacing: Spacing.s3) {
+            Image(systemName: systemImage)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.primary)
+                .frame(width: 30, height: 30)
+                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s))
+                .accessibilityHidden(true)
+
+            Text(title)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+
+            Spacer(minLength: Spacing.s2)
+
+            Image(systemName: "chevron.forward")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private var shortcutDivider: some View {

@@ -25,7 +25,7 @@ struct GroupRulesTests {
 
     // MARK: Kind
 
-    @Test("A group saved before the kind field loads as a public subject group")
+    @Test("A group saved before the kind field loads as a private revision group")
     func legacyGroupWithoutKindDecodes() throws {
         // The exact shape the app wrote before the public/private split: no `kind` key at all. A
         // strict decoder would refuse the file and take every group, its chat and its board with it.
@@ -47,8 +47,8 @@ struct GroupRulesTests {
 
         let decoded = try JSONDecoder().decode([StudyGroup].self, from: Data(legacy.utf8))
 
-        #expect(decoded.first?.kind == .publicSubject)
-        #expect(decoded.first?.isPublicSubject == true)
+        #expect(decoded.first?.kind == .privateRevision)
+        #expect(decoded.first?.isPublicSubject == false)
     }
 
     @Test("A private group keeps its kind through a save and a load")

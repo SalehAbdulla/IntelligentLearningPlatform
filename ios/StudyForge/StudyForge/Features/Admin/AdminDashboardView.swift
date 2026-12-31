@@ -57,7 +57,7 @@ struct AdminDashboardView: View {
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .background(ColorTokens.surface)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }
@@ -261,21 +261,6 @@ struct AdminDashboardView: View {
                     title: viewModel.usersTitle,
                     subtitle: AdminCopy.manageAccountsSubtitle,
                     systemImage: "person.3"
-                )
-            }
-
-            NavigationLink {
-                AIAdminView(
-                    store: container.aiConfigurations,
-                    router: container.ai,
-                    governor: container.ai.governor,
-                    actorName: container.session?.displayName ?? ""
-                )
-            } label: {
-                AdminManageRow(
-                    title: viewModel.aiTitle,
-                    subtitle: AdminCopy.manageAISubtitle,
-                    systemImage: "slider.horizontal.3"
                 )
             }
 

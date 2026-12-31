@@ -74,7 +74,8 @@ struct AdminUsersView: View {
                 list
             }
         }
-        .background(ColorTokens.surface)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPlaceholder))
@@ -320,7 +321,7 @@ struct AdminUserDetailSheet: View {
                         .padding(Layout.screenMargin)
                 }
             }
-            .background(ColorTokens.surface)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.accountTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

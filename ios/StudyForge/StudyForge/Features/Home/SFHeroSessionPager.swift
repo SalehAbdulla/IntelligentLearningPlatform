@@ -263,9 +263,8 @@ private struct PagerPreviewCard<Content: View>: View {
     .dynamicTypeSize(.accessibility3)
 }
 
-#Preview("Hero pager: small phone (iPhone SE)") {
+#Preview("Hero pager: small phone (iPhone SE)", traits: .fixedLayout(width: 375, height: 667)) {
     PagerPreviewCard {
         SFHeroSessionPager(sessions: pagerPreviewSessions, detail: PagerPreview.detail, onStart: { _ in })
     }
-    .previewDevice("iPhone SE (3rd generation)")
 }
