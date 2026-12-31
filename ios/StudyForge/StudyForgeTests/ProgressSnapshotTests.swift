@@ -14,11 +14,11 @@ struct ProgressSnapshotTests {
 
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
-    private func card(interval: Int, dueAt: Date? = nil, reps: Int = 3) -> Flashcard {
+    private func card(interval: Int, dueAt: Date? = nil, reps: Int = 3, lapses: Int = 0) -> Flashcard {
         Flashcard(
             front: "f", back: "b",
             provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
-            sr: SpacedRepetitionState(interval: interval, dueAt: dueAt ?? now, reps: reps)
+            sr: SpacedRepetitionState(interval: interval, dueAt: dueAt ?? now, reps: reps, lapses: lapses)
         )
     }
 
@@ -34,6 +34,46 @@ struct ProgressSnapshotTests {
         #expect(snapshot.hasData == false)
         #expect(snapshot.masteryPercent == 0)
         #expect(snapshot.streakDays == 0)
+    }
+
+    // MARK: Active recall
+
+    @Test("Active recall counts only cards that have been reviewed, and pools their lapses")
+    func recallCounts() {
+        let deck = Deck(title: "D", cards: [
+            card(interval: 12, reps: 3, lapses: 2),
+            card(interval: 2, reps: 1),
+            // Never reviewed: no recall history, so it must not be counted as recalled. It still
+            // counts towards the deck's total, which is a different question.
+            card(interval: 0, reps: 0),
+        ])
+
+        let snapshot = ProgressCalculator.snapshot(ProgressInput(decks: [deck], now: now))
+
+        #expect(snapshot.cardsTotal == 3)
+        #expect(snapshot.cardsRecalled == 2)
+        #expect(snapshot.cardLapses == 2)
+    }
+
+    @Test("Recalled cards and lapses are pooled across every deck")
+    func recallPoolsAcrossDecks() {
+        let reviewed = Deck(title: "Reviewed", cards: [card(interval: 5, reps: 1, lapses: 1)])
+        let mixed = Deck(title: "Mixed", cards: [
+            card(interval: 9, reps: 2, lapses: 3),
+            card(interval: 0, reps: 0),
+        ])
+
+        let snapshot = ProgressCalculator.snapshot(ProgressInput(decks: [reviewed, mixed], now: now))
+
+        #expect(snapshot.cardsRecalled == 2)
+        #expect(snapshot.cardLapses == 4)
+    }
+
+    @Test("No card is recalled and nothing is forgotten when there are no decks")
+    func recallEmpty() {
+        let snapshot = ProgressCalculator.snapshot(ProgressInput(now: now))
+        #expect(snapshot.cardsRecalled == 0)
+        #expect(snapshot.cardLapses == 0)
     }
 
     @Test("Cards past the mastered interval count as mastered")
