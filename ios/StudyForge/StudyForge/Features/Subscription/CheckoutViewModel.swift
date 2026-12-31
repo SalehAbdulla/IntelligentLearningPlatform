@@ -50,9 +50,105 @@ import Foundation
 @Observable
 final class CheckoutViewModel {
 
+    // MARK: The one choice
+
+    /// How this order is settled. Exactly one applies, and the default takes nothing.
+    ///
+    /// WHY A CHOICE RATHER THAN THREE INDEPENDENT CONTROLS
+    /// ---------------------------------------------------
+    /// The summary used to offer the wallet AND a code field at once, so a student could stack a
+    /// discount on credit without either gesture saying so, and the wallet was spent the moment the
+    /// screen opened whether they wanted it spent or not. The design asks for one decision:
+    ///
+    ///     Pay full price   (default — the safe one: nothing is taken that was not asked for)
+    ///     Use wallet       (spends store credit; disabled when there is none)
+    ///     Use coupon or promo code (the only choice that draws the code field)
+    ///
+    /// Changing the choice REMOVES the code, because a code belongs to the third choice only — and
+    /// `rebuild()` re-prices, so the summary, the payment screen and the receipt cannot describe
+    /// three different orders.
+    enum CheckoutChoice: String, CaseIterable, Identifiable, Sendable {
+        case fullPrice
+        case wallet
+        case coupon
+
+        var id: String { rawValue }
+    }
+
+    /// Which settlement the student picked. Defaults to full price.
+    ///
+    /// SET ONLY THROUGH `select(_:)` AND `removeChoice()` — see the note on those. A `private(set)`
+    /// property rather than a plain `var` because the LOCK has to hold in the model: a caller that
+    /// could assign `.coupon` while the wallet is in use would strand the student with a discount on a
+    /// wallet order, and the view's disabled card is not a rule, it is a picture of one.
+    private(set) var choice: CheckoutChoice = .fullPrice {
+        didSet {
+            guard choice != oldValue else { return }
+            // The code belongs to `.coupon`. Leaving that choice drops it, and `clearPromo` re-prices,
+            // so a discount can never survive on a summary that no longer shows the field.
+            clearPromo()
+        }
+    }
+
+    // MARK: How much of the price comes from the wallet
+
+    /// The percentages of the price a student may pay from the wallet, in the order they are offered.
+    ///
+    /// ONE list. The three chips under the wallet choice, the percentage printed on the summary's
+    /// wallet row and the amounts the tests pin all come from these numbers, so an offer can never be
+    /// shown that the arithmetic does not honour. Changing the offer is an edit here and nowhere else.
+    static let walletPercentChoices: [Int] = [30, 50, 70]
+
+    /// The share of the price to pay from the wallet, as a percentage.
+    ///
+    /// Defaults to the SMALLEST on the list — the conservative reading of "use the wallet": money not
+    /// spent is money kept, and a student who wants more says so. Changing it re-prices, so the row,
+    /// the total, the charge and the receipt move together.
+    var walletPercent: Int = CheckoutViewModel.walletPercentChoices[0] {
+        didSet {
+            guard walletPercent != oldValue else { return }
+            rebuild()
+        }
+    }
+
+    // MARK: Taking and removing a choice
+
+    /// Takes a choice, unless it is locked or has nothing behind it.
+    ///
+    /// THE LOCK, ENFORCED HERE. The view draws the locked card disabled, but a disabled control is a
+    /// picture of a rule, not the rule: this guard is what makes it impossible to hold a wallet order
+    /// and a discount at the same time no matter who calls. A refused selection leaves everything
+    /// exactly as it was — no code cleared, no re-price — so a mistaken call cannot quietly discount an
+    /// order the student asked to pay in full.
+    func select(_ newChoice: CheckoutChoice) {
+        guard newChoice != choice, isChoiceEnabled(newChoice) else { return }
+        choice = newChoice
+    }
+
+    /// Returns to "Pay full price": unlocks both savings, clears the code and resets the wallet share.
+    ///
+    /// The one way out of either saving, and the reason there is exactly one. Removing in three steps
+    /// (unlock, clear, reset) would let a caller reach a half-state — full price with a 50 % share
+    /// still selected, say — so it is one call that leaves no trace of the choice behind. "Pay full
+    /// price" calls it too: pressing the option you are already on has to do the same thing as the
+    /// Remove button, or the two would disagree about what "full price" means.
+    func removeChoice() {
+        // The share first, so the re-price below already has the default in it.
+        walletPercent = CheckoutViewModel.walletPercentChoices[0]
+
+        let wasAlreadyFullPrice = choice == .fullPrice
+        // Assigning runs `choice`'s own `didSet`, which clears the code and re-prices.
+        choice = .fullPrice
+
+        if wasAlreadyFullPrice {
+            // Nothing changed, so nothing re-priced — do the same work explicitly.
+            clearPromo()
+        }
+    }
+
     // MARK: Bound state
 
-    /// The promo-code field (L03).
+    /// The promo-code field (L03). Only drawn for the `.coupon` choice.
     var promoInput = ""
 
     /// The terms checkbox. Proceeding is gated on it.
@@ -171,8 +267,58 @@ final class CheckoutViewModel {
 
     var canProceed: Bool { order != nil && termsAccepted && changeAllowed }
 
-    /// Whether the reward-coupon offer is shown: a usable coupon exists and none is applied yet.
-    var canApplyRewardCoupon: Bool { availableCoupon != nil && appliedRewardCoupon == nil }
+    /// Whether the reward-coupon offer is shown: the coupon choice is selected, a usable coupon
+    /// exists and none is applied yet.
+    var canApplyRewardCoupon: Bool {
+        choice == .coupon && availableCoupon != nil && appliedRewardCoupon == nil
+    }
+
+    /// Whether the code field — and the reward-coupon offer above it — is drawn at all.
+    ///
+    /// The third choice owns the code, so the field does not exist on the other two: a visible field
+    /// that silently refuses a code would be worse than no field.
+    var showsPromoField: Bool { choice == .coupon }
+
+    /// The store credit this order could spend: the balance already held plus the unused value of the
+    /// plan being moved off. Read-only — nothing is spent until the payment succeeds.
+    var availableWalletCreditFils: Int { walletBalanceFils + upgradeCreditFils }
+
+    /// The price the wallet's percentage is taken from, in fils: the catalogue's price less any
+    /// discount that is applied.
+    ///
+    /// Read this way rather than from `order.walletFils`, which is already net of the credit — a
+    /// percentage of a number the percentage produced would shrink on every re-price. A code belongs
+    /// to another choice, so in practice the discount is 0 whenever the wallet is in use; subtracting
+    /// it anyway keeps the arithmetic true if the two ever meet.
+    var walletBasePriceFils: Int {
+        guard let list = listPriceFils else { return 0 }
+        let discount = appliedPromo.map { $0.discountFils(on: list) } ?? 0
+        return max(0, list - discount)
+    }
+
+    /// The chosen percentage of the price, ROUNDED DOWN to the fil.
+    ///
+    /// Integer division truncates, and both operands are non-negative, so the result is the floor —
+    /// the only direction a credit may round, because rounding up would take a fil the student did not
+    /// agree to. A share that does not divide evenly loses the remainder rather than charging for it.
+    ///
+    /// This is what the offer is; it is not yet what is spent. See `walletAppliedFils`.
+    var walletShareFils: Int { walletBasePriceFils * walletPercent / 100 }
+
+    /// What this order will actually take from the wallet: the chosen share, capped at the credit the
+    /// account really has.
+    ///
+    /// The cap is what makes a 50 % choice on a small balance take the balance instead of failing, and
+    /// it is the number handed to `Order.build` — so the row, the total and the charge are all this
+    /// one figure.
+    var walletAppliedFils: Int { min(walletShareFils, availableWalletCreditFils) }
+
+    /// Whether the wallet choice can be taken. At zero there is nothing to spend, and the choice is
+    /// drawn disabled with the reason in its own line rather than hidden.
+    ///
+    /// Read from the CREDIT, not from `walletBalanceFils`: an upgrade creates credit, and a student
+    /// moving from Plus to Pro with an empty balance does have something to spend.
+    var canUseWallet: Bool { availableWalletCreditFils > 0 }
 
     /// Whether the wallet line is drawn: credit is being applied, from the balance or from the plan
     /// being moved off.
@@ -184,9 +330,11 @@ final class CheckoutViewModel {
     /// The sentence shown when this month's one discount has already been taken.
     ///
     /// Shown as standing feedback under the code field rather than only after a failed attempt, so
-    /// a student does not type a code that was never going to work.
+    /// a student does not type a code that was never going to work. Silent unless the code choice is
+    /// selected, because that is the only time the field exists.
     var discountBlockedNote: String? {
-        discountUsedThisMonth ? L10n.subscriptionDiscountUsedThisMonth.string : nil
+        guard choice == .coupon else { return nil }
+        return discountUsedThisMonth ? L10n.subscriptionDiscountUsedThisMonth.string : nil
     }
 
     // MARK: Copy
@@ -201,7 +349,12 @@ final class CheckoutViewModel {
     /// charges. Named separately from `totalLabel` because a summary that says "Total" twice, once
     /// before and once after credit, is a summary nobody trusts.
     var totalToPayLabel: String { L10n.subscriptionTotalToPay.string }
-    var walletLabel: String { L10n.subscriptionWallet.string }
+
+    /// The summary's wallet row, named with the share it takes: "Wallet (50%)".
+    ///
+    /// Replaces the bare "Wallet" label the row used before the percentage existed — a row that says
+    /// only "Wallet" cannot explain why the figure is what it is.
+    var walletRowLabel: String { L10n.subscriptionWalletPercentLine.string(walletPercent) }
 
     /// "Your wallet covers this order." — shown instead of a payment method when the credit is
     /// enough, because asking for a card to charge BHD 0.000 would be theatre.
@@ -229,6 +382,120 @@ final class CheckoutViewModel {
 
     /// "Simulated payment. No money will be charged." — the disclaimer above the pay button.
     var simulatedChargeNote: String { L10n.subscriptionSimulatedCharge.string }
+
+    // MARK: The one choice (L03)
+
+    /// The choice group's name, used as its visible heading and as its accessible label.
+    var choiceHeading: String { L10n.subscriptionChoiceHeading.string }
+
+    /// The Remove control under the choice in use.
+    var removeChoiceTitle: String { L10n.subscriptionChoiceRemove.string }
+
+    /// What VoiceOver announces for it. "Remove" alone does not say what it removes, and next to a
+    /// money summary it could be read as removing a row.
+    var removeChoiceAccessibilityLabel: String { L10n.subscriptionChoiceRemoveLabel.string }
+
+    func choiceTitle(_ choice: CheckoutChoice) -> String {
+        switch choice {
+        case .fullPrice: L10n.subscriptionChoiceFullPrice.string
+        // The balance is IN the label, because "use wallet" without a number asks the student to
+        // pick a payment they cannot size up. It is the credit this order could actually spend.
+        case .wallet: L10n.subscriptionChoiceWallet.string(MoneyText.price(availableWalletCreditFils))
+        case .coupon: L10n.subscriptionChoiceCoupon.string
+        }
+    }
+
+    /// The supporting line under each choice — required by `SFRadioCard`, and here it carries the
+    /// one fact that makes the choice answerable, including WHY a choice cannot be taken.
+    ///
+    /// THE LOCK COMES FIRST. When the other saving is in use, the reason this card is unavailable is
+    /// the lock rather than anything about the card itself, so the sentence names the way out. The
+    /// wallet's "no credit" sentence is kept for the case it has always covered — nothing to spend and
+    /// nothing locked — because "you have no store credit" is the more useful truth there.
+    func choiceDetail(_ choice: CheckoutChoice) -> String {
+        guard !isChoiceLocked(choice) else { return L10n.subscriptionChoiceLocked.string }
+
+        return switch choice {
+        case .fullPrice:
+            L10n.subscriptionChoiceFullPriceDetail.string
+        case .wallet:
+            canUseWallet
+                ? L10n.subscriptionChoiceWalletDetail.string
+                : L10n.subscriptionChoiceWalletEmpty.string
+        case .coupon:
+            L10n.subscriptionChoiceCouponDetail.string
+        }
+    }
+
+    /// Whether a choice is locked by the one in use.
+    ///
+    /// The wallet and the coupon are the two SAVINGS, and an order carries one of them. "Pay full
+    /// price" is never locked — it is the neutral state both of them are removed back to — and a choice
+    /// never locks itself.
+    func isChoiceLocked(_ candidate: CheckoutChoice) -> Bool {
+        switch candidate {
+        case .fullPrice:
+            return false
+        case .wallet:
+            return choice == .coupon
+        case .coupon:
+            return choice == .wallet
+        }
+    }
+
+    /// Whether a choice can be taken at all: not locked, and — for the wallet — something to spend.
+    func isChoiceEnabled(_ choice: CheckoutChoice) -> Bool {
+        guard !isChoiceLocked(choice) else { return false }
+        return choice != .wallet || canUseWallet
+    }
+
+    /// Whether the Remove control is drawn under a choice: only under the one in use, and only for the
+    /// two savings. "Pay full price" IS the removal, so a Remove button under it would be a button that
+    /// removes nothing.
+    func showsRemove(for candidate: CheckoutChoice) -> Bool {
+        candidate != .fullPrice && choice == candidate
+    }
+
+    /// "30 %" — one of the three shares, as a chip.
+    func walletPercentTitle(_ percent: Int) -> String {
+        L10n.subscriptionWalletPercent.string(percent)
+    }
+
+    /// The chip row is drawn only when the wallet is the choice AND there is credit to divide.
+    ///
+    /// A disabled choice has nothing to divide, and three chips under it would offer a decision the
+    /// screen will not honour.
+    var showsWalletPercentChoices: Bool { choice == .wallet && canUseWallet }
+
+    /// "You pay BHD 2.030 · BHD 1.130 stays in your wallet" — the two amounts the choice really
+    /// produces.
+    ///
+    /// WHY THIS LINE EXISTS. The three chips name a percentage, and a percentage of a price is not a
+    /// payment once the credit is capped: a 50 % choice on a BHD 2.000 balance pays less than half.
+    /// This states the outcome in money — what the card is asked for, and what is left in the wallet —
+    /// so the summary never asks the student to do the arithmetic that the wallet row alone hides.
+    ///
+    /// The first figure comes from the ORDER, which is what the pay button will charge, rather than
+    /// being recomputed here; the second is the credit less what this order takes.
+    var walletSplitNote: String? {
+        guard showsWalletPercentChoices, let order else { return nil }
+        let stays = max(0, availableWalletCreditFils - order.walletFils)
+        return L10n.subscriptionChoiceWalletSplit.string(
+            MoneyText.price(order.totalFils),
+            MoneyText.price(stays)
+        )
+    }
+
+    /// The note under the summary when an upgrade earns credit that this order does not spend.
+    ///
+    /// The full unused value of the old plan goes to the wallet whether or not it is used here, so a
+    /// student paying full price still gains it — and a summary that stayed silent about money
+    /// arriving later would be the only screen in the flow not to mention it. `nil` when there is no
+    /// credit, or when it is already on screen in the wallet row.
+    var upgradeCreditNote: String? {
+        guard upgradeCreditFils > 0, choice != .wallet else { return nil }
+        return L10n.subscriptionUpgradeCreditNote.string(MoneyText.price(upgradeCreditFils))
+    }
 
     var termsTitle: String { L10n.subscriptionTerms.string }
     var proceedTitle: String { L10n.subscriptionProceed.string }
@@ -295,17 +562,22 @@ final class CheckoutViewModel {
         )
     }
 
-    /// The wallet row: −BHD 1.450, drawn from the balance the account holds plus the unused value of
-    /// the plan it is moving off.
+    /// The wallet row: −BHD 2.250, drawn from the balance the account holds plus the unused value of
+    /// the plan it is moving off, and labelled with the share the student CHOSE.
     ///
     /// One row rather than two, because both are store credit by the time the order is priced: the
     /// upgrade credit is written to the ledger by the successful payment, and the summary is showing
     /// what will have happened, not two different kinds of money.
+    ///
+    /// "Wallet (50%)" — the percentage is part of the label because the amount alone cannot say how the
+    /// figure was arrived at, and the choice above it is the one fact the row depends on. The amount is
+    /// always the APPLIED figure (`order.walletFils`), never the offer: on a small balance a 50 % choice
+    /// takes less, and `walletSplitNote` under the choices says so in money.
     var walletRow: DetailRow? {
         guard let order, order.walletFils > 0 else { return nil }
         return DetailRow(
             id: "wallet",
-            label: walletLabel,
+            label: walletRowLabel,
             value: "−\(MoneyText.price(order.walletFils))"
         )
     }
@@ -376,6 +648,11 @@ final class CheckoutViewModel {
     /// A rejection is inline feedback, not a thrown error: the checkout stays usable, and
     /// the student can simply correct the code.
     func applyPromo() {
+        // Only the code choice takes a code. The field is not drawn on the other two, so this is a
+        // guard rather than a message: a caller that got here without the field has a bug, and
+        // silently discounting an order the student chose to pay in full would be the wrong fix.
+        guard choice == .coupon else { return }
+
         let normalised = PromoCode.normalise(promoInput)
         guard !normalised.isEmpty else { return }
 
@@ -482,9 +759,24 @@ final class CheckoutViewModel {
 
     // MARK: Internals
 
-    /// Rebuilds the priced order from the current discount, wallet balance and upgrade credit.
+    /// Rebuilds the priced order from the current choice, discount and upgrade credit.
+    ///
+    /// TWO DIFFERENT KINDS OF CREDIT, and the distinction is the whole of item 3 and item 4:
+    ///
+    ///  · What this order SPENDS is passed to `Order.build`, and only the wallet choice spends
+    ///    anything. It is the chosen PERCENTAGE of the price, capped at the credit the account holds —
+    ///    `walletAppliedFils`, one figure the row, the total, the charge and the receipt all read. On
+    ///    full price or a code the order carries `walletFils == 0`, so those three agree that no
+    ///    credit left the account.
+    ///
+    ///  · What this order CREATES is the unused value of the plan being moved off, and that is
+    ///    credited in FULL — `pendingCreditFils = upgradeCreditFils`, never capped at the part the
+    ///    order happened to consume. A student who upgrades for a month and spends 30 % of the old
+    ///    period's value keeps all of it in the wallet. The gateway writes that credit only on a
+    ///    SUCCESSFUL charge (`SimulatedTapGateway.writeWalletRows`), so a declined order still
+    ///    writes nothing at all.
     private func rebuild() {
-        let credit = walletBalanceFils + upgradeCreditFils
+        let credit = choice == .wallet ? walletAppliedFils : 0
         var priced = try? Order.build(
             uid: uid,
             plan: plan,
@@ -493,10 +785,9 @@ final class CheckoutViewModel {
             walletCreditFils: credit,
             now: now()
         )
-        // The part of the credit this order CREATES, so the gateway can write the ledger rows a
-        // successful plan change produces — and so a decline writes none of them.
-        let walletFils = priced?.walletFils ?? 0
-        priced?.pendingCreditFils = min(upgradeCreditFils, walletFils)
+        // The credit this order CREATES, in full, so the gateway can write the ledger row a
+        // successful plan change produces — and so a decline writes none of it.
+        priced?.pendingCreditFils = upgradeCreditFils
         order = priced
     }
 
