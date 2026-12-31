@@ -45,6 +45,18 @@ struct ProgressExportView: View {
     /// True while the system share sheet is on screen.
     @State private var isSharing = false
 
+    /// Whether the preview's full list of rows is showing.
+    ///
+    /// The SCREEN only: the PDF is built from `document` and is always complete, whether or not the
+    /// student ever opens this.
+    @State private var showingAllDetails = false
+
+    /// The four figures a student opens this screen to check.
+    ///
+    /// Ordered as the design reads them, not as the document happens to list them, so the summary is
+    /// the same four rows in the same order for every report.
+    private static let headlineRowIDs = ["planCompletion", "streak", "mastery", "cards"]
+
     /// The rendered A4 report. `nil` until the first render lands, and `nil` again if rendering
     /// throws — the button then does not appear rather than offering a share that cannot complete.
     ///
@@ -104,6 +116,34 @@ struct ProgressExportView: View {
             contributions: contributions,
             calendar: calendar
         )
+    }
+
+    /// The four headline figures, pulled out of the preview in the design's order.
+    ///
+    /// Taken from `preview` rather than recomputed, so a headline row can never show a number the
+    /// report below it does not print. A figure the report omits — a toggle turned off, a mastery the
+    /// snapshot could not measure — simply does not appear here either.
+    private var headlineLines: [ProgressExportLine] {
+        let rows = preview.compactMap { line -> ProgressExportRow? in
+            if case .row(let row) = line { return row }
+            return nil
+        }
+        return Self.headlineRowIDs.compactMap { id in
+            rows.first { $0.id == id }.map(ProgressExportLine.row)
+        }
+    }
+
+    /// Everything else the report prints — headings, notes, the rest of the figures and the
+    /// contributions — for the "Show all details" disclosure.
+    private var detailLines: [ProgressExportLine] {
+        let shown = Set(headlineLines.compactMap { line -> String? in
+            if case .row(let row) = line { return row.id }
+            return nil
+        })
+        return preview.filter { line in
+            if case .row(let row) = line { return !shown.contains(row.id) }
+            return true
+        }
     }
 
     var body: some View {
@@ -197,27 +237,55 @@ struct ProgressExportView: View {
     // MARK: Preview
 
     /// What will be printed, in reading order — the same lines the renderer paginates.
+    /// What will be printed — four headline figures, then the rest behind a disclosure.
+    ///
+    /// WHY THE PREVIEW IS SPLIT. The card used to print every line of the report, so the four figures
+    /// a student actually opens the screen to check were buried in a list of eleven. The PDF is
+    /// unchanged and still complete: this hides ROWS ON THE SCREEN, and the document the renderer
+    /// draws is built from `document`, which none of this touches. The disclosure starts CLOSED — the
+    /// four figures are the answer, and the rest is there for whoever wants it.
     private var previewCard: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            ForEach(Array(preview.enumerated()), id: \.offset) { entry in
-                switch entry.element {
-                case .heading(let text):
-                    Text(text)
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                case .row(let row):
-                    previewRow(row)
-                case .note(let text):
-                    Text(text)
-                        .font(.sfCaption)
-                        .foregroundStyle(ColorTokens.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            ForEach(Array(headlineLines.enumerated()), id: \.offset) { entry in
+                previewLine(entry.element)
             }
+
+            DisclosureGroup(isExpanded: $showingAllDetails) {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    ForEach(Array(detailLines.enumerated()), id: \.offset) { entry in
+                        previewLine(entry.element)
+                    }
+                }
+                .padding(.top, Spacing.s2)
+            } label: {
+                Text(L10n.progressExportShowAllDetails.string)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.primary)
+            }
+            .tint(ColorTokens.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+    }
+
+    /// One line of the preview, drawn by its kind — the same three cases the renderer paginates.
+    @ViewBuilder
+    private func previewLine(_ line: ProgressExportLine) -> some View {
+        switch line {
+        case .heading(let text):
+            Text(text)
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+        case .row(let row):
+            previewRow(row)
+        case .note(let text):
+            Text(text)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func previewRow(_ row: ProgressExportRow) -> some View {
