@@ -102,7 +102,8 @@ struct CollectionListView: View {
                 collectionList
             }
         }
-        .background(ColorTokens.surface)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -134,7 +135,11 @@ struct CollectionListView: View {
                         store: store,
                         destinations: OpenableBookmarkDestinationProvider(decks: decks, quizzes: quizzes),
                         onOpen: { openedDestination = $0 },
-                        exists: StoreBackedBookmarkExistenceChecker(decks: decks, quizzes: quizzes)
+                        exists: StoreBackedBookmarkExistenceChecker(decks: decks, quizzes: quizzes),
+                        decks: decks,
+                        quizzes: quizzes,
+                        summaries: summaries,
+                        materials: materials
                     )
                 } label: {
                     row(collection)
@@ -266,7 +271,7 @@ struct CollectionListView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.newCollectionTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
