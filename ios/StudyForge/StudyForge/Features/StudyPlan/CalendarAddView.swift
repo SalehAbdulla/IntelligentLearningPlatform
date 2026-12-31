@@ -31,6 +31,36 @@ struct CalendarAddView: View {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// What the reminder line says for the date and type on screen.
+    ///
+    /// Read once, here, because the line's COLOUR and GLYPH are chosen from what it says.
+    private var reminderText: String {
+        viewModel.reminderText(kind: kind, date: date)
+    }
+
+    /// Whether the chosen date leaves no reminder ahead of it.
+    ///
+    /// The view model answers three different things through one function — the moment of the next
+    /// reminder, that reminders are switched off, or that the date is already past. Compared against
+    /// the catalogue's own sentence rather than an English literal, so the rule holds in any
+    /// language and cannot drift from the wording `reminderText` returns.
+    private var reminderHasPassed: Bool {
+        reminderText == L10n.planDatesReminderPassed.string
+    }
+
+    /// A warning glyph for the one answer the student has to act on, the bell for the two that are
+    /// simply information. Shape before colour, the same rule the achievements cards follow.
+    private var reminderIcon: String {
+        reminderHasPassed ? "exclamationmark.triangle.fill" : "bell.fill"
+    }
+
+    /// Amber for the passed deadline, success green for a reminder that will fire.
+    ///
+    /// `warningText`, never `warning`: the fill token is 3.3:1 against the surface and this is TEXT.
+    private var reminderTint: Color {
+        reminderHasPassed ? ColorTokens.warningText : ColorTokens.successText
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -72,9 +102,9 @@ struct CalendarAddView: View {
                             .foregroundStyle(ColorTokens.textSecondary)
                     }
 
-                    Label(viewModel.reminderText(kind: kind, date: date), systemImage: "bell.fill")
+                    Label(reminderText, systemImage: reminderIcon)
                         .font(.sfCallout)
-                        .foregroundStyle(ColorTokens.successText)
+                        .foregroundStyle(reminderTint)
                         .fixedSize(horizontal: false, vertical: true)
 
                     SFPrimaryButton(

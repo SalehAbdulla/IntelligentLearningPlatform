@@ -132,8 +132,7 @@ extension Order {
 
         // VAT is extracted FROM the inclusive total, so subtotal + VAT == total exactly
         // (the VAT is the remainder, not a separately-rounded number).
-        let vat = Int((Double(total) * Double(PaymentCatalogue.vatPercent)
-            / Double(100 + PaymentCatalogue.vatPercent)).rounded())
+        let vat = PaymentCatalogue.vatPortion(inFils: total)
 
         var order = Order(
             uid: uid,

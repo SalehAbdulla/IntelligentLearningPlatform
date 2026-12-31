@@ -172,9 +172,8 @@
 
 /* ── B01 Profile setup, academic (docs/03 §B, step 1 of 3) ─────────────── */
 "profile.myPlan"                         = "My plan";
-"reward.ratingsPlanned"                  = "Rating collection: Planned";
 "reward.balanceLabel"                    = "Stars available";
-"reward.contributionsTitle"              = "Your contributions";
+"reward.contributionsTitle"              = "Your rated quizzes";
 "reward.noContributions"                 = "No contributions yet";
 "reward.contributionRatings"             = "%d ratings";
 "reward.contributionAverage"             = "%@ average";
@@ -612,13 +611,22 @@
 "progress.contributionsEmpty" = "Nothing saved yet. Summaries, decks and quiz attempts appear here.";
 "progress.noCourse"       = "No course";
 "progress.forgottenCount" = "Forgotten %d times";
+"progress.forgottenCount.one" = "Forgotten 1 time";
 "progress.topicCorrectWrong" = "%1$d correct · %2$d wrong";
-"progress.quizTopics"     = "Quiz topics";
-"progress.deckForgotten"  = "Flashcard decks";
+"progress.quizTopics"     = "Quiz results by topic";
+"progress.quizTopicsEmpty" = "No quiz attempts yet";
+"progress.deckForgotten"  = "Forgotten cards by deck";
+"progress.myWorkSubtitle" = "Everything you made. Tap a card to filter.";
+"progress.work.summaries" = "Summaries";
+"progress.work.decks"     = "Flashcard decks";
+"progress.work.quizAttempts" = "Quiz attempts";
+"progress.myWork.filterEmpty" = "Nothing of this kind yet.";
+"progress.quizCorrectOfTotal" = "%1$d of %2$d correct";
 "progress.hoursValue"     = "%d h";
 "progress.weeklyHeading"  = "This week's activity";
 "progress.goalHeading"    = "Weekly goal";
 "progress.goalCaption"    = "%@ of %d hours";
+"progress.goalCaptionOne" = "%@ of 1 hour";
 "progress.goalMessage.start"    = "Start with one short session. You set the pace.";
 "progress.goalMessage.progress" = "Good progress. %@ left to reach your goal.";
 "progress.goalMessage.reached"  = "You reached your goal. Well done!";
@@ -650,7 +658,6 @@
 "progress.noPlanData"     = "No plan data yet";
 "progress.noPlanBody"     = "Build a study plan and your progress appears here.";
 "progress.notAvailable"   = "Not available";
-"progress.notTracked"     = "Not tracked yet";
 "progress.durationHours"        = "%dh";
 "progress.durationMinutes"      = "%dm";
 "progress.durationHoursMinutes" = "%dh %dm";
@@ -659,14 +666,46 @@
 "progress.studyBest"      = "Best";
 "progress.studyRecent"    = "Last 3";
 "progress.spacedBreakdown" = "%d overdue, %d today, %d in the next 7 days";
-"progress.tabPlan"        = "Plan";
 "progress.tabStudyTools"  = "Study tools";
+"progress.noQuizzes"      = "No quizzes yet";
 "progress.studyTaken"     = "Taken";
 "progress.studyAccuracy"  = "Accuracy";
 "progress.toolFlashcards" = "Flashcards";
 "progress.toolSpacedRepetition" = "Spaced repetition";
+
+/* The four counted tool rows, and the words their figures are made of. A zero count is stated as
+ * "None yet" rather than as a 0, so no row ever reports a measurement of nothing. */
 "progress.toolActiveRecall" = "Active recall";
-"progress.toolSummaries"  = "AI summaries";
+"progress.toolAISummaries" = "AI summaries";
+"progress.toolCompanion" = "Study companion";
+"progress.toolMaterials" = "Study materials";
+"progress.toolNoneYet" = "None yet";
+"progress.toolNoteFlashcards" = "Cards you know well";
+"progress.toolNoteSummaries"  = "Saved summaries";
+"progress.toolNoteCompanion"  = "Questions you asked";
+"progress.toolNoteMaterials"  = "Materials in your library";
+/* This week's activity — the line chart on Study tools. The axes name what the plot shows; the
+ * summary is the ONE sentence VoiceOver reads for the whole chart, and `weekNoActivity` replaces it
+ * when the week is empty. */
+"progress.chart.dayAxis"      = "Day";
+"progress.chart.minutesAxis"  = "Minutes";
+"progress.chart.summary"      = "This week's activity: %1$@. Total %2$@.";
+"progress.weekNoActivity"     = "No activity yet";
+"progress.recallValue" = "%d recalled";
+"progress.recallForgotten" = "%d forgotten";
+"progress.recallNeverForgotten" = "None forgotten";
+"progress.summariesSavedValue" = "%d saved";
+"progress.companionAskedValue" = "%d asked";
+"progress.materialsValue" = "%d items";
+"progress.materialsValue.one" = "1 item";
+
+/* ── F07 The dashboard's six section buttons ─────────────────────────────── */
+/* The dashboard keeps the plan card, the three stats and the weekly goal; these four labels open
+ * the screens for everything else. "Study tools" and "Achievements" already exist above/below. */
+"progress.grid.activity"  = "Activity";
+"progress.grid.subjects"  = "Subjects";
+"progress.grid.myWork"    = "My work";
+"progress.grid.stars"     = "Stars & coupons";
 
 /* ── F07 Achievements (G12) ─────────────────────────────────────────────── */
 "progress.achievements.title"   = "Achievements";
@@ -678,6 +717,7 @@
 "progress.achievements.streakAllEarned" = "Every streak badge earned";
 "progress.achievements.earned"         = "Earned";
 "progress.achievements.locked"         = "Locked";
+"progress.achievements.takeQuizFirst"  = "Take a quiz first";
 "progress.achievements.progressValue"  = "%d of %d";
 
 "progress.achievements.streak7.title"   = "7-day streak";
@@ -710,6 +750,7 @@
 "progress.export.includeQuizzes" = "Quizzes";
 "progress.export.includeCards" = "Flashcards";
 "progress.export.share"        = "Share as PDF";
+"progress.export.showAllDetails" = "Show all details";
 
 /* ── F07 Subject details + the Plan tab's two report rows ───────────────── */
 "progress.subjectNextSession"  = "Next session";
@@ -1092,7 +1133,7 @@
 "subscription.orAnnual"           = "or %@ a year, save %d%%";
 "subscription.compareTitle"       = "Compare plans";
 "subscription.compareNote"        = "Prices are on the plan screen. *A fair-use limit may apply.";
-"subscription.chipAILimitOnly"    = "Only the AI limit is checked for now";
+"subscription.chipMaterialsPending" = "The saved materials limit is not checked yet";
 "subscription.chipMembersProposed" = "Member limits coming soon";
 "subscription.leavesOutTitle"     = "%@ leaves out";
 "subscription.leavesOutFree"      = "More than %d AI generations a month, more than %d saved materials, a second group space and groups of more than %d.";
@@ -1106,7 +1147,7 @@
 "subscription.featurePublish"     = "Publish a quiz and earn stars";
 "subscription.featureCompetitions" = "Competitions";
 "subscription.locked"             = "Locked";
-"subscription.groupsMembersValue" = "%1$d × %2$d members";
+"subscription.groupsMembersValue" = "%1$d groups, %2$d members each";
 "subscription.perMonthValue"      = "%d a month";
 "subscription.aiUsageLine"        = "AI generations: used %1$d of %2$d this month";
 "subscription.aiUsageUnlimited"   = "AI generations: used %d this month, unlimited";
@@ -1138,6 +1179,7 @@
 "subscription.proceed"            = "Proceed to payment";
 "subscription.paymentTitle"       = "Payment";
 "subscription.methodTitle"        = "Payment method";
+"subscription.chooseMethodHint"   = "Choose how to pay";
 "subscription.methodCard"         = "Card";
 "subscription.methodBenefitPay"   = "BenefitPay";
 "subscription.methodApplePay"     = "Apple Pay";
@@ -1152,7 +1194,12 @@
 "subscription.successTitle"       = "You're all set";
 "subscription.successBody"        = "Your %@ plan is now active.";
 "subscription.receipt"            = "Receipt";
-"subscription.receiptAmount"      = "Amount";
+/* The three money rows. `Total` is what the period cost (charge + credit); `From wallet` and
+ * `Charged now` split it. The old `receiptAmount` ("Amount") named only the charge, which reads as
+ * "free" on an order the wallet covered entirely. */
+"subscription.receiptTotal"       = "Total";
+"subscription.receiptWallet"      = "From wallet";
+"subscription.receiptChargedNow"  = "Charged now";
 "subscription.receiptMethod"      = "Method";
 "subscription.receiptReference"   = "Reference";
 "subscription.receiptDate"        = "Date";
@@ -1179,12 +1226,30 @@
 "subscription.wallet"             = "Wallet";
 "subscription.walletBalance"      = "Balance";
 "subscription.walletEmpty"        = "No wallet activity yet";
-"subscription.walletUsed"         = "Wallet used";
+"subscription.walletUsed"         = "Paid from wallet";
 "subscription.walletCoversOrder"  = "Your wallet covers this order.";
 "wallet.reason.unusedPeriod"      = "Unused value from your previous plan";
 "wallet.reason.cancelledNow"      = "Unused value from cancelling early";
 "wallet.reason.payment"           = "Wallet used for a payment";
 "subscription.totalToPay"         = "Total to pay";
+
+/* F13 — L03's one choice: how the order is settled. Exactly one of the three applies, so the wallet
+ * is spent only for the wallet choice and the code field appears only for the code choice. */
+"subscription.choice.heading"          = "How to pay";
+"subscription.choice.fullPrice"        = "Pay full price";
+"subscription.choice.fullPriceDetail"  = "Charge the whole amount to your payment method.";
+"subscription.choice.wallet"           = "Use wallet (%@)";
+"subscription.choice.walletDetail"     = "Choose how much to pay from your wallet. The rest stays saved.";
+"subscription.choice.walletEmpty"      = "You have no store credit to spend.";
+"subscription.choice.coupon"           = "Use coupon or promo code";
+"subscription.choice.couponDetail"     = "Enter a code, or apply the reward coupon you have earned.";
+"subscription.choice.locked"           = "Locked. Remove your current choice to use this.";
+"subscription.choice.remove"           = "Remove";
+"subscription.choice.removeLabel"      = "Remove your choice and pay full price";
+"subscription.choice.walletSplit"      = "You pay %1$@ · %2$@ stays in your wallet";
+"subscription.walletPercent"           = "%d%%";
+"subscription.walletPercentLine"       = "Wallet (%d%%)";
+"subscription.upgradeCreditNote"       = "%@ of unused time from your current plan is added to your wallet in full.";
 "subscription.discountUsedThisMonth" = "You already used a discount this month";
 "subscription.sandboxDeclineHint" = "Sandbox: a card ending in 0002 is declined.";
 "subscription.completeOrder"      = "Complete order";
@@ -1197,6 +1262,20 @@
 "subscription.cancelNowCredit"    = "Cancel now adds %@ to your wallet.";
 "subscription.rewardCouponOffer"     = "Your reward coupon: %@ off %@";
 "subscription.rewardCouponApply"     = "Use coupon";
+
+/* F13 — the stars card on checkout, drawn for "Use coupon or promo code" above the code field.
+ * Every figure is filled by the view model from StarRedemption, RewardTier and PaymentCatalogue. */
+"subscription.stars.title"      = "Your stars";
+"subscription.stars.earned"     = "Earned";
+"subscription.stars.usedBefore" = "Used before";
+"subscription.stars.youHave"    = "You have";
+"subscription.stars.percentOff" = "%1$d%% off";
+"subscription.stars.couponUses" = "This coupon uses %1$d stars";
+"subscription.stars.left"       = "%1$d left";
+"subscription.stars.payInstead" = "You pay %1$@ instead of %2$@";
+"subscription.stars.moreToGet"  = "%1$d more stars to get %2$@ off %3$@";
+"subscription.stars.tierExample" = "%1$d stars = %2$@ off %3$@ (%4$d%% off)";
+"subscription.stars.afterPayment" = "Stars are used only after the payment succeeds.";
 "subscription.rewardCouponApplied"   = "Reward coupon %@ applied";
 "subscription.rewardCouponExclusive" = "A reward coupon can't be combined with another code. Remove it first.";
 "subscription.rewardCouponUnavailable" = "That reward coupon can't be used any more.";
@@ -1231,6 +1310,12 @@
 /* F13 — the subscription screen's plan summary: what the plan unlocks and locks, and one line for
  * the star balance with either the coupon it earned or the stars left to the next tier. */
 "subscription.includesTitle"         = "What your plan includes";
+"subscription.grid.features"          = "Plan features";
+"subscription.grid.wallet"            = "Wallet";
+"subscription.grid.cards"             = "Cards";
+"subscription.grid.history"           = "Billing history";
+"subscription.grid.stars"             = "Stars & coupons";
+"subscription.grid.terms"             = "Terms";
 "subscription.starsBalance"          = "Stars: %d";
 "subscription.starsCoupon"           = "Coupon %@ — %@ off %@";
 "subscription.starsToNext"           = "%d more stars to %@";
@@ -1286,25 +1371,33 @@
 "reward.progressOf"              = "%d of %d stars";
 "reward.progressRemaining"       = "%d more to unlock %@";
 "reward.allUnlocked"             = "Every reward is unlocked.";
-"reward.couponsTitle"            = "Coupons";
+"reward.couponsTitle"            = "My coupons";
 "reward.couponLine"              = "%@ off %@";
 "reward.couponCode"              = "Code: %@";
 
-/* F13 — "How stars work": the explainer card on the stars screen. The figures in these sentences
- * are computed from StarRewards, RewardTier and RewardCoupon; only the words live here.
- * howBelowQualifying takes the qualifying average; howTierStars takes a tier's star cost;
- * howExample takes quizzes, the average, the stars earned, the tier cost and what is left. */
-"reward.howTitle"                = "How stars work";
+/* F13 — "How to earn": the explainer on the stars screen. The figures in these sentences are
+ * computed from StarRewards, RewardTier and RewardCoupon; only the words live here.
+ * earnRatingsBody takes the quorum's floor, its cap and the qualifying average; earnValueBody takes
+ * stars-per-point and the per-quiz cap; howBelowQualifying takes the qualifying average; howTierStars
+ * takes a tier's star cost. The note keys are read by the collapsed "Rules" disclosure. */
+"reward.howToEarnTitle"         = "How to earn";
+"reward.earnShareTitle"         = "Start a quiz competition in a group";
+"reward.earnShareBody"          = "Start a competition with your quiz so group members can rate it.";
+"reward.earnRatingsTitle"       = "Get enough Plus and Pro ratings";
+"reward.earnRatingsBody"        = "A quiz counts once %1$d to %2$d Plus or Pro members have rated it and its average is %3$@ or higher.";
+"reward.earnValueTitle"         = "Get stars for the average";
+"reward.earnValueBody"          = "Stars = rating × %1$d, and one quiz is worth at most %2$d.";
 "reward.howRatingHeading"        = "Average quiz rating → stars";
 "reward.howCouponHeading"        = "Stars → coupon";
 "reward.howBelowQualifying"      = "Below %@";
 "reward.howTierStars"            = "%d stars";
-"reward.howExampleTitle"         = "Example";
-"reward.howExample"              = "%1$d quizzes rated %2$@ = %3$d stars. Use %4$d, %5$d stay.";
+"reward.rulesTitle"              = "Rules";
+"reward.starsAddedNote"          = "Stars are added %1$d days after the competition starts.";
 "reward.howNotePaidOnly"         = "Only Plus and Pro members' ratings count.";
 "reward.howNoteQuorum"           = "A quiz needs %1$d to %2$d Plus and Pro ratings before its stars count, depending on the group size.";
 "reward.howNoteValidity"         = "A coupon lasts %d days.";
 "reward.couponExpiry"            = "Expires %@";
+"reward.couponReady"             = "Ready";
 "reward.couponUsed"              = "Used";
 "reward.couponExpired"           = "Expired";
 "reward.noCoupons"               = "No coupons yet.";

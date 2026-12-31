@@ -41,10 +41,15 @@ struct PaymentFlowViewModelTests {
 
     /// A view model with its saved cards already read — the state the screen is in when Pay first
     /// becomes usable, so a test asserts the charge rather than the load.
+    ///
+    /// - Parameter method: the method the student has picked. `.card` by default, because most of the
+    ///   tests below are about what a CARD charge does; pass `nil` for the state the screen opens in,
+    ///   where nothing is ticked and Pay is disabled until a choice is made.
     private func makeViewModel(
         plan: SubscriptionPlan = .plus,
         term: BillingTerm = .monthly,
         cards: [SavedCard]? = nil,
+        method: PaymentMethod? = .card,
         gateway: SimulatedTapGateway
     ) async throws -> PaymentViewModel {
         let viewModel = PaymentViewModel(
@@ -52,6 +57,7 @@ struct PaymentFlowViewModelTests {
             gateway: gateway,
             savedCards: cardStore(cards)
         )
+        viewModel.method = method
         await viewModel.loadSavedCards()
         return viewModel
     }
@@ -109,6 +115,7 @@ struct PaymentFlowViewModelTests {
 
         for _ in 0..<2 {
             let viewModel = PaymentViewModel(order: order, gateway: gateway, savedCards: cards)
+            viewModel.method = .card
             await viewModel.loadSavedCards()
             await viewModel.pay()
         }
@@ -145,6 +152,54 @@ struct PaymentFlowViewModelTests {
 
         #expect(values.contains("4242"), "the sandbox card's last four")
         #expect(values.contains(receipt.tapChargeId))
+
+        // Total first, then the split, then the traceable rows. With no credit spent the two money
+        // rows carry the same figure, which is the honest reading: the card paid all of it, now.
+        #expect(rows.map(\.id) == ["total", "charged", "method", "reference", "date"])
+        #expect(rows[0].label == L10n.subscriptionReceiptTotal.string)
+        #expect(rows[0].value == MoneyText.price(2_900))
+        #expect(rows[1].label == L10n.subscriptionReceiptChargedNow.string)
+        #expect(rows[1].value == MoneyText.price(receipt.amountFils))
+    }
+
+    @Test("A part-wallet receipt states the total, what credit covered and what the card was charged")
+    func receiptSplitsTheWallet() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = try await makeViewModel(gateway: gateway)
+
+        let receipt = splitReceipt()
+        let rows = viewModel.receiptRows(receipt)
+
+        #expect(rows.map(\.id) == ["total", "wallet", "charged", "method", "reference", "date"])
+        #expect(receipt.fullTotalFils == 1_150, "charge 300 + credit 850")
+        #expect(rows[0].value == MoneyText.price(1_150), "the whole period, not the card's share")
+        #expect(rows[1].label == L10n.subscriptionReceiptWallet.string)
+        #expect(rows[1].value == MoneyText.price(850))
+        #expect(rows[2].label == L10n.subscriptionReceiptChargedNow.string)
+        #expect(rows[2].value == MoneyText.price(300), "what left the card")
+    }
+
+    @Test("The emailed receipt prints the same three amounts, and its VAT is of the full total")
+    func receiptEmailTotalsTheFullValue() {
+        let receipt = splitReceipt()
+
+        let html = ReceiptMessage(receipt: receipt, name: "Layla").html
+
+        #expect(html.contains(MoneyText.price(1_150)), "the period's total")
+        #expect(html.contains(MoneyText.price(850)), "from wallet")
+        #expect(html.contains(MoneyText.price(300)), "charged now")
+        #expect(html.contains(L10n.subscriptionReceiptWallet.string))
+        #expect(html.contains(L10n.subscriptionReceiptChargedNow.string))
+
+        // Subtotal and VAT are taken from the FULL total, so they add up to the figure the receipt
+        // calls the total — not to the card's share of it. VAT inside 1 150 is 105, not the 27 inside
+        // the 300 the card was charged.
+        #expect(receipt.fullVatFils == 105)
+        #expect(receipt.fullSubtotalFils == 1_045)
+        #expect(receipt.fullSubtotalFils + receipt.fullVatFils == receipt.fullTotalFils)
+        #expect(html.contains(MoneyText.price(receipt.fullSubtotalFils)))
+        #expect(html.contains(MoneyText.price(receipt.fullVatFils)))
     }
 
     @Test("The receipt carries the last four of the card that was saved")
@@ -209,12 +264,21 @@ struct PaymentFlowViewModelTests {
         #expect(card.last4 == "4242")
         #expect(card.isDefault)
 
-        // "Visa •••• 4242 · default" — the card line, then the default marker.
+        // "Visa •••• 4242 · default" — while CARD is the chosen method the row carries the marker.
+        viewModel.method = .card
         #expect(viewModel.cardRowSummary == L10n.savedCardsDefaultLine.string(
             L10n.savedCardsCardLine.string(card.brand, card.last4)
         ))
         #expect(viewModel.cardRowSummary.contains("4242"))
         #expect(viewModel.cardRowSummary.contains("default"))
+
+        // With ANOTHER method the default, the same card must not claim the status: the row still
+        // names the card, and says nothing about a default it does not hold.
+        viewModel.method = .applePay
+        #expect(viewModel.cardRowSummary == L10n.savedCardsCardLine.string(card.brand, card.last4))
+        #expect(viewModel.cardRowSummary.contains("default") == false)
+
+        viewModel.method = .card
 
         // A card exists, so there is nothing to fix and Pay is live.
         #expect(viewModel.canPay)
@@ -225,12 +289,18 @@ struct PaymentFlowViewModelTests {
     func withoutACardPayIsDisabled() async throws {
         let store = InMemorySubscriptionStore()
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
-        let viewModel = try await makeViewModel(cards: [], gateway: gateway)
+        let viewModel = try await makeViewModel(cards: [], method: nil, gateway: gateway)
 
-        #expect(viewModel.defaultCard == nil)
-        #expect(viewModel.method == .card, "Card is the default method")
+        // Nothing is ticked yet, so the reason Pay is off is the missing choice.
+        #expect(viewModel.method == nil, "the picker opens with no method selected")
+        #expect(viewModel.canPay == false)
+        #expect(viewModel.chooseMethodHint == L10n.subscriptionChooseMethodHint.string)
+
+        // Choosing Card moves the reason to the card: there is none to charge.
+        viewModel.method = .card
         #expect(viewModel.cardRowSummary == L10n.savedCardsAdd.string)
         #expect(viewModel.canPay == false)
+        #expect(viewModel.chooseMethodHint == nil, "a method IS chosen now")
         #expect(viewModel.cardRequiredHint == L10n.subscriptionCardRequiredHint.string)
     }
 
@@ -240,12 +310,44 @@ struct PaymentFlowViewModelTests {
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
         let viewModel = try await makeViewModel(cards: [], gateway: gateway)
 
+        // Card is the choice, and there is no card behind it.
+        #expect(viewModel.method == PaymentMethod.card)
+
         await viewModel.pay()
 
         // Nothing started, nothing written: the screen must not begin a payment with no card.
         #expect(viewModel.phase == .choosing)
         #expect(viewModel.receipt == nil)
         #expect(try await store.payments(for: "u1").isEmpty)
+    }
+
+    @Test("Pay is disabled until a method is chosen, and says how to pay")
+    func payNeedsAChosenMethod() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        // `nil`: the state the screen actually opens in, with a card saved and nothing ticked.
+        let viewModel = try await makeViewModel(method: nil, gateway: gateway)
+
+        #expect(viewModel.method == nil, "no method is pre-selected")
+        #expect(viewModel.defaultCard != nil, "a card IS available — the choice is still the student's")
+        #expect(viewModel.canPay == false)
+        #expect(viewModel.chooseMethodHint == L10n.subscriptionChooseMethodHint.string)
+        #expect(viewModel.cardRequiredHint == nil, "there is a card; the card is not the problem")
+
+        // A Pay attempt with nothing chosen starts no charge at all.
+        await viewModel.pay()
+        #expect(viewModel.phase == .choosing)
+        #expect(try await store.payments(for: "u1").isEmpty)
+
+        // Choosing a method enables Pay and withdraws the hint.
+        viewModel.method = .applePay
+        #expect(viewModel.canPay)
+        #expect(viewModel.chooseMethodHint == nil)
+
+        // …and Card does too, because this account has a card.
+        viewModel.method = .card
+        #expect(viewModel.canPay)
+        #expect(viewModel.chooseMethodHint == nil)
     }
 
     // MARK: - The card chosen in the payment flow
@@ -313,6 +415,8 @@ struct PaymentFlowViewModelTests {
         // …and the store agrees: it is the default, so it is the card a payment would use.
         #expect(payment.defaultCard?.id == saved.id)
         #expect(payment.defaultCard?.last4 == "4444")
+        // The method step is new: a card payment needs the card chosen before Pay is enabled.
+        payment.method = .card
         #expect(payment.canPay)
     }
 
@@ -320,14 +424,15 @@ struct PaymentFlowViewModelTests {
     func benefitPayNeedsNoCard() async throws {
         let store = InMemorySubscriptionStore()
         let gateway = SimulatedTapGateway(store: store, latency: .zero)
-        let viewModel = try await makeViewModel(cards: [], gateway: gateway)
+        let viewModel = try await makeViewModel(cards: [], method: nil, gateway: gateway)
 
-        #expect(viewModel.canPay == false, "Card is selected, and there is no card")
+        #expect(viewModel.canPay == false, "nothing has been chosen yet")
 
         viewModel.method = .benefitPay
         #expect(viewModel.requiresSavedCard == false)
         #expect(viewModel.canPay)
         #expect(viewModel.cardRequiredHint == nil)
+        #expect(viewModel.chooseMethodHint == nil)
 
         await viewModel.pay()
         #expect(viewModel.receipt != nil, "BenefitPay needs no saved card to succeed")
@@ -353,6 +458,19 @@ struct PaymentFlowViewModelTests {
             status: .succeeded,
             paidAt: Date(timeIntervalSince1970: 1_700_000_000)
         )
+    }
+
+    /// The same period part-paid by credit: BHD 1.150 in total, BHD 0.850 of it from the wallet and
+    /// BHD 0.300 on the card.
+    ///
+    /// The VAT is deliberately different on the two bases — 27 inside the card charge, 105 inside the
+    /// full total — so a receipt that split the wrong figure cannot pass.
+    private func splitReceipt() -> PaymentRecord {
+        var receipt = receiptFixture()
+        receipt.amountFils = 300
+        receipt.vatFils = 27
+        receipt.walletFils = 850
+        return receipt
     }
 
     @Test("A short receipt is exactly one PDF page, with no blank page after it")

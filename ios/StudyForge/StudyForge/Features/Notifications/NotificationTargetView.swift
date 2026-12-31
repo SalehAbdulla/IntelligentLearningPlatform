@@ -56,7 +56,12 @@ struct NotificationTargetView: View {
                 decks: container.decks,
                 quizzes: container.quizzes,
                 studyPlans: container.studyPlans,
-                profile: container.profile
+                profile: container.profile,
+                // The coach store backs the Study tools card's Study companion row here too: this
+                // destination is a second way into Progress, and a row that read "None yet" from one
+                // entrance and a real count from the other would be the same screen disagreeing with
+                // itself.
+                coach: container.coach
             )
         }
     }

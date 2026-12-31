@@ -75,10 +75,12 @@ struct PlanCompareView: View {
                 }
 
                 // What the limits above mean, in two words. The member cap is no longer "proposed":
-                // the catalogue states it, so the chip would contradict the row above it.
+                // the catalogue states it, so the chip would contradict the row above it. The one
+                // limit this build still does not enforce is the saved-materials cap, and the chip
+                // names that rather than claiming only the AI limit is checked.
                 SFChipFlow(spacing: Spacing.s2, lineSpacing: Spacing.s2) {
                     SFBadge(
-                        title: L10n.subscriptionChipAILimitOnly.string,
+                        title: L10n.subscriptionChipMaterialsPending.string,
                         systemImage: "checkmark.circle",
                         tint: ColorTokens.secondaryText
                     )

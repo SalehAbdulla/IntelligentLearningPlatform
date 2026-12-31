@@ -141,34 +141,100 @@ final class RewardCouponsViewModel {
         L10n.rewardCouponExpiry.string(coupon.expiresAt.formatted(date: .abbreviated, time: .omitted))
     }
 
-    /// The badge a spent or lapsed coupon carries, or `nil` while it is still usable.
+    /// Where a coupon stands: usable, spent, or out of time.
     ///
+    /// An enum rather than a pair of `if` checks in the view, because the ticket card picks the
+    /// badge's symbol and tint from the same fact its words come from — two independent reads could
+    /// disagree, and a "Ready" coupon with an x-mark beside it is worse than no badge at all.
+    enum CouponStatus: Equatable, Sendable {
+        case ready
+        case used
+        case expired
+    }
+
     /// Spent beats expired: a coupon used inside its window is history, not a missed opportunity.
-    func statusLabel(_ coupon: RewardCoupon) -> String? {
-        if coupon.isUsed { return L10n.rewardCouponUsed.string }
-        if coupon.isExpired(at: now()) { return L10n.rewardCouponExpired.string }
-        return nil
+    func status(of coupon: RewardCoupon) -> CouponStatus {
+        if coupon.isUsed { return .used }
+        if coupon.isExpired(at: now()) { return .expired }
+        return .ready
+    }
+
+    /// The badge every coupon carries — "Ready", "Used" or "Expired".
+    ///
+    /// Ready is a STATE, not the absence of one. The row used to leave a usable coupon unbadged,
+    /// which made the one coupon a student can still spend the only one that said nothing about
+    /// itself.
+    func statusLabel(_ coupon: RewardCoupon) -> String {
+        switch status(of: coupon) {
+        case .ready: L10n.rewardCouponReady.string
+        case .used: L10n.rewardCouponUsed.string
+        case .expired: L10n.rewardCouponExpired.string
+        }
     }
 
     /// The row as one spoken sentence, so a VoiceOver user hears the discount, the code, the window
     /// and the state instead of four fragments.
     func rowAccessibilityLabel(_ coupon: RewardCoupon) -> String {
-        let base = "\(couponLine(coupon)), \(couponCodeLine(coupon)), \(expiryLine(coupon))"
-        return statusLabel(coupon).map { "\(base), \($0)" } ?? base
+        "\(couponLine(coupon)), \(couponCodeLine(coupon)), \(expiryLine(coupon)), \(statusLabel(coupon))"
     }
 
-    // MARK: How stars work
+    // MARK: How to earn
 
-    /// The explainer card, computed from the rules rather than typed as a table of literals.
+    /// The section's heading and its steps, computed from the rules rather than typed as a page of
+    /// literals.
     ///
-    /// Three facts are read, never retyped: `StarRewards.value(average:)` answers what a rating is
-    /// worth, `RewardTier` says what each coupon costs and is worth, and `RewardCoupon.validityDays`
-    /// says how long it lasts. A screen that hard-coded "4.5 → 23" would keep promising 23 the day
-    /// the scale moved, which is exactly the drift this avoids.
-    var howTitle: String { L10n.rewardHowTitle.string }
+    /// Everything the section shows is READ, never retyped: `StarRewards.requiredRaters` answers the
+    /// quorum, `qualifyingAverage` the bar, `starsPerAveragePoint` and `maxStarsPerContribution` what
+    /// a quiz is worth, `value(average:)` what a given average earns, and `RewardTier` what each
+    /// coupon costs and is worth. A screen that hard-coded "4.5 → 23" would keep promising 23 the
+    /// day the scale moved, which is exactly the drift this avoids.
+    var howToEarnTitle: String { L10n.rewardHowToEarnTitle.string }
     var howRatingHeading: String { L10n.rewardHowRatingHeading.string }
     var howCouponHeading: String { L10n.rewardHowCouponHeading.string }
-    var howExampleTitle: String { L10n.rewardHowExampleTitle.string }
+
+    /// The collapsed disclosure that holds the notes and the simulated-coupon warning.
+    var rulesTitle: String { L10n.rewardRulesTitle.string }
+
+    /// One of the three steps that earn a star, in the order the rule applies them.
+    enum EarnStep: String, CaseIterable, Identifiable, Sendable {
+        /// Start a quiz competition in a group.
+        case share
+        /// Enough paid members rate it.
+        case ratings
+        /// Its average, times five, becomes stars.
+        case value
+
+        var id: String { rawValue }
+    }
+
+    var earnSteps: [EarnStep] { EarnStep.allCases }
+
+    func stepTitle(_ step: EarnStep) -> String {
+        switch step {
+        case .share: L10n.rewardEarnShareTitle.string
+        case .ratings: L10n.rewardEarnRatingsTitle.string
+        case .value: L10n.rewardEarnValueTitle.string
+        }
+    }
+
+    /// The step's sentence, with every figure asked of the rule.
+    func stepDetail(_ step: EarnStep) -> String {
+        switch step {
+        case .share:
+            L10n.rewardEarnShareBody.string
+        case .ratings:
+            L10n.rewardEarnRatingsBody.string(
+                StarRewards.requiredRaters(otherMembers: 0),
+                StarRewards.requiredRaters(otherMembers: .max),
+                averageText(Double(StarRewards.qualifyingAverage))
+            )
+        case .value:
+            L10n.rewardEarnValueBody.string(
+                StarRewards.starsPerAveragePoint,
+                StarRewards.maxStarsPerContribution
+            )
+        }
+    }
 
     /// What an average earns: below the bar, at the bar, midway to perfect, and perfect.
     ///
@@ -203,27 +269,7 @@ final class RewardCouponsViewModel {
         }
     }
 
-    /// The worked example: three quizzes rated at the bar, the stars they add up to, what the first
-    /// tier costs and what is left over.
-    ///
-    /// Every figure is computed — the per-quiz value from the rule, the tier from the ladder — so the
-    /// sentence cannot disagree with the tables above it.
-    var howExample: String {
-        let bar = Double(StarRewards.qualifyingAverage)
-        let count = 3
-        let earned = count * (StarRewards.value(average: bar) ?? 0)
-        let cost = RewardTier.reached(at: earned).last?.requiredStars ?? 0
-
-        return L10n.rewardHowExample.string(
-            count,
-            averageText(bar),
-            earned,
-            cost,
-            earned - cost
-        )
-    }
-
-    /// The four rules a student needs to make sense of the tables.
+    /// The five rules a student needs to make sense of the tables.
     ///
     /// Two of them are about the same thing — WHO may rate, and HOW MANY must — so they sit together.
     /// The third sentence is the SAME key the checkout's terms screen uses: it is one rule, so it is
@@ -239,6 +285,9 @@ final class RewardCouponsViewModel {
             L10n.rewardHowNoteQuorum.string(fewest, most),
             L10n.rewardHowNoteValidity.string(RewardCoupon.validityDays),
             L10n.subscriptionBeforeKnowOneDiscount.string,
+            // WHEN the stars arrive. `ratingWindowDays` is the window the award rule itself waits
+            // out, so the sentence cannot promise stars sooner than the rule pays them.
+            L10n.rewardStarsAddedNote.string(StarRewards.ratingWindowDays),
         ]
     }
 

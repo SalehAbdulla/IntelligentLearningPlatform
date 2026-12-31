@@ -116,6 +116,8 @@ struct SubscriptionValueTests {
         await viewModel.load()
         #expect(viewModel.discountUsedThisMonth)
 
+        // A code is only taken on the code choice, so the refusal is asserted where the field exists.
+        viewModel.select(.coupon)
         viewModel.promoInput = "STUDY20"
         viewModel.applyPromo()
 
@@ -161,6 +163,7 @@ struct SubscriptionValueTests {
         #expect(viewModel.requiresPaymentMethod == false)
         #expect(viewModel.canPay, "no card is needed")
         #expect(viewModel.cardRequiredHint == nil)
+        #expect(viewModel.chooseMethodHint == nil, "a covered order needs no choice at all")
         #expect(viewModel.payTitle == L10n.subscriptionCompleteOrder.string)
 
         // And the order is honoured at BHD 0.000 rather than refused.
@@ -362,6 +365,10 @@ struct SubscriptionValueTests {
         #expect(subscription.paidFils == 7_500, "the value of the period, after the credit")
         #expect(receipt.walletFils == 1_450)
         #expect(receipt.amountFils == 6_050, "what the card was asked for")
+        // The receipt's total is the PERIOD, not the charge — the same figure the subscription
+        // records, so the two cannot report different prices for one purchase.
+        #expect(receipt.fullTotalFils == 7_500)
+        #expect(receipt.fullTotalFils == subscription.paidFils)
 
         let rows = try await wallet.entries(for: "u1")
         #expect(rows.count == 2, "one credit, one debit")
@@ -422,14 +429,100 @@ struct SubscriptionValueTests {
 
         #expect(annual.changeAllowed)
         #expect(annual.upgradeCreditFils == 1_450, "2.900 × 15 / 30, the upgrade's arithmetic")
-        #expect(annual.walletRow?.value.contains("1.450") == true)
 
-        // The annual list price, less that credit: the same order shape a Plus → Pro upgrade has.
+        // FULL PRICE IS THE DEFAULT, and it still CREATES the credit: the unused value of the month
+        // being left goes to the wallet in full, whether or not this order spends it.
+        let fullPrice = try #require(annual.order)
+        #expect(annual.choice == .fullPrice)
+        #expect(fullPrice.walletFils == 0, "nothing is spent without the wallet choice")
+        #expect(annual.walletRow == nil)
+        #expect(fullPrice.totalFils == 19_000)
+        #expect(fullPrice.pendingCreditFils == 1_450, "the whole unused month, in full")
+        #expect(annual.upgradeCreditNote?.contains("1.450") == true,
+                "the summary says the credit arrives rather than leaving it to be discovered")
+
+        // The wallet choice spends it, and the annotation on the summary goes away because the money
+        // is now on screen as a deduction instead.
+        annual.select(.wallet)
         let order = try #require(annual.order)
         #expect(order.plan == .plus)
         #expect(order.term == .annual)
+        #expect(order.walletFils == 1_450)
         #expect(order.totalFils == 17_550, "19.000 − 1.450")
+        #expect(annual.walletRow?.value.contains("1.450") == true)
         #expect(order.pendingCreditFils == 1_450)
+        #expect(annual.upgradeCreditNote == nil)
+    }
+
+    @Test("An upgrade credits the full unused value even when the order spends only part of it")
+    func upgradeCreditsTheFullUnusedValue() async throws {
+        // A year of Plus with almost all of it left is worth far more than a month of Pro, so the
+        // order can only spend part of the credit. That is the case the old rule got wrong: it
+        // capped the ledger credit at whatever the order consumed, silently dropping the rest.
+        let plus = Subscription(
+            id: "u1", plan: .plus, status: .active,
+            periodStart: try date(2027, 1, 1), periodEnd: try date(2028, 1, 1),
+            tapChargeId: "chg_1", autoRenews: true, term: .annual, paidFils: 19_000
+        )
+        let store = InMemorySubscriptionStore(seededWith: [plus])
+        let now = try date(2027, 1, 2)
+
+        let checkout = CheckoutViewModel(
+            uid: "u1", plan: .pro, term: .monthly, store: store, now: { now }
+        )
+        await checkout.load()
+        checkout.select(.wallet)
+        // The LARGEST offered share, so the order consumes as much of the price as any choice allows —
+        // and still less than the whole of a credit this size, which is the case the old rule got wrong.
+        checkout.walletPercent = 70
+
+        let order = try #require(checkout.order)
+        let credit = checkout.upgradeCreditFils
+
+        #expect(credit > 7_500, "a year with 363 days left is worth more than a month of Pro")
+        #expect(order.walletFils == 5_250, "70 % of the month, the most any share can spend")
+        #expect(order.totalFils == 2_250, "7 500 − 5 250, left on the card")
+        #expect(credit > order.walletFils, "so the order can only spend PART of the credit")
+
+        #expect(order.pendingCreditFils == credit,
+                "the whole unused value is credited, not just the part this order consumed")
+    }
+
+    @Test("A declined upgrade writes no credit and no debit")
+    func declinedUpgradeWritesNothing() async throws {
+        let start = try date(2027, 1, 1)
+        let end = try date(2027, 1, 31)
+        let now = try date(2027, 1, 15)
+
+        let plus = Subscription(
+            id: "u1", plan: .plus, status: .active,
+            periodStart: start, periodEnd: end, tapChargeId: "chg_1",
+            autoRenews: true, term: .monthly, paidFils: 2_900
+        )
+        let store = InMemorySubscriptionStore(seededWith: [plus])
+        let wallet = InMemoryWalletStore()
+        let gateway = SimulatedTapGateway(store: store, wallet: wallet, latency: .zero)
+        await gateway.forceFailure(.cardDeclined)
+
+        let checkout = CheckoutViewModel(
+            uid: "u1", plan: .pro, term: .monthly, store: store, wallet: wallet, now: { now }
+        )
+        await checkout.load()
+        checkout.select(.wallet)
+
+        let order = try #require(checkout.order)
+        #expect(order.pendingCreditFils == 1_450, "the order still CARRIES the credit…")
+
+        let outcome = try await gateway.startCheckout(order: order, method: .benefitPay)
+        guard case .failed = outcome else {
+            Issue.record("the charge must be declined, got \(outcome)")
+            return
+        }
+
+        // …and a decline writes neither row: the credit is a consequence of the purchase, not of
+        // asking for one.
+        #expect(try await wallet.entries(for: "u1").isEmpty)
+        #expect(try await wallet.balance(for: "u1") == 0)
     }
 
     @Test("An annual → monthly attempt is refused at the checkout and produces no credit")

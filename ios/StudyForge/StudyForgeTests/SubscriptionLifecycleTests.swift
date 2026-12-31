@@ -110,6 +110,8 @@ struct SubscriptionLifecycleTests {
             gateway: gateway,
             savedCards: InMemorySavedCardStore(seededWith: ["u1": [card(last4: "0002")]])
         )
+        // The sandbox rule is about a CARD, so Card is the choice — nothing is pre-selected.
+        viewModel.method = .card
         await viewModel.loadSavedCards()
 
         await viewModel.pay()

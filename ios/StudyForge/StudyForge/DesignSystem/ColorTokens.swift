@@ -179,4 +179,46 @@ enum ColorTokens {
             return all[hash % all.count]
         }
     }
+
+    // MARK: Tool chips
+    //
+    // The coloured chip in front of a Study-tools card, and in front of the section buttons on
+    // Progress and Subscription. A chip is a FILL with a glyph on it, so every value here is chosen to
+    // carry `onAccent` (near-black #0F172A) legibly: all seven sit comfortably above the 3:1 minimum
+    // WCAG asks of a non-text graphic, and most are well past 4.5:1. None is used for text.
+    //
+    // WHERE THE HUE ALREADY EXISTS, THE SEMANTIC TOKEN IS REUSED rather than copied: orange is
+    // `warning`, green is `success`, red is `error`. Only the four hues the system had no name for —
+    // violet, sky, coral and pink — are declared here, each with its own light and dark value like
+    // every other token in this file.
+    //
+    // WHY NOT `ColorTokens.Subject`: that palette is deliberately eight hues with no violet or pink in
+    // it, so a stack of course tags cannot assemble itself into the AI-gradient look. These chips are
+    // separate marks on a different screen and do not undermine that rule, so they get their own
+    // namespace instead of diluting it.
+    enum Tool {
+
+        /// Purple — Flashcards. The one hue the palette was missing for a "cards" mark.
+        static let flashcards       = Color(light: 0x8B5CF6, dark: 0xA78BFA)
+
+        /// Orange — Spaced repetition. The design system's amber, as a fill with a dark glyph on it.
+        static let spacedRepetition = warning
+
+        /// Green — what was recalled; red — what was forgotten. Both are the semantic fills.
+        static let activeRecall     = success
+        static let forgotten        = error
+
+        /// Coral — Quizzes. Between the amber and the rose, and distinct from both.
+        static let quizzes          = Color(light: 0xFB7185, dark: 0xFDA4AF)
+
+        /// Blue — AI summaries. A lighter blue than `primary`, which is tuned to be read AS TEXT and is
+        /// far too dark to carry a glyph.
+        static let summaries        = Color(light: 0x38BDF8, dark: 0x7DD3FC)
+
+        /// Pink — Study companion. Warm, and apart from the violet beside it in the grid.
+        static let companion        = Color(light: 0xEC4899, dark: 0xF472B6)
+
+        /// Green — Study materials. `success`, the same green the plan card's "Done" uses.
+        static let materials        = success
+    }
 }
