@@ -126,6 +126,34 @@ final class AppContainer {
     /// test upload into `InMemoryMediaStorageService` and touch no network.
     let media: any MediaStorageService
 
+    /// The demo-data switchboard (DEBUG): seeds or clears the in-memory demo profile the
+    /// developer tools offer. Owned by the container so the Home card and the tool sheet read
+    /// one state rather than each holding their own.
+    let demo: DemoDataCenter
+
+    /// The local copies that belong to the signed-in account, or `nil` in a preview/test where
+    /// there is nothing on disk to clear. `SignOutCoordinator` calls it when the student chooses
+    /// "log out and remove offline copies".
+    let offlineCopies: (any OfflineCopyClearing)?
+
+    /// The reminder scheduler the Profile screen lists upcoming reminders from (F14).
+    let studyReminders: any StudyReminderScheduler
+
+    /// The per-material cover images the library card and Recently deleted render (F02).
+    let materialCovers: (any MaterialCoverStore)?
+
+    /// F02-c — the last page read in each material, so the reader reopens where the student left it.
+    let readingPosition: any ReadingPositionStoring
+
+    /// F02-e — where the library's search text, sort and filter are kept between launches.
+    let libraryBrowseState: any LibraryBrowseStateStoring
+
+    /// F14 — the one pending notification route, shared by the bell and the inbox.
+    let notificationRoute: NotificationRoute
+
+    /// F14 — the bell's unread count, read from the store and written to the app badge.
+    @MainActor let notificationBadge: NotificationBadgeModel
+
     /// The student's saved AI summaries (F03). LOCAL-FIRST, like `materials`, and owned by the
     /// same "no source file leaves the device" decision, a summary is derived from text that
     /// already lives here. Protocol-backed so a screen can be previewed and tested with
@@ -343,6 +371,15 @@ final class AppContainer {
     /// screen summarises the steps it HAS.
     private(set) var storedProfile: StoredProfile?
 
+    /// The student's saved format preference, for the AI generators (B02).
+    ///
+    /// Falls back to `.visual` only when the profile has not been read or has no answer.
+    var learningStyle: LearningStyle { storedProfile?.learningStyle ?? .visual }
+
+    /// The student's saved target grade (B03), for the AI prompts — `nil` when unanswered,
+    /// in which case the prompt adds no ambition line at all.
+    var targetGrade: TargetGrade? { storedProfile?.targetGrade }
+
     /// The auth-state observation task.
     ///
     /// Held behind a `Mutex` and marked `nonisolated` so `deinit`, which is not
@@ -358,6 +395,13 @@ final class AppContainer {
         courseCatalogue: any CourseCatalogueStore = SeededCourseCatalogueStore(),
         // Defaulted so a container built for a preview or a test needs no disk: see `materials`.
         materials: any MaterialStore = InMemoryMaterialStore(),
+        offlineCopies: (any OfflineCopyClearing)? = nil,
+        studyReminders: any StudyReminderScheduler = InMemoryStudyReminderScheduler(),
+        materialCovers: (any MaterialCoverStore)? = nil,
+        readingPosition: any ReadingPositionStoring = InMemoryReadingPositionStore(),
+        libraryBrowseState: any LibraryBrowseStateStoring = InMemoryLibraryBrowseStateStore(),
+        notificationRoute: NotificationRoute? = nil,
+        notificationBadge: NotificationBadgeModel? = nil,
         media: any MediaStorageService = InMemoryMediaStorageService(),
         summaries: any SummaryStore = InMemorySummaryStore(),
         // Tier 1 is the real Gemini engine, not the mock: the demo runs in the Simulator, where
@@ -426,6 +470,14 @@ final class AppContainer {
         self.courseCatalogue = courseCatalogue
         self.materials = materials
         self.media = media
+        self.demo = DemoDataCenter()
+        self.offlineCopies = offlineCopies
+        self.studyReminders = studyReminders
+        self.materialCovers = materialCovers
+        self.readingPosition = readingPosition
+        self.libraryBrowseState = libraryBrowseState
+        self.notificationRoute = notificationRoute ?? NotificationRoute()
+        self.notificationBadge = notificationBadge ?? NotificationBadgeModel(store: notifications)
         self.summaries = summaries
         self.ai = ai
         self.decks = decks
@@ -938,7 +990,14 @@ extension AppContainer {
     static func previewing(
         session: UserSession? = .preview,
         hasCompletedOnboarding: Bool = true,
-        profileStatus: ProfileStatus = .complete
+        profileStatus: ProfileStatus = .complete,
+        studyPlans: (any StudyPlanStore)? = nil,
+        materials: (any MaterialStore)? = nil,
+        summaries: (any SummaryStore)? = nil,
+        decks: (any DeckStore)? = nil,
+        quizzes: (any QuizStore)? = nil,
+        notifications: (any NotificationStore)? = nil,
+        groups: (any GroupStore)? = nil
     ) -> AppContainer {
         let auth = MockAuthService(
             initialState: session.map { AuthState.signedIn($0) } ?? .signedOut,
@@ -957,6 +1016,13 @@ extension AppContainer {
             firebaseSource: .localEmulator,
             auth: auth,
             profile: profile,
+            materials: materials ?? InMemoryMaterialStore(),
+            summaries: summaries ?? InMemorySummaryStore(),
+            decks: decks ?? InMemoryDeckStore(),
+            quizzes: quizzes ?? InMemoryQuizStore(),
+            studyPlans: studyPlans ?? InMemoryStudyPlanStore(),
+            groups: groups ?? InMemoryGroupStore(),
+            notifications: notifications ?? InMemoryNotificationStore(),
             // In-memory, never UserDefaults: a preview must not mutate the developer's
             // real onboarding flag.
             onboarding: InMemoryOnboardingStore(hasCompletedOnboarding: hasCompletedOnboarding)

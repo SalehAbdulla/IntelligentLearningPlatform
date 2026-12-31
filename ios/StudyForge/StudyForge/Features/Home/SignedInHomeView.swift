@@ -5,19 +5,22 @@
 //  F07 / B05, `15_Home_Dashboard_Student`: where an authenticated user lands until the
 //  role-specific tab bars exist.
 //
-//  WHAT THIS SCREEN IS
-//  -------------------
-//  The student home as the design draws it: a greeting with the streak pill, today's plan,
-//  the due-cards badge, and the four quick actions (Upload, Summaries, Quizzes, Plan).
+//  WHAT THIS SCREEN IS (after the Home simplification)
+//  ---------------------------------------------------
+//  Top to bottom:
+//    · Header   greeting + bell, then the 7-day streak strip (dots for the week, flame + count).
+//    · Hero     "Today": paged session cards when a plan exists (or the compact no-plan hero).
+//    · Quick actions  a horizontal chip row: Upload · Summarise · Quizzes · Study plan.
+//    · Due now  ONE row card merging the due cards and quizzes, split by a hairline.
+//    · Continue studying  a horizontal carousel of recent materials (hidden when empty).
+//    · Development  DEBUG-only, collapsed, at the very bottom.
+//  At most two horizontal scrollers are on screen at once: the quick-action chips always, plus
+//  either the hero's session pager (when a plan has sessions today) or the Continue carousel.
+//
 //  Every number on it is read from stores the app already keeps, the streak from
 //  `ProgressCalculator` through the dashboard's view model, today's sessions from the plan
 //  store, the due count from the deck store, so nothing is faked: an element whose source
 //  has no data stays hidden rather than showing an invented value.
-//
-//  It also still answers F01's diagnostic question. The capability card renders WHO the app
-//  thinks you are and WHICH capabilities the ID token granted, so when claims are
-//  misconfigured the bug surfaces here, role and plan are exactly what `CustomClaims`
-//  resolves, instead of being guessed at from a missing tab.
 //
 //  The S0 development surfaces stay reachable from here, DEBUG-only, so they remain
 //  demonstrable without cluttering the product path.
@@ -37,420 +40,603 @@ struct SignedInHomeView: View {
     /// B05's data: today's plan, the streak and the due-cards count (F07).
     @State private var homeViewModel: StudentHomeViewModel
 
-    /// Sign-out is asynchronous; the button shows progress rather than appearing inert.
-    @State private var isSigningOut = false
+    /// Unread notifications for the bell's badge — read from the ONE shared model (F14-b), so the
+    /// bell cannot disagree with the inbox after a row is marked read there.
+    private var unreadNotifications: Int? { container.notificationBadge.unread }
 
-    init(container: AppContainer) {
+    /// One route for the Home's pushed destinations (decks, quizzes, the plan, the library). One
+    /// binding rather than four `isPresented` flags so two controls can never fight over the same
+    /// destination — the chips and the "Due now" row open the same screens.
+    @State private var route: HomeRoute?
+
+    /// The recent materials the "Continue studying" carousel shows (loaded in `.task` from the
+    /// container's own store; the section is hidden when empty).
+    @State private var recentMaterials: [Material] = []
+
+    /// DEBUG only: whether the Development DisclosureGroup at the bottom of the screen is open.
+    /// Collapsed by default so the tools are reachable without costing a pixel of the dashboard.
+    #if DEBUG
+    @State private var showsDevelopment = false
+
+    /// The token the `.task` below watches: `demo.reloadToken` in DEBUG, a constant otherwise.
+    private var demoReloadToken: Int {
+        #if DEBUG
+        container.demo.reloadToken
+        #else
+        0
+        #endif
+    }
+    #endif
+
+    /// Sign-out is asynchronous; the button shows progress rather than appearing inert.
+
+    /// Preview-only: opens the screen scrolled to the bottom, so a preview can show the scrolled
+    /// state (the top fade over the clock, the bar over content). Never set by the app.
+    var previewScrolled: Bool = false
+
+    init(container: AppContainer, previewScrolled: Bool = false) {
         self.container = container
+        self.previewScrolled = previewScrolled
         _homeViewModel = State(initialValue: StudentHomeViewModel(
             store: container.studyPlans,
             materials: container.materials,
             decks: container.decks,
             quizzes: container.quizzes,
-            profile: container.profile,
-            // Home's plan copy records the automatic Done from the same activity seam.
-            activity: container.studyActivity
+            profile: container.profile
         ))
     }
 
     private var session: UserSession? { container.session }
+
+    /// Step 1 (Home simplification): the Home header.
+    ///
+    ///   Row 1  greeting (ONE line, shrinks to 80%) .......... bell (44 pt, with SFToolbarBadge)
+    ///   Row 2  the 7-day streak strip (Mon → Sun dots, today ringed, flame + count at the end)
+    ///
+    /// The date line is gone — it added little — and the streak chip is now the strip: seven
+    /// dots say WHAT the streak is made of, and at 0 they are empty with no "Start your streak"
+    /// text. At accessibility sizes the rows stack vertically.
+    private func header(for session: UserSession) -> some View {
+        let greeting = SFGreetingHeader(
+            name: session.displayName,
+            streakDays: nil,
+            streakValue: { homeViewModel.streakValue($0) },
+            streakLabel: homeViewModel.streakLabel,
+            // At accessibility sizes the header stacks the greeting and the bell, and the
+            // greeting must NOT stay the one-line shrink form — it was truncating "Good
+            // afternoon,…" at AX3 (seen on the simulator). The stacked form wraps instead.
+            combinesLines: !dynamicTypeSize.isAccessibilitySize
+        )
+
+        let streak = SFStreakWeekStrip(
+            activity: homeViewModel.weeklyActivity,
+            streakDays: homeViewModel.streakDays,
+            label: homeViewModel.streakLabel
+        )
+
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Spacing.s2) {
+                    greeting
+                    HStack {
+                        Spacer(minLength: 0)
+                        notificationsButton
+                    }
+                    streak
+                }
+            } else {
+                // Step 4 spacing trim: 4 pt between the greeting row and the streak strip
+                // (was 8) — the two read as one header block, and the 4 pt is given back to the
+                // content below (which must fit above the tab bar at rest).
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    HStack(alignment: .center, spacing: Spacing.s3) {
+                        greeting
+                        Spacer(minLength: Spacing.s2)
+                        notificationsButton
+                    }
+
+                    streak
+                }
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
                     if let session {
-                        homeHeader(for: session)
+                        // Step 1: row 1 = greeting on ONE line + the bell (trailing);
+                        // row 2 = the 7-day streak strip. The date line is gone.
+                        // At accessibility sizes the rows stack vertically.
+                        header(for: session)
                     }
 
-                    todayPlanCard
+                    staggered(0) { heroCard }
 
-                    // F06 — the calendar's next three items, directly under today's plan, tapping
-                    // through to the calendar itself.
-                    MyCalendarCard(planStore: container.studyPlans)
+                    // Step 2: the quick actions are a horizontal chip row — and the first chip
+                    // is inset by the same screen margin as the cards above.
+                    staggered(1) { quickActions }
 
+                    // Step 1: one "Due now" row merges the old due tiles.
                     if homeViewModel.hasLoaded {
-                        dueCardsLink(count: homeViewModel.dueCards)
+                        staggered(2) { dueNowRow }
                     }
 
-                    quickActions
-
-                    if let session {
-                        capabilitiesCard(for: session)
+                    // Step 3: Continue studying — hidden when there is nothing to show (and while
+                    // the hero is paged, so the screen never has more than two scrollers).
+                    if showsContinueStudying {
+                        staggered(3) { continueStudying }
                     }
 
-                    // The spine is the tab bar now; these rows are the second-level places
-                    // that belong to no single tab, and the wide-screen discoverability the
-                    // dashboard has always carried. Grouped into one card so the icons read
-                    // as a column instead of nine loose labels.
-                    VStack(spacing: 0) {
-                        progressLink
-                        linkDivider
-                        foldersLink
-                        linkDivider
-                        bookmarksLink
-                        linkDivider
-                        groupsLink
-                        linkDivider
-                        if let session {
-                            recallLink(for: session)
-                            linkDivider
-                        }
-                        notificationsLink
-                        linkDivider
-                        searchLink
-                        linkDivider
-                        coachLink
-                        linkDivider
-                        profileLink
-                        linkDivider
-                        subscriptionLink
-                        linkDivider
-                        settingsLink
-
-                        // K07 is an ADMIN surface: offering it to a student would be a control
-                        // they can never use, which is worse than no control, the same rule
-                        // the folder and bookmark screens apply to permissions.
-                        if session?.role == .admin {
-                            linkDivider
-                            adminLink
-                        }
-
-                        // F11 is a TUTOR surface, gated the same way. `isTutor` is true for a
-                        // tutor OR an admin, matching `firestore.rules`' `isTutor()`, so the
-                        // link and the rules agree about who may open the studio.
-                        if session?.isTutor == true {
-                            linkDivider
-                            tutorLink
-                        }
-                    }
-                    .padding(.horizontal, Spacing.s4)
-                    .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-
+                    // Step 5: the capability read-out moved to Profile (a DEBUG row there),
+                    // and the Development section is a collapsed DisclosureGroup at the very
+                    // bottom of the DEBUG build only.
                     #if DEBUG
-                    developmentCard
+                    staggered(4) { developmentCard }
                     #endif
-
-                    signOutButton
                 }
-                .padding(Layout.screenMargin)
+                // Step 4 spacing trim: 12 pt above the greeting (was 16), 16 pt on the other
+                // three sides — the top edge is the first thing the reader's eye skips, and the
+                // 4 pt is what lets the Continue studying card end above the tab bar at rest.
+                .padding(.horizontal, Layout.screenMargin)
+                .padding(.top, Spacing.s3)
+                .padding(.bottom, Layout.screenMargin)
                 .frame(maxWidth: Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
             }
-            .task { await homeViewModel.load() }
+            // DEBUG: seeding or clearing demo data bumps `demo.reloadToken`, which re-runs this
+            // `.task` so the screen re-reads without the Developer card needing a handle on the
+            // view model. In a release build there is no demo center to watch.
+            .task(id: demoReloadToken) {
+                await homeViewModel.load()
+                await container.notificationBadge.refresh()
+                // Step 3: the "Continue studying" carousel reads the recent materials directly
+                // from the container's store (the store already sorts newest-first). Empty → the
+                // section hides itself.
+                recentMaterials = (try? await container.materials.all()) ?? []
+                // Step 6: kick off the staggered reveal once the data has landed (Reduce Motion
+                // ignores it — the sections are just there).
+                revealed = true
+            }
             .background(ColorTokens.surface)
-            // The large title is the tab's name, not a status sentence, "You're signed in"
-            // was a placeholder from before the spine existed, and it read as a claim rather
-            // than a place. The greeting below carries the student's name.
-            .navigationTitle(L10n.tabHome.string)
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                // B05 puts a bell in the header. It is a real route into M01, not a badge
-                // decoration: the inbox link further down is the same destination, and the
-                // toolbar is the one that stays reachable while the plan card is in view.
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        NotificationsInboxView(
-                            store: container.notifications,
-                            plans: container.studyPlans
-                        )
-                    } label: {
-                        Image(systemName: "bell")
-                    }
-                    .accessibilityLabel(L10n.notificationInboxTitle.string)
+            // Preview-only: the scrolled state (see `previewScrolled`). Nothing in the app sets it.
+            .defaultScrollAnchor(previewScrolled ? .bottom : .top)
+            // NO NAVIGATION BAR ON HOME.
+            //
+            // Reported twice: first "we are repeating the page name, where it's already exists
+            // in the bottom navbar", then "the key and the notification are taking too much
+            // space at the top". Both are the same root cause — once the titles went, the bar
+            // survived only to hold two icons, i.e. ~44 pt of chrome above a screen whose first
+            // useful pixel is the greeting.
+            //
+            // So: the bar is gone, the bell moved into the greeting row, and the DEBUG account
+            // switcher moved to Profile, where switching accounts belongs anyway. Pushed screens
+            // are unaffected — each brings its own bar and its own back button.
+            .toolbar(.hidden, for: .navigationBar)
+            // F14: this is the Home tab's consumer. The delegate wrote a pending target into
+            // `notificationRoute` (`NotificationRoute`); the shell switched to the owning tab; this
+            // modifier takes what Home owns (decks, quizzes, groups, the plan) and pushes it inside
+            // Home's own stack. `progress` belongs to the Progress tab and is never taken here.
+            // INSIDE the stack, because `navigationDestination` only works on a stack's content.
+            .notificationDestinations(
+                route: container.notificationRoute,
+                container: container,
+                tab: .home
+            )
+            // The one Home route: the quick-action chips and the "Due now" row push these.
+            .navigationDestination(item: $route) { route in
+                switch route {
+                case .decks:
+                    DeckListView(
+                        materialStore: container.materials,
+                        deckStore: container.decks,
+                        router: container.ai
+                    )
+                case .quizzes:
+                    QuizListView(
+                        materialStore: container.materials,
+                        quizStore: container.quizzes,
+                        router: container.ai
+                    )
+                case .plan:
+                    StudyPlanView(store: container.studyPlans)
+                case .library:
+                    libraryDestination
                 }
-
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        SettingsView(container: container)
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel(L10n.notificationSettingsTitle.string)
-                }
-            }
-            // DEBUG only: the `key` toolbar button, so a demo can switch accounts from here
-            // rather than having to sign out first. It is the same modifier the log-in screen
-            // uses, one entry point, two places it is reachable from.
-            .developerAccountSwitcher(container)
-        }
-    }
-
-    // MARK: Greeting header (B05)
-
-    /// The greeting header: the student's name, with the streak pill when `ProgressCalculator`
-    /// has real activity to count. The pill is omitted rather than zeroed while the snapshot
-    /// has no data, a "0 day streak" would claim a fact the stores cannot support.
-    private func homeHeader(for session: UserSession) -> some View {
-        HStack(alignment: .center, spacing: Spacing.s3) {
-            Text(session.displayName)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            if let days = homeViewModel.streakDays {
-                streakPill(days: days)
             }
         }
     }
 
-    private func streakPill(days: Int) -> some View {
-        HStack(spacing: Spacing.s1) {
-            Image(systemName: "flame.fill")
-                .font(.sfFootnote)
-            Text(homeViewModel.streakValue(days))
+    /// The destinations Home pushes: the deck list, the quiz list, the plan, the library.
+    private enum HomeRoute: Hashable {
+        case decks
+        case quizzes
+        case plan
+        case library
+    }
+
+    // MARK: Notifications (B05)
+
+    /// The bell and its unread badge, as a control in the content rather than in a navigation bar.
+    ///
+    /// It sits in the greeting row at a full 44 pt target, so it reads as part of the header
+    /// rather than as chrome floating above it. The badge is the only reason a bell earns a place
+    /// at all: without it the icon says "there is a screen here", with it the icon says
+    /// "something is waiting".
+    private var notificationsButton: some View {
+        NavigationLink {
+            NotificationsInboxView(
+                store: container.notifications,
+                plans: container.studyPlans
+            )
+        } label: {
+            Image(systemName: "bell")
                 .font(.sfBodyEmph)
-        }
-        .padding(.horizontal, Spacing.s3)
-        .padding(.vertical, Spacing.s2)
-        .background(ColorTokens.primaryContainer, in: Capsule())
-        .foregroundStyle(ColorTokens.textPrimary)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(homeViewModel.streakLabel)
-        .accessibilityValue(homeViewModel.streakValue(days))
-    }
-
-    // MARK: Today's plan (B05)
-
-    /// The plan hero card. The whole card taps through to the week view, as the design's
-    /// "taps into the plan" requires, and a failed read shows the banner instead of claiming
-    /// the student has no plan.
-    @ViewBuilder
-    private var todayPlanCard: some View {
-        if let error = homeViewModel.planError {
-            SFErrorBanner(error: error, onRecover: { Task { await homeViewModel.load() } })
-        } else {
-            NavigationLink {
-                StudyPlanView(store: container.studyPlans, activity: container.studyActivity)
-            } label: {
-                VStack(alignment: .leading, spacing: Spacing.s3) {
-                    HStack(spacing: Spacing.s2) {
-                        Image(systemName: "calendar")
-                            .font(.sfSubhead)
-                            .foregroundStyle(ColorTokens.primary)
-                            .accessibilityHidden(true)
-                        Text(homeViewModel.planHeading)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                        Spacer(minLength: Spacing.s2)
-                        Image(systemName: "chevron.forward")
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textTertiary)
-                            .accessibilityHidden(true)
-                    }
-                    planCardContent
+                .foregroundStyle(ColorTokens.textSecondary)
+                .frame(width: Layout.minTouchTarget, height: Layout.minTouchTarget)
+                .background(ColorTokens.surfaceVariant, in: .circle)
+                .sfHairline(radius: Radius.full)
+                .overlay(alignment: .topTrailing) {
+                    SFToolbarBadge(count: unreadNotifications ?? 0)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Spacing.s4)
-                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.xl))
-            }
-            .buttonStyle(.plain)
         }
+        .buttonStyle(.sfPress)
+        .accessibilityLabel(L10n.notificationInboxTitle.string)
+        .accessibilityValue(unreadNotifications.map { Text("\($0)") } ?? Text(""))
     }
 
-    @ViewBuilder
-    private var planCardContent: some View {
-        if !homeViewModel.hasLoaded {
-            // Before the stores have answered, no claim at all, not even "no plan".
-            ProgressView()
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else if homeViewModel.plan == nil {
-            VStack(alignment: .leading, spacing: Spacing.s1) {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Step 6: staggered appear animation for the Home sections. `revealed` flips on appear;
+    /// each section fades and lifts by a small offset, staggered by its index. Reduce Motion
+    /// skips the whole thing (the sections are simply there).
+    @State private var revealed = false
+
+    private func staggered<Content: View>(_ index: Int, @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .opacity(reduceMotion || revealed ? 1 : 0)
+            .offset(y: reduceMotion || revealed ? 0 : 12)
+            .animation(
+                Motion.respecting(Motion.smooth.delay(Double(index) * 0.06), reduceMotion: reduceMotion),
+                value: revealed
+            )
+    }
+
+    // MARK: Due now (step 1)
+
+    /// ONE "Due now" row: the two old tiles — what is due NOW (cards) and what is waiting to be
+    /// TAKEN (quizzes) — merged into a card of two compact tappable segments split by a hairline.
+    ///
+    /// The left segment opens the deck list (E01) and the right one the quiz list; each is its
+    /// own button. A store that has not answered leaves its segment in its empty state rather
+    /// than showing an invented zero.
+    private var dueNowRow: some View {
+        SFDueNowRow(
+            cards: SFDueNowRow.Segment(
+                id: "cards",
+                systemImage: "rectangle.stack",
+                count: homeViewModel.dueCards,
+                label: homeViewModel.cardsDueLabel,
+                emptyTitle: L10n.homeCardsDueEmptyTitle.string,
+                emptyBody: L10n.homeCardsDueEmptyBody.string
+            ),
+            quizzes: SFDueNowRow.Segment(
+                id: "quizzes",
+                systemImage: "checklist",
+                count: homeViewModel.quizCount,
+                label: homeViewModel.quizzesLabel,
+                emptyTitle: L10n.homeQuizzesEmptyTitle.string,
+                emptyBody: L10n.homeQuizzesEmptyBody.string
+            ),
+            cardsAction: { route = .decks },
+            quizzesAction: { route = .quizzes }
+        )
+    }
+
+    // MARK: Continue studying (step 3)
+
+    /// The continuing section is shown only when there is at least one recent material AND the
+    /// hero is NOT itself a horizontal pager (step 5: max two horizontal scrollers on Home at
+    /// once — the pager counts as one, the quick-action chips as another, so the carousel gives
+    /// way to the pager).
+    private var showsContinueStudying: Bool {
+        !recentMaterials.isEmpty && !isHeroPaged
+    }
+
+    /// True when the hero shows today's sessions as paged cards (a plan with pending sessions).
+    private var isHeroPaged: Bool {
+        homeViewModel.hasLoaded && homeViewModel.nextSession != nil
+    }
+
+    private var continueStudying: some View {
+        SFContinueStudyingCarousel(
+            materials: recentMaterials,
+            materialDestination: { material in
+                AnyView(MaterialDetailView(container: container, material: material))
+            },
+            seeAllDestination: { AnyView(libraryDestination) }
+        )
+    }
+
+    /// Step 5: the NO-PLAN hero, compact — a calendar icon, "No plan yet", one line of body
+    /// text, and a full-width accent-gradient "Build a study plan" button (52 pt, press style +
+    /// haptic). A smaller height than the full hero: there is no ring, no timeline and no
+    /// "Today" label to carry, because there are no sessions to show.
+    private var compactNoPlanHero: some View {
+        // Step 4 spacing trim: the hero's internal gap and vertical padding are the first place
+        // to give when the screen is a few points too tall (the "Continue studying" card
+        // otherwise runs under the tab bar on the no-plan screen). The components are unchanged.
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            HStack(alignment: .center, spacing: Spacing.s2) {
+                Image(systemName: "calendar.badge.plus")
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .accessibilityHidden(true)
+
                 Text(homeViewModel.planEmptyTitle)
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.textPrimary)
-                Text(homeViewModel.planEmptyBody)
-                    .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-        } else if homeViewModel.todaySessions.isEmpty {
-            Text(homeViewModel.planNoSessionsTitle)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-        } else {
-            VStack(alignment: .leading, spacing: Spacing.s3) {
-                ForEach(Array(homeViewModel.todaySessions.prefix(3))) { session in
-                    planRow(session)
-                }
-            }
-        }
-    }
-
-    /// One row of today's plan, the week view's session row, read-only: the actions (mark done,
-    /// skip, reschedule) live in G06 where the full session is on screen.
-    ///
-    /// The status comes from the SAME derivation the sheet and the week chip use (`sessionChip`), so
-    /// a session cannot read "Not started" here and "Missed" one screen away. Only the missed state
-    /// looks different from before — amber text, the token the design system ships for AA on text.
-    private func planRow(_ session: StudySession) -> some View {
-        let chip = homeViewModel.sessionChip(for: session)
-        let detail = "\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))"
-
-        return VStack(alignment: .leading, spacing: Spacing.s1) {
-            Text(session.subject)
-                .font(.sfBodyEmph)
-                .foregroundStyle(chip.isMissed ? ColorTokens.warningText : ColorTokens.textPrimary)
-                .strikethrough(chip.isStruckThrough)
-
-            Text(detail)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(chip.isDimmed ? 0.6 : 1)
-        // One announcement, with the status word in it: a combined element would read the two rows
-        // but never say "Missed" or "Done", and colour is not information to a screen reader.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(session.subject), \(chip.statusText), \(detail)")
-    }
-
-    // MARK: Capabilities
-
-    private func capabilitiesCard(for session: UserSession) -> some View {
-        // Rendered from the resolved session, which comes from the ID token's claims. If
-        // this ever disagrees with the Firestore document, the CLAIMS are authoritative,
-        // they are what Firestore rules read.
-        VStack(alignment: .leading, spacing: Spacing.s3) {
-            HStack(spacing: Spacing.s2) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.primary)
-                    .accessibilityHidden(true)
-                Text(L10n.homeCapabilitiesHeading.string)
-                    .font(.sfSubhead)
-                    .foregroundStyle(ColorTokens.textSecondary)
-            }
-            .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
-            capabilityRow(L10n.homeRoleLabel.string, session.role.displayName)
-            capabilityRow(L10n.homePlanLabel.string, session.plan.displayName)
-            capabilityRow(
-                L10n.homeTutorStudioLabel.string,
-                session.isTutor ? L10n.homeAvailable.string : L10n.homeUnavailable.string
-            )
-            capabilityRow(L10n.homeStudyGroupsLabel.string, "\(session.groupIds.count)")
+            Text(homeViewModel.planEmptyBody)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            NavigationLink {
+                StudyPlanView(store: container.studyPlans)
+            } label: {
+                Text(L10n.homeHeroBuildPlan.string)
+                    .font(.sfTitleS)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Gradients.accentFill, in: .rect(cornerRadius: Radius.m, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                            .strokeBorder(.white.opacity(0.18), lineWidth: 0.75)
+                    }
+                    .shadow(color: ColorTokens.primary.opacity(0.25), radius: 10, y: 4)
+            }
+            .buttonStyle(.sfPress)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Spacing.s4)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        // Step 4 spacing trim: 16 pt horizontal, 12 pt vertical (was 16 all round).
+        .padding(.horizontal, Spacing.s4)
+        .padding(.vertical, Spacing.s3)
+        .background(Gradients.heroBrand, in: .rect(cornerRadius: Radius.l, style: .continuous))
+        .sfHairline(radius: Radius.l)
+        .shadow(
+            color: .black.opacity(Elevation.card.opacity),
+            radius: Elevation.card.radius,
+            y: Elevation.card.y
+        )
     }
 
-    // MARK: Due-cards badge (B05)
+    // MARK: Today hero (B05)
 
-    /// The due-cards badge: how many cards SM-2 has due across every deck, tapping into the deck
-    /// list (E01). Rendered once loading has finished either way: with the count the store
-    /// produced (including a genuine 0), or, when the read failed, the route alone, because a
-    /// zero the store never reported must not be shown.
-    private func dueCardsLink(count: Int?) -> some View {
-        NavigationLink {
-            DeckListView(
-                materialStore: container.materials,
-                deckStore: container.decks,
-                router: container.ai
-            )
-        } label: {
-            HStack(spacing: Spacing.s3) {
-                Image(systemName: "rectangle.stack")
-                    .font(.sfTitleM)
-                    .foregroundStyle(ColorTokens.primary)
+    /// The next session to the sheet where it is started and finished (G06).
+    ///
+    /// A sheet and the SAME plan view model the card reads, so marking the session done on the
+    /// sheet updates the ring behind it. Opening a second plan store here would have shown the
+    /// student a stale card the moment they came back.
+    @State private var heroSession: StudySession?
 
-                VStack(alignment: .leading, spacing: Spacing.s1) {
-                    if let count {
-                        Text("\(count)")
-                            .font(.sfTitleM)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                        Text("\(L10n.deckTitle.string) · \(L10n.deckDueLabel.string)")
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textSecondary)
-                    } else {
-                        // The deck store did not answer: keep the route, drop the number,
-                        // a count it never produced would be invented.
-                        Text(L10n.deckTitle.string)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
-                    }
+    /// The one thing on Home that asks to be tapped: today's next session.
+    ///
+    /// WHY A HERO AND NOT ANOTHER CARD
+    /// -------------------------------
+    /// The old screen opened with a plan card carrying the same weight as everything under it, so
+    /// nothing read as "the next thing to do". This card is the only hero elevation on the screen,
+    /// the only gradient, and the only filled button — three signals that agree. The rest of
+    /// today's sessions follow as paged cards (step 4), not the old vertical timeline.
+    private var heroCard: some View {
+        Group {
+            if let error = homeViewModel.planError {
+                SFErrorBanner(error: error, onRecover: { Task { await homeViewModel.load() } })
+            } else if !homeViewModel.hasLoaded {
+                heroShell {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .tint(ColorTokens.onPrimaryContainer)
                 }
+            } else if homeViewModel.nextSession != nil {
+                // Step 4: today's sessions as horizontally paged cards — the next session
+                // first, then the rest of today's pending sessions, the next card peeking in
+                // from the right. Replaces the vertical timeline.
+                heroShell { heroSessionPager }
+            } else if homeViewModel.plan == nil {
+                // Step 5: NO PLAN yet — a compact card (icon, title, one line, one gradient CTA)
+                // instead of the full hero with its "Today" label and ring. The full hero is for
+                // the day's sessions.
+                compactNoPlanHero
+            } else {
+                heroShell { heroEmpty }
+            }
+        }
+        .sheet(item: $heroSession) { session in
+            StudySessionDetailView(
+                viewModel: homeViewModel.sessionDetailModel,
+                sessionId: session.id
+            )
+        }
+    }
+
+    /// The shared chrome: label, ring, content.
+    private func heroShell<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            HStack(alignment: .center) {
+                Text(L10n.homeHeroToday.string)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
 
                 Spacer(minLength: Spacing.s2)
 
-                Image(systemName: "chevron.forward")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
-            }
-            .padding(Spacing.s4)
-            .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.deckTitle.string)
-            .accessibilityValue(count.map { "\($0) \(L10n.deckDueLabel.string)" } ?? "")
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: Quick actions (B05)
-
-    /// The four quick actions the design routes through this screen. Upload opens the library,
-    /// where F02's import flow and F03's per-material generate sheet live. Summaries opens the
-    /// saved ones to read; generating stays with the material in the library.
-    private var quickActions: some View {
-        LazyVGrid(
-            columns: [
-                GridItem(.flexible(), spacing: Spacing.s3),
-                GridItem(.flexible(), spacing: Spacing.s3),
-            ],
-            spacing: Spacing.s3
-        ) {
-            NavigationLink {
-                libraryDestination
-            } label: {
-                quickTile(L10n.onboardingStepUploadTitle.string, systemImage: "square.and.arrow.up")
-            }
-            NavigationLink {
-                SummaryListView(
-                    store: container.summaries,
-                    materials: container.materials,
-                    router: container.ai
-                ) {
-                    libraryDestination
+                if homeViewModel.hasLoaded, !homeViewModel.todaySessions.isEmpty {
+                    todayProgressRing
                 }
-            } label: {
-                quickTile(SummaryCopy.listTitle, systemImage: "doc.text")
             }
-            NavigationLink {
-                QuizListView(
-                    materialStore: container.materials,
-                    quizStore: container.quizzes,
-                    router: container.ai
-                )
-            } label: {
-                quickTile(L10n.quizTitle.string, systemImage: "checklist")
-            }
-            NavigationLink {
-                StudyPlanView(store: container.studyPlans, activity: container.studyActivity)
-            } label: {
-                quickTile(L10n.planTitle.string, systemImage: "calendar")
-            }
+
+            content()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s5)
+        .background(Gradients.heroBrand, in: .rect(cornerRadius: Radius.xl, style: .continuous))
+        .sfHairline(radius: Radius.xl)
+        .shadow(
+            color: .black.opacity(Elevation.hero.opacity),
+            radius: Elevation.hero.radius,
+            y: Elevation.hero.y
+        )
     }
 
-    private func quickTile(_ title: String, systemImage: String) -> some View {
-        VStack(spacing: Spacing.s2) {
-            Image(systemName: systemImage)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.primary)
-            Text(title)
+    /// How many of today's sessions are finished (completed or skipped — a skipped session no
+    /// longer needs the student's time, same rule as `todayProgress`).
+    private var todayCompleted: Int {
+        homeViewModel.todaySessions.filter { $0.status != .pending }.count
+    }
+
+    private var todayTotal: Int { homeViewModel.todaySessions.count }
+
+    /// Step 3: the ring shows "completed / total" (e.g. "0/3") instead of a bare "0%", with the
+    /// text label next to it and a numeric content transition on the count.
+    ///
+    /// A bare "0%" at the start of the day reads like a score of nothing; "0/3" reads as "three
+    /// sessions ahead, none done yet". The ring's own `SFRing` is unchanged — it still carries the
+    /// fraction as its progress; the number inside is drawn here so it can be a count, not a
+    /// percentage.
+    private var todayProgressRing: some View {
+        HStack(spacing: Spacing.s2) {
+            SFRing(
+                progress: homeViewModel.todayProgress,
+                size: 44,
+                lineWidth: 5,
+                label: L10n.homeHeroProgress.string,
+                centerText: "\(todayCompleted)/\(todayTotal)"
+            )
+            .animation(Motion.respecting(Motion.snappy, reduceMotion: reduceMotion), value: todayCompleted)
+
+            Text(L10n.homeHeroProgress.string)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.onPrimaryContainer)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        // The ring + its caption is a compact stat cluster (44 pt ring, 12 pt label) — at AX3 the
+        // label grew to 31 pt and wrapped into "To-day's progr…" beside a fixed 44 pt ring (26 Dec
+        // 2026). Capped so the cluster stays a cluster; the hero's session card keeps full scaling.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.homeHeroProgress.string)
+        .accessibilityValue("\(todayCompleted) of \(todayTotal)")
+    }
+
+    /// Today's pending sessions, the next one first — the hero's pages (step 4).
+    private var pendingToday: [StudySession] {
+        var sessions: [StudySession] = []
+        if let next = homeViewModel.nextSession { sessions.append(next) }
+        sessions.append(contentsOf: homeViewModel.remainingSessions)
+        return sessions
+    }
+
+    /// Step 4: the hero's paged sessions. First page = the next session (with the Start
+    /// button), then the rest of today's pending sessions; the next card peeks in from the
+    /// right; page dots below. The ring and the "Today" label stay in `heroShell`.
+    private var heroSessionPager: some View {
+        SFHeroSessionPager(
+            sessions: pendingToday,
+            detail: { session in
+                "\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))"
+            },
+            onStart: { session in heroSession = session },
+            previewStartPage: heroPreviewStartPage
+        )
+    }
+
+    /// DEBUG only: `-heroPage <n>` opens the hero on that page, so a screenshot can capture page 2
+    /// without a swipe. Never set by the app; Release always starts on page 1.
+    private var heroPreviewStartPage: Int {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let flag = arguments.firstIndex(of: "-heroPage"),
+           arguments.index(after: flag) < arguments.endIndex,
+           let page = Int(arguments[arguments.index(after: flag)]) {
+            return page
+        }
+        #endif
+        return 0
+    }
+
+    /// Nothing left today, or no plan at all. Both say what to do next rather than showing a
+    /// zero-row card.
+    @ViewBuilder
+    /// Plan exists but there is nothing left to do today (all sessions done or skipped).
+    /// The NO-PLAN case is the compact hero above (step 5).
+    private var heroEmpty: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            Label(homeViewModel.planNoSessionsTitle, systemImage: "checkmark.circle")
                 .font(.sfBodyEmph)
                 .foregroundStyle(ColorTokens.textPrimary)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
+
+            Text(L10n.homeHeroDoneBody.string)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            NavigationLink {
+                StudyPlanView(store: container.studyPlans)
+            } label: {
+                Label(L10n.homeHeroOpenPlan.string, systemImage: "arrow.forward")
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.onPrimaryContainer)
+                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            }
+            .buttonStyle(.sfPress)
         }
-        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
-        .padding(Spacing.s3)
-        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
     }
 
-    /// The library (C08), where Upload lands.
+    // MARK: Quick actions (B05 · chip row, step 2)
+
+    /// The four quick actions as a horizontal chip row — Upload, Summarise, Quizzes, Study plan.
+    ///
+    /// Upload and Summarise both open the library (F02's import flow and F03's per-material
+    /// generate sheet live there, there is no material-agnostic route into either action);
+    /// Quizzes opens the quiz list; Study plan opens the plan. Same four existing destinations
+    /// the 2x2 grid had — only the shape changed: one row of ~48 pt chips instead of a grid
+    /// that took a third of the fold.
+    private var quickActions: some View {
+        SFQuickActionChips(chips: [
+            SFQuickActionChips.Chip(
+                id: "upload",
+                title: L10n.onboardingStepUploadTitle.string,
+                systemImage: "square.and.arrow.up",
+                action: { route = .library }
+            ),
+            SFQuickActionChips.Chip(
+                id: "summarise",
+                title: L10n.librarySummarise.string,
+                systemImage: "doc.text",
+                action: { route = .library }
+            ),
+            SFQuickActionChips.Chip(
+                id: "quizzes",
+                title: L10n.quizTitle.string,
+                systemImage: "checklist",
+                action: { route = .quizzes }
+            ),
+            SFQuickActionChips.Chip(
+                id: "plan",
+                title: L10n.planTitle.string,
+                systemImage: "calendar",
+                action: { route = .plan }
+            ),
+        ])
+    }
+
     private var libraryDestination: some View {
         MaterialLibraryView(
             store: container.materials,
@@ -458,316 +644,245 @@ struct SignedInHomeView: View {
             summaryStore: container.summaries,
             deckStore: container.decks,
             router: container.ai,
-            bookmarkStore: container.bookmarks
+            learningStyle: container.learningStyle,
+            targetGrade: container.targetGrade,
+            bookmarkStore: container.bookmarks,
+            folderStore: container.folders,
+            groupStore: container.groups,
+            quizStore: container.quizzes,
+            recentSearches: container.recentSearches,
+            coursesDestination: { AnyView(CoursesListView(container: container)) },
+            materialDestination: { AnyView(MaterialDetailView(container: container, material: $0)) },
+            generateDestination: { AnyView(MaterialActionsSheet(container: container, material: $0)) },
+            covers: container.materialCovers,
+            browseState: container.libraryBrowseState,
+            ownerName: session?.displayName ?? ""
         )
-    }
-
-    // MARK: Progress
-
-    /// The way into the progress dashboard (G10/G11).
-    private var progressLink: some View {
-        NavigationLink {
-            ProgressDashboardView(
-                materials: container.materials,
-                decks: container.decks,
-                quizzes: container.quizzes,
-                studyPlans: container.studyPlans,
-                profile: container.profile,
-                // Same store the shell passes: the contributions panel lists saved summaries too.
-                summaries: container.summaries
-            )
-        } label: {
-            linkRow(L10n.progressTitle.string, systemImage: "chart.bar")
-        }
-    }
-
-    // MARK: Folders
-
-    /// The way into shared folders (I01).
-    private var foldersLink: some View {
-        NavigationLink {
-            FolderListView(
-                store: container.folders,
-                materials: container.materials,
-                ownerName: session?.displayName ?? "",
-                ownerUid: session?.id,
-                courses: LibraryFolderCourseProvider(materials: container.materials),
-                role: session?.role ?? .student,
-                groups: container.groups
-            )
-        } label: {
-            linkRow(L10n.folderTitle.string, systemImage: "folder")
-        }
-    }
-
-    // MARK: Bookmarks
-
-    /// The way into bookmark collections (I15).
-    ///
-    /// Carries the library's stores as well, so the empty state's "Browse your library" CTA (I18)
-    /// can push the library directly rather than bouncing the student back to this screen.
-    private var bookmarksLink: some View {
-        NavigationLink {
-            CollectionListView(
-                store: container.bookmarks,
-                materials: container.materials,
-                media: container.media,
-                summaries: container.summaries,
-                decks: container.decks,
-                quizzes: container.quizzes,
-                router: container.ai
-            )
-        } label: {
-            linkRow(L10n.bookmarkTitle.string, systemImage: "bookmark")
-        }
-    }
-
-    // MARK: Groups
-
-    /// The way into group revision spaces (I08).
-private var groupsLink: some View {
-    NavigationLink {
-        GroupListView(
-            store: container.groups,
-            materials: container.materials,
-            quizzes: container.quizzes,
-            me: session?.displayName ?? "",
-            currentUserID: session?.id ?? "",
-            currentUserRole: session?.role ?? .student
-        )
-    } label: {
-        linkRow(L10n.groupTitle.string, systemImage: "person.3")
-    }
-}
-
-    // MARK: Recall Space (F17)
-
-    private func recallLink(for session: UserSession) -> some View {
-        NavigationLink {
-            RecallSpaceView(
-                deckStore: container.decks,
-                settingsStore: FileRecallSettingsStore(userID: session.id)
-            )
-        } label: {
-            linkRow(L10n.flashcardReviewTitle.string, systemImage: "brain.head.profile")
-        }
-    }
-
-    // MARK: Notifications
-
-    /// The way into the notification inbox (M01).
-    private var notificationsLink: some View {
-        NavigationLink {
-            NotificationsInboxView(
-                store: container.notifications,
-                plans: container.studyPlans
-            )
-        } label: {
-            linkRow(L10n.notificationInboxTitle.string, systemImage: "bell")
-        }
-    }
-
-    // MARK: Subscription
-
-    /// The way into the paywall / manage screen (L01, L10). The designed route is a row inside
-    /// B08's settings; until that row exists, the home carries the direct link.
-    private var subscriptionLink: some View {
-        NavigationLink {
-            PaywallView(container: container)
-        } label: {
-            linkRow(L10n.subscriptionTitle.string, systemImage: "creditcard")
-        }
-    }
-
-    // MARK: Settings
-
-    /// The way into settings (B08).
-    private var settingsLink: some View {
-        NavigationLink {
-            SettingsView(container: container)
-        } label: {
-            linkRow(L10n.notificationSettingsTitle.string, systemImage: "gearshape")
-        }
-    }
-
-    // MARK: Search
-
-    /// The way into global search (M05).
-    private var searchLink: some View {
-        NavigationLink {
-            GlobalSearchView(
-                materials: container.materials,
-                summaries: container.summaries,
-                decks: container.decks,
-                quizzes: container.quizzes,
-                folders: container.folders,
-                bookmarks: container.bookmarks,
-                recents: container.recentSearches
-            )
-        } label: {
-            linkRow(L10n.searchTitle.string, systemImage: "magnifyingglass")
-        }
-    }
-
-    // MARK: Admin
-
-    /// The way into the admin area (K01). Admin only.
-    private var adminLink: some View {
-        NavigationLink {
-            AdminDashboardView(container: container)
-        } label: {
-            linkRow(L10n.adminDashboardTitle.string, systemImage: "person.badge.key")
-        }
-    }
-
-    // MARK: Tutor studio
-
-    /// The way into the tutor content studio (J01). Tutor and admin only, see the gate at the
-    /// call site.
-    private var tutorLink: some View {
-        NavigationLink {
-            TutorDashboardView(container: container)
-        } label: {
-            linkRow(L10n.tutorDashboardTitle.string, systemImage: "person.crop.rectangle.stack")
-        }
-    }
-
-    // MARK: Study companion
-
-    /// A second route into the coach (H01). The spine's Study tab is the designed one; this
-    /// row stays because the dashboard has always carried it and a student who has not
-    /// noticed the bar should still find the companion.
-    private var coachLink: some View {
-        NavigationLink {
-            CoachHomeView(container: container)
-        } label: {
-            linkRow(L10n.coachTitle.string, systemImage: "sparkles")
-        }
-    }
-
-    // MARK: Profile
-
-    /// The way into the profile.
-    ///
-    /// A second route into B06, beside the Profile tab. It goes to B06, whose shortcut list
-    /// opens B07, the designed home → profile → edit chain rather than a direct jump to the
-    /// editor.
-    private var profileLink: some View {
-        NavigationLink {
-            ProfileView(container: container)
-        } label: {
-            linkRow(L10n.profileViewTitle.string, systemImage: "person.crop.circle")
-        }
-    }
-
-    /// Hairline between two rows, inset past the 30 pt icon tile and its 12 pt gap so the
-    /// glyphs line up as a column and the rule starts on the text, not on the card edge.
-    private var linkDivider: some View {
-        Rectangle()
-            .fill(ColorTokens.outline)
-            .frame(height: 1)
-            .padding(.leading, 30 + Spacing.s3)
-            .accessibilityHidden(true)
-    }
-
-    /// One destination row in the home's link list: a tinted icon tile, the title, and a
-    /// chevron. The glyph carries the icon; the label stays text-coloured so it reads with
-    /// the same contrast as every other title, and the chevron is hidden from VoiceOver
-    /// because it means nothing that the row's button trait does not already say.
-    private func linkRow(_ title: String, systemImage: String) -> some View {
-        HStack(spacing: Spacing.s3) {
-            Image(systemName: systemImage)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(width: 30, height: 30)
-                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.s))
-                .accessibilityHidden(true)
-
-            Text(title)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-
-            Spacer(minLength: Spacing.s2)
-
-            Image(systemName: "chevron.forward")
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textTertiary)
-                .accessibilityHidden(true)
-        }
-        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
-        .contentShape(Rectangle())
-    }
-
-    private func capabilityRow(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-            Spacer(minLength: Spacing.s2)
-            Text(value)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(value)
     }
 
     // MARK: Development surfaces (DEBUG only, these strings are deliberately not
     // localised: they are developer tools and never ship to a user.)
+    //
+    // Step 5: a DisclosureGroup, collapsed by default, at the very bottom of the screen — the
+    // DEBUG build still has the tools a demo needs, but they cost nothing visible until opened.
 
     #if DEBUG
     private var developmentCard: some View {
-        VStack(alignment: .leading, spacing: Spacing.s3) {
+        DisclosureGroup(isExpanded: $showsDevelopment) {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                // Answers "which Firebase am I actually talking to?" without a debugger.
+                Text("\(container.firebaseSource.displayName) · \(container.environment.displayName)")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+
+                NavigationLink("Design system gallery") { DesignSystemGallery() }
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget)
+
+                NavigationLink("AI spike") { AISpikeView() }
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.primary)
+                    .frame(minHeight: Layout.minTouchTarget)
+
+                // Demo profiles: writes through the app's own stores (DemoSeeder); "Clear" removes
+                // only `demo_`-marked items. All developer strings — deliberately not localised.
+                Divider()
+
+                Text(container.demo.isActive
+                     ? "Demo data active · \(container.demo.activeCount) items"
+                     : "No demo data")
+                    .font(.sfFootnote)
+                    .foregroundStyle(container.demo.isActive ? ColorTokens.success : ColorTokens.textSecondary)
+
+                Text(container.demo.statusLine)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+
+                // On a real Firebase project the seeded documents are refused by the rules, so
+                // the buttons above can only say "unavailable". The profiles are still one command
+                // away: the offline hatch swaps the whole container for in-memory fixtures.
+                if container.firebaseSource == .realProject {
+                    Text("To see a profile on this device, relaunch with:\nxcrun simctl launch booted com.studyforge.app -demoProfile busy")
+                        .font(.sfCaption)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .textSelection(.enabled)
+                }
+
+                HStack(spacing: Spacing.s2) {
+                    ForEach(DemoProfile.allCases) { profile in
+                        Button(profile.title) {
+                            Task { await container.demo.seed(profile, in: container) }
+                        }
+                        .font(.sfCaption)
+                        .buttonStyle(.bordered)
+                        .tint(container.demo.activeProfile == profile
+                              ? ColorTokens.primary : ColorTokens.textSecondary)
+                        .frame(minHeight: Layout.minTouchTarget)
+                    }
+                }
+
+                Button("Clear demo data", role: .destructive) {
+                    Task { await container.demo.clear(in: container) }
+                }
+                .font(.sfCaption)
+                .frame(minHeight: Layout.minTouchTarget)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, Spacing.s2)
+        } label: {
             Text("Development")
                 .font(.sfSubhead)
                 .foregroundStyle(ColorTokens.textSecondary)
-
-            // Answers "which Firebase am I actually talking to?" without a debugger.
-            Text("\(container.firebaseSource.displayName) · \(container.environment.displayName)")
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            NavigationLink("Design system gallery") { DesignSystemGallery() }
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget)
-
-            NavigationLink("AI spike") { AISpikeView() }
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.s4)
-        .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
+        .sfElevation(.card)
     }
     #endif
 
-    // MARK: Sign out
-
-    private var signOutButton: some View {
-        SFPrimaryButton(
-            title: L10n.sessionSignOut.string,
-            isLoading: isSigningOut,
-            action: {
-                isSigningOut = true
-                Task {
-                    defer { isSigningOut = false }
-                    // A failure is not surfaced: there is nothing the user can do, and the
-                    // screen is about to be replaced by the signed-out branch regardless.
-                    try? await container.auth.signOut()
-                }
-            }
-        )
-        .padding(.top, Spacing.s2)
-    }
 }
 
 // MARK: - Previews
 
-#Preview("Signed in: student") {
+/// Four recent materials for the "Continue studying" carousel previews.
+private let homePreviewMaterials: [Material] = [
+    Material(title: "Lecture 4: Normalisation", courseId: "cs201", source: .pdf,
+             text: "Normalisation removes redundancy.", pageCount: 22, tags: ["databases"],
+             createdAt: .now.addingTimeInterval(-3_600)),
+    Material(title: "Data Structures: week 3 scan", courseId: "c_104", source: .scan,
+             text: "Trees, heaps and hashing.", pageCount: 8, tags: ["data-structures"],
+             createdAt: .now.addingTimeInterval(-7_200)),
+    Material(title: "Big-O cheat sheet", source: .link,
+             text: "https://example.test/big-o", tags: ["complexity"],
+             createdAt: .now.addingTimeInterval(-10_800)),
+    Material(title: "Chemistry: key formulas", source: .text,
+             text: "Rate equations and equilibria.", tags: ["chemistry"],
+             createdAt: .now.addingTimeInterval(-14_400)),
+]
+
+#Preview("Home: no plan + no materials") {
+    // New student: the compact no-plan hero, the chip row, the Due now row in its friendly
+    // "All clear" state, and NO Continue studying section (nothing to show → hidden).
     SignedInHomeView(container: .previewing())
+}
+
+#Preview("Home at rest (no plan + 4 materials)") {
+    // Step 6: the no-plan screen with four materials — the compact hero, the chip row, the Due
+    // now row, and the Continue studying header + the full 120 pt card above the tab bar.
+    SignedInHomeView(
+        container: .previewing(
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        )
+    )
+}
+
+#Preview("Home: Busy (DemoFixtures)") {
+    // The Busy profile the Developer section's "Busy" button seeds — built from the same
+    // `DemoFixtures.busy(now:)` the seeder writes, so the preview and the device cannot drift.
+    let fixtures = DemoFixtures.busy(now: .now)
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: fixtures.plan.map { [$0] } ?? []),
+            materials: InMemoryMaterialStore(seededWith: fixtures.materials),
+            decks: InMemoryDeckStore(seededWith: fixtures.decks),
+            quizzes: InMemoryQuizStore(seededWith: fixtures.quizzes)
+        )
+    )
+}
+
+#Preview("Home: plan 3 sessions + 4 materials") {
+    // The full screen: paged hero (first page = next session), the quick-action chip row, the
+    // "Due now" row, and the Continue studying carousel (4 materials) — with the hero NOT paged
+    // the carousel shows. `.demo` is a plan with three sessions today.
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        )
+    )
+}
+
+#Preview("Home: scrolled to the end") {
+    // Scrolled to the bottom (preview-only `previewScrolled`): content under the status bar
+    // shows the soft top fade, and content behind the bar shows the opaque bottom backdrop.
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        ),
+        previewScrolled: true
+    )
+}
+
+#Preview("Home: streak 0") {
+    // Activity exists (so the strip is drawn) but nothing landed today or yesterday → the
+    // dots are empty, no flame, no "Start your streak" text.
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: [
+                Material(
+                    title: "Old notes",
+                    source: .text,
+                    text: "Body",
+                    createdAt: .now.addingTimeInterval(-86_400 * 5)
+                ),
+            ])
+        )
+    )
+}
+
+#Preview("Home: streak 7") {
+    // Seven consecutive days of activity → the strip fills and the flame + count shows.
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: .now)
+    let materials = (0..<7).map { day in
+        Material(
+            title: "Day \(day + 1)",
+            source: .text,
+            text: "Body",
+            createdAt: calendar.date(byAdding: .day, value: -day, to: today) ?? today
+        )
+    }
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: materials)
+        )
+    )
+}
+
+#Preview("Home: AX3") {
+    // The screens at accessibility size: wrapping rather than truncating, the strip/cards
+    // growing taller, every horizontal scroller still readable.
+    let plan = StudyPlan(
+        input: StudyPlanInput(subjects: ["Data Structures"], weeklyHours: 6, intensity: .balanced),
+        sessions: [
+            StudySession(
+                subject: "Data Structures: a deliberately long session title that must wrap instead of truncating",
+                estimatedMinutes: 90,
+                scheduledAt: .now
+            )
+        ]
+    )
+
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [plan]),
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        )
+    )
+    .environment(\.dynamicTypeSize, .accessibility3)
+}
+
+#Preview("Home: small phone (iPhone SE)") {
+    SignedInHomeView(
+        container: .previewing(
+            studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
+            materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
+        )
+    )
+    .previewDevice(PreviewDevice(rawValue: "iPhone SE (3rd generation)"))
 }
 
 #Preview("Signed in: tutor on pro") {
@@ -783,4 +898,3 @@ private var groupsLink: some View {
         )
     )
 }
-

@@ -90,7 +90,27 @@ struct MediaCloudConfiguration: Sendable {
             .appendingPathComponent("upload")
     }
 
-    // MARK: - Reading
+    /// The delivery endpoint for a stored object, or `nil` when no cloud name is set.
+    ///
+    /// Shape: `https://res.cloudinary.com/{cloud}/{resourceType}/upload/{path}` — note the DIFFERENT
+    /// host from `uploadURL`: uploads go to `api.cloudinary.com`, reads come from `res.cloudinary.com`.
+    /// A caller never builds this: `storagePath` is opaque by contract, and the one place that knows
+    /// how to turn it into a URL is here.
+    func deliveryURL(for storedPath: String, kind: MediaKind) -> URL? {
+        let name = trimmed(cloudName)
+        let path = trimmed(storedPath)
+        guard !name.isEmpty, !path.isEmpty else { return nil }
+
+        return Self.deliveryBaseURL
+            .appendingPathComponent(name)
+            .appendingPathComponent(kind.resourceType)
+            .appendingPathComponent("upload")
+            .appendingPathComponent(path)
+    }
+
+    /// Where delivered assets are served from. A constant rather than configuration: the provider
+    /// fixes this host, and making it tunable would invite a build that points at the wrong CDN.
+    static let deliveryBaseURL = URL(string: "https://res.cloudinary.com")!
 
     /// Environment first (local and gitignored), then `Info.plist` (survives a non-Xcode launch).
     ///

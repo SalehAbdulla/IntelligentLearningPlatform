@@ -47,6 +47,18 @@ enum MaterialSource: String, Sendable, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// Rebuilds a source from its stored value, or `nil` when this build does not know it.
+    ///
+    /// The counterpart to `storageValue`, and what lets a document written before a source was
+    /// added still decode: an unknown value is refused explicitly rather than mapped to a default,
+    /// so `MaterialFirestoreMapper` drops that row instead of showing a PDF as a pasted note.
+    init?(storageValue: String) {
+        guard let match = Self.allCases.first(where: { $0.storageValue == storageValue }) else {
+            return nil
+        }
+        self = match
+    }
+
     /// The icon a library row shows for this source.
     var symbolName: String {
         switch self {
@@ -117,6 +129,17 @@ struct Material: Identifiable, Equatable, Sendable, Codable {
     /// Whether nothing was extractable — a scan with no recognisable text.
     var hasNoText: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
+    /// When the student deleted it, so it sits in **Recently deleted** until then + 14 days.
+    ///
+    /// `nil` is a live material. Deleting a material sets this rather than removing the row:
+    /// a document is easy to delete and hard to get back, so a delete puts it aside for
+    /// `MaterialTrash.retentionDays` (14) days where it can be restored, and only after that is
+    /// it really removed. Optional so a material written before this decodes unchanged.
+    var archivedAt: Date?
+
+    /// Whether this material is in Recently deleted.
+    var isArchived: Bool { archivedAt != nil }
+
     init(
         id: String = UUID().uuidString,
         title: String,
@@ -126,7 +149,8 @@ struct Material: Identifiable, Equatable, Sendable, Codable {
         pageCount: Int? = nil,
         tags: [String] = [],
         createdAt: Date = .now,
-        storagePath: String? = nil
+        storagePath: String? = nil,
+        archivedAt: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -137,6 +161,7 @@ struct Material: Identifiable, Equatable, Sendable, Codable {
         self.tags = tags
         self.createdAt = createdAt
         self.storagePath = storagePath
+        self.archivedAt = archivedAt
     }
 }
 
@@ -149,7 +174,7 @@ extension Material {
     /// library is the honest state.
     static let samples: [Material] = [
         Material(
-            title: "Lecture 4 — Normalisation",
+            title: "Lecture 4: Normalisation",
             courseId: "cs201",
             source: .pdf,
             text: "Normalisation removes redundancy by decomposing relations. First normal form requires atomic values; second normal form removes partial dependencies; third normal form removes transitive dependencies.",
@@ -158,7 +183,7 @@ extension Material {
             createdAt: .now.addingTimeInterval(-86_400 * 2)
         ),
         Material(
-            title: "Data Structures — week 3 scan",
+            title: "Data Structures: week 3 scan",
             courseId: "c_104",
             source: .scan,
             text: "A hash table maps keys to buckets. Collisions are resolved by chaining or open addressing. Load factor is the ratio of stored entries to buckets.",
