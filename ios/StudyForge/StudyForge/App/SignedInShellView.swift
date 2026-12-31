@@ -46,6 +46,14 @@ struct SignedInShellView: View {
     /// Height reported by `SFTabBar`. Zero until the bar has laid out once.
     @State private var tabBarHeight: CGFloat = 0
 
+    /// One navigation path per tab, so tapping the CURRENT tab in the bar can pop its stack back
+    /// to the root (the `onReselect` contract `SFTabBar` documents). Without these the stacks
+    /// were implicit and tapping Profile while inside a pushed Profile screen did nothing.
+    @State private var libraryPath = NavigationPath()
+    @State private var studyPath = NavigationPath()
+    @State private var progressPath = NavigationPath()
+    @State private var profilePath = NavigationPath()
+
     init(container: AppContainer) {
         self.container = container
         _selection = State(initialValue: Self.debugStartingTab ?? .home)
@@ -93,7 +101,7 @@ struct SignedInShellView: View {
                 .sfTopScrollEdge()
                 .tag(SFTab.home)
 
-            NavigationStack {
+            NavigationStack(path: $libraryPath) {
                 MaterialLibraryView(
                     store: container.materials,
                     media: container.media,
@@ -108,7 +116,7 @@ struct SignedInShellView: View {
             .sfTopScrollEdge()
             .tag(SFTab.library)
 
-            NavigationStack {
+            NavigationStack(path: $studyPath) {
                 CoachHomeView(container: container)
             }
             .toolbar(.hidden, for: .tabBar)
@@ -116,7 +124,7 @@ struct SignedInShellView: View {
             .sfTopScrollEdge()
             .tag(SFTab.study)
 
-            NavigationStack {
+            NavigationStack(path: $progressPath) {
                 ProgressDashboardView(
                     materials: container.materials,
                     decks: container.decks,
@@ -133,7 +141,7 @@ struct SignedInShellView: View {
             .sfTopScrollEdge()
             .tag(SFTab.progress)
 
-            NavigationStack {
+            NavigationStack(path: $profilePath) {
                 ProfileView(container: container)
             }
             .toolbar(.hidden, for: .tabBar)
@@ -145,7 +153,18 @@ struct SignedInShellView: View {
         // beneath the glass, which is what makes the material read as glass. `spacing: 0`
         // keeps the bar's own padding as the only gap.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SFTabBar(selection: $selection)
+            SFTabBar(selection: $selection, onReselect: { tab in
+                // Tapping the CURRENT tab returns to its root — the contract `SFTabBar`
+                // documents. Without it the pushed screen (e.g. Send a notification from
+                // Profile) stayed up and the tap looked ignored.
+                switch tab {
+                case .library: libraryPath = NavigationPath()
+                case .study: studyPath = NavigationPath()
+                case .progress: progressPath = NavigationPath()
+                case .profile: profilePath = NavigationPath()
+                default: break
+                }
+            })
         }
         // The bar measures itself and the pages reserve that height. Until the first layout the
         // height is unknown, so `contentClearance` falls back to the token, never to zero, which

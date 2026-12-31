@@ -2023,6 +2023,23 @@ enum L10n: String, CaseIterable, Sendable {
     case notificationEmptyAnnouncements = "notification.empty.announcements"
     case notificationEmptyAnnouncementsDetail = "notification.empty.announcements.detail"
     case notificationEmptyFooter        = "notification.empty.footer"
+    case tutorCourseEnds                    = "tutor.courseEnds"
+    case tutorCoursesActive                 = "tutor.courses.active"
+    case tutorCoursesFilterAccessibility    = "tutor.courses.filter.accessibility"
+    case tutorCoursesSearchPrompt           = "tutor.courses.searchPrompt"
+    case tutorHeroNoCoursesTitle            = "tutor.hero.noCoursesTitle"
+    case tutorNoArchivedTitle               = "tutor.noArchived.title"
+    case tutorSearchNothingTitle            = "tutor.searchNothing.title"
+    case tutorCoursesArchived               = "tutor.courses.archived"
+    case tutorNoArchivedBody                = "tutor.noArchived.body"
+    case tutorSearchNothingBody             = "tutor.searchNothing.body"
+    case tutorAllReviewedTitle              = "tutor.allReviewed.title"
+    case tutorReviewAll                     = "tutor.reviewAll"
+    case tutorFilterHidItems                = "tutor.filterHidItems"
+    case tutorLowConfidenceShort            = "tutor.lowConfidenceShort"
+    case tutorReviewApproveAll              = "tutor.review.approveAll"
+    case tutorReviewBulkConfirmCount        = "tutor.review.bulkConfirmCount"
+    case tutorReviewBulkConfirmLow          = "tutor.review.bulkConfirmLow"
 
 
 }

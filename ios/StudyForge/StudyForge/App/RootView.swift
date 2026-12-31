@@ -127,9 +127,9 @@ struct RootView: View {
                         }
                     } else if container.profileStatus.isResolved || hasCompletedProfileSetup {
                         // The signed-in product path: five roots behind one floating tab bar.
-                        // `SignedInShellView` owns that spine; RootView keeps deciding WHEN a
+                        // `RoleShellView` owns that spine; RootView keeps deciding WHEN a
                         // student is allowed to see it.
-                        SignedInShellView(container: container)
+                        RoleShellView(container: container)
                     } else {
                         // Signed in and verified, but the profile read has not answered yet.
                         // The home screen would flash at a student who is about to be asked to
