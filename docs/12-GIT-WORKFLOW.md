@@ -3,6 +3,11 @@
 > **Tutor guidance (confirmed):** using AI to write code is **acceptable**. What *is* required is a **branch-based workflow with meaningful, well-scoped commits, pushed regularly.**
 >
 > This document is the team's git contract. It is not housekeeping, git history is the primary evidence for the **Sprints (10%, individual)** component and for traceability in the **60% must-pass VIVA**.
+>
+> **Access and the day-to-day merge steps** — who has GitHub Write, who has Firebase access,
+> and how a PR is reviewed and merged — are in
+> [`docs/27-TEAM-ACCESS-AND-MERGE-GUIDE.md`](27-TEAM-ACCESS-AND-MERGE-GUIDE.md). This file is
+> the contract; doc 27 is the runbook.
 
 ---
 
