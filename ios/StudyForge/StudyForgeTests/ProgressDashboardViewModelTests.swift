@@ -18,11 +18,37 @@ struct ProgressDashboardViewModelTests {
         decks: any DeckStore = InMemoryDeckStore(),
         quizzes: any QuizStore = InMemoryQuizStore(),
         studyPlans: any StudyPlanStore = InMemoryStudyPlanStore(),
-        profile: any ProfileService = MockProfileService(latency: .zero)
+        profile: any ProfileService = MockProfileService(latency: .zero),
+        summaries: (any SummaryStore)? = nil,
+        coach: (any CoachStore)? = nil
     ) -> ProgressDashboardViewModel {
         ProgressDashboardViewModel(
             materials: materials, decks: decks, quizzes: quizzes,
-            studyPlans: studyPlans, profile: profile
+            studyPlans: studyPlans, profile: profile,
+            summaries: summaries, coach: coach
+        )
+    }
+
+    /// A card carrying only the SM-2 history the Active recall row reads.
+    private func card(reps: Int, lapses: Int) -> Flashcard {
+        Flashcard(
+            front: "f", back: "b",
+            provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
+            sr: SpacedRepetitionState(reps: reps, lapses: lapses)
+        )
+    }
+
+    private func summary(_ title: String) -> Summary {
+        Summary(
+            title: title,
+            length: .standard,
+            style: .bullets,
+            language: .english,
+            tldr: "t",
+            keyPoints: ["k"],
+            glossary: [],
+            provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high),
+            tier: .onDevice
         )
     }
 
@@ -106,17 +132,37 @@ struct ProgressDashboardViewModelTests {
     func studyToolsCopyIsLocalised() {
         let viewModel = model()
 
-        #expect(viewModel.tabPlanTitle == L10n.progressTabPlan.string)
         #expect(viewModel.tabStudyToolsTitle == L10n.progressTabStudyTools.string)
         #expect(viewModel.quizzesHeading == L10n.quizTitle.string, "the quiz feature's own word")
         #expect(viewModel.studyTakenLabel == L10n.progressStudyTaken.string)
         #expect(viewModel.studyAccuracyLabel == L10n.progressStudyAccuracy.string)
         #expect(viewModel.toolFlashcardsLabel == L10n.progressToolFlashcards.string)
         #expect(viewModel.toolSpacedRepetitionLabel == L10n.progressToolSpacedRepetition.string)
-        #expect(viewModel.toolActiveRecallLabel == L10n.progressToolActiveRecall.string)
-        #expect(viewModel.toolSummariesLabel == L10n.progressToolSummaries.string)
+
+        // The two sentences the no-data states now use, one per place they appear.
+        #expect(viewModel.quizzesEmptyTitle == L10n.progressNoQuizzes.string)
+        #expect(viewModel.quizTopicsEmptyTitle == L10n.progressQuizTopicsEmpty.string)
         #expect(L10n.progressCardsMasteredValue.string(1, 2) == "1 of 2 mastered",
                 "the flashcards row's own formatter, used instead of progress.cardsValue")
+    }
+
+    @Test("With no quizzes at all the card says so once, and the tiles never render")
+    func noQuizzesIsOneSentence() async {
+        let viewModel = model()
+        await viewModel.load()
+
+        // The view draws the tiles only when this is true, so the four "Not available" values below
+        // can never be shown together — the card states "No quizzes yet" instead.
+        #expect(viewModel.hasQuizAttempts == false)
+        #expect(viewModel.quizzesEmptyTitle == "No quizzes yet")
+
+        let withAttempts = model(quizzes: InMemoryQuizStore(seededWith: [
+            makeQuiz(attempts: [QuizAttempt(responses: [
+                QuizResponse(questionId: "a", selectedOptionIndex: 0, isCorrect: true),
+            ])])
+        ]))
+        await withAttempts.load()
+        #expect(withAttempts.hasQuizAttempts)
     }
 
     // MARK: - Study tools tiles
@@ -423,5 +469,98 @@ struct ProgressDashboardViewModelTests {
 
         #expect(viewModel.spacedRepetitionValue == nil)
         #expect(viewModel.spacedRepetitionBreakdown == nil)
+    }
+
+    // MARK: The four counted Study tools rows
+
+    @Test("Study tools counts come from the stores, never from a stored total")
+    func toolCountsFromStores() async {
+        let coach = InMemoryCoachStore(threads: [
+            CoachThread(title: "Derivatives", messages: [
+                .question("What is a derivative?"),
+                CoachMessage(role: .coach, text: "A rate of change.", isGrounded: true),
+                .question("And an integral?"),
+            ]),
+            CoachThread(title: "Limits", messages: [.question("What is a limit?")]),
+        ])
+
+        let viewModel = model(
+            materials: InMemoryMaterialStore(seededWith: [
+                Material(title: "Lecture 1", source: .text, text: "body"),
+                Material(title: "Lecture 2", source: .text, text: "body"),
+                Material(title: "Lecture 3", source: .text, text: "body"),
+            ]),
+            summaries: InMemorySummaryStore(seededWith: [summary("One"), summary("Two")]),
+            coach: coach
+        )
+        await viewModel.loadToolCounts()
+
+        #expect(viewModel.toolCounts?.summariesSaved == 2)
+        // Three student turns. The coach's one answer is an answer, not a question, so counting
+        // every message would overstate the figure.
+        #expect(viewModel.toolCounts?.coachQuestions == 3)
+        #expect(viewModel.toolCounts?.materials == 3)
+
+        #expect(viewModel.summariesSavedValue == L10n.progressSummariesSavedValue.string(2))
+        #expect(viewModel.companionQuestionsValue == L10n.progressCompanionAskedValue.string(3))
+        #expect(viewModel.materialsHeldValue == L10n.progressMaterialsValue.string(3))
+    }
+
+    @Test("A zero count reads None yet, never a printed 0")
+    func zeroCountsReadNoneYet() async {
+        let viewModel = model()
+        await viewModel.load()
+        await viewModel.loadToolCounts()
+
+        let noneYet = L10n.progressToolNoneYet.string
+        #expect(viewModel.activeRecallValue == noneYet)
+        #expect(viewModel.summariesSavedValue == noneYet)
+        #expect(viewModel.companionQuestionsValue == noneYet)
+        #expect(viewModel.materialsHeldValue == noneYet)
+        // Nothing to explain, so the Active recall row stays one clean line.
+        #expect(viewModel.activeRecallDetail == nil)
+    }
+
+    @Test("Active recall reports cards remembered and times forgotten")
+    func activeRecallNumbers() async {
+        let decks = InMemoryDeckStore(seededWith: [
+            Deck(title: "D", cards: [
+                card(reps: 2, lapses: 0),
+                card(reps: 1, lapses: 4),
+                // Never reviewed, so not recalled.
+                card(reps: 0, lapses: 0),
+            ])
+        ])
+        let viewModel = model(decks: decks)
+        await viewModel.load()
+
+        #expect(viewModel.snapshot?.cardsRecalled == 2)
+        #expect(viewModel.activeRecallValue == L10n.progressRecallValue.string(2))
+        #expect(viewModel.activeRecallDetail == L10n.progressRecallForgotten.string(4))
+    }
+
+    @Test("Reviewed cards that were never forgotten say so in words, not as a 0")
+    func activeRecallNeverForgotten() async {
+        let decks = InMemoryDeckStore(seededWith: [
+            Deck(title: "D", cards: [card(reps: 3, lapses: 0)])
+        ])
+        let viewModel = model(decks: decks)
+        await viewModel.load()
+
+        #expect(viewModel.activeRecallValue == L10n.progressRecallValue.string(1))
+        #expect(viewModel.activeRecallDetail == L10n.progressRecallNeverForgotten.string)
+    }
+
+    @Test("An unread count is absent rather than None yet, so no absence is invented")
+    func unreadCountsStayEmpty() async {
+        let viewModel = model()
+        await viewModel.load()
+
+        // `loadToolCounts()` has not run: the rows hold no value, which is not the same claim as
+        // "the student has none".
+        #expect(viewModel.toolCounts == nil)
+        #expect(viewModel.summariesSavedValue == nil)
+        #expect(viewModel.companionQuestionsValue == nil)
+        #expect(viewModel.materialsHeldValue == nil)
     }
 }
