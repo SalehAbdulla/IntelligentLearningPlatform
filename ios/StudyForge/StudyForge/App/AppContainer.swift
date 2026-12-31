@@ -162,6 +162,15 @@ final class AppContainer {
     /// which applies it as the app's colour scheme; set from Settings › Appearance.
     @MainActor let appearance: AppearanceModel
 
+    /// F14 × F09 — which group chat is on screen. `GroupChatView` sets it on appear and clears it
+    /// on disappear; `ChatNotificationCenter` reads it so a message arriving in the chat the
+    /// student is reading does not notify.
+    @MainActor let chatPresence: ChatPresence
+
+    /// F14 × F09 — turns new group-chat messages into inbox rows + banners, silently for the chat
+    /// on screen. The container owns it so its poll outlives any one screen.
+    @MainActor let chatNotifications: ChatNotificationCenter
+
     /// F14-c / F06-N4 — the lifecycle hook that re-reconciles reminders when permission, the
     /// preferences or the scene change, with no plan write (docs/24 §4.2).
     ///
@@ -420,6 +429,8 @@ final class AppContainer {
         notificationRoute: NotificationRoute? = nil,
         notificationBadge: NotificationBadgeModel? = nil,
         appearance: AppearanceModel? = nil,
+        chatPresence: ChatPresence? = nil,
+        chatNotifications: ChatNotificationCenter? = nil,
         reminderReconciler: ReminderReconciliationCoordinator? = nil,
         staffAnnouncements: any StaffAnnouncementStore = InMemoryStaffAnnouncementStore(),
         media: any MediaStorageService = InMemoryMediaStorageService(),
@@ -497,7 +508,8 @@ final class AppContainer {
         self.readingPosition = readingPosition
         self.libraryBrowseState = libraryBrowseState
         self.notificationRoute = notificationRoute ?? NotificationRoute()
-        self.notificationBadge = notificationBadge ?? NotificationBadgeModel(store: notifications)
+        let resolvedBadgeModel = notificationBadge ?? NotificationBadgeModel(store: notifications)
+        self.notificationBadge = resolvedBadgeModel
         self.appearance = appearance ?? AppearanceModel()
         self.reminderReconciler = reminderReconciler
             ?? ReminderReconciliationCoordinator(reconciler: NoopReminderReconciler())
@@ -552,6 +564,23 @@ final class AppContainer {
         self.onboarding = onboarding
         self.hasResolvedAuth = false
         self.session = auth.currentSession()
+        // F14 × F09 — after `self.session`, so the centre's `viewerName` closure can read the
+        // signed-in name (the "my own message" rule) and the presence it consults is the same
+        // instance `GroupChatView` writes to.
+        let resolvedPresence = chatPresence ?? ChatPresence()
+        self.chatPresence = resolvedPresence
+        // `viewerName` reads the AUTH service's current session rather than `self.session`, so the
+        // closure captures nothing of `self`: Swift refuses to capture `self` in an initializer
+        // expression before every stored property is set. The auth session is the same source
+        // `self.session` is seeded from, so the two cannot disagree.
+        self.chatNotifications = chatNotifications ?? ChatNotificationCenter(
+            groups: groups,
+            notifications: notifications,
+            scheduler: notificationScheduler,
+            presence: resolvedPresence,
+            badge: resolvedBadgeModel,
+            viewerName: { auth.currentSession()?.displayName ?? "" }
+        )
         // The ceiling follows the account from the first frame, not the `.free` default — and so
         // does the month's count, read from disk, so a relaunch continues the allowance rather than
         // restoring it.
@@ -608,6 +637,11 @@ final class AppContainer {
         // The wizard's quick-picks, resolved once for the same reason: the academic step should
         // render with them already in hand rather than asking while the student is looking at it.
         Task { await loadCatalogue() }
+
+        // F14 × F09 — the chat-notification poll. Started here, not in a screen, so a message in a
+        // group chat reaches the student wherever they are in the app (and, with the banner, while
+        // the app is open on another tab).
+        chatNotifications.start()
 
         if let cloudBackup { Task { await cloudBackup.run() } }
 
