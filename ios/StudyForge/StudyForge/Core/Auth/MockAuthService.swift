@@ -42,6 +42,11 @@ final class MockAuthService: AuthService {
     /// in their inbox: the one event the app cannot observe and has to poll for.
     private let emailVerified = Mutex(false)
 
+    /// How many times `sendEmailVerification` was called. A test can assert that sign-up
+    /// actually ASKS for the link instead of leaving the student waiting on A06 for an email
+    /// nothing sent.
+    private let verificationSends = Mutex(0)
+
     /// Why the last session ended. Settable at construction so a preview can show the expiry notice.
     private let endedReason: Mutex<SessionEndReason?>
 
@@ -186,7 +191,11 @@ final class MockAuthService: AuthService {
 
         try await simulateWork()
         try throwIfForced()
+        verificationSends.withLock { $0 += 1 }
     }
+
+    /// How many verification emails were asked for — see `verificationSends`.
+    var verificationSendCount: Int { verificationSends.withLock { $0 } }
 
     @discardableResult
     func refreshSession() async throws -> UserSession? {

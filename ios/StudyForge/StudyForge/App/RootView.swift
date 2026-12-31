@@ -147,7 +147,11 @@ struct RootView: View {
                     // mistyped address that is the most common reason the email never
                     // arrives. A screenshot caught this; the unit tests could not, because
                     // they build the view model directly and never exercise this line.
-                    EmailVerificationView(auth: container.auth, email: session.email)
+                    EmailVerificationView(
+                        auth: container.auth,
+                        email: session.email,
+                        isUsingEmulator: container.firebaseSource == .localEmulator
+                    )
                 }
             } else if !hasCompletedOnboarding {
                 // Onboarding sits BEFORE sign-in on purpose. It has to explain what the

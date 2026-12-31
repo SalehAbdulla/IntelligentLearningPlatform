@@ -212,6 +212,13 @@ final class SignUpViewModel {
                 ),
                 requestedRole: requestedRole
             )
+            // F01 — send the verification link NOW, not only from the Resend button on A06.
+            // Until this call existed, a new account landed on "Check your inbox" with nothing
+            // in the inbox: `signUp` creates the account (unverified) and nothing ever asked
+            // Firebase for the link. A failure here is swallowed on purpose — the account
+            // exists and the student can still answer the gate from A06's Resend, so a mail
+            // failure must not turn a successful sign-up into an error screen.
+            try? await auth.sendEmailVerification()
             // Success flips auth state; the router takes over from here.
         } catch let authError as AuthError {
             route(authError)

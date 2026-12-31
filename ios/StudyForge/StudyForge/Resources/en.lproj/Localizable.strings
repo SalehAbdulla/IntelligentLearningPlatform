@@ -126,6 +126,7 @@
 "auth.verify.checking"       = "Checking…";
 "auth.verify.spamHint"       = "Not seeing it? Check your spam or junk folder.";
 "auth.verify.wrongAddress"   = "Wrong address? Sign out";
+"auth.verify.signOut"        = "Sign out";
 "auth.verify.notYetTitle"    = "Not verified yet";
 "auth.verify.notYetBody"     = "We couldn't confirm that link yet. Open the link in your email, then try again.";
 
