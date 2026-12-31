@@ -149,7 +149,7 @@ final class ReviewQueueViewModel {
                     try await store.approveReviewItems([item])
                 } catch {
                     if shouldPublish {
-                        try? await rollbackPublication(item)
+                        await rollbackPublication(item)
                     }
                     throw error
                 }

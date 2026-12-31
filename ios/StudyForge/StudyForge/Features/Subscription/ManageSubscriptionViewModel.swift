@@ -402,7 +402,7 @@ final class ManageSubscriptionViewModel {
         let affordable = StarRedemption.availableStars(earned: earnedStars, coupons: coupons)
 
         for tier in RewardTier.reached(at: affordable) {
-            try? await rewardCoupons.issueIfNeeded(tier, for: uid, at: now())
+            _ = try? await rewardCoupons.issueIfNeeded(tier, for: uid, at: now())
         }
         coupons = (try? await rewardCoupons.coupons(for: uid)) ?? []
 

@@ -360,7 +360,7 @@ final class PaymentViewModel {
     /// be a worse outcome than a coupon that stays usable. No money moves either way.
     private func spendRewardCoupon() async {
         guard let coupon = rewardCoupon, let rewardCoupons else { return }
-        try? await rewardCoupons.markUsed(coupon.id, for: order.uid, at: now())
+        _ = try? await rewardCoupons.markUsed(coupon.id, for: order.uid, at: now())
     }
 
     /// L09's "try another method" — back to the picker with the failure cleared.
