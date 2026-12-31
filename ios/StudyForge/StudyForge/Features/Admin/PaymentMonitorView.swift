@@ -332,7 +332,7 @@ struct PaymentDetailSheet: View {
                         .padding(Layout.screenMargin)
                 }
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.detailTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

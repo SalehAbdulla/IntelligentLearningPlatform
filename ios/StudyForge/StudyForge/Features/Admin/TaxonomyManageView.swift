@@ -62,7 +62,7 @@ struct TaxonomyManageView: View {
                 }
             }
         }
-        .background(ColorTokens.surface)
+        .background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -287,7 +287,7 @@ struct TaxonomyMergeSheet: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.mergeSheetTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
