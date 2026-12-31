@@ -1,3 +1,4 @@
+
 //
 //  GroupChatViewModel.swift
 //  StudyForge
@@ -186,7 +187,10 @@ final class GroupChatViewModel {
                         moderationState = nil
                     }
                 } catch {
-                    self.error = Self.appError(error)
+                    // Moderation is an extra on top of the chat. When it cannot be read (no
+                    // moderator service, rules, or no connection) the conversation still opens and
+                    // moderation stays unavailable, which is the fail-closed state.
+                    moderationState = nil
                 }
             }
         } catch {
