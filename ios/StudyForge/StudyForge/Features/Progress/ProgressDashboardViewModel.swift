@@ -205,8 +205,12 @@ final class ProgressDashboardViewModel {
             }
         }
 
-        deckForgottenRows = deckList.map { deck in
+        deckForgottenRows = deckList.compactMap { deck -> DeckForgottenRow? in
             let forgotten = ContributionLog.forgottenCount(deck)
+            // Only a deck that actually LOST a card belongs on this list. A clean deck's zero is an
+            // answer the row already gave by not being there; listing every deck with a "0" made a
+            // list of what went wrong read mostly as a list of what did not.
+            guard forgotten > 0 else { return nil }
             return DeckForgottenRow(
                 id: deck.id,
                 title: deck.title,
@@ -303,6 +307,12 @@ final class ProgressDashboardViewModel {
 
     var quizTopicsTitle: String { L10n.progressQuizTopics.string }
     var deckForgottenTitle: String { L10n.progressDeckForgotten.string }
+
+    /// "None forgotten" — what the list says when no deck has lost a card.
+    ///
+    /// The same sentence the Active recall row uses: both report the same absence, and a second
+    /// string saying it a second way would be a second place for it to drift.
+    var noDeckForgottenTitle: String { L10n.progressRecallNeverForgotten.string }
 
     /// True when there is a plan with sessions in it, whether or not the student has any activity.
     ///
