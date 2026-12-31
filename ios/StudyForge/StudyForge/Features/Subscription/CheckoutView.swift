@@ -64,6 +64,16 @@ struct CheckoutView: View {
                     earned: StarRewards.stars(from: items),
                     coupons: coupons
                 )
+            },
+            // Earned and spent, read from the same two sources, so the coupon card's three figures
+            // come from ONE read rather than from arithmetic the screen does for itself.
+            starLedger: { [uid = container.session?.id ?? ""] in
+                let items = (try? await container.rewardItems.rewardItems(for: uid)) ?? []
+                let coupons = (try? await container.rewardCoupons.coupons(for: uid)) ?? []
+                return CheckoutViewModel.StarLedger(
+                    earned: StarRewards.stars(from: items),
+                    spent: StarRedemption.spentStars(coupons)
+                )
             }
         ))
     }
@@ -73,7 +83,7 @@ struct CheckoutView: View {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 summary
                 choice
-                rewardCoupon
+                starsCard
                 promo
                 terms
 
@@ -97,6 +107,9 @@ struct CheckoutView: View {
                 )
             }
             .padding(Layout.screenMargin)
+            // Same bottom space as the terms and the receipt: the summary is long, and its Pay
+            // button must scroll clear of the floating tab bar.
+            .padding(.bottom, Layout.floatingBarClearance)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -334,31 +347,124 @@ struct CheckoutView: View {
 
     // MARK: Reward coupon (F13)
 
-    /// The account's own discount, offered ABOVE the code field, and only on the code choice.
+    /// The stars card, drawn ONLY for the coupon choice, ABOVE the code field.
     ///
-    /// Above rather than beside, because the two are mutually exclusive: sitting them together would
-    /// suggest they can be combined, and the only way to apply the coupon is to take the slot the
-    /// typed code would otherwise hold. The panel disappears once a coupon is applied — the discount
-    /// row in the summary is then the single statement of what was applied.
+    /// Every figure is computed by the view model from `StarRedemption`, `RewardTier` and
+    /// `PaymentCatalogue`, so the money and the star costs here cannot drift from the rule that
+    /// charges them. Applying a coupon spends nothing, which the card's last line says outright.
     @ViewBuilder
-    private var rewardCoupon: some View {
-        if viewModel.showsPromoField, let offer = viewModel.rewardCouponOffer {
-            VStack(alignment: .leading, spacing: Spacing.s2) {
-                Text(offer)
-                    .font(.sfCallout)
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+    private var starsCard: some View {
+        if viewModel.showsStarsCard {
+            VStack(alignment: .leading, spacing: Spacing.s3) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
+                    Image(systemName: "star.fill")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.accentText)
+                        .accessibilityHidden(true)
 
-                Button(viewModel.rewardCouponApplyTitle) { viewModel.applyRewardCoupon() }
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
-                    .accessibilityAddTraits(.isButton)
+                    Text(viewModel.starsCardTitle)
+                        .font(.sfSubhead)
+                        .foregroundStyle(ColorTokens.textSecondary)
+
+                    Spacer(minLength: Spacing.s2)
+
+                    // The coupon's share of THIS term's list price, so the percentage answers the
+                    // order on screen rather than a plan the student is not buying.
+                    if let percent = viewModel.starsPercentOffText {
+                        Text(percent)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+
+                // Earned, spent, and what that leaves — three figures read as one statement.
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
+                    starFigure(viewModel.starsEarnedValue, label: viewModel.starsEarnedLabel)
+                    starFigure(viewModel.starsUsedBeforeValue, label: viewModel.starsUsedBeforeLabel)
+                    starFigure(viewModel.starsYouHaveValue, label: viewModel.starsYouHaveLabel,
+                               emphasised: true)
+                }
+
+                Divider()
+                    .overlay(ColorTokens.outline)
+                    .accessibilityHidden(true)
+
+                // The coupon, when there is one to describe — offered or already applied.
+                if let used = viewModel.couponStarsUsedText,
+                   let left = viewModel.couponStarsLeftText,
+                   let pay = viewModel.couponPayInsteadText {
+                    VStack(alignment: .leading, spacing: Spacing.s1) {
+                        Text(used)
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(left)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .monospacedDigit()
+
+                        Text(pay)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+
+                    if viewModel.canApplyRewardCoupon {
+                        Button(viewModel.rewardCouponApplyTitle) { viewModel.applyRewardCoupon() }
+                            .font(.sfBodyEmph)
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                            .accessibilityAddTraits(.isButton)
+                    }
+                } else if let shortfall = viewModel.starsShortfallText {
+                    // No coupon yet: what is missing, and what it buys when it arrives.
+                    Text(shortfall)
+                        .font(.sfCallout)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                VStack(alignment: .leading, spacing: Spacing.s1) {
+                    ForEach(viewModel.starsTierExamples, id: \.self) { example in
+                        Text(example)
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.textTertiary)
+                            .monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Text(viewModel.starsAfterPaymentNote)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)
             .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
         }
+    }
+
+    /// One of the card's three figures: the number, then what it counts.
+    private func starFigure(_ value: String, label: String, emphasised: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s1) {
+            Text(value)
+                .font(emphasised ? .sfTitleM : .sfCallout)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .monospacedDigit()
+
+            Text(label)
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Promo (L03)
