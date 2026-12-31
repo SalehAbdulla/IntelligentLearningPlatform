@@ -44,6 +44,12 @@ struct StoredProfile: Sendable, Equatable {
     var weeklyStudyGoalHours: Int?
     var targetGrade: TargetGrade?
 
+    /// The role the student asked for at sign-up, before an admin approves it (F01/F14).
+    ///
+    /// `nil` for a student who never asked for anything else, and for every profile written
+    /// before the field existed. A tutor request waits here until it is approved.
+    var requestedRole: AppRole?
+
     init(
         university: String? = nil,
         major: String? = nil,
@@ -51,7 +57,8 @@ struct StoredProfile: Sendable, Equatable {
         courseIds: [String]? = nil,
         learningStyle: LearningStyle? = nil,
         weeklyStudyGoalHours: Int? = nil,
-        targetGrade: TargetGrade? = nil
+        targetGrade: TargetGrade? = nil,
+        requestedRole: AppRole? = nil
     ) {
         self.university = university
         self.major = major
@@ -60,6 +67,7 @@ struct StoredProfile: Sendable, Equatable {
         self.learningStyle = learningStyle
         self.weeklyStudyGoalHours = weeklyStudyGoalHours
         self.targetGrade = targetGrade
+        self.requestedRole = requestedRole
     }
 
     /// Decodes a Firestore document.
@@ -79,7 +87,9 @@ struct StoredProfile: Sendable, Equatable {
             // The stored letter, read back through the wire vocabulary rather than `rawValue`
             // — same reasoning as `learningStyle`.
             targetGrade: (document[ProfileField.targetGrade] as? String)
-                .flatMap(TargetGrade.init(storageValue:))
+                .flatMap(TargetGrade.init(storageValue:)),
+            requestedRole: (document[ProfileField.requestedRole] as? String)
+                .flatMap(AppRole.init(rawValue:))
         )
     }
 

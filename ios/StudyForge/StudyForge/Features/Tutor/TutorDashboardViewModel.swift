@@ -39,6 +39,13 @@ final class TutorDashboardViewModel {
     // MARK: Derived
 
     var courses: [Course] { state.value ?? [] }
+
+    /// The courses still in play — an archived course is not counted as a course in the Studio KPI
+    /// or the Profile tutor card (F11).
+    var activeCourses: [Course] { courses.filter { !$0.isArchived } }
+
+    /// The archived courses, which the Studio lists separately.
+    var archivedCourses: [Course] { courses.filter { $0.isArchived } }
     var isLoading: Bool { state.isLoading }
     var isEmpty: Bool { if case .empty = state { return true }; return false }
     var error: AppError? { state.error }

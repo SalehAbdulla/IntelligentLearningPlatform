@@ -25,6 +25,14 @@ protocol NotificationStore: Sendable {
     /// Every notification, newest first.
     func all() async throws -> [StudyNotification]
 
+    /// How many notifications are unread — what the bell badge reads.
+    ///
+    /// The badge used to count `all().filter { !$0.isRead }`, and `all()` reads at most a PAGE
+    /// in Firestore, so with more than 100 unread the bell topped out at 100. This is the count
+    /// the badge reads instead; the default counts from `all()` for the local stores, whose
+    /// list is not capped.
+    func unreadCount() async throws -> Int
+
     /// Stores a notification, replacing any existing one with the same id.
     func add(_ notification: StudyNotification) async throws
 
@@ -56,5 +64,15 @@ enum NotificationError: Error, Equatable {
         case .storageFailed:
             .server(reference: "notification-store-failed")
         }
+    }
+}
+
+extension NotificationStore {
+
+    /// The default count: filter the list. Correct for the local stores, whose `all()` is the
+    /// whole inbox; Firestore's store overrides it with a server aggregate because its `all()`
+    /// reads only one page.
+    func unreadCount() async throws -> Int {
+        try await all().filter { !$0.isRead }.count
     }
 }

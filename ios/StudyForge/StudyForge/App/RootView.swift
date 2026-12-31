@@ -76,6 +76,11 @@ struct RootView: View {
         if ProcessInfo.processInfo.arguments.contains("-seedProfileSetup") { return true }
         #endif
 
+        // The wizard asks for a university, a major, a year and a learning style — STUDENT
+        // answers. A tutor or an admin has none of those to give, and a role that is not a
+        // student has no profile row to fill: without this guard the gate treats the missing
+        // row as an unanswered profile and walks a tutor through the student wizard.
+        guard container.session?.role == .student else { return false }
         return container.profileStatus == .incomplete
     }
 

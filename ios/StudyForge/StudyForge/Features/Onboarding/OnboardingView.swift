@@ -58,10 +58,29 @@ struct OnboardingView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            // A three-page pager is unreachable to a VoiceOver user who cannot perform the swipe, so
+            // the container becomes ADJUSTABLE: swipe up/down with one finger moves a page. It moves
+            // like a swipe, not like the button, so it can never finish onboarding by accident.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(viewModel.counterLabel)
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: viewModel.step(by: 1)
+                case .decrement: viewModel.step(by: -1)
+                @unknown default: break
+                }
+            }
 
             footer
         }
         .background(ColorTokens.surface)
+        // Announced rather than left to the layout: the new slide replaces the old one in place, so
+        // without this a screen reader user gets silence after moving.
+        .onChange(of: viewModel.index) { _, _ in
+            AccessibilityNotification.Announcement(
+                "\(viewModel.counterLabel). \(viewModel.page.title)"
+            ).post()
+        }
         .onChange(of: viewModel.isFinished) { _, finished in
             if finished { onFinish() }
         }
@@ -73,17 +92,25 @@ struct OnboardingView: View {
         HStack {
             Spacer(minLength: 0)
 
-            Button(viewModel.skipTitle) {
-                viewModel.skip()
+            // Skip is offered only while there is still something to skip PAST. On the last slide
+            // it would sit beside "Get started" doing the same job, which invites the question of
+            // how the two differ.
+            if viewModel.showsSkip {
+                Button(viewModel.skipTitle) {
+                    viewModel.skip()
+                }
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .frame(minHeight: Layout.minTouchTarget)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint(L10n.onboardingSkipHint.string)
             }
-            .font(.sfCallout)
-            .foregroundStyle(ColorTokens.textSecondary)
-            .frame(minHeight: Layout.minTouchTarget)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint(L10n.onboardingSkipHint.string)
         }
         .padding(.horizontal, Layout.screenMargin)
         .padding(.top, Spacing.s2)
+        // Reserve the row's height even when Skip is gone, so the slide does not jump up by 44 pt
+        // on the final page.
+        .frame(minHeight: Layout.minTouchTarget)
     }
 
     // MARK: Page
@@ -93,10 +120,12 @@ struct OnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
 
-                Image(systemName: page.symbolName)
-                    .font(.system(size: 52, weight: .semibold))
-                    .foregroundStyle(ColorTokens.primary)
-                    .accessibilityHidden(true) // decorative; the title carries the meaning
+                // The illustration sits in a tinted disc rather than floating on the background.
+                // A bare glyph at this size looked like a placeholder next to a 34 pt headline; the
+                // disc gives it the weight of a drawn illustration and keeps the optical centre of
+                // the slide where the design puts it. Shared with A06 and the empty states, so the
+                // three cannot drift apart.
+                SFIconDisc(symbolName: page.symbolName)
 
                 VStack(alignment: .leading, spacing: Spacing.s3) {
                     Text(page.title)
@@ -124,8 +153,13 @@ struct OnboardingView: View {
                     privacyClaims
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Layout.screenMargin)
-            .padding(.top, Spacing.s8)
+            .padding(.vertical, Spacing.s8)
+            // Vertically centred in the pager's space, so a short slide does not leave half a
+            // screen of dead air below it. Long slides and large type sizes still scroll: the
+            // frame is a MINIMUM height, not a clip.
+            .containerRelativeFrame(.vertical) { length, _ in max(length, 0) }
             .frame(maxWidth: Layout.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
@@ -164,6 +198,9 @@ struct OnboardingView: View {
                 currentIndex: viewModel.index,
                 onSelect: { viewModel.select(OnboardingPage.allCases[$0]) }
             )
+            // VoiceOver reads the position as a VALUE of the dots rather than as a separate element:
+            // "Page 2 of 3" is the state of that control, not a second thing on screen.
+            .accessibilityValue(viewModel.counterLabel)
 
             SFPrimaryButton(
                 title: viewModel.isOnLastPage
@@ -185,7 +222,7 @@ struct OnboardingView: View {
     OnboardingView(store: InMemoryOnboardingStore(), onFinish: {})
 }
 
-#Preview("A02–A04 Onboarding — already completed") {
+#Preview("A02–A04 Onboarding: already completed") {
     OnboardingView(store: InMemoryOnboardingStore(hasCompletedOnboarding: true), onFinish: {})
 }
 

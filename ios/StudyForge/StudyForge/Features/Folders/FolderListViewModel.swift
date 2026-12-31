@@ -235,7 +235,7 @@ final class FolderListViewModel {
     /// The create sheet's colour and icon labels.
     ///
     /// "Colour" / "Icon" come from the feature-local `Folders.strings` table (see `FolderCopy`); M1
-    /// should move them to `L10n.folder.colorLabel` / `L10n.folder.iconLabel`.
+    /// should move them to the `folder.colorLabel` key / the `folder.iconLabel` key.
     var colourLabel: String { FolderCopy.colourLabel }
     var iconLabel: String { FolderCopy.iconLabel }
 
@@ -256,7 +256,7 @@ final class FolderListViewModel {
     /// The visibility row and its two options.
     ///
     /// "Visibility" / "Private" / "Public" come from the feature-local `Folders.strings` table (see
-    /// `FolderCopy`); M1 should move them to `L10n.folder.visibility*`. Only the VISIBILITY words are
+    /// `FolderCopy`); M1 should move them to the `folder.visibility*` keys. Only the VISIBILITY words are
     /// changed here — the Members TAB and a member's ROLE still use the catalogue.
     var visibilityLabel: String { FolderCopy.visibilityLabel }
 

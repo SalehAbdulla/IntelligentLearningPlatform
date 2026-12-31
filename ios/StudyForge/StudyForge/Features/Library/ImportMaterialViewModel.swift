@@ -36,10 +36,32 @@ final class ImportMaterialViewModel {
 
     /// What the student chose to bring in.
     enum Source: String, CaseIterable, Identifiable {
-        case text
+        case photo
         case pdf
+        case text
+        case link
 
         var id: String { rawValue }
+
+        var symbolName: String {
+            switch self {
+            case .photo: "photo"
+            case .pdf: "doc.richtext"
+            case .text: "text.alignleft"
+            case .link: "link"
+            }
+        }
+    }
+
+    /// What the import produced, for the success state (C06).
+    struct Imported: Equatable, Sendable {
+        /// The material's id, so C06's "Generate now" can open the generators on the material
+        /// that was JUST imported rather than the library at large.
+        let id: String
+        let title: String
+        let characterCount: Int
+        /// "3.1 MB → 240 KB" for a photo; `nil` for the other sources, which have nothing to shrink.
+        let sizeSummary: String?
     }
 
     // MARK: Bound state
@@ -48,6 +70,13 @@ final class ImportMaterialViewModel {
 
     var title = ""
     var pastedText = ""
+
+    /// The pasted URL for C05. Kept separate from `pastedText` so a link is never mistaken for
+    /// document text on its way into the library.
+    var linkText = ""
+
+    /// Why the pasted link was rejected, if it was.
+    private(set) var linkError: String?
     var tagsText = ""
 
     // MARK: Derived state
@@ -60,6 +89,22 @@ final class ImportMaterialViewModel {
     /// Set once something was imported, so the sheet can close itself and the library reload.
     private(set) var didImport = false
 
+    /// What was imported, so C06 can report it instead of dismissing with nothing said.
+    private(set) var imported: Imported?
+
+    /// The material that was just written, kept so C06's "Generate now" can hand the generators
+    /// the material itself instead of re-reading the store. Set wherever `imported` is.
+    private(set) var importedMaterial: Material?
+
+    /// The course this import is filed under, when the sheet was opened from C02.
+    ///
+    /// Carried as a value rather than looked up again: the sheet must not depend on the profile
+    /// still listing the course while it is open.
+    private let courseId: String?
+
+    /// Shown in the sheet so the student can see WHERE the material will land.
+    let courseTitle: String?
+
     /// The library item a pending import would duplicate, when one was found. Non-`nil` means the
     /// student is being asked what to do, and the import is held until they answer.
     private(set) var duplicate: Material?
@@ -67,25 +112,50 @@ final class ImportMaterialViewModel {
     /// The import waiting on that answer.
     private var pendingImport: Material?
 
+    /// "3.1 MB → 240 KB" from the photo path, carried until the write lands so the success state
+    /// can report it without re-running the compressor.
+    private var pendingSizeSummary: String?
+
     var isResolvingDuplicate: Bool { duplicate != nil }
 
     private let store: any MaterialStore
     private let extractor: any TextExtractor
 
+    /// OCR for the Photos source. A seam rather than a direct call, so the import path is testable
+    /// without asking Vision to be right about handwriting in a unit test.
+    private let imageExtractor: any ImageTextExtraction
+
+    /// C04's downscale, injected so a test can pin the ceiling.
+    private let compressor: ImageCompressor
+
     /// The media host the SOURCE FILE is sent to (D29). Injected rather than reached for, so a
     /// test drives the upload path with `InMemoryMediaStorageService` and no network at all.
     private let media: any MediaStorageService
+
+    /// C08's cover images. Optional: a preview or a test without one simply has no covers, and the
+    /// library falls back to the type icon.
+    private let covers: (any MaterialCoverStore)?
 
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
         extractor: any TextExtractor = PdfKitTextExtractor(),
-        source: Source = .text
+        imageExtractor: any ImageTextExtraction = VisionImageTextExtractor(),
+        compressor: ImageCompressor = ImageCompressor(),
+        covers: (any MaterialCoverStore)? = nil,
+        source: Source = .text,
+        courseId: String? = nil,
+        courseTitle: String? = nil
     ) {
         self.store = store
         self.media = media
         self.extractor = extractor
+        self.imageExtractor = imageExtractor
+        self.compressor = compressor
+        self.covers = covers
         self.source = source
+        self.courseId = courseId
+        self.courseTitle = courseTitle
     }
 
     // MARK: Copy
@@ -98,6 +168,12 @@ final class ImportMaterialViewModel {
     var nameLabel: String { L10n.importNameLabel.string }
     var namePlaceholder: String { L10n.importNamePlaceholder.string }
     var textLabel: String { L10n.importTextLabel.string }
+    var linkLabel: String { L10n.importLinkLabel.string }
+    var linkPlaceholder: String { L10n.importLinkPlaceholder.string }
+    var linkHint: String { L10n.importLinkHint.string }
+    var linkSubmitTitle: String { L10n.importLinkSubmit.string }
+    var pasteLinkTitle: String { L10n.importSourceLinkTitle.string }
+    var pasteLinkDetail: String { L10n.importSourceLinkDetail.string }
     var textHint: String { L10n.importTextHint.string }
     var tagsLabel: String { L10n.importTagsLabel.string }
     var tagsHint: String { L10n.importTagsHint.string }
@@ -126,8 +202,84 @@ final class ImportMaterialViewModel {
         defer { isImporting = false }
 
         await addIfUnique(
-            Material(title: name, source: .text, text: text, tags: parsedTags())
+            Material(
+                title: name,
+                courseId: courseId,
+                source: .text,
+                text: text,
+                tags: parsedTags()
+            )
         )
+    }
+
+    /// Imports a pasted link as a REFERENCE (C05).
+    ///
+    /// WHY THE PAGE IS NOT FETCHED
+    ///   Fetching it would turn someone else's HTML — adverts, cookie banners, navigation — into
+    ///   "material", which then goes into summaries, quizzes and search as if the student had
+    ///   imported a document. It would also require a policy on paywalled and redirected content that
+    ///   this app has no basis to invent. So the link is stored as what it is: a reference with a
+    ///   title, sitting in the same library as everything else, openable from the reader.
+    ///
+    /// WHY `text` HOLDS THE URL
+    ///   `Material.text` is what the reader shows and what the AI layer reads. Putting the URL there
+    ///   means a summary of a link says so ("this is a link to …") rather than inventing content that
+    ///   was never fetched, and the duplicate check compares links by their URL — the same link
+    ///   pasted twice is a duplicate, which is what a student expects.
+    func importPastedLink() async {
+        guard !isImporting else { return }
+        reset()
+
+        let raw = linkText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = Self.referenceURL(from: raw) else {
+            linkError = L10n.importLinkInvalid.string
+            return
+        }
+
+        let typedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        isImporting = true
+        defer { isImporting = false }
+
+        await addIfUnique(
+            Material(
+                title: typedTitle.isEmpty ? Self.derivedTitle(from: url) : typedTitle,
+                courseId: courseId,
+                source: .link,
+                text: url.absoluteString,
+                tags: parsedTags()
+            )
+        )
+    }
+
+    /// A pasted link, if it is one worth keeping: an http(s) URL with a host and nothing else.
+    ///
+    /// Scheme-restricted rather than "anything URL(string:) accepts": `mailto:` and `javascript:`
+    /// both parse as URLs, and neither is study material. Being strict here is also what lets the
+    /// reader offer "open" without the app launching something surprising.
+    static func referenceURL(from raw: String) -> URL? {
+        guard !raw.contains(" "),
+              let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = url.host,
+              !host.isEmpty else { return nil }
+        return url
+    }
+
+    /// A readable title from a URL, for a student who did not type one.
+    ///
+    /// The last path component, de-hyphenated, else the host: "…/lecture-4-graphs.pdf" reads as
+    /// "Lecture 4 Graphs", and "example.com" as "example.com". Ugly-but-true beats an empty row.
+    static func derivedTitle(from url: URL) -> String {
+        let last = url.lastPathComponent
+            .removingPercentEncoding?
+            .replacingOccurrences(of: "-", with: " ")
+            .replacingOccurrences(of: "_", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+        // A bare "/" or nothing at all: the host is the only honest name left.
+        guard last.count > 1 else { return url.host ?? url.absoluteString }
+        return last.prefix(1).uppercased() + last.dropFirst()
     }
 
     /// Imports a PDF the student chose from Files.
@@ -153,22 +305,85 @@ final class ImportMaterialViewModel {
             let typed = title.trimmingCharacters(in: .whitespacesAndNewlines)
             let fromFile = url.deletingPathExtension().lastPathComponent
 
-            await addIfUnique(
-                Material(
-                    title: typed.isEmpty ? fromFile : typed,
-                    source: .pdf,
-                    text: extracted.text,
-                    pageCount: extracted.pageCount,
-                    tags: parsedTags(),
-                    storagePath: await cloudPath(forFileAt: url)
+            let material = Material(
+                title: typed.isEmpty ? fromFile : typed,
+                courseId: courseId,
+                source: .pdf,
+                text: extracted.text,
+                pageCount: extracted.pageCount,
+                tags: parsedTags(),
+                storagePath: await cloudPath(forFileAt: url)
+            )
+
+            // The bytes are in hand right now and never again — the file is not kept — so this is the
+            // only moment a cover can be rendered. A failure leaves the row with its type icon.
+            await saveCover(id: material.id, render: {
+                (try? Data(contentsOf: url)).flatMap { MaterialCoverRenderer.cover(fromPDF: $0) }
+            })
+
+            await addIfUnique(material)
+        } catch {
+            self.error = AppError.from(error)
+        }
+    }
+
+    /// Imports a photo or a scan (C03's Photos source).
+    ///
+    /// Two on-device steps the student never sees: Vision reads the text, then C04 downscales the
+    /// image before anything is stored or uploaded. The order matters — OCR runs on the ORIGINAL
+    /// bytes, because downscaling first is exactly the kind of "optimisation" that turns readable
+    /// 12 pt print into mush.
+    func importImage(data: Data, fileName: String) async {
+        guard !isImporting else { return }
+        reset()
+
+        isImporting = true
+        defer { isImporting = false }
+
+        do {
+            let text = try await imageExtractor.extractText(fromImageData: data)
+            let compressed = compressor.process(data)
+            pendingSizeSummary = compressed?.sizeSummary
+
+            let typed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let fallbackName = fileName.isEmpty
+                ? L10n.importPhotoDefaultName.string
+                : (fileName as NSString).deletingPathExtension
+
+            let material = Material(
+                title: typed.isEmpty ? fallbackName : typed,
+                courseId: courseId,
+                source: .image,
+                text: text,
+                tags: parsedTags(),
+                storagePath: await cloudPath(
+                    forData: compressed?.data ?? data,
+                    fileName: fileName.isEmpty ? "scan.jpg" : fileName
                 )
             )
+
+            // The photo's bytes are also the cover: no second render pass, no second read.
+            await saveCover(id: material.id, render: {
+                MaterialCoverRenderer.cover(fromImage: compressed?.data ?? data)
+            })
+
+            await addIfUnique(material)
         } catch {
             self.error = AppError.from(error)
         }
     }
 
     // MARK: Helpers
+
+    /// Renders and stores a cover, if this view model has a cover store and the render succeeds.
+    ///
+    /// The render is a closure so the expensive part only runs when a store exists — a preview with no
+    /// covers must not draw a PDF page it will then throw away.
+    private func saveCover(id: String, render: () -> Data?) async {
+        guard let covers else { return }
+        guard let data = render() else { return }
+        await covers.saveCover(data, id: id)
+    }
 
     /// Sends the chosen file to the media host and returns its path, or `nil`.
     ///
@@ -188,7 +403,6 @@ final class ImportMaterialViewModel {
     /// lives, so this check cannot drift from the one the service applies.
     private func cloudPath(forFileAt url: URL) async -> String? {
         guard media.isConfigured else { return nil }
-
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         guard size > 0, size <= MediaUploadLimits.maxBytes else { return nil }
 
@@ -208,6 +422,20 @@ final class ImportMaterialViewModel {
         }
     }
 
+    /// Uploads in-memory bytes — the compressed JPEG from the Photos path.
+    ///
+    /// Same rule as the file version above: the cloud copy is a saving, never a gate, so every
+    /// failure returns `nil` and the material is kept with `storagePath == nil`.
+    private func cloudPath(forData data: Data, fileName: String) async -> String? {
+        guard media.isConfigured, data.count <= MediaUploadLimits.maxBytes else { return nil }
+        do {
+            let stored = try await media.upload(data, fileName: fileName, kind: .image)
+            return stored.path
+        } catch {
+            return nil
+        }
+    }
+
     /// Writes the material, unless its text is already in the library, in which case it is held and
     /// the student is asked instead. See the note at the top of the file.
     private func addIfUnique(_ material: Material) async {
@@ -219,6 +447,14 @@ final class ImportMaterialViewModel {
             guard let existing else {
                 try await store.add(material)
                 didImport = true
+                imported = Imported(
+                    id: material.id,
+                    title: material.title,
+                    characterCount: material.characterCount,
+                    sizeSummary: pendingSizeSummary
+                )
+                importedMaterial = material
+                pendingSizeSummary = nil
                 return
             }
 
@@ -256,6 +492,16 @@ final class ImportMaterialViewModel {
         do {
             try await write()
             didImport = true
+            if let pendingImport {
+                imported = Imported(
+                    id: pendingImport.id,
+                    title: pendingImport.title,
+                    characterCount: pendingImport.characterCount,
+                    sizeSummary: pendingSizeSummary
+                )
+                importedMaterial = pendingImport
+            }
+            pendingSizeSummary = nil
         } catch {
             self.error = AppError.from(error)
         }
@@ -267,6 +513,7 @@ final class ImportMaterialViewModel {
         error = nil
         titleError = nil
         textError = nil
+        linkError = nil
     }
 
     private func validate(name: String, text: String) -> Bool {

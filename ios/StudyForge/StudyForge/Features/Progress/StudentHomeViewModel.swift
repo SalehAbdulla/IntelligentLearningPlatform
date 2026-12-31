@@ -24,10 +24,14 @@ final class StudentHomeViewModel {
     private let planViewModel: StudyPlanViewModel
     private let progressViewModel: ProgressDashboardViewModel
     private let decks: any DeckStore
+    private let quizzes: any QuizStore
 
     /// Cards due now across every deck, or `nil` until the store has been read — a failed read
     /// leaves the badge hidden rather than showing a zero the store never reported.
     private(set) var dueCards: Int?
+
+    /// How many quizzes the student has, or `nil` until the store has answered.
+    private(set) var quizCount: Int?
 
     /// True once `load()` has finished (successfully or not), so the plan card shows a spinner
     /// rather than flashing its empty state before the stores have answered.
@@ -52,6 +56,7 @@ final class StudentHomeViewModel {
             profile: profile
         )
         self.decks = decks
+        self.quizzes = quizzes
     }
 
     // MARK: Today's plan
@@ -99,12 +104,52 @@ final class StudentHomeViewModel {
     var streakLabel: String { progressViewModel.streakLabel }
     func streakValue(_ days: Int) -> String { progressViewModel.streakValue(days) }
 
+    /// The current week's activity, oldest day first — the 7-day dot strip in the Home header
+    /// reads this (a `DayTotals.items > 0` day is "studied"). A read-only passthrough of the
+    /// snapshot `progressViewModel` already loads.
+    var weeklyActivity: [DailyActivity] {
+        progressViewModel.snapshot?.weeklyActivity ?? []
+    }
+
+    var cardsDueLabel: String { L10n.homeCardsDueLabel.string }
+    var quizzesLabel: String { L10n.homeQuizzesLabel.string }
+
+    /// The next session still waiting — what the hero offers to start.
+    ///
+    /// "Next" is pending and nothing else: a completed session is behind the student, and a
+    /// skipped one was a decision rather than a queue position.
+    var nextSession: StudySession? {
+        todaySessions.first { $0.status == .pending }
+    }
+
+    /// Everything still waiting AFTER `nextSession`, so the timeline never repeats the hero's row.
+    var remainingSessions: [StudySession] {
+        guard let nextSession else { return [] }
+        return todaySessions.filter { $0.id != nextSession.id && $0.status == .pending }
+    }
+
+    /// The plan view model G06's sheet needs — exposed read-only rather than rebuilt at the call
+    /// site, so marking a session done in the sheet updates the card behind it too.
+    var sessionDetailModel: StudyPlanViewModel { planViewModel }
+
+    /// How much of today is finished, 0...1.
+    ///
+    /// Completed and skipped both count as done: a skipped session no longer needs the student's
+    /// time today, so leaving it in the denominator would make the ring feel permanently short.
+    var todayProgress: Double {
+        let sessions = todaySessions
+        guard !sessions.isEmpty else { return 0 }
+        let finished = sessions.filter { $0.status != .pending }.count
+        return Double(finished) / Double(sessions.count)
+    }
+
     // MARK: Load
 
     func load() async {
         await planViewModel.load()
         await progressViewModel.load()
         dueCards = await Self.dueCardCount(in: decks)
+        quizCount = (try? await quizzes.all())?.count
         hasLoaded = true
     }
 

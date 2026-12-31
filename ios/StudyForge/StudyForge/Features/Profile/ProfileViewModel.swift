@@ -12,14 +12,13 @@
 //  (`AppContainer.storedProfile`). Opening the profile therefore costs no round trip — which
 //  matters for a screen a student taps into casually.
 //
-//  WHAT THE DESIGN DRAWS THAT THIS DOES NOT SHOW
-//  --------------------------------------------
-//  docs/03 §B lists a stat row (mastery %, streak) and a badge strip. Neither has a source:
-//  mastery and streaks are gamification values a Cloud Function owns, and this project has no
-//  Cloud Functions (D22). Rather than draw a row of invented zeros, the screen shows the one
-//  statistic that IS real — the weekly study time from B03 — and states plainly that progress
-//  and badges are still to come. Recorded here and in docs/03 §B rather than left as an
-//  omission.
+//  WHAT THE DESIGN DRAWS, AND WHERE IT COMES FROM NOW
+//  --------------------------------------------------
+//  docs/03 §B lists a stat row (mastery %, streak, hours this week) and a badge strip. Both are
+//  REAL now, and neither is this type's job: the numbers are `ProgressCalculator`'s (the same
+//  snapshot G10 prints) and the badges are derived in `ProfileBadges`. This view model stays what
+//  it always was — the identity and the academic answers, read back with no round trip — while the
+//  view composes the two. Keeping the fetch out of here is why opening the profile costs nothing.
 //
 
 import Foundation
@@ -43,6 +42,13 @@ final class ProfileViewModel {
     var hasStudyRows: Bool { !studyRows.isEmpty }
     var hasPlanRows: Bool { !planRows.isEmpty }
 
+    /// True when the account asked to be a tutor and is still waiting for the claim.
+    ///
+    /// Deliberately keyed on the *granted* role rather than on the request alone: once an
+    /// administrator sets the claim, `session.role` becomes `tutor` and this row must disappear —
+    /// a permanent "pending" badge on an approved account would be a worse bug than none.
+    let pendingTutorRequest: Bool
+
     init(
         session: UserSession?,
         stored: StoredProfile?,
@@ -51,6 +57,7 @@ final class ProfileViewModel {
         self.name = (session?.displayName ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         self.email = session?.email ?? ""
+        self.pendingTutorRequest = session?.role == .student && stored?.requestedRole == .tutor
 
         // Absent when the wizard has not been finished. Reached only via a failed gate read, so
         // the sections are omitted rather than shown empty — the same judgement B04 makes about

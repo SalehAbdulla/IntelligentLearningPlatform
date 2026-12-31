@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import PhotosUI
 import UniformTypeIdentifiers
 
 // Accessibility: the two source cards are `SFRadioCard`s (each announces its title, detail and chosen
@@ -18,18 +19,39 @@ struct ImportMaterialView: View {
     @State private var viewModel: ImportMaterialViewModel
     @State private var isChoosingPDF = false
 
+    /// The photo the student picked, before it becomes bytes the view model can read.
+    @State private var photoItem: PhotosPickerItem?
+
     /// Raised once something has been imported, so the library behind it can reload.
     let onImported: () -> Void
+
+    /// C06's "Generate now": hands the JUST-imported material to the caller, which opens C11's
+    /// action sheet for it. Optional — `nil` leaves the success state with `Done` alone, as it
+    /// was before generation existed, so a preview or a caller with no generators is unchanged.
+    let onGenerate: ((Material) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
 
     init(
         store: any MaterialStore,
         media: any MediaStorageService,
-        onImported: @escaping () -> Void
+        covers: (any MaterialCoverStore)? = nil,
+        courseId: String? = nil,
+        courseTitle: String? = nil,
+        onImported: @escaping () -> Void,
+        onGenerate: ((Material) -> Void)? = nil
     ) {
-        _viewModel = State(initialValue: ImportMaterialViewModel(store: store, media: media))
+        _viewModel = State(
+            initialValue: ImportMaterialViewModel(
+                store: store,
+                media: media,
+                covers: covers,
+                courseId: courseId,
+                courseTitle: courseTitle
+            )
+        )
         self.onImported = onImported
+        self.onGenerate = onGenerate
     }
 
     var body: some View {
@@ -37,16 +59,29 @@ struct ImportMaterialView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
 
-                    sourceChoice
-
-                    if viewModel.source == .text {
-                        pastedTextFields
+                    if let imported = viewModel.imported {
+                        successState(imported)
                     } else {
-                        pdfChoice
-                    }
+                        if let courseTitle = viewModel.courseTitle {
+                            filingBanner(courseTitle)
+                        }
 
-                    if let error = viewModel.error {
-                        SFErrorBanner(error: error, onRecover: nil)
+                        sourceChoice
+
+                        switch viewModel.source {
+                        case .text:
+                            pastedTextFields
+                        case .photo:
+                            photoChoice
+                        case .pdf:
+                            pdfChoice
+                        case .link:
+                            linkFields
+                        }
+
+                        if let error = viewModel.error {
+                            SFErrorBanner(error: error, onRecover: nil)
+                        }
                     }
                 }
                 .padding(Layout.screenMargin)
@@ -101,6 +136,14 @@ struct ImportMaterialView: View {
     private var sourceChoice: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
             SFRadioCard(
+                title: L10n.importSourcePhotoTitle.string,
+                detail: L10n.importSourcePhotoDetail.string,
+                isSelected: viewModel.source == .photo
+            ) {
+                viewModel.source = .photo
+            }
+
+            SFRadioCard(
                 title: viewModel.pasteTextTitle,
                 detail: viewModel.pasteTextDetail,
                 isSelected: viewModel.source == .text
@@ -115,6 +158,57 @@ struct ImportMaterialView: View {
             ) {
                 viewModel.source = .pdf
             }
+
+            // C05. Last of the four because it is the rarest, and because it is the only one that
+            // keeps a reference rather than the material itself — a distinction the detail line makes
+            // before the student picks it.
+            SFRadioCard(
+                title: viewModel.pasteLinkTitle,
+                detail: viewModel.pasteLinkDetail,
+                isSelected: viewModel.source == .link
+            ) {
+                viewModel.source = .link
+            }
+        }
+    }
+
+    /// C03's link source: paste a URL. Deliberately short — a link, an optional title, tags — because
+    /// the page is stored as a reference, not read, so there is nothing else to ask about it.
+    private var linkFields: some View {
+        VStack(alignment: .leading, spacing: Spacing.s6) {
+            SFTextField(
+                label: viewModel.linkLabel,
+                text: $viewModel.linkText,
+                placeholder: viewModel.linkPlaceholder,
+                hint: viewModel.linkHint,
+                error: viewModel.linkError,
+                keyboard: .URL,
+                submitLabel: .next
+            )
+
+            SFTextField(
+                label: viewModel.nameLabel,
+                text: $viewModel.title,
+                placeholder: viewModel.namePlaceholder,
+                error: viewModel.titleError,
+                autocapitalization: .sentences,
+                autocorrectionDisabled: false
+            )
+
+            SFTextField(
+                label: viewModel.tagsLabel,
+                text: $viewModel.tagsText,
+                hint: viewModel.tagsHint,
+                submitLabel: .done
+            )
+
+            SFPrimaryButton(
+                title: viewModel.linkSubmitTitle,
+                isLoading: viewModel.isImporting,
+                isEnabled: viewModel.isSubmitEnabled,
+                action: { Task { await importLink() } },
+                loadingTitle: viewModel.submittingTitle
+            )
         }
     }
 
@@ -213,6 +307,10 @@ struct ImportMaterialView: View {
         await viewModel.importPastedText()
     }
 
+    private func importLink() async {
+        await viewModel.importPastedLink()
+    }
+
     private func importPDF(at url: URL) async {
         await viewModel.importPDF(at: url)
     }
@@ -229,9 +327,97 @@ struct ImportMaterialView: View {
     /// Called once an import has actually landed (whether it was written straight away or after the
     /// student answered the duplicate prompt), so the sheet closes and the library reloads either way.
     private func finishIfImported() {
+        // The library behind this sheet reloads immediately, but the SHEET stays open: C06 is a
+        // real state — what was read, how much of it, and where it went — not a silent dismissal.
+        // `Done` on the success card is what closes it.
         guard viewModel.didImport else { return }
         onImported()
-        dismiss()
+    }
+
+    // MARK: Photo, success, and the course banner
+
+    /// The Photos source: a picker plus the one sentence that explains what happens to the image.
+    /// The picker IS the control — a thumbnail the student could not change would be decoration.
+    private var photoChoice: some View {
+        PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
+            Label(L10n.importChoosePhoto.string, systemImage: "photo.on.rectangle")
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                .padding(Spacing.s4)
+        }
+        // Elevation lives OUTSIDE the label closure on purpose: `sfElevation` is main-actor
+        // isolated and `PhotosPicker`'s label is a nonisolated closure, so calling it inside is a
+        // Swift 6 region-isolation error rather than a style choice.
+        .sfElevation(.card)
+        .buttonStyle(.sfPress)
+        .disabled(viewModel.isImporting)
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                guard let data = try? await item.loadTransferable(type: Data.self) else { return }
+                await viewModel.importImage(data: data, fileName: "scan.jpg")
+            }
+        }
+    }
+
+    /// Where the material will land, when the sheet was opened from a course (C02's FAB).
+    private func filingBanner(_ courseTitle: String) -> some View {
+        Label(L10n.importFilingInto.string(courseTitle), systemImage: "folder")
+            .font(.sfFootnote)
+            .foregroundStyle(ColorTokens.onPrimaryContainer)
+            .padding(.horizontal, Spacing.s3)
+            .frame(minHeight: Spacing.s8)
+            .background(ColorTokens.primaryContainer, in: .capsule)
+            .accessibilityElement(children: .combine)
+    }
+
+    /// C06 — what was read, how much of it, where it went.
+    private func successState(_ imported: ImportMaterialViewModel.Imported) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            Label(L10n.importSuccessTitle.string, systemImage: "checkmark.seal.fill")
+                .font(.sfTitleM)
+                .foregroundStyle(ColorTokens.successText)
+
+            VStack(alignment: .leading, spacing: Spacing.s2) {
+                Text(imported.title)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(L10n.importSuccessCharacters.string(imported.characterCount))
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+
+                if let size = imported.sizeSummary {
+                    Text(size)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                }
+
+                if let course = viewModel.courseTitle {
+                    Label(L10n.importFilingInto.string(course), systemImage: "folder")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .sfElevation(.raised)
+
+            // C06's "Generate now": the shortcut the design leads with. Shown only when a
+            // caller supplied a destination — a preview, or a screen with no generators, keeps
+            // the success state as `Done` alone rather than a button that leads nowhere.
+            if let onGenerate, let material = viewModel.importedMaterial {
+                SFPrimaryButton(title: L10n.importSuccessGenerate.string) {
+                    dismiss()
+                    onGenerate(material)
+                }
+            }
+
+            SFPrimaryButton(title: L10n.importSuccessDone.string) { dismiss() }
+        }
+        .accessibilityElement(children: .contain)
     }
 }
 
