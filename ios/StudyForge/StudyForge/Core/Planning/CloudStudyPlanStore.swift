@@ -52,6 +52,11 @@ actor CloudStudyPlanStore: StudyPlanStore {
         try await local.delete(id: id)
         guard auth.currentSession() != nil else { return }
         // Queued by Firestore, so an offline delete neither blocks nor fails the screen.
+        queueCloudDelete(id: id)
+    }
+
+    /// Queues the cloud copy's deletion. Firestore delivers it, so nothing here awaits the server.
+    private func queueCloudDelete(id: String) {
         plans.document(id).delete(completion: nil)
     }
 
