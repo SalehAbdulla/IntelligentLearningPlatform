@@ -528,4 +528,137 @@ struct CheckoutViewModelTests {
             MoneyText.price(viewModel.availableWalletCreditFils)
         ))
     }
+
+    // MARK: The stars card (F13)
+
+    private var ledgerNow: Date { Date(timeIntervalSince1970: 1_700_000_000) }
+
+    /// A live Plus coupon for `u1`, at the Plus tier's own amount.
+    private func offeredPlusCoupon() -> RewardCoupon {
+        let issued = ledgerNow
+        return RewardCoupon(
+            code: "STARS-PLUS-A1",
+            plan: .plus,
+            amountFils: RewardTier.plus.amountFils,
+            issuedAt: issued,
+            expiresAt: issued.addingTimeInterval(TimeInterval(RewardCoupon.validityDays) * 86_400)
+        )
+    }
+
+    @Test("The stars card is drawn only for the coupon choice, and says when stars are spent")
+    func starsCardFollowsTheChoice() {
+        let viewModel = CheckoutViewModel(uid: "u1", plan: .plus, term: .monthly)
+
+        #expect(viewModel.showsStarsCard == false)
+
+        viewModel.select(.coupon)
+
+        #expect(viewModel.showsStarsCard)
+        #expect(viewModel.starsAfterPaymentNote == L10n.subscriptionStarsAfterPayment.string)
+    }
+
+    @Test("Earned, used before and available all come from the ledger passed in")
+    func starsLedgerFigures() async {
+        let viewModel = CheckoutViewModel(
+            uid: "u1", plan: .plus, term: .monthly,
+            rewardCoupons: InMemoryRewardCouponStore(),
+            starBalance: { 120 },
+            starLedger: { CheckoutViewModel.StarLedger(earned: 170, spent: 50) }
+        )
+        viewModel.select(.coupon)
+        await viewModel.loadCoupons()
+
+        #expect(viewModel.starsEarnedValue == 170.formatted())
+        #expect(viewModel.starsUsedBeforeValue == 50.formatted())
+        #expect(viewModel.starsYouHaveValue == 120.formatted())
+    }
+
+    @Test("A caller that only knows the balance reads it as earned, with nothing spent")
+    func starsLedgerFallsBackToBalance() async {
+        let viewModel = CheckoutViewModel(
+            uid: "u1", plan: .plus, term: .monthly,
+            rewardCoupons: InMemoryRewardCouponStore(),
+            starBalance: { 100 }
+        )
+        await viewModel.loadCoupons()
+
+        #expect(viewModel.starsEarnedValue == 100.formatted())
+        #expect(viewModel.starsUsedBeforeValue == 0.formatted())
+    }
+
+    @Test("The percentage is the coupon's share of the SELECTED term's catalogue price")
+    func starsPercentOff() {
+        // BHD 0.580 off BHD 2.900 is 20 %; the same amount off the annual BHD 19.000 is 3 %.
+        let monthly = CheckoutViewModel(uid: "u1", plan: .plus, term: .monthly)
+        let annual = CheckoutViewModel(uid: "u1", plan: .plus, term: .annual)
+
+        #expect(monthly.starsPercentOffText == L10n.subscriptionStarsPercentOff.string(20))
+        #expect(annual.starsPercentOffText == L10n.subscriptionStarsPercentOff.string(3))
+    }
+
+    @Test("An offered coupon says what it costs, what is left and what is paid instead")
+    func couponOfferFacts() async {
+        let now = ledgerNow
+        let viewModel = CheckoutViewModel(
+            uid: "u1", plan: .plus, term: .monthly,
+            rewardCoupons: InMemoryRewardCouponStore(seededWith: ["u1": [offeredPlusCoupon()]]),
+            starBalance: { 60 },
+            now: { now }
+        )
+        viewModel.select(.coupon)
+        await viewModel.loadCoupons()
+
+        #expect(viewModel.couponStarsUsedText == L10n.subscriptionStarsCouponUses.string(
+            RewardTier.plus.requiredStars
+        ))
+        // 60 available less the 50 the coupon costs.
+        #expect(viewModel.couponStarsLeftText == L10n.subscriptionStarsLeft.string(10))
+        #expect(viewModel.couponPayInsteadText == L10n.subscriptionStarsPayInstead.string(
+            MoneyText.price(2_900 - RewardTier.plus.amountFils),
+            MoneyText.price(2_900)
+        ))
+        // A coupon IS on offer, so the shortfall line must stay away.
+        #expect(viewModel.starsShortfallText == nil)
+    }
+
+    @Test("With no coupon the card says how many stars are missing, and for what")
+    func starsShortfall() async {
+        let now = ledgerNow
+        let viewModel = CheckoutViewModel(
+            uid: "u1", plan: .pro, term: .monthly,
+            rewardCoupons: InMemoryRewardCouponStore(),
+            starBalance: { 40 },
+            now: { now }
+        )
+        viewModel.select(.coupon)
+        await viewModel.loadCoupons()
+
+        #expect(viewModel.couponStarsUsedText == nil)
+        #expect(viewModel.starsShortfallText == L10n.subscriptionStarsMoreToGet.string(
+            RewardTier.pro.requiredStars - 40,
+            MoneyText.price(RewardTier.pro.amountFils),
+            SubscriptionPlan.pro.displayName
+        ))
+    }
+
+    @Test("Both tiers are quoted with the percentage for the selected term")
+    func starsTierExamples() {
+        let viewModel = CheckoutViewModel(uid: "u1", plan: .plus, term: .monthly)
+        let examples = viewModel.starsTierExamples
+
+        #expect(examples.count == RewardTier.allCases.count)
+        // 580 of 2 900 and 1 500 of 7 500 are both 20 %.
+        #expect(examples[0] == L10n.subscriptionStarsTierExample.string(
+            RewardTier.plus.requiredStars,
+            MoneyText.price(RewardTier.plus.amountFils),
+            SubscriptionPlan.plus.displayName,
+            20
+        ))
+        #expect(examples[1] == L10n.subscriptionStarsTierExample.string(
+            RewardTier.pro.requiredStars,
+            MoneyText.price(RewardTier.pro.amountFils),
+            SubscriptionPlan.pro.displayName,
+            20
+        ))
+    }
 }
