@@ -60,7 +60,7 @@ final class FolderDetailViewModel {
         materials: any MaterialStore,
         me: String,
         meUid: String? = nil,
-        directory: any FolderMemberDirectory = UnavailableFolderMemberDirectory(),
+        directory: any FolderMemberDirectory = AdminBackedFolderMemberDirectory(),
         courses: any FolderCourseProvider = UnavailableFolderCourseProvider()
     ) {
         self.folderId = folderId

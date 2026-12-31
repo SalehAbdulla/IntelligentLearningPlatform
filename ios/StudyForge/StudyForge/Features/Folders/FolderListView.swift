@@ -58,7 +58,7 @@ struct FolderListView: View {
         materials: any MaterialStore,
         ownerName: String,
         ownerUid: String? = nil,
-        directory: any FolderMemberDirectory = UnavailableFolderMemberDirectory(),
+        directory: any FolderMemberDirectory = AdminBackedFolderMemberDirectory(),
         courses: any FolderCourseProvider = UnavailableFolderCourseProvider(),
         role: AppRole = .student,
         groups: any GroupStore = FileGroupStore()
@@ -71,6 +71,9 @@ struct FolderListView: View {
         self.directory = directory
         self.courses = courses
         self.role = role
+        if let ownerUid {
+            Task { await AdminBackedFolderMemberDirectory.register(uid: ownerUid, name: ownerName, role: role) }
+        }
         _viewModel = State(initialValue: FolderListViewModel(
             store: store, me: ownerName, meUid: ownerUid, courses: courses, role: role
         ))

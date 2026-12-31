@@ -80,7 +80,7 @@ struct FolderDetailView: View {
         materials: any MaterialStore,
         me: String,
         meUid: String? = nil,
-        directory: any FolderMemberDirectory = UnavailableFolderMemberDirectory(),
+        directory: any FolderMemberDirectory = AdminBackedFolderMemberDirectory(),
         courses: any FolderCourseProvider = UnavailableFolderCourseProvider(),
         groups: any GroupStore = FileGroupStore()
     ) {
