@@ -1194,7 +1194,12 @@
 "subscription.successTitle"       = "You're all set";
 "subscription.successBody"        = "Your %@ plan is now active.";
 "subscription.receipt"            = "Receipt";
-"subscription.receiptAmount"      = "Amount";
+/* The three money rows. `Total` is what the period cost (charge + credit); `From wallet` and
+ * `Charged now` split it. The old `receiptAmount` ("Amount") named only the charge, which reads as
+ * "free" on an order the wallet covered entirely. */
+"subscription.receiptTotal"       = "Total";
+"subscription.receiptWallet"      = "From wallet";
+"subscription.receiptChargedNow"  = "Charged now";
 "subscription.receiptMethod"      = "Method";
 "subscription.receiptReference"   = "Reference";
 "subscription.receiptDate"        = "Date";
