@@ -278,6 +278,15 @@ struct SignedInHomeView: View {
                         quizzes: container.quizzes,
                         me: container.session?.displayName ?? ""
                     )
+                case .recall:
+                    // Home is signed in, so the session is here; the binding exists so the settings
+                    // file can never be keyed on an empty id if that ever stops being true.
+                    if let userID = container.session?.id {
+                        RecallSpaceView(
+                            deckStore: container.decks,
+                            settingsStore: FileRecallSettingsStore(userID: userID)
+                        )
+                    }
                 case .calendar:
                     CalendarView(planStore: container.studyPlans)
                 }
@@ -287,7 +296,8 @@ struct SignedInHomeView: View {
 
     /// The destinations Home pushes: the deck list, the quiz list, the plan, the library, and the
     /// six that used to be buried in the Library's "…" menu — search, courses, folders,
-    /// collections, groups and the calendar (Home keeps them one tap away for both roles).
+    /// collections, groups and the calendar (Home keeps them one tap away for both roles) — plus the
+    /// recall space, which is the decks' own screen rather than a library tool.
     private enum HomeRoute: Hashable {
         case decks
         case quizzes
@@ -298,6 +308,7 @@ struct SignedInHomeView: View {
         case folders
         case collections
         case groups
+        case recall
         case calendar
     }
 
@@ -708,6 +719,14 @@ struct SignedInHomeView: View {
                 systemImage: "person.3",
                 action: { route = .groups }
             ),
+            // The recall space is about the decks, not about a Library menu that already has an
+            // entry for them, so it sits here with the rest of the one-tap destinations.
+            SFQuickActionChips.Chip(
+                id: "recall",
+                title: L10n.flashcardReviewTitle.string,
+                systemImage: "brain.head.profile",
+                action: { route = .recall }
+            ),
             SFQuickActionChips.Chip(
                 id: "calendar",
                 title: L10n.calendarTitle.string,
@@ -955,14 +974,13 @@ private let homePreviewMaterials: [Material] = [
     .environment(\.dynamicTypeSize, .accessibility3)
 }
 
-#Preview("Home: small phone (iPhone SE)") {
+#Preview("Home: small phone (iPhone SE)", traits: .fixedLayout(width: 375, height: 667)) {
     SignedInHomeView(
         container: .previewing(
             studyPlans: InMemoryStudyPlanStore(seededWith: [.demo]),
             materials: InMemoryMaterialStore(seededWith: homePreviewMaterials)
         )
     )
-    .previewDevice(PreviewDevice(rawValue: "iPhone SE (3rd generation)"))
 }
 
 #Preview("Signed in: tutor on pro") {
