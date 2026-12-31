@@ -46,7 +46,7 @@ struct AccountRecoveryView: View {
                 content
             }
         }
-        .background { ColorTokens.surface.ignoresSafeArea() }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.load() }

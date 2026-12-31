@@ -360,5 +360,5 @@ struct AdminBottomClearance: View {
         }
         .padding(Layout.screenMargin)
     }
-    .background { ColorTokens.surface.ignoresSafeArea() }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
 }
