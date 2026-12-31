@@ -44,21 +44,36 @@ struct ProfileSetupLearningStyleView: View {
                 }
 
                 cards
-
-                SFPrimaryButton(
-                    title: L10n.commonContinue.string,
-                    isLoading: viewModel.isSubmitting,
-                    isEnabled: viewModel.isSubmitEnabled,
-                    action: { Task { await viewModel.submit() } },
-                    loadingTitle: L10n.profileLearningStyleSubmitting.string
-                )
-                .padding(.top, Spacing.s3)
             }
-            .padding(Layout.screenMargin)
+            .padding(.horizontal, Layout.screenMargin)
+            .padding(.top, Spacing.s4)
+            .padding(.bottom, Spacing.s6)
             .frame(maxWidth: Layout.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
         .background(ColorTokens.surface)
+        // Continue is PINNED. Disabled until a format is chosen, and the bar says so — the
+        // same rule B01's review added. At large Dynamic Type the cards scroll behind it.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: Spacing.s2) {
+                if let stillNeeded = viewModel.stillNeeded {
+                    Text(stillNeeded)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                SFPrimaryButton(
+                    title: L10n.commonContinue.string,
+                    isLoading: viewModel.isSubmitting,
+                    isEnabled: viewModel.canContinue && !viewModel.isSubmitting,
+                    action: { Task { await viewModel.submit() } },
+                    loadingTitle: L10n.profileLearningStyleSubmitting.string
+                )
+            }
+            .padding(.horizontal, Layout.screenMargin)
+            .padding(.vertical, Spacing.s3)
+            .background(ColorTokens.surface)
+        }
     }
 
     // MARK: Sections
@@ -93,7 +108,8 @@ struct ProfileSetupLearningStyleView: View {
                 SFRadioCard(
                     title: option.title,
                     detail: option.preview,
-                    isSelected: viewModel.isSelected(option.style)
+                    isSelected: viewModel.isSelected(option.style),
+                    usesCheckmark: true
                 ) {
                     viewModel.select(option.style)
                 }
@@ -110,11 +126,11 @@ struct ProfileSetupLearningStyleView: View {
 
 // MARK: - Previews
 
-#Preview("B02 Profile setup — learning style") {
+#Preview("B02 Profile setup: learning style") {
     ProfileSetupLearningStyleView(profile: MockProfileService(latency: .zero)) { _ in }
 }
 
-#Preview("B02 Profile setup — save rejected") {
+#Preview("B02 Profile setup: save rejected") {
     // The state worth seeing before a viva: the server refusing the write.
     let profile = MockProfileService(latency: .zero)
     profile.forceFailure(.writeRejected(reference: "profile-write-denied"))

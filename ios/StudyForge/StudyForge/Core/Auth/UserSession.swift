@@ -29,6 +29,16 @@ enum AppRole: String, Codable, Sendable, CaseIterable {
         case .admin: L10n.sessionRoleAdmin.string
         }
     }
+
+    /// The plural the audience picker uses ("Students", "Tutors", "Admins") — a role audience is
+    /// a group of people, not one account, so the singular name there reads wrong.
+    var pluralDisplayName: String {
+        switch self {
+        case .student: L10n.sessionRoleStudents.string
+        case .tutor: L10n.sessionRoleTutors.string
+        case .admin: L10n.sessionRoleAdmins.string
+        }
+    }
 }
 
 /// The user's subscription tier, mirrored from the `plan` custom claim.
@@ -47,12 +57,8 @@ enum SubscriptionPlan: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// Cloud AI generations per CALENDAR MONTH. On-device generation is unlimited, free and never
-    /// counted (docs/04-TECH-ARCHITECTURE-COST.md §4).
-    ///
-    /// Monthly rather than daily because the published ceiling is a monthly allowance that
-    /// `AICostGovernor` resets on the 1st, and a daily reading of the same numbers would let a
-    /// student spend 15 a day and never reach the plan's promise.
+    /// Free cloud AI generations per day. On-device generation is unlimited and free
+    /// (docs/04-TECH-ARCHITECTURE-COST.md §4).
     var monthlyAIGenerationLimit: Int {
         switch self {
         case .free: 15
@@ -113,13 +119,67 @@ struct UserSession: Identifiable, Sendable, Equatable {
     /// True when this user participates in at least one study group.
     var isStudyGroupMember: Bool { !groupIds.isEmpty }
 
+    /// The developer's own account, and deliberately so.
+    ///
+    /// B05 (`15_Home_Dashboard_Student`) greets `Saleh` by name and B06 (`16_Profile_View`)
+    /// heads with `Saleh Abdulla` / `202300540@student.polytechnic.bh`, so every signed-in
+    /// preview and the `-seedDemo` launch use the account those frames were drawn for. A
+    /// placeholder name would make a layout review about a fictional student instead of about
+    /// whether the screen matches the drawing.
     static let preview = UserSession(
         id: "uid_preview",
-        displayName: "Sara Ali",
+        displayName: "Saleh Abdulla",
         role: .student,
         plan: .free,
         groupIds: ["g_1042"],
+        email: "202300540@student.polytechnic.bh",
         // Verified, so previews of the signed-in screens do not all show A06.
         isEmailVerified: true
     )
+
+    #if DEBUG
+    /// The session a `-seedRole` launch fabricates, one per role.
+    ///
+    /// WHY THREE SESSIONS AND NOT ONE ROLE FLAG
+    /// ---------------------------------------
+    /// A role is not a switch on one identity: it decides which SHELL mounts
+    /// (`RoleShellView`), which surfaces exist, and which claims the Firestore rules would
+    /// honour. So a tutor demo has to be a tutor session, not a student session with a
+    /// different tab bar. Same person throughout, because the point of a role demo is to see
+    /// what changes for a user, not to pretend three people exist.
+    ///
+    /// DEBUG-only: this FABRICATES a session, and a shipping build must never do that.
+    static func demo(role: AppRole) -> UserSession {
+        switch role {
+        case .student:
+            Self.preview
+        case .tutor:
+            // The demo tutor carries an honorific, which is the case the greeting must strip
+            // ("Hello, Ali", not "Hello, Dr") — see `DisplayName`.
+            //
+            // A STAFF email and the `.free` plan (D36): a tutor is an approved provider, not a
+            // customer — the paywall and the plan chip are student-only, and the tutor's Profile no
+            // longer shows a plan. `free` is what a provisioned tutor claim would carry anyway.
+            UserSession(
+                id: "uid_demo_tutor",
+                displayName: "Dr Ali Hassan",
+                role: .tutor,
+                plan: .free,
+                groupIds: [],
+                email: "ali.hassan@polytechnic.bh",
+                isEmailVerified: true
+            )
+        case .admin:
+            UserSession(
+                id: "uid_demo_admin",
+                displayName: "Saleh Abdulla",
+                role: .admin,
+                plan: .free,
+                groupIds: [],
+                email: "admin@polytechnic.bh",
+                isEmailVerified: true
+            )
+        }
+    }
+    #endif
 }

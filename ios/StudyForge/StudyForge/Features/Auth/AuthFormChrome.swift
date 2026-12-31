@@ -24,16 +24,38 @@ struct SFAuthScaffold<Content: View>: View {
 
     private let content: () -> Content
 
-    init(@ViewBuilder content: @escaping () -> Content) {
+    /// Gap between the navigation bar and the first line of the form.
+    ///
+    /// Parameterised rather than fixed: on the log-in root there is no bar and the default margin
+    /// is right, while a *pushed* screen already has a back button and its bar for spacing, so the
+    /// same margin there leaves a dead band under it that reads as a layout bug.
+    private let topPadding: CGFloat
+
+    /// Extra space below the last row, so a pinned footer cannot cover it. Zero on screens with
+    /// no footer.
+    private let bottomPadding: CGFloat
+
+    init(
+        topPadding: CGFloat = Layout.screenMargin,
+        bottomPadding: CGFloat = 0,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.topPadding = topPadding
+        self.bottomPadding = bottomPadding
         self.content = content
     }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.s6) {
+            // `s5`, not `s6`: on a 667 pt screen the form was overflowing by roughly a line, and a
+            // legal sentence with its last line hidden behind the pinned footer reads as broken
+            // rather than scrollable. Four points a gap is invisible; the line is not.
+            VStack(alignment: .leading, spacing: Spacing.s5) {
                 content()
             }
-            .padding(Layout.screenMargin)
+            .padding(.horizontal, Layout.screenMargin)
+            .padding(.bottom, Layout.screenMargin + bottomPadding)
+            .padding(.top, topPadding)
             .frame(maxWidth: Layout.maxContentWidth)
             .frame(maxWidth: .infinity)
         }
@@ -71,6 +93,7 @@ struct SFAuthFooter: View {
 
     let prompt: String
     let actionTitle: String
+    var alignment: HorizontalAlignment = .leading
     let action: () -> Void
 
     var body: some View {
@@ -85,8 +108,17 @@ struct SFAuthFooter: View {
                 .frame(minHeight: Layout.minTouchTarget)
                 .accessibilityAddTraits(.isButton)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading)
         .padding(.bottom, Spacing.s6)
+        // Hairline so content passing behind the pinned footer reads as behind it, not as part of
+        // the footer.
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(ColorTokens.outline)
+                .frame(height: 1)
+                .opacity(0.6)
+        }
+        .background(ColorTokens.surface)
     }
 }
 

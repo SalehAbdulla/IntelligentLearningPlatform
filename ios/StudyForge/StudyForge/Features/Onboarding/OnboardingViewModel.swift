@@ -56,6 +56,22 @@ final class OnboardingViewModel {
 
     var skipTitle: String { L10n.onboardingSkip.string }
 
+    /// "Page 2 of 3", for the visible counter and for VoiceOver.
+    ///
+    /// Dots alone say *how many* slides there are, not *how far* the student has come — a person has
+    /// to count them. The catalogue already carried this sentence unused, so the counter gives it a
+    /// job rather than adding a second phrasing of the same fact.
+    var counterLabel: String {
+        L10n.onboardingPageIndicator.string(position, pageCount)
+    }
+
+    /// Skip is hidden on the last slide.
+    ///
+    /// On A04 "Skip" and "Get started" do the SAME thing — both finish onboarding — so the screen
+    /// offers two buttons for one outcome and invites the question of how they differ. Neither is
+    /// removed: on slides 1–2 Skip is the only way out, which is where it earns its place.
+    var showsSkip: Bool { !isOnLastPage }
+
     // MARK: Actions
 
     /// Moves forward, completing onboarding if this was the last page.
@@ -82,6 +98,16 @@ final class OnboardingViewModel {
     func didSwipe(to rawIndex: Int) {
         guard !isFinished else { return }
         index = min(max(rawIndex, 0), OnboardingPage.count - 1)
+    }
+
+    /// Moves by one page, clamped — the VoiceOver adjustable gesture.
+    ///
+    /// Deliberately the same as a swipe and NOT the same as `advance()`: VoiceOver's increment is a
+    /// way of changing page, so it must not finish the flow from the last slide. A screen reader
+    /// user reaches "Get started" as a button like everyone else.
+    func step(by delta: Int) {
+        guard !isFinished else { return }
+        didSwipe(to: index + delta)
     }
 
     /// Finishes onboarding without advancing to a next page.

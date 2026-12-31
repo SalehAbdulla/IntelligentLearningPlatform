@@ -152,6 +152,9 @@ enum L10n: String, CaseIterable, Sendable {
     case sessionRoleStudent       = "session.role.student"
     case sessionRoleTutor         = "session.role.tutor"
     case sessionRoleAdmin         = "session.role.admin"
+    case sessionRoleStudents      = "session.role.students"
+    case sessionRoleTutors        = "session.role.tutors"
+    case sessionRoleAdmins        = "session.role.admins"
     case sessionPlanFree          = "session.plan.free"
     case sessionPlanPlus          = "session.plan.plus"
     case sessionPlanPro           = "session.plan.pro"
@@ -1848,6 +1851,18 @@ enum L10n: String, CaseIterable, Sendable {
     case tabStudyAskQuestion          = "session.tab.study.ask"
     case tabStudyQuizMe               = "session.tab.study.quiz"
     case tabStudyUpload               = "session.tab.study.upload"
+    case appleSignInUnavailable       = "auth.signUp.appleUnavailable"
+    case signUpFirstName              = "auth.signUp.firstName"
+    case signUpLastName               = "auth.signUp.lastName"
+    case signUpRolePrompt             = "auth.signUp.role.prompt"
+    case signUpTutorNote              = "auth.signUp.role.tutorNote"
+    case profileAcademicAllRequired   = "profile.academic.allRequired"
+    case profileAcademicMajorPlaceholder = "profile.academic.majorPlaceholder"
+    case profileAcademicStillNeeded   = "profile.academic.stillNeeded"
+    case profileAcademicUniversityOther = "profile.academic.universityOther"
+    case profileBackHint              = "profile.backHint"
+    case profileLearningStyleStillNeeded = "profile.learningStyle.stillNeeded"
+    case sessionExpiredNotice         = "session.expiredNotice"
 
 
 }
