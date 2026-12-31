@@ -37,6 +37,12 @@ final class BroadcastComposerViewModel {
     private(set) var roster: [PlatformUser] = []
     private(set) var error: AppError?
 
+    /// Set when the announcement WAS saved but its audit line could not be written.
+    ///
+    /// Kept apart from `error` for the same reason as the taxonomy screen: the send happened, so a
+    /// failure banner would be false and could lead to a duplicate broadcast.
+    private(set) var evidenceWarning: AppError?
+
     private let store: any BroadcastStore
     private let audit: any AIConfigurationStore
     private let directory: any AdminDirectoryStore
@@ -87,6 +93,9 @@ final class BroadcastComposerViewModel {
     var sendButton: String { L10n.adminBroadcastSend.string }
     var confirmTitle: String { L10n.adminBroadcastConfirmTitle.string }
     var sentTitle: String { L10n.adminBroadcastSentTitle.string }
+
+    /// The warning shown when the announcement landed but its audit line did not.
+    var evidenceWarningTitle: String { AdminCopy.evidenceWarningTitle }
     var recentHeading: String { L10n.adminBroadcastRecentHeading.string }
     var emptyRecent: String { L10n.adminBroadcastEmptyRecent.string }
 
@@ -157,22 +166,31 @@ final class BroadcastComposerViewModel {
 
         do {
             try await store.save(broadcast)
-            try? await audit.record(AuditEntry(
-                action: .broadcastSent,
-                actorName: actorName,
-                detail: "Broadcast to \(segment.title): '\(trimmedTitle)' (\(broadcast.recipientCount))"
-            ))
-            sentConfirmation = trimmedTitle
-            title = ""
-            message = ""
-            isScheduling = false
-            formError = nil
-            await load()
-            return true
         } catch {
             self.error = AppError.from(error)
             return false
         }
+
+        // The announcement IS saved. From here an audit failure is surfaced but never reported as a
+        // failed send, which would push the admin to send it a second time.
+        do {
+            try await audit.record(AuditEntry(
+                action: .broadcastSent,
+                actorName: actorName,
+                detail: "Broadcast to \(segment.title): '\(trimmedTitle)' (\(broadcast.recipientCount))",
+                target: broadcast.id
+            ))
+        } catch {
+            evidenceWarning = AppError.from(error)
+        }
+
+        sentConfirmation = trimmedTitle
+        title = ""
+        message = ""
+        isScheduling = false
+        formError = nil
+        await load()
+        return true
     }
 
     /// Clears the send confirmation, so the alert shows once.

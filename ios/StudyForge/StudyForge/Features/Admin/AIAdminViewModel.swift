@@ -107,6 +107,21 @@ final class AIAdminViewModel {
     func quotaValueTitle(_ value: Int) -> String { L10n.adminQuotaValue.string(value) }
     func costUsedTitle(used: Int, limit: Int) -> String { L10n.adminCostUsed.string(used, limit) }
 
+    // MARK: Audit lifecycle (K05)
+
+    /// The lifecycle badge for one trail entry, or `nil` when the entry is not part of a lifecycle.
+    ///
+    /// K07 shows the SAME trail K08 does, so it has to show the same lifecycle state: an attempt or a
+    /// failure rendered here without its badge would read as a completed decision on this screen.
+    func outcomeTitle(_ entry: AuditEntry) -> String? {
+        entry.outcome.map { AdminCopy.auditOutcome($0) }
+    }
+
+    /// The glyph beside the badge. Only meaningful when `outcomeTitle(_:)` is non-nil.
+    func outcomeSymbol(_ entry: AuditEntry) -> String {
+        entry.outcome?.symbolName ?? "circle"
+    }
+
     // MARK: Actions
 
     func load() async {

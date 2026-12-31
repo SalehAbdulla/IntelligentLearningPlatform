@@ -57,6 +57,9 @@ struct AIAdminView: View {
                 }
 
                 auditSection
+
+                // Lets the audit list scroll fully clear of the floating tab bar.
+                AdminBottomClearance()
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -122,9 +125,7 @@ struct AIAdminView: View {
 
     private var costSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.costHeading)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            AdminSectionLabel(text: viewModel.costHeading)
 
             Text(viewModel.costUsedTitle(used: viewModel.usedThisMonth, limit: viewModel.effectiveQuota))
                 .font(.sfBodyEmph)
@@ -159,9 +160,7 @@ struct AIAdminView: View {
     // this list stays here as the "what just changed" glance next to the settings that produced it.
     private var auditSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.auditHeading)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            AdminSectionLabel(text: viewModel.auditHeading)
 
             if viewModel.auditLog.isEmpty {
                 Text(viewModel.auditEmptyTitle)
@@ -193,6 +192,16 @@ struct AIAdminView: View {
                 Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textTertiary)
+
+                // K05's lifecycle badge, for the same reason K08 shows it: a moderation attempt or
+                // failure must not look like a completed decision. Legacy entries carry no outcome and
+                // so render exactly as they always have.
+                if let outcome = viewModel.outcomeTitle(entry) {
+                    Label(outcome, systemImage: viewModel.outcomeSymbol(entry))
+                        .font(.sfCaption)
+                        .foregroundStyle(outcomeTint(entry))
+                        .accessibilityLabel(outcome)
+                }
             }
 
             Spacer(minLength: Spacing.s2)
@@ -201,6 +210,16 @@ struct AIAdminView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
         .accessibilityElement(children: .combine)
+    }
+
+    /// The lifecycle badge's colour, mirroring `AuditLogView`'s so the two surfaces agree.
+    private func outcomeTint(_ entry: AuditEntry) -> Color {
+        switch entry.outcome {
+        case .attempted: ColorTokens.warningText
+        case .applied:   ColorTokens.successText
+        case .failed:    ColorTokens.error
+        case .none:      ColorTokens.textTertiary
+        }
     }
 }
 
