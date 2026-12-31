@@ -1148,6 +1148,11 @@ enum L10n: String, CaseIterable, Sendable {
     case notificationInboxTitle        = "notification.inboxTitle"
     case notificationSettingsTitle     = "notification.settingsTitle"
     case notificationSettingsAccount    = "notification.settingsAccount"
+    // Appearance (Settings › Appearance): the app's light/dark/system switch.
+    case appearanceTitle               = "appearance.title"
+    case appearanceSystem              = "appearance.system"
+    case appearanceLight               = "appearance.light"
+    case appearanceDark                = "appearance.dark"
     case notificationEmptyTitle        = "notification.emptyTitle"
     case notificationEmptyBody         = "notification.emptyBody"
     case notificationMarkAllRead       = "notification.markAllRead"
