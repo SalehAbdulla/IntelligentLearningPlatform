@@ -760,9 +760,10 @@ struct ProgressDashboardViewModelTests {
         #expect(lapsed?.line == "Forgotten 3 times")
         #expect(lapsed?.line == L10n.progressForgottenCount.string(3))
 
-        let clean = viewModel.deckForgottenRows.first { $0.title == "Clean" }
-        #expect(clean?.count == 0)
-        #expect(clean?.isForgotten == false, "nothing lost is not a warning")
+        // A clean deck is NOT on the list at all: the panel now reports only decks that actually
+        // lost a card, so "nothing forgotten" is one sentence rather than a column of zeroes.
+        #expect(viewModel.deckForgottenRows.contains { $0.title == "Clean" } == false)
+        #expect(viewModel.deckForgottenRows.count == 1)
         #expect(viewModel.forgottenLine(2) == "Forgotten 2 times")
     }
 
@@ -792,6 +793,8 @@ struct ProgressDashboardViewModelTests {
 
         // The two lists under the panel were renamed; their keys carry the new names.
         #expect(viewModel.quizTopicsTitle == "Quiz results by topic")
-        #expect(viewModel.deckForgottenTitle == "Cards you forgot")
+        #expect(viewModel.deckForgottenTitle == "Forgotten cards by deck")
+        // And an empty list says so in words rather than printing nothing.
+        #expect(viewModel.noDeckForgottenTitle == "None forgotten")
     }
 }
