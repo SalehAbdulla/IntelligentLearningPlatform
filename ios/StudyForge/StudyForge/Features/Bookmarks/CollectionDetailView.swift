@@ -32,6 +32,7 @@ struct CollectionDetailView: View {
     @State private var isEditingAppearance = false
     @State private var appearanceColor: BookmarkColor = .default
     @State private var appearanceIcon: BookmarkIcon = .default
+    @State private var isAddingFolder = false
 
     /// Presents a resolved destination. `nil` means this build has no integrator yet, and a tap
     /// then falls back to the friendly unopenable state rather than doing nothing visible. The
@@ -85,6 +86,15 @@ struct CollectionDetailView: View {
                 }
             }
 
+            if !isSelecting {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { isAddingFolder = true } label: {
+                        Image(systemName: "folder.badge.plus")
+                    }
+                    .accessibilityLabel(BookmarkCopy.addFolderTitle)
+                }
+            }
+
             if !viewModel.bookmarks.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
                     Button(isSelecting ? L10n.commonDone.string : viewModel.selectTitle) {
@@ -105,6 +115,11 @@ struct CollectionDetailView: View {
         .task { await viewModel.load() }
         .sheet(item: $movingBookmark) { bookmark in moveSheet(bookmark) }
         .sheet(isPresented: $isEditingAppearance) { appearanceSheet }
+        .sheet(isPresented: $isAddingFolder) {
+            AddFolderToCollectionSheet(folderStore: FileFolderStore()) { folder in
+                await viewModel.addFolder(folder)
+            }
+        }
         .alert(viewModel.unavailableTitle, isPresented: isShowingUnavailable) {
             Button(L10n.commonDone.string, role: .cancel) { viewModel.dismissUnavailable() }
         } message: {
