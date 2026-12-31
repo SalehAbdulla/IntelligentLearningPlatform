@@ -54,7 +54,7 @@ import { resolve } from 'node:path';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-import { createHash } from 'node:crypto';
+import { seedContentForAccount } from './seed-demo-content.mjs';
 
 // ── the four accounts docs/08 demo3 asks for ───────────────────────────────────
 //
@@ -180,78 +180,27 @@ const { credential, projectId } = loadCredential();
 initializeApp({ credential, projectId });
 
 const auth = getAuth();
-// ── library content ──────────────────────────────────────────────────────────
+// ── library and content ──────────────────────────────────────────────────────
 //
 // WHY THIS EXISTS
 // ---------------
 // The seed used to create accounts and nothing else, so every demo account opened onto an EMPTY
-// library. That reads as a broken screen rather than an empty one, and it made the tutor look
+// app. That reads as a broken screen rather than an empty one, and it made the tutor look
 // specifically at fault — a tutor has no reason to have materials of another user's, and none
 // of their own.
 //
-// These documents must match `MaterialFirestoreMapper.document(for:ownerUid:)` exactly, including
-// the NUMERIC timestamps: the app decodes `createdAt` as seconds, so a `FieldValue.serverTimestamp()`
-// here would decode as a type mismatch and be dropped.
-const SAMPLE_MATERIALS = [
-  {
-    title: 'Lecture 3 — Normalisation',
-    sourceType: 'pdf',
-    text: 'A relation is in third normal form when it is in second normal form and every non-prime '
-      + 'attribute depends only on the candidate keys. Decompose until each determinant is a key.',
-    pageCount: 24,
-    // One cloud copy, so the badge and the Download action have something to act on in a demo.
-    storagePath: 'studyforge/seed/normalisation.pdf',
-    tags: ['databases', 'week3'],
-  },
-  {
-    title: 'Whiteboard — join algorithms',
-    sourceType: 'image',
-    text: 'Nested loop, hash join, sort-merge. Hash join is the default when the smaller side fits in '
-      + 'memory; sort-merge wins when both inputs are already ordered.',
-    pageCount: 1,
-    // Deliberately on-device only: half the point of the badge is that it can be absent.
-    tags: ['databases'],
-  },
-  {
-    title: 'Pasted notes — exam checklist',
-    sourceType: 'text',
-    text: 'Normalisation, relational algebra, indexes, transactions, isolation levels. Revise the '
-      + 'isolation anomalies first: they are the ones that get marked wrong.',
-    tags: ['revision'],
-  },
-];
+// The full content set (materials, summaries, decks, quizzes, study plan, notifications, group
+// chat, shared folder, course) lives in one place — `seed-demo-content.mjs` — because the app's
+// `*FirestoreMapper` files are the contract for every field, and a single source keeps the
+// account seeder and the standalone `npm run seed:content` from drifting apart. Those mappers
+// decode `createdAt` etc. as NUMERIC seconds, so the documents carry `timeIntervalSince1970`
+// numbers, never `FieldValue.serverTimestamp()`.
+const studentUids = [];
 
-/** Writes the sample library for one account, using Admin credentials (rules are bypassed). */
-async function seedMaterials(user) {
-  const now = Math.floor(Date.now() / 1000);
+// Every student account's uid is needed by the tutor's course (`enrolledUids`). Collect it once
+// after the accounts loop below creates them; the content seeding happens after that loop.
+let contentSeeded = 0;
 
-  for (const sample of SAMPLE_MATERIALS) {
-    const document = {
-      ownerUid: user.uid,
-      byUid: user.uid,
-      title: sample.title,
-      sourceType: sample.sourceType,
-      extractedChars: sample.text.length,
-      // The app computes SHA-256 of the text; the rules require the field to exist. Recomputing it
-      // here in Node keeps the seeded document honest rather than a placeholder that would never
-      // match a real hash.
-      textHash: createHash('sha256').update(sample.text, 'utf8').digest('hex'),
-      tags: sample.tags ?? [],
-      visibility: 'private',
-      createdAt: now,
-      updatedAt: now,
-      text: sample.text,
-      textStoredLocallyOnly: false,
-    };
-
-    if (sample.storagePath) document.storagePath = sample.storagePath;
-    if (sample.pageCount) document.pageCount = sample.pageCount;
-
-    // Deterministic id, so re-running the seed updates these instead of duplicating them.
-    const id = `seed-${user.uid}-${sample.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    await getFirestore().collection('materials').doc(id).set(document, { merge: true });
-  }
-}
 
 const results = [];
 
@@ -304,10 +253,17 @@ for (const account of ACCOUNTS) {
   if (created) profile.createdAt = FieldValue.serverTimestamp();
   await getFirestore().collection('users').doc(user.uid).set(profile, { merge: true });
 
-  await seedMaterials(user);
+  if (account.claims.role === 'student') studentUids.push(user.uid);
 
   results.push({ ...account, uid: user.uid, created });
 }
+
+// Now that every account exists, seed each one's content. Done after the account loop so the
+// tutor's course can enrol the student uids that loop just created.
+for (const row of results) {
+  contentSeeded += await seedContentForAccount(row.uid, row.claims.role, row.displayName, studentUids);
+}
+console.log(`  seeded ${contentSeeded} content documents across ${results.length} account(s).`);
 
 // ── report ────────────────────────────────────────────────────────────────────
 console.log(`\nProject: ${projectId}\n`);

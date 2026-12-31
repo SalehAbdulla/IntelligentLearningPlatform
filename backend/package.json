@@ -8,7 +8,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "emulators": "firebase emulators:start --only auth,firestore,storage",
+    "emulators": "firebase emulators:start --only auth,firestore,storage,functions",
+    "emulators:functions": "firebase emulators:start --only functions --project demo-studyforge",
     "test": "firebase emulators:exec --only firestore,storage --project demo-studyforge \"node --test --test-concurrency=1 rules-tests/*.test.mjs\"",
     "test:firestore": "firebase emulators:exec --only firestore --project demo-studyforge \"node --test rules-tests/firestore.rules.test.mjs\"",
     "test:storage": "firebase emulators:exec --only firestore,storage --project demo-studyforge \"node --test rules-tests/storage.rules.test.mjs\"",
@@ -17,7 +18,8 @@
     "deploy:rules:storage": "firebase deploy --only storage:rules",
     "deploy:indexes": "firebase deploy --only firestore:indexes",
     "deploy:functions": "firebase deploy --only functions",
-    "seed:accounts": "node scripts/seed-demo-accounts.mjs"
+    "seed:accounts": "node scripts/seed-demo-accounts.mjs",
+    "seed:content": "node scripts/seed-demo-content.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",

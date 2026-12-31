@@ -75,7 +75,10 @@ npm run emulators                 # auth + firestore + storage, with the emulato
 
 # ── the four demo accounts (docs/08 demo3) ──
 # Needs a service-account key. The password defaults to "changeme". See below.
-npm run seed:accounts             # creates student / tutor / group member / admin
+npm run seed:accounts             # creates student / tutor / group member / admin + their content
+npm run seed:content              # (re)seed only the content, for every demo account
+npm run seed:content -- --email student@studyforge.test
+npm run seed:content -- --clear   # remove seeded content, keep the accounts
 
 # ── deploy (never deploy rules without the tests passing first) ──
 npm run deploy:rules            # Firestore rules — the ones that matter
@@ -149,6 +152,30 @@ npm run seed:accounts
 | `tutor@studyforge.test` | `tutor` | `pro` | — | the tutor studio (F11) |
 | `group@studyforge.test` | `student` | **`plus`** | `g_1042` | the collaboration surfaces, on the **middle tier** |
 | `admin@studyforge.test` | `admin` | `pro` | — | the admin area (F12) |
+
+### What content it seeds
+
+`npm run seed:accounts` also calls `scripts/seed-demo-content.mjs`, which writes a full,
+deterministic data set for **every** demo account so no screen opens empty:
+
+| Collection | What is seeded |
+|---|---|
+| `materials` | 6 documents — a lecture PDF with a cloud copy, a whiteboard image, pasted notes, Trees, Unix, a chemistry scan |
+| `summaries` | 3 summaries (one per source) with tldr, key points, glossary, provenance and tier |
+| `decks` + `decks/{id}/cards` | 3 decks / 10 cards, some due now and some scheduled ahead |
+| `quizzes` + `quizzes/{id}/questions` + `quizAttempts` | 3 quizzes / 10 questions and one completed attempt (4/5) |
+| `studyPlans` + `studyPlans/{id}/sessions` | a weekly plan with 7 sessions relative to today |
+| `notifications` | 3 inbox items (study reminder, quiz due, achievement) |
+| `folders` + members + items | a shared "IT8108 Revision" folder owned by the account |
+| `groups` + members + messages | for student accounts: "IT8108 Revision" with a short chat |
+| `courses` | for the tutor: the IT8108 cohort, enrolling the demo students |
+
+The document shapes mirror the app's `*FirestoreMapper` files field-for-field (notably
+`timeIntervalSince1970` **numbers** for every date, never `FieldValue.serverTimestamp()`), so
+what the script writes is exactly what the app decodes. Content is re-runnable: ids are
+`seed-<uid>-…`, so re-seeding updates the same documents instead of duplicating them, and
+`seed:content -- --clear` deletes only those ids. The standalone `seed:content` script also
+accepts `--key <path>` and `--email <address>` helpers, exactly like `seed:accounts`.
 
 **The four cover all three tiers, deliberately.** The paywall sells three plans and
 `PlanCompareView` compares all three, so an account list of free / pro / pro / pro would leave
