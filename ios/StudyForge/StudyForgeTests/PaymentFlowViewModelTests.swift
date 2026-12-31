@@ -216,12 +216,21 @@ struct PaymentFlowViewModelTests {
         #expect(card.last4 == "4242")
         #expect(card.isDefault)
 
-        // "Visa •••• 4242 · default" — the card line, then the default marker.
+        // "Visa •••• 4242 · default" — while CARD is the chosen method the row carries the marker.
+        viewModel.method = .card
         #expect(viewModel.cardRowSummary == L10n.savedCardsDefaultLine.string(
             L10n.savedCardsCardLine.string(card.brand, card.last4)
         ))
         #expect(viewModel.cardRowSummary.contains("4242"))
         #expect(viewModel.cardRowSummary.contains("default"))
+
+        // With ANOTHER method the default, the same card must not claim the status: the row still
+        // names the card, and says nothing about a default it does not hold.
+        viewModel.method = .applePay
+        #expect(viewModel.cardRowSummary == L10n.savedCardsCardLine.string(card.brand, card.last4))
+        #expect(viewModel.cardRowSummary.contains("default") == false)
+
+        viewModel.method = .card
 
         // A card exists, so there is nothing to fix and Pay is live.
         #expect(viewModel.canPay)
