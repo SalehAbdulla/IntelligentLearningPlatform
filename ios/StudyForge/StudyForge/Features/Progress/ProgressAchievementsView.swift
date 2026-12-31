@@ -9,9 +9,9 @@
 //  two-column cards.
 //
 //  STATUS IS NEVER SHOWN BY COLOUR ALONE. An earned badge carries a check glyph AND the word
-//  "Earned"; a locked one carries a lock glyph AND the word "Locked"; an unmeasurable one says
-//  "Not available" and draws no bar. Colour is the third signal, never the only one — the same rule
-//  the plan card follows with its four labelled counts.
+//  "Earned"; a locked one carries a lock glyph AND the word "Locked"; an unmeasurable one carries a
+//  question-mark glyph, says "Take a quiz first" and draws no bar. Colour is the third signal, never
+//  the only one — the same rule the plan card follows with its four labelled counts.
 //
 //  ONE COLUMN AT ACCESSIBILITY SIZES. Two fixed columns at Large accessibility text would either
 //  clip the badge name or push the "Locked" line out of the card, so the grid drops to a single
@@ -20,7 +20,7 @@
 //  The two mastery badges are TOPIC badges (owner decision, 23 Dec 2026). They read
 //  `TopicMastery`, i.e. answered quiz questions. With no topic over
 //  `AchievementEvaluator.minimumAnsweredQuestions` there is no measurement at all, and the card says
-//  "Not available" rather than "0 of 75".
+//  "Take a quiz first" rather than "0 of 75" — the act that would measure it, not a fault.
 //
 
 import SwiftUI
@@ -210,18 +210,22 @@ struct ProgressAchievementsView: View {
         return state.isAssessed ? "lock.circle" : "questionmark.circle"
     }
 
-    /// The card's status, in WORDS: "Earned", "Locked" or "Not available".
+    /// The card's status, in WORDS: "Earned", "Locked" or "Take a quiz first".
     ///
     /// Colour alone never states it — `achievementsEarned` is the success tint's text, and
     /// `achievementsLocked` is the grey's.
+    ///
+    /// The third state used to read "Not available", which described the APP rather than the student
+    /// and told them nothing to do. The only badges it covers are the two topic-mastery ones, which
+    /// read answered quiz questions, so the card names the one act that would measure them.
     private func statusText(_ state: AchievementState) -> String {
-        guard state.isAssessed else { return L10n.progressNotAvailable.string }
+        guard state.isAssessed else { return L10n.achievementsTakeQuizFirst.string }
         return state.isEarned ? L10n.achievementsEarned.string : L10n.achievementsLocked.string
     }
 
     /// What VoiceOver reads: the status, and the figure behind a locked badge.
     private func accessibilityValue(_ state: AchievementState) -> String {
-        guard let current = state.current else { return L10n.progressNotAvailable.string }
+        guard let current = state.current else { return L10n.achievementsTakeQuizFirst.string }
         if state.isEarned { return L10n.achievementsEarned.string }
         return [
             L10n.achievementsLocked.string,
