@@ -46,12 +46,12 @@ enum DemoAccounts {
     static let all: [DemoAccount] = [
         DemoAccount(
             email: "student@studyforge.test",
-            displayName: "Sara Ali",
+            displayName: "Saleh Abdulla",
             role: .student,
             // FREE — 15 cloud AI generations/day, 20 materials, 1 group space. The tier the
             // paywall upsells FROM, so the golden-path demo starts here.
             plan: .free,
-            reaches: "the golden path — upload, summarise, cards, review"
+            reaches: "the golden path: upload, summarise, cards, review"
         ),
         DemoAccount(
             email: "tutor@studyforge.test",
@@ -69,7 +69,7 @@ enum DemoAccounts {
             // paywall actually sells most of. `groupIds` is a capability on a student, not a
             // fourth role (`UserSession.swift`), so the tier is free to differ from the role.
             plan: .plus,
-            reaches: "a study group member on the middle tier — the collaboration surfaces"
+            reaches: "a study group member on the middle tier: the collaboration surfaces"
         ),
         DemoAccount(
             email: "admin@studyforge.test",
@@ -87,6 +87,18 @@ enum DemoAccounts {
     static func account(forEmail email: String?) -> DemoAccount? {
         guard let email else { return nil }
         return all.first { $0.email.caseInsensitiveCompare(email) == .orderedSame }
+    }
+
+    /// F14-g — the uid the DEMO session for a seeded account has (`UserSession.demo(role:)`).
+    /// A roster row for a seeded account uses this as its `id` so "send to a specific user"
+    /// (matched by uid or email) reaches the demo login with the same address.
+    static func sessionUid(for account: DemoAccount) -> String {
+        switch account.email.lowercased() {
+        case "student@studyforge.test": UserSession.demo(role: .student).id
+        case "tutor@studyforge.test": UserSession.demo(role: .tutor).id
+        case "admin@studyforge.test": UserSession.demo(role: .admin).id
+        default: "seed_account_\(account.email)"
+        }
     }
 }
 #endif

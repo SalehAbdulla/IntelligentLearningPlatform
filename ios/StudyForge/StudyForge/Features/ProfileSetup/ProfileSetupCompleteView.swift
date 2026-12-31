@@ -118,7 +118,7 @@ struct ProfileSetupCompleteView: View {
 
 // MARK: - Previews
 
-#Preview("B04 Profile setup — complete") {
+#Preview("B04 Profile setup: complete") {
     ProfileSetupCompleteView(
         answers: ProfileSetupAnswers(
             academic: AcademicProfile(
@@ -134,7 +134,7 @@ struct ProfileSetupCompleteView: View {
     ) {}
 }
 
-#Preview("B04 Profile setup — only the last step answered") {
+#Preview("B04 Profile setup: only the last step answered") {
     // What `-profileSetupStep 3` reaches: the goals are known and the earlier steps were
     // never shown, so the summary states the goals and stays silent about the rest.
     ProfileSetupCompleteView(

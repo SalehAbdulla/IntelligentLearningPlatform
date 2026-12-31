@@ -62,13 +62,19 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
     /// Functions and rules can be grepped against it.
     static let usersCollection = "users"
 
+    /// Why the last session ended — the app's own bookkeeping, because Firebase reports an expiry and
+    /// a log-out identically (see `SessionEndTracker`).
+    private let sessionEnd: SessionEndTracker
+
     init(firestore: Firestore = Firestore.firestore()) {
         let broadcaster = AuthStateBroadcaster()
         let claimsBox = ClaimsBox()
+        let sessionEnd = SessionEndTracker()
 
         self.broadcaster = broadcaster
         self.firestore = firestore
         self.claimsBox = claimsBox
+        self.sessionEnd = sessionEnd
 
         // Deliberately captures only LOCALS, never `self`: this listener fires
         // synchronously during initialisation, before the instance is fully formed.
@@ -81,6 +87,15 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
             let uid = user?.uid
             let name = user?.displayName
             let email = user?.email
+
+            // Synchronous, and deliberately outside the task: this is the app's own bookkeeping,
+            // not a token read. An emission with no user is either our own `signOut()` or the
+            // server ending the session, and only the tracker knows which.
+            if uid == nil {
+                sessionEnd.didEnd()
+            } else {
+                sessionEnd.didSignIn()
+            }
 
             Task {
                 await Self.publish(
@@ -113,12 +128,22 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
         )
     }
 
+    var sessionEndReason: SessionEndReason? {
+        sessionEnd.reason
+    }
+
     @discardableResult
-    func signUp(email: String, password: String, displayName: String) async throws -> UserSession {
+    func signUp(
+        email: String,
+        password: String,
+        name: PersonName,
+        requestedRole: AppRole
+    ) async throws -> UserSession {
         try AuthInput.validate(email: email, password: password)
 
-        let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { throw AuthError.missingDisplayName }
+        // Re-validated here even though the form already did: this is the seam every caller
+        // passes through, and a name that reached storage malformed would be uneditable later.
+        let name = try PersonName.validated(firstName: name.firstName, lastName: name.lastName)
 
         do {
             let result = try await Auth.auth().createUser(withEmail: email, password: password)
@@ -127,10 +152,10 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
             // The display name lives on the Auth record so other surfaces (and the
             // tutor roster) can show it without reading Firestore.
             let change = user.createProfileChangeRequest()
-            change.displayName = name
+            change.displayName = name.displayName
             try await change.commitChanges()
 
-            try await writeUserProfile(uid: user.uid, email: email, displayName: name)
+            try await writeUserProfile(uid: user.uid, email: email, name: name, requestedRole: requestedRole)
 
             // Claims do not exist yet — the `onUserCreate` function writes them — so this
             // returns least privilege, which is the correct and safe answer.
@@ -153,6 +178,9 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
     }
 
     func signOut() async throws {
+        // Before the call, not after: the listener fires as a result of it, and by then the reason
+        // must already be recorded or the end would be attributed to the server.
+        sessionEnd.willEndByUser()
         do {
             try Auth.auth().signOut()
         } catch {
@@ -380,11 +408,32 @@ extension FirebaseAuthService {
     /// Note the asymmetry that makes this safe: the DOCUMENT is a convenience for
     /// display and joins, while the CLAIMS are what authorisation reads. Nothing this
     /// function writes grants a capability, so a client that lies here gains nothing.
-    private func writeUserProfile(uid: String, email: String, displayName: String) async throws {
+    private func writeUserProfile(
+        uid: String,
+        email: String,
+        name: PersonName,
+        requestedRole: AppRole = .student
+    ) async throws {
+        var document = Self.newUserDocument(name: name, email: email)
+
+        // A tutor request is recorded, not granted.
+        //
+        // `role` stays `student` — the security rules pin it to exactly that on create, and the
+        // real role is a custom claim only a trusted server can set. This extra field is the
+        // applicant's stated intent, so an administrator can honour it by setting the claim.
+        // Nothing in the app reads it as authority.
+        //
+        // Set only here, never in `newUserDocument`: that shape is shared with
+        // `ensureUserDocument`, whose write path is an *update* governed by an allowlist that
+        // does not include this field.
+        if requestedRole == .tutor {
+            document["requestedRole"] = AppRole.tutor.rawValue
+        }
+
         try await firestore
             .collection(Self.usersCollection)
             .document(uid)
-            .setData(Self.newUserDocument(displayName: displayName, email: email), merge: true)
+            .setData(document, merge: true)
     }
 
     /// The document every account must have, in the only shape a client may create it in.
@@ -398,9 +447,13 @@ extension FirebaseAuthService {
     /// - Parameter email: optional, because an account can have none and still needs a
     ///   document. Lowercased, so one address typed two ways cannot become two spellings of
     ///   one account.
-    static func newUserDocument(displayName: String, email: String?) -> [String: Any] {
+    static func newUserDocument(name: PersonName, email: String?) -> [String: Any] {
         var document: [String: Any] = [
-            "displayName": displayName,
+            "displayName": name.displayName,
+            // The two halves are stored alongside the composed string so a roster can sort by
+            // family name without parsing one, and so a display-name edit cannot lose them.
+            "firstName": name.firstName,
+            "lastName": name.lastName,
             "role": AppRole.student.rawValue,
             "plan": SubscriptionPlan.free.rawValue,
             "createdAt": FieldValue.serverTimestamp(),
@@ -441,7 +494,12 @@ extension FirebaseAuthService {
         guard !snapshot.exists else { return }
 
         try await reference.setData(
-            newUserDocument(displayName: Self.displayName(for: user), email: user.email)
+            newUserDocument(
+                // This account was created outside the form, so the only name available is the
+                // Auth record's single string. Split it rather than storing an empty pair.
+                name: PersonName.split(Self.displayName(for: user)),
+                email: user.email
+            )
         )
     }
 }

@@ -31,13 +31,24 @@ struct LoginView: View {
         onForgotPassword: @escaping () -> Void,
         onCreateAccount: @escaping () -> Void
     ) {
+        self.auth = auth
         _viewModel = State(initialValue: LoginViewModel(auth: auth))
         self.onForgotPassword = onForgotPassword
         self.onCreateAccount = onCreateAccount
     }
 
+    /// Kept so the screen can say why the last session ended.
+    ///
+    /// Read once, at construction: this view only exists while signed out, so the reason cannot
+    /// change underneath it — a new session replaces the screen entirely.
+    private let auth: any AuthService
+
     var body: some View {
         SFAuthScaffold {
+            if auth.sessionEndReason == .expired {
+                sessionExpiredNotice
+            }
+
             SFAuthHeader(
                 title: L10n.loginTitle.string,
                 subtitle: L10n.loginSubtitle.string
@@ -62,6 +73,17 @@ struct LoginView: View {
                 loadingTitle: L10n.loginSubmitting.string
             )
 
+            // Apple sits *below* the email route here, the opposite of sign-up: on log-in the
+            // common case is a student with an account already, so email leads and the alternative
+            // follows it. On sign-up there is no account yet and the shortcuts belong first.
+            if AppFeatures.signInWithAppleEnabled {
+                SFAppleSignInSection(
+                    kind: .signIn,
+                    dividerPosition: .above,
+                    onUnavailable: { viewModel.reportAppleSignInUnavailable() }
+                )
+            }
+
             SFAuthFooter(
                 prompt: L10n.loginNoAccount.string,
                 actionTitle: L10n.loginCreateAccount.string,
@@ -71,6 +93,28 @@ struct LoginView: View {
     }
 
     // MARK: Sections
+
+    /// Says why the student is looking at a log-in screen they did not ask for.
+    ///
+    /// Without it, a revoked session is indistinguishable from a bug: the app was open, and then it
+    /// was not. It also reassures rather than alarms — nothing was lost, logging in resumes.
+    private var sessionExpiredNotice: some View {
+        HStack(alignment: .top, spacing: Spacing.s2) {
+            Image(systemName: "clock.badge.exclamationmark")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(ColorTokens.primary)
+                .accessibilityHidden(true)
+
+            Text(L10n.sessionExpiredNotice.string)
+                .font(.footnote)
+                .foregroundStyle(ColorTokens.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(Spacing.s3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sfHairline(radius: Radius.m, color: ColorTokens.outline)
+        .accessibilityElement(children: .combine)
+    }
 
     private var form: some View {
         VStack(alignment: .leading, spacing: Spacing.s5) {
@@ -84,24 +128,30 @@ struct LoginView: View {
                 contentType: .username,
                 submitLabel: .next
             )
-            .onChange(of: viewModel.email) { _, _ in viewModel.didEdit(.email) }
+            .onChange(of: viewModel.email) { _, _ in viewModel.emailChanged() }
 
-            SFPasswordField(
-                label: L10n.loginPassword.string,
-                text: $viewModel.password,
-                placeholder: "••••••••",
-                error: viewModel.passwordError,
-                contentType: .password,
-                submitLabel: .go,
-                onSubmit: { Task { await viewModel.submit() } }
-            )
-            .onChange(of: viewModel.password) { _, _ in viewModel.didEdit(.password) }
+            // The reset link sits UNDER the password field and is trailing-aligned, because it is
+            // about that field: as a separate row further down it floated between the form and the
+            // button, which reads as a third option rather than a repair for the line above it.
+            VStack(alignment: .trailing, spacing: Spacing.s2) {
+                SFPasswordField(
+                    label: L10n.loginPassword.string,
+                    text: $viewModel.password,
+                    placeholder: "••••••••",
+                    error: viewModel.passwordError,
+                    contentType: .password,
+                    submitLabel: .go,
+                    onSubmit: { Task { await viewModel.submit() } }
+                )
+                .onChange(of: viewModel.password) { _, _ in viewModel.didEdit(.password) }
 
-            Button(L10n.loginForgot.string, action: onForgotPassword)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
-                .accessibilityAddTraits(.isButton)
+                Button(L10n.loginForgot.string, action: onForgotPassword)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.primary)
+                    // The whole 44 pt band is tappable, not just the glyphs.
+                    .frame(minHeight: Layout.minTouchTarget, alignment: .trailing)
+                    .accessibilityAddTraits(.isButton)
+            }
         }
     }
 }

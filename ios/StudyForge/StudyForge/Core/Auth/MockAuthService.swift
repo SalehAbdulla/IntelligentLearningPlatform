@@ -42,14 +42,19 @@ final class MockAuthService: AuthService {
     /// in their inbox: the one event the app cannot observe and has to poll for.
     private let emailVerified = Mutex(false)
 
+    /// Why the last session ended. Settable at construction so a preview can show the expiry notice.
+    private let endedReason: Mutex<SessionEndReason?>
+
     init(initialState: AuthState = .signedOut,
          latency: Duration = .milliseconds(250),
          outcome: Outcome = .succeed,
-         knownAccounts: [String: String] = [:]) {
+         knownAccounts: [String: String] = [:],
+         initialEndReason: SessionEndReason? = nil) {
         self.broadcaster = AuthStateBroadcaster(initial: initialState)
         self.latency = latency
         self.outcome = Mutex(outcome)
         self.knownAccounts = knownAccounts
+        self.endedReason = Mutex(initialEndReason)
         // A session supplied through `initialState` is taken as already verified, so
         // previews of the signed-in screens do not all open on A06.
         self.emailVerified.withLock { $0 = initialState.session?.isEmailVerified ?? false }
@@ -65,12 +70,22 @@ final class MockAuthService: AuthService {
         broadcaster.current.session
     }
 
+    var sessionEndReason: SessionEndReason? {
+        endedReason.withLock { $0 }
+    }
+
     @discardableResult
-    func signUp(email: String, password: String, displayName: String) async throws -> UserSession {
+    func signUp(
+        email: String,
+        password: String,
+        name: PersonName,
+        requestedRole: AppRole
+    ) async throws -> UserSession {
         try AuthInput.validate(email: email, password: password)
 
-        let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { throw AuthError.missingDisplayName }
+        // Same rule as the real service, so a test that passes on the mock cannot fail on
+        // Firebase for a reason the mock refused to model.
+        let name = try PersonName.validated(firstName: name.firstName, lastName: name.lastName)
 
         try await simulateWork()
         try throwIfForced()
@@ -81,7 +96,7 @@ final class MockAuthService: AuthService {
         emailVerified.withLock { $0 = false }
         let session = CustomClaims.leastPrivilege.session(
             uid: Self.uid(for: email),
-            displayName: name,
+            displayName: name.displayName,
             email: Self.normalise(email)
         )
         broadcaster.send(.signedIn(session))
@@ -119,11 +134,14 @@ final class MockAuthService: AuthService {
             isEmailVerified: true
         )
         broadcaster.send(.signedIn(session))
+        // A new session makes any previous end irrelevant, so the notice cannot survive a login.
+        endedReason.withLock { $0 = nil }
         return session
     }
 
     func signOut() async throws {
         try await simulateWork()
+        endedReason.withLock { $0 = .signedOut }
         broadcaster.send(.signedOut)
     }
 
