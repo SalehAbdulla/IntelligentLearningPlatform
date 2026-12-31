@@ -52,6 +52,9 @@ struct SubscriptionTermsView: View {
                 SFPrimaryButton(title: viewModel.actionTitle, action: act)
             }
             .padding(Layout.screenMargin)
+            // The same bottom space as every other screen inside the shell: the tab bar floats over
+            // content, so the button above must be able to scroll clear of it.
+            .padding(.bottom, Layout.floatingBarClearance)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
