@@ -159,7 +159,7 @@ struct GroupQuizCatalogView: View {
                     .font(.sfTitleS)
                     .foregroundStyle(ColorTokens.textPrimary)
 
-                Text("Public publishing across accounts is Planned. These quizzes are stored locally.")
+                Text("These quizzes are saved on this device only.")
                     .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
 
@@ -205,7 +205,8 @@ struct GroupQuizCatalogView: View {
     /// "Join with a code" — resolves a code against THIS device's quizzes.
     ///
     /// The code lives on the quiz (derived from its id when an older quiz has none), so it is stable
-    /// across launches. Cross-device lookup is Planned and the catalog says so.
+    /// across launches. Cross-device lookup does not exist yet, so the section says in plain words
+    /// that codes work on this device only.
     private var joinByCodeSection: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             Text("Join with a code")
@@ -243,7 +244,7 @@ struct GroupQuizCatalogView: View {
                 .disabled(joinCode.count != 6)
             }
 
-            Text("Codes resolve on this device. Codes work across devices is Planned.")
+            Text("Codes work on this device only.")
                 .font(.sfCaption)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -325,7 +326,7 @@ struct GroupQuizCatalogView: View {
         }
 
         guard let quiz = quizzes.first(where: { $0.joinCode == code }) else {
-            joinNotice = "No quiz on this device uses the code \(code). Cross-device codes are Planned."
+            joinNotice = "No quiz on this device uses the code \(code)."
             return
         }
 
