@@ -170,7 +170,7 @@
 /* ── B01 Profile setup, academic (docs/03 §B, step 1 of 3) ─────────────── */
 "profile.myPlan"                         = "My plan";
 "reward.balanceLabel"                    = "Stars available";
-"reward.contributionsTitle"              = "Your contributions";
+"reward.contributionsTitle"              = "Your rated quizzes";
 "reward.noContributions"                 = "No contributions yet";
 "reward.contributionRatings"             = "%d ratings";
 "reward.contributionAverage"             = "%@ average";
@@ -608,10 +608,17 @@
 "progress.contributionsEmpty" = "Nothing saved yet. Summaries, decks and quiz attempts appear here.";
 "progress.noCourse"       = "No course";
 "progress.forgottenCount" = "Forgotten %d times";
+"progress.forgottenCount.one" = "Forgotten 1 time";
 "progress.topicCorrectWrong" = "%1$d correct · %2$d wrong";
-"progress.quizTopics"     = "Quiz topics";
+"progress.quizTopics"     = "Quiz results by topic";
 "progress.quizTopicsEmpty" = "No quiz attempts yet";
-"progress.deckForgotten"  = "Flashcard decks";
+"progress.deckForgotten"  = "Cards you forgot";
+"progress.myWorkSubtitle" = "Everything you made. Tap a card to filter.";
+"progress.work.summaries" = "Summaries";
+"progress.work.decks"     = "Flashcard decks";
+"progress.work.quizAttempts" = "Quiz attempts";
+"progress.myWork.filterEmpty" = "Nothing of this kind yet.";
+"progress.quizCorrectOfTotal" = "%1$d of %2$d correct";
 "progress.hoursValue"     = "%d h";
 "progress.weeklyHeading"  = "This week's activity";
 "progress.goalHeading"    = "Weekly goal";
@@ -670,12 +677,24 @@
 "progress.toolCompanion" = "Study companion";
 "progress.toolMaterials" = "Study materials";
 "progress.toolNoneYet" = "None yet";
+"progress.toolNoteFlashcards" = "Cards you know well";
+"progress.toolNoteSummaries"  = "Saved summaries";
+"progress.toolNoteCompanion"  = "Questions you asked";
+"progress.toolNoteMaterials"  = "Materials in your library";
+/* This week's activity — the line chart on Study tools. The axes name what the plot shows; the
+ * summary is the ONE sentence VoiceOver reads for the whole chart, and `weekNoActivity` replaces it
+ * when the week is empty. */
+"progress.chart.dayAxis"      = "Day";
+"progress.chart.minutesAxis"  = "Minutes";
+"progress.chart.summary"      = "This week's activity: %1$@. Total %2$@.";
+"progress.weekNoActivity"     = "No activity yet";
 "progress.recallValue" = "%d recalled";
 "progress.recallForgotten" = "%d forgotten";
 "progress.recallNeverForgotten" = "None forgotten";
 "progress.summariesSavedValue" = "%d saved";
 "progress.companionAskedValue" = "%d asked";
 "progress.materialsValue" = "%d items";
+"progress.materialsValue.one" = "1 item";
 
 /* ── F07 The dashboard's six section buttons ─────────────────────────────── */
 /* The dashboard keeps the plan card, the three stats and the weekly goal; these four labels open
@@ -1125,7 +1144,7 @@
 "subscription.featurePublish"     = "Publish a quiz and earn stars";
 "subscription.featureCompetitions" = "Competitions";
 "subscription.locked"             = "Locked";
-"subscription.groupsMembersValue" = "%1$d × %2$d members";
+"subscription.groupsMembersValue" = "%1$d groups, %2$d members each";
 "subscription.perMonthValue"      = "%d a month";
 "subscription.aiUsageLine"        = "AI generations: used %1$d of %2$d this month";
 "subscription.aiUsageUnlimited"   = "AI generations: used %d this month, unlimited";
@@ -1199,7 +1218,7 @@
 "subscription.wallet"             = "Wallet";
 "subscription.walletBalance"      = "Balance";
 "subscription.walletEmpty"        = "No wallet activity yet";
-"subscription.walletUsed"         = "Wallet used";
+"subscription.walletUsed"         = "Paid from wallet";
 "subscription.walletCoversOrder"  = "Your wallet covers this order.";
 "wallet.reason.unusedPeriod"      = "Unused value from your previous plan";
 "wallet.reason.cancelledNow"      = "Unused value from cancelling early";
@@ -1235,6 +1254,20 @@
 "subscription.cancelNowCredit"    = "Cancel now adds %@ to your wallet.";
 "subscription.rewardCouponOffer"     = "Your reward coupon: %@ off %@";
 "subscription.rewardCouponApply"     = "Use coupon";
+
+/* F13 — the stars card on checkout, drawn for "Use coupon or promo code" above the code field.
+ * Every figure is filled by the view model from StarRedemption, RewardTier and PaymentCatalogue. */
+"subscription.stars.title"      = "Your stars";
+"subscription.stars.earned"     = "Earned";
+"subscription.stars.usedBefore" = "Used before";
+"subscription.stars.youHave"    = "You have";
+"subscription.stars.percentOff" = "%1$d%% off";
+"subscription.stars.couponUses" = "This coupon uses %1$d stars";
+"subscription.stars.left"       = "%1$d left";
+"subscription.stars.payInstead" = "You pay %1$@ instead of %2$@";
+"subscription.stars.moreToGet"  = "%1$d more stars to get %2$@ off %3$@";
+"subscription.stars.tierExample" = "%1$d stars = %2$@ off %3$@ (%4$d%% off)";
+"subscription.stars.afterPayment" = "Stars are used only after the payment succeeds.";
 "subscription.rewardCouponApplied"   = "Reward coupon %@ applied";
 "subscription.rewardCouponExclusive" = "A reward coupon can't be combined with another code. Remove it first.";
 "subscription.rewardCouponUnavailable" = "That reward coupon can't be used any more.";
@@ -1330,25 +1363,33 @@
 "reward.progressOf"              = "%d of %d stars";
 "reward.progressRemaining"       = "%d more to unlock %@";
 "reward.allUnlocked"             = "Every reward is unlocked.";
-"reward.couponsTitle"            = "Coupons";
+"reward.couponsTitle"            = "My coupons";
 "reward.couponLine"              = "%@ off %@";
 "reward.couponCode"              = "Code: %@";
 
-/* F13 — "How stars work": the explainer card on the stars screen. The figures in these sentences
- * are computed from StarRewards, RewardTier and RewardCoupon; only the words live here.
- * howBelowQualifying takes the qualifying average; howTierStars takes a tier's star cost;
- * howExample takes quizzes, the average, the stars earned, the tier cost and what is left. */
-"reward.howTitle"                = "How stars work";
+/* F13 — "How to earn": the explainer on the stars screen. The figures in these sentences are
+ * computed from StarRewards, RewardTier and RewardCoupon; only the words live here.
+ * earnRatingsBody takes the quorum's floor, its cap and the qualifying average; earnValueBody takes
+ * stars-per-point and the per-quiz cap; howBelowQualifying takes the qualifying average; howTierStars
+ * takes a tier's star cost. The note keys are read by the collapsed "Rules" disclosure. */
+"reward.howToEarnTitle"         = "How to earn";
+"reward.earnShareTitle"         = "Start a quiz competition in a group";
+"reward.earnShareBody"          = "Start a competition with your quiz so group members can rate it.";
+"reward.earnRatingsTitle"       = "Get enough Plus and Pro ratings";
+"reward.earnRatingsBody"        = "A quiz counts once %1$d to %2$d Plus or Pro members have rated it and its average is %3$@ or higher.";
+"reward.earnValueTitle"         = "Get stars for the average";
+"reward.earnValueBody"          = "Stars = rating × %1$d, and one quiz is worth at most %2$d.";
 "reward.howRatingHeading"        = "Average quiz rating → stars";
 "reward.howCouponHeading"        = "Stars → coupon";
 "reward.howBelowQualifying"      = "Below %@";
 "reward.howTierStars"            = "%d stars";
-"reward.howExampleTitle"         = "Example";
-"reward.howExample"              = "%1$d quizzes rated %2$@ = %3$d stars. Use %4$d, %5$d stay.";
+"reward.rulesTitle"              = "Rules";
+"reward.starsAddedNote"          = "Stars are added %1$d days after the competition starts.";
 "reward.howNotePaidOnly"         = "Only Plus and Pro members' ratings count.";
 "reward.howNoteQuorum"           = "A quiz needs %1$d to %2$d Plus and Pro ratings before its stars count, depending on the group size.";
 "reward.howNoteValidity"         = "A coupon lasts %d days.";
 "reward.couponExpiry"            = "Expires %@";
+"reward.couponReady"             = "Ready";
 "reward.couponUsed"              = "Used";
 "reward.couponExpired"           = "Expired";
 "reward.noCoupons"               = "No coupons yet.";
