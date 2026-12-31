@@ -250,27 +250,37 @@ final class PaymentViewModel {
         return label
     }
 
-    /// The receipt's detail lines: amount, wallet used, method, reference and date.
+    /// The receipt's money rows, in the order a receipt reads: total, wallet, charge.
+    ///
+    /// THREE AMOUNTS, NOT ONE. `amountFils` is what the card was charged and `walletFils` is what
+    /// store credit covered, so a receipt that printed only the charge would report a wallet-covered
+    /// order as free, and one that printed only the total would never say what left the card. The
+    /// total comes first because it is what the period cost; the two rows under it explain it.
     func receiptRows(_ receipt: PaymentRecord) -> [DetailRow] {
         var rows = [
             DetailRow(
-                id: "amount",
-                label: L10n.subscriptionReceiptAmount.string,
-                value: MoneyText.price(receipt.amountFils)
+                id: "total",
+                label: L10n.subscriptionReceiptTotal.string,
+                value: MoneyText.price(receipt.fullTotalFils)
             ),
         ]
 
-        // Only when the wallet actually paid part of it: a "Wallet BHD 0.000" row on every receipt
+        // Only when the wallet actually paid part of it: a "From wallet BHD 0.000" row on every receipt
         // is noise, and noise on a receipt is what makes people stop reading it.
         if receipt.walletFils > 0 {
             rows.append(DetailRow(
                 id: "wallet",
-                label: L10n.subscriptionWalletUsed.string,
+                label: L10n.subscriptionReceiptWallet.string,
                 value: MoneyText.price(receipt.walletFils)
             ))
         }
 
         rows.append(contentsOf: [
+            DetailRow(
+                id: "charged",
+                label: L10n.subscriptionReceiptChargedNow.string,
+                value: MoneyText.price(receipt.amountFils)
+            ),
             DetailRow(
                 id: "method",
                 label: L10n.subscriptionReceiptMethod.string,
