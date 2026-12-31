@@ -153,6 +153,9 @@
 "session.role.student"       = "Student";
 "session.role.tutor"         = "Tutor";
 "session.role.admin"         = "Admin";
+"session.role.students"      = "Students";
+"session.role.tutors"        = "Tutors";
+"session.role.admins"        = "Admins";
 "session.plan.free"          = "Free";
 "session.plan.plus"          = "Plus";
 "session.plan.pro"           = "Pro";
@@ -1580,3 +1583,15 @@
 "calendar.delete.title"              = "Delete \"%@\"?";
 "calendar.delete.message"            = "It will be removed from your calendar. Work you marked Done still counts.";
 "calendar.delete.weeklyMessage"      = "Every weekly lesson of this class will be removed. Lessons you marked Done still count.";
+"auth.signUp.appleUnavailable" = "Sign up with Apple isn't available yet. Use your email address to create an account.";
+"auth.signUp.firstName"      = "First name";
+"auth.signUp.lastName"       = "Last name";
+"auth.signUp.role.prompt"    = "I'm joining as";
+"auth.signUp.role.tutorNote" = "Tutor accounts are approved by your institution. Your request is recorded, and you'll start with student access until it's approved.";
+"profile.academic.allRequired"           = "All fields on this step are required.";
+"profile.academic.majorPlaceholder"      = "e.g. Information Technology";
+"profile.academic.stillNeeded"           = "Still needed: %@";
+"profile.academic.universityOther"       = "Other";
+"profile.backHint"                       = "Goes back one step. What you have already saved stays saved.";
+"profile.learningStyle.stillNeeded"      = "Pick a format to continue.";
+"session.expiredNotice"         = "Your session expired, so we logged you out. Nothing was lost: log in again to pick up where you left off.";

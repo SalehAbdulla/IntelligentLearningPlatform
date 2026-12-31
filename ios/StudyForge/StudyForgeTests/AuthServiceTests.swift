@@ -95,7 +95,7 @@ struct MockAuthServiceTests {
         let session = try await auth.signUp(
             email: "New.Student@StudyForge.test",
             password: "Password1",
-            displayName: "New Student"
+            name: PersonName(firstName: "New", lastName: "Student")
         )
 
         #expect(session.role == .student, "sign-up must never grant a higher role")
@@ -108,8 +108,8 @@ struct MockAuthServiceTests {
     func signUpRequiresDisplayName() async {
         let auth = MockAuthService(latency: .zero)
 
-        await #expect(throws: AuthError.missingDisplayName) {
-            _ = try await auth.signUp(email: "a@b.co", password: "Password1", displayName: "   ")
+        await #expect(throws: AuthError.invalidName(reason: "Enter your first name.")) {
+            _ = try await auth.signUp(email: "a@studyforge.test", password: "Password1", name: PersonName(firstName: "   ", lastName: "Ali"))
         }
     }
 
@@ -118,10 +118,10 @@ struct MockAuthServiceTests {
         let auth = MockAuthService(latency: .zero)
 
         await #expect(throws: AuthError.invalidEmail) {
-            _ = try await auth.signUp(email: "nonsense", password: "Password1", displayName: "A")
+            _ = try await auth.signUp(email: "nonsense", password: "Password1", name: PersonName(firstName: "A", lastName: "Test"))
         }
         await #expect(throws: (any Error).self) {
-            _ = try await auth.signUp(email: "a@b.co", password: "short", displayName: "A")
+            _ = try await auth.signUp(email: "a@b.co", password: "short", name: PersonName(firstName: "A", lastName: "Test"))
         }
     }
 
