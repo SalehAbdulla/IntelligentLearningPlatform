@@ -176,13 +176,13 @@ final class FolderDetailViewModel {
     /// The edit-appearance entry point and its sheet title.
     ///
     /// "Edit appearance" lives in the feature-local `Folders.strings` table (see `FolderCopy`); M1
-    /// should move it to `L10n.folder.editAppearance`.
+    /// should move it to the `folder.editAppearance` key.
     var appearanceEditTitle: String { FolderCopy.editAppearance }
 
     /// The appearance rows' labels — the same two the create sheet's pickers use.
     ///
     /// From the feature-local `Folders.strings` table (see `FolderCopy`); M1 should move them to
-    /// `L10n.folder.colorLabel` / `L10n.folder.iconLabel`.
+    /// the `folder.colorLabel` key / the `folder.iconLabel` key.
     var colourLabel: String { FolderCopy.colourLabel }
     var iconLabel: String { FolderCopy.iconLabel }
 
@@ -240,7 +240,7 @@ final class FolderDetailViewModel {
     /// The visibility row's label and its two option titles.
     ///
     /// "Visibility" / "Private" / "Public" come from the feature-local `Folders.strings` table (see
-    /// `FolderCopy`); M1 should move them to `L10n.folder.visibility*`. Only the VISIBILITY words are
+    /// `FolderCopy`); M1 should move them to the `folder.visibility*` keys. Only the VISIBILITY words are
     /// changed here — the Members TAB and a member's ROLE still use the catalogue.
     var visibilityLabel: String { FolderCopy.visibilityLabel }
 
