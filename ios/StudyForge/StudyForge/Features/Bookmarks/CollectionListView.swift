@@ -102,7 +102,8 @@ struct CollectionListView: View {
                 collectionList
             }
         }
-        .background(ColorTokens.surface)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -266,7 +267,7 @@ struct CollectionListView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.newCollectionTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

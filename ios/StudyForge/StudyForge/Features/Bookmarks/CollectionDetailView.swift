@@ -70,6 +70,10 @@ struct CollectionDetailView: View {
                     .padding(Layout.screenMargin)
             } else if let collection = viewModel.collection {
                 content(collection)
+            } else {
+                // Draws something while idle, so the .task below can fire and start the load.
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(ColorTokens.surface)
