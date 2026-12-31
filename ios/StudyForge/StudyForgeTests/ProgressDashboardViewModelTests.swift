@@ -563,4 +563,235 @@ struct ProgressDashboardViewModelTests {
         #expect(viewModel.companionQuestionsValue == nil)
         #expect(viewModel.materialsHeldValue == nil)
     }
+
+    // MARK: Singular counts
+
+    @Test("One material reads 1 item, not 1 items")
+    func oneMaterialIsSingular() async {
+        let viewModel = model(
+            materials: InMemoryMaterialStore(seededWith: [
+                Material(title: "Lecture 1", source: .text, text: "body"),
+            ])
+        )
+        await viewModel.loadToolCounts()
+
+        #expect(viewModel.toolCounts?.materials == 1)
+        #expect(viewModel.materialsHeldValue == L10n.progressMaterialsValueOne.string)
+        #expect(viewModel.materialsHeldValue == "1 item")
+
+        // Two is a count again, and takes the plural key it always did.
+        let two = model(
+            materials: InMemoryMaterialStore(seededWith: [
+                Material(title: "Lecture 1", source: .text, text: "body"),
+                Material(title: "Lecture 2", source: .text, text: "body"),
+            ])
+        )
+        await two.loadToolCounts()
+        #expect(two.materialsHeldValue == L10n.progressMaterialsValue.string(2))
+        #expect(two.materialsHeldValue == "2 items")
+    }
+
+    @Test("A deck forgotten once reads 1 time, not 1 times")
+    func oneLapseIsSingular() {
+        let viewModel = model()
+
+        #expect(viewModel.forgottenLine(1) == L10n.progressForgottenCountOne.string)
+        #expect(viewModel.forgottenLine(1) == "Forgotten 1 time")
+        #expect(viewModel.forgottenLine(4) == L10n.progressForgottenCount.string(4))
+        #expect(viewModel.forgottenLine(0) == L10n.progressForgottenCount.string(0))
+    }
+
+    // MARK: This week's activity (the chart)
+
+    /// A snapshot whose one completed session sits on `now`, so it lands in the current week whatever
+    /// day the suite runs on. The same fixture the goal-copy tests use.
+    private func weekSnapshot(minutes: Int) -> ProgressSnapshot {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        return ProgressCalculator.snapshot(
+            ProgressInput(
+                plan: StudyPlan(
+                    input: StudyPlanInput(subjects: ["Maths"], weeklyHours: 8, intensity: .balanced),
+                    sessions: minutes > 0
+                        ? [StudySession(
+                            subject: "Maths",
+                            estimatedMinutes: minutes,
+                            scheduledAt: now,
+                            status: .completed
+                        )]
+                        : []
+                ),
+                now: now
+            )
+        )
+    }
+
+    @Test("The activity card has a title, and says No activity yet instead of an empty plot")
+    func activityChartStates() {
+        let viewModel = model()
+
+        #expect(viewModel.activityChartTitle == L10n.progressWeeklyHeading.string)
+        #expect(viewModel.noWeeklyActivityTitle == L10n.progressWeekNoActivity.string)
+
+        #expect(viewModel.hasWeeklyActivity(weekSnapshot(minutes: 45)))
+        #expect(viewModel.hasWeeklyActivity(weekSnapshot(minutes: 0)) == false)
+    }
+
+    @Test("The chart reads as one sentence naming each day and the week's total")
+    func activityChartAccessibilityLabel() {
+        let viewModel = model()
+        let snapshot = weekSnapshot(minutes: 45)
+        let label = viewModel.weeklyActivityAccessibilityLabel(snapshot)
+
+        // The frame comes from the catalogue, the weekdays from the system formatter and the durations
+        // from the one duration formatter the screen uses — so nothing here can drift from the marks.
+        #expect(label.hasPrefix("This week's activity:"))
+        #expect(label.contains(viewModel.studyTime(45)), "the day that was studied")
+        #expect(label.contains(viewModel.studyTime(0)), "the days that were not")
+        #expect(label.contains(snapshot.weeklyActivity.first?.day.formatted(.dateTime.weekday(.wide)) ?? "\u{0}"))
+        #expect(label.hasSuffix(viewModel.studyTime(snapshot.minutesThisWeek) + "."))
+    }
+
+    // MARK: My work: the counted cards, the filter and the two breakdown lists
+
+    /// A quiz with four questions in one topic, and one attempt answering three of them correctly.
+    private func quizAttemptingFour() -> Quiz {
+        let questions = (0..<4).map { index in
+            QuizQuestion(
+                id: "q\(index)", stem: "s", options: ["a", "b", "c", "d"], correctOptionIndex: 0,
+                explanation: "e", topic: "keys",
+                provenance: AIProvenance(materialId: "m", pageNumbers: [], confidence: .high)
+            )
+        }
+        let attempt = QuizAttempt(responses: [
+            QuizResponse(questionId: "q0", selectedOptionIndex: 0, isCorrect: true),
+            QuizResponse(questionId: "q1", selectedOptionIndex: 0, isCorrect: true),
+            QuizResponse(questionId: "q2", selectedOptionIndex: 0, isCorrect: true),
+            QuizResponse(questionId: "q3", selectedOptionIndex: 1, isCorrect: false),
+        ])
+        return Quiz(title: "Q", questionType: .mixed, questions: questions, attempts: [attempt])
+    }
+
+    @Test("The three cards count the contributions by kind")
+    func workCountsByKind() async {
+        let viewModel = model(
+            decks: InMemoryDeckStore(seededWith: [Deck(title: "D", cards: [])]),
+            quizzes: InMemoryQuizStore(seededWith: [quizAttemptingFour()]),
+            summaries: InMemorySummaryStore(seededWith: [summary("One"), summary("Two")])
+        )
+        await viewModel.loadContributions()
+
+        #expect(viewModel.contributionCount(.summary) == 2)
+        #expect(viewModel.contributionCount(.deck) == 1)
+        #expect(viewModel.contributionCount(.quizAttempt) == 1)
+
+        // The cards count the SAME list the rows come from: a card cannot promise a row that is
+        // not in the list below it.
+        #expect(
+            viewModel.contributionCount(.summary)
+                == (viewModel.contributions ?? []).filter { $0.kind == .summary }.count
+        )
+    }
+
+    @Test("Tapping a kind filters the list, and tapping it again shows everything")
+    func workFilterToggles() async {
+        let viewModel = model(
+            decks: InMemoryDeckStore(seededWith: [Deck(title: "D", cards: [])]),
+            summaries: InMemorySummaryStore(seededWith: [summary("One")])
+        )
+        await viewModel.loadContributions()
+
+        #expect(viewModel.contributionFilter == nil)
+        #expect(viewModel.visibleContributionMonths == viewModel.contributionMonths)
+
+        viewModel.toggleContributionFilter(.deck)
+        #expect(viewModel.contributionFilter == .deck)
+        let kinds = viewModel.visibleContributionMonths
+            .flatMap { $0.courses.flatMap(\.items) }
+            .map(\.kind)
+        #expect(kinds == [.deck], "only the deck's row survives the filter")
+
+        viewModel.toggleContributionFilter(.deck)
+        #expect(viewModel.contributionFilter == nil, "tapping the same card clears the filter")
+        #expect(viewModel.visibleContributionMonths == viewModel.contributionMonths)
+    }
+
+    @Test("A filter with nothing in it asks for a sentence, not an empty list")
+    func workFilterEmpty() async {
+        let viewModel = model(summaries: InMemorySummaryStore(seededWith: [summary("One")]))
+        await viewModel.loadContributions()
+
+        viewModel.toggleContributionFilter(.quizAttempt)
+
+        #expect(viewModel.contributionCount(.quizAttempt) == 0)
+        #expect(viewModel.visibleContributionMonths.isEmpty)
+        #expect(viewModel.showsContributionFilterEmpty)
+        #expect(viewModel.contributionFilterEmptyTitle == L10n.progressMyWorkFilterEmpty.string)
+
+        viewModel.toggleContributionFilter(.quizAttempt)
+        #expect(viewModel.showsContributionFilterEmpty == false, "no filter, so no empty-filter sentence")
+    }
+
+    @Test("A quiz row carries its own correct and total and reads 3 of 4 correct")
+    func quizRowCarriesItsCounts() async throws {
+        let viewModel = model(quizzes: InMemoryQuizStore(seededWith: [quizAttemptingFour()]))
+        await viewModel.loadContributions()
+
+        let row = try #require(viewModel.quizTopicRows.first)
+        #expect(row.topic == "keys")
+        #expect(row.correct == 3)
+        #expect(row.total == 4)
+        #expect(row.line == "3 of 4 correct")
+        #expect(row.line == L10n.progressQuizCorrectOfTotal.string(3, 4))
+        #expect(row.fraction == 0.75, "the bar is drawn from the same two figures as the sentence")
+    }
+
+    @Test("A forgotten row carries its count, and only a positive count is a failure")
+    func forgottenRowCounts() async {
+        let decks = InMemoryDeckStore(seededWith: [
+            Deck(title: "Lapses", cards: [card(reps: 1, lapses: 3)]),
+            Deck(title: "Clean", cards: [card(reps: 2, lapses: 0)]),
+        ])
+        let viewModel = model(decks: decks)
+        await viewModel.loadContributions()
+
+        let lapsed = viewModel.deckForgottenRows.first { $0.title == "Lapses" }
+        #expect(lapsed?.count == 3)
+        #expect(lapsed?.isForgotten == true)
+        #expect(lapsed?.line == "Forgotten 3 times")
+        #expect(lapsed?.line == L10n.progressForgottenCount.string(3))
+
+        let clean = viewModel.deckForgottenRows.first { $0.title == "Clean" }
+        #expect(clean?.count == 0)
+        #expect(clean?.isForgotten == false, "nothing lost is not a warning")
+        #expect(viewModel.forgottenLine(2) == "Forgotten 2 times")
+    }
+
+    @Test("The My work copy and each kind's name come from the catalogue")
+    func workCopyIsLocalised() {
+        let viewModel = model()
+
+        #expect(viewModel.contributionsTitle == L10n.progressGridMyWork.string)
+        #expect(viewModel.contributionsTitle == "My work")
+        #expect(viewModel.workSubtitle == L10n.progressMyWorkSubtitle.string)
+        #expect(viewModel.contributionFilterEmptyTitle == L10n.progressMyWorkFilterEmpty.string)
+        #expect(viewModel.contributionTypeName(.summary) == L10n.progressWorkSummaries.string)
+        #expect(viewModel.contributionTypeName(.deck) == L10n.progressWorkDecks.string)
+        #expect(viewModel.contributionTypeName(.quizAttempt) == L10n.progressWorkQuizAttempts.string)
+
+        let item = Contribution(
+            id: "x",
+            kind: .deck,
+            title: "T",
+            course: ContributionLog.noCourse,
+            date: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+        #expect(
+            viewModel.contributionMetaText(item)
+                == "\(L10n.progressWorkDecks.string) \u{00B7} \(viewModel.contributionDateText(item))"
+        )
+
+        // The two lists under the panel were renamed; their keys carry the new names.
+        #expect(viewModel.quizTopicsTitle == "Quiz results by topic")
+        #expect(viewModel.deckForgottenTitle == "Cards you forgot")
+    }
 }
