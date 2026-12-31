@@ -25,6 +25,13 @@ actor CloudBackup {
     ]
 
     private static let ownerKey = "cloudBackup.ownerUid"
+
+    /// Files that hold every account's rows in one document. Each is narrowed to the signed-in uid
+    /// before it is uploaded.
+    static let perAccountFiles = [
+        "subscriptions.json", "wallet.json", "saved-cards.json", "reward-coupons.json"
+    ]
+
     /// Characters per document. A document holds at most 1 MiB, so long files are split.
     private static let partLength = 200_000
     private static let log = Logger(subsystem: "com.studyforge.app", category: "cloud-backup")
@@ -48,19 +55,35 @@ actor CloudBackup {
         guard !isRunning else { return }
         isRunning = true
         while !Task.isCancelled {
-            if let uid = auth.currentSession()?.id, await restore(uid: uid) {
-                upload(uid: uid)
+            if let uid = auth.currentSession()?.id {
+                await sync(uid: uid)
             }
             try? await Task.sleep(for: .seconds(5))
         }
     }
 
+    /// The first account on an install restores and then uploads every file. A later account restores
+    /// nothing — the device is its source of truth — and uploads only the four files that can be
+    /// narrowed to it.
+    private func sync(uid: String) async {
+        if await restore(uid: uid) {
+            upload(uid: uid, names: Self.files)
+            return
+        }
+        // No owner recorded means the first restore never completed, so nothing is uploaded. An owner
+        // recorded as somebody else is a later account.
+        guard let owner = UserDefaults.standard.string(forKey: Self.ownerKey), owner != uid else {
+            return
+        }
+        upload(uid: uid, names: Self.perAccountFiles)
+    }
+
     /// On the first sync of an install the cloud copy wins over the device. Afterwards the device
-    /// is the source of truth. Returns whether this device may upload for `uid`.
+    /// is the source of truth. Returns whether this device may restore for `uid`.
     @discardableResult
     func restore(uid: String) async -> Bool {
-        // The files are shared by every account on the device, so only the first account that
-        // signs in is backed up. This keeps one student's files out of another's cloud.
+        // The files are shared by every account on the device, so only the first account that signs
+        // in reads them back: to a later account they would be somebody else's data.
         if let owner = UserDefaults.standard.string(forKey: Self.ownerKey) {
             return owner == uid
         }
@@ -79,14 +102,20 @@ actor CloudBackup {
         return true
     }
 
-    private func upload(uid: String) {
-        for name in Self.files {
+    private func upload(uid: String, names: [String]) {
+        for name in names {
             let url = directory.appendingPathComponent(name)
             let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
             guard let changed = attributes?[.modificationDate] as? Date,
-                  uploaded[name] != changed,
+                  uploaded[Self.cacheKey(uid, name)] != changed,
                   let data = try? Data(contentsOf: url),
-                  let json = String(data: data, encoding: .utf8) else { continue }
+                  var json = String(data: data, encoding: .utf8) else { continue }
+
+            if Self.perAccountFiles.contains(name) {
+                // Nothing of this account's in the file, or unreadable: nothing to upload.
+                guard let own = Self.ownRows(in: json, to: uid, file: name) else { continue }
+                json = own
+            }
 
             let parts = Self.split(json)
             let batch = Firestore.firestore().batch()
@@ -99,8 +128,65 @@ actor CloudBackup {
             batch.commit { error in
                 if let error { Self.log.error("upload failed: \(error.localizedDescription)") }
             }
-            uploaded[name] = changed
+            uploaded[Self.cacheKey(uid, name)] = changed
         }
+    }
+
+    private static func cacheKey(_ uid: String, _ name: String) -> String {
+        "\(uid)/\(name)"
+    }
+
+    /// The JSON of `perAccountFiles` file `name`, holding only `uid`'s rows; nil when it holds none.
+    ///
+    /// The narrowing runs on the JSON tree, so the stores keep their own formats and decoders.
+    static func ownRows(in text: String, to uid: String, file name: String) -> String? {
+        guard let data = text.data(using: .utf8),
+              let parsed = try? JSONSerialization.jsonObject(with: data),
+              var root = parsed as? [String: Any] else {
+            return nil
+        }
+
+        switch name {
+        case "subscriptions.json":
+            // {"subscriptions": {"<uid>": Subscription}, "receipts": [PaymentRecord]}
+            let subscriptions = (root["subscriptions"] as? [String: Any])?
+                .filter { $0.key == uid } ?? [String: Any]()
+            // Every receipt the account owns, declined ones included.
+            let receipts = (root["receipts"] as? [[String: Any]])?
+                .filter { ($0["uid"] as? String) == uid } ?? [[String: Any]]()
+            guard !subscriptions.isEmpty || !receipts.isEmpty else { return nil }
+            if root["subscriptions"] != nil { root["subscriptions"] = subscriptions }
+            if root["receipts"] != nil { root["receipts"] = receipts }
+
+        case "wallet.json":
+            // {"entries": [WalletEntry]}
+            guard let entries = root["entries"] as? [[String: Any]] else { return nil }
+            let own = entries.filter { ($0["uid"] as? String) == uid }
+            guard !own.isEmpty else { return nil }
+            root["entries"] = own
+
+        case "saved-cards.json":
+            // {"cards": {"<uid>": [SavedCard]}}
+            guard let cards = root["cards"] as? [String: Any] else { return nil }
+            let own = cards.filter { $0.key == uid }
+            guard !own.isEmpty else { return nil }
+            root["cards"] = own
+
+        case "reward-coupons.json":
+            // {"coupons": {"<uid>": [RewardCoupon]}}
+            guard let coupons = root["coupons"] as? [String: Any] else { return nil }
+            let own = coupons.filter { $0.key == uid }
+            guard !own.isEmpty else { return nil }
+            root["coupons"] = own
+
+        default:
+            return nil
+        }
+
+        guard let out = try? JSONSerialization.data(withJSONObject: root, options: [.sortedKeys]) else {
+            return nil
+        }
+        return String(data: out, encoding: .utf8)
     }
 
     private func download(_ name: String, uid: String) async throws -> Data? {
