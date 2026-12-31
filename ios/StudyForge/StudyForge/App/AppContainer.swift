@@ -345,6 +345,13 @@ final class AppContainer {
     /// tested with `InMemoryCourseStore`.
     let courses: any CourseStore
 
+    /// Where the course roster's "Add student" picker finds real student accounts (F11).
+    ///
+    /// Defaulted to the directory that offers nobody, so a preview, a test or a build with no
+    /// cohort source cannot invent classmates; the live container uses the Firestore one when a
+    /// Firebase source is configured. See `StudentDirectory`.
+    let studentDirectory: any StudentDirectory
+
     /// The student's coach conversations and their answer ratings (F15). LOCAL-FIRST, like the
     /// other derived stores, so the companion is demonstrable before a Firebase project exists.
     let coach: any CoachStore
@@ -485,6 +492,7 @@ final class AppContainer {
         rewardCoupons: any RewardCouponStore = InMemoryRewardCouponStore(),
         payments: (any PaymentGateway)? = nil,
         courses: any CourseStore = InMemoryCourseStore(),
+        studentDirectory: any StudentDirectory = UnavailableStudentDirectory(),
         coach: any CoachStore = InMemoryCoachStore(),
         retrieval: any RetrievalService = LocalRetrievalService(),
         coachSettings: CoachSettings? = nil,
@@ -552,6 +560,7 @@ final class AppContainer {
             wallet: wallet
         )
         self.courses = courses
+        self.studentDirectory = studentDirectory
         self.coach = coach
         self.retrieval = retrieval
         let coachSettings = coachSettings ?? CoachSettings()
@@ -981,6 +990,12 @@ extension AppContainer {
             courses: source == .skippedForTests
                 ? InMemoryCourseStore()
                 : FirestoreCourseStore(),
+            // The cohort directory the roster's "Add student" picker searches. Same rule as the
+            // course store: a configured project reads the real `users` collection, and the test
+            // host gets the directory that offers nobody rather than a network call.
+            studentDirectory: source == .skippedForTests
+                ? UnavailableStudentDirectory()
+                : FirestoreStudentDirectory(auth: auth),
             // ONE instance, shared with the activity adapter above — two FileCoachStore()s would
             // cache independently and could answer differently about the same file.
             coach: sharedCoach,

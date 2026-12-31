@@ -25,6 +25,14 @@ struct TutorDashboardView: View {
 
     @State private var viewModel: TutorDashboardViewModel
 
+    /// The destination a study-tools row pushes — Library, Study or Progress.
+    ///
+    /// A `Button` + this state rather than a `NavigationLink(value:)` inside a `List`: a link row
+    /// in a `List` draws the system's own disclosure chevron on top of the row's own, so the row
+    /// showed two ">'s. The shell still owns the `navigationDestination(for: StudyTool.self)`
+    /// for the same value; this is the row's way of pushing it without the duplicate chevron.
+    @State private var toolDestination: StudyTool?
+
     init(container: AppContainer) {
         self.container = container
         _viewModel = State(initialValue: TutorDashboardViewModel(
@@ -50,6 +58,9 @@ struct TutorDashboardView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $toolDestination) { tool in
+            StudyToolDestinationView(tool: tool, container: container)
+        }
         .task { await viewModel.load() }
     }
 
@@ -109,6 +120,8 @@ struct TutorDashboardView: View {
                     .tint(ColorTokens.primary)
                 }
             }
+
+            dashboardRow(gapAbove: Spacing.s6) { studyToolsCard }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -250,27 +263,70 @@ struct TutorDashboardView: View {
         .accessibilityElement(children: .combine)
     }
 
+    // MARK: Study tools
+
+    /// The tutor's own three destinations — Library · Study · Progress — as ONE grouped card.
+    ///
+    /// WHY THIS LIVES ON THE TUTOR DASHBOARD
+    /// -------------------------------------
+    /// The tutor's shell is four tabs (Studio · Courses · Review · Profile) and a raised Create;
+    /// none of them is the student's Library, Study or Progress. `docs/03 §5` (D35) is explicit that
+    /// removing the student bar "does not take a tutor's own library with it", so the card shells
+    /// keep the three roots that belong to the PERSON rather than to the role — and Library is the
+    /// only way a tutor reaches their own shared folders and the **group spaces and their chat**.
+    /// Rebuilt here after the List rewrite of this dashboard dropped the card, which left a tutor
+    /// who created a group unable to open its conversation at all.
+    private var studyToolsCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            SFSectionHeader(title: L10n.sessionStudyToolsHeading.string)
+
+            SFGroupedCard {
+                ForEach(Array(StudyTool.allCases.enumerated()), id: \.element) { index, tool in
+                    if index > 0 { SFDetailGroupDivider() }
+
+                    Button {
+                        toolDestination = tool
+                    } label: {
+                        SFGroupedRowLabel(title: tool.title, systemImage: tool.systemImage)
+                    }
+                    .buttonStyle(.sfPress)
+                }
+            }
+        }
+    }
+
     // MARK: Empty state (J01)
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: Spacing.s4) {
-            Text(viewModel.noCoursesBody)
-                .font(.sfCallout)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                Text(viewModel.noCoursesBody)
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            NavigationLink {
-                CourseEditorView(container: container, course: nil)
-            } label: {
-                Text(viewModel.createCourseTitle)
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.primary)
-                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                NavigationLink {
+                    CourseEditorView(container: container, course: nil)
+                } label: {
+                    Text(viewModel.createCourseTitle)
+                        .font(.sfBodyEmph)
+                        .foregroundStyle(ColorTokens.primary)
+                        .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Layout.screenMargin)
+            .accessibilityElement(children: .contain)
+
+            // A tutor with no courses still has a library and the groups they joined — the same
+            // card, outside the list so it is reachable before the first course exists.
+            studyToolsCard
+                .padding(.horizontal, Layout.screenMargin)
+                .padding(.bottom, Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Layout.screenMargin)
-        .accessibilityElement(children: .contain)
+        .background(ColorTokens.surface)
     }
 }
 
