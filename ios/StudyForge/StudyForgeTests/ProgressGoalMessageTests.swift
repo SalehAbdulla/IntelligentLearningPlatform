@@ -66,6 +66,21 @@ struct ProgressGoalMessageTests {
         )
     }
 
+    // MARK: The goal caption
+
+    @Test("A goal of ONE hour is written in the singular, and every other count in the plural")
+    func goalCaptionAgreesWithItsNoun() {
+        let viewModel = model()
+
+        // The bug this pins: "%@ of %d hours" printed "45m of 1 hours".
+        #expect(viewModel.goalCaption(snapshot(goal: 1, minutes: 45)) == "45m of 1 hour")
+        #expect(viewModel.goalCaption(snapshot(goal: 2, minutes: 45)) == "45m of 2 hours")
+        #expect(viewModel.goalCaption(snapshot(goal: 8, minutes: 0)) == "0m of 8 hours")
+
+        // Both keys carry the same studied-time figure, so the two readings differ only in the noun.
+        #expect(viewModel.goalCaption(snapshot(goal: 1, minutes: 0)) == "0m of 1 hour")
+    }
+
     // MARK: The encouraging line
 
     @Test("A week with nothing studied invites one short session instead of reporting a failure")
