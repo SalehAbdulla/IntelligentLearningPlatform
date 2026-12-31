@@ -365,6 +365,10 @@ struct SubscriptionValueTests {
         #expect(subscription.paidFils == 7_500, "the value of the period, after the credit")
         #expect(receipt.walletFils == 1_450)
         #expect(receipt.amountFils == 6_050, "what the card was asked for")
+        // The receipt's total is the PERIOD, not the charge — the same figure the subscription
+        // records, so the two cannot report different prices for one purchase.
+        #expect(receipt.fullTotalFils == 7_500)
+        #expect(receipt.fullTotalFils == subscription.paidFils)
 
         let rows = try await wallet.entries(for: "u1")
         #expect(rows.count == 2, "one credit, one debit")
