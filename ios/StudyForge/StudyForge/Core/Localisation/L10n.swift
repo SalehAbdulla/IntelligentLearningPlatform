@@ -791,6 +791,15 @@ enum L10n: String, CaseIterable, Sendable {
     /// rather than the panel's generic empty line: the heading names quizzes, so the note must too.
     case progressQuizTopicsEmpty   = "progress.quizTopicsEmpty"
     case progressDeckForgotten     = "progress.deckForgotten"
+    /// "My work": the screen's one-line instruction, the three filter cards, and the sentence a
+    /// chosen filter shows when it holds nothing.
+    case progressMyWorkSubtitle    = "progress.myWorkSubtitle"
+    case progressWorkSummaries     = "progress.work.summaries"
+    case progressWorkDecks         = "progress.work.decks"
+    case progressWorkQuizAttempts  = "progress.work.quizAttempts"
+    case progressMyWorkFilterEmpty = "progress.myWork.filterEmpty"
+    /// "3 of 4 correct" — one quiz topic's result, stated as a score rather than as a split.
+    case progressQuizCorrectOfTotal = "progress.quizCorrectOfTotal"
     case progressHoursValue     = "progress.hoursValue"
     case progressWeeklyHeading  = "progress.weeklyHeading"
     case progressGoalHeading    = "progress.goalHeading"
@@ -882,6 +891,27 @@ enum L10n: String, CaseIterable, Sendable {
     case progressSummariesSavedValue = "progress.summariesSavedValue"
     case progressCompanionAskedValue = "progress.companionAskedValue"
     case progressMaterialsValue      = "progress.materialsValue"
+    /// The SINGULAR forms. English cannot say "1 items" or "1 times", and a `%d` key has no way to
+    /// agree with its noun, so the counts that can actually reach one get a reading of their own.
+    case progressMaterialsValueOne   = "progress.materialsValue.one"
+    case progressForgottenCountOne   = "progress.forgottenCount.one"
+
+    // MARK: F07 Study tools — the tool cards
+    // Each card states its tool, a headline figure and one short line saying what the figure counts.
+    // The Flashcards, Spaced-repetition and Active-recall notes are already composed elsewhere (the
+    // mastery, due and lapse strings); these four are the ones no other key provided.
+    case progressToolNoteFlashcards  = "progress.toolNoteFlashcards"
+    case progressToolNoteSummaries   = "progress.toolNoteSummaries"
+    case progressToolNoteCompanion   = "progress.toolNoteCompanion"
+    case progressToolNoteMaterials   = "progress.toolNoteMaterials"
+
+    // MARK: F07 Study tools — this week's activity chart
+    // The line chart's two axis names (they are announced with the marks), the sentence that replaces
+    // the chart when the week holds nothing, and the ONE label VoiceOver reads for the whole plot.
+    case progressChartDayAxis        = "progress.chart.dayAxis"
+    case progressChartMinutesAxis    = "progress.chart.minutesAxis"
+    case progressChartSummary        = "progress.chart.summary"
+    case progressWeekNoActivity      = "progress.weekNoActivity"
 
     // MARK: F07 The dashboard's six section buttons
     // The dashboard keeps the plan card, the three stats and the weekly goal, and sends everything
@@ -1696,13 +1726,26 @@ enum L10n: String, CaseIterable, Sendable {
     /// "Code: STARS-PRO-7K3M9Q" — the text the student types at checkout, shown on the coupon row.
     case rewardCouponCode        = "reward.couponCode"
 
-    // MARK: F13 "How stars work"
+    // MARK: F13 "How to earn"
     //
-    // The explainer card on the stars screen. Every figure it shows is computed from the rule — the
-    // average table calls `StarRewards.value(average:)`, the tier table reads `RewardTier`, and the
-    // coupon window reads `RewardCoupon.validityDays` — so these keys carry only the WORDS.
-    case rewardHowTitle          = "reward.howTitle"
-    /// The two column headings, one per table: "Average quiz rating → stars", "Stars → coupon".
+    // The explainer on the stars screen. It used to be one long "How stars work" panel with a worked
+    // example; it is now three steps and ONE compact table, and the rules that used to be printed
+    // inline have moved into a collapsed "Rules" disclosure. Every figure it shows is still computed
+    // from the rule — the average table calls `StarRewards.value(average:)`, the tier table reads
+    // `RewardTier`, and each step body asks `StarRewards` for the quorum, the qualifying average and
+    // the per-quiz cap — so these keys carry only the WORDS and the placeholders.
+    case rewardHowToEarnTitle    = "reward.howToEarnTitle"
+    /// The three steps, in the order the rule applies them: share, collect ratings, earn stars.
+    case rewardEarnShareTitle    = "reward.earnShareTitle"
+    case rewardEarnShareBody     = "reward.earnShareBody"
+    case rewardEarnRatingsTitle  = "reward.earnRatingsTitle"
+    /// Takes the quorum's floor, its cap and the qualifying average — all three asked of the rule.
+    case rewardEarnRatingsBody   = "reward.earnRatingsBody"
+    case rewardEarnValueTitle    = "reward.earnValueTitle"
+    /// Takes stars-per-point and the per-quiz cap, both read from `StarRewards`.
+    case rewardEarnValueBody     = "reward.earnValueBody"
+    /// The two column headings, one per half of the compact table: "Average quiz rating → stars",
+    /// "Stars → coupon".
     case rewardHowRatingHeading  = "reward.howRatingHeading"
     case rewardHowCouponHeading  = "reward.howCouponHeading"
     /// "Below 4.0" — the row that says what a mediocre quiz earns. Takes the qualifying average, so
@@ -1710,11 +1753,37 @@ enum L10n: String, CaseIterable, Sendable {
     case rewardHowBelowQualifying = "reward.howBelowQualifying"
     /// "50 stars" — the left column of the tier table.
     case rewardHowTierStars      = "reward.howTierStars"
-    case rewardHowExampleTitle   = "reward.howExampleTitle"
-    /// The worked example: quizzes, the average they were rated, the stars they add up to, what the
-    /// tier costs and what is left. Five arguments, all computed.
-    case rewardHowExample        = "reward.howExample"
-    /// Why the example numbers are what they are: a FREE account's opinion does not count.
+    /// The collapsed disclosure's own label. It holds the four notes below AND the simulated-coupon
+    /// warning, so the screen no longer prints five paragraphs above the fold.
+    case rewardRulesTitle        = "reward.rulesTitle"
+    /// "Stars are added 7 days after the competition starts." — takes `StarRewards.ratingWindowDays`,
+    /// the same constant the award rule waits out, so the words cannot undercut the wait.
+    case rewardStarsAddedNote    = "reward.starsAddedNote"
+
+    // MARK: F13 the stars card on checkout
+    //
+    // The three figures the coupon card shows, the coupon's own two numbers, and the two sentences
+    // about money. Every placeholder is filled by the view model from `StarRedemption`,
+    // `RewardTier` and `PaymentCatalogue`; these keys carry only words.
+    /// "Your stars" — the card's own title. Distinct from `youHave`, which labels the number.
+    case subscriptionStarsTitle      = "subscription.stars.title"
+    case subscriptionStarsEarned     = "subscription.stars.earned"
+    case subscriptionStarsUsedBefore = "subscription.stars.usedBefore"
+    case subscriptionStarsYouHave    = "subscription.stars.youHave"
+    /// "6% off" — the coupon's share of the list price for the selected term.
+    case subscriptionStarsPercentOff = "subscription.stars.percentOff"
+    /// "This coupon uses 50 stars" — takes the coupon's tier cost.
+    case subscriptionStarsCouponUses = "subscription.stars.couponUses"
+    /// "20 left" — takes what the account keeps after spending the coupon.
+    case subscriptionStarsLeft       = "subscription.stars.left"
+    /// "You pay BHD 6.920 instead of BHD 7.500".
+    case subscriptionStarsPayInstead = "subscription.stars.payInstead"
+    /// "30 more stars to get BHD 0.580 off Plus".
+    case subscriptionStarsMoreToGet  = "subscription.stars.moreToGet"
+    /// "50 stars = BHD 0.580 off Plus (6% off)" — one per `RewardTier`.
+    case subscriptionStarsTierExample = "subscription.stars.tierExample"
+    case subscriptionStarsAfterPayment = "subscription.stars.afterPayment"
+    /// Why the steps read the way they do: a FREE account's opinion does not count.
     case rewardHowNotePaidOnly   = "reward.howNotePaidOnly"
     /// "A quiz needs 3 to 5 Plus and Pro ratings before its stars count, depending on the group
     /// size." Both numbers come from `StarRewards.requiredRaters` — the floor and the cap of it.
@@ -1722,6 +1791,9 @@ enum L10n: String, CaseIterable, Sendable {
     /// "A coupon lasts 30 days." — the window comes from the coupon itself.
     case rewardHowNoteValidity   = "reward.howNoteValidity"
     case rewardCouponExpiry      = "reward.couponExpiry"
+    /// "Ready" — the badge a coupon carries while it can still be spent. The third state beside
+    /// Used and Expired, so a usable coupon is never the one row with nothing to say about itself.
+    case rewardCouponReady       = "reward.couponReady"
     case rewardCouponUsed        = "reward.couponUsed"
     case rewardCouponExpired     = "reward.couponExpired"
     case rewardNoCoupons         = "reward.noCoupons"
