@@ -1794,6 +1794,10 @@
 "session.tab.studio"         = "Studio";
 "session.tab.courses"        = "Courses";
 "session.tab.review"         = "Review";
+"session.tab.admin"          = "Admin";
+"session.tab.users"          = "Users";
+"session.tab.moderation"     = "Moderation";
+"session.tab.broadcast"      = "Broadcast";
 "home.cards.due"             = "cards due";
 "home.quizzes.label"         = "quizzes";
 "home.continueStudying"      = "Continue studying";
