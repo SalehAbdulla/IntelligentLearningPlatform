@@ -266,6 +266,8 @@ struct RewardCouponTests {
             starBalance: { 100 }, now: { self.now }
         )
         await plus.loadCoupons()
+        // The coupon belongs to the code choice, which is the only one that offers it.
+        plus.select(.coupon)
         // 100 stars has earned both tiers, so the Plus checkout offers the Plus coupon only.
         #expect(plus.availableCoupon?.plan == .plus)
         #expect(plus.canApplyRewardCoupon)
@@ -276,6 +278,7 @@ struct RewardCouponTests {
             starBalance: { 100 }, now: { self.now }
         )
         await pro.loadCoupons()
+        pro.select(.coupon)
         #expect(pro.availableCoupon?.plan == .pro)
         #expect(pro.canApplyRewardCoupon)
         #expect(pro.rewardCouponOffer == "Your reward coupon: BHD\u{00A0}1.500 off Pro")
@@ -292,6 +295,8 @@ struct RewardCouponTests {
             starBalance: { 50 }, now: { self.now }
         )
         await viewModel.loadCoupons()
+        // A coupon is a discount, and a discount belongs to the code choice.
+        viewModel.select(.coupon)
 
         viewModel.applyRewardCoupon()
 
@@ -321,6 +326,7 @@ struct RewardCouponTests {
             starBalance: { 50 }, now: { self.now }
         )
         await viewModel.loadCoupons()
+        viewModel.select(.coupon)
 
         viewModel.promoInput = "WELCOME10"
         viewModel.applyPromo()
@@ -362,6 +368,9 @@ struct RewardCouponTests {
             starBalance: { 49 }, now: { self.now }
         )
         await viewModel.loadCoupons()
+        // ON the code choice, where the offer is actually drawn — otherwise the absence below would
+        // prove nothing about the coupon rule.
+        viewModel.select(.coupon)
 
         #expect(try await coupons.coupons(for: "u1").isEmpty)
         #expect(viewModel.canApplyRewardCoupon == false)
@@ -381,6 +390,7 @@ struct RewardCouponTests {
             starBalance: { 50 }, now: { self.now }
         )
         await viewModel.loadCoupons()
+        viewModel.select(.coupon)
 
         // Lower case, as a student would type it.
         viewModel.promoInput = coupon.code.lowercased()
@@ -409,6 +419,7 @@ struct RewardCouponTests {
             starBalance: { 100 }, now: { self.now }
         )
         await viewModel.loadCoupons()
+        viewModel.select(.coupon)
 
         viewModel.promoInput = pro.code
         viewModel.applyPromo()
@@ -432,6 +443,7 @@ struct RewardCouponTests {
             starBalance: { 0 }, now: { self.now }
         )
         await viewModel.loadCoupons()
+        viewModel.select(.coupon)
 
         viewModel.promoInput = coupon.code
         viewModel.applyPromo()
@@ -487,6 +499,9 @@ struct RewardCouponTests {
             rewardCoupon: coupon,
             now: { self.now }
         )
+        // A card charge, because that is how this screen has always been paid for in these tests —
+        // and because nothing is pre-selected any more, the choice has to be made here too.
+        viewModel.method = .card
         await viewModel.loadSavedCards()
         return viewModel
     }
