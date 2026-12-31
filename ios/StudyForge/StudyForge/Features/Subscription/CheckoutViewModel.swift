@@ -354,7 +354,7 @@ final class CheckoutViewModel {
         // straight here is owed a coupon whether or not they ever opened the stars screen. The
         // rule is idempotent — a live coupon blocks a second issue — so this writes once.
         for tier in RewardTier.reached(at: balance) {
-            try? await rewardCoupons.issueIfNeeded(tier, for: uid, at: now())
+            _ = try? await rewardCoupons.issueIfNeeded(tier, for: uid, at: now())
         }
 
         accountCoupons = (try? await rewardCoupons.coupons(for: uid)) ?? []
