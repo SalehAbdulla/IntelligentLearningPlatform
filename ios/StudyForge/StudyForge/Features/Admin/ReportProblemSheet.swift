@@ -34,7 +34,7 @@ struct ReportProblemSheet: View {
                 .padding(Layout.screenMargin)
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background { ColorTokens.surface.ignoresSafeArea() }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
                 .navigationTitle(ReportProblemCopy.sheetTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

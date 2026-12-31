@@ -63,7 +63,7 @@ struct SecurityMonitorView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background { ColorTokens.surface.ignoresSafeArea() }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPlaceholder))
@@ -127,7 +127,7 @@ struct SecurityMonitorView: View {
                 title: { $0.title }
             )
             .padding(Layout.screenMargin)
-            .background { ColorTokens.surface.ignoresSafeArea() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
         }
         .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
         .frame(maxWidth: .infinity)

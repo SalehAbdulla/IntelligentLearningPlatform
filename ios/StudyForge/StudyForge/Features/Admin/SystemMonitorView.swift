@@ -34,7 +34,7 @@ struct SystemMonitorView: View {
                 list
             }
         }
-        .background { ColorTokens.surface.ignoresSafeArea() }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

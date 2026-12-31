@@ -76,7 +76,7 @@ struct PaymentMonitorView: View {
                 list
             }
         }
-        .background { ColorTokens.surface.ignoresSafeArea() }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.query, prompt: Text(viewModel.searchPlaceholder))
@@ -332,7 +332,7 @@ struct PaymentDetailSheet: View {
                         .padding(Layout.screenMargin)
                 }
             }
-            .background { ColorTokens.surface.ignoresSafeArea() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(viewModel.detailTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
