@@ -152,6 +152,54 @@ struct PaymentFlowViewModelTests {
 
         #expect(values.contains("4242"), "the sandbox card's last four")
         #expect(values.contains(receipt.tapChargeId))
+
+        // Total first, then the split, then the traceable rows. With no credit spent the two money
+        // rows carry the same figure, which is the honest reading: the card paid all of it, now.
+        #expect(rows.map(\.id) == ["total", "charged", "method", "reference", "date"])
+        #expect(rows[0].label == L10n.subscriptionReceiptTotal.string)
+        #expect(rows[0].value == MoneyText.price(2_900))
+        #expect(rows[1].label == L10n.subscriptionReceiptChargedNow.string)
+        #expect(rows[1].value == MoneyText.price(receipt.amountFils))
+    }
+
+    @Test("A part-wallet receipt states the total, what credit covered and what the card was charged")
+    func receiptSplitsTheWallet() async throws {
+        let store = InMemorySubscriptionStore()
+        let gateway = SimulatedTapGateway(store: store, latency: .zero)
+        let viewModel = try await makeViewModel(gateway: gateway)
+
+        let receipt = splitReceipt()
+        let rows = viewModel.receiptRows(receipt)
+
+        #expect(rows.map(\.id) == ["total", "wallet", "charged", "method", "reference", "date"])
+        #expect(receipt.fullTotalFils == 1_150, "charge 300 + credit 850")
+        #expect(rows[0].value == MoneyText.price(1_150), "the whole period, not the card's share")
+        #expect(rows[1].label == L10n.subscriptionReceiptWallet.string)
+        #expect(rows[1].value == MoneyText.price(850))
+        #expect(rows[2].label == L10n.subscriptionReceiptChargedNow.string)
+        #expect(rows[2].value == MoneyText.price(300), "what left the card")
+    }
+
+    @Test("The emailed receipt prints the same three amounts, and its VAT is of the full total")
+    func receiptEmailTotalsTheFullValue() {
+        let receipt = splitReceipt()
+
+        let html = ReceiptMessage(receipt: receipt, name: "Layla").html
+
+        #expect(html.contains(MoneyText.price(1_150)), "the period's total")
+        #expect(html.contains(MoneyText.price(850)), "from wallet")
+        #expect(html.contains(MoneyText.price(300)), "charged now")
+        #expect(html.contains(L10n.subscriptionReceiptWallet.string))
+        #expect(html.contains(L10n.subscriptionReceiptChargedNow.string))
+
+        // Subtotal and VAT are taken from the FULL total, so they add up to the figure the receipt
+        // calls the total — not to the card's share of it. VAT inside 1 150 is 105, not the 27 inside
+        // the 300 the card was charged.
+        #expect(receipt.fullVatFils == 105)
+        #expect(receipt.fullSubtotalFils == 1_045)
+        #expect(receipt.fullSubtotalFils + receipt.fullVatFils == receipt.fullTotalFils)
+        #expect(html.contains(MoneyText.price(receipt.fullSubtotalFils)))
+        #expect(html.contains(MoneyText.price(receipt.fullVatFils)))
     }
 
     @Test("The receipt carries the last four of the card that was saved")
@@ -408,6 +456,19 @@ struct PaymentFlowViewModelTests {
             status: .succeeded,
             paidAt: Date(timeIntervalSince1970: 1_700_000_000)
         )
+    }
+
+    /// The same period part-paid by credit: BHD 1.150 in total, BHD 0.850 of it from the wallet and
+    /// BHD 0.300 on the card.
+    ///
+    /// The VAT is deliberately different on the two bases — 27 inside the card charge, 105 inside the
+    /// full total — so a receipt that split the wrong figure cannot pass.
+    private func splitReceipt() -> PaymentRecord {
+        var receipt = receiptFixture()
+        receipt.amountFils = 300
+        receipt.vatFils = 27
+        receipt.walletFils = 850
+        return receipt
     }
 
     @Test("A short receipt is exactly one PDF page, with no blank page after it")
