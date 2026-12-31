@@ -652,88 +652,107 @@ struct SignedInHomeView: View {
         }
     }
 
-    // MARK: Quick actions (B05 · chip row, step 2)
+    // MARK: Quick actions (B05 · grouped rows)
 
-    /// The four quick actions as a horizontal chip row — Upload, Summarise, Quizzes, Study plan.
+    /// The quick actions, grouped: Plan, Review, and the study tools.
     ///
     /// Upload and Summarise both open the library (F02's import flow and F03's per-material
-    /// generate sheet live there, there is no material-agnostic route into either action);
-    /// Quizzes opens the quiz list; Study plan opens the plan. Same four existing destinations
-    /// the 2x2 grid had — only the shape changed: one row of ~48 pt chips instead of a grid
-    /// that took a third of the fold.
+    /// generate sheet live there, there is no material-agnostic route into either action).
     private var quickActions: some View {
-        SFQuickActionChips(chips: [
-            SFQuickActionChips.Chip(
-                id: "upload",
-                title: L10n.onboardingStepUploadTitle.string,
-                systemImage: "square.and.arrow.up",
-                action: { route = .library }
-            ),
-            SFQuickActionChips.Chip(
-                id: "summarise",
-                title: L10n.librarySummarise.string,
-                systemImage: "doc.text",
-                action: { route = .library }
-            ),
-            SFQuickActionChips.Chip(
-                id: "quizzes",
-                title: L10n.quizTitle.string,
-                systemImage: "checklist",
-                action: { route = .quizzes }
-            ),
-            SFQuickActionChips.Chip(
-                id: "plan",
-                title: L10n.planTitle.string,
-                systemImage: "calendar",
-                action: { route = .plan }
-            ),
-            // The six that used to live only in the Library's "…" menu. On Home they are one tap
-            // away for both roles — the tutor and the student see the same six.
-            SFQuickActionChips.Chip(
-                id: "search",
-                title: L10n.searchTitle.string,
-                systemImage: "magnifyingglass",
-                action: { route = .search }
-            ),
-            SFQuickActionChips.Chip(
-                id: "courses",
-                title: L10n.libraryCoursesTitle.string,
-                systemImage: "books.vertical",
-                action: { route = .courses }
-            ),
-            SFQuickActionChips.Chip(
-                id: "folders",
-                title: L10n.folderTitle.string,
-                systemImage: "folder",
-                action: { route = .folders }
-            ),
-            SFQuickActionChips.Chip(
-                id: "collections",
-                title: L10n.bookmarkTitle.string,
-                systemImage: "bookmark",
-                action: { route = .collections }
-            ),
-            SFQuickActionChips.Chip(
-                id: "groups",
-                title: L10n.groupTitle.string,
-                systemImage: "person.3",
-                action: { route = .groups }
-            ),
-            // The recall space is about the decks, not about a Library menu that already has an
-            // entry for them, so it sits here with the rest of the one-tap destinations.
-            SFQuickActionChips.Chip(
-                id: "recall",
-                title: L10n.flashcardReviewTitle.string,
-                systemImage: "brain.head.profile",
-                action: { route = .recall }
-            ),
-            SFQuickActionChips.Chip(
-                id: "calendar",
-                title: L10n.calendarTitle.string,
-                systemImage: "calendar.day.timeline.left",
-                action: { route = .calendar }
-            ),
-        ])
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            quickActionGroup(L10n.homeGroupPlan.string, chips: [
+                SFQuickActionChips.Chip(
+                    id: "plan",
+                    title: L10n.planTitle.string,
+                    systemImage: "calendar",
+                    action: { route = .plan }
+                ),
+                SFQuickActionChips.Chip(
+                    id: "calendar",
+                    title: L10n.calendarTitle.string,
+                    systemImage: "calendar.day.timeline.left",
+                    action: { route = .calendar }
+                ),
+            ])
+
+            quickActionGroup(L10n.homeGroupReview.string, chips: [
+                SFQuickActionChips.Chip(
+                    id: "decks",
+                    title: L10n.deckTitle.string,
+                    systemImage: "rectangle.on.rectangle",
+                    action: { route = .decks }
+                ),
+                SFQuickActionChips.Chip(
+                    id: "recall",
+                    title: L10n.homeQuickActionSpacedRepetition.string,
+                    systemImage: "brain.head.profile",
+                    action: { route = .recall }
+                ),
+            ])
+
+            quickActionGroup(L10n.homeGroupStudyTools.string, chips: [
+                SFQuickActionChips.Chip(
+                    id: "upload",
+                    title: L10n.onboardingStepUploadTitle.string,
+                    systemImage: "square.and.arrow.up",
+                    action: { route = .library }
+                ),
+                SFQuickActionChips.Chip(
+                    id: "summarise",
+                    title: L10n.librarySummarise.string,
+                    systemImage: "doc.text",
+                    action: { route = .library }
+                ),
+                SFQuickActionChips.Chip(
+                    id: "quizzes",
+                    title: L10n.quizTitle.string,
+                    systemImage: "checklist",
+                    action: { route = .quizzes }
+                ),
+                SFQuickActionChips.Chip(
+                    id: "search",
+                    title: L10n.searchTitle.string,
+                    systemImage: "magnifyingglass",
+                    action: { route = .search }
+                ),
+                SFQuickActionChips.Chip(
+                    id: "courses",
+                    title: L10n.libraryCoursesTitle.string,
+                    systemImage: "books.vertical",
+                    action: { route = .courses }
+                ),
+                SFQuickActionChips.Chip(
+                    id: "folders",
+                    title: L10n.folderTitle.string,
+                    systemImage: "folder",
+                    action: { route = .folders }
+                ),
+                SFQuickActionChips.Chip(
+                    id: "collections",
+                    title: L10n.homeQuickActionBookmarks.string,
+                    systemImage: "bookmark",
+                    action: { route = .collections }
+                ),
+                SFQuickActionChips.Chip(
+                    id: "groups",
+                    title: L10n.homeQuickActionGroups.string,
+                    systemImage: "person.3",
+                    action: { route = .groups }
+                ),
+            ])
+        }
+    }
+
+    private func quickActionGroup(_ title: String, chips: [SFQuickActionChips.Chip]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Text(title)
+                .font(.sfFootnote.weight(.semibold))
+                .foregroundStyle(ColorTokens.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+
+            SFQuickActionChips(chips: chips)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var libraryDestination: some View {

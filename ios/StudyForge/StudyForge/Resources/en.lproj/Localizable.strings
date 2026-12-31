@@ -1825,6 +1825,12 @@
 "home.hero.start"            = "Start";
 "home.hero.start.hint"       = "Opens this session so you can start and finish it";
 "home.seeAll"                = "See all";
+"home.group.plan"            = "Plan";
+"home.group.review"          = "Review";
+"home.group.studyTools"      = "Study tools";
+"home.quickAction.spacedRepetition" = "Spaced repetition";
+"home.quickAction.bookmarks" = "Bookmarks";
+"home.quickAction.groups"    = "Groups";
 "library.courses.detail.empty"           = "Nothing is filed under this course yet.";
 "library.courses.detail.heading"         = "Materials in this course";
 "library.courses.empty.action"           = "Edit profile";
