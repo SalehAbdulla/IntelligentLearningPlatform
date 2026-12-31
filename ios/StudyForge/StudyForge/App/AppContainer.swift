@@ -580,7 +580,7 @@ extension AppContainer {
                 authorizer: sharedNotificationAuthorizer,
                 reminderScheduler: SystemStudyReminderScheduler()
             ),
-            folders: FileFolderStore(),
+            folders: source == .skippedForTests ? FileFolderStore() : MirroredFolderStore(local: FileFolderStore(), auth: auth),
             bookmarks: FirestoreBookmarkStore(auth: auth),
             groups: FileGroupStore(),
             notifications: sharedNotificationStore,
