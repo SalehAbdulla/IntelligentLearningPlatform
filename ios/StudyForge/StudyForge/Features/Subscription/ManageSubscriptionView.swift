@@ -146,10 +146,7 @@ struct ManageSubscriptionView: View {
     /// glyph stop followed by a label stop.
     private func sectionTile(_ section: ManageSection) -> some View {
         VStack(spacing: Spacing.s2) {
-            Image(systemName: section.systemImage)
-                .font(.sfTitleM)
-                .foregroundStyle(ColorTokens.primary)
-                .accessibilityHidden(true)
+            SFTintedIconChip(symbolName: section.systemImage, tint: section.tint)
 
             Text(section.title)
                 .font(.sfBodyEmph)
@@ -236,6 +233,10 @@ struct ManageSubscriptionView: View {
                 content()
             }
             .padding(Layout.screenMargin)
+            // The floating tab bar overlays content, so every section screen reserves the same
+            // bottom space: without it the last control sits under the glass with no way to scroll
+            // it clear.
+            .padding(.bottom, Layout.floatingBarClearance)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -386,16 +387,26 @@ struct ManageSubscriptionView: View {
     /// the feature is LOCKED rather than unused.
     @ViewBuilder
     private var usageCounters: some View {
-        Text(viewModel.privateGroupsLine)
-            .font(.sfFootnote)
-            .foregroundStyle(ColorTokens.textSecondary)
-            .monospacedDigit()
+        // One labelled bar per counter. A feature with no ceiling, or one the app cannot count, draws
+        // its line and no bar — a full-width track at zero would claim "none used" from a source that
+        // never looked.
+        ForEach(viewModel.usageRows) { row in
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(row.title)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textPrimary)
 
-        if let competitions = viewModel.competitionsLine {
-            Text(competitions)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .monospacedDigit()
+                Text(row.line)
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                    .monospacedDigit()
+
+                if let fraction = row.fraction {
+                    SFProgressBar(value: fraction, label: row.line)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -445,10 +456,6 @@ struct ManageSubscriptionView: View {
 
     private var historyPanel: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.historyTitle)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-
             if viewModel.hasHistory {
                 ForEach(viewModel.billingRows) { row in
                     VStack(alignment: .leading, spacing: Spacing.s1) {
@@ -495,27 +502,35 @@ struct ManageSubscriptionView: View {
     /// credit that produced it and the purchase it was spent on.
     private var walletPanel: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.walletTitle)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
+            // The balance leads, in its own tinted card: it is the number this panel exists to
+            // show, and a label/amount pair in the same grey as the rows below did not read as one.
+            VStack(alignment: .leading, spacing: Spacing.s1) {
                 Text(viewModel.walletBalanceTitle)
-                    .font(.sfCallout)
+                    .font(.sfCaption)
                     .foregroundStyle(ColorTokens.textSecondary)
 
-                Spacer(minLength: Spacing.s2)
-
                 Text(viewModel.walletBalanceValue)
-                    .font(.sfTitleS)
+                    .font(.sfTitleL)
                     .foregroundStyle(ColorTokens.textPrimary)
                     .monospacedDigit()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
             .accessibilityElement(children: .combine)
 
             if viewModel.hasWalletHistory {
                 ForEach(viewModel.walletHistoryRows) { entry in
-                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s2) {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
+                        // A direction glyph per row: money in and money out are not the same event,
+                        // and colour alone must not be the only thing saying which is which.
+                        Image(systemName: viewModel.walletIsCredit(entry)
+                              ? "arrow.down.circle.fill" : "arrow.up.circle.fill")
+                            .font(.sfBody)
+                            .foregroundStyle(viewModel.walletIsCredit(entry)
+                                             ? ColorTokens.successText : ColorTokens.textSecondary)
+                            .accessibilityHidden(true)
+
                         VStack(alignment: .leading, spacing: Spacing.s1) {
                             Text(entry.reason.title)
                                 .font(.sfFootnote)
@@ -529,11 +544,10 @@ struct ManageSubscriptionView: View {
 
                         Spacer(minLength: Spacing.s2)
 
-                        Text(entry.amountValue)
+                        Text(viewModel.walletAmountText(entry))
                             .font(.sfFootnote)
-                            .foregroundStyle(
-                                entry.kind == .debit ? ColorTokens.textSecondary : ColorTokens.successText
-                            )
+                            .foregroundStyle(viewModel.walletIsCredit(entry)
+                                             ? ColorTokens.successText : ColorTokens.textSecondary)
                             .monospacedDigit()
                     }
                     .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
@@ -558,10 +572,12 @@ struct ManageSubscriptionView: View {
         NavigationLink {
             PaywallView(container: container)
         } label: {
+            // Full width, filled: it is the screen's primary action, not a link at the end of a row.
             Text(viewModel.upgradeToProTitle)
                 .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+                .foregroundStyle(ColorTokens.onPrimaryContainer)
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
         }
     }
 
@@ -580,7 +596,7 @@ struct ManageSubscriptionView: View {
                             ProgressView().controlSize(.small)
                         }
                     }
-                    .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
                 }
                 .disabled(viewModel.isCancelling)
             }
@@ -649,6 +665,19 @@ private enum ManageSection: String, CaseIterable, Identifiable {
         case .history:  "clock.arrow.circlepath"
         case .stars:    "star.fill"
         case .terms:    "doc.text"
+        }
+    }
+
+    /// The chip behind the glyph — the same `ColorTokens.Tool` fills the Progress section grid uses, so
+    /// the two grids read as one family. Every one is a FILL that carries `onAccent`, never text.
+    var tint: Color {
+        switch self {
+        case .features: ColorTokens.Tool.summaries
+        case .wallet:   ColorTokens.Tool.materials
+        case .cards:    ColorTokens.Tool.flashcards
+        case .history:  ColorTokens.Tool.spacedRepetition
+        case .stars:    ColorTokens.Tool.companion
+        case .terms:    ColorTokens.Tool.quizzes
         }
     }
 }
