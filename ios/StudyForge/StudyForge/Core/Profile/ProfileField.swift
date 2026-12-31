@@ -41,6 +41,9 @@ enum ProfileField {
     static let weeklyStudyGoalHours = "weeklyStudyGoalHours"
     static let targetGrade = "targetGrade"
 
+    /// The role asked for at sign-up, before an admin approves it (F01/F14).
+    static let requestedRole = "requestedRole"
+
     // ── Set elsewhere, same allowlist ───────────────────────────────────────
 
     /// `displayName` is set at sign-up; B07 (profile edit) can change it.
