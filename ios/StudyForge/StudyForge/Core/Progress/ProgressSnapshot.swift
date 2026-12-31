@@ -214,6 +214,21 @@ struct ProgressSnapshot: Equatable, Sendable {
     /// rather than as three overlapping views of one number.
     var cardsDueNext7Days: Int = 0
 
+    /// Cards reviewed at least once (`sr.reps > 0`), across every deck.
+    ///
+    /// The Study tools card's Active recall row counts these. A card that has never been reviewed
+    /// has no recall history, so counting it would report practice that never happened. Defaulted
+    /// for the same reason `cardsDue` is: the property lands on its own without forcing every
+    /// other initialiser, `.empty` included, to change.
+    var cardsRecalled: Int = 0
+
+    /// Total times cards have been forgotten — the sum of every card's SM-2 `lapses`.
+    ///
+    /// The only failure figure the stored data supports, because no per-card correct/wrong is
+    /// recorded. It is pooled here from the same source `ContributionLog.forgottenCount(_:)`
+    /// reports per deck, so the Active recall row and the deck rows cannot disagree.
+    var cardLapses: Int = 0
+
     /// Plan completion by session status, or `nil` when there is no plan or no sessions in it.
     ///
     /// Optional ON PURPOSE. "No plan yet" and "0% done" are different facts, and only one of them
