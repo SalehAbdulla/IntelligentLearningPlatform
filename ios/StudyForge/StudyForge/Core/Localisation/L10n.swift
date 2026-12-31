@@ -1502,7 +1502,12 @@ enum L10n: String, CaseIterable, Sendable {
     case subscriptionSuccessTitle     = "subscription.successTitle"
     case subscriptionSuccessBody      = "subscription.successBody"
     case subscriptionReceipt          = "subscription.receipt"
-    case subscriptionReceiptAmount    = "subscription.receiptAmount"
+    /// The receipt's three money rows: what the period cost, what credit covered, what the card was
+    /// charged. `receiptAmount` ("Amount") is gone — it named only the charge, which is the figure a
+    /// wallet-covered order makes zero.
+    case subscriptionReceiptTotal     = "subscription.receiptTotal"
+    case subscriptionReceiptWallet    = "subscription.receiptWallet"
+    case subscriptionReceiptChargedNow = "subscription.receiptChargedNow"
     case subscriptionReceiptMethod    = "subscription.receiptMethod"
     case subscriptionReceiptReference = "subscription.receiptReference"
     case subscriptionReceiptDate      = "subscription.receiptDate"
