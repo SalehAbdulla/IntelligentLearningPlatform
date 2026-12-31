@@ -327,4 +327,107 @@ struct NotificationPermissionViewModelTests {
         #expect(viewModel.enableTitle == L10n.notificationPermissionEnable.string)
         #expect(viewModel.notNowTitle == L10n.notificationPermissionNotNow.string)
     }
+
+    @Test("The primer is offered only while the answer is still notDetermined")
+    func shouldPromptOnlyWhenUndecided() {
+        // Home offers the primer on first load and the preferences screen opens it on demand;
+        // both ask this, so the "offer the primer" rule has one definition.
+        #expect(NotificationPermissionViewModel.shouldPrompt(for: .notDetermined))
+        #expect(NotificationPermissionViewModel.shouldPrompt(for: .granted) == false)
+        #expect(NotificationPermissionViewModel.shouldPrompt(for: .denied) == false)
+    }
+}
+
+/// Inbox pagination (M01): the Firestore store reads one page, so the inbox must walk beyond it.
+@Suite("Notifications inbox paging (F14)")
+@MainActor
+struct NotificationsInboxPagingTests {
+
+    private func notification(_ id: String, minutesAgo: Int) -> StudyNotification {
+        StudyNotification(
+            id: id,
+            kind: .system,
+            title: "T\(id)",
+            body: "B",
+            createdAt: .now.addingTimeInterval(TimeInterval(-60 * minutesAgo))
+        )
+    }
+
+    private func model(pageSize: Int, count: Int) -> NotificationsInboxViewModel {
+        let store = InMemoryNotificationStore(
+            seededWith: (0..<count).map { notification("n\($0)", minutesAgo: $0) }
+        )
+        return NotificationsInboxViewModel(
+            store: store,
+            plans: InMemoryStudyPlanStore(),
+            pageSize: pageSize
+        )
+    }
+
+    @Test("A page shorter than the page size has no more behind it")
+    func firstPageIsTheWholeInboxWhenItFits() async {
+        let viewModel = model(pageSize: 10, count: 3)
+        await viewModel.load()
+
+        #expect(viewModel.notifications.count == 3)
+        #expect(viewModel.hasMore == false, "a short page means the end — no extra round trip")
+    }
+
+    @Test("A full page offers more, and loadMore appends the rest")
+    func loadMoreAppendsNextPage() async {
+        let viewModel = model(pageSize: 3, count: 7)
+        await viewModel.load()
+
+        #expect(viewModel.notifications.count == 3)
+        #expect(viewModel.hasMore)
+
+        await viewModel.loadMore()
+        #expect(viewModel.notifications.count == 6, "the second page is appended, not replacing the first")
+
+        await viewModel.loadMore()
+        #expect(viewModel.notifications.count == 7, "the last, short page ends the list")
+        #expect(viewModel.hasMore == false)
+    }
+
+    @Test("The list stays newest-first across pages, with no row repeated or skipped")
+    func pagesKeepOrderWithoutDuplicates() async {
+        let viewModel = model(pageSize: 2, count: 5)
+        await viewModel.load()
+        await viewModel.loadMore()
+        await viewModel.loadMore()
+
+        let ids = viewModel.notifications.map(\.id)
+        #expect(ids == ["n0", "n1", "n2", "n3", "n4"])
+        #expect(Set(ids).count == ids.count)
+    }
+
+    @Test("loadMore with nothing more is a no-op, not a re-read")
+    func loadMoreWithoutCursorIsNoOp() async {
+        let viewModel = model(pageSize: 10, count: 2)
+        await viewModel.load()
+        #expect(viewModel.hasMore == false)
+
+        await viewModel.loadMore()
+        #expect(viewModel.notifications.count == 2)
+    }
+
+    @Test("A failed loadMore keeps the rows already on screen")
+    func failedLoadMoreKeepsLoadedRows() async {
+        let store = InMemoryNotificationStore(
+            seededWith: (0..<5).map { notification("n\($0)", minutesAgo: $0) }
+        )
+        let viewModel = NotificationsInboxViewModel(
+            store: store,
+            plans: InMemoryStudyPlanStore(),
+            pageSize: 2
+        )
+        await viewModel.load()
+        #expect(viewModel.notifications.count == 2)
+
+        await store.forceFailure(.storageFailed)
+        await viewModel.loadMore()
+
+        #expect(viewModel.error != nil)
+        #expect(viewModel.notifications.count == 2, "a failed next page must not empty the list")
+    }
 }

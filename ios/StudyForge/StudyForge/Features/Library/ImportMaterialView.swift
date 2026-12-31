@@ -400,6 +400,18 @@ struct ImportMaterialView: View {
                         .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.textSecondary)
                 }
+
+                // D29: the source file goes to the media host when one is configured, and the
+                // material carries a `storagePath` when that succeeded. `nil` reads as "on this
+                // device only" — and it was silent before, so an import on a build with no
+                // Cloudinary preset looked identical to one that had been backed up. Say so,
+                // with the same copy the material viewer uses for the same state.
+                if let material = viewModel.importedMaterial, !material.isInCloud {
+                    Label(L10n.materialViewerLocalOnly.string, systemImage: "iphone")
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textTertiary)
+                        .accessibilityElement(children: .combine)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Spacing.s4)

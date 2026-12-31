@@ -121,6 +121,25 @@ struct NotificationsInboxView: View {
                     }
                 }
             }
+
+            // Only present when the store says there is another page behind the rows on screen —
+            // the Firestore store's first read stops at its page size (100), so the rest of a
+            // longer inbox would otherwise be unreachable.
+            if viewModel.hasMore || viewModel.isLoadingMore {
+                Section {
+                    Button {
+                        Task { await viewModel.loadMore() }
+                    } label: {
+                        Text(viewModel.isLoadingMore ? viewModel.loadingMoreTitle : viewModel.loadMoreTitle)
+                            .font(.sfBodyEmph)
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
+                    }
+                    .disabled(viewModel.isLoadingMore)
+                    .accessibilityAddTraits(.isButton)
+                }
+                .listRowBackground(Color.clear)
+            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

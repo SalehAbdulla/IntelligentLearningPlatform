@@ -322,7 +322,7 @@ counted as 9 screens rather than the 5 the feature list assumed. That measuremen
 
 | ID | Frame | F | Tier | Purpose & key labelled elements |
 |---|---|---|---|---|
-| M01 | `128_Notifications_Inbox_{M1}` | F14 | P0 | **Notification list** grouped by day, **type icons**, **unread dots**, **swipe to mark read**, **grouped section headers**. |
+| M01 | `128_Notifications_Inbox_{M1}` | F14 | P0 | **Notification list** grouped by day, **type icons**, **unread dots**, **swipe to mark read**, **grouped section headers**. **Pagination (31 Dec 2026):** `NotificationStore.page(after:limit:)` returns a `NotificationPage` (`items` + `nextCursor`); the Firestore store pages with `start(afterDocument:)` (a real document cursor, so the existing `(uid, createdAt DESC)` index suffices and ties at the same second are handled); the local stores slice `all()` via the protocol default. The inbox view model loads the first page, exposes `hasMore` and appends `loadMore()`; the view shows a "Load older notifications" row when `hasMore`. Tests: `NotificationsInboxPagingTests`. |
 | M02 | `129_Notification_Permission_Request_{M1}` | F14 | P0 | **Primer screen *before* the system prompt** explaining value ("so your plan keeps you on track"), **Enable** / **Not now**. Improves opt-in rate. |
 | M03 | `130_Push_StudyReminder_{M1}` | F14 | P1 | **Push notification preview**: "Chemistry, 25 min. Your flashcards are ready." with **deep-link** open target. |
 | M04 | `131_Push_QuizDue_{M1}` | F14 | P1 | **Push preview**: weekly quiz ready with one-tap **Start** action button. |

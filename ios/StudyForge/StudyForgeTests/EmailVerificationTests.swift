@@ -146,6 +146,38 @@ struct EmailVerificationViewModelTests {
         #expect(viewModel.canResend)
     }
 
+    @Test("Arriving on A06 auto-sends the verification email exactly once")
+    func autoSendOnArrivalHappensOnce() async {
+        // The heading promises a link was sent, but nothing upstream asks for one — so
+        // the screen itself must send on arrival. A second call must NOT reach the
+        // provider, because every send spends an attempt against Firebase's rate limiter.
+        let auth = MockAuthService(latency: .zero)
+        let viewModel = model(auth: auth, cooldown: 60)
+
+        await viewModel.autoSendIfNeeded()
+
+        #expect(viewModel.didSend, "the auto-send should have confirmed itself and started the cooldown")
+        #expect(viewModel.resendSecondsRemaining == 60, "the cooldown must start, or a re-run could resend")
+
+        // Second arrival (e.g. the `.task` re-running) must be a no-op.
+        auth.forceFailure(.tooManyRequests)
+        await viewModel.autoSendIfNeeded()
+
+        #expect(viewModel.error == nil, "the second auto-send must not have been attempted")
+        #expect(viewModel.resendSecondsRemaining == 60, "the countdown must be untouched by a re-run")
+    }
+
+    @Test("An auto-send failure is surfaced once and does NOT force a resend attempt")
+    func autoSendFailureIsSurfaced() async {
+        let auth = MockAuthService(latency: .zero, outcome: .fail(.tooManyRequests))
+        let viewModel = model(auth: auth)
+
+        await viewModel.autoSendIfNeeded()
+
+        #expect(viewModel.error != nil, "a failed auto-send must be visible, not silently swallowed")
+        #expect(viewModel.didSend == false)
+    }
+
     @Test("A rate-limit failure is surfaced and does NOT start a cooldown")
     func rateLimitFailure() async {
         // If a failed send started the countdown, the user would be locked out of retrying

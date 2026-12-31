@@ -1157,6 +1157,8 @@ enum L10n: String, CaseIterable, Sendable {
     case notificationEmptyBody         = "notification.emptyBody"
     case notificationMarkAllRead       = "notification.markAllRead"
     case notificationMarkRead          = "notification.markRead"
+    case notificationLoadMore          = "notification.loadMore"
+    case notificationLoadingMore       = "notification.loadingMore"
     case notificationUnread            = "notification.unread"
     case notificationToday             = "notification.today"
     case notificationYesterday         = "notification.yesterday"

@@ -67,8 +67,21 @@ struct EmailVerificationView: View {
                 .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            // The escape hatch is a separate decision from the verify actions above it, so it
+            // gets a rule between them rather than reading as a fifth thing to tap in the same
+            // stack. Same hairline the rest of the app uses (`ColorTokens.hairline`), full width
+            // because an auth screen has no icon column to align to.
+            Divider()
+                .overlay(ColorTokens.hairline)
+                .accessibilityHidden(true)
+
             signOutButton
         }
+        // Sends the link the heading promises. Nothing upstream asks Firebase for it —
+        // sign-in and sign-up do not — so without this an arriving user reads
+        // "We sent a verification link to …" with no email on its way. `autoSendIfNeeded`
+        // latches, so a re-run of this task cannot spend a second rate-limit attempt.
+        .task { await viewModel.autoSendIfNeeded() }
     }
 
     // MARK: Sections
@@ -140,10 +153,14 @@ struct EmailVerificationView: View {
             Text(L10n.verifyWrongAddress.string)
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
-                .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+                // Centred: the column is centred, and a left-aligned link under a full-width
+                // rule reads as the first item of a new list rather than a quiet escape hatch.
+                // The 44 pt minimum is kept so the tap target is unchanged.
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .center)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isButton)
+        .padding(.top, Spacing.s4)
         .padding(.bottom, Spacing.s6)
     }
 }

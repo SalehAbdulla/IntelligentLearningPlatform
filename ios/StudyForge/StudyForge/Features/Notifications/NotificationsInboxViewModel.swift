@@ -34,6 +34,17 @@ final class NotificationsInboxViewModel {
     private(set) var state: LoadState<[StudyNotification]> = .idle
     private(set) var error: AppError?
 
+    /// The cursor that continues the list, or `nil` when there is nothing more behind it.
+    private(set) var nextCursor: String?
+
+    /// True while a further page is in flight, so the "Load more" row cannot fire twice.
+    private(set) var isLoadingMore = false
+
+    /// How many rows a page holds. The Firestore store caps `all()` at its own page size; the
+    /// view model asks for the same number so the screen walks the inbox in equal steps rather
+    /// than one big page followed by fragments.
+    private let pageSize: Int
+
     private let store: any NotificationStore
     private let plans: any StudyPlanStore
 
@@ -69,11 +80,13 @@ final class NotificationsInboxViewModel {
         materials: (any MaterialStore)? = nil,
         decks: (any DeckStore)? = nil,
         staffAnnouncements: (any StaffAnnouncementStore)? = nil,
-        recipient: UserSession? = nil
+        recipient: UserSession? = nil,
+        pageSize: Int = 100
     ) {
         self.store = store
         self.plans = plans
         self.badge = badge
+        self.pageSize = pageSize
         self.sharedBadge = sharedBadge
         self.quizzes = quizzes
         self.groups = groups
@@ -126,6 +139,8 @@ final class NotificationsInboxViewModel {
     var emptyTitle: String { L10n.notificationEmptyTitle.string }
     var emptyBody: String { L10n.notificationEmptyBody.string }
     var markAllReadTitle: String { L10n.notificationMarkAllRead.string }
+    var loadMoreTitle: String { L10n.notificationLoadMore.string }
+    var loadingMoreTitle: String { L10n.notificationLoadingMore.string }
     var todayTitle: String { L10n.notificationToday.string }
     var yesterdayTitle: String { L10n.notificationYesterday.string }
     var earlierTitle: String { L10n.notificationEarlier.string }
@@ -144,18 +159,44 @@ final class NotificationsInboxViewModel {
 
     // MARK: Loading
 
+    /// Whether a further page exists behind the rows already shown.
+    var hasMore: Bool { nextCursor != nil && !isLoadingMore }
+
     func load() async {
         state = .loading
         error = nil
+        nextCursor = nil
         do {
             await syncPlanReminders()
             await syncEvents()
             await syncStaff()
-            let all = try await store.all()
-            state = all.isEmpty ? .empty : .loaded(all)
+            let page = try await store.page(after: nil, limit: pageSize)
+            nextCursor = page.nextCursor
+            state = page.items.isEmpty ? .empty : .loaded(page.items)
             await syncBadge()
         } catch {
             state = .failed(AppError.from(error))
+        }
+    }
+
+    /// Fetches the next page and appends it to the list already on screen.
+    ///
+    /// NOT `state = .loading`: the rows already read must stay visible while the next page is
+    /// in flight, or the list would flash empty the moment the student scrolls to the bottom.
+    /// A failure leaves the loaded rows alone and surfaces the error — losing a page that is
+    /// already on screen because the NEXT one failed would be worse than the failure.
+    func loadMore() async {
+        guard let cursor = nextCursor, !isLoadingMore else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+
+        do {
+            let page = try await store.page(after: cursor, limit: pageSize)
+            nextCursor = page.nextCursor
+            let combined = notifications + page.items
+            state = combined.isEmpty ? .empty : .loaded(combined)
+        } catch {
+            self.error = AppError.from(error)
         }
     }
 
@@ -256,10 +297,15 @@ final class NotificationsInboxViewModel {
     }
 
     /// Re-reads without re-syncing, so a read/delete does not fold the plan in again.
+    ///
+    /// Resets to the FIRST page: a row marked read or deleted can change what the next page
+    /// starts at, and a stale cursor into a shifted list would skip or repeat a row. The student
+    /// is at the top after acting on a row anyway.
     private func reload() async {
         do {
-            let all = try await store.all()
-            state = all.isEmpty ? .empty : .loaded(all)
+            let page = try await store.page(after: nil, limit: pageSize)
+            nextCursor = page.nextCursor
+            state = page.items.isEmpty ? .empty : .loaded(page.items)
             await syncBadge()
         } catch {
             self.error = AppError.from(error)

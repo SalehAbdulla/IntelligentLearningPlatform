@@ -53,6 +53,22 @@ struct SignedInHomeView: View {
     /// container's own store; the section is hidden when empty).
     @State private var recentMaterials: [Material] = []
 
+    /// F14 / M02: whether the permission primer is showing.
+    ///
+    /// WHY HOME AND NOT ONLY PROFILE → PREFERENCES
+    /// ------------------------------------------
+    /// The primer existed but was reachable only as a sheet from the preferences screen, and the
+    /// only `requestAuthorization()` call was that screen's "send a test reminder" button. A
+    /// student who never opened preferences therefore never saw the prompt, and the app could
+    /// never show a reminder — iOS would swallow it. Showing the primer once, on the first Home
+    /// load while the answer is still `notDetermined`, is what makes reminders reachable at all.
+    @State private var isPrimingNotifications = false
+
+    /// Whether this screen has already checked the notification permission in this lifetime.
+    /// A latch so re-running `.task` (demo seam in DEBUG, tab switches) cannot re-present the
+    /// primer over and over — the system prompt itself can only ever appear once anyway.
+    @State private var didCheckNotificationPermission = false
+
     /// DEBUG only: whether the Development DisclosureGroup at the bottom of the screen is open.
     /// Collapsed by default so the tools are reachable without costing a pixel of the dashboard.
     #if DEBUG
@@ -198,6 +214,17 @@ struct SignedInHomeView: View {
                 // Step 6: kick off the staggered reveal once the data has landed (Reduce Motion
                 // ignores it — the sections are just there).
                 revealed = true
+                // F14 / M02: the first time a signed-in student lands on Home with the permission
+                // still undecided, offer the primer. Without this the primer was reachable only
+                // from Profile → notification preferences and the app could never be allowed to
+                // notify a student who never went there.
+                await primeNotificationPermissionIfNeeded()
+            }
+            .sheet(isPresented: $isPrimingNotifications) {
+                NotificationPermissionView(
+                    authorizer: container.notificationAuthorizer,
+                    reconciler: container.reminderReconciler
+                ) { isPrimingNotifications = false }
             }
             .background(ColorTokens.surface)
             // Preview-only: the scrolled state (see `previewScrolled`). Nothing in the app sets it.
@@ -313,6 +340,25 @@ struct SignedInHomeView: View {
     }
 
     // MARK: Notifications (B05)
+
+    /// Offers the M02 primer once per screen lifetime when the permission is still undecided.
+    ///
+    /// WHY A LATCH, NOT A FLAG ON THE CONTAINER
+    /// ----------------------------------------
+    /// The answer that matters is iOS's, not ours: `currentStatus()` reads the real setting, so a
+    /// student who already granted or denied never sees the primer. The latch only stops this
+    /// screen re-presenting the sheet when `.task` re-runs while the sheet is already up. The
+    /// state is deliberately not persisted — a reinstall clears the permission, and reading the
+    /// system answer each launch is what makes the primer appear again exactly when iOS would
+    /// prompt again.
+    private func primeNotificationPermissionIfNeeded() async {
+        guard !didCheckNotificationPermission else { return }
+        didCheckNotificationPermission = true
+
+        let status = await container.notificationAuthorizer.currentStatus()
+        guard NotificationPermissionViewModel.shouldPrompt(for: status) else { return }
+        isPrimingNotifications = true
+    }
 
     /// The bell and its unread badge, as a control in the content rather than in a navigation bar.
     ///

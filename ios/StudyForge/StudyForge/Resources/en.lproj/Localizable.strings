@@ -914,6 +914,8 @@
 "notification.emptyBody"         = "Reminders and group activity will show up here.";
 "notification.markAllRead"       = "Mark all read";
 "notification.markRead"          = "Mark read";
+"notification.loadMore"          = "Load older notifications";
+"notification.loadingMore"       = "Loading…";
 "notification.unread"            = "%d unread";
 "notification.today"             = "Today";
 "notification.yesterday"         = "Yesterday";

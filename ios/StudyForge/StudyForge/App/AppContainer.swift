@@ -929,12 +929,22 @@ extension AppContainer {
         let reminderReconciler = ReminderReconciliationCoordinator(
             reconciler: sharedPlans as? any ReminderReconciling ?? NoopReminderReconciler()
         )
+        // F14-b: the app-icon badge mirrors the SAME unread count the bell draws, and it lives
+        // here rather than in the inbox because the inbox was the only place that ever wrote to
+        // the icon — so a student who never opened the inbox had a bell saying "3" and an icon
+        // with no badge. `SystemAppBadge` is the one conformance that touches the icon; a preview
+        // or test still gets `NoAppBadge` by default (see the initialiser).
+        let notificationBadge = NotificationBadgeModel(
+            store: sharedNotificationStore,
+            badge: SystemAppBadge()
+        )
         return AppContainer(
             environment: environment,
             firebaseSource: source,
             auth: auth,
             profile: profile,
             materials: materials,
+            notificationBadge: notificationBadge,
             reminderReconciler: reminderReconciler,
             media: CloudinaryMediaStorageService(),
             summaries: sharedSummaries,

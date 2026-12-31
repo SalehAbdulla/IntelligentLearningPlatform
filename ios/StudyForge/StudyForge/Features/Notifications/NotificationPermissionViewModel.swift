@@ -67,6 +67,16 @@ final class NotificationPermissionViewModel {
 
     // MARK: Actions
 
+    /// Whether the primer should be offered on arrival, given the standing answer.
+    ///
+    /// ONE DEFINITION, TWO CALLERS: the preferences screen opens the primer on demand, and Home
+    /// offers it once on first load (`SignedInHomeView`). Both ask this, so "offer the primer"
+    /// can never drift between them — the only answer that earns a primer is `notDetermined`,
+    /// because iOS will not show its own prompt again after granted or denied.
+    static func shouldPrompt(for status: NotificationAuthorization) -> Bool {
+        status == .notDetermined
+    }
+
     /// Reads the standing answer without prompting.
     func load() async {
         status = await authorizer.currentStatus()

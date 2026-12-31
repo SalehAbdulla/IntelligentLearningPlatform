@@ -45,6 +45,19 @@ final class EmailVerificationViewModel {
     /// Seconds remaining before another send is allowed. Zero means allowed.
     private(set) var resendSecondsRemaining = 0
 
+    /// Whether the screen has already tried to send the verification email on arrival.
+    ///
+    /// WHY THIS EXISTS
+    /// ---------------
+    /// A06's copy says "We sent a verification link…" the moment it appears, but the
+    /// provider only sends on request. Sign-in and sign-up never call
+    /// `sendEmailVerification()`, so reaching the screen used to display that sentence
+    /// for an email nobody had sent. `autoSendIfNeeded()` is the send that makes the
+    /// sentence true; this latch keeps it to ONE attempt per screen lifetime, so a SwiftUI
+    /// re-render (or the `.task` re-running after a state change) cannot burn through
+    /// Firebase's rate limiter with repeat sends.
+    private var didAutoSend = false
+
     private let auth: any AuthService
     private let cooldownSeconds: Int
 
@@ -83,6 +96,22 @@ final class EmailVerificationViewModel {
     var isCheckingEnabled: Bool { !isChecking && !isSending }
 
     // MARK: Actions
+
+    /// Sends the verification email the first time the screen appears.
+    ///
+    /// A06's heading says "We sent a verification link to …". Nothing upstream — neither
+    /// `signIn` nor `signUp` — asks Firebase to send one, and the resend button is the
+    /// only other caller, so without this the sentence was a lie for anyone who reached
+    /// the screen by signing in: no email was in flight and none had ever been sent.
+    ///
+    /// Idempotent per screen lifetime: the `.task` that drives it can re-run on a state
+    /// change, and a second send would both duplicate the message and spend one of
+    /// Firebase's rate-limit attempts.
+    func autoSendIfNeeded() async {
+        guard !didAutoSend else { return }
+        didAutoSend = true
+        await sendVerification()
+    }
 
     func sendVerification() async {
         guard canResend else { return }

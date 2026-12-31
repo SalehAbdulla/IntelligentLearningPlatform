@@ -19,11 +19,34 @@
 
 import Foundation
 
+/// One page of the inbox, plus the token that continues it.
+///
+/// WHY A TOKEN AND NOT A DATE
+/// --------------------------
+/// The Firestore store pages by `createdAt`, and two notifications can share the same second —
+/// a `startAfter(date)` that only carried the date would either repeat or skip rows at that
+/// boundary. The token is opaque: the store decides what it holds (Firestore keeps the last
+/// `DocumentSnapshot`), the caller only echoes it back. `nil` on a page means "there is no more".
+struct NotificationPage: Equatable, Sendable {
+    let items: [StudyNotification]
+    let nextCursor: String?
+}
+
 /// Reads and writes the student's inbox and their notification choices.
 protocol NotificationStore: Sendable {
 
     /// Every notification, newest first.
+    ///
+    /// On Firestore this reads ONE page (`FirestoreNotificationStore.pageSize`); use `page(after:limit:)`
+    /// to walk past it.
     func all() async throws -> [StudyNotification]
+
+    /// One page of the inbox, newest first, continuing after `cursor` (the previous page's
+    /// `nextCursor`). Pass `nil` for the first page.
+    ///
+    /// The default implementation slices `all()`, so the local stores — whose list is the whole
+    /// inbox — page with no extra code and no second source of truth.
+    func page(after cursor: String?, limit: Int) async throws -> NotificationPage
 
     /// How many notifications are unread — what the bell badge reads.
     ///
@@ -74,5 +97,24 @@ extension NotificationStore {
     /// reads only one page.
     func unreadCount() async throws -> Int {
         try await all().filter { !$0.isRead }.count
+    }
+
+    /// The default paging: slice `all()`, which for the local stores IS the whole inbox.
+    ///
+    /// The cursor is the index of the next row, so it is stable only for the list it came from —
+    /// which is the right contract for a local store whose list does not change under the reader.
+    /// `FirestoreNotificationStore` replaces this with a real cursor, because its `all()` is a
+    /// page and a local index would be wrong after a write.
+    func page(after cursor: String?, limit: Int) async throws -> NotificationPage {
+        let all = try await all()
+        let start = cursor.flatMap { Int($0) } ?? 0
+        guard start < all.count else { return NotificationPage(items: [], nextCursor: nil) }
+
+        let end = min(start + max(0, limit), all.count)
+        let items = Array(all[start..<end])
+        return NotificationPage(
+            items: items,
+            nextCursor: end < all.count ? String(end) : nil
+        )
     }
 }

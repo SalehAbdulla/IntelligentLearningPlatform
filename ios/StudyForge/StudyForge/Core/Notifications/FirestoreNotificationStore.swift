@@ -41,6 +41,16 @@ actor FirestoreNotificationStore: NotificationStore {
     /// Firestore's cap on the operations in one batch.
     private static let batchLimit = 500
 
+    /// Opaque continuation tokens → the last `DocumentSnapshot` a page ended on.
+    ///
+    /// WHY A MAP RATHER THAN THE SNAPSHOT IN THE RETURN VALUE
+    /// -----------------------------------------------------
+    /// `DocumentSnapshot` is an SDK object that does not cross the actor boundary cleanly (it is
+    /// not `Sendable`), so the page hands back a string the caller echoes and this actor looks
+    /// the snapshot up. Bounded, because every page prunes the token it supersedes — only the
+    /// latest token is ever continued, so the map holds one entry per page in a chain.
+    private var snapshots: [String: DocumentSnapshot] = [:]
+
     init(auth: any AuthService) {
         self.auth = auth
     }
@@ -48,21 +58,56 @@ actor FirestoreNotificationStore: NotificationStore {
     // MARK: - Inbox
 
     func all() async throws -> [StudyNotification] {
+        try await page(after: nil, limit: Self.pageSize).items
+    }
+
+    /// One page of the inbox, newest first, continuing after the token the previous page minted.
+    ///
+    /// `start(afterDocument:)` rather than `start(after: [date])`: two notifications can share a
+    /// second, and a date-only cursor would repeat or skip the boundary rows. Firestore's own
+    /// document cursor gets the tiebreak right without a new composite index, which is why the
+    /// existing `(uid, createdAt DESC)` index is enough.
+    func page(after cursor: String?, limit: Int) async throws -> NotificationPage {
         let uid = try ownerUid()
         do {
-            let snapshot = try await db.collection(NotificationDocumentLayout.collection)
+            var query = db.collection(NotificationDocumentLayout.collection)
                 .whereField(NotificationDocumentLayout.uid, isEqualTo: uid)
                 .order(by: NotificationDocumentLayout.createdAt, descending: true)
-                .limit(to: Self.pageSize)
-                .getDocuments()
+
+            if let cursor, let last = snapshots[cursor] {
+                query = query.start(afterDocument: last)
+            }
+
+            let snapshot = try await query.limit(to: limit).getDocuments()
 
             // One malformed row is dropped, not fatal: a single bad notification must not empty the inbox.
-            return snapshot.documents.compactMap {
+            let items = snapshot.documents.compactMap {
                 NotificationFirestoreMapper.notification(id: $0.documentID, document: $0.data())
             }
+
+            // A full page with at least one document may have more behind it. A short page is the
+            // end — no extra round trip to discover that, which is what a separate count would be.
+            let hasMore = snapshot.documents.count == limit && limit > 0
+            let nextToken: String? = hasMore ? token(for: snapshot.documents.last, previous: cursor) : nil
+            // The page just fetched retires the cursor it continued, whether or not another
+            // page follows — so the map never keeps a token nobody will ask for again.
+            if !hasMore, let cursor { snapshots.removeValue(forKey: cursor) }
+            return NotificationPage(items: items, nextCursor: nextToken)
         } catch {
             throw NotificationError.storageFailed
         }
+    }
+
+    /// Records the snapshot a page ended on and returns the token that names it.
+    ///
+    /// Prunes the token the PREVIOUS page minted: the caller only ever continues the latest page,
+    /// so keeping older entries would grow the map without ever being read.
+    private func token(for snapshot: DocumentSnapshot?, previous: String?) -> String? {
+        if let previous { snapshots.removeValue(forKey: previous) }
+        guard let snapshot else { return nil }
+        let token = UUID().uuidString
+        snapshots[token] = snapshot
+        return token
     }
 
     /// Counts the unread inbox at the SERVER with a count aggregate, rather than filtering the

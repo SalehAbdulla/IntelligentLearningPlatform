@@ -167,6 +167,11 @@ protocol AuthService: Sendable {
 
     /// Sends the email-verification message to the currently signed-in user.
     ///
+    /// Called when a user arrives on A06 (through `EmailVerificationViewModel
+    /// .autoSendIfNeeded()`), because neither `signIn` nor `signUp` asks the provider for
+    /// one — the screen's "We sent a verification link" promise would otherwise be false.
+    /// The screen and the resend button both go through the same rate limiter.
+    ///
     /// - Throws: `AuthError.tooManyRequests` if Firebase's rate limiter rejects it. A
     ///   caller MUST surface that distinctly rather than retrying, because the limiter
     ///   makes repeated attempts worse, not better.
