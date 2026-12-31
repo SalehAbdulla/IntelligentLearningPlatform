@@ -111,4 +111,37 @@ struct CourseEditorViewModelTests {
         )
         #expect(editing.title == L10n.tutorEditCourse.string)
     }
+
+    // MARK: Inline validation — never before interaction (J03)
+
+    @Test("No field error is shown before the field is edited or Save attempted")
+    func editorNoErrorBeforeInteraction() {
+        let required = "Give the course a name"
+        #expect(CourseEditorValidation.fieldError(required, matches: required,
+                                                   edited: false, attemptedSave: false) == nil)
+    }
+
+    @Test("The error appears after the field was edited")
+    func editorErrorAfterEdit() {
+        let required = "Give the course a name"
+        #expect(CourseEditorValidation.fieldError(required, matches: required,
+                                                   edited: true, attemptedSave: false) == required)
+    }
+
+    @Test("The error appears after a failed Save attempt")
+    func editorErrorAfterSaveAttempt() {
+        let required = "Give the course a name"
+        #expect(CourseEditorValidation.fieldError(required, matches: required,
+                                                   edited: false, attemptedSave: true) == required)
+    }
+
+    @Test("A field's message never shows under another field")
+    func editorErrorBelongsToItsField() {
+        let nameMsg = "Give the course a name"
+        let codeMsg = "Give the course a code"
+        #expect(CourseEditorValidation.fieldError(nameMsg, matches: codeMsg,
+                                                   edited: true, attemptedSave: true) == nil)
+        #expect(CourseEditorValidation.fieldError(nil, matches: nameMsg,
+                                                   edited: true, attemptedSave: true) == nil)
+    }
 }
