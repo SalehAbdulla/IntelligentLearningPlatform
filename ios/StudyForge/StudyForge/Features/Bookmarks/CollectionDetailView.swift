@@ -40,14 +40,28 @@ struct CollectionDetailView: View {
     /// supply this one closure; F10 never reaches into their files.
     private let onOpen: (@MainActor (BookmarkDestination) -> Void)?
 
+    /// The stores the Add item sheet reads from. Defaulted, so a preview needs only the bookmark store.
+    private let decks: any DeckStore
+    private let quizzes: (any QuizStore)?
+    private let summaries: any SummaryStore
+    private let materials: any MaterialStore
+
     init(
         collectionId: String,
         store: any BookmarkStore,
         destinations: any BookmarkDestinationProviding = UnavailableBookmarkDestinationProvider(),
         onOpen: (@MainActor (BookmarkDestination) -> Void)? = nil,
-        exists: (any BookmarkExistenceChecking)? = nil
+        exists: (any BookmarkExistenceChecking)? = nil,
+        decks: any DeckStore = InMemoryDeckStore(),
+        quizzes: (any QuizStore)? = nil,
+        summaries: any SummaryStore = InMemorySummaryStore(),
+        materials: any MaterialStore = InMemoryMaterialStore()
     ) {
         self.onOpen = onOpen
+        self.decks = decks
+        self.quizzes = quizzes
+        self.summaries = summaries
+        self.materials = materials
         _viewModel = State(initialValue: CollectionDetailViewModel(
             collectionId: collectionId,
             store: store,
@@ -93,9 +107,9 @@ struct CollectionDetailView: View {
             if !isSelecting {
                 ToolbarItem(placement: .primaryAction) {
                     Button { isAddingFolder = true } label: {
-                        Image(systemName: "folder.badge.plus")
+                        Image(systemName: "plus")
                     }
-                    .accessibilityLabel(BookmarkCopy.addFolderTitle)
+                    .accessibilityLabel(String(localized: "Add item"))
                 }
             }
 
@@ -120,8 +134,15 @@ struct CollectionDetailView: View {
         .sheet(item: $movingBookmark) { bookmark in moveSheet(bookmark) }
         .sheet(isPresented: $isEditingAppearance) { appearanceSheet }
         .sheet(isPresented: $isAddingFolder) {
-            AddFolderToCollectionSheet(folderStore: FileFolderStore()) { folder in
-                await viewModel.addFolder(folder)
+            AddItemToCollectionSheet(
+                decks: decks,
+                quizzes: quizzes,
+                summaries: summaries,
+                materials: materials,
+                folders: FileFolderStore(),
+                alreadyAdded: Set(viewModel.bookmarks.map { "\($0.kind.rawValue):\($0.referenceId)" })
+            ) { kind, referenceId, title in
+                await viewModel.addItem(kind: kind, referenceId: referenceId, title: title)
             }
         }
         .alert(viewModel.unavailableTitle, isPresented: isShowingUnavailable) {

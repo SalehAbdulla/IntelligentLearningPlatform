@@ -135,7 +135,11 @@ struct CollectionListView: View {
                         store: store,
                         destinations: OpenableBookmarkDestinationProvider(decks: decks, quizzes: quizzes),
                         onOpen: { openedDestination = $0 },
-                        exists: StoreBackedBookmarkExistenceChecker(decks: decks, quizzes: quizzes)
+                        exists: StoreBackedBookmarkExistenceChecker(decks: decks, quizzes: quizzes),
+                        decks: decks,
+                        quizzes: quizzes,
+                        summaries: summaries,
+                        materials: materials
                     )
                 } label: {
                     row(collection)
