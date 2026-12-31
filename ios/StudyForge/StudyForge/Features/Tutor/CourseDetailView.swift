@@ -25,6 +25,7 @@ struct CourseDetailView: View {
     @State private var viewModel: CourseDetailViewModel
     @State private var showingPublish = false
     @State private var showingInvite = false
+    @State private var showingAddStudent = false
     @State private var gradebookURL: URL?
 
     init(container: AppContainer, courseId: String) {
@@ -33,7 +34,8 @@ struct CourseDetailView: View {
             uid: container.session?.id ?? "",
             courseId: courseId,
             store: container.courses,
-            materials: container.materials
+            materials: container.materials,
+            directory: container.studentDirectory
         ))
     }
 
@@ -67,6 +69,7 @@ struct CourseDetailView: View {
         }
         .sheet(isPresented: $showingPublish) { publishSheet }
         .sheet(isPresented: $showingInvite) { inviteSheet }
+        .sheet(isPresented: $showingAddStudent) { addStudentSheet }
     }
 
     // MARK: Header
@@ -240,7 +243,7 @@ struct CourseDetailView: View {
 
                 Spacer(minLength: Spacing.s2)
 
-                Button(viewModel.inviteTitle) { showingInvite = true }
+                Button(viewModel.addStudentTitle) { showingAddStudent = true }
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.primary)
             }
@@ -459,6 +462,122 @@ struct CourseDetailView: View {
                 }
             }
         }
+    }
+
+    // MARK: Add-student picker (J04)
+
+    /// The picker that adds a REAL student account to the roster.
+    ///
+    /// WHY THIS REPLACED THE TYPED-NAME INVITE AS THE PRIMARY ACTION
+    /// -------------------------------------------------------------
+    /// A typed name and number minted `invited_<uuid>` — a uid no account could ever sign in as —
+    /// so the row was a placeholder rather than a member: the student never saw the course and the
+    /// roster never saw the student. The picker adds the account by its real uid, which is what
+    /// `enrolledUids` and `enrollments/{uid_courseId}` (and the security rules) are keyed on. The
+    /// typed-name path stays as a fallback for an account that has no profile yet — the directory
+    /// only lists accounts that have signed in and written a `users/{uid}` document.
+    private var addStudentSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.s5) {
+                    SFTextField(
+                        label: viewModel.addStudentSearchPlaceholder,
+                        text: $viewModel.studentQuery,
+                        placeholder: viewModel.addStudentSearchPlaceholder,
+                        submitLabel: .search,
+                        autocorrectionDisabled: true,
+                        onSubmit: { Task { await viewModel.searchStudents() } }
+                    )
+
+                    if viewModel.isSearchingStudents || !viewModel.hasSearchedStudents {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else if let error = viewModel.studentDirectoryError {
+                        SFErrorBanner(error: error) {
+                            Task { await viewModel.searchStudents() }
+                        }
+                    } else if viewModel.addableStudents.isEmpty {
+                        Text(viewModel.addableStudentsIsUnfilteredEmpty
+                             ? viewModel.addStudentEmpty
+                             : viewModel.addStudentNoMatch)
+                            .font(.sfCallout)
+                            .foregroundStyle(ColorTokens.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        VStack(alignment: .leading, spacing: Spacing.s2) {
+                            ForEach(viewModel.addableStudents) { candidate in
+                                addStudentRow(candidate)
+                            }
+                        }
+                    }
+
+                    Button(viewModel.addStudentInviteFallback) {
+                        showingAddStudent = false
+                        showingInvite = true
+                    }
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.primary)
+                }
+                .padding(Layout.screenMargin)
+                .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .background(ColorTokens.surface)
+            .navigationTitle(viewModel.addStudentTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.commonCancel.string) { showingAddStudent = false }
+                }
+            }
+        }
+        .task { await viewModel.searchStudents() }
+    }
+
+    private func addStudentRow(_ candidate: StudentCandidate) -> some View {
+        HStack(spacing: Spacing.s3) {
+            Text(SFMonogram.initials(from: candidate.displayName))
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.onPrimaryContainer)
+                .frame(width: 36, height: 36)
+                .background(ColorTokens.primaryContainer, in: .circle)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Spacing.s1) {
+                Text(candidate.displayName)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .lineLimit(2)
+
+                if !candidate.email.isEmpty {
+                    Text(candidate.email)
+                        .font(.sfFootnote)
+                        .foregroundStyle(ColorTokens.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: Spacing.s2)
+
+            Button(viewModel.addStudentAction) {
+                Task {
+                    if await viewModel.addStudent(candidate) {
+                        writeGradebook()
+                    }
+                }
+            }
+            .font(.sfFootnote.weight(.semibold))
+            .foregroundStyle(ColorTokens.primary)
+            .buttonStyle(.plain)
+            .disabled(viewModel.isAddingStudent)
+            .accessibilityLabel(
+                "\(viewModel.addStudentAction) \(candidate.displayName)"
+            )
+        }
+        .padding(Spacing.s4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Gradebook file (J10)

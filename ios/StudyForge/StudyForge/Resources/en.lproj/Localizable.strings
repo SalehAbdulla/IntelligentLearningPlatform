@@ -1453,6 +1453,13 @@
 "tutor.inviteStudent"             = "Invite student";
 "tutor.inviteNameLabel"           = "Student name";
 "tutor.inviteNamePlaceholder"     = "e.g. Sara Ali";
+"tutor.addStudent"                = "Add student";
+"tutor.addStudentSearchPlaceholder" = "Search by name or email";
+"tutor.addStudentEmpty"           = "No students to add yet. A student appears here once they have signed in and set up their profile.";
+"tutor.addStudentNoMatch"         = "No students match that search";
+"tutor.addStudentAction"          = "Add";
+"tutor.addStudentAlready"         = "Already enrolled";
+"tutor.addStudentInviteFallback"  = "Can't find them? Invite by name";
 "tutor.exportCSV"                 = "Export CSV";
 "tutor.exportEmpty"               = "Add students before exporting";
 "tutor.pendingBadge"              = "Pending";

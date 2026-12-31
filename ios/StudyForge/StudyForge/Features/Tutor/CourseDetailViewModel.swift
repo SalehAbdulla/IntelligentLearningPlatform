@@ -49,15 +49,31 @@ final class CourseDetailViewModel {
     var inviteNumber = ""
     private(set) var isInviting = false
 
+    // Add-student picker (J04) — picks a REAL student account from the cohort directory
+    var studentQuery = ""
+    private(set) var studentMatches: [StudentCandidate] = []
+    private(set) var isSearchingStudents = false
+    private(set) var hasSearchedStudents = false
+    private(set) var studentDirectoryError: AppError?
+    private(set) var isAddingStudent = false
+
     private let uid: String
     private let store: any CourseStore
     private let materials: any MaterialStore
+    private let directory: any StudentDirectory
 
-    init(uid: String, courseId: String, store: any CourseStore, materials: any MaterialStore) {
+    init(
+        uid: String,
+        courseId: String,
+        store: any CourseStore,
+        materials: any MaterialStore,
+        directory: any StudentDirectory = UnavailableStudentDirectory()
+    ) {
         self.uid = uid
         self.courseId = courseId
         self.store = store
         self.materials = materials
+        self.directory = directory
     }
 
     // MARK: Derived
@@ -116,6 +132,24 @@ final class CourseDetailViewModel {
     /// Whether an export would contain anything (docs/02 §6's "export with no data" case).
     var canExport: Bool { !enrollments.isEmpty }
 
+    /// The accounts the picker offers: the directory's matches minus anyone already on the roster.
+    ///
+    /// Filtered here rather than in the view so an already-enrolled student cannot be added twice
+    /// from a stale list — the `addStudent` guard re-checks the same rule.
+    var addableStudents: [StudentCandidate] {
+        let enrolled = Set(enrollments.map(\.uid))
+        return studentMatches.filter { !enrolled.contains($0.uid) }
+    }
+
+    /// The picker's empty state: nothing to search (the directory offered nobody) versus a search
+    /// that matched nobody — two different sentences, told apart by whether a query is typed.
+    var addableStudentsIsUnfilteredEmpty: Bool {
+        addableStudents.isEmpty && studentQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Whether the add-student search is worth firing.
+    var canSearchStudents: Bool { !isSearchingStudents && !isAddingStudent }
+
     // MARK: Copy
 
     var title: String { course?.name ?? L10n.tutorDashboardTitle.string }
@@ -128,6 +162,13 @@ final class CourseDetailViewModel {
     var inviteNameLabel: String { L10n.tutorInviteNameLabel.string }
     var inviteNamePlaceholder: String { L10n.tutorInviteNamePlaceholder.string }
     var inviteNumberLabel: String { L10n.tutorStudentIdLabel.string }
+    var addStudentTitle: String { L10n.tutorAddStudent.string }
+    var addStudentSearchPlaceholder: String { L10n.tutorAddStudentSearchPlaceholder.string }
+    var addStudentEmpty: String { L10n.tutorAddStudentEmpty.string }
+    var addStudentNoMatch: String { L10n.tutorAddStudentNoMatch.string }
+    var addStudentAction: String { L10n.tutorAddStudentAction.string }
+    var addStudentAlready: String { L10n.tutorAddStudentAlready.string }
+    var addStudentInviteFallback: String { L10n.tutorAddStudentInviteFallback.string }
     var exportTitle: String { L10n.tutorExportCSV.string }
     var exportEmpty: String { L10n.tutorExportEmpty.string }
     var publishTitle: String { L10n.tutorPublishTitle.string }
@@ -237,6 +278,66 @@ final class CourseDetailViewModel {
             try await store.upsert(enrollment)
             inviteName = ""
             inviteNumber = ""
+            await load()
+            return true
+        } catch {
+            self.error = AppError.from(error)
+            return false
+        }
+    }
+
+    // MARK: Directory (J04's real member)
+
+    /// Searches the cohort directory for student accounts to add to the roster.
+    ///
+    /// A failure is kept on `studentDirectoryError` rather than on `error`, so the screen that is
+    /// already on display (roster, published list) keeps its content and the picker shows the
+    /// retry itself — the same split `FolderDetailViewModel` makes for its member search.
+    func searchStudents() async {
+        guard canSearchStudents else { return }
+        isSearchingStudents = true
+        studentDirectoryError = nil
+        defer {
+            isSearchingStudents = false
+            hasSearchedStudents = true
+        }
+
+        do {
+            studentMatches = try await directory.students(matching: studentQuery)
+        } catch {
+            studentMatches = []
+            studentDirectoryError = AppError.from(error)
+        }
+    }
+
+    /// Adds a REAL student account to the roster: the picked uid goes into `enrolledUids` and the
+    /// enrolment document is keyed on that uid (`{uid}_{courseId}`), which is what lets the
+    /// student actually see the course and what makes `firestore.rules` match them.
+    ///
+    /// - Returns: whether the enrolment was written.
+    func addStudent(_ candidate: StudentCandidate) async -> Bool {
+        guard var course, !isAddingStudent else { return false }
+        guard !enrollments.contains(where: { $0.uid == candidate.uid }) else { return false }
+
+        isAddingStudent = true
+        defer { isAddingStudent = false }
+        error = nil
+
+        let enrollment = Enrollment(
+            courseId: courseId,
+            uid: candidate.uid,
+            studentName: candidate.displayName,
+            // The app collects no institutional student number yet — the account address is the
+            // honest identifier for the "ID" column, the same value the profile shows for "ID".
+            studentNumber: candidate.email,
+            status: course.enrolmentMode == .approval ? .pending : .active
+        )
+
+        course.enrol(uid: candidate.uid)
+
+        do {
+            try await store.upsert(course)
+            try await store.upsert(enrollment)
             await load()
             return true
         } catch {
