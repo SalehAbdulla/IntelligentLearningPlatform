@@ -37,6 +37,21 @@ protocol NotificationScheduler: Sendable {
     func deliver(_ notification: StudyNotification) async
 }
 
+/// The keys a delivered notification carries in its `userInfo`, so a tap can be routed.
+///
+/// The banner is the only part of a notification the CENTRE owns; what the app knows about it —
+/// which screen it was about, and which row it came from — has to travel with the payload or it
+/// is gone by the time the delegate hears about the tap.
+enum NotificationUserInfo {
+
+    /// The `NotificationTarget` raw value. Absent for a notice with no destination.
+    static let target = "sf.notification.target"
+
+    /// The `StudyNotification.id` the banner was built from. Always present:
+    /// `SystemNotificationScheduler` uses it as the request identifier too.
+    static let notificationID = "sf.notification.id"
+}
+
 /// The real scheduler, over `UNUserNotificationCenter`.
 struct SystemNotificationScheduler: NotificationScheduler {
 

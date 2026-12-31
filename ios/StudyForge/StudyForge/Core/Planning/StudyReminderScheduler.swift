@@ -76,6 +76,21 @@ protocol StudyReminderScheduler: Sendable {
     /// The identifiers currently pending, so reconciliation can diff the desired
     /// set against reality instead of keeping a second copy of the truth.
     func pendingIdentifiers() async throws -> [String]
+
+    /// The pending requests themselves, soonest first.
+    ///
+    /// `pendingIdentifiers()` answers "is the system in the state I think?" — what reconciliation
+    /// needs. A screen needs the other question — "what is going to happen, and when?" — and
+    /// rebuilding that from ids alone would mean keeping a second copy of the truth.
+    func pendingRequests() async throws -> [StudyReminderRequest]
+}
+
+extension StudyReminderScheduler {
+
+    /// The default: no request details available, so the screen shows nothing rather than
+    /// inventing rows. A scheduler that keeps its requests (the in-memory one, and the system
+    /// one below) overrides this.
+    func pendingRequests() async throws -> [StudyReminderRequest] { [] }
 }
 
 /// The real scheduler, over `UNUserNotificationCenter`.
@@ -161,6 +176,15 @@ final class InMemoryStudyReminderScheduler: StudyReminderScheduler, @unchecked S
             let current = now()
             pending = pending.filter { $0.value.fireAt > current }   // model iOS delivery
             return Array(pending.keys).sorted()
+        }
+    }
+
+    /// The pending requests themselves, soonest first.
+    func pendingRequests() async throws -> [StudyReminderRequest] {
+        lock.withLock {
+            let current = now()
+            pending = pending.filter { $0.value.fireAt > current }   // model iOS delivery
+            return pending.values.sorted { $0.fireAt < $1.fireAt }
         }
     }
 

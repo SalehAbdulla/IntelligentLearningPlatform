@@ -501,10 +501,7 @@ struct ProfileView: View {
             // Scheduled reminders) that made you tap twice to see your notifications. The other
             // two are settings-ish, so they are their own rows here on Profile instead.
             shortcut(
-                NotificationsInboxView(
-                    store: container.notifications,
-                    plans: container.studyPlans
-                ),
+                NotificationsInboxView(container: container),
                 title: L10n.notificationInboxTitle.string,
                 systemImage: "bell"
             )
@@ -517,6 +514,12 @@ struct ProfileView: View {
                 ),
                 title: L10n.notificationPreferencesTitle.string,
                 systemImage: "slider.horizontal.3"
+            )
+
+            shortcut(
+                ScheduledRemindersView(scheduler: container.studyReminders),
+                title: L10n.notificationScheduledTitle.string,
+                systemImage: "calendar.badge.clock"
             )
 
             // F02-g — Recently deleted: the 14-day recycle bin for library materials. Deleting a
@@ -537,9 +540,22 @@ struct ProfileView: View {
 
             // F14-g — staff (tutor / admin) can send a notification to a user, a group, a role or
             // everyone. A student has no one to address, so the row is staff-only.
-            // NOTE: the composer screen is not in this tree yet (it belongs to the staff
-            // announcements feature, which lands with the F14 notification store), so the row is
-            // omitted here rather than shown as a dead end.
+            if ProfileVisibility.canSendNotifications(for: container.session?.role) {
+                shortcutDivider
+                shortcut(
+                    StaffAnnouncementComposerView(
+                        viewModel: StaffAnnouncementComposerViewModel(
+                            store: container.staffAnnouncements,
+                            directory: container.adminDirectory,
+                            groupStore: container.groups,
+                            senderRole: container.session?.role ?? .tutor,
+                            senderName: container.session?.displayName ?? ""
+                        )
+                    ),
+                    title: L10n.staffSend.string,
+                    systemImage: "paperplane"
+                )
+            }
 
             // Subscription is the STUDENT's paywall entry (D36): a tutor is an approved provider
             // and an admin has no plan, so neither sees it. Notifications and Settings stay for

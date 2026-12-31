@@ -37,9 +37,50 @@ final class NotificationsInboxViewModel {
     private let store: any NotificationStore
     private let plans: any StudyPlanStore
 
-    init(store: any NotificationStore, plans: any StudyPlanStore) {
+    /// F14-a — the stores the event planner reads (a quiz not taken, a group session, the
+    /// streak's inputs). Optional so a test that only exercises plan reminders can leave them
+    /// out and get no event rows; the app passes all four from the container.
+    private let quizzes: (any QuizStore)?
+    private let groups: (any GroupStore)?
+    private let materials: (any MaterialStore)?
+    private let decks: (any DeckStore)?
+
+    /// F14-g — the staff-authored announcements and the recipient this inbox belongs to. When both
+    /// are present, `load()` folds the announcements addressed to the recipient into the inbox.
+    /// Optional so a test that only exercises plan reminders leaves them out and gets no staff rows.
+    private let staffAnnouncements: (any StaffAnnouncementStore)?
+    private let recipient: UserSession?
+
+    /// Mirrors the unread count onto the app icon.
+    private let badge: any AppBadgeWriting
+
+    /// The ONE shared unread count every bell reads (F14-b). When present, `syncBadge()` refreshes
+    /// it after every state change, so Home's bell, the tutor's and the admin's bells drop to the
+    /// new number the moment a row is read here — the bell never disagrees with the inbox.
+    private let sharedBadge: NotificationBadgeModel?
+
+    init(
+        store: any NotificationStore,
+        plans: any StudyPlanStore,
+        badge: any AppBadgeWriting = NoAppBadge(),
+        sharedBadge: NotificationBadgeModel? = nil,
+        quizzes: (any QuizStore)? = nil,
+        groups: (any GroupStore)? = nil,
+        materials: (any MaterialStore)? = nil,
+        decks: (any DeckStore)? = nil,
+        staffAnnouncements: (any StaffAnnouncementStore)? = nil,
+        recipient: UserSession? = nil
+    ) {
         self.store = store
         self.plans = plans
+        self.badge = badge
+        self.sharedBadge = sharedBadge
+        self.quizzes = quizzes
+        self.groups = groups
+        self.materials = materials
+        self.decks = decks
+        self.staffAnnouncements = staffAnnouncements
+        self.recipient = recipient
     }
 
     // MARK: Derived
@@ -91,6 +132,16 @@ final class NotificationsInboxViewModel {
 
     func unreadTitle(_ count: Int) -> String { L10n.notificationUnread.string(count) }
 
+    /// F14 / H-5 — the spoken value of one inbox row: the body, prefixed with "unread" while the
+    /// row is unread so a screen reader announces the state the unread dot shows visually.
+    /// Kept here rather than assembled in the view so the sentence is testable — the same rule
+    /// `MaterialLibraryViewModel.accessibilityLabel(for:)` follows.
+    func accessibilityValue(for notification: StudyNotification) -> String {
+        notification.isRead
+            ? notification.body
+            : "\(unreadTitle(1)). \(notification.body)"
+    }
+
     // MARK: Loading
 
     func load() async {
@@ -98,11 +149,23 @@ final class NotificationsInboxViewModel {
         error = nil
         do {
             await syncPlanReminders()
+            await syncEvents()
+            await syncStaff()
             let all = try await store.all()
             state = all.isEmpty ? .empty : .loaded(all)
+            await syncBadge()
         } catch {
             state = .failed(AppError.from(error))
         }
+    }
+
+    /// Keeps the icon's number equal to the inbox's unread count.
+    ///
+    /// Called from one place per state change (`load` and `reload`), so the two numbers cannot
+    /// drift: reading a row, marking all read and deleting all end up here.
+    private func syncBadge() async {
+        await badge.setBadge(unreadCount)
+        await sharedBadge?.refresh()
     }
 
     /// Folds the plan's reminders into the inbox. Idempotent, because a reminder's id is derived from
@@ -112,6 +175,53 @@ final class NotificationsInboxViewModel {
         guard let preferences = try? await store.preferences() else { return }
         for reminder in NotificationReminderPlanner.reminders(for: plan, preferences: preferences) {
             try? await store.add(reminder)
+        }
+    }
+
+    /// F14-a — folds the EVENT notifications (quiz due, group activity, achievement) into the
+    /// inbox from the stores' current state. Same idempotence as `syncPlanReminders`: each
+    /// event's id is derived from the thing it is about, so a re-open replaces rather than
+    /// duplicates. Only runs when the app passed the event stores, so a test with just a plan
+    /// store produces no event rows.
+    private func syncEvents() async {
+        guard let quizzes, let groups else { return }
+        guard let preferences = try? await store.preferences() else { return }
+
+        let quizList = (try? await quizzes.all()) ?? []
+        let groupList = (try? await groups.all()) ?? []
+
+        // The streak the achievement event reads, computed the same way the Progress dashboard
+        // does so the two cannot disagree.
+        var materialList: [Material] = []
+        if let materials, let read = try? await materials.all() { materialList = read }
+        var deckList: [Deck] = []
+        if let decks, let read = try? await decks.all() { deckList = read }
+        let plan = try? await plans.all().first
+        let streak = ProgressCalculator.snapshot(
+            ProgressInput(materials: materialList, decks: deckList, quizzes: quizList, plan: plan, now: .now)
+        ).streakDays
+
+        let events = NotificationEventPlanner.events(
+            quizzes: quizList,
+            groups: groupList,
+            streakDays: streak,
+            preferences: preferences
+        )
+        for event in events {
+            try? await store.add(event)
+        }
+    }
+
+    /// F14-g — folds the staff-authored announcements addressed to this recipient into their own
+    /// inbox. Idempotent: the row id is `staff-<announcementId>`, so re-opening replaces rather
+    /// than duplicates (and `store.add` upserts by id). The audience rule is `StaffAudience.matches`
+    /// — one place, so the composer's options and the delivery agree.
+    private func syncStaff() async {
+        guard let staffAnnouncements, let recipient else { return }
+        guard let announcements = try? await staffAnnouncements.all() else { return }
+        for announcement in announcements
+        where announcement.audience.matches(recipient: recipient, recipientGroupIds: recipient.groupIds) {
+            try? await store.add(announcement.notification)
         }
     }
 
@@ -150,6 +260,7 @@ final class NotificationsInboxViewModel {
         do {
             let all = try await store.all()
             state = all.isEmpty ? .empty : .loaded(all)
+            await syncBadge()
         } catch {
             self.error = AppError.from(error)
         }
