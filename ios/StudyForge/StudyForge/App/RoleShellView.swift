@@ -49,34 +49,34 @@ enum RoleShell: String, CaseIterable, Sendable {
     /// card-only shell that `DARK_99`'s missing tab bar produced.
     case tutorTabs
 
-    /// The admin's card-based dashboard (`DARK_109`).
-    case adminCards
+    /// The admin's OWN five-tab bar (AdminTab): Dashboard · Users · Moderation · Broadcast ·
+    /// Profile, with the dashboard (`DARK_109`, K01) as its Dashboard tab.
+    case adminTabs
 
     /// The shell a role gets. Exhaustive on purpose: a new `AppRole` case fails to compile here
     /// rather than silently inheriting the student spine, which is the bug this file fixes.
     ///
-    /// REVERSED FOR ADMIN (31 Dec 2026, owner's decision): admin goes back onto the five-tab
-    /// spine. `DARK_109` carries no tab bar, but Shahad's F12 admin screens were built to sit
-    /// under the floating bar — every one ends in `AdminBottomClearance()` — and removing the
-    /// bar left the admin with no bottom navigation at all. The dashboard is now the HOME TAB
-    /// of the spine (`SignedInShellView`), so the admin keeps the bar and still lands on K01.
+    /// ADMIN (31 Dec 2026): the admin gets a tab bar of its OWN (`adminTabs`), not the student
+    /// spine. The student bar's Library/Study/Progress are the student's revision tools and are
+    /// not an administrator's job; the admin tabs are the surfaces K01's Manage list leads to.
     static func shell(for role: AppRole) -> RoleShell {
         switch role {
         case .student: return .studentSpine
         case .tutor: return .tutorTabs
-        case .admin: return .studentSpine
+        case .admin: return .adminTabs
         }
     }
 
     /// The app-level tools this shell keeps one tap away.
     ///
     /// Empty for the student, because the bar already IS those three destinations — a card
-    /// repeating the tab bar would be the same mistake in the other direction.
+    /// repeating the tab bar would be the same mistake in the other direction. Empty for the
+    /// admin too: the admin's own bar carries their tabs, and the admin does not revise.
     var studyTools: [StudyTool] {
         switch self {
-        case .studentSpine:
+        case .studentSpine, .adminTabs:
             return []
-        case .tutorTabs, .adminCards:
+        case .tutorTabs:
             return StudyTool.allCases
         }
     }
@@ -125,7 +125,7 @@ struct RoleShellView: View {
             SignedInShellView(container: container)
         case .tutorTabs:
             TutorShellView(container: container)
-        case .adminCards:
+        case .adminTabs:
             AdminShellView(container: container)
         }
     }

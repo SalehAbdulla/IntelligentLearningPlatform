@@ -20,35 +20,40 @@ import Testing
 @Suite("Role shells")
 struct RoleShellTests {
 
-    @Test("Each role gets the shell it was designed with (admin is back on the five-tab spine)")
+    @Test("Each role gets its own shell (D35: tutor tabs; admin's own bar, not the student spine)")
     func shellsMatchTheDesign() {
         #expect(RoleShell.shell(for: .student) == .studentSpine)
         #expect(RoleShell.shell(for: .tutor) == .tutorTabs)
-        // Reversed 31 Dec 2026: the admin gets the five-tab spine again, with the admin
-        // dashboard as its Home tab — Shahad's F12 screens are built to sit under the bar.
-        #expect(RoleShell.shell(for: .admin) == .studentSpine)
+        // 31 Dec 2026: the admin gets a bar of its OWN (`AdminTab`: Dashboard · Users ·
+        // Moderation · Broadcast · Profile) rather than the student spine.
+        #expect(RoleShell.shell(for: .admin) == .adminTabs)
     }
 
-    @Test("Students and admins share the five-tab spine; the tutor has its own tabs")
-    func whoUsesTheSpine() {
+    @Test("Only the student gets the student spine; the admin does not")
+    func onlyTheStudentUsesTheStudentBar() {
         // The bug this file was written for was the opposite: EVERY role used the student spine
-        // with no decision. Now the decision is explicit: student + admin → spine, tutor → tabs.
+        // with no decision. Now the decision is explicit: student → spine; tutor → tutorTabs;
+        // admin → adminTabs.
         let usersOfTheSpine = AppRole.allCases.filter {
             RoleShell.shell(for: $0) == .studentSpine
         }
-        #expect(usersOfTheSpine == [.student, .admin])
+        #expect(usersOfTheSpine == [.student])
+        let usersOfAdminTabs = AppRole.allCases.filter { RoleShell.shell(for: $0) == .adminTabs }
+        #expect(usersOfAdminTabs == [.admin])
         let usersOfTutorTabs = AppRole.allCases.filter { RoleShell.shell(for: $0) == .tutorTabs }
         #expect(usersOfTutorTabs == [.tutor])
     }
 
-    @Test("The admin card shell still exists as a type, but no role maps to it")
-    func noRoleMapsToAdminCards() {
-        let usersOfAdminCards = AppRole.allCases.filter {
-            RoleShell.shell(for: $0) == .adminCards
-        }
-        #expect(usersOfAdminCards.isEmpty)
-        #expect(RoleShell.adminCards != .tutorTabs)
-        #expect(RoleShell.adminCards != .studentSpine)
+    @Test("The admin bar is its own tabs, distinct from the student spine and the tutor tabs")
+    func adminTabsAreTheirOwn() {
+        #expect(RoleShell.adminTabs != .tutorTabs)
+        #expect(RoleShell.adminTabs != .studentSpine)
+        #expect(Set(AdminTab.allCases.map(\.id)).count == AdminTab.allCases.count)
+        #expect(AdminTab.regularTabs.count == 4, "the bar draws four tabs around the centre")
+        #expect(AdminTab.centreTab == .profile)
+        #expect(AdminTab.regularTabs.contains(AdminTab.profile) == false,
+                "the centre tab is drawn in the circle, not in the pill")
+        #expect(AdminTab.allCases.filter(\.isCentre) == [.profile])
     }
 
     @Test("The student shell does not repeat the bar inside the page")
@@ -58,11 +63,16 @@ struct RoleShellTests {
         #expect(RoleShell.studentSpine.studyTools.isEmpty)
     }
 
-    @Test("Card shells keep the three student tools reachable", arguments: [RoleShell.tutorTabs, .adminCards])
-    func cardShellsKeepTheStudentTools(_ shell: RoleShell) {
+    @Test("The admin bar carries no study-tools card either — it is not a student shell")
+    func adminHasNoStudyToolsCard() {
+        #expect(RoleShell.adminTabs.studyTools.isEmpty)
+    }
+
+    @Test("The tutor shell keeps the three student tools reachable")
+    func tutorShellKeepsTheStudentTools() {
         // Dropping the bar must not take a tutor's own library, progress or companion with it.
         // (The tutor's Studio tab still carries the study-tools card under its tab bar.)
-        #expect(shell.studyTools == [.library, .study, .progress])
+        #expect(RoleShell.tutorTabs.studyTools == [.library, .study, .progress])
     }
 
     @Test("Every study tool stands in for a real tab", arguments: StudyTool.allCases)
