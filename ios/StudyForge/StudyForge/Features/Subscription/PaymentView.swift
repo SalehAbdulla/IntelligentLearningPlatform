@@ -68,6 +68,9 @@ struct PaymentView: View {
                 }
             }
             .padding(Layout.screenMargin)
+            // Same bottom space as the terms and the order summary, so the receipt's last row is
+            // never trapped under the floating tab bar.
+            .padding(.bottom, Layout.floatingBarClearance)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
