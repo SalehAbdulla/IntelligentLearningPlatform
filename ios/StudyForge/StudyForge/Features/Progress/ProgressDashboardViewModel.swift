@@ -75,6 +75,13 @@ final class ProgressDashboardViewModel {
     /// stores nobody opened.
     private(set) var contributions: [Contribution]?
 
+    /// Which kind "My work" is filtered to, or `nil` for every kind.
+    ///
+    /// Presentation state, but it decides WHICH derived rows are drawn, so it lives beside the
+    /// derivation: the counts, the filtered months and the sentence for an empty filter then cannot
+    /// disagree about what the student tapped.
+    private(set) var contributionFilter: Contribution.Kind?
+
     /// Correct and wrong per quiz topic, from the attempt each quiz last recorded.
     private(set) var quizTopicRows: [QuizTopicRow] = []
 
@@ -86,13 +93,31 @@ final class ProgressDashboardViewModel {
         let id: String
         let quizTitle: String
         let topic: String
+        /// Answered correctly, and asked, for this topic in the attempt the row describes.
+        ///
+        /// Carried as numbers and not only as the finished sentence, so the row's green/red bar is
+        /// drawn from the same two figures the sentence prints rather than from a re-derived share.
+        let correct: Int
+        let total: Int
         let line: String
+
+        /// The share answered correctly, for the bar. Guarded so a topic with no questions in the
+        /// attempt cannot divide by zero.
+        var fraction: Double {
+            total > 0 ? Double(correct) / Double(total) : 0
+        }
     }
 
     struct DeckForgottenRow: Identifiable, Equatable {
         let id: String
         let title: String
+        /// SM-2 lapses summed across the deck's cards. Zero is a real answer: nothing was forgotten.
+        let count: Int
         let line: String
+
+        /// Whether the row states a failure. Only a positive count turns the line red — a deck that
+        /// has never lost a card is not a warning, so its zero stays in the secondary ink.
+        var isForgotten: Bool { count > 0 }
     }
 
     /// The three counts the Study tools card cannot get from the snapshot, because they come from
@@ -173,23 +198,82 @@ final class ProgressDashboardViewModel {
                     id: "\(quiz.id):\(score.topic)",
                     quizTitle: quiz.title,
                     topic: score.topic,
+                    correct: score.correct,
+                    total: score.total,
                     line: topicLine(score)
                 )
             }
         }
 
         deckForgottenRows = deckList.map { deck in
-            DeckForgottenRow(
+            let forgotten = ContributionLog.forgottenCount(deck)
+            return DeckForgottenRow(
                 id: deck.id,
                 title: deck.title,
-                line: forgottenLine(ContributionLog.forgottenCount(deck))
+                count: forgotten,
+                line: forgottenLine(forgotten)
             )
         }
     }
 
     var hasContributions: Bool { !contributionMonths.isEmpty }
-    var contributionsTitle: String { L10n.progressContributions.string }
+    /// "My work" — the section's own name, the one the dashboard grid's button already wears, so the
+    /// screen and the button that opens it cannot drift apart. The export report keeps its own
+    /// "Your contributions" heading (`progress.contributions`), which names the printed section.
+    var contributionsTitle: String { L10n.progressGridMyWork.string }
     var contributionsEmptyTitle: String { L10n.progressContributionsEmpty.string }
+
+    /// The one line under the title that says what the cards do.
+    var workSubtitle: String { L10n.progressMyWorkSubtitle.string }
+    /// What the list says when the selected kind has nothing in it.
+    var contributionFilterEmptyTitle: String { L10n.progressMyWorkFilterEmpty.string }
+
+    // MARK: The My work filter
+
+    /// Tapping the selected card again returns the list to every kind.
+    func toggleContributionFilter(_ kind: Contribution.Kind) {
+        contributionFilter = contributionFilter == kind ? nil : kind
+    }
+
+    /// How many artefacts of each kind the student has made — the three cards' figures.
+    ///
+    /// Counted from the SAME flat list the rows come from, so a card can never promise rows the list
+    /// below it does not hold, and no second tally can drift from the first.
+    func contributionCount(_ kind: Contribution.Kind) -> Int {
+        (contributions ?? []).filter { $0.kind == kind }.count
+    }
+
+    /// The months the screen draws: every month, or only those holding the selected kind.
+    ///
+    /// Re-derived through the same `ContributionLog.byMonth` the unfiltered list uses, so filtering
+    /// changes which rows appear and nothing about their order.
+    var visibleContributionMonths: [ContributionMonthGroup] {
+        guard let contributionFilter else { return contributionMonths }
+        return ContributionLog.byMonth(
+            (contributions ?? []).filter { $0.kind == contributionFilter },
+            calendar: calendar
+        )
+    }
+
+    /// True when a filter is on and that kind holds nothing — the state that needs a sentence rather
+    /// than a panel with only its cards in it.
+    var showsContributionFilterEmpty: Bool {
+        contributionFilter != nil && visibleContributionMonths.isEmpty
+    }
+
+    /// The three kinds' names, as both the cards and the rows print them.
+    func contributionTypeName(_ kind: Contribution.Kind) -> String {
+        switch kind {
+        case .summary:     L10n.progressWorkSummaries.string
+        case .deck:        L10n.progressWorkDecks.string
+        case .quizAttempt: L10n.progressWorkQuizAttempts.string
+        }
+    }
+
+    /// A row's second line: "<type> · <date>".
+    func contributionMetaText(_ item: Contribution) -> String {
+        "\(contributionTypeName(item.kind)) · \(contributionDateText(item))"
+    }
 
     /// A month's heading, in the screen's own locale.
     func monthTitle(_ month: Date) -> String {
@@ -202,11 +286,19 @@ final class ProgressDashboardViewModel {
     }
 
     /// "Forgotten 4 times" for a deck — the failure count the stored SM-2 state supports.
-    func forgottenLine(_ count: Int) -> String { L10n.progressForgottenCount.string(count) }
+    /// "Forgotten 4 times" for a deck — the failure count the stored SM-2 state supports.
+    ///
+    /// A count of exactly one takes the singular key: "Forgotten 1 times" is the kind of sentence that
+    /// makes a screen look unfinished.
+    func forgottenLine(_ count: Int) -> String {
+        count == 1
+            ? L10n.progressForgottenCountOne.string
+            : L10n.progressForgottenCount.string(count)
+    }
 
-    /// "3 correct · 1 wrong" for one quiz topic.
+    /// "3 of 4 correct" for one quiz topic.
     func topicLine(_ score: QuizTopicScore) -> String {
-        L10n.progressTopicCorrectWrong.string(score.correct, score.total - score.correct)
+        L10n.progressQuizCorrectOfTotal.string(score.correct, score.total)
     }
 
     var quizTopicsTitle: String { L10n.progressQuizTopics.string }
@@ -456,11 +548,59 @@ final class ProgressDashboardViewModel {
     }
 
     /// "14 items" — what is in `MaterialStore`, or "None yet".
+    ///
+    /// One material reads "1 item": the `%d items` key cannot agree with its noun, so a count of
+    /// exactly one takes the singular reading. This was the "1 items" the screen used to print.
     var materialsHeldValue: String? {
         guard let counts = toolCounts else { return nil }
         guard counts.materials > 0 else { return noneYetTitle }
+        guard counts.materials != 1 else { return L10n.progressMaterialsValueOne.string }
         return L10n.progressMaterialsValue.string(counts.materials)
     }
+
+    // MARK: This week's activity (the chart)
+
+    /// The chart card's heading — the same words the Activity screen's bars carry, so the two views of
+    /// the same week cannot call it two different things.
+    var activityChartTitle: String { L10n.progressWeeklyHeading.string }
+
+    /// What the card says instead of a line when the week holds nothing.
+    ///
+    /// "No activity yet" rather than an empty plot: an axis with no data under it looks like a failed
+    /// load, and there is a real sentence for this state.
+    var noWeeklyActivityTitle: String { L10n.progressWeekNoActivity.string }
+
+    /// Whether any of the seven days has minutes on it.
+    func hasWeeklyActivity(_ progress: ProgressSnapshot) -> Bool {
+        progress.weeklyActivity.contains { $0.minutes > 0 }
+    }
+
+    /// The whole plot as ONE sentence for VoiceOver: "This week's activity: Monday 25m, Tuesday 0m, ….
+    /// Total 3h 5m."
+    ///
+    /// Composed rather than stored because it is a list: every part is already localised — the weekday
+    /// by the system formatter, the durations by `studyTime`, the frame by one catalogue key — so no
+    /// English word order is baked into the catalogue, and the minutes it reads are the ones the marks
+    /// are drawn from.
+    func weeklyActivityAccessibilityLabel(_ progress: ProgressSnapshot) -> String {
+        let days = progress.weeklyActivity.map { day in
+            "\(day.day.formatted(.dateTime.weekday(.wide))) \(studyTime(day.minutes))"
+        }
+        return L10n.progressChartSummary.string(
+            days.joined(separator: ", "),
+            studyTime(progress.minutesThisWeek)
+        )
+    }
+
+    // MARK: The tool cards
+
+    // Flashcards, Spaced repetition and Active recall already have their second lines — the mastery,
+    // due and lapse strings above. These four are the ones no other key provided.
+
+    var toolFlashcardsNote: String { L10n.progressToolNoteFlashcards.string }
+    var toolSummariesNote: String { L10n.progressToolNoteSummaries.string }
+    var toolCompanionNote: String { L10n.progressToolNoteCompanion.string }
+    var toolMaterialsNote: String { L10n.progressToolNoteMaterials.string }
 
     // MARK: Copy
 
