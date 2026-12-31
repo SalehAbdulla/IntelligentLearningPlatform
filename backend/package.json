@@ -18,6 +18,7 @@
     "deploy:indexes": "firebase deploy --only firestore:indexes",
     "deploy:functions": "firebase deploy --only functions",
     "seed:accounts": "node scripts/seed-demo-accounts.mjs",
+    "seed:content": "node scripts/seed-demo-content.mjs",
     "migrate:moderators": "node scripts/migrate-group-moderators.mjs",
     "migrate:moderators:idempotent": "node scripts/migrate-group-moderators.mjs"
   },

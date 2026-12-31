@@ -54,6 +54,7 @@ import { resolve } from 'node:path';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { seedContentForAccount } from './seed-demo-content.mjs';
 
 // ── the four accounts docs/08 demo3 asks for ───────────────────────────────────
 //
@@ -232,6 +233,21 @@ for (const account of ACCOUNTS) {
 
   results.push({ ...account, uid: user.uid, created, profileCreated });
 }
+
+// ── demo content ──────────────────────────────────────────────────────────────
+//
+// Accounts alone leave every screen empty (no materials, summaries, decks, quizzes, plan,
+// inbox, folder or group). `seed-demo-content.mjs` writes a deterministic content set for
+// each account, using the exact field shapes the app's `*FirestoreMapper` files decode.
+// Done after the accounts loop so the tutor's course can enrol the student uids.
+const studentUids = results
+  .filter((row) => row.claims.role === 'student')
+  .map((row) => row.uid);
+let contentSeeded = 0;
+for (const row of results) {
+  contentSeeded += await seedContentForAccount(row.uid, row.claims.role, row.displayName, studentUids);
+}
+console.log(`  seeded ${contentSeeded} content documents across ${results.length} account(s).`);
 
 /// Creates the account's `users/{uid}` record when it is absent, and leaves it alone when it
 /// exists — a re-run must never revert a profile the account has edited since (its major, its
