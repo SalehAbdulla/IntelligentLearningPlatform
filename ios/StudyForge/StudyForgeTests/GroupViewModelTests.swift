@@ -106,12 +106,12 @@ struct GroupListViewModelTests {
         #expect(try await store.all().count == 1)
     }
 
-    @Test("Joining refuses a private group at 100 members")
+    @Test("Joining refuses a private group at the owner's plan limit")
     func memberLimitIsEnforced() async throws {
-        // A PRIVATE group keeps the hard cap: there is nowhere else to put the hundred-and-first
-        // member of one student's study circle. A public subject group overflows instead — see
+        // A PRIVATE group's seats are the OWNER's plan to give, so the ceiling is theirs: a Free owner
+        // fills its five seats and no more. A public subject group overflows instead — see
         // `GroupRulesTests`.
-        let members = (1...100).map { GroupMember(name: "Member \($0)") }
+        let members = (1...5).map { GroupMember(name: "Member \($0)") }
         let store = InMemoryGroupStore(seededWith: [
             StudyGroup(
                 id: "g1",
@@ -126,8 +126,8 @@ struct GroupListViewModelTests {
 
         await viewModel.join(as: "One more")
 
-        #expect(viewModel.joinError == "This revision group has reached 100 members.")
-        #expect(try await store.group(id: "g1")?.members.count == 100)
+        #expect(viewModel.joinError == "This group is full: 5 members is the limit on the owner's Free plan.")
+        #expect(try await store.group(id: "g1")?.members.count == 5)
     }
 
     @Test("Every string comes from the catalogue")
