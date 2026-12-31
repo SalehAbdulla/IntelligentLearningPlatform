@@ -117,6 +117,36 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
     /// off the week).
     var timeBlocks: [TimeSlot]
 
+    /// The hour the student's chosen part of the day begins at (F06 step 2), on the 24-hour
+    /// clock — 17 for the evening part, 6 for morning, 9 for a custom 09:00 start.
+    ///
+    /// `nil` means "no part was chosen": every plan written before this step existed, and every
+    /// caller that predates it. The planner reads `nil` as 17:00 — the hour it has always used —
+    /// so a legacy plan re-plans exactly as it did before. `timeBlocks` stays pure availability
+    /// and is NOT reinterpreted by the scheduler; this one small field is the whole of what the
+    /// scheduler learns from step 2, which is why nothing else in the planner moved.
+    var partStartHour: Int?
+
+    /// The WIDTH of that window, in hours — 6 for Morning, 5 for Afternoon, 4 for Evening, 3 for
+    /// Late, and the student's own number for a custom window.
+    ///
+    /// `partStartHour` alone says when the day may begin, not when it must stop; without a width
+    /// the planner can stack sessions past the window's end (and past midnight). `nil` means "no
+    /// window", exactly like `partStartHour`, and the planner then schedules precisely as it
+    /// always has. Kept beside the start rather than folded into it so a plan written before this
+    /// field existed decodes to "no window" rather than to a silently invented one.
+    var partHours: Int?
+
+    /// The blocks the student put in their own week (F06, Blocks canvas) — study appointments and,
+    /// with `kind == .class`, the classes the planner must work around.
+    ///
+    /// EMPTY MEANS "NO BLOCKS", and also, deliberately, "this plan was written before blocks
+    /// existed": the same reading `examDates`, `blockedDays` and `timeBlocks` each guarantee
+    /// through `init(from:)`. An empty list is also what keeps `StudyPlanner.schedule` producing
+    /// the schedule it has always produced — the golden tests compare exact times, so the block
+    /// path has to be inert when there is nothing in it.
+    var blocks: [StudyBlock]
+
     init(
         subjects: [String],
         weeklyHours: Int,
@@ -124,7 +154,10 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         examDates: [CourseExam] = [],
         intensity: StudyIntensity,
         blockedDays: [Int] = [],
-        timeBlocks: [TimeSlot] = []
+        timeBlocks: [TimeSlot] = [],
+        partStartHour: Int? = nil,
+        partHours: Int? = nil,
+        blocks: [StudyBlock] = []
     ) {
         self.subjects = subjects
         self.weeklyHours = weeklyHours
@@ -133,6 +166,25 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         self.intensity = intensity
         self.blockedDays = Self.canonicalBlockedDays(blockedDays)
         self.timeBlocks = Self.canonicalTimeBlocks(timeBlocks)
+        self.partStartHour = Self.canonicalPartStartHour(partStartHour)
+        self.partHours = Self.canonicalPartHours(partHours)
+        self.blocks = Self.canonicalBlocks(blocks)
+    }
+
+    /// Blocks in weekday-then-time order, with any block whose geometry a day cannot hold DROPPED.
+    ///
+    /// The form refuses such a block (`StudyBlockRules`), so this only fires on a hand-edited file
+    /// — and a block running past midnight would otherwise let the scheduler invent a session on
+    /// the next day. Dropping rather than trimming is the same decision `canonicalPartHours`
+    /// records: a value the day cannot hold must not silently become a different one.
+    private static func canonicalBlocks(_ blocks: [StudyBlock]) -> [StudyBlock] {
+        StudyBlock.sorted(blocks.filter { block in
+            (1...7).contains(block.weekday)
+                && block.startMinute >= 0
+                && block.startMinute < StudyBlockRules.dayMinutes
+                && block.durationMinutes >= StudyBlockRules.minimumMinutes
+                && block.startMinute + block.durationMinutes <= StudyBlockRules.dayMinutes
+        })
     }
 
     /// Sorted, unique and inside 1...7 — a `Set` would work for membership but its iteration
@@ -161,6 +213,36 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         }
     }
 
+    /// The part-of-day start hour, kept only when it is an hour a part can actually begin at.
+    ///
+    /// `nil` (no part chosen) passes through untouched — that is the state every legacy plan is
+    /// in, and the planner reads it as 17:00. A value outside the grid's first and last start hour
+    /// is DROPPED to `nil` rather than clamped, for the same reason `canonicalTimeBlocks` drops
+    /// rather than trims: an hour the grid cannot offer must not silently become a different hour
+    /// the student never chose.
+    private static func canonicalPartStartHour(_ hour: Int?) -> Int? {
+        guard let hour,
+              hour >= WeeklyAvailabilityGrid.dayStartMinute / 60,
+              hour * 60 < WeeklyAvailabilityGrid.dayEndMinute
+        else { return nil }
+        return hour
+    }
+
+    /// The window's width, kept only for a length the grid can actually offer.
+    ///
+    /// `nil` (no window) passes through untouched. A width outside the grid's whole span — fewer
+    /// than one slot, or more hours than 06:00–24:00 holds — is DROPPED to `nil` for the same
+    /// reason the start hour is: a width the grid cannot offer must not silently become a
+    /// different window the student never chose.
+    private static func canonicalPartHours(_ hours: Int?) -> Int? {
+        let gridMinutes = WeeklyAvailabilityGrid.dayEndMinute - WeeklyAvailabilityGrid.dayStartMinute
+        guard let hours,
+              hours >= 1,
+              hours * WeeklyAvailabilityGrid.slotMinutes <= gridMinutes
+        else { return nil }
+        return hours
+    }
+
     /// Decoded by hand, for one reason: a plan that is already on disk must still load.
     ///
     /// Swift's synthesised decoder treats a non-optional `Array` as a REQUIRED key. Every
@@ -184,12 +266,24 @@ struct StudyPlanInput: Equatable, Sendable, Codable {
         self.timeBlocks = Self.canonicalTimeBlocks(
             try container.decodeIfPresent([TimeSlot].self, forKey: .timeBlocks) ?? []
         )
+        self.partStartHour = Self.canonicalPartStartHour(
+            try container.decodeIfPresent(Int.self, forKey: .partStartHour)
+        )
+        self.partHours = Self.canonicalPartHours(
+            try container.decodeIfPresent(Int.self, forKey: .partHours)
+        )
+        // A plan written before blocks existed has no `blocks` key at all; `[]` is both "none
+        // entered" and "not stored yet", exactly as `examDates` above reads a missing key.
+        self.blocks = Self.canonicalBlocks(
+            try container.decodeIfPresent([StudyBlock].self, forKey: .blocks) ?? []
+        )
     }
 
     /// Declared rather than left to the compiler so the wire format is readable in one place
     /// here; a missing property would fail the build rather than fail silently at runtime.
     private enum CodingKeys: String, CodingKey {
         case subjects, weeklyHours, deadline, examDates, intensity, blockedDays, timeBlocks
+        case partStartHour, partHours, blocks
     }
 }
 
@@ -198,6 +292,14 @@ enum StudySessionStatus: String, Sendable, Codable {
     case pending
     case completed
     case skipped
+}
+
+/// A session's display status at a supplied instant.
+enum DerivedStudySessionStatus: Equatable, Sendable {
+    case completed
+    case skipped
+    case missed
+    case upcoming
 }
 
 /// One scheduled study block.
@@ -216,13 +318,43 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
     /// on the new one.
     var startedAt: Date?
 
+    /// When the student finished the session, or `nil` while it has not been finished.
+    ///
+    /// Recorded by BOTH finish-line actions — `Finish session` and `Mark done` — because the two
+    /// answer the same question and differ only in whether the sheet stays open afterwards.
+    ///
+    /// OPTIONAL ON PURPOSE, and it is what keeps every saved plan loadable: a synthesised decoder
+    /// reads an absent Optional key as `nil` rather than throwing `keyNotFound`, so a
+    /// `study-plans.json` written before this field existed still loads and reads "not finished".
+    /// That is the honest reading — a session completed before the field existed has no recorded
+    /// finish time, and inventing one from `scheduledAt` would fabricate a measurement.
+    ///
+    /// The FINISH only. The length actually spent is derived in `actualMinutes` from the pair, so
+    /// the two can never disagree; a second duration field would be a second truth.
+    var completedAt: Date?
+
+    /// `true` when the app recorded this session as Done from study activity rather than the student
+    /// tapping a finish. `nil` — the value every existing file decodes to — means "a person did it",
+    /// or "the session has not been finished at all".
+    ///
+    /// WHY OPTIONAL, AND WHY A FLAG AT ALL
+    /// ----------------------------------
+    /// Optional keeps every `study-plans.json` written before this field loadable (a synthesised
+    /// decoder reads an absent Optional key as `nil`, exactly as it does for `completedAt`) and keeps
+    /// the field from claiming anything about sessions it cannot know about. The flag exists for ONE
+    /// reason: the sheet must be able to say "recorded automatically" instead of implying the student
+    /// pressed Done. It records no content, only whether the finish came from the clock.
+    var recordedAutomatically: Bool?
+
     init(
         id: String = UUID().uuidString,
         subject: String,
         estimatedMinutes: Int,
         scheduledAt: Date,
         status: StudySessionStatus = .pending,
-        startedAt: Date? = nil
+        startedAt: Date? = nil,
+        completedAt: Date? = nil,
+        recordedAutomatically: Bool? = nil
     ) {
         self.id = id
         self.subject = subject
@@ -230,10 +362,73 @@ struct StudySession: Identifiable, Equatable, Sendable, Codable {
         self.scheduledAt = scheduledAt
         self.status = status
         self.startedAt = startedAt
+        self.completedAt = completedAt
+        self.recordedAutomatically = recordedAutomatically
     }
 
     /// Started but not yet finished — what the week view marks and the detail sheet headlines.
     var isInProgress: Bool { status == .pending && startedAt != nil }
+
+    func derivedStatus(at now: Date) -> DerivedStudySessionStatus {
+        switch status {
+        case .completed: return .completed
+        case .skipped: return .skipped
+        case .pending:
+            let end = scheduledAt.addingTimeInterval(TimeInterval(estimatedMinutes) * 60)
+            return startedAt == nil && end < now ? .missed : .upcoming
+        }
+    }
+
+    /// The moment the session is planned to finish: the moment it BEGAN, plus the planned length.
+    ///
+    /// "Began" is `startedAt` when the student started it and `scheduledAt` when they have not — so
+    /// starting early or late still gives the FULL planned length. That is the promise the countdown,
+    /// the `Ends` row and the final-minute and time-up reminders make; before this, a session started
+    /// ten minutes late ended at its slot's end and the student silently lost ten of the minutes the
+    /// plan had granted them.
+    ///
+    /// DERIVED, never stored. `scheduledAt`, `startedAt` and `estimatedMinutes` are the three facts
+    /// that are written; a fourth stored "end" could disagree with them, and every reader would then
+    /// have to decide which one to believe — the same reasoning `actualMinutes` records for the
+    /// finish.
+    ///
+    /// `derivedStatus` keeps computing the PLANNED end (`scheduledAt` plus the length) inline ON
+    /// PURPOSE: "missed" is a statement about a session nobody started, so it measures the slot that
+    /// passed, never the window of a start that exists.
+    var end: Date {
+        (startedAt ?? scheduledAt).addingTimeInterval(TimeInterval(estimatedMinutes) * 60)
+    }
+
+    /// How long the session actually took, in whole minutes.
+    ///
+    /// `nil` until the session has been BOTH started and finished: a session marked done without
+    /// ever being started has no measured length, and reporting `estimatedMinutes` here would pass
+    /// an estimate off as a measurement. A finish earlier than the start — only reachable through a
+    /// hand-edited file or a device clock that moved backwards — is rejected rather than turned
+    /// into a negative duration.
+    var actualMinutes: Int? {
+        guard let startedAt, let completedAt, completedAt >= startedAt else { return nil }
+        return Int((completedAt.timeIntervalSince(startedAt) / 60).rounded())
+    }
+
+    /// The minutes this session counts towards Progress.
+    ///
+    /// THE MEASURED LENGTH, CAPPED AT THE PLANNED ONE — a session cannot add more to Progress than
+    /// the plan gave it, so 70 minutes spent on a 45-minute session still credit 45. A session that
+    /// was never measured has no `actualMinutes` at all (it was marked done without a start), so the
+    /// planned length stands in: finishing the work is worth what the plan said it was worth.
+    ///
+    /// The floor is ONE, not zero: a student who sits down and finishes twenty seconds in did study,
+    /// and "0 min" would say they added nothing to Progress for work they actually did. The ceiling
+    /// is the plan's own length, so no session can inflate the week.
+    ///
+    /// DERIVED, like `actualMinutes` and `end` — one rule, here, for every screen that counts done
+    /// minutes (the week header, the exam card, the session sheet's celebration and Progress), so
+    /// those surfaces cannot disagree about a session they all describe.
+    var creditedMinutes: Int {
+        guard let actualMinutes else { return estimatedMinutes }
+        return min(max(actualMinutes, 1), estimatedMinutes)
+    }
 }
 
 /// A generated plan.

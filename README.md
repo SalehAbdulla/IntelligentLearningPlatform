@@ -54,15 +54,37 @@
 
 **5 members — the brief's own default.** (Between 28 Sep and 14 Oct the group ran with four, which the tutor approved; on 14 Oct 2026 Fatema Ghareeb joined and filled the fifth seat, so the group now matches the brief exactly.)
 
-| Handle | Name | Student ID | Team role | Features owned | Frame suffix |
-|---|---|---|---|---|---|
-| **M1** | **Saleh Abdulla** | `202300540` | Data, Auth & Admin lead | F01, F02, F14 | `Saleh_202300540` |
-| **M2** | **Mohammed Almadhoon** | `202401702` | AI/ML & Tutor lead | F03, F04, F05, **F11**, **F15 (co)** | `Mohammed_202401702` |
-| **M3** | **Tasbeeh Saeed** | `202305409` | Architecture & Payments lead | F06, F07, **F13**, **F15 (co)** | `Tasbeeh_202305409` |
-| **M4** | **Shahad Ashoor** | `202305767` | UI/UX, Collaboration & Admin lead | F08, F09, F10, **F12** | `Shahad_202305767` |
-| **M5** | **Fatema Ghareeb** | `202304804` | Collaboration & Recall lead | **F16**, **F17** | `Fatema_202304804` |
+**Members** — the `M1`–`M5` handles are used throughout this README and in every doc:
 
-All placeholder names have been replaced. The workstream of the **then-empty** fifth seat (F11/F12/F13) was redistributed by adjacency and **stays** redistributed; M5 owns the two features added with her, F16 and F17. See [doc 02 §2.1](docs/02-FEATURE-LIST-OWNERSHIP.md).
+`M1` **Saleh Abdulla** `202300540` · `M2` **Mohammed Almadhoon** `202401702` · `M3` **Tasbeeh Saeed** `202305409` · `M4` **Shahad Ashoor** `202305767` · `M5` **Fatema Ghareeb** `202304804`
+
+### Final feature list
+
+The official list: group number, feature IDs, official names, developer, tester, and the code
+folder under `ios/StudyForge/StudyForge/Features/`. In a row with two features the names and the
+folders are listed **in the same order**, so `;` separates features and `,` separates folders.
+
+| # | Feature IDs | Official feature names | Developer | Tester | Code folder |
+|---|---|---|---|---|---|
+| 01 | `F01`, `F02` | Authentication & Role-Based Onboarding; Material Upload & Course Library | Saleh Abdulla | Tasbeeh Saeed | `Auth/`, `Onboarding/`, `ProfileSetup/`; `Library/` |
+| 02 | `F14` | Notifications & Reminders | Saleh Abdulla | Shahad Ashoor | `Notifications/` |
+| 03 | `F04`, `F05` | Flashcard Generation & Spaced Repetition; Quiz Generation & Attempt Analytics | Mohammed Almadhoon | Shahad Ashoor | `Flashcards/`; `Quizzes/` |
+| 04 | `F03`, `F15` | AI Summary & Notes Generation; AI Study Companion | Mohammed Almadhoon | Saleh Abdulla | `Summaries/`; `Coach/` |
+| 05 | `F06`, `F07` | Study Plan Scheduling & Adaptive Re-planning; Progress Tracking & Analytics | Tasbeeh Saeed | Fatema Ghareeb | `StudyPlan/`; `Progress/` |
+| 06 | `F13` | Subscription & Payments | Tasbeeh Saeed | Saleh Abdulla | `Subscription/` |
+| 07 | `F08`, `F09` | Shared Study Folders; Group Revision Spaces | Shahad Ashoor | Tasbeeh Saeed | `Folders/`; `Groups/` |
+| 08 | `F10`, `F12` | Material Bookmarking & Collections; Admin Content Management & Moderation | Shahad Ashoor | Mohammed Almadhoon | `Bookmarks/`; `Admin/` |
+| 09 | `F11` | Tutor Content Studio | Fatema Ghareeb | Tasbeeh Saeed | `Tutor/` |
+| 10 | `F16`, `F17` | Admin-Moderated Group Chat; Active Recall Space | Fatema Ghareeb | Mohammed Almadhoon | `Groups/` (`GroupChat*`), `Core/Groups/Moderation/`; `Recall/` |
+
+All placeholder names have been replaced. Every feature keeps a named developer **and** a named
+tester, nobody tests a feature they develop, and every member develops and tests at least two
+features — the rubric's minimum. **F04 stays with M2.** The fifth seat's workstream was
+redistributed by adjacency while that seat was empty and **stays** redistributed, with one change:
+**F11 Tutor Content Studio moved from M2 to M5 in the team decision of 14 Dec 2026**, so M5
+develops **F11, F16 and F17**. **F15 AI Study Companion is Mohammed Almadhoon's alone and is not
+shared** — it is the one approved advanced feature, and the rubric permits one or two developers.
+See [doc 02 §2, §2.1 and §4](docs/02-FEATURE-LIST-OWNERSHIP.md).
 
 > **M3's student ID was corrected on 23 Oct 2026** — `202300549` → **`202305409`**, two digits had been transposed. Every **identity** reference, every **frame suffix** and the tooling now carry the corrected ID. The old address survives in exactly one place and for one reason: her twelve commits that were already merged are authored under it, so `.mailmap` keeps it as an **alias** to stop `git shortlog` orphaning them — **do not delete that line**. Dated evidence written before the correction (sprint logs, testing sheets, the F15 approval request) keeps the ID it was written with; that is the record, not an oversight.
 

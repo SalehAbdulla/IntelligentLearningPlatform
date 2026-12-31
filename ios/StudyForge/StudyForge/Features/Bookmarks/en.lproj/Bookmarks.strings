@@ -1,4 +1,8 @@
 "bookmark.action.save"       = "Save to a collection";
+"bookmark.action.cancel"     = "Cancel";
+"bookmark.folder.add.title"  = "Add folder";
+"bookmark.folder.add.empty.title" = "No folders yet";
+"bookmark.folder.add.empty.body"  = "Create a folder first, then you can save it here.";
 "bookmark.unavailable.title" = "Can’t open this item";
 "bookmark.unavailable.body"  = "It may have been removed, or this build can’t open that type yet.";
 "bookmark.appearance.edit"   = "Edit appearance";

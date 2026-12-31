@@ -36,6 +36,50 @@ struct Quiz: Identifiable, Equatable, Sendable, Codable {
 
     let createdAt: Date
 
+    /// Optional publisher UID. Nil means legacy/local quiz with no verified authorship.
+    let ownerUid: String?
+
+    /// Persisted quiz ratings keyed by reviewer UID.
+    var ratings: [QuizRating]
+
+    /// Optional local six-character join code for the group quiz competition MVP.
+    let joinCode: String
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, materialId, questionType, questions, timerMinutes, attempts, createdAt, ownerUid, ratings, joinCode
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        materialId = try container.decodeIfPresent(String.self, forKey: .materialId)
+        questionType = try container.decode(QuizQuestionType.self, forKey: .questionType)
+        questions = try container.decode([QuizQuestion].self, forKey: .questions)
+        timerMinutes = try container.decodeIfPresent(Int.self, forKey: .timerMinutes)
+        attempts = try container.decode([QuizAttempt].self, forKey: .attempts)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        ownerUid = try container.decodeIfPresent(String.self, forKey: .ownerUid)
+        ratings = try container.decodeIfPresent([QuizRating].self, forKey: .ratings) ?? []
+        joinCode = try container.decodeIfPresent(String.self, forKey: .joinCode)
+            ?? Self.makeJoinCode(for: id)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encodeIfPresent(materialId, forKey: .materialId)
+        try container.encode(questionType, forKey: .questionType)
+        try container.encode(questions, forKey: .questions)
+        try container.encodeIfPresent(timerMinutes, forKey: .timerMinutes)
+        try container.encode(attempts, forKey: .attempts)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encodeIfPresent(ownerUid, forKey: .ownerUid)
+        try container.encode(ratings, forKey: .ratings)
+        try container.encode(joinCode, forKey: .joinCode)
+    }
+
     init(
         id: String = UUID().uuidString,
         title: String,
@@ -44,7 +88,10 @@ struct Quiz: Identifiable, Equatable, Sendable, Codable {
         questions: [QuizQuestion],
         timerMinutes: Int? = nil,
         attempts: [QuizAttempt] = [],
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        ownerUid: String? = nil,
+        ratings: [QuizRating] = [],
+        joinCode: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -54,6 +101,9 @@ struct Quiz: Identifiable, Equatable, Sendable, Codable {
         self.timerMinutes = timerMinutes
         self.attempts = attempts
         self.createdAt = createdAt
+        self.ownerUid = ownerUid
+        self.ratings = ratings
+        self.joinCode = joinCode ?? Self.makeJoinCode(for: id)
     }
 
     /// Whether the quiz runs against a clock.
@@ -61,6 +111,28 @@ struct Quiz: Identifiable, Equatable, Sendable, Codable {
 
     /// The most recent attempt, when one exists.
     var latestAttempt: QuizAttempt? { attempts.first }
+
+    /// The average rating across all reviews, or `nil` if there are no ratings.
+    var averageRating: Double? {
+        let total = ratings.reduce(0) { $0 + $1.rating }
+        return ratings.isEmpty ? nil : Double(total) / Double(ratings.count)
+    }
+
+    static func makeJoinCode(for id: String) -> String {
+        let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+        var hash: UInt32 = 2166136261
+        for byte in id.utf8 {
+            hash = (hash ^ UInt32(byte)) &* 16777619
+        }
+        var code = ""
+        var value = hash
+        for _ in 0..<6 {
+            let index = Int(value % UInt32(alphabet.count))
+            code.append(alphabet[index])
+            value = (value &* 1103515245 &+ 12345) & 0x7fff_ffff
+        }
+        return code
+    }
 }
 
 /// One generated question. Options are always four, with exactly one correct.
@@ -143,6 +215,21 @@ struct QuizTopicScore: Equatable, Sendable {
 
     var fraction: Double { total == 0 ? 0 : Double(correct) / Double(total) }
     var percent: Int { Int((fraction * 100).rounded()) }
+}
+
+/// One learner's 1–5 rating for a quiz.
+struct QuizRating: Identifiable, Equatable, Sendable, Codable {
+    let id: String
+    let reviewerUid: String
+    var rating: Int
+    let createdAt: Date
+
+    init(reviewerUid: String, rating: Int, createdAt: Date = .now) {
+        self.id = reviewerUid
+        self.reviewerUid = reviewerUid
+        self.rating = min(5, max(1, rating))
+        self.createdAt = createdAt
+    }
 }
 
 extension Quiz {

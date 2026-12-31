@@ -1,0 +1,83 @@
+/* F09 Group revision spaces — feature-local copy, read through `GroupCopy`.
+   Keys the shared `Localizable.strings` already carries (Pinned resources, Chat, Study plan,
+   Members, Nothing pinned yet., Nothing shared here yet., Start group quiz) are NOT repeated
+   here; they stay in `L10n`. */
+
+/* The question count beside a quiz in the host's start-quiz picker. */
+"group.quiz.questions" = "%1$d questions";
+
+/* The board's exam countdown card. */
+"group.examCountdown" = "Exam countdown";
+"group.noExamDate" = "No exam date yet";
+"group.setDate" = "Set date";
+"group.editExam" = "Edit exam date";
+
+/* The exam sheet asks for the exam or SUBJECT NAME — the key it used to borrow
+   ("plan.examDatesHeading", "When are your exams?") answered a question the field was not asking,
+   because the field takes a name and the date has its own row below it. */
+"group.examNameLabel" = "Exam or subject name";
+"group.examNamePlaceholder" = "e.g. Database revision";
+"group.countdown.today" = "Today";
+"group.countdown.day" = "1 day";
+"group.countdown.days" = "%1$d days";
+"group.countdown.dayAgo" = "1 day ago";
+"group.countdown.daysAgo" = "%1$d days ago";
+
+/* The shared study plan card. */
+"group.plan.progress" = "%1$d of %2$d done";
+"group.addTask" = "Add task";
+
+/* Pinned resources. */
+"group.pinNew" = "Pin new";
+"group.pinnedBy" = "Pinned by %1$@";
+
+/* The members stack and the chat button's unread dot. */
+"group.members.more" = "+%1$d";
+"group.unreadMessages" = "Unread messages";
+
+/* Removing a shared item from the board — a reference, not the artefact. */
+"group.unshare" = "Remove from group";
+
+/* The owner's edit sheet: name, icon and colour. */
+"group.editGroup" = "Edit group";
+"group.iconHeading" = "Icon";
+"group.colourHeading" = "Colour";
+"group.color.blue" = "Blue";
+"group.color.teal" = "Teal";
+"group.color.rose" = "Rose";
+"group.color.amber" = "Amber";
+"group.color.mint" = "Mint";
+"group.color.cyan" = "Cyan";
+"group.color.lime" = "Lime";
+"group.color.slate" = "Slate";
+"group.icon.people" = "People";
+"group.icon.books" = "Books";
+"group.icon.study" = "Study";
+"group.icon.maths" = "Maths";
+"group.icon.science" = "Science";
+"group.icon.mind" = "Mind";
+"group.icon.world" = "World";
+"group.icon.music" = "Music";
+
+/* The board header's streak chip. */
+"group.streak.days" = "%1$d-day streak";
+"group.streak.none" = "Chat today to start a streak";
+
+/* Group options: delete (owner) and leave (member). */
+"group.options" = "Group options";
+"group.deleteGroup" = "Delete group";
+"group.deletedTitle" = "Group deleted";
+"group.deletedMessage" = "This group was deleted by its owner";
+"group.deleteConfirmTitle" = "Delete this group?";
+"group.deleteConfirmBody" = "This removes the group, its chat and everything shared in it, for everyone. It cannot be undone.";
+"group.leaveGroup" = "Leave group";
+"group.leaveConfirmTitle" = "Leave this group?";
+"group.leaveConfirmBody" = "You will stop seeing its chat and shared items. You can join again with the invite code.";
+"group.leaveBlockedTitle" = "The owner cannot leave";
+"group.leaveBlockedBody" = "You own this group. Delete it instead, or hand it on to someone else.";
+
+/* Plan limits: how many groups a plan allows, and how full a group may be. */
+"group.groupsUsed" = "Private groups used: %1$d of %2$d";
+"group.membersOfLimit" = "%1$d of %2$d members";
+"group.limitCreate" = "Your %1$@ plan allows %2$d private groups at once. Delete one, or move up a plan, to make another.";
+"group.limitJoin" = "This group is full: %1$d members is the limit on the owner's %2$@ plan.";

@@ -21,8 +21,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 /** Plan catalogue. Mirrors docs/04 §6. Prices are VAT-INCLUSIVE, in BHD fils. */
 export const PLANS: Record<string, { monthly: number; annual: number }> = {
-  plus: { monthly: 1900, annual: 19000 },
-  pro: { monthly: 4900, annual: 49000 },
+  plus: { monthly: 2900, annual: 19000 },
+  pro: { monthly: 7500, annual: 49000 },
 };
 
 /** Bahrain VAT, mirroring `PaymentCatalogue.vatPercent` in the app. Baked into the price. */

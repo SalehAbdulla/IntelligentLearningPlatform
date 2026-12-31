@@ -52,19 +52,22 @@ final class QuizGenerateViewModel {
     private let quizStore: any QuizStore
     private let router: AIRouter
     private let learningStyle: LearningStyle
+    private let ownerUid: String?
 
     init(
         initialMaterial: Material?,
         materialStore: any MaterialStore,
         quizStore: any QuizStore,
         router: AIRouter,
-        learningStyle: LearningStyle = .visual
+        learningStyle: LearningStyle = .visual,
+        ownerUid: String? = nil
     ) {
         self.materialStore = materialStore
         self.quizStore = quizStore
         self.router = router
         self.learningStyle = learningStyle
         self.selectedMaterial = initialMaterial
+        self.ownerUid = ownerUid
     }
 
     // MARK: Phase
@@ -184,7 +187,8 @@ final class QuizGenerateViewModel {
             materialId: selectedMaterial?.id,
             questionType: questionType ?? .mixed,
             questions: questions,
-            timerMinutes: timerEnabled ? timerMinutes : nil
+            timerMinutes: timerEnabled ? timerMinutes : nil,
+            ownerUid: ownerUid
         )
 
         do {

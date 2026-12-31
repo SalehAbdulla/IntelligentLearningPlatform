@@ -81,6 +81,9 @@ struct SummaryRequest: Sendable {
     /// the behaviour the app shipped with. `var` rather than `let` for the reason `FlashcardRequest`
     /// documents: a `let` with a default is dropped from the memberwise initialiser.
     var focusTopics: String = ""
+
+    /// The key points the student kept when recreating a summary. Empty means a normal summary.
+    var keptKeyPoints: [String] = []
 }
 
 struct FlashcardRequest: Sendable {
@@ -130,6 +133,8 @@ enum AIError: Error, Equatable {
     case unavailable(AIUnavailableReason)
     /// The engine ran but failed.
     case generationFailed(String)
+    /// The engine is overloaded and stayed so after a retry.
+    case busy
     /// Nothing worth generating from.
     case emptySource
     /// The source exceeds the engine's context window.
@@ -143,7 +148,7 @@ enum AIError: Error, Equatable {
     var asAppError: AppError {
         switch self {
         case .unavailable(.quotaExhausted):
-            .aiQuotaExceeded(resetsAt: Self.nextMidnight())
+            .aiQuotaExceeded(renewsAt: Self.nextMonthStart())
         case .unavailable(.simulatorUnsupported),
              .unavailable(.deviceNotEligible),
              .unavailable(.appleIntelligenceNotEnabled),
@@ -158,6 +163,8 @@ enum AIError: Error, Equatable {
             .notPermitted
         case .unavailable(.notImplemented), .generationFailed, .invalidOutput:
             .server(reference: "ai-\(UUID().uuidString.prefix(6))")
+        case .busy:
+            .aiBusy
         case .emptySource:
             .materialUnreadable(reason: "There wasn't enough text in that material to work with.")
         case .sourceTooLong:
@@ -167,8 +174,12 @@ enum AIError: Error, Equatable {
         }
     }
 
-    private static func nextMidnight() -> Date {
-        Calendar.current.startOfDay(for: Date()).addingTimeInterval(86_400)
+    /// The first instant of the next calendar month — when a monthly allowance is replaced.
+    ///
+    /// Calendar arithmetic rather than `+ 86_400 * 30`: months differ in length, and a student in
+    /// February must not be told their allowance renews in March's date.
+    private static func nextMonthStart() -> Date {
+        AIUsageMonth.nextStart(after: Date())
     }
 }
 

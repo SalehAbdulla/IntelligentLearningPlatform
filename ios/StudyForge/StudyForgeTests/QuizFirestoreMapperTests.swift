@@ -76,7 +76,8 @@ struct QuizFirestoreMapperTests {
             questionType: .mixed,
             questions: [question("q1")],
             timerMinutes: 15,
-            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000),
+            ownerUid: "u1"
         )
         let document = QuizFirestoreMapper.quizDocument(original, ownerUid: "u1")
         let restored = try #require(QuizFirestoreMapper.quiz(from: document, id: "z1", questions: original.questions, attempts: []))

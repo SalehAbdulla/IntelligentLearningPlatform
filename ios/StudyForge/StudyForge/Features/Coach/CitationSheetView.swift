@@ -17,40 +17,85 @@ struct CitationSheetView: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showsScore = false
+
+    private var relevance: Int { Int((citation.score * 100).rounded()) }
+
+    private var relevanceTint: Color {
+        switch citation.score {
+        case 0.7...: ColorTokens.success
+        case 0.4..<0.7: ColorTokens.warning
+        default: ColorTokens.textTertiary
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s5) {
-                    VStack(alignment: .leading, spacing: Spacing.s1) {
-                        Text(citation.materialTitle)
-                            .font(.sfBodyEmph)
-                            .foregroundStyle(ColorTokens.textPrimary)
+                    HStack(alignment: .top, spacing: Spacing.s3) {
+                        Image(systemName: "doc.text.fill")
+                            .font(.sfTitleS)
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(width: 44, height: 44)
+                            .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.m))
+                            .accessibilityHidden(true)
 
-                        if let page = citation.pageLabel {
-                            Text(page)
-                                .font(.sfFootnote)
-                                .foregroundStyle(ColorTokens.textSecondary)
+                        VStack(alignment: .leading, spacing: Spacing.s1) {
+                            Text(citation.materialTitle)
+                                .font(.sfBodyEmph)
+                                .foregroundStyle(ColorTokens.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            if let page = citation.pageLabel {
+                                Label(page, systemImage: "bookmark.fill")
+                                    .font(.sfFootnote)
+                                    .foregroundStyle(ColorTokens.textSecondary)
+                            }
                         }
-
-                        Text(L10n.coachRelevance.string(Int((citation.score * 100).rounded())))
-                            .font(.sfFootnote)
-                            .foregroundStyle(ColorTokens.textTertiary)
                     }
                     .accessibilityElement(children: .combine)
 
                     VStack(alignment: .leading, spacing: Spacing.s2) {
-                        Text(L10n.coachPassage.string)
-                            .font(.sfSubhead)
+                        Text(L10n.coachRelevance.string(relevance))
+                            .font(.sfFootnote.weight(.semibold))
                             .foregroundStyle(ColorTokens.textSecondary)
+                            .contentTransition(.numericText())
+
+                        GeometryReader { geometry in
+                            ZStack(alignment: .leading) {
+                                Capsule()
+                                    .fill(ColorTokens.outline)
+                                Capsule()
+                                    .fill(relevanceTint)
+                                    .frame(width: geometry.size.width * CGFloat(showsScore ? min(max(citation.score, 0), 1) : 0))
+                            }
+                        }
+                        .frame(height: 8)
+                        .accessibilityHidden(true)
+                    }
+                    .accessibilityElement(children: .combine)
+
+                    VStack(alignment: .leading, spacing: Spacing.s2) {
+                        Label(L10n.coachPassage.string, systemImage: "quote.opening")
+                            .font(.sfSubhead)
+                            .foregroundStyle(ColorTokens.onPrimaryContainer)
 
                         Text(citation.snippet)
                             .font(.sfCallout)
                             .foregroundStyle(ColorTokens.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(Spacing.s4)
                     .background(ColorTokens.primaryContainer, in: .rect(cornerRadius: Radius.l))
+                    .overlay(alignment: .leading) {
+                        UnevenRoundedRectangle(topLeadingRadius: Radius.l, bottomLeadingRadius: Radius.l)
+                            .fill(ColorTokens.primary)
+                            .frame(width: 4)
+                    }
                     .accessibilityElement(children: .combine)
                 }
                 .padding(Layout.screenMargin)
@@ -63,6 +108,11 @@ struct CitationSheetView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.commonDone.string) { dismiss() }
+                }
+            }
+            .onAppear {
+                withAnimation(Motion.respecting(Motion.emphasis, reduceMotion: reduceMotion).delay(reduceMotion ? 0 : 0.15)) {
+                    showsScore = true
                 }
             }
         }

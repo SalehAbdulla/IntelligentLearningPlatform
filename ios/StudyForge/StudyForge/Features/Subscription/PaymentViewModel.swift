@@ -42,16 +42,117 @@ final class PaymentViewModel {
 
     private let gateway: any PaymentGateway
 
-    init(order: Order, gateway: any PaymentGateway) {
+    /// Where the student's saved cards live, read to resolve which card a Card payment uses.
+    ///
+    /// Injected like the gateway, and for the same reason: this type has to be constructible in a
+    /// test with no container, no disk and no Firebase project. Every read is scoped to
+    /// `order.uid`, which is why no uid parameter is needed — the order already names the account
+    /// the money comes from, and a card read for any other account would be a bug.
+    private let savedCards: any SavedCardStore
+
+    /// Where the account's reward coupons live, and the coupon this checkout offered.
+    ///
+    /// The coupon is spent HERE and nowhere earlier: applying it to the order summary writes
+    /// nothing, so a decline — or a student who changes their mind on this screen — must leave the
+    /// reward usable. Optional so a payment that carries no coupon needs no store at all.
+    private let rewardCoupons: (any RewardCouponStore)?
+    private let rewardCoupon: RewardCoupon?
+
+    /// The clock the coupon's `usedAt` is stamped with, injected so a test can pin it.
+    private let now: () -> Date
+
+    /// The card a Card payment would use, or `nil` when the student has saved none.
+    private(set) var defaultCard: SavedCard?
+
+    /// Whether `defaultCard` reflects a completed read.
+    ///
+    /// Kept apart from `defaultCard == nil` so the screen can tell "no card saved" from "not read
+    /// yet": the hint belongs to the first and must not flash during the second.
+    private(set) var hasLoadedCards = false
+
+    init(
+        order: Order,
+        gateway: any PaymentGateway,
+        savedCards: any SavedCardStore,
+        rewardCoupons: (any RewardCouponStore)? = nil,
+        rewardCoupon: RewardCoupon? = nil,
+        now: @escaping () -> Date = { .now }
+    ) {
         self.order = order
         self.gateway = gateway
+        self.savedCards = savedCards
+        self.rewardCoupons = rewardCoupons
+        self.rewardCoupon = rewardCoupon
+        self.now = now
     }
 
     // MARK: Derived
 
-    var methods: [PaymentMethod] { PaymentMethod.allCases }
+    /// The methods L04 offers, in the enum's declarative order.
+    ///
+    /// KNET is deliberately NOT offered in this sprint's simulated flow: the order summary on L03
+    /// names card, BenefitPay and Apple Pay, and a fourth row on the next screen would contradict
+    /// the sentence the student just read. This filters the MENU, not the data model — the `knet`
+    /// case, `PaymentRecord`, every gateway, the backend and `methodName(_:)` still understand it,
+    /// so a stored KNET receipt (from Tap, or from a student's history) still renders and is still
+    /// labelled "KNET". Removing the case instead would break reading those records.
+    var methods: [PaymentMethod] { PaymentMethod.allCases.filter { $0 != .knet } }
 
     var isProcessing: Bool { if case .processing = phase { return true }; return false }
+
+    /// Whether the selected method cannot be charged without a saved card.
+    ///
+    /// Only Card: BenefitPay and Apple Pay hand the student off to their own flow, and the card
+    /// list has nothing to say about them.
+    var requiresSavedCard: Bool { method == .card }
+
+    /// Whether a payment method is needed at all.
+    ///
+    /// A wallet that covers the order needs no card: charging BHD 0.000 to a card to satisfy a
+    /// screen would be theatre, and the design says so — "if it covers the total, no payment method
+    /// is needed".
+    var requiresPaymentMethod: Bool { order.totalFils > 0 }
+
+    /// The credit this order spends, for the note on the method screen.
+    var walletAppliedFils: Int { order.walletFils }
+
+    /// "Your wallet covers this order." — the note shown instead of a method picker.
+    var walletCoversNote: String { L10n.subscriptionWalletCoversOrder.string }
+
+    /// The sandbox hint: which card number the simulated gateway declines.
+    ///
+    /// Said on the method screen rather than discovered by the tester, because an unexplained
+    /// decline reads as a bug in the app rather than as a feature of the sandbox.
+    var sandboxDeclineHint: String { L10n.subscriptionSandboxDeclineHint.string }
+
+    /// Whether Pay can start. A Card payment needs a default card; the other methods do not, and a
+    /// wallet-covered order needs neither.
+    ///
+    /// False until the card read completes, which is the safe direction: a button that starts
+    /// disabled cannot charge a card the app has not confirmed exists.
+    var canPay: Bool {
+        !requiresPaymentMethod || !requiresSavedCard || defaultCard != nil
+    }
+
+    /// The Card row's second line: "Visa •••• 4242 · default", or "Add a card" when none is saved.
+    ///
+    /// It names the DEFAULT card rather than the first one, because that is the card `pay()` would
+    /// use — the row and the button must not disagree about which card is behind the payment.
+    var cardRowSummary: String {
+        guard let defaultCard else { return L10n.savedCardsAdd.string }
+        let line = L10n.savedCardsCardLine.string(defaultCard.brand, defaultCard.last4)
+        return L10n.savedCardsDefaultLine.string(line)
+    }
+
+    /// The hint under Pay when a Card payment has no card to use.
+    ///
+    /// `nil` in every other state: no card selected, a card already saved, or a read that has not
+    /// finished — none of those is something the student has to fix.
+    var cardRequiredHint: String? {
+        requiresPaymentMethod && requiresSavedCard && hasLoadedCards && defaultCard == nil
+            ? L10n.subscriptionCardRequiredHint.string
+            : nil
+    }
 
     var receipt: PaymentRecord? {
         if case .succeeded(let receipt, _) = phase { return receipt }
@@ -84,8 +185,12 @@ final class PaymentViewModel {
     var otherMethodTitle: String { L10n.subscriptionOtherMethod.string }
     var doneTitle: String { L10n.commonDone.string }
 
-    /// The primary button: "Pay BHD 4.900".
-    var payTitle: String { L10n.subscriptionPay.string(MoneyText.price(order.totalFils)) }
+    /// The primary button: "Pay BHD 4.900", or "Complete order" when the wallet covers everything.
+    var payTitle: String {
+        requiresPaymentMethod
+            ? L10n.subscriptionPay.string(MoneyText.price(order.totalFils))
+            : L10n.subscriptionCompleteOrder.string
+    }
 
     var successBody: String {
         guard let subscription = subscriptionFromPhase else { return "" }
@@ -109,7 +214,13 @@ final class PaymentViewModel {
     }
 
     /// The method as the receipt shows it — with the last four when there is a card.
+    ///
+    /// A wallet-only order names the WALLET: no payment method took any money, and printing "Card"
+    /// over a charge the card never saw would be a receipt that lies about how it was paid.
     func receiptMethodLabel(_ receipt: PaymentRecord) -> String {
+        if receipt.amountFils == 0 && receipt.walletFils > 0 {
+            return L10n.subscriptionWallet.string
+        }
         var label = methodName(receipt.method)
         if let last4 = receipt.last4 {
             label += " \(L10n.subscriptionCardEnding.string(last4))"
@@ -117,14 +228,27 @@ final class PaymentViewModel {
         return label
     }
 
-    /// The receipt's detail lines: amount, method, reference and date.
+    /// The receipt's detail lines: amount, wallet used, method, reference and date.
     func receiptRows(_ receipt: PaymentRecord) -> [DetailRow] {
-        [
+        var rows = [
             DetailRow(
                 id: "amount",
                 label: L10n.subscriptionReceiptAmount.string,
                 value: MoneyText.price(receipt.amountFils)
             ),
+        ]
+
+        // Only when the wallet actually paid part of it: a "Wallet BHD 0.000" row on every receipt
+        // is noise, and noise on a receipt is what makes people stop reading it.
+        if receipt.walletFils > 0 {
+            rows.append(DetailRow(
+                id: "wallet",
+                label: L10n.subscriptionWalletUsed.string,
+                value: MoneyText.price(receipt.walletFils)
+            ))
+        }
+
+        rows.append(contentsOf: [
             DetailRow(
                 id: "method",
                 label: L10n.subscriptionReceiptMethod.string,
@@ -140,7 +264,9 @@ final class PaymentViewModel {
                 label: L10n.subscriptionReceiptDate.string,
                 value: receipt.paidAt.formatted(date: .abbreviated, time: .shortened)
             ),
-        ]
+        ])
+
+        return rows
     }
 
     /// L08's "unlocked features" — the entitlements of the plan just bought, read from the
@@ -149,8 +275,8 @@ final class PaymentViewModel {
         let unlimited = L10n.subscriptionUnlimited.string
         func count(_ value: Int?) -> String { value.map(String.init) ?? unlimited }
 
-        // `dailyAIGenerationLimit` uses `Int.max` for unlimited, so it is masked here.
-        let ai = plan.dailyAIGenerationLimit == .max ? unlimited : "\(plan.dailyAIGenerationLimit)"
+        // `monthlyAIGenerationLimit` uses `Int.max` for unlimited, so it is masked here.
+        let ai = plan.monthlyAIGenerationLimit == .max ? unlimited : "\(plan.monthlyAIGenerationLimit)"
 
         return [
             DetailRow(id: "ai", label: L10n.subscriptionFeatureAI.string, value: ai),
@@ -161,17 +287,55 @@ final class PaymentViewModel {
 
     // MARK: Actions
 
+    /// Reads the account's saved cards so the Card row can name the card a payment would use.
+    ///
+    /// A store failure is deliberately NOT surfaced as a screen error: the picker still works for
+    /// BenefitPay and Apple Pay, and a card list that could not be read must not look like a
+    /// declined payment. It leaves `defaultCard` nil, which disables Card — the safe direction,
+    /// because a disabled button charges nothing.
+    func loadSavedCards() async {
+        let cards = (try? await savedCards.cards(for: order.uid)) ?? []
+        defaultCard = SavedCardRules.normalised(cards).first(where: \.isDefault)
+        hasLoadedCards = true
+    }
+
+    /// Takes the card the student chose (or just saved) on the saved-cards screen.
+    ///
+    /// It does NOT charge: the card selects what Pay would use, and pressing Pay stays the
+    /// student's decision. `hasLoadedCards` is set because the card came from the store, which the
+    /// saved-cards screen has just read and written.
+    func selectCard(_ card: SavedCard) {
+        defaultCard = card
+        hasLoadedCards = true
+        error = nil
+    }
+
     /// Requests the charge. On success the ENTITLEMENT comes back from the gateway, which
     /// is the only writer of it — this view model never decides that a plan is owned.
     func pay() async {
         guard !isProcessing else { return }
+        // A Card payment with no saved card has nothing to charge: refuse BEFORE the gateway is
+        // asked, so the screen cannot begin a payment the student has no card for. The button is
+        // disabled in this state too; this is the second lock, not the only one.
+        guard canPay else { return }
         error = nil
         phase = .processing
 
         do {
-            switch try await gateway.startCheckout(order: order, method: method) {
+            var charged = order
+            // The card's last four are attached ONLY when a card is what pays: a wallet-only order
+            // has no card behind it, and attaching the default card's digits would both put the
+            // wrong method on the receipt and hand the sandbox's 0002 rule a card that was never
+            // used. That rule therefore only ever sees a real card charge.
+            if method == .card && order.totalFils > 0 {
+                charged.cardLast4 = defaultCard?.last4
+            }
+            switch try await gateway.startCheckout(order: charged, method: method) {
             case .succeeded(let subscription, let receipt):
                 phase = .succeeded(receipt: receipt, subscription: subscription)
+                // Spent LAST, and only now: the reward is consumed by money actually moving, so a
+                // decline below leaves the coupon usable.
+                await spendRewardCoupon()
             case .failed(let reason):
                 phase = .failed(reason: reason)
             case .cancelled:
@@ -183,6 +347,20 @@ final class PaymentViewModel {
             self.error = AppError.from(error)
             phase = .choosing
         }
+    }
+
+    /// Marks the checkout's reward coupon spent, once the payment has succeeded.
+    ///
+    /// Marked by the coupon's unique id, not its code: a tier can be issued more than once, and a
+    /// lapsed coupon sharing the code must not be the row that gets stamped. That is also what makes
+    /// the stars leave the balance at the right moment — the voucher is spent here and nowhere else.
+    ///
+    /// A store failure is deliberately swallowed: the payment HAS gone through, and turning a
+    /// successful purchase into a failed screen because a discount marker could not be written would
+    /// be a worse outcome than a coupon that stays usable. No money moves either way.
+    private func spendRewardCoupon() async {
+        guard let coupon = rewardCoupon, let rewardCoupons else { return }
+        try? await rewardCoupons.markUsed(coupon.id, for: order.uid, at: now())
     }
 
     /// L09's "try another method" — back to the picker with the failure cleared.

@@ -18,6 +18,10 @@ enum BookmarkCopy {
 
     /// The label the reusable save control announces (its icon is decorative).
     static var saveAction: String { text("bookmark.action.save") }
+    static var addFolderTitle: String { text("bookmark.folder.add.title") }
+    static var addFolderEmptyTitle: String { text("bookmark.folder.add.empty.title") }
+    static var addFolderEmptyBody: String { text("bookmark.folder.add.empty.body") }
+    static var cancelTitle: String { text("bookmark.action.cancel") }
 
     /// The friendly state shown when a bookmark cannot be opened — the artefact is gone, or this
     /// build has no integrator for its type.

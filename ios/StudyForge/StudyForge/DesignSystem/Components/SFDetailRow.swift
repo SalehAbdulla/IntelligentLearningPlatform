@@ -57,6 +57,53 @@ struct SFDetailRow: View {
     }
 }
 
+/// A `DetailRow` inside a **grouped card**, with the card's own row metrics: 16 pt horizontal and
+/// 14 pt vertical padding, a 52 pt minimum height, and a value in a semibold, monospaced-digit,
+/// trailing style. `SFDetailRow` is a bare label/value line with NO padding — the Profile's
+/// "Your studies" sections added the padding themselves, and a card that dropped its
+/// `SFDetailRow`s straight into `SFGroupedCard` (the Teaching card) sat flush against the card's
+/// edges. This is the row to use in a grouped card so the padding cannot be forgotten again.
+struct SFDetailGroupRow: View {
+
+    let row: DetailRow
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s3) {
+            Text(row.label)
+                .font(.sfCallout)
+                .foregroundStyle(ColorTokens.textSecondary)
+
+            Spacer(minLength: Spacing.s3)
+
+            Text(row.value)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.textPrimary)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+        }
+        .padding(.horizontal, Spacing.s4)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.label)
+        .accessibilityValue(row.value)
+    }
+}
+
+/// The hairline between two `SFDetailGroupRow`s, inset to the start of the TEXT: the row's 16 pt
+/// leading padding — the same inset `SFGroupedDivider` uses (56 pt) is for icon rows; a detail
+/// row has no icon square, so the line starts at its label.
+struct SFDetailGroupDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(ColorTokens.hairline)
+            .frame(height: 1)
+            .padding(.leading, Spacing.s4)
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Previews
 
 #Preview("SFDetailRow") {

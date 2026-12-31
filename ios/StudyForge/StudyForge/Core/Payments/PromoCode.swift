@@ -18,30 +18,82 @@
 
 import Foundation
 
-/// A promotional discount: a percentage off a list price.
+/// A discount code: a percentage off (a typed promo) or a fixed amount off (a star coupon).
+///
+/// WHY ONE TYPE FOR BOTH
+/// ---------------------
+/// `Order.build` applies exactly one discount, and it already knows how to do it: a code and a
+/// number of fils off. A star coupon is the same shape with a FIXED amount instead of a
+/// percentage, so modelling it as a second discount type would give the order, the VAT split and
+/// the receipt a second arithmetic to keep right. Here the two forms differ in one enum and nowhere
+/// else, and the checkout keeps its single path.
+///
+/// WHY A STAR COUPON IS NOT A PERCENTAGE
+/// -------------------------------------
+/// Its value is published in money — BHD 0.580 off Plus, BHD 1.500 off Pro — and a percentage is
+/// not the same promise: 20 % of an annual price is a different amount every time the price moves,
+/// and a coupon that "lasts 30 days" would be worth less the day after a price cut. The fixed
+/// amount is what the student was told they earned.
 struct PromoCode: Identifiable, Equatable, Sendable, Codable {
+
+    /// How a code takes money off the list price.
+    enum Discount: Equatable, Sendable, Codable {
+
+        /// Whole percent off — the ONLY form a TYPED code takes.
+        case percent(Int)
+
+        /// A fixed number of fils off — the form a star coupon takes.
+        case fixed(Int)
+    }
 
     /// The stored code, already upper-cased (see `normalise`).
     let code: String
 
-    /// Whole percent off. Clamped at construction so no code can discount more than 100 %.
-    let percentOff: Int
+    /// The discount this code applies.
+    let discount: Discount
 
     var id: String { code }
 
+    /// Whole percent off, or `nil` when the code carries a fixed amount instead.
+    var percentOff: Int? {
+        if case .percent(let value) = discount { return value }
+        return nil
+    }
+
+    /// The fixed amount off in fils, or `nil` when the code carries a percentage instead.
+    var fixedFils: Int? {
+        if case .fixed(let value) = discount { return value }
+        return nil
+    }
+
+    /// A percentage code. Clamped at construction so no code can discount more than 100 %.
     init(code: String, percentOff: Int) {
         self.code = PromoCode.normalise(code)
-        self.percentOff = max(0, min(100, percentOff))
+        self.discount = .percent(max(0, min(100, percentOff)))
+    }
+
+    /// A fixed-amount code — a star coupon's form.
+    init(code: String, fixedFils: Int) {
+        self.code = PromoCode.normalise(code)
+        self.discount = .fixed(max(0, fixedFils))
     }
 
     /// The discount, in fils, on a VAT-INCLUSIVE list amount.
     ///
-    /// Rounded DOWN: a promo may never discount more than its stated percentage once
-    /// rounding is applied, so the charged total can only ever be the same or higher than
-    /// the student was shown — never a surprise. (A discount that rounds UP is a receipt
-    /// that does not match the order summary.)
+    /// A percentage is rounded DOWN: a promo may never discount more than its stated percentage
+    /// once rounding is applied, so the charged total can only ever be the same or higher than the
+    /// student was shown — never a surprise. (A discount that rounds UP is a receipt that does not
+    /// match the order summary.)
+    ///
+    /// A fixed amount is capped at the list price, so a coupon larger than the order takes it to
+    /// zero rather than below it — the same cap `Order.build` applies to store credit.
     func discountFils(on listFils: Int) -> Int {
-        Int((Double(listFils) * Double(percentOff) / 100).rounded(.down))
+        switch discount {
+        case .percent(let percentOff):
+            return Int((Double(listFils) * Double(percentOff) / 100).rounded(.down))
+        case .fixed(let fils):
+            return max(0, min(fils, listFils))
+        }
     }
 
     /// Trims and upper-cases raw input so `" study20 "` matches `STUDY20`.

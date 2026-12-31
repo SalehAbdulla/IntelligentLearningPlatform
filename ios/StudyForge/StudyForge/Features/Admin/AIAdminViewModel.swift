@@ -13,9 +13,9 @@
 //
 //  WHY IT READS THE GOVERNOR'S LIVE NUMBERS
 //  ----------------------------------------
-//  "Cost today" is not a stored field — it is the governor's own counter and ceiling, read through
-//  the object the router actually spends against. A copy would be a second source of truth for the
-//  one number this screen exists to show.
+//  "Cost this month" is not a stored field — it is the governor's own counter and ceiling, read
+//  through the object the router actually spends against. A copy would be a second source of truth
+//  for the one number this screen exists to show.
 //
 
 import Foundation
@@ -63,11 +63,11 @@ final class AIAdminViewModel {
 
     // MARK: Live numbers
 
-    /// Cloud generations spent today, read from the governor the router spends against.
-    var usedToday: Int { governor.usedToday }
+    /// Cloud generations spent this month, read from the governor the router spends against.
+    var usedThisMonth: Int { governor.usedThisMonth }
 
     /// The plan's own ceiling, before any override.
-    var planLimit: Int { governor.plan.dailyAIGenerationLimit }
+    var planLimit: Int { governor.plan.monthlyAIGenerationLimit }
 
     /// The ceiling that would apply if Save were pressed now.
     var effectiveQuota: Int { usesPlanDefaultQuota ? planLimit : quotaOverride }
@@ -84,7 +84,7 @@ final class AIAdminViewModel {
     private var currentConfiguration: AIConfiguration {
         AIConfiguration(
             policy: policy,
-            dailyQuotaOverride: usesPlanDefaultQuota ? nil : quotaOverride
+            monthlyQuotaOverride: usesPlanDefaultQuota ? nil : quotaOverride
         )
     }
 
@@ -107,6 +107,21 @@ final class AIAdminViewModel {
     func quotaValueTitle(_ value: Int) -> String { L10n.adminQuotaValue.string(value) }
     func costUsedTitle(used: Int, limit: Int) -> String { L10n.adminCostUsed.string(used, limit) }
 
+    // MARK: Audit lifecycle (K05)
+
+    /// The lifecycle badge for one trail entry, or `nil` when the entry is not part of a lifecycle.
+    ///
+    /// K07 shows the SAME trail K08 does, so it has to show the same lifecycle state: an attempt or a
+    /// failure rendered here without its badge would read as a completed decision on this screen.
+    func outcomeTitle(_ entry: AuditEntry) -> String? {
+        entry.outcome.map { AdminCopy.auditOutcome($0) }
+    }
+
+    /// The glyph beside the badge. Only meaningful when `outcomeTitle(_:)` is non-nil.
+    func outcomeSymbol(_ entry: AuditEntry) -> String {
+        entry.outcome?.symbolName ?? "circle"
+    }
+
     // MARK: Actions
 
     func load() async {
@@ -118,8 +133,8 @@ final class AIAdminViewModel {
             let configuration = try await store.configuration()
             loadedConfiguration = configuration
             policy = configuration.policy
-            usesPlanDefaultQuota = configuration.dailyQuotaOverride == nil
-            quotaOverride = configuration.dailyQuotaOverride ?? 20
+            usesPlanDefaultQuota = configuration.monthlyQuotaOverride == nil
+            quotaOverride = configuration.monthlyQuotaOverride ?? 20
             auditLog = try await store.auditLog()
         } catch {
             self.error = AppError.from(error)
@@ -152,12 +167,12 @@ final class AIAdminViewModel {
     /// Pushes the stored settings into the running router and governor.
     private func apply(_ configuration: AIConfiguration) {
         router.policy = configuration.policy
-        governor.limitOverride = configuration.dailyQuotaOverride
+        governor.limitOverride = configuration.monthlyQuotaOverride
     }
 
     /// The audit line, in a sentence an auditor can read.
     private func detail(for configuration: AIConfiguration) -> String {
-        let quota = configuration.dailyQuotaOverride.map { quotaValueTitle($0) } ?? planDefaultTitle
+        let quota = configuration.monthlyQuotaOverride.map { quotaValueTitle($0) } ?? planDefaultTitle
         return "\(configuration.policy.title) · \(quota)"
     }
 }

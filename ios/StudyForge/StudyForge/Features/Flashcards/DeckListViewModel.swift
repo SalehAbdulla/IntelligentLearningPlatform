@@ -17,6 +17,9 @@ import Foundation
 final class DeckListViewModel {
 
     private(set) var state: LoadState<[Deck]> = .idle
+    private(set) var deletionError: AppError?
+    private(set) var isDeleting = false
+    var query = ""
 
     private let store: any DeckStore
 
@@ -27,6 +30,15 @@ final class DeckListViewModel {
     // MARK: Derived
 
     var decks: [Deck] { state.value ?? [] }
+
+    /// The decks whose title or cards match the search. All of them when it is empty.
+    var visibleDecks: [Deck] {
+        decks.filter { deck in
+            FlashcardSearch.matches(query, in: [deck.title])
+                || deck.cards.contains { FlashcardSearch.matches(query, in: [deck.title, $0.front, $0.back]) }
+        }
+    }
+
     var isEmpty: Bool { if case .empty = state { return true }; return false }
     var isLoading: Bool { state.isLoading }
     var error: AppError? { if case .failed(let error) = state { return error }; return nil }
@@ -40,7 +52,9 @@ final class DeckListViewModel {
     // MARK: Actions
 
     func load() async {
-        state = .loading
+        if state.value == nil {
+            state = .loading
+        }
         do {
             let decks = try await store.all()
             state = decks.isEmpty ? .empty : .loaded(decks)
@@ -50,11 +64,21 @@ final class DeckListViewModel {
     }
 
     func delete(_ deck: Deck) async {
+        guard !isDeleting else { return }
+        isDeleting = true
+        defer { isDeleting = false }
         do {
             try await store.delete(id: deck.id)
-            await load()
+            deletionError = nil
+            var remaining = decks
+            remaining.removeAll { $0.id == deck.id }
+            state = remaining.isEmpty ? .empty : .loaded(remaining)
         } catch {
-            state = .failed(AppError.from(error))
+            deletionError = AppError.from(error)
         }
+    }
+
+    func dismissDeletionError() {
+        deletionError = nil
     }
 }

@@ -48,6 +48,15 @@ actor FileGroupStore: GroupStore {
         try persist(groups)
     }
 
+    /// Removes a group — AND everything the group owns, because everything it owns is a field of it.
+    ///
+    /// THE CASCADE, IN ONE PLACE
+    /// -------------------------
+    /// This is the cascade: `messages`, `resources`, `tasks` and `readMarkers` are all stored ON the
+    /// record, so `removeAll` here takes the chat, the pinned items, the planner and every unread
+    /// marker with it, and `persist` writes the file without them. Nothing else in the app keeps a
+    /// copy — presence is read from this same store — so there is no second place to clean up and
+    /// none to forget.
     func delete(id: String) async throws {
         var groups = try load()
         groups.removeAll { $0.id == id }

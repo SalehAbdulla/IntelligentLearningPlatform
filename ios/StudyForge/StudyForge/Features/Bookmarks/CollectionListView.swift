@@ -115,7 +115,12 @@ struct CollectionListView: View {
         }
         .sheet(isPresented: $isCreating) { createSheet }
         .sheet(item: $openedDestination) { destination in
-            BookmarkDestinationView(destination: destination, decks: decks, quizzes: quizzes)
+            BookmarkDestinationView(
+                destination: destination,
+                decks: decks,
+                materials: materials,
+                quizzes: quizzes
+            )
         }
         .task { await viewModel.load() }
     }

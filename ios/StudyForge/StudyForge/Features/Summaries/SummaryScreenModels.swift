@@ -7,6 +7,25 @@ enum SummaryStep: Equatable {
     case quotaExceeded
 }
 
+enum SummaryRegeneration: Equatable {
+    case all
+    case keyPoints
+    case keeping([String])
+}
+
+enum SummaryResultFailure: Equatable {
+    case save
+    case delete
+    case regenerate
+}
+
+struct SummaryRestorePoint {
+    let summary: GeneratedSummary
+    let savedSummaryID: String?
+    let hasUnsavedChanges: Bool
+    let savedCreatedAt: Date?
+}
+
 enum SummaryEngine: Equatable {
     case onDevice
     case cloud
@@ -32,10 +51,11 @@ enum SummaryEngine: Equatable {
 
 enum SummaryLimits {
     static let minimumSourceWords = 200
+    static let maximumSourceWords = 20_000
+    static let maximumSourcePages = 150
     static let generationTimeout: Duration = .seconds(60)
-    static let focusMaxCharacters = 120
-    static let focusMaxTopics = 5
-    static let focusMaxTopicCharacters = 40
+    static let focusMaxPoints = 10
+    static let focusMaxPointCharacters = 40
     static let titleMaxCharacters = 80
     static let tldrMaxCharacters = 300
     static let keyPointMaxCharacters = 160
@@ -102,7 +122,11 @@ struct GeneratedSummary: Equatable {
         return lines.joined(separator: "\n")
     }
 
-    func stored(id: String) -> Summary {
+    var settingsLine: String {
+        SummaryCopy.settings(length: length.optionTitle, style: style.optionTitle, language: language.optionTitle)
+    }
+
+    func stored(id: String, createdAt: Date = .now) -> Summary {
         Summary(
             id: id,
             title: title,
@@ -113,8 +137,43 @@ struct GeneratedSummary: Equatable {
             keyPoints: keyPoints,
             glossary: glossary.map { SummaryTerm(term: $0.term, definition: $0.definition) },
             provenance: provenance,
-            tier: tier
+            tier: tier,
+            showsAIDraftLabel: showsAIDraftLabel,
+            createdAt: createdAt
         )
+    }
+
+    func regenerated(with fresh: GeneratedSummary, scope: SummaryRegeneration) -> GeneratedSummary {
+        switch scope {
+        case .all:
+            return fresh
+        case .keyPoints:
+            return GeneratedSummary(
+                title: title,
+                tldr: tldr,
+                keyPoints: fresh.keyPoints,
+                glossary: glossary,
+                showsAIDraftLabel: showsAIDraftLabel,
+                source: fresh.source,
+                style: fresh.style,
+                length: fresh.length,
+                language: fresh.language,
+                provenance: fresh.provenance,
+                tier: fresh.tier
+            )
+        case .keeping(let kept):
+            var recreated = fresh
+            recreated.title = title
+            recreated.keyPoints = kept
+            recreated.showsAIDraftLabel = showsAIDraftLabel
+            return recreated
+        }
+    }
+}
+
+extension Summary {
+    var settingsLine: String {
+        SummaryCopy.settings(length: length.optionTitle, style: style.optionTitle, language: language.optionTitle)
     }
 }
 

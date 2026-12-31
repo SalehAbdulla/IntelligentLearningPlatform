@@ -13,6 +13,7 @@
 //  made, so it is the house pattern rather than an exception.
 //
 
+import Combine
 import SwiftUI
 
 // Accessibility: the timer is one element that announces the time left, the decorative glyphs are hidden,
@@ -21,13 +22,25 @@ import SwiftUI
 struct LiveQuizView: View {
 
     @State private var viewModel: LiveQuizViewModel
+    @State private var selectedRating: Int?
     @Environment(\.dismiss) private var dismiss
+    /// The container, read for the star rule's store and the rater's plan. Optional because a preview
+    /// may not have one; the results screen then still rates the quiz, it just earns no star.
+    @Environment(AppContainer.self) private var container: AppContainer?
 
     /// Drives both clocks: the lobby filling in, and the per-question countdown.
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    init(group: StudyGroup?, me: String, quizStore: any QuizStore) {
-        _viewModel = State(initialValue: LiveQuizViewModel(group: group, me: me, quizStore: quizStore))
+    init(group: StudyGroup?, me: String, quizStore: any QuizStore, initialQuizId: String? = nil, meUid: String? = nil) {
+        _viewModel = State(
+            initialValue: LiveQuizViewModel(
+                group: group,
+                me: me,
+                quizStore: quizStore,
+                initialQuizId: initialQuizId,
+                meUid: meUid
+            )
+        )
     }
 
     private var title: String {
@@ -38,6 +51,8 @@ struct LiveQuizView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s6) {
+                    simulationNotice
+
                     switch viewModel.phase {
                     case .lobby: lobby
                     case .question: question
@@ -53,7 +68,7 @@ struct LiveQuizView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -62,7 +77,12 @@ struct LiveQuizView: View {
                 }
             }
             .task {
+                // The star rule's store and the rater's plan come from the container: the rating is
+                // recorded where the stars card reads, and only a Plus or Pro opinion counts.
+                viewModel.rewardRatings = container?.rewardRatings
+                viewModel.raterPlan = container?.session?.plan
                 await viewModel.load()
+                selectedRating = viewModel.currentUserRating
                 viewModel.readyUp()
             }
             .onReceive(clock) { _ in
@@ -122,24 +142,39 @@ struct LiveQuizView: View {
         if viewModel.hasQuizzes {
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 ForEach(viewModel.quizzes) { quiz in
+                    let isSelected = viewModel.selectedQuizId == quiz.id
+                    let questions = GroupCopy.questionCount(quiz.questions.count)
                     Button { viewModel.selectedQuizId = quiz.id } label: {
                         HStack(spacing: Spacing.s3) {
-                            Image(systemName: viewModel.selectedQuizId == quiz.id
-                                  ? "checkmark.circle.fill" : "circle")
+                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                                 .font(.sfTitleM)
-                                .foregroundStyle(ColorTokens.primary)
+                                .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textTertiary)
                                 .accessibilityHidden(true)
-                            Text(quiz.title)
-                                .font(.sfBodyEmph)
-                                .foregroundStyle(ColorTokens.textPrimary)
-                                .lineLimit(2)
+
+                            VStack(alignment: .leading, spacing: Spacing.s1) {
+                                Text(quiz.title)
+                                    .font(.sfBodyEmph)
+                                    .foregroundStyle(ColorTokens.textPrimary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(questions)
+                                    .font(.sfFootnote)
+                                    .foregroundStyle(ColorTokens.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+
                             Spacer(minLength: 0)
                         }
                         .padding(Spacing.s3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                        .background(
+                            isSelected ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
+                            in: .rect(cornerRadius: Radius.l)
+                        )
+                        .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityLabel("\(quiz.title), \(questions)")
                 }
 
                 SFSegmentedField(
@@ -152,7 +187,10 @@ struct LiveQuizView: View {
                     title: { "\($0)" }
                 )
 
-                SFPrimaryButton(title: viewModel.startTitle) { viewModel.start() }
+                SFPrimaryButton(
+                    title: viewModel.startTitle,
+                    isEnabled: viewModel.selectedQuizId != nil
+                ) { viewModel.start() }
             }
         } else {
             Text(viewModel.noQuizzesTitle)
@@ -329,13 +367,76 @@ struct LiveQuizView: View {
             }
 
             VStack(alignment: .leading, spacing: Spacing.s3) {
-                SFPrimaryButton(title: viewModel.rematchTitle) { viewModel.rematch() }
+                ratingSection
+                SFPrimaryButton(title: viewModel.rematchTitle) {
+                    selectedRating = nil
+                    viewModel.rematch()
+                }
                 Button(viewModel.reviewTitle) { viewModel.toggleReview() }
                     .font(.sfBodyEmph)
                     .foregroundStyle(ColorTokens.primary)
                     .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
             }
+
+            if let average = viewModel.averageRating {
+                Text(String(format: "%.1f ★ average · %@", average, ratingCountText(viewModel.ratingCount)))
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            } else {
+                Text("No ratings yet · 0 ratings")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
         }
+    }
+
+    private var simulationNotice: some View {
+        Label(
+            "Opponents are simulated locally · shared multiplayer is Planned.",
+            systemImage: "info.circle"
+        )
+        .font(.sfCaption)
+        .foregroundStyle(ColorTokens.textSecondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s3)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+    }
+
+    private var ratingSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.s2) {
+            Text("Rate this quiz")
+                .font(.sfSubhead)
+                .foregroundStyle(ColorTokens.textPrimary)
+
+            HStack(spacing: Spacing.s2) {
+                ForEach(1...5, id: \.self) { rating in
+                    Button {
+                        selectedRating = rating
+                        Task { await viewModel.saveRating(rating) }
+                    } label: {
+                        Image(systemName: (selectedRating ?? 0) >= rating ? "star.fill" : "star")
+                            .foregroundStyle(ColorTokens.primary)
+                            .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!viewModel.canCurrentUserRate)
+                    .accessibilityLabel("Rate \(rating) out of 5")
+                }
+            }
+
+            if let selectedRating {
+                Text("Selected \(selectedRating)/5. Ratings are persisted per signed-in account.")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
+
+            Text("Quiz authors cannot rate their own quiz.")
+                .font(.sfCaption)
+                .foregroundStyle(ColorTokens.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s3)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
     }
 
     private func leaderboardRow(rank: Int, player: LiveQuizPlayer) -> some View {
@@ -443,6 +544,10 @@ struct LiveQuizView: View {
         if isCorrect == true { return ColorTokens.success.opacity(0.15) }
         if isMine && isCorrect == false { return ColorTokens.error.opacity(0.15) }
         return ColorTokens.surfaceVariant
+    }
+
+    private func ratingCountText(_ count: Int) -> String {
+        count == 1 ? "1 rating" : "\(count) ratings"
     }
 }
 

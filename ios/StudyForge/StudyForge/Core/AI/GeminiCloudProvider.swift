@@ -56,10 +56,19 @@ final class GeminiCloudProvider: AIProvider {
 
     private let configuration: AICloudConfiguration
     private let session: URLSession
+    private let busyRetryDelay: Duration
+    private let templates: any PromptTemplateStore
 
-    init(configuration: AICloudConfiguration = .shared, session: URLSession = .shared) {
+    init(
+        configuration: AICloudConfiguration = .shared,
+        session: URLSession = .shared,
+        busyRetryDelay: Duration = .seconds(2),
+        templates: any PromptTemplateStore = FirestorePromptTemplateStore.shared
+    ) {
         self.configuration = configuration
         self.session = session
+        self.busyRetryDelay = busyRetryDelay
+        self.templates = templates
     }
 
     /// Available exactly when a key is configured.
@@ -75,10 +84,11 @@ final class GeminiCloudProvider: AIProvider {
 
     func summarize(_ request: SummaryRequest) async throws -> AIGenerated<AISummary> {
         try validate(request.context)
+        let set = await templates.templates()
         let (payload, duration) = try await generate(
             SummaryPayload.self,
             schema: Self.summarySchema,
-            instructions: PromptTemplates.instructions(for: request.context),
+            instructions: PromptTemplates.instructions(for: request.context, templates: set),
             prompt: PromptTemplates.summarize(request)
         )
         return wrap(payload.summary, duration: duration, context: request.context)
@@ -86,32 +96,35 @@ final class GeminiCloudProvider: AIProvider {
 
     func makeFlashcards(_ request: FlashcardRequest) async throws -> AIGenerated<[AIFlashcard]> {
         try validate(request.context)
+        let set = await templates.templates()
         let (payload, duration) = try await generate(
             FlashcardsPayload.self,
             schema: Self.flashcardsSchema,
-            instructions: PromptTemplates.instructions(for: request.context),
-            prompt: PromptTemplates.flashcards(request)
+            instructions: PromptTemplates.instructions(for: request.context, templates: set),
+            prompt: PromptTemplates.flashcards(request, templates: set)
         )
         return wrap(payload.cards.map(\.card), duration: duration, context: request.context)
     }
 
     func makeQuiz(_ request: QuizRequest) async throws -> AIGenerated<[AIQuizQuestion]> {
         try validate(request.context)
+        let set = await templates.templates()
         let (payload, duration) = try await generate(
             QuizPayload.self,
             schema: Self.quizSchema,
-            instructions: PromptTemplates.instructions(for: request.context),
-            prompt: PromptTemplates.quiz(request)
+            instructions: PromptTemplates.instructions(for: request.context, templates: set),
+            prompt: PromptTemplates.quiz(request, templates: set)
         )
         return wrap(payload.questions.map(\.question), duration: duration, context: request.context)
     }
 
     func makeStudyPath(_ request: StudyPathRequest) async throws -> AIGenerated<[AIStudyStep]> {
+        let set = await templates.templates()
         let (payload, duration) = try await generate(
             StudyPathPayload.self,
             schema: Self.studyPathSchema,
             instructions: Self.studyPathInstructions(for: request),
-            prompt: PromptTemplates.studyPath(request)
+            prompt: PromptTemplates.studyPath(request, templates: set)
         )
         // No source document, so provenance is a plan reference rather than a page — the same
         // shape tier 0 returns, so the UI cannot tell the tiers apart by their provenance.
@@ -136,11 +149,15 @@ final class GeminiCloudProvider: AIProvider {
             .map { "[\($0.id)] \($0.text)" }
             .joined(separator: "\n\n")
 
+        let conversation = prompt.history.isEmpty ? "" : "Conversation so far:\n"
+            + prompt.history.map { "\($0.isStudent ? "Student" : "Coach"): \($0.text)" }.joined(separator: "\n")
+            + "\n\n"
+
         let (payload, duration) = try await generate(
             CoachPayload.self,
             schema: Self.coachSchema,
-            instructions: Self.coachInstructions(depth: prompt.depth, language: prompt.language),
-            prompt: "Question: \(prompt.question)\n\nPassages:\n\(passages)"
+            instructions: CoachInstructions.text(depth: prompt.depth, language: prompt.language),
+            prompt: "\(conversation)Question: \(prompt.question)\n\nPassages:\n\(passages)"
         )
 
         // Enforcement, not trust: an id the model was not given is dropped.
@@ -167,9 +184,10 @@ final class GeminiCloudProvider: AIProvider {
 
     /// One call, one measured generation.
     ///
-    /// Deliberately not retried: a retry that doubles a free-tier request is how a quota disappears
-    /// mid-demo, and `AICostGovernor` already owns the decision about whether a call should happen
-    /// at all.
+    /// Retried once, and only for a 503: the service is overloaded and usually recovers in seconds.
+    /// Nothing else is retried, because a retry that doubles a free-tier request is how a quota
+    /// disappears mid-demo, and `AICostGovernor` already owns the decision about whether a call
+    /// should happen at all.
     private func generate<T: Decodable>(
         _ type: T.Type,
         schema: [String: Any],
@@ -206,7 +224,12 @@ final class GeminiCloudProvider: AIProvider {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            var answer = try await session.data(for: request)
+            if (answer.1 as? HTTPURLResponse)?.statusCode == 503 {
+                try await Task.sleep(for: busyRetryDelay)
+                answer = try await session.data(for: request)
+            }
+            (data, response) = answer
         } catch {
             throw mapTransport(error)
         }
@@ -277,6 +300,8 @@ final class GeminiCloudProvider: AIProvider {
             // The free tier is rate-limited by RPM/RPD/TPM. `.quotaExhausted` is the reason the
             // governor already knows how to explain, including when the allowance resets.
             return .unavailable(.quotaExhausted)
+        case 503:
+            return .busy
         case 401, 403:
             return .generationFailed("The AI key was rejected. Check GEMINI_API_KEY.")
         default:
@@ -297,7 +322,9 @@ final class GeminiCloudProvider: AIProvider {
             return .generationFailed(String(describing: error))
         }
         switch urlError.code {
-        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed:
+        case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed,
+             // Wi-Fi with no internet behind it fails at the name lookup instead.
+             .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
             return .unavailable(.offline)
         case .timedOut:
             return .generationFailed("The AI service took too long to answer.")
@@ -533,21 +560,6 @@ extension GeminiCloudProvider {
         \(request.minutesAvailable) minutes in total. \
         Use only the topics the student's weakness radar listed. Do not introduce new topics. \
         \(request.learningStyle.promptDirective)
-        """
-    }
-
-    /// The coach is grounded by construction: the only knowledge it is given is the passages.
-    ///
-    /// The citation line is the one that matters — the model is told to cite only ids it was
-    /// handed, and `answer(_:)` then drops anything else, so an invented citation cannot survive.
-    private static func coachInstructions(depth: String, language: OutputLanguage) -> String {
-        """
-        Answer the student's question using ONLY the passages provided. \
-        Never introduce outside knowledge. If the passages do not answer the question, say so \
-        plainly and return an empty citedChunkIds. \
-        In citedChunkIds, list only the bracketed ids that were given to you. \
-        Explain at this depth: \(depth). \
-        Write in \(language.rawValue).
         """
     }
 }
