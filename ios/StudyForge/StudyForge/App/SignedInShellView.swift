@@ -125,7 +125,9 @@ struct SignedInShellView: View {
                     profile: container.profile,
                     // The summary store is what lets the "Your contributions" panel list saved
                     // summaries beside decks and quiz attempts.
-                    summaries: container.summaries
+                    summaries: container.summaries,
+                    // And the coach conversations back the Study tools card's Study companion row.
+                    coach: container.coach
                 )
             }
             .toolbar(.hidden, for: .tabBar)
