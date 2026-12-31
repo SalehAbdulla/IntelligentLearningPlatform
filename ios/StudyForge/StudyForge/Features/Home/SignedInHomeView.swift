@@ -8,7 +8,7 @@
 //  WHAT THIS SCREEN IS
 //  -------------------
 //  The student home as the design draws it: a greeting with the streak pill, today's plan,
-//  the due-cards badge, and the four quick actions (Upload, Summarise, Quizzes, Plan).
+//  the due-cards badge, and the four quick actions (Upload, Summaries, Quizzes, Plan).
 //  Every number on it is read from stores the app already keeps, the streak from
 //  `ProgressCalculator` through the dashboard's view model, today's sessions from the plan
 //  store, the due count from the deck store, so nothing is faked: an element whose source
@@ -390,9 +390,9 @@ struct SignedInHomeView: View {
 
     // MARK: Quick actions (B05)
 
-    /// The four quick actions the design routes through this screen. Upload and Summarise both
-    /// open the library because F02's import flow and F03's per-material generate sheet live
-    /// there, there is no material-agnostic route into either action.
+    /// The four quick actions the design routes through this screen. Upload opens the library,
+    /// where F02's import flow and F03's per-material generate sheet live. Summaries opens the
+    /// saved ones to read; generating stays with the material in the library.
     private var quickActions: some View {
         LazyVGrid(
             columns: [
@@ -407,9 +407,15 @@ struct SignedInHomeView: View {
                 quickTile(L10n.onboardingStepUploadTitle.string, systemImage: "square.and.arrow.up")
             }
             NavigationLink {
-                libraryDestination
+                SummaryListView(
+                    store: container.summaries,
+                    materials: container.materials,
+                    router: container.ai
+                ) {
+                    libraryDestination
+                }
             } label: {
-                quickTile(L10n.librarySummarise.string, systemImage: "doc.text")
+                quickTile(SummaryCopy.listTitle, systemImage: "doc.text")
             }
             NavigationLink {
                 QuizListView(
@@ -444,7 +450,7 @@ struct SignedInHomeView: View {
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
     }
 
-    /// The library (C08), both Upload and Summarise land here.
+    /// The library (C08), where Upload lands.
     private var libraryDestination: some View {
         MaterialLibraryView(
             store: container.materials,

@@ -65,6 +65,7 @@ final class CoachService {
     private let retrieval: any RetrievalService
     private let router: AIRouter
     private let materials: any MaterialStore
+    private let settings: CoachSettings
 
     /// How many passages go into the prompt. Small on purpose: a tight context window is what keeps
     /// an answer checkable, and a citation sheet listing twelve sources is one nobody reads.
@@ -73,11 +74,13 @@ final class CoachService {
     init(
         retrieval: any RetrievalService,
         router: AIRouter,
-        materials: any MaterialStore
+        materials: any MaterialStore,
+        settings: CoachSettings? = nil
     ) {
         self.retrieval = retrieval
         self.router = router
         self.materials = materials
+        self.settings = settings ?? CoachSettings()
     }
 
     /// Rebuilds the index from the library.
@@ -87,23 +90,34 @@ final class CoachService {
     func reindex() async {
         guard let library = try? await materials.all() else { return }
 
-        for material in library where !material.hasNoText {
+        let readable = library.filter { !$0.hasNoText }
+        await (retrieval as? any RetrievalIndexPruning)?.prune(keeping: Set(readable.map(\.id)))
+
+        for material in readable {
             let chunks = TextChunker.chunk(material.text, materialId: material.id)
             try? await retrieval.index(materialID: material.id, chunks: chunks)
         }
     }
 
     /// Answers a question, or declines to.
+    ///
+    /// `history` is the conversation BEFORE this question, so a follow-up can be understood.
     func ask(
         _ question: String,
         scope: [String],
         level: AnswerLevel,
+        history: [CoachMessage] = [],
         topK: Int = defaultTopK
     ) async throws -> GroundedAnswer {
         let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw CoachError.emptyQuestion }
 
-        let retrieved = try await retrieval.retrieve(query: trimmed, scope: scope, topK: topK)
+        let query = FollowUpQuestion.retrievalQuery(for: trimmed, history: history)
+        let retrieved = try await retrieval.retrieve(
+            query: query,
+            scope: scope,
+            topK: topK
+        )
 
         // Rule one: no relevant passage, no question asked.
         guard !retrieved.isEmpty else {
@@ -126,16 +140,34 @@ final class CoachService {
                 )
             },
             depth: level.promptDirective,
-            language: level.language
+            language: level.language,
+            history: FollowUpQuestion.promptHistory(history)
         )
 
-        let generated = try await router.answer(prompt)
+        let written: AICoachAnswer
+        let engineTier: String
+        do {
+            let generated = try await router.answer(prompt, mode: settings.mode)
+            written = generated.value
+            engineTier = generated.tier.rawValue
+        } catch let error as AIError where canQuotePassages(after: error) {
+            guard let quoted = PassageAnswer.compose(query: query, retrieved: retrieved) else {
+                return GroundedAnswer(
+                    text: L10n.coachNoSource.string,
+                    citations: [],
+                    engineTier: nil,
+                    isGrounded: false
+                )
+            }
+            written = quoted
+            engineTier = PassageAnswer.engineTier
+        }
 
         // Rule two: the model may only cite what it was given.
         let supplied = Dictionary(uniqueKeysWithValues: retrieved.map { ($0.chunk.id, $0) })
         let titles = await materialTitles()
 
-        let citations = generated.value.citedChunkIds
+        let citations = written.citedChunkIds
             .compactMap { supplied[$0] }
             .map {
                 Citation(
@@ -149,20 +181,33 @@ final class CoachService {
             return GroundedAnswer(
                 text: L10n.coachNoSource.string,
                 citations: [],
-                engineTier: generated.tier.rawValue,
+                engineTier: engineTier,
                 isGrounded: false
             )
         }
 
         return GroundedAnswer(
-            text: generated.value.answer,
+            text: written.answer,
             citations: citations,
-            engineTier: generated.tier.rawValue,
+            engineTier: engineTier,
             isGrounded: true
         )
     }
 
     // MARK: Helpers
+
+    /// Whether to quote the passages when no engine wrote an answer.
+    ///
+    /// Always when the answer had to stay on the device: this is what makes that mode work on a
+    /// device without Apple Intelligence. Online, only when the connection is what failed; a spent
+    /// quota or a missing key is a fault the student should be told about.
+    private func canQuotePassages(after error: AIError) -> Bool {
+        if error == .cancelled { return false }
+        if settings.mode.routing(under: router.policy) == .offlineOnly { return true }
+        guard case .unavailable = error,
+              case .noneAvailable(let reasons) = router.lastDecision else { return false }
+        return reasons[.firebaseAI] == .offline
+    }
 
     /// material id → title, for labelling citations.
     private func materialTitles() async -> [String: String] {

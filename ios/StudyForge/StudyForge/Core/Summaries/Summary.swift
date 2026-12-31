@@ -43,6 +43,8 @@ struct Summary: Identifiable, Equatable, Sendable, Codable {
     /// Which engine produced it, so the result screen can keep its privacy promise.
     let tier: AITier
 
+    var showsAIDraftLabel: Bool
+
     let createdAt: Date
 
     /// The material this summary was generated from. Derived from provenance so it cannot
@@ -60,6 +62,7 @@ struct Summary: Identifiable, Equatable, Sendable, Codable {
         glossary: [SummaryTerm],
         provenance: AIProvenance,
         tier: AITier,
+        showsAIDraftLabel: Bool = true,
         createdAt: Date = .now
     ) {
         self.id = id
@@ -72,7 +75,29 @@ struct Summary: Identifiable, Equatable, Sendable, Codable {
         self.glossary = glossary
         self.provenance = provenance
         self.tier = tier
+        self.showsAIDraftLabel = showsAIDraftLabel
         self.createdAt = createdAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, length, style, language, tldr, keyPoints, glossary, provenance, tier
+        case showsAIDraftLabel, createdAt
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        length = try container.decode(SummaryLength.self, forKey: .length)
+        style = try container.decode(SummaryStyle.self, forKey: .style)
+        language = try container.decode(OutputLanguage.self, forKey: .language)
+        tldr = try container.decode(String.self, forKey: .tldr)
+        keyPoints = try container.decode([String].self, forKey: .keyPoints)
+        glossary = try container.decode([SummaryTerm].self, forKey: .glossary)
+        provenance = try container.decode(AIProvenance.self, forKey: .provenance)
+        tier = try container.decode(AITier.self, forKey: .tier)
+        showsAIDraftLabel = try container.decodeIfPresent(Bool.self, forKey: .showsAIDraftLabel) ?? true
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
     }
 }
 

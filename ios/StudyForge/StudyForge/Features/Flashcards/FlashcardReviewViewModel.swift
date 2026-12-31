@@ -1,18 +1,3 @@
-//
-//  FlashcardReviewViewModel.swift
-//  StudyForge
-//
-//  Presentation logic for E05–E07 — a review session: flip a card, rate it, and let SM-2 write
-//  the next due date.
-//
-//  WHY "AGAIN" DOES NOT RE-QUEUE
-//  -----------------------------
-//  A lapsed card gets `interval = 0` and `dueAt = now` — it is immediately due again. So instead
-//  of re-queueing it within this pass, the session ends and "Keep going" starts a fresh pass over
-//  the cards that are due now, which includes every lapse. That is the SM-2 behaviour, and it
-//  keeps the progress counter honest ("7 of 20") rather than growing as cards lapse.
-//
-
 import Foundation
 
 @MainActor
@@ -32,14 +17,31 @@ final class FlashcardReviewViewModel {
 
     private(set) var reviewedCount = 0
     private(set) var correctCount = 0
+    private(set) var hardCount = 0
+    private(set) var sessionDuration: TimeInterval = 0
+    private(set) var isSaving = false
     private(set) var error: AppError?
+
+    private(set) var sources: [String: FlashcardSource] = [:]
 
     private var deck: Deck
     private let store: any DeckStore
+    private let materials: (any MaterialStore)?
+    private let clock: () -> Date
+    private var sessionStartedAt: Date
+    private var pendingRating: ReviewRating?
 
-    init(deck: Deck, store: any DeckStore) {
+    init(
+        deck: Deck,
+        store: any DeckStore,
+        materials: (any MaterialStore)? = nil,
+        clock: @escaping () -> Date = { .now }
+    ) {
+        self.materials = materials
         self.deck = deck
         self.store = store
+        self.clock = clock
+        self.sessionStartedAt = clock()
         let due = deck.cards.filter { $0.sr.isDue() }
         self.cards = due
         self.phase = due.isEmpty ? .empty : .reviewing
@@ -51,18 +53,16 @@ final class FlashcardReviewViewModel {
         cards.indices.contains(currentIndex) ? cards[currentIndex] : nil
     }
 
-    var progress: String { L10n.flashcardProgress.string(currentIndex + 1, cards.count) }
-
-    /// 0…1. Zero when nothing has been answered, so the summary never divides by zero.
-    var accuracy: Double {
-        reviewedCount == 0 ? 0 : Double(correctCount) / Double(reviewedCount)
+    var progress: String {
+        L10n.flashcardProgress.string(currentIndex + 1, cards.count)
     }
 
-    var accuracyPercent: Int { Int((accuracy * 100).rounded()) }
+    var accuracy: Double {
+        reviewedCount == 0 ? 0 : Double(correctCount + hardCount) / Double(reviewedCount)
+    }
 
-    var citationLabel: String? {
-        guard let card = currentCard else { return nil }
-        return card.provenance.pageNumbers.isEmpty ? L10n.flashcardSource.string : card.provenance.citationLabel
+    var accuracyPercent: Int {
+        Int((accuracy * 100).rounded())
     }
 
     // MARK: Copy
@@ -77,6 +77,18 @@ final class FlashcardReviewViewModel {
     var emptyTitle: String { L10n.flashcardEmptyTitle.string }
     var emptyBody: String { L10n.flashcardEmptyBody.string }
 
+    func isReversed(_ card: Flashcard) -> Bool {
+        card.cardType == .reversible && card.sr.reps % 2 == 1
+    }
+
+    func prompt(for card: Flashcard) -> String {
+        isReversed(card) ? card.back : card.front
+    }
+
+    func answer(for card: Flashcard) -> String {
+        isReversed(card) ? card.front : card.back
+    }
+
     func ratingTitle(_ rating: ReviewRating) -> String {
         switch rating {
         case .again: L10n.flashcardRatingAgain.string
@@ -86,14 +98,12 @@ final class FlashcardReviewViewModel {
         }
     }
 
-    /// The interval a rating WOULD produce, shown under each button before the student commits.
     func intervalLabel(for rating: ReviewRating) -> String {
         guard let card = currentCard else { return "" }
         let next = SpacedRepetition.nextState(card.sr, rating: rating, now: .now)
         return Self.intervalLabel(days: next.interval)
     }
 
-    /// Formats a day interval as "<1m", "1d", "13d", "2mo", etc. — the copy the rating buttons show.
     static func intervalLabel(days: Int) -> String {
         if days <= 0 { return L10n.flashcardIntervalAgain.string }
         if days < 30 { return L10n.flashcardIntervalDays.string(days) }
@@ -102,50 +112,85 @@ final class FlashcardReviewViewModel {
 
     // MARK: Actions
 
+    func loadSources() async {
+        guard let materials else { return }
+        sources = await FlashcardSource.sources(for: deck.cards, in: materials)
+    }
+
     func reveal() {
+        guard !isSaving else { return }
         isShowingAnswer = true
     }
 
     func rate(_ rating: ReviewRating) async {
-        guard let card = currentCard else { return }
+        guard !isSaving, let card = currentCard else { return }
 
-        let next = SpacedRepetition.nextState(card.sr, rating: rating, now: .now)
-        if let index = deck.cards.firstIndex(where: { $0.id == card.id }) {
-            deck.cards[index].sr = next
+        isSaving = true
+        error = nil
+        pendingRating = rating
+        defer { isSaving = false }
+
+        var updatedDeck = deck
+
+        guard let index = updatedDeck.cards.firstIndex(where: { $0.id == card.id }) else {
+            pendingRating = nil
+            error = AppError.server(reference: "deck-card-not-found")
+            return
         }
 
-        reviewedCount += 1
-        if rating != .again { correctCount += 1 }
-        // TODO(M2 · F04): Track "Hard" separately from "correct". In SM-2 a "Hard" grade is a
-        // success, but it is not the same as "Good"/"Easy", so the session summary should show it
-        // distinctly rather than folding it into correctCount.
-        // Done when: a hardCount is exposed, shown on the summary, and a test asserts "Hard"
-        // increments hardCount and not correctCount.
+        updatedDeck.cards[index].sr = SpacedRepetition.nextState(
+            card.sr,
+            rating: rating,
+            now: .now
+        )
+        updatedDeck.updatedAt = .now
 
-        isShowingAnswer = false
-        currentIndex += 1
-
-        // Persist after every rating, so "closed mid-session" keeps the progress it has already made.
-        deck.updatedAt = .now
         do {
-            try await store.add(deck)
+            try await store.add(updatedDeck)
+
+            deck = updatedDeck
+            reviewedCount += 1
+
+            switch rating {
+            case .again:
+                break
+            case .hard:
+                hardCount += 1
+            case .good, .easy:
+                correctCount += 1
+            }
+
+            pendingRating = nil
+            isShowingAnswer = false
+            currentIndex += 1
+
+            if currentIndex >= cards.count {
+                sessionDuration = max(0, clock().timeIntervalSince(sessionStartedAt))
+                phase = .summary
+            }
         } catch {
             self.error = AppError.from(error)
         }
-
-        if currentIndex >= cards.count {
-            phase = .summary
-        }
     }
 
-    /// Starts a fresh pass over the cards that are due now (which includes every lapse).
+    func retryPendingRating() async {
+        guard let rating = pendingRating, !isSaving else { return }
+        await rate(rating)
+    }
+
     func keepGoing() {
+        guard !isSaving else { return }
+
         let due = deck.cards.filter { $0.sr.isDue() }
         cards = due
         currentIndex = 0
         isShowingAnswer = false
         reviewedCount = 0
         correctCount = 0
+        hardCount = 0
+        sessionDuration = 0
+        sessionStartedAt = clock()
+        pendingRating = nil
         error = nil
         phase = due.isEmpty ? .empty : .reviewing
     }

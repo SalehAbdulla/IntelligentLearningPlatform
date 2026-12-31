@@ -11,11 +11,11 @@ struct SummaryConfigureView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.s6) {
                 HStack {
-                    Spacer()
                     Button(L10n.commonCancel.string, action: onClose)
                         .font(.sfCallout)
                         .foregroundStyle(ColorTokens.primary)
-                        .frame(minHeight: Layout.minTouchTarget)
+                        .frame(minWidth: Layout.minTouchTarget, minHeight: Layout.minTouchTarget, alignment: .leading)
+                    Spacer()
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.s1) {
@@ -27,6 +27,10 @@ struct SummaryConfigureView: View {
                         .font(.sfFootnote)
                         .foregroundStyle(ColorTokens.textSecondary)
                         .lineLimit(2)
+                    Text(viewModel.materialSizeLine)
+                        .font(.sfCaption)
+                        .foregroundStyle(viewModel.materialError == nil ? ColorTokens.textSecondary : ColorTokens.error)
+                        .monospacedDigit()
                 }
 
                 SummaryOptionPicker(
@@ -43,23 +47,7 @@ struct SummaryConfigureView: View {
                     optionTitle: { $0.optionTitle }
                 )
 
-                SummaryOptionPicker(
-                    title: L10n.summaryLanguageLabel.string,
-                    options: OutputLanguage.allCases,
-                    selection: $viewModel.language,
-                    optionTitle: { $0.optionTitle }
-                )
-
-                focusField
-
-                if let materialError = viewModel.materialError {
-                    Label(materialError, systemImage: "exclamationmark.triangle.fill")
-                        .font(.sfFootnote)
-                        .foregroundStyle(ColorTokens.error)
-                        .padding(Spacing.s3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .summaryGlass()
-                }
+                SummaryFocusPointsEditor(viewModel: viewModel, isFieldFocused: $isFocusFieldActive)
 
                 if let error = viewModel.error {
                     SFErrorBanner(
@@ -70,9 +58,25 @@ struct SummaryConfigureView: View {
                 }
 
                 VStack(spacing: Spacing.s2) {
-                    SFPrimaryButton(title: L10n.summaryGenerate.string, isEnabled: viewModel.canGenerate) {
+                    Button(L10n.summaryGenerate.string) {
                         isFocusFieldActive = false
                         _ = viewModel.generate()
+                    }
+                    .buttonStyle(SummaryPrimaryButtonStyle())
+                    .disabled(!viewModel.canGenerate)
+
+                    if let materialError = viewModel.materialError {
+                        Label(materialError, systemImage: "exclamationmark.circle.fill")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.error)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if viewModel.isMaterialNearLimit {
+                        Label(SummaryCopy.materialNearLimit(maximum: SummaryLimits.maximumSourceWords), systemImage: "clock")
+                            .font(.sfFootnote)
+                            .foregroundStyle(ColorTokens.warningText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     if viewModel.showsCloudAllowance {
@@ -88,6 +92,17 @@ struct SummaryConfigureView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, Spacing.s12 - Spacing.s6)
+
+                SummarySavedList(
+                    summaries: viewModel.savedSummaries,
+                    isLoading: viewModel.isLoadingSaved,
+                    loadFailed: viewModel.savedLoadFailed,
+                    onOpen: { saved in
+                        isFocusFieldActive = false
+                        viewModel.open(saved)
+                    },
+                    onRetry: { Task { await viewModel.loadSaved() } }
+                )
             }
             .padding(.horizontal, Layout.screenMargin + Spacing.s3)
             .padding(.bottom, Spacing.s6)
@@ -110,50 +125,6 @@ struct SummaryConfigureView: View {
             return L10n.commonDone.string
         default:
             return nil
-        }
-    }
-
-    private var focusField: some View {
-        VStack(alignment: .leading, spacing: Spacing.s2) {
-            Text(SummaryCopy.focusOptionalLabel)
-                .font(.sfFootnote.weight(.semibold))
-                .foregroundStyle(ColorTokens.textSecondary)
-
-            TextField(
-                "",
-                text: $viewModel.focusTopics,
-                prompt: Text(L10n.summaryFocusPlaceholder.string).foregroundStyle(ColorTokens.textTertiary)
-            )
-            .font(.sfCallout)
-            .foregroundStyle(ColorTokens.textPrimary)
-            .focused($isFocusFieldActive)
-            .submitLabel(.done)
-            .onSubmit { isFocusFieldActive = false }
-            .onChange(of: viewModel.focusTopics) {
-                viewModel.limitFocusTopics()
-            }
-            .padding(.horizontal, Spacing.s4)
-            .frame(minHeight: 52)
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
-                    .strokeBorder(viewModel.focusError == nil ? ColorTokens.outline : ColorTokens.error, lineWidth: 1)
-            )
-            .accessibilityLabel(L10n.summaryFocusLabel.string)
-
-            HStack(alignment: .top) {
-                if let focusError = viewModel.focusError {
-                    Label(focusError, systemImage: "exclamationmark.circle.fill")
-                        .foregroundStyle(ColorTokens.error)
-                } else {
-                    Text(SummaryCopy.focusHint)
-                        .foregroundStyle(ColorTokens.textSecondary)
-                }
-                Spacer()
-                Text(verbatim: "\(viewModel.focusTopics.count)/\(SummaryLimits.focusMaxCharacters)")
-                    .foregroundStyle(ColorTokens.textSecondary)
-                    .monospacedDigit()
-            }
-            .font(.sfFootnote)
         }
     }
 }

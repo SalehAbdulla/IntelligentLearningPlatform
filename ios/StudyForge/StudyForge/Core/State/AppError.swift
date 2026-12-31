@@ -40,6 +40,9 @@ enum AppError: Error, Equatable, Identifiable {
     /// The user's monthly AI generation budget is exhausted.
     case aiQuotaExceeded(renewsAt: Date)
 
+    /// The AI service is overloaded for the moment. Nothing is wrong on either side; waiting helps.
+    case aiBusy
+
     /// On-device Apple Intelligence is unavailable and the cloud path is unavailable too.
     case onDeviceAIUnavailable
 
@@ -67,7 +70,10 @@ enum AppError: Error, Equatable, Identifiable {
         case .server: "Something went wrong on our side"
         case .authInvalidInput: "Check your details"
         case .authFailed: "We couldn't sign you in"
+        // F13's budget is MONTHLY (`renewsAt`), so theirs' wording is the true one; `.aiBusy` is
+        // F03's case and the merged enum still declares it, so it keeps its own line.
         case .aiQuotaExceeded: "You've reached this month's AI limit"
+        case .aiBusy: "The AI service is busy"
         case .onDeviceAIUnavailable: "On-device AI isn't available"
         case .materialUnreadable: "We couldn't read that file"
         case .paymentFailed: "Payment didn't go through"
@@ -89,8 +95,11 @@ enum AppError: Error, Equatable, Identifiable {
             reason
         case .authFailed(let reason):
             reason
+        // Same split as the title: the monthly renewal is theirs, `.aiBusy` is F03's and survives.
         case .aiQuotaExceeded(let renewsAt):
             "Your free AI generations renew on \(renewsAt.formatted(date: .abbreviated, time: .omitted))."
+        case .aiBusy:
+            "Too many people are using it right now. Wait a moment and try again."
         case .onDeviceAIUnavailable:
             "This device can't run the private on-device model. You can use the cloud model instead, or keep working offline."
         case .materialUnreadable(let reason):
@@ -107,7 +116,7 @@ enum AppError: Error, Equatable, Identifiable {
     /// The primary recovery affordance, or `nil` when there is nothing useful to offer.
     var recoveryAction: String? {
         switch self {
-        case .offline, .timedOut, .server, .unknown: "Try again"
+        case .offline, .timedOut, .server, .aiBusy, .unknown: "Try again"
         case .authInvalidInput: "Edit and try again"
         case .authFailed: "Try again"
         case .aiQuotaExceeded: "Use on-device instead"

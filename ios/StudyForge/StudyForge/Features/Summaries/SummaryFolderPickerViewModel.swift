@@ -12,6 +12,8 @@ final class SummaryFolderPickerViewModel {
 
         var id: String { folder.id }
         var memberCount: Int { folder.members.count }
+        var itemCount: Int { folder.items.count }
+        var isSelectable: Bool { canAdd && !alreadyContains }
     }
 
     var query = ""
@@ -23,6 +25,7 @@ final class SummaryFolderPickerViewModel {
     private(set) var error: AppError?
     private(set) var validationMessage: String?
     private(set) var addedFolderName: String?
+    private(set) var selectedFolderID: String?
 
     let summaryID: String
     let summaryTitle: String
@@ -43,14 +46,31 @@ final class SummaryFolderPickerViewModel {
         return folders
             .filter { needle.isEmpty || $0.name.lowercased().contains(needle) }
             .sorted { $0.updatedAt > $1.updatedAt }
-            .map { folder in
-                Row(
-                    folder: folder,
-                    isShared: folder.members.count > 1,
-                    canAdd: canAdd(to: folder),
-                    alreadyContains: folder.contains(referenceId: summaryID, kind: .summary)
-                )
-            }
+            .map { folder in row(for: folder) }
+    }
+
+    var selectedRow: Row? {
+        guard let selectedFolderID else { return nil }
+        for folder in folders where folder.id == selectedFolderID {
+            return row(for: folder)
+        }
+        return nil
+    }
+
+    var canSaveHere: Bool {
+        guard let selectedRow else { return false }
+        return selectedRow.isSelectable && !isWorking
+    }
+
+    func select(_ row: Row) {
+        guard row.isSelectable else { return }
+        selectedFolderID = row.id
+    }
+
+    func saveToSelected() async -> Bool {
+        guard canSaveHere, let target = selectedRow else { return false }
+        await add(to: target)
+        return error == nil && addedFolderName == target.folder.name
     }
 
     var isEmpty: Bool { !isLoading && folders.isEmpty }
@@ -74,6 +94,7 @@ final class SummaryFolderPickerViewModel {
         do {
             folders = try await store.all()
             error = nil
+            preselect()
         } catch {
             self.error = AppError.from(error)
         }
@@ -115,12 +136,31 @@ final class SummaryFolderPickerViewModel {
         do {
             try await store.add(folder)
             folders.append(folder)
+            selectedFolderID = folder.id
             newFolderName = ""
             validationMessage = nil
             addedFolderName = folder.name
             error = nil
         } catch {
             self.error = AppError.from(error)
+        }
+    }
+
+    private func row(for folder: SharedFolder) -> Row {
+        Row(
+            folder: folder,
+            isShared: folder.members.count > 1,
+            canAdd: canAdd(to: folder),
+            alreadyContains: folder.contains(referenceId: summaryID, kind: .summary)
+        )
+    }
+
+    private func preselect() {
+        if let selectedRow, selectedRow.isSelectable { return }
+        selectedFolderID = nil
+        for candidate in rows where candidate.isSelectable {
+            selectedFolderID = candidate.id
+            return
         }
     }
 

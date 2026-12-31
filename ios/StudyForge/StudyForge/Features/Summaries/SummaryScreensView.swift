@@ -7,6 +7,9 @@ struct SummaryScreensView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Set when a saved summary was opened directly, so leaving it closes the screen instead of
+    /// falling back to the generate form.
+    private let opensSaved: Bool
     private let router: AIRouter
     private let learningStyle: LearningStyle
 
@@ -14,14 +17,18 @@ struct SummaryScreensView: View {
         material: Material,
         router: AIRouter,
         store: any SummaryStore,
-        learningStyle: LearningStyle = .visual
+        learningStyle: LearningStyle = .visual,
+        opening saved: Summary? = nil
     ) {
-        _viewModel = State(initialValue: SummaryScreensViewModel(
+        let viewModel = SummaryScreensViewModel(
             material: material,
             router: router,
             store: store,
             learningStyle: learningStyle
-        ))
+        )
+        if let saved { viewModel.open(saved) }
+        _viewModel = State(initialValue: viewModel)
+        opensSaved = saved != nil
         self.router = router
         self.learningStyle = learningStyle
     }
@@ -33,7 +40,11 @@ struct SummaryScreensView: View {
             Group {
                 switch viewModel.step {
                 case .configure:
-                    SummaryConfigureView(viewModel: viewModel, onClose: { dismiss() })
+                    if opensSaved {
+                        Color.clear
+                    } else {
+                        SummaryConfigureView(viewModel: viewModel, onClose: { dismiss() })
+                    }
                 case .generating:
                     SummaryGeneratingView(viewModel: viewModel)
                 case .result:
@@ -56,6 +67,14 @@ struct SummaryScreensView: View {
         }
         .animation(Motion.respecting(Motion.standard, reduceMotion: reduceMotion), value: viewModel.step)
         .interactiveDismissDisabled(viewModel.step == .generating || (viewModel.step == .result && !viewModel.isSaved))
+        .task { await viewModel.loadSaved() }
+        .onChange(of: viewModel.step) { _, step in
+            if opensSaved, step == .configure { dismiss() }
+        }
+        .onChange(of: viewModel.completedGenerations) {
+            guard let title = viewModel.summary?.title else { return }
+            AccessibilityNotification.Announcement(SummaryCopy.readyAnnouncement(title)).post()
+        }
         .onDisappear { viewModel.cancelGeneration() }
     }
 }
