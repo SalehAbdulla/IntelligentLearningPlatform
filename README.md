@@ -114,6 +114,7 @@ See [doc 02 §2, §2.1 and §4](docs/02-FEATURE-LIST-OWNERSHIP.md).
 | [15, Project Briefing](docs/15-PROJECT-BRIEFING.md) | **Plain-language summary in three parts:** what the project is about, the 17 features, and the interview questions. Start here for interview prep or VIVA revision |
 | [16, Team Kickoff](docs/16-TEAM-KICKOFF.md) | **One page, read it first this week:** what changed, your lane, the five commands, the two rules that cost marks, the deadlines |
 | [18, Windows Contributing](docs/18-WINDOWS-CONTRIBUTING.md) | **For the four members on Windows:** CI is your build machine, what you can and cannot verify locally, and the six rules that make agent-written code trustworthy |
+| [27, Team Access & Merge Guide](docs/27-TEAM-ACCESS-AND-MERGE-GUIDE.md) | **How every member gets Firebase access and merges their work:** roles, Firebase access levels, the emulator, review, and the merge checklist |
 | [TODO M2](docs/TODO-M2-mohammed.md) · [TODO M3](docs/TODO-M3-tasbeeh.md) · [TODO M4](docs/TODO-M4-shahad.md) · [TODO M5](docs/TODO-M5-fatema.md) | **The handover file to give each member's AI agent** — identity, lane, features, TODOs, git protocol, definition of done |
 
 ---
