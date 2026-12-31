@@ -68,7 +68,7 @@ struct LiveQuizView: View {
                 .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(ColorTokens.surface)
+            .background { ColorTokens.surface.ignoresSafeArea() }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -142,24 +142,39 @@ struct LiveQuizView: View {
         if viewModel.hasQuizzes {
             VStack(alignment: .leading, spacing: Spacing.s3) {
                 ForEach(viewModel.quizzes) { quiz in
+                    let isSelected = viewModel.selectedQuizId == quiz.id
+                    let questions = GroupCopy.questionCount(quiz.questions.count)
                     Button { viewModel.selectedQuizId = quiz.id } label: {
                         HStack(spacing: Spacing.s3) {
-                            Image(systemName: viewModel.selectedQuizId == quiz.id
-                                  ? "checkmark.circle.fill" : "circle")
+                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                                 .font(.sfTitleM)
-                                .foregroundStyle(ColorTokens.primary)
+                                .foregroundStyle(isSelected ? ColorTokens.primary : ColorTokens.textTertiary)
                                 .accessibilityHidden(true)
-                            Text(quiz.title)
-                                .font(.sfBodyEmph)
-                                .foregroundStyle(ColorTokens.textPrimary)
-                                .lineLimit(2)
+
+                            VStack(alignment: .leading, spacing: Spacing.s1) {
+                                Text(quiz.title)
+                                    .font(.sfBodyEmph)
+                                    .foregroundStyle(ColorTokens.textPrimary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(questions)
+                                    .font(.sfFootnote)
+                                    .foregroundStyle(ColorTokens.textSecondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+
                             Spacer(minLength: 0)
                         }
                         .padding(Spacing.s3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.m))
+                        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                        .background(
+                            isSelected ? ColorTokens.primaryContainer : ColorTokens.surfaceVariant,
+                            in: .rect(cornerRadius: Radius.l)
+                        )
+                        .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityLabel("\(quiz.title), \(questions)")
                 }
 
                 SFSegmentedField(
@@ -172,7 +187,10 @@ struct LiveQuizView: View {
                     title: { "\($0)" }
                 )
 
-                SFPrimaryButton(title: viewModel.startTitle) { viewModel.start() }
+                SFPrimaryButton(
+                    title: viewModel.startTitle,
+                    isEnabled: viewModel.selectedQuizId != nil
+                ) { viewModel.start() }
             }
         } else {
             Text(viewModel.noQuizzesTitle)

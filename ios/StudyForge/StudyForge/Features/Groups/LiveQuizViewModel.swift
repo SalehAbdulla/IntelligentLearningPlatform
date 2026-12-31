@@ -43,6 +43,9 @@ final class LiveQuizViewModel {
     let me: String
     let isHost: Bool
 
+    /// Whether host rights here rest on a display name, because the group's owner has no uid.
+    let hostIdentityIsLegacy: Bool
+
     private let group: StudyGroup?
     private let quizStore: any QuizStore
     private let myPlayerId: String
@@ -56,12 +59,11 @@ final class LiveQuizViewModel {
         self.quizStore = quizStore
         self.initialQuizId = initialQuizId
         self.groupName = group?.name ?? ""
-        // A PUBLIC subject group is hosted by whoever opened the competition: the plan gate already
-        // decided they may compete, and in a class of thirty waiting for the tutor to appear would
-        // leave everyone in a lobby nobody can start. A PRIVATE revision group keeps its owner as the
-        // host, because there the group is that person's own space.
         self.isHost = Self.hostsCompetition(group: group, me: me)
-        self.myPlayerId = group?.members.first { $0.name == me }?.id ?? "me"
+        self.hostIdentityIsLegacy = group?.hostNeedsMigration ?? false
+        // By uid when the app knows it, otherwise by name against a uid-less legacy member — the same
+        // resolution the board uses, so the lobby cannot disagree with the member list about who I am.
+        self.myPlayerId = group?.member(uid: meUid, named: me)?.id ?? "me"
     }
 
     /// Whether `me` may start the competition in `group`.
@@ -234,6 +236,31 @@ final class LiveQuizViewModel {
     }
 
     func toggleReview() { isReviewing.toggle() }
+
+    // MARK: Connection
+
+    /// Marks a participant as disconnected on the screen's session.
+    ///
+    /// A forwarder, not a trigger: nothing here invents a network event, a timer or an automatic
+    /// reconnect, so the caller — a test now, a real socket later — is what decides that a player has
+    /// dropped out. The session is copied, changed and written back exactly as every other mutation in
+    /// this view model is, so the change is published to the view.
+    func playerDisconnected(playerId: String) {
+        guard var session else { return }
+        session.disconnect(playerId: playerId)
+        self.session = session
+    }
+
+    /// Brings a reconnecting player back: marked present again, with their score and progress re-derived
+    /// from the session's own record rather than reset.
+    ///
+    /// The work is in `LiveQuizSession.resync(playerId:)`, which re-reads the recorded answers — this
+    /// method only carries the result into the observable state, like its counterpart above.
+    func playerRejoined(playerId: String) {
+        guard var session else { return }
+        session.resync(playerId: playerId)
+        self.session = session
+    }
 
     // MARK: Simulation
 

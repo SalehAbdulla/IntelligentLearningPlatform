@@ -94,6 +94,9 @@ struct GroupChatView: View {
                     .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 }
+                // The keyboard can be dismissed by dragging the conversation — the standard gesture for a
+                // chat, and the reason this sits on the list rather than on the composer.
+                .scrollDismissesKeyboard(.interactively)
                 .onChange(of: viewModel.messages.count) { _, _ in
                     if let last = viewModel.messages.last {
                         withAnimation(reduceMotion ? nil : Motion.quick) {
@@ -102,6 +105,18 @@ struct GroupChatView: View {
                     }
                 }
             }
+            // The composer is a BOTTOM INSET of the scrolling list rather than a row underneath it, so
+            // the newest message ends ABOVE it and the bar clears both the floating tab bar and the
+            // keyboard.
+            //
+            // WHY IT HAD TO MOVE: `SFTabBar` is mounted with `.safeAreaInset(edge: .bottom)` on the
+            // shell's `TabView`, and that inset does not reach a screen PUSHED inside a tab — which is
+            // why every other long screen carries a `tabBarClearance` spacer. The composer was the last
+            // row of this stack, so it sat UNDER the bar: no field, no send button, just the tab bar
+            // drawn on top of it.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                inputBar
+            }
 
             if let moderationFeedback {
                 Text(moderationFeedback)
@@ -109,8 +124,6 @@ struct GroupChatView: View {
                     .foregroundStyle(ColorTokens.textSecondary)
                     .padding(.horizontal, Layout.screenMargin)
             }
-
-            inputBar
         }
     }
 
@@ -436,6 +449,10 @@ struct GroupChatView: View {
             .accessibilityLabel(viewModel.sendTitle)
         }
         .padding(Layout.screenMargin)
+        // The clearance follows the REAL keyboard, not the field's focus: with a hardware keyboard there
+        // is no software keyboard to make room for, so focus alone would drop the bar under the tab bar.
+        // See `KeyboardClearance.swift`.
+        .composerBottomClearance()
         .background(ColorTokens.surface)
         .overlay(alignment: .top) {
             Divider()

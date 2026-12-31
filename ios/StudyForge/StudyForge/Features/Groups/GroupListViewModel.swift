@@ -11,6 +11,13 @@
 //  belongs behind the store seam beside every other write. `GroupStore.group(withInviteCode:)` is
 //  that seam, and it is also exactly the call a server-side code index replaces.
 //
+//  WHERE THE PER-GROUP ONLINE COUNT COMES FROM
+//  -------------------------------------------
+//  Each row's "3 online" is read from an injected `PresenceProvider`, not from the `isOnline` flags
+//  the list happened to load with — the same seam the board uses. The provider is asked once per load,
+//  for every group at a time: I08 shows them all at once, and one subscription per row would be one
+//  watcher per row, which is why the live watch lives on the board instead.
+//
 
 import Foundation
 
@@ -36,18 +43,67 @@ final class GroupListViewModel {
     private let ownerUid: String?
     private let assignmentCaller: (any GroupModeratorAssignmentCaller)?
 
-    /// The membership ceiling for a group, public or private. Above this a group is a lecture, not a
-    /// revision space, and the join is refused (or redirected to another public group).
+    /// The signed-in student's Firebase uid, when the app knows it.
+    ///
+    /// Optional on purpose: a preview, a test or an older session may have no uid, and the uid-less
+    /// path is the legacy name match rather than a made-up identifier. When it IS known, creating and
+    /// joining record it, so the member this student becomes is identifiable by uid from then on.
+    private let meUid: String?
+
+    /// Where each row's online count comes from. Optional at the call site and defaulted from the store
+    /// below, so an existing call site keeps the behaviour it had and a test — or a future realtime
+    /// source — passes its own.
+    private let presence: any PresenceProvider
+
+    /// The signed-in student's display label, when the app knows it.
+    ///
+    /// Defaulted for the same reason as `meUid`: `GroupListView` is built by `SignedInHomeView`, which
+    /// this lane does not own. It is used ONLY for the legacy name match when a group's owner has no
+    /// uid, and for counting the groups this student owns.
+    private let me: String
+
+    /// Where the OWNER's plan is read from, for the group and member limits.
+    ///
+    /// Defaulted to the on-device file store, which is the SAME file `AppContainer` wires for
+    /// `subscriptions: FileSubscriptionStore()` — so the limits see the student's real entitlement
+    /// without this lane reaching into the container. A test passes its own.
+    private let subscriptions: any SubscriptionStore
+
+    /// The ids the provider last reported online, per group id. Empty until a load has read them, which
+    /// renders as "0 online" — the same thing an all-offline group renders as.
+    private(set) var onlineMemberIdsByGroup: [String: Set<String>] = [:]
+
+    /// The plan the limits are decided by: this student's own, read while `.isEntitled` and Free
+    /// otherwise. Free until the first load has asked, which is the honest default.
+    private(set) var plan: SubscriptionPlan = .free
+
+    /// The message shown when a CREATE was refused by the plan's ceiling, or `nil`.
+    private(set) var limitMessage: String?
+
+    /// Whether the FIRST load has finished, so the view can tell the first appearance (already handled
+    /// by the screen's `.task`) from a return to the screen, which is when a group deleted from its
+    /// board — or a slot freed by a delete or a leave — has to be noticed.
+    private(set) var hasLoadedOnce = false
     static let memberCap = 100
 
     init(
         store: any GroupStore,
+        meUid: String? = nil,
+        me: String = "",
+        presence: (any PresenceProvider)? = nil,
+        subscriptions: any SubscriptionStore = FileSubscriptionStore(),
         ownerUid: String? = nil,
         assignmentCaller: (any GroupModeratorAssignmentCaller)? = nil
     ) {
         self.store = store
+        self.meUid = meUid
+        self.me = me
+        self.subscriptions = subscriptions
         self.ownerUid = ownerUid
         self.assignmentCaller = assignmentCaller
+        // Resolved HERE rather than as a default argument, because a default value cannot reference
+        // another parameter — and the store is the only thing the default provider needs.
+        self.presence = presence ?? StoredPresenceProvider(store: store)
     }
 
     // MARK: Derived
@@ -75,13 +131,24 @@ final class GroupListViewModel {
     var liveNowTitle: String { L10n.groupLiveNow.string }
     var nextSessionTitle: String { L10n.groupNextSession.string }
 
+    /// "Group deleted" — the notice a member gets when the owner deleted the group their board showed.
+    var groupDeletedTitle: String { GroupCopy.groupDeletedTitle }
+
+    /// "This group was deleted by its owner" — the same notice's message.
+    var groupDeletedMessage: String { GroupCopy.groupDeletedMessage }
+
     func memberCount(_ group: StudyGroup) -> String {
         L10n.groupMemberCount.string(group.members.count)
     }
 
-    /// "3 online" — I08's presence summary.
+    /// "3 online" — I08's presence summary, counted from what the provider last reported rather than
+    /// from the flags the group was loaded with.
+    ///
+    /// Counted against the members the row is showing, so the number can never exceed the member count
+    /// beside it — a provider that still lists someone who has left cannot inflate it.
     func onlineCount(_ group: StudyGroup) -> String {
-        L10n.groupPresenceOnline.string(group.members.filter(\.isOnline).count)
+        let ids = onlineMemberIdsByGroup[group.id] ?? []
+        return L10n.groupPresenceOnline.string(group.members.filter { ids.contains($0.id) }.count)
     }
 
     /// I08's "live now" badge.
@@ -105,23 +172,71 @@ final class GroupListViewModel {
     // MARK: Actions
 
     func load() async {
-        state = .loading
+        await read(showingLoading: true)
+    }
+
+    /// Re-reads the list WITHOUT blanking it first.
+    ///
+    /// What the screen calls when it comes BACK — returning from a group's board, or the app becoming
+    /// active again. `load()` shows the spinner, which is right on a first read and wrong on a return to a
+    /// list that is already on screen.
+    func reload() async {
+        await read(showingLoading: false)
+    }
+
+    /// The one read, shared by both entry points above.
+    private func read(showingLoading: Bool) async {
+        defer { hasLoadedOnce = true }
+        if showingLoading { state = .loading }
+        // The plan is read WITH the list, so the usage line and the create gate are right on the
+        // first render rather than correcting themselves a moment later.
+        await loadPlan()
         do {
             let groups = try await store.all()
+            // Presence is read BEFORE the list is published, so the counts are right on the first
+            // render instead of correcting themselves a moment later.
+            await refreshPresence(for: groups)
             state = groups.isEmpty ? .empty : .loaded(groups)
         } catch {
             state = .failed(AppError.from(error))
         }
     }
 
-    /// Creates a group owned by `ownerName`, who is the first member and the host of its quizzes.
+    /// Reads the provider's snapshot for every group just loaded, replacing what was known before.
     ///
-    /// A group a student makes by hand is PRIVATE revision: it is theirs and their classmates', and
-    /// competitions live in the public subject space a tutor's course opens, not here.
-    func create(ownerName: String) async {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isCreating else { return }
+    /// A snapshot per group rather than a subscription, because this screen lists all of them at once:
+    /// a stream per row would be a watcher per row with no screen to show them on. Asking the provider
+    /// is not polling — it happens exactly once per load, and a load happens when the list appears and
+    /// after the three actions that change its contents.
+    ///
+    /// Nothing here throws or sets `error`: a presence read that fails answers with an empty set, so a
+    /// group with no answer simply counts nobody online — the list itself is unaffected.
+    private func refreshPresence(for groups: [StudyGroup]) async {
+        var onlineIds: [String: Set<String>] = [:]
+        for group in groups {
+            onlineIds[group.id] = await presence.onlineMemberIds(in: group.id)
+        }
+        onlineMemberIdsByGroup = onlineIds
+    }
 
+    /// Creates a group owned by `ownerName`, who is the first member and the host of its quizzes, wearing
+    /// the look the create sheet chose.
+    ///
+    /// Both appearance values are OPTIONAL and default `nil` — "the group's own default mark, and the hue
+    /// its name seeds" — so every existing call site and test keeps the behaviour it had, and a group
+    /// stored before these fields existed still decodes (`StudyGroup.init(from:)` reads them with
+    /// `decodeIfPresent`).
+    func create(ownerName: String, iconName: String? = nil, colorName: String? = nil) async {
+        guard let trimmed = StudyGroup.normalisedName(name), !isCreating else { return }
+
+        // The PLAN's ceiling, checked against what this student owns RIGHT NOW, so a group they
+        // deleted a moment ago has already freed the slot. A plan downgraded below what exists keeps
+        // every group it has — this only refuses the NEXT one.
+        guard canCreateAnotherGroup else {
+            limitMessage = GroupCopy.groupsLimit(limit: limits.maxGroups, plan: plan.displayName)
+            return
+        }
+        limitMessage = nil
         isCreating = true
         defer { isCreating = false }
 
@@ -139,7 +254,9 @@ final class GroupListViewModel {
                 name: trimmed,
                 subject: subjectName,
                 kind: .privateRevision,
-                members: [GroupMember(name: ownerName, isOwner: true, isOnline: true)]
+                members: [GroupMember(name: ownerName, isOwner: true, isOnline: true, uid: meUid)],
+                iconName: iconName,
+                colorName: colorName
             )
             // Only a PRIVATE group can block this one. A public subject group is the shared space a
             // tutor's course opened; a student's own revision space for the same subject is a
@@ -238,12 +355,12 @@ final class GroupListViewModel {
                 joinError = L10n.groupJoinCodeInvalid.string
                 return
             }
-            guard !target.contains(memberNamed: me) else {
+            guard !target.contains(memberWithUid: meUid, named: me) else {
                 joinError = L10n.groupJoinAlreadyMember.string
                 return
             }
-
-            let destination: StudyGroup
+            // The seats in a group are the OWNER's to give, so their plan decides — not the joiner's.
+            var destination = target
             if target.isPublicSubject {
                 let groups = try await store.all()
                 guard let publicDestination = try await publicDestination(
@@ -251,21 +368,52 @@ final class GroupListViewModel {
                 ) else { return }
                 destination = publicDestination
             } else {
-                guard target.members.count < Self.memberCap else {
-                    joinError = "This revision group has reached \(Self.memberCap) members."
+                let seats = await ownerPlan(of: target)
+                guard GroupLimits.canAddMember(currentCount: target.members.count, plan: seats) else {
+                    joinError = GroupCopy.membersLimit(limit: GroupLimits(plan: seats).maxMembers, plan: seats.displayName)
                     return
                 }
-                destination = target
             }
-
-            var joined = destination
-            joined.members.append(GroupMember(name: me, isOnline: true))
-            joined.updatedAt = .now
-            try await store.add(joined)
+            destination.members.append(GroupMember(name: me, isOnline: true, uid: meUid))
+            destination.updatedAt = .now
+            try await store.add(destination)
             code = ""
             await load()
         } catch {
             joinError = AppError.from(error).message
+        }
+    }
+
+    /// Whether the signed-in student has anything unread in this group's chat.
+    ///
+    /// `name` is the display label the list already has; the uid, when the app knows it, is what the read
+    /// marker is matched on.
+    func hasUnreadChat(_ group: StudyGroup, for name: String) -> Bool {
+        group.hasUnreadChat(uid: meUid, named: name)
+    }
+
+    /// Deletes a group — the OWNER's act, enforced HERE and not only by hiding the swipe action.
+    ///
+    /// The list offers the swipe only on a group this student owns, but a UI that hides a control is not
+    /// an authorisation: this gate is what makes a non-owner's call do NOTHING rather than rely on a
+    /// button never being tapped. It is the same `isHost` rule the board's delete and the usage count
+    /// use, so the three cannot disagree about who owns what.
+    ///
+    /// The deletion IS the cascade — the chat messages, the shared resources, the planner's tasks and
+    /// every read marker are fields of the record — so there is nothing else to clean up here.
+    /// `load()` then refreshes the list and the "Private groups used" line together.
+    ///
+    /// - Returns: `true` when the group was removed, so a caller can reason about it.
+    @discardableResult
+    func delete(_ group: StudyGroup) async -> Bool {
+        guard group.isHost(uid: meUid, named: me) else { return false }
+        do {
+            try await store.delete(id: group.id)
+            await load()
+            return true
+        } catch {
+            state = .failed(AppError.from(error))
+            return false
         }
     }
 
@@ -339,14 +487,52 @@ final class GroupListViewModel {
         return candidate.localizedCaseInsensitiveCompare(subject) == .orderedSame
     }
 
-    func delete(_ group: StudyGroup) async {
+    func clearJoinError() { joinError = nil }
+
+    // MARK: Plan limits
+
+    /// How many groups this student OWNS — a CURRENT count, so deleting one frees a slot at once.
+    ///
+    /// Resolved through the same ownership rule the board uses (`isHost`), so the count and the
+    /// controls that appear on each row cannot disagree about which groups are this student's.
+    var ownedCount: Int {
+        groups.filter { $0.isHost(uid: meUid, named: me) }.count
+    }
+
+    /// What this student's plan allows.
+    var limits: GroupLimits { GroupLimits(plan: plan) }
+
+    /// "Private groups used: 1 of 3".
+    var usageTitle: String { GroupCopy.groupsUsed(ownedCount: ownedCount, limit: limits.maxGroups) }
+
+    /// Whether the plan has room for one more group.
+    var canCreateAnotherGroup: Bool { limits.canCreateGroup(ownedCount: ownedCount) }
+
+    func clearLimitMessage() { limitMessage = nil }
+
+    /// Reads this student's plan — the one that decides how many groups they may own.
+    ///
+    /// A read that fails leaves the plan at FREE rather than assuming an upgrade: an unreadable
+    /// entitlement must never widen access.
+    private func loadPlan() async {
+        guard let meUid else { return }
         do {
-            try await store.delete(id: group.id)
-            await load()
+            plan = GroupLimits.effectivePlan(try await subscriptions.subscription(for: meUid))
         } catch {
-            state = .failed(AppError.from(error))
+            plan = .free
         }
     }
 
-    func clearJoinError() { joinError = nil }
+    /// The OWNER's plan for a group this student is trying to join.
+    ///
+    /// A group whose owner is a legacy member with no uid answers Free: the most the app can prove
+    /// about that account, and the same fallback the ownership check makes.
+    private func ownerPlan(of group: StudyGroup) async -> SubscriptionPlan {
+        guard let ownerUid = group.ownerUid else { return .free }
+        do {
+            return GroupLimits.effectivePlan(try await subscriptions.subscription(for: ownerUid))
+        } catch {
+            return .free
+        }
+    }
 }
