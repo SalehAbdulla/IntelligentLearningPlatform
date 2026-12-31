@@ -474,7 +474,9 @@ struct SignedInHomeView: View {
                 studyPlans: container.studyPlans,
                 profile: container.profile,
                 // Same store the shell passes: the contributions panel lists saved summaries too.
-                summaries: container.summaries
+                summaries: container.summaries,
+                // Same again: the Study companion row counts the student's own coach questions.
+                coach: container.coach
             )
         } label: {
             linkRow(L10n.progressTitle.string, systemImage: "chart.bar")
