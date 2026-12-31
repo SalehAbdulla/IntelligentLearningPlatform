@@ -42,11 +42,17 @@ final class QuizTakeViewModel {
     /// True while the student has asked to submit but has not confirmed.
     private(set) var isConfirmingSubmit = false
 
-    private let store: any QuizStore
+    private(set) var durationSeconds: Int?
 
-    init(quiz: Quiz, store: any QuizStore) {
+    private let store: any QuizStore
+    private let clock: () -> Date
+    private var startedAt: Date
+
+    init(quiz: Quiz, store: any QuizStore, clock: @escaping () -> Date = { .now }) {
         self.quiz = quiz
         self.store = store
+        self.clock = clock
+        self.startedAt = clock()
         self.phase = quiz.questions.isEmpty ? .scorecard : .question
         self.remainingSeconds = quiz.timerMinutes.map { $0 * 60 }
     }
@@ -74,18 +80,22 @@ final class QuizTakeViewModel {
 
     /// Correct answers grouped by topic, for the scorecard's performance bars.
     var topicScores: [QuizTopicScore] {
-        let grouped = Dictionary(grouping: quiz.questions, by: { $0.topic })
-        return grouped.map { (topic, questions) in
-            let ids = Set(questions.map(\.id))
-            let relevant = responses.filter { ids.contains($0.questionId) }
-            return QuizTopicScore(
-                topic: topic,
-                correct: relevant.filter(\.isCorrect).count,
-                total: relevant.count
-            )
-        }
-        .sorted { $0.topic < $1.topic }
+        quiz.topicScores(for: QuizAttempt(responses: responses))
     }
+
+    var weakTopics: [QuizTopicScore] {
+        quiz.weakTopics(for: QuizAttempt(responses: responses))
+    }
+
+    var answeredCount: Int { responses.filter { $0.selectedOptionIndex != nil }.count }
+
+    var skippedCount: Int { totalCount - answeredCount }
+
+    var retakeWeakQuiz: Quiz? {
+        quiz.retake(topics: weakTopics.map(\.topic))
+    }
+
+    var isLastQuestion: Bool { currentIndex + 1 >= quiz.questions.count }
 
     func response(for question: QuizQuestion) -> QuizResponse? {
         responses.first { $0.questionId == question.id }
@@ -109,7 +119,7 @@ final class QuizTakeViewModel {
 
     /// The submit-confirmation message: how much of the quiz has been answered.
     var submitConfirmBody: String {
-        L10n.quizSubmitConfirmBody.string(responses.count, quiz.questions.count)
+        L10n.quizSubmitConfirmBody.string(answeredCount, quiz.questions.count)
     }
 
     // MARK: Timer and flags
@@ -151,6 +161,7 @@ final class QuizTakeViewModel {
     func select(_ option: Int) {
         guard phase == .question, let question = currentQuestion else { return }
         selectedOption = option
+        responses.removeAll { $0.questionId == question.id }
         responses.append(
             QuizResponse(
                 questionId: question.id,
@@ -173,6 +184,19 @@ final class QuizTakeViewModel {
         } else {
             currentIndex += 1
             selectedOption = nil
+            phase = .question
+        }
+    }
+
+    func skip() async {
+        guard phase == .question, let question = currentQuestion else { return }
+        selectedOption = nil
+        responses.removeAll { $0.questionId == question.id }
+        responses.append(QuizResponse(questionId: question.id, selectedOptionIndex: nil, isCorrect: false))
+        if isLastQuestion {
+            requestSubmit()
+        } else {
+            currentIndex += 1
             phase = .question
         }
     }
@@ -213,7 +237,13 @@ final class QuizTakeViewModel {
     func submit() async {
         guard phase != .scorecard else { return }
         isConfirmingSubmit = false
-        quiz.attempts.insert(QuizAttempt(responses: responses), at: 0)
+        let answered = Set(responses.map(\.questionId))
+        for question in quiz.questions where !answered.contains(question.id) {
+            responses.append(QuizResponse(questionId: question.id, selectedOptionIndex: nil, isCorrect: false))
+        }
+        let elapsed = max(0, Int(clock().timeIntervalSince(startedAt).rounded()))
+        durationSeconds = elapsed
+        quiz.attempts.insert(QuizAttempt(responses: responses, durationSeconds: elapsed), at: 0)
         do {
             try await store.add(quiz)
         } catch {

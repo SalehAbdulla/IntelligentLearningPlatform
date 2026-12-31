@@ -69,6 +69,10 @@ protocol EmbeddingProvider: Sendable {
     /// a stored index built by one embedder is discarded when another is swapped in.
     var dimensions: Int { get }
 
+    /// Names the algorithm and its version. Change it whenever the same text would embed
+    /// differently, so stored vectors are rebuilt.
+    var identifier: String { get }
+
     func embed(_ text: String) -> EmbeddingVector
 }
 
@@ -79,7 +83,10 @@ struct HashingEmbedder: EmbeddingProvider {
 
     let dimensions: Int
 
-    init(dimensions: Int = 256) {
+    var identifier: String { "hashing-v2-\(dimensions)" }
+
+    /// 1024 buckets, because at 256 unrelated words shared one often enough to cancel a real match.
+    init(dimensions: Int = 1024) {
         self.dimensions = dimensions
     }
 
@@ -116,6 +123,10 @@ struct HashingEmbedder: EmbeddingProvider {
     static let stopWords: Set<String> = [
         "the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "has", "have",
         "not", "but", "you", "your", "can", "its", "into", "than", "then", "when", "which", "their",
+        // Question words: they say nothing about the topic, and one colliding with a real word is
+        // enough to retrieve the wrong passage.
+        "what", "why", "how", "who", "where", "does", "did", "do", "is", "it", "in", "of", "on", "to",
+        "an", "as", "at", "be", "by", "or", "if", "me", "my",
     ]
 
     // MARK: Hashing

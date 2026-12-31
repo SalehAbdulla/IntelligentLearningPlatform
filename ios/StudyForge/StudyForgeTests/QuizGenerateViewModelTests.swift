@@ -27,7 +27,8 @@ struct QuizGenerateViewModelTests {
 
     private func model(
         material: Material?,
-        quizStore: any QuizStore = InMemoryQuizStore()
+        quizStore: any QuizStore = InMemoryQuizStore(),
+        ownerUid: String? = nil
     ) -> QuizGenerateViewModel {
         QuizGenerateViewModel(
             initialMaterial: material,
@@ -36,7 +37,8 @@ struct QuizGenerateViewModelTests {
             router: AIRouter(
                 providers: [.firebaseAI: MockProvider(tier: .firebaseAI, latency: .zero)],
                 governor: AICostGovernor()
-            )
+            ),
+            ownerUid: ownerUid
         )
     }
 
@@ -132,5 +134,18 @@ struct QuizGenerateViewModelTests {
         #expect(viewModel.savedTitle == L10n.quizSavedTitle.string)
         #expect(viewModel.timerToggleTitle == L10n.quizTimerToggle.string)
         #expect(viewModel.minutesTitle(15) == L10n.quizMinutes.string(15))
+    }
+
+    @Test("Saving records the author UID and a six-character local join code")
+    func saveRecordsAuthorshipAndJoinCode() async throws {
+        let store = InMemoryQuizStore()
+        let viewModel = model(material: material(), quizStore: store, ownerUid: "author-1")
+
+        await viewModel.generate()
+        await viewModel.saveQuiz()
+
+        let saved = try await store.all().first
+        #expect(saved?.ownerUid == "author-1")
+        #expect(saved?.joinCode.count == 6)
     }
 }

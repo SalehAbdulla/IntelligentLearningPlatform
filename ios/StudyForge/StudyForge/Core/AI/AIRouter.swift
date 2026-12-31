@@ -29,7 +29,7 @@ final class AIRouter {
 
     /// The budget the router spends against.
     ///
-    /// Deliberately reachable (F12, K07): the admin configuration moves the daily ceiling on the
+    /// Deliberately reachable (F12, K07): the admin configuration moves the monthly ceiling on the
     /// object that ENFORCES it, so there is one counter rather than a settings screen reading a
     /// number the router never consults.
     let governor: AICostGovernor
@@ -126,10 +126,13 @@ final class AIRouter {
         try await execute(task: .studyPath) { try await $0.makeStudyPath(request) }
     }
 
-    /// Answers a grounded question (F15). Routed like every other task, so the admin's policy and
-    /// the daily budget apply to the coach exactly as they do to a summary.
-    func answer(_ prompt: AICoachPrompt) async throws -> AIGenerated<AICoachAnswer> {
-        try await execute(task: .coachAnswer) { try await $0.answer(prompt) }
+    /// Answers a grounded question (F15). The student's choice of where answers are written sets the
+    /// order; the admin's offline-only policy and the monthly budget still apply.
+    func answer(
+        _ prompt: AICoachPrompt,
+        mode: CoachAnswerMode = .online
+    ) async throws -> AIGenerated<AICoachAnswer> {
+        try await execute(task: .coachAnswer, policy: mode.routing(under: policy)) { try await $0.answer(prompt) }
     }
 }
 
@@ -143,12 +146,13 @@ extension AIRouter {
     /// main actor is yielded during the call rather than blocked by it.
     fileprivate func execute<T: Sendable & Equatable>(
         task: AITask,
+        policy override: AIRoutingPolicy? = nil,
         using operation: (any AIProvider) async throws -> AIGenerated<T>
     ) async throws -> AIGenerated<T> {
 
         var reasons: [AITier: AIUnavailableReason] = [:]
         var fallbackFrom: AITier?
-        let order = order(for: task)
+        let order = (override ?? policy).ordered(task.tierPreference)
 
         guard !order.isEmpty else {
             throw AIError.unavailable(.policyOfflineOnly)

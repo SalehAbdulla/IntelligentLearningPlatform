@@ -85,15 +85,15 @@ struct SummaryScreensViewModelTests {
         #expect(source?.fileName == "Lecture 4, Trees.pdf")
     }
 
-    @Test("A cloud generation spends one of today's free generations")
+    @Test("A cloud generation spends one of this month's free generations")
     func cloudGenerationSpendsQuota() async {
         let governor = AICostGovernor()
         let viewModel = model(router: router(governor: governor))
-        let before = viewModel.remainingToday
+        let before = viewModel.remainingThisMonth
 
         await viewModel.generate()?.value
 
-        #expect(viewModel.remainingToday == before - 1)
+        #expect(viewModel.remainingThisMonth == before - 1)
     }
 
     @Test("Asking again for the same summary is served from the cache without spending quota")
@@ -103,13 +103,13 @@ struct SummaryScreensViewModelTests {
 
         await viewModel.generate()?.value
         let first = viewModel.summary
-        let afterFirst = viewModel.remainingToday
+        let afterFirst = viewModel.remainingThisMonth
         viewModel.backToConfigure()
         await viewModel.generate()?.value
 
         #expect(viewModel.step == .result)
         #expect(viewModel.servedFromCache)
-        #expect(viewModel.remainingToday == afterFirst)
+        #expect(viewModel.remainingThisMonth == afterFirst)
         #expect(viewModel.summary?.tldr == first?.tldr)
     }
 
@@ -119,19 +119,19 @@ struct SummaryScreensViewModelTests {
         let viewModel = model(router: router(governor: governor))
 
         await viewModel.generate()?.value
-        let afterFirst = viewModel.remainingToday
+        let afterFirst = viewModel.remainingThisMonth
         viewModel.backToConfigure()
         viewModel.length = .examReady
         await viewModel.generate()?.value
 
         #expect(viewModel.servedFromCache == false)
-        #expect(viewModel.remainingToday == afterFirst - 1)
+        #expect(viewModel.remainingThisMonth == afterFirst - 1)
     }
 
     @Test("With the allowance spent, generating shows the quota screen instead of an error")
     func exhaustedQuotaShowsQuotaScreen() async {
         let governor = AICostGovernor()
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
         let viewModel = model(router: router(governor: governor))
 
         await viewModel.generate()?.value
@@ -147,7 +147,7 @@ struct SummaryScreensViewModelTests {
         let viewModel = model(router: router(governor: governor))
         await viewModel.generate()?.value
         viewModel.backToConfigure()
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
 
         await viewModel.generate()?.value
 
@@ -158,7 +158,7 @@ struct SummaryScreensViewModelTests {
     @Test("Switching to on-device generates without spending the cloud allowance")
     func switchToOnDeviceBypassesQuota() async {
         let governor = AICostGovernor()
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
         let router = self.router(
             providers: [
                 .onDevice: MockProvider(tier: .onDevice, latency: .zero),
@@ -181,7 +181,7 @@ struct SummaryScreensViewModelTests {
     @Test("Switching to on-device is refused honestly when there is no on-device engine")
     func switchToOnDeviceWithoutEngine() async {
         let governor = AICostGovernor()
-        governor.seed(usedToday: governor.limit)
+        governor.seed(usedThisMonth: governor.limit)
         let viewModel = model(router: router(governor: governor))
 
         let task = viewModel.switchToOnDevice()
@@ -240,17 +240,76 @@ struct SummaryScreensViewModelTests {
         #expect(SummaryLimits.wordCount(of: "Tree has one root") == 4)
     }
 
-    @Test("Invalid focus topics block generation", arguments: [
-        "a, b, c, d, e, f",
-        "trees, Trees",
-        "!!!",
-    ])
-    func invalidFocusTopicsBlockGeneration(_ topics: String) {
+    @Test("Focus points are added one at a time, trimmed, and the field is cleared")
+    func addFocusPoints() {
         let viewModel = model()
-        viewModel.focusTopics = topics
+        #expect(viewModel.canAddFocusPoint == false)
 
+        viewModel.focusDraft = "  Binary trees "
+        #expect(viewModel.canAddFocusPoint)
+        #expect(viewModel.addFocusPoint())
+        viewModel.focusDraft = "Traversal"
+        #expect(viewModel.addFocusPoint())
+
+        #expect(viewModel.focusPoints == ["Binary trees", "Traversal"])
+        #expect(viewModel.focusDraft.isEmpty)
+    }
+
+    @Test("A repeated or symbol-only focus point is refused, and typing clears the error", arguments: ["TREES", "!!!"])
+    func invalidFocusPointIsRefused(_ draft: String) {
+        let viewModel = model()
+        viewModel.focusDraft = "Trees"
+        viewModel.addFocusPoint()
+
+        viewModel.focusDraft = draft
+        #expect(viewModel.addFocusPoint() == false)
         #expect(viewModel.focusError != nil)
-        #expect(viewModel.canGenerate == false)
+        #expect(viewModel.focusPoints == ["Trees"])
+        #expect(viewModel.generate() == nil, "an invalid typed point is not silently dropped")
+        #expect(viewModel.step == .configure)
+
+        viewModel.focusDraft = "Roots"
+        #expect(viewModel.focusError == nil)
+    }
+
+    @Test("Ten focus points is the maximum, and removing one makes room")
+    func focusPointLimit() {
+        let viewModel = model()
+        for index in 1...10 {
+            viewModel.focusDraft = "Point \(index)"
+            #expect(viewModel.addFocusPoint())
+        }
+        #expect(viewModel.hasReachedFocusLimit)
+
+        viewModel.focusDraft = "Point 11"
+        #expect(viewModel.canAddFocusPoint == false)
+        #expect(viewModel.addFocusPoint() == false)
+        #expect(viewModel.focusPoints.count == 10)
+
+        viewModel.removeFocusPoint("Point 3")
+        #expect(viewModel.focusPoints.contains("Point 3") == false)
+        #expect(viewModel.addFocusPoint())
+        #expect(viewModel.focusPoints.last == "Point 11")
+    }
+
+    @Test("A long focus point is cut to the character limit")
+    func focusPointLength() {
+        let viewModel = model()
+        viewModel.focusDraft = String(repeating: "a", count: 60)
+        #expect(viewModel.focusDraft.count == SummaryLimits.focusMaxPointCharacters)
+    }
+
+    @Test("Focus points are optional, and one left in the field is included when generating")
+    func focusPointsAreOptionalAndPendingDraftCounts() async {
+        let plain = model()
+        await plain.generate()?.value
+        #expect(plain.step == .result)
+
+        let pending = model()
+        pending.focusDraft = "Traversal"
+        await pending.generate()?.value
+        #expect(pending.step == .result)
+        #expect(pending.focusPoints == ["Traversal"])
     }
 
     @Test("Saving writes the summary to the store, and saving again after an edit updates it")

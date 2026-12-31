@@ -11,14 +11,14 @@
 //  store rather than mutating a held copy. One source of truth is what keeps the header counts and
 //  the list beneath them from ever disagreeing.
 //
-//  WHY "OPEN" IS NOT WIRED HERE
-//  ----------------------------
-//  I16 lists three swipe actions — remove, move and open. Remove and move are here; opening the
-//  underlying artefact is deliberately not, and the reason is architectural rather than a
-//  shortcut: a bookmark is a REFERENCE (see `BookmarkCollection`), so "open" is a cross-feature
-//  deep link into F02/F04/F05/F07, and deep links are the job of the router that F14's
-//  notifications and M05's global search introduce. F08 left the same seam for the same reason.
-//  The share action below is what demonstrates the reference is useful in the meantime.
+//  HOW "OPEN" IS WIRED (WITHOUT TOUCHING OTHER LANES)
+//  --------------------------------------------------
+//  I16 lists three swipe actions — remove, move and open. Remove and move are here. "Open" is a
+//  cross-feature deep link (F02/F03/F04/F05), so it goes through `BookmarkDestinationProviding`:
+//  the view model asks the provider whether the artefact still exists and, when it does, hands the
+//  resulting `BookmarkDestination` to a closure the presenting screen supplies. That keeps F10 out
+//  of other lanes while still offering a real tap-to-open the moment an owner wires the closure. A
+//  `nil` answer is the honest "it is gone", rendered as a friendly state, never a crash.
 //
 
 import Foundation
@@ -37,12 +37,32 @@ final class CollectionDetailViewModel {
     /// opens, rather than on every entry to the screen.
     private(set) var moveTargets: [BookmarkCollection] = []
 
+    /// The bookmark whose target could not be opened, driving the friendly state. `nil` when there
+    /// is nothing to report.
+    private(set) var unavailableBookmarkTitle: String?
+
     private let collectionId: String
     private let store: any BookmarkStore
 
-    init(collectionId: String, store: any BookmarkStore) {
+    /// Resolves "where does this bookmark open, and is it still there?". Defaulted to the provider
+    /// that resolves nothing, so a screen that has not been wired behaves predictably — it reports
+    /// the item as unopenable — rather than depending on an optional seam.
+    private let destinations: any BookmarkDestinationProviding
+
+    /// R3 — checks whether a bookmark's source still exists. OPTIONAL and defaulted to `nil`, so a
+    /// caller that wires no checker leaves every bookmark alone (nothing is ever pruned on a guess).
+    private let exists: (any BookmarkExistenceChecking)?
+
+    init(
+        collectionId: String,
+        store: any BookmarkStore,
+        destinations: any BookmarkDestinationProviding = UnavailableBookmarkDestinationProvider(),
+        exists: (any BookmarkExistenceChecking)? = nil
+    ) {
         self.collectionId = collectionId
         self.store = store
+        self.destinations = destinations
+        self.exists = exists
     }
 
     // MARK: Derived
@@ -61,6 +81,25 @@ final class CollectionDetailViewModel {
     var selectTitle: String { L10n.bookmarkSelect.string }
     var offlineBadgeTitle: String { L10n.bookmarkOfflineBadge.string }
     var noMoveTargetsTitle: String { L10n.bookmarkNoCollections.string }
+
+    /// F10's own copy (see `BookmarkCopy`): the strings the open path needs, which the shared
+    /// catalogue has no key for yet and which this lane may not add.
+    var unavailableTitle: String { BookmarkCopy.unavailableTitle }
+    var unavailableBody: String { BookmarkCopy.unavailableBody }
+
+    /// R1 — the empty state for a collection with no items (or a filter that matched nothing).
+    var emptyTitle: String { BookmarkCopy.emptyTitle }
+    var emptyBody: String { BookmarkCopy.emptyBody }
+
+    /// R4c — the Edit-appearance entry point and its sheet labels.
+    var appearanceEditTitle: String { BookmarkCopy.appearanceEditTitle }
+    var colourLabel: String { BookmarkCopy.colourLabel }
+    var iconLabel: String { BookmarkCopy.iconLabel }
+
+    /// R6 — the offline toggle and its HONEST note: only the list is stored on this device.
+    var offlineToggleTitle: String { BookmarkCopy.offlineToggleTitle }
+    var offlineHonestHint: String { BookmarkCopy.offlineHonestHint }
+    var offlineStorageNote: String { BookmarkCopy.offlineStorageNote }
 
     func itemCountTitle(_ count: Int) -> String { L10n.bookmarkItemCount.string(count) }
     func offlineCountTitle(_ count: Int) -> String { L10n.bookmarkOfflineCount.string(count) }
@@ -81,9 +120,47 @@ final class CollectionDetailViewModel {
                 return
             }
             state = .loaded(collection)
+            // R3 — after the collection is shown, prune bookmarks whose source is DEFINITELY gone.
+            // Done here, on open, because F10 cannot hook another lane's delete.
+            await pruneGoneBookmarks()
         } catch {
             self.error = AppError.from(error)
         }
+    }
+
+    // MARK: Lazy prune (R3)
+
+    /// How many bookmarks the last load removed because their source no longer exists. Drives the
+    /// one-time note; reset by the view once shown.
+    private(set) var prunedCount = 0
+
+    /// The note to show, or `nil` when nothing was pruned.
+    var prunedNote: String? {
+        prunedCount > 0 ? BookmarkCopy.prunedNote(prunedCount) : nil
+    }
+
+    func dismissPrunedNote() { prunedCount = 0 }
+
+    /// Removes bookmarks whose artefact is DEFINITELY missing.
+    ///
+    /// Only a definite `.missing` prunes. A lookup that THROWS, a kind this build cannot check
+    /// (material/summary/folder/other), or no checker at all is left entirely alone — a transient
+    /// failure must never destroy a bookmark whose target is fine. Cleanup happens when the
+    /// collection is OPENED, not the instant the source is deleted elsewhere.
+    private func pruneGoneBookmarks() async {
+        guard let checker = exists, let collection = state.value, !collection.bookmarks.isEmpty
+        else { return }
+
+        var goneIDs: Set<String> = []
+        for bookmark in collection.bookmarks where await checker.existence(of: bookmark) == .missing {
+            goneIDs.insert(bookmark.id)
+        }
+        guard !goneIDs.isEmpty else { return }
+
+        await mutate { changed in
+            changed.bookmarks.removeAll { goneIDs.contains($0.id) }
+        }
+        prunedCount = goneIDs.count
     }
 
     /// The collections this one's bookmarks can be moved into — everything except this one.
@@ -96,10 +173,42 @@ final class CollectionDetailViewModel {
         }
     }
 
+    // MARK: Open
+
+    /// Where this bookmark opens, or `nil` when the artefact is gone (or cannot be resolved).
+    ///
+    /// The caller presents the destination; this only answers the question, so the view stays the
+    /// one place that knows how navigation is done.
+    func destination(for bookmark: Bookmark) async -> BookmarkDestination? {
+        await destinations.destination(for: bookmark)
+    }
+
+    /// Records that a bookmark could not be opened, so the view can show the friendly state.
+    func noteUnavailable(_ bookmark: Bookmark) {
+        unavailableBookmarkTitle = bookmark.title
+    }
+
+    func dismissUnavailable() {
+        unavailableBookmarkTitle = nil
+    }
+
     // MARK: Bookmark actions
 
     func remove(_ bookmark: Bookmark) async {
         await mutate { $0.bookmarks.removeAll { $0.id == bookmark.id } }
+    }
+
+    /// Adds a folder reference to this collection, without duplicating an existing folder bookmark.
+    func addFolder(_ folder: SharedFolder) async {
+        guard let collection,
+              !collection.contains(referenceId: folder.id, kind: .folder)
+        else { return }
+
+        await mutate {
+            $0.bookmarks.append(
+                Bookmark(kind: .folder, referenceId: folder.id, title: folder.name)
+            )
+        }
     }
 
     /// Moves a bookmark to another collection: removed here, appended there.
@@ -140,6 +249,36 @@ final class CollectionDetailViewModel {
         let heading = collection?.name ?? ""
         let lines = bookmarks.map { "• \($0.title)" }
         return ([heading] + lines).filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    // MARK: Appearance + offline (R4c, R6)
+
+    /// Changes the collection's colour and icon (R4c). A no-op when neither value changed, so
+    /// re-picking the same look does not bump `updatedAt`.
+    func setAppearance(color: BookmarkColor, icon: BookmarkIcon) async {
+        guard let collection,
+              collection.colorName != color.rawValue || collection.iconName != icon.rawValue
+        else { return }
+        await mutate { changed in
+            changed.colorName = color.rawValue
+            changed.iconName = icon.rawValue
+        }
+    }
+
+    /// Toggles one bookmark's offline flag (R6).
+    ///
+    /// THIS IS THE WHOLE OF OFFLINE: a flag that keeps the bookmark's LIST entry on the device. No
+    /// item contents are downloaded — the UI states that plainly rather than implying a cached file.
+    func setOffline(_ bookmark: Bookmark, to isOffline: Bool) async {
+        guard let collection,
+              let current = collection.bookmarks.first(where: { $0.id == bookmark.id }),
+              current.savedOffline != isOffline
+        else { return }
+        await mutate { changed in
+            if let index = changed.bookmarks.firstIndex(where: { $0.id == bookmark.id }) {
+                changed.bookmarks[index].savedOffline = isOffline
+            }
+        }
     }
 
     // MARK: Mutation

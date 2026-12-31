@@ -47,9 +47,13 @@ enum SubscriptionPlan: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// Free cloud AI generations per day. On-device generation is unlimited and free
-    /// (docs/04-TECH-ARCHITECTURE-COST.md §4).
-    var dailyAIGenerationLimit: Int {
+    /// Cloud AI generations per CALENDAR MONTH. On-device generation is unlimited, free and never
+    /// counted (docs/04-TECH-ARCHITECTURE-COST.md §4).
+    ///
+    /// Monthly rather than daily because the published ceiling is a monthly allowance that
+    /// `AICostGovernor` resets on the 1st, and a daily reading of the same numbers would let a
+    /// student spend 15 a day and never reach the plan's promise.
+    var monthlyAIGenerationLimit: Int {
         switch self {
         case .free: 15
         case .plus: 100

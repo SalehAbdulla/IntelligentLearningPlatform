@@ -154,23 +154,39 @@ struct ProfileView: View {
     }
 
     private var shortcutList: some View {
-        NavigationLink {
-            ProfileEditView(container: container)
-        } label: {
-            HStack(spacing: Spacing.s3) {
-                Label(viewModel.editTitle, systemImage: "pencil")
-                    .font(.sfBodyEmph)
-                    .foregroundStyle(ColorTokens.primary)
-
-                Spacer(minLength: 0)
-
-                Image(systemName: "chevron.forward")
-                    .font(.sfFootnote)
-                    .foregroundStyle(ColorTokens.textTertiary)
-                    .accessibilityHidden(true)
+        VStack(spacing: Spacing.s3) {
+            // F13 — the plan the student is on, opening the SAME subscription screen the paywall
+            // links to. One screen, so a change to the cancellation rules cannot land in one place
+            // and not this one.
+            NavigationLink {
+                ManageSubscriptionView(container: container)
+            } label: {
+                shortcutLabel(L10n.profileMyPlan.string, systemImage: "creditcard")
             }
-            .frame(minHeight: Layout.minTouchTarget)
+
+            NavigationLink {
+                ProfileEditView(container: container)
+            } label: {
+                shortcutLabel(viewModel.editTitle, systemImage: "pencil")
+            }
         }
+    }
+
+    /// One shortcut row, in the style the edit link already used.
+    private func shortcutLabel(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: Spacing.s3) {
+            Label(title, systemImage: systemImage)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.primary)
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "chevron.forward")
+                .font(.sfFootnote)
+                .foregroundStyle(ColorTokens.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: Layout.minTouchTarget)
     }
 }
 

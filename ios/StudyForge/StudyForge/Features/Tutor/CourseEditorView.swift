@@ -30,7 +30,11 @@ struct CourseEditorView: View {
         _viewModel = State(initialValue: CourseEditorViewModel(
             uid: container.session?.id ?? "",
             store: container.courses,
-            existing: course
+            existing: course,
+            // The tutor's course opens the public subject group students join, so the editor is
+            // given the group store and the tutor's own name to label it with.
+            groups: container.groups,
+            tutorName: container.session?.displayName ?? ""
         ))
     }
 

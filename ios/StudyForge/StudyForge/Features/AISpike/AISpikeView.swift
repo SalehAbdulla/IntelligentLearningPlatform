@@ -208,7 +208,7 @@ struct AISpikeView: View {
     private var budgetSection: some View {
         section("Cost governor") {
             VStack(alignment: .leading, spacing: Spacing.s2) {
-                Text("Plan \(governor.plan.rawValue) · used \(governor.usedToday) of \(governor.limit) cloud generations today")
+                Text("Plan \(governor.plan.rawValue) · used \(governor.usedThisMonth) of \(governor.limit) cloud generations this month")
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textSecondary)
                 Text("On-device generation is unlimited and free, so it never counts against this, which is what keeps the free tier viable.")

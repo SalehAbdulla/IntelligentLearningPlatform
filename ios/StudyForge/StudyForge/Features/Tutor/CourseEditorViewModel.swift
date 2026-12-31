@@ -39,10 +39,28 @@ final class CourseEditorViewModel {
     private let store: any CourseStore
     private let existing: Course?
 
-    init(uid: String, store: any CourseStore, existing: Course? = nil) {
+    /// The group store, when the editor has one.
+    ///
+    /// A tutor's course is the declaration that a subject is taught here, so it is also what opens the
+    /// shared PUBLIC subject group students join and compete in. Optional so previews and the tests
+    /// that are only about course fields need no second store.
+    private let groups: (any GroupStore)?
+
+    /// The tutor's display name, so the group they open names them rather than showing a uid.
+    private let tutorName: String
+
+    init(
+        uid: String,
+        store: any CourseStore,
+        existing: Course? = nil,
+        groups: (any GroupStore)? = nil,
+        tutorName: String = ""
+    ) {
         self.uid = uid
         self.store = store
         self.existing = existing
+        self.groups = groups
+        self.tutorName = tutorName
 
         self.name = existing?.name ?? ""
         self.code = existing?.code ?? ""
@@ -110,12 +128,46 @@ final class CourseEditorViewModel {
         error = nil
 
         do {
-            try await store.upsert(draftCourse())
+            let course = draftCourse()
+            // The public group is created BEFORE the course, so a group failure leaves nothing
+            // behind for the tutor to retry around. A retry after a course failure finds the group
+            // already there and does not make a second one.
+            if !isEditing {
+                try await openSubjectGroup(for: course)
+            }
+            try await store.upsert(course)
             return true
         } catch {
             self.error = AppError.from(error)
             return false
         }
+    }
+
+    /// Opens the ONE public subject group a new course brings with it, unless the subject has one.
+    ///
+    /// The group is public and owned by the tutor, named after the course: that is the shared space
+    /// students join and where competitions run. A subject that already has a public group is left
+    /// alone — one subject, one space — so re-creating a course cannot split a class in two.
+    private func openSubjectGroup(for course: Course) async throws {
+        guard let groups else { return }
+
+        let subject = course.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !subject.isEmpty else { return }
+
+        let existingGroups = try await groups.all()
+        let alreadyOpen = existingGroups.contains {
+            $0.isPublicSubject
+                && $0.subject?.localizedCaseInsensitiveCompare(subject) == .orderedSame
+        }
+        guard !alreadyOpen else { return }
+
+        let owner = tutorName.trimmingCharacters(in: .whitespacesAndNewlines)
+        try await groups.add(StudyGroup(
+            name: subject,
+            subject: subject,
+            kind: .publicSubject,
+            members: [GroupMember(name: owner.isEmpty ? uid : owner, isOwner: true, isOnline: true)]
+        ))
     }
 
     /// Assembles the course to write — an edited copy of the existing one, or a new one.

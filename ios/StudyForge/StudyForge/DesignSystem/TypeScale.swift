@@ -44,6 +44,10 @@ extension Font {
     static let sfFootnote = Font.system(.footnote)
     /// Chips and badges, never below this.
     static let sfCaption  = Font.system(.caption)
+    /// The smallest caption step — the "Study" caption under the raised tab-bar button. A system
+    /// text style (`.caption2`) rather than `Font.system(size:)`, so it still scales with
+    /// Dynamic Type; this is the one place the ladder goes below `sfCaption`.
+    static let sfCaption2 = Font.system(.caption2)
     /// OTP codes, invite codes and charge references.
     static let sfMono     = Font.system(.subheadline, design: .monospaced)
 }

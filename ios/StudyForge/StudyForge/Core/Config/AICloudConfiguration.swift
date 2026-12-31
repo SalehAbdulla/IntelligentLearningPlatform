@@ -59,7 +59,7 @@ struct AICloudConfiguration: Sendable {
 
     init(
         apiKey: String? = AICloudConfiguration.readValue(for: "GEMINI_API_KEY"),
-        model: String = AICloudConfiguration.readValue(for: "GEMINI_MODEL") ?? "gemini-2.5-flash",
+        model: String = AICloudConfiguration.readValue(for: "GEMINI_MODEL") ?? "gemini-flash-lite-latest",
         baseURL: URL = URL(string: "https://generativelanguage.googleapis.com/v1beta")!
     ) {
         self.apiKey = apiKey
@@ -78,17 +78,16 @@ struct AICloudConfiguration: Sendable {
 
     /// Environment first (local and gitignored), then `Info.plist` (survives a non-Xcode launch).
     ///
-    /// Blank values are treated as absent rather than as an empty key, so a half-filled scheme
-    /// variable reports "unconfigured" instead of sending an empty header and getting a 401.
+    /// Values are trimmed: a key pasted with a trailing space is otherwise sent as-is, and Gemini
+    /// answers 401 for a key that is actually valid. Blank values are treated as absent rather than
+    /// as an empty key, so a half-filled scheme variable reports "unconfigured".
     private static func readValue(for key: String) -> String? {
-        if let fromEnvironment = ProcessInfo.processInfo.environment[key],
-           !fromEnvironment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return fromEnvironment
-        }
-        if let fromBundle = Bundle.main.object(forInfoDictionaryKey: key) as? String,
-           !fromBundle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return fromBundle
-        }
-        return nil
+        let candidates = [
+            ProcessInfo.processInfo.environment[key],
+            Bundle.main.object(forInfoDictionaryKey: key) as? String
+        ]
+        return candidates
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
     }
 }

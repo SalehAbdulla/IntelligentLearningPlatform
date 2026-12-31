@@ -52,19 +52,22 @@ final class QuizGenerateViewModel {
     private let quizStore: any QuizStore
     private let router: AIRouter
     private let learningStyle: LearningStyle
+    private let ownerUid: String?
 
     init(
         initialMaterial: Material?,
         materialStore: any MaterialStore,
         quizStore: any QuizStore,
         router: AIRouter,
-        learningStyle: LearningStyle = .visual
+        learningStyle: LearningStyle = .visual,
+        ownerUid: String? = nil
     ) {
         self.materialStore = materialStore
         self.quizStore = quizStore
         self.router = router
         self.learningStyle = learningStyle
         self.selectedMaterial = initialMaterial
+        self.ownerUid = ownerUid
     }
 
     // MARK: Phase
@@ -142,19 +145,35 @@ final class QuizGenerateViewModel {
             let generated = try await router.makeQuiz(
                 QuizRequest(context: context, questionCount: count, questionType: questionType)
             )
-            questions = generated.value.map {
-                QuizQuestion(
-                    stem: $0.stem,
-                    options: $0.options,
-                    correctOptionIndex: $0.correctOptionIndex,
-                    explanation: $0.explanation,
-                    topic: $0.topic,
+            var usable: [QuizQuestion] = []
+            for item in generated.value {
+                let stem = item.stem.trimmingCharacters(in: .whitespacesAndNewlines)
+                let options = item.options.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                guard !stem.isEmpty,
+                      options.count >= 2,
+                      !options.contains(where: \.isEmpty),
+                      options.indices.contains(item.correctOptionIndex) else { continue }
+                let topic = item.topic.trimmingCharacters(in: .whitespacesAndNewlines)
+                usable.append(QuizQuestion(
+                    stem: stem,
+                    options: options,
+                    correctOptionIndex: item.correctOptionIndex,
+                    explanation: item.explanation.trimmingCharacters(in: .whitespacesAndNewlines),
+                    topic: topic.isEmpty ? (material.title) : topic,
                     provenance: generated.provenance
-                )
+                ))
             }
+            if usable.isEmpty {
+                error = AppError.from(AIError.invalidOutput("no usable quiz questions"))
+            }
+            questions = usable
         } catch {
             self.error = AppError.from(error)
         }
+    }
+
+    func removeQuestion(id: String) {
+        questions.removeAll { $0.id == id }
     }
 
     func saveQuiz() async {
@@ -168,7 +187,8 @@ final class QuizGenerateViewModel {
             materialId: selectedMaterial?.id,
             questionType: questionType ?? .mixed,
             questions: questions,
-            timerMinutes: timerEnabled ? timerMinutes : nil
+            timerMinutes: timerEnabled ? timerMinutes : nil,
+            ownerUid: ownerUid
         )
 
         do {

@@ -25,6 +25,7 @@ struct AdminDashboardView: View {
             decks: container.decks,
             quizzes: container.quizzes,
             groups: container.groups,
+            moderation: container.moderation,
             governor: container.ai.governor
         ))
     }
@@ -36,13 +37,21 @@ struct AdminDashboardView: View {
                     SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                 }
 
+                if viewModel.hasOpenReports {
+                    reportsBanner
+                }
+
                 if viewModel.needsAttention {
                     attentionBanner
                 }
 
-                kpiGrid
+                statTiles
+                storageCard
                 contentSummary
                 manageLinks
+
+                // Lets the last manage row scroll fully clear of the floating tab bar.
+                AdminBottomClearance()
             }
             .padding(Layout.screenMargin)
             .frame(maxWidth: Layout.maxContentWidth, alignment: .leading)
@@ -60,7 +69,7 @@ struct AdminDashboardView: View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
             if viewModel.isQuotaNearlySpent {
                 Label(
-                    viewModel.costUsedTitle(used: viewModel.usedToday, limit: viewModel.aiLimit),
+                    viewModel.costUsedTitle(used: viewModel.usedThisMonth, limit: viewModel.aiLimit),
                     systemImage: "exclamationmark.triangle.fill"
                 )
                 .font(.sfCallout)
@@ -81,6 +90,43 @@ struct AdminDashboardView: View {
         .accessibilityElement(children: .combine)
     }
 
+    // MARK: Reports
+
+    /// K01's reports-open banner. It links to the moderation queue — a destination that already
+    /// exists — rather than raising an alert with nowhere to go.
+    private var reportsBanner: some View {
+        NavigationLink {
+            ModerationQueueView(
+                store: container.moderation,
+                audit: container.aiConfigurations,
+                actorName: container.session?.displayName ?? "",
+                actorRole: container.session?.role ?? .student
+            )
+        } label: {
+            HStack(spacing: Spacing.s3) {
+                Image(systemName: "exclamationmark.bubble.fill")
+                    .font(.sfBody)
+                    .foregroundStyle(ColorTokens.warningText)
+                    .accessibilityHidden(true)
+                Text(viewModel.openReportsTitle())
+                    .font(.sfCallout)
+                    .foregroundStyle(ColorTokens.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: Spacing.s2)
+                Image(systemName: "chevron.right")
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget, alignment: .leading)
+            .padding(Spacing.s4)
+            .background(ColorTokens.warning.opacity(0.15), in: .rect(cornerRadius: Radius.l))
+            .contentShape(.rect)
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: KPIs
 
     private var kpiGrid: some View {
@@ -88,7 +134,7 @@ struct AdminDashboardView: View {
             kpi(viewModel.kpiUsers, "\(viewModel.accountCount)", "person.3")
             kpi(viewModel.kpiActive, "\(viewModel.activeThisWeek)", "clock.arrow.circlepath")
             kpi(viewModel.kpiAtRisk, "\(viewModel.atRiskCount)", "exclamationmark.triangle")
-            kpi(viewModel.kpiAIToday, "\(viewModel.usedToday) / \(viewModel.aiLimit)", "bolt")
+            kpi(viewModel.kpiAIToday, "\(viewModel.usedThisMonth) / \(viewModel.aiLimit)", "bolt")
         }
     }
 
@@ -112,6 +158,26 @@ struct AdminDashboardView: View {
         .accessibilityElement(children: .combine)
     }
 
+    // MARK: Stat tiles (K01)
+
+    /// The dashboard tiles, in the restyle's two-column grid.
+    ///
+    /// Every figure the view model actually carries is shown; nothing is invented. The design's
+    /// "Payment to check" tile is omitted because the dashboard view model loads no payment store,
+    /// so there is no number behind it. The restyle's new tile is "Awaiting review"; the figures the
+    /// screen already showed (accounts, DAU, active this week, at risk, AI today) are kept so a
+    /// restyle does not drop information.
+    private var statTiles: some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Spacing.s3) {
+            AdminStatTile(value: "\(viewModel.accountCount)", label: viewModel.kpiUsers, systemImage: "person.3")
+            AdminStatTile(value: "\(viewModel.openReportCount)", label: AdminCopy.kpiAwaitingReview, systemImage: "exclamationmark.bubble")
+            AdminStatTile(value: "\(viewModel.dailyActiveCount())", label: viewModel.kpiDAU, systemImage: "calendar")
+            AdminStatTile(value: "\(viewModel.activeThisWeek)", label: viewModel.kpiActive, systemImage: "clock.arrow.circlepath")
+            AdminStatTile(value: "\(viewModel.atRiskCount)", label: viewModel.kpiAtRisk, systemImage: "exclamationmark.triangle")
+            AdminStatTile(value: "\(viewModel.usedThisMonth) / \(viewModel.aiLimit)", label: viewModel.kpiAIToday, systemImage: "bolt")
+        }
+    }
+
     // MARK: Content
 
     private var contentSummary: some View {
@@ -124,22 +190,78 @@ struct AdminDashboardView: View {
         }
     }
 
+    // MARK: Storage
+
+    /// K01's storage card.
+    ///
+    /// It shows a REAL figure when a provider can produce one, and otherwise says plainly that nothing
+    /// has been measured and why. There is deliberately no estimated value, no percentage and no
+    /// progress bar in the unavailable state: an empty bar next to "0%" would read as a measurement of
+    /// zero, which is a different claim from "we cannot see this".
+    private var storageCard: some View {
+        VStack(alignment: .leading, spacing: Spacing.s3) {
+            HStack(spacing: Spacing.s2) {
+                Image(systemName: viewModel.isStorageMeasured ? "internaldrive" : "internaldrive.badge.questionmark")
+                    .font(.sfSubhead)
+                    .foregroundStyle(viewModel.isStorageMeasured ? ColorTokens.primary : ColorTokens.textTertiary)
+                    .accessibilityHidden(true)
+                Text(viewModel.storageLabel)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+                Spacer(minLength: Spacing.s2)
+                Text(viewModel.storageValueTitle)
+                    .font(.sfBodyEmph)
+                    .foregroundStyle(viewModel.isStorageMeasured ? ColorTokens.textPrimary : ColorTokens.textTertiary)
+            }
+            .accessibilityElement(children: .combine)
+
+            if let fraction = viewModel.storageFraction {
+                // A bar only when there is a real fraction behind it.
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(ColorTokens.outline)
+                        Capsule()
+                            .fill(fraction >= 1 ? ColorTokens.error : ColorTokens.primary)
+                            .frame(width: geometry.size.width * min(1, max(0, fraction)))
+                    }
+                }
+                .frame(height: Spacing.s2)
+                .accessibilityHidden(true)
+            } else if !viewModel.storageDetailTitle.isEmpty {
+                Text(viewModel.storageDetailTitle)
+                    .font(.sfCaption)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Spacing.s4)
+        .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
+    }
+
     // MARK: Manage
 
     private var manageLinks: some View {
         VStack(alignment: .leading, spacing: Spacing.s3) {
-            Text(viewModel.manageHeading)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            AdminSectionLabel(text: viewModel.manageHeading)
 
             NavigationLink {
                 AdminUsersView(
                     store: container.adminDirectory,
                     audit: container.aiConfigurations,
-                    actorName: container.session?.displayName ?? ""
+                    actorId: container.session?.id ?? "",
+                    actorName: container.session?.displayName ?? "",
+                    recovery: container.adminRecovery,
+                    auth: container.auth,
+                    actorRole: container.session?.role ?? .student
                 )
             } label: {
-                manageRow(viewModel.usersTitle, "person.3")
+                AdminManageRow(
+                    title: viewModel.usersTitle,
+                    subtitle: AdminCopy.manageAccountsSubtitle,
+                    systemImage: "person.3"
+                )
             }
 
             NavigationLink {
@@ -150,17 +272,83 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                manageRow(viewModel.aiTitle, "slider.horizontal.3")
+                AdminManageRow(
+                    title: viewModel.aiTitle,
+                    subtitle: AdminCopy.manageAISubtitle,
+                    systemImage: "slider.horizontal.3"
+                )
             }
 
             NavigationLink {
                 ModerationQueueView(
                     store: container.moderation,
                     audit: container.aiConfigurations,
-                    actorName: container.session?.displayName ?? ""
+                    actorName: container.session?.displayName ?? "",
+                    actorRole: container.session?.role ?? .student
                 )
             } label: {
-                manageRow(viewModel.moderationTitle, "exclamationmark.bubble")
+                AdminManageRow(
+                    title: viewModel.moderationTitle,
+                    subtitle: AdminCopy.manageModerationSubtitle,
+                    systemImage: "exclamationmark.bubble",
+                    count: viewModel.openReportCount
+                )
+            }
+
+            NavigationLink {
+                PaymentMonitorView(
+                    store: container.adminPayments,
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                AdminManageRow(
+                    title: viewModel.paymentTitle,
+                    subtitle: AdminCopy.managePaymentSubtitle,
+                    systemImage: "creditcard"
+                )
+            }
+
+            NavigationLink {
+                AccountRecoveryView(
+                    store: container.adminRecovery,
+                    audit: container.aiConfigurations,
+                    auth: container.auth,
+                    actorName: container.session?.displayName ?? "",
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                AdminManageRow(
+                    title: viewModel.recoveryTitle,
+                    subtitle: AdminCopy.manageRecoverySubtitle,
+                    systemImage: "key.horizontal"
+                )
+            }
+
+            NavigationLink {
+                SystemMonitorView(
+                    health: container.systemHealth,
+                    log: container.systemErrors,
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                AdminManageRow(
+                    title: viewModel.systemTitle,
+                    subtitle: AdminCopy.manageSystemSubtitle,
+                    systemImage: "waveform.path.ecg"
+                )
+            }
+
+            NavigationLink {
+                SecurityMonitorView(
+                    store: container.securityEvents,
+                    actorRole: container.session?.role ?? .student
+                )
+            } label: {
+                AdminManageRow(
+                    title: viewModel.securityTitle,
+                    subtitle: AdminCopy.manageSecuritySubtitle,
+                    systemImage: "lock.shield"
+                )
             }
 
             NavigationLink {
@@ -170,13 +358,21 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                manageRow(viewModel.taxonomyTitle, "tag")
+                AdminManageRow(
+                    title: viewModel.taxonomyTitle,
+                    subtitle: AdminCopy.manageTaxonomySubtitle,
+                    systemImage: "tag"
+                )
             }
 
             NavigationLink {
                 AuditLogView(audit: container.aiConfigurations)
             } label: {
-                manageRow(viewModel.auditLogTitle, "list.bullet.rectangle")
+                AdminManageRow(
+                    title: viewModel.auditLogTitle,
+                    subtitle: AdminCopy.manageAuditSubtitle,
+                    systemImage: "list.bullet.rectangle"
+                )
             }
 
             NavigationLink {
@@ -187,27 +383,13 @@ struct AdminDashboardView: View {
                     actorName: container.session?.displayName ?? ""
                 )
             } label: {
-                manageRow(viewModel.broadcastTitle, "megaphone")
+                AdminManageRow(
+                    title: viewModel.broadcastTitle,
+                    subtitle: AdminCopy.manageBroadcastSubtitle,
+                    systemImage: "megaphone"
+                )
             }
         }
-    }
-
-    private func manageRow(_ title: String, _ symbol: String) -> some View {
-        HStack(spacing: Spacing.s3) {
-            Image(systemName: symbol)
-                .font(.sfBody)
-                .foregroundStyle(ColorTokens.primary)
-                .frame(minWidth: Spacing.s6, alignment: .leading)
-            Text(title)
-                .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-            Spacer(minLength: Spacing.s2)
-            Image(systemName: "chevron.right")
-                .font(.sfCaption)
-                .foregroundStyle(ColorTokens.textTertiary)
-        }
-        .frame(minHeight: Layout.minTouchTarget)
-        .contentShape(.rect)
     }
 }
 

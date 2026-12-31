@@ -34,6 +34,17 @@ actor FileFolderStore: FolderStore {
         try load().sorted { $0.updatedAt > $1.updatedAt }
     }
 
+    /// The public-folder search over the on-disk set. The device only holds THIS student's folders,
+    /// so locally this finds nothing that is not the caller's own — the honest local limit that
+    /// `FolderDiscovery`'s header explains. The query is written as the cross-account operation it
+    /// becomes once a Firestore-backed store replaces this one.
+    func discoverableFolders(
+        matching query: String,
+        excludingOwnerUid ownerUid: String?
+    ) async throws -> [SharedFolder] {
+        FolderDiscovery.matches(in: try load(), query: query, excludingOwnerUid: ownerUid)
+    }
+
     func folder(id: String) async throws -> SharedFolder? {
         try load().first { $0.id == id }
     }

@@ -9,7 +9,7 @@
 //  docs/05 §2 says the vectors stay on-device while the chunks sync. That is a privacy decision,
 //  not a storage one: a vector is derived from the student's own material, and shipping it to a
 //  server would leak the shape of a document the student never agreed to upload. So the index
-//  lives here, in memory, and is rebuilt from the materials on the device.
+//  lives here, in memory while the app runs and in `VectorIndexStore`'s files between launches.
 //
 //  WHY AN ACTOR
 //  ------------
@@ -20,21 +20,32 @@
 
 import Foundation
 
-actor LocalRetrievalService: RetrievalService {
+/// Forgetting materials that have left the library. Separate from `RetrievalService`, which is frozen.
+protocol RetrievalIndexPruning: Sendable {
+    func prune(keeping materialIDs: Set<String>) async
+}
+
+actor LocalRetrievalService: RetrievalService, RetrievalIndexPruning {
 
     /// One stored passage: its text, where it came from, and its vector.
-    private struct Entry: Sendable {
-        let chunk: TextChunk
-        let vector: EmbeddingVector
-    }
+    private typealias Entry = VectorIndexStore.Passage
 
     /// materialID → its passages. Keyed by material so re-indexing replaces atomically.
     private var index: [String: [Entry]] = [:]
 
     private let embedder: any EmbeddingProvider
 
-    init(embedder: any EmbeddingProvider = HashingEmbedder()) {
+    private let store: VectorIndexStore?
+
+    /// How many passages have been embedded rather than reused, for tests and diagnostics.
+    private(set) var embeddedPassageCount = 0
+
+    /// - Parameter directory: where the vectors are saved. `nil` keeps them in memory only.
+    init(embedder: any EmbeddingProvider = HashingEmbedder(), directory: URL? = nil) {
         self.embedder = embedder
+        self.store = directory.map {
+            VectorIndexStore(directory: $0, embedder: embedder.identifier, dimensions: embedder.dimensions)
+        }
     }
 
     // MARK: RetrievalService
@@ -43,13 +54,25 @@ actor LocalRetrievalService: RetrievalService {
         guard !chunks.isEmpty else {
             // An empty re-index is a deletion in disguise: the material no longer has retrievable
             // text, so leaving the old vectors would let it keep answering questions.
-            index[materialID] = nil
+            remove(materialID: materialID)
             return
         }
 
-        index[materialID] = chunks.map { chunk in
+        // Unchanged text keeps its vectors. Comparing the chunks themselves means an edit, or a
+        // change to how text is chunked, can never leave an old vector in use.
+        if let known = index[materialID] ?? store?.load(materialID: materialID),
+           known.map(\.chunk) == chunks {
+            index[materialID] = known
+            return
+        }
+
+        let entries = chunks.map { chunk in
             Entry(chunk: chunk, vector: embedder.embed(chunk.text))
         }
+        embeddedPassageCount += entries.count
+        index[materialID] = entries
+        // Best effort: a full disk costs a rebuild next launch, not an answer now.
+        try? store?.save(entries, materialID: materialID)
     }
 
     func retrieve(query: String, scope: [String], topK: Int) async throws -> [RetrievedChunk] {
@@ -100,6 +123,20 @@ actor LocalRetrievalService: RetrievalService {
     /// this type.
     func remove(materialID: String) {
         index[materialID] = nil
+        store?.remove(materialID: materialID)
+    }
+
+    /// Drops every material that is no longer in the library, in memory and on disk, so a deleted
+    /// document or a previous account's cannot be quoted.
+    func prune(keeping materialIDs: Set<String>) {
+        index = index.filter { materialIDs.contains($0.key) }
+        store?.prune(keeping: materialIDs)
+    }
+
+    /// The saved passages are copies of the account's text, so "remove my copies" takes them too.
+    func clearCurrentAccountCopies() throws {
+        index.removeAll()
+        try store?.removeAll()
     }
 
     /// How many passages are indexed for a material — for tests and diagnostics.

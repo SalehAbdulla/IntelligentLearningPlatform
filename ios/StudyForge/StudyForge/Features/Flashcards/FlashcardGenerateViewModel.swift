@@ -58,6 +58,9 @@ final class FlashcardGenerateViewModel {
     private let router: AIRouter
     private let learningStyle: LearningStyle
 
+    /// Where each generated card came from, by card id.
+    private(set) var sources: [String: FlashcardSource] = [:]
+
     init(
         initialMaterial: Material?,
         materialStore: any MaterialStore,
@@ -100,6 +103,8 @@ final class FlashcardGenerateViewModel {
     var savingDeckTitle: String { L10n.flashcardSavingDeck.string }
     var savedTitle: String { L10n.flashcardSavedTitle.string }
     var savedBody: String { L10n.flashcardSavedBody.string }
+
+    var cardTypeOptions: [CardType] { [.qa, .cloze, .reversible] }
 
     func difficultyTitle(_ difficulty: FlashcardDifficulty) -> String {
         switch difficulty {
@@ -144,18 +149,46 @@ final class FlashcardGenerateViewModel {
             let generated = try await router.makeFlashcards(
                 FlashcardRequest(context: context, count: count, difficulty: difficulty, cardType: cardType)
             )
-            cards = generated.value.map {
-                Flashcard(
-                    front: $0.front,
-                    back: $0.back,
+            var usable: [Flashcard] = []
+            for item in generated.value {
+                let front = item.front.trimmingCharacters(in: .whitespacesAndNewlines)
+                let back = item.back.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !front.isEmpty, !back.isEmpty else { continue }
+                usable.append(Flashcard(
+                    front: front,
+                    back: back,
                     cardType: cardType,
                     provenance: generated.provenance,
                     aiDrafted: true
-                )
+                ))
             }
+            if usable.isEmpty {
+                error = AppError.from(AIError.invalidOutput("no usable flashcards"))
+            }
+            cards = usable
         } catch {
             self.error = AppError.from(error)
         }
+    }
+
+    func loadSources() async {
+        guard let material = selectedMaterial else { return }
+        let found = await FlashcardSource.sources(for: cards, in: material)
+        guard !Task.isCancelled else { return }
+        sources = found
+    }
+
+    func updateCard(id: String, front: String, back: String) {
+        let front = front.trimmingCharacters(in: .whitespacesAndNewlines)
+        let back = back.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !front.isEmpty, !back.isEmpty,
+              let index = cards.firstIndex(where: { $0.id == id }) else { return }
+        cards[index].front = front
+        cards[index].back = back
+    }
+
+    func removeCard(id: String) {
+        cards.removeAll { $0.id == id }
     }
 
     func saveDeck() async {

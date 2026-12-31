@@ -45,6 +45,12 @@ struct SFTextField: View {
 
     var onSubmit: () -> Void = {}
 
+    /// Draw the label above the field.
+    ///
+    /// False on screens that name the field with its placeholder instead — the label is still
+    /// bound to the control's accessibility label either way, so nothing is lost to VoiceOver.
+    var showsLabel: Bool = true
+
     @FocusState private var isFocused: Bool
 
     private var hasError: Bool { error != nil }
@@ -61,11 +67,20 @@ struct SFTextField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s2) {
 
-            Text(label)
-                .font(.sfSubhead)
-                .foregroundStyle(ColorTokens.textSecondary)
+            if showsLabel {
+                Text(label)
+                    .font(.sfSubhead)
+                    .foregroundStyle(ColorTokens.textSecondary)
+            }
 
-            TextField(placeholder, text: $text)
+            TextField(
+                "",
+                text: $text,
+                // The placeholder uses `textSecondary` (7.6:1), not SwiftUI's default grey:
+                // on the dark field fill the default placeholder read as near-invisible
+                // (measured in review) — and `textTertiary` is documented as decorative only.
+                prompt: Text(placeholder).foregroundStyle(ColorTokens.textSecondary)
+            )
                 .font(.sfBody)
                 .foregroundStyle(ColorTokens.textPrimary)
                 .textInputAutocapitalization(autocapitalization)
@@ -75,7 +90,7 @@ struct SFTextField: View {
                 .submitLabel(submitLabel)
                 .focused($isFocused)
                 .onSubmit(onSubmit)
-                .sfFieldBackground(hasError: hasError)
+                .sfFieldBackground(hasError: hasError, isFocused: isFocused)
                 // The border is decoration; this is what makes the error reachable
                 // without sight.
                 .accessibilityLabel(accessibilityDescription)

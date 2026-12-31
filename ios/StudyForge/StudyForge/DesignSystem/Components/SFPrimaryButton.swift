@@ -34,6 +34,10 @@ struct SFPrimaryButton: View {
     /// Loading text, announced while the spinner is showing.
     var loadingTitle: String?
 
+    /// Step 6: a larger hero-sized primary — the Home hero's "Start". Taller and a step up in
+    /// type, the one call to action the dashboard is built around.
+    var prominent: Bool = false
+
     private var isInteractive: Bool { isEnabled && !isLoading }
 
     var body: some View {
@@ -42,7 +46,7 @@ struct SFPrimaryButton: View {
                 // The label stays in the layout while loading so the button does not
                 // change height mid-request — a small jump that reads as a glitch.
                 Text(title)
-                    .font(.sfBodyEmph)
+                    .font(prominent ? .sfTitleS : .sfBodyEmph)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .opacity(isLoading ? 0 : 1)
@@ -54,15 +58,23 @@ struct SFPrimaryButton: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, Spacing.s4)
+            .padding(.vertical, prominent ? Spacing.s5 : Spacing.s4)
             .frame(minHeight: Layout.minTouchTarget)
             .foregroundStyle(ColorTokens.onError)
             .background(
-                isInteractive ? ColorTokens.primary : ColorTokens.primary.opacity(0.45),
-                in: .rect(cornerRadius: Radius.m)
+                // `primaryFill`, not `primary`: white on the text-blue is 3.6:1, which fails AA for
+                // a 17 pt label. The fill token is the same hue darkened until white clears it.
+                ColorTokens.primaryFill,
+                in: .rect(cornerRadius: Radius.m, style: .continuous)
             )
         }
         .disabled(!isInteractive)
+        // Dimmed as a whole rather than re-filled: an earlier version set the *fill* to 45% of
+        // the tint over the navy surface, which produced a murky dark blue that read as a broken
+        // button rather than a disabled one. Fading the finished button — label included — is
+        // what the system does, and it keeps the colour recognisable.
+        .opacity(isInteractive ? 1 : 0.4)
+        .animation(.easeInOut(duration: 0.2), value: isInteractive)
         // One element, one label — the spinner is decorative once the label carries the
         // meaning.
         .accessibilityElement(children: .ignore)

@@ -20,6 +20,17 @@ protocol FolderStore: Sendable {
     /// Every folder, most recently updated first.
     func all() async throws -> [SharedFolder]
 
+    /// The PUBLIC folders whose name matches `query`, excluding any the caller owns — the
+    /// folder-search field's store-level query.
+    ///
+    /// Added as a REQUIREMENT with a DEFAULT implementation (`FolderDiscovery.swift`), so adding it
+    /// breaks no existing conformer while still dispatching dynamically: a conformer's own
+    /// implementation is what a caller holding `any FolderStore` reaches.
+    func discoverableFolders(
+        matching query: String,
+        excludingOwnerUid ownerUid: String?
+    ) async throws -> [SharedFolder]
+
     /// One folder, or `nil` when nothing is stored under that id.
     func folder(id: String) async throws -> SharedFolder?
 

@@ -8,7 +8,7 @@
 //  WHAT THIS SCREEN IS
 //  -------------------
 //  The student home as the design draws it: a greeting with the streak pill, today's plan,
-//  the due-cards badge, and the four quick actions (Upload, Summarise, Quizzes, Plan).
+//  the due-cards badge, and the four quick actions (Upload, Summaries, Quizzes, Plan).
 //  Every number on it is read from stores the app already keeps, the streak from
 //  `ProgressCalculator` through the dashboard's view model, today's sessions from the plan
 //  store, the due count from the deck store, so nothing is faked: an element whose source
@@ -47,7 +47,9 @@ struct SignedInHomeView: View {
             materials: container.materials,
             decks: container.decks,
             quizzes: container.quizzes,
-            profile: container.profile
+            profile: container.profile,
+            // Home's plan copy records the automatic Done from the same activity seam.
+            activity: container.studyActivity
         ))
     }
 
@@ -62,6 +64,10 @@ struct SignedInHomeView: View {
                     }
 
                     todayPlanCard
+
+                    // F06 — the calendar's next three items, directly under today's plan, tapping
+                    // through to the calendar itself.
+                    MyCalendarCard(planStore: container.studyPlans)
 
                     if homeViewModel.hasLoaded {
                         dueCardsLink(count: homeViewModel.dueCards)
@@ -86,6 +92,10 @@ struct SignedInHomeView: View {
                         linkDivider
                         groupsLink
                         linkDivider
+                        if let session {
+                            recallLink(for: session)
+                            linkDivider
+                        }
                         notificationsLink
                         linkDivider
                         searchLink
@@ -211,7 +221,7 @@ struct SignedInHomeView: View {
             SFErrorBanner(error: error, onRecover: { Task { await homeViewModel.load() } })
         } else {
             NavigationLink {
-                StudyPlanView(store: container.studyPlans)
+                StudyPlanView(store: container.studyPlans, activity: container.studyActivity)
             } label: {
                 VStack(alignment: .leading, spacing: Spacing.s3) {
                     HStack(spacing: Spacing.s2) {
@@ -269,20 +279,30 @@ struct SignedInHomeView: View {
 
     /// One row of today's plan, the week view's session row, read-only: the actions (mark done,
     /// skip, reschedule) live in G06 where the full session is on screen.
+    ///
+    /// The status comes from the SAME derivation the sheet and the week chip use (`sessionChip`), so
+    /// a session cannot read "Not started" here and "Missed" one screen away. Only the missed state
+    /// looks different from before — amber text, the token the design system ships for AA on text.
     private func planRow(_ session: StudySession) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s1) {
+        let chip = homeViewModel.sessionChip(for: session)
+        let detail = "\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))"
+
+        return VStack(alignment: .leading, spacing: Spacing.s1) {
             Text(session.subject)
                 .font(.sfBodyEmph)
-                .foregroundStyle(ColorTokens.textPrimary)
-                .strikethrough(session.status == .completed)
+                .foregroundStyle(chip.isMissed ? ColorTokens.warningText : ColorTokens.textPrimary)
+                .strikethrough(chip.isStruckThrough)
 
-            Text("\(homeViewModel.planDuration(session.estimatedMinutes)) · \(session.scheduledAt.formatted(date: .omitted, time: .shortened))")
+            Text(detail)
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(session.status == .skipped ? 0.6 : 1)
-        .accessibilityElement(children: .combine)
+        .opacity(chip.isDimmed ? 0.6 : 1)
+        // One announcement, with the status word in it: a combined element would read the two rows
+        // but never say "Missed" or "Done", and colour is not information to a screen reader.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(session.subject), \(chip.statusText), \(detail)")
     }
 
     // MARK: Capabilities
@@ -370,9 +390,9 @@ struct SignedInHomeView: View {
 
     // MARK: Quick actions (B05)
 
-    /// The four quick actions the design routes through this screen. Upload and Summarise both
-    /// open the library because F02's import flow and F03's per-material generate sheet live
-    /// there, there is no material-agnostic route into either action.
+    /// The four quick actions the design routes through this screen. Upload opens the library,
+    /// where F02's import flow and F03's per-material generate sheet live. Summaries opens the
+    /// saved ones to read; generating stays with the material in the library.
     private var quickActions: some View {
         LazyVGrid(
             columns: [
@@ -387,9 +407,15 @@ struct SignedInHomeView: View {
                 quickTile(L10n.onboardingStepUploadTitle.string, systemImage: "square.and.arrow.up")
             }
             NavigationLink {
-                libraryDestination
+                SummaryListView(
+                    store: container.summaries,
+                    materials: container.materials,
+                    router: container.ai
+                ) {
+                    libraryDestination
+                }
             } label: {
-                quickTile(L10n.librarySummarise.string, systemImage: "doc.text")
+                quickTile(SummaryCopy.listTitle, systemImage: "doc.text")
             }
             NavigationLink {
                 QuizListView(
@@ -401,7 +427,7 @@ struct SignedInHomeView: View {
                 quickTile(L10n.quizTitle.string, systemImage: "checklist")
             }
             NavigationLink {
-                StudyPlanView(store: container.studyPlans)
+                StudyPlanView(store: container.studyPlans, activity: container.studyActivity)
             } label: {
                 quickTile(L10n.planTitle.string, systemImage: "calendar")
             }
@@ -424,7 +450,7 @@ struct SignedInHomeView: View {
         .background(ColorTokens.surfaceVariant, in: .rect(cornerRadius: Radius.l))
     }
 
-    /// The library (C08), both Upload and Summarise land here.
+    /// The library (C08), where Upload lands.
     private var libraryDestination: some View {
         MaterialLibraryView(
             store: container.materials,
@@ -446,7 +472,9 @@ struct SignedInHomeView: View {
                 decks: container.decks,
                 quizzes: container.quizzes,
                 studyPlans: container.studyPlans,
-                profile: container.profile
+                profile: container.profile,
+                // Same store the shell passes: the contributions panel lists saved summaries too.
+                summaries: container.summaries
             )
         } label: {
             linkRow(L10n.progressTitle.string, systemImage: "chart.bar")
@@ -461,7 +489,11 @@ struct SignedInHomeView: View {
             FolderListView(
                 store: container.folders,
                 materials: container.materials,
-                ownerName: session?.displayName ?? ""
+                ownerName: session?.displayName ?? "",
+                ownerUid: session?.id,
+                courses: LibraryFolderCourseProvider(materials: container.materials),
+                role: session?.role ?? .student,
+                groups: container.groups
             )
         } label: {
             linkRow(L10n.folderTitle.string, systemImage: "folder")
@@ -482,6 +514,7 @@ struct SignedInHomeView: View {
                 media: container.media,
                 summaries: container.summaries,
                 decks: container.decks,
+                quizzes: container.quizzes,
                 router: container.ai
             )
         } label: {
@@ -492,16 +525,31 @@ struct SignedInHomeView: View {
     // MARK: Groups
 
     /// The way into group revision spaces (I08).
-    private var groupsLink: some View {
+private var groupsLink: some View {
+    NavigationLink {
+        GroupListView(
+            store: container.groups,
+            materials: container.materials,
+            quizzes: container.quizzes,
+            me: session?.displayName ?? "",
+            currentUserID: session?.id ?? "",
+            currentUserRole: session?.role ?? .student
+        )
+    } label: {
+        linkRow(L10n.groupTitle.string, systemImage: "person.3")
+    }
+}
+
+    // MARK: Recall Space (F17)
+
+    private func recallLink(for session: UserSession) -> some View {
         NavigationLink {
-            GroupListView(
-                store: container.groups,
-                materials: container.materials,
-                quizzes: container.quizzes,
-                me: session?.displayName ?? ""
+            RecallSpaceView(
+                deckStore: container.decks,
+                settingsStore: FileRecallSettingsStore(userID: session.id)
             )
         } label: {
-            linkRow(L10n.groupTitle.string, systemImage: "person.3")
+            linkRow(L10n.flashcardReviewTitle.string, systemImage: "brain.head.profile")
         }
     }
 
