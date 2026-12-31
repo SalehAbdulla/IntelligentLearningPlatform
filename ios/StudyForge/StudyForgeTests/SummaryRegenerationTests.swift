@@ -162,7 +162,7 @@ struct SummaryRegenerationTests {
 
     @Test("A regeneration that times out restores the summary and says why")
     func timeoutRestoresWithAnError() async throws {
-        let viewModel = model(provider: RotatingSummaryProvider(laterLatency: .seconds(5)), timeout: .milliseconds(80))
+        let viewModel = model(provider: RotatingSummaryProvider(laterLatency: .seconds(30)), timeout: .seconds(2))
         await viewModel.generate()?.value
         let before = try #require(viewModel.summary)
 
@@ -238,7 +238,7 @@ struct SummaryRegenerationTests {
 
     @Test("A failed recreate puts the removed points back")
     func failedRecreateRestores() async throws {
-        let viewModel = model(provider: RotatingSummaryProvider(laterLatency: .seconds(5)), timeout: .milliseconds(80))
+        let viewModel = model(provider: RotatingSummaryProvider(laterLatency: .seconds(30)), timeout: .seconds(2))
         await viewModel.generate()?.value
         let before = try #require(viewModel.summary)
 
