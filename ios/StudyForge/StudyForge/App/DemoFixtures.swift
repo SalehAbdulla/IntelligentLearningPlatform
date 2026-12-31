@@ -45,6 +45,9 @@ struct DemoFixtureSet: Sendable {
     var notifications: [StudyNotification] = []
     var groups: [StudyGroup] = []
     var threads: [CoachThread] = []
+    var summaries: [Summary] = []
+    var collections: [BookmarkCollection] = []
+    var folders: [SharedFolder] = []
     var weeklyGoalHours: Int? = nil
 }
 
@@ -122,9 +125,13 @@ enum DemoFixtures {
         let notifications = busyNotifications(now: now)
         let groups = busyGroups(now: now, at: at)
         let thread = busyThread(now: now)
+        let summaries = busySummaries(now: now)
+        let collections = busyCollections(now: now)
+        let folders = busyFolders(now: now, at: at)
 
         return .init(materials: materials, plan: plan, decks: decks, quizzes: quizzes,
                      notifications: notifications, groups: groups, threads: [thread],
+                     summaries: summaries, collections: collections, folders: folders,
                      weeklyGoalHours: 6)
     }
 

@@ -178,6 +178,11 @@ struct RootView: View {
         .animation(Motion.respecting(Motion.quick, reduceMotion: reduceMotion), value: branch)
         .environment(container)
         .environment(\.locale, Locale(identifier: "en"))
+        // The choice made in Settings › Appearance, applied at the one place that is above
+        // every screen. `.system` passes nil, which hands the decision back to iOS — the same
+        // as not calling the modifier at all. Observed, so picking a row re-renders the tree
+        // without a relaunch.
+        .preferredColorScheme(container.appearance.preference.colorScheme)
         .tint(ColorTokens.primary)
     }
 

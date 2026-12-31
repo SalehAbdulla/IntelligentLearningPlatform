@@ -78,6 +78,25 @@ enum DemoAccounts {
             plan: .pro,
             reaches: "the admin area (F12)"
         ),
+        // Two further students, added because one student account is not enough to show the
+        // app the way a real class does: sharing a folder, a group and a collection needs a
+        // SECOND and THIRD person. Both are on Pro, so a demo also has a student who can
+        // exercise the top tier (unlimited groups, publishing, competitions) without becoming
+        // a tutor or admin.
+        DemoAccount(
+            email: "student2@studyforge.test",
+            displayName: "Layla Haddad",
+            role: .student,
+            plan: .pro,
+            reaches: "a second student on Pro: sharing, groups and the top tier"
+        ),
+        DemoAccount(
+            email: "student3@studyforge.test",
+            displayName: "Yusuf Karim",
+            role: .student,
+            plan: .pro,
+            reaches: "a third student on Pro: a group of three, someone to share with"
+        ),
     ]
 
     /// The account matching a signed-in address, or `nil` for anything else.

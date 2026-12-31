@@ -55,6 +55,8 @@ struct SettingsView: View {
 
             companionSection
 
+            appearanceSection
+
             // B13, the subscription row (F13). It leads to the SAME screen L10 defines, so
             // there is one place where plan, renewal and cancellation are described.
             Section {
@@ -85,6 +87,32 @@ struct SettingsView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(L10n.notificationSettingsTitle.string)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Appearance: light, dark, or follow the system.
+    ///
+    /// A `Picker` rather than three rows: it is one choice among mutually exclusive options,
+    /// which is what a picker is for. Each option reads its label from `AppearancePreference`
+    /// so the three localisation keys live in one place.
+    private var appearanceSection: some View {
+        Section(L10n.appearanceTitle.string) {
+            Picker(L10n.appearanceTitle.string, selection: appearanceBinding) {
+                ForEach(AppearancePreference.allCases) { option in
+                    Text(option.title).tag(option)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        }
+    }
+
+    /// Writes straight through to the container's model so the change applies to the whole
+    /// app at once (`RootView` observes the same model) and persists across launches.
+    private var appearanceBinding: Binding<AppearancePreference> {
+        Binding(
+            get: { container.appearance.preference },
+            set: { container.appearance.select($0) }
+        )
     }
 
     /// F15: where the companion's answers are written.

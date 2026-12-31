@@ -32,17 +32,22 @@ struct DeveloperAccountSwitcherTests {
         DeveloperAccountSwitcherModel(auth: MockAuthService(latency: .zero, outcome: outcome))
     }
 
-    @Test("The four accounts are exactly the four the seeder creates")
+    @Test("The accounts are exactly the ones the seeder creates")
     func accountsMatchTheSeeder() {
         // `backend/scripts/seed-demo-accounts.mjs` is the source of truth. If this list drifts
         // from it, the switcher offers an account that does not exist and the sign-in fails as
         // "wrong credentials" — with no hint that the cause is a missing account.
-        #expect(DemoAccounts.all.count == 4)
+        //
+        // Six: the original four roles, plus two further students (student2 / student3) so a
+        // demo has someone to share a folder or a group WITH, and a student on Pro.
+        #expect(DemoAccounts.all.count == 6)
         #expect(DemoAccounts.all.map(\.email) == [
             "student@studyforge.test",
             "tutor@studyforge.test",
             "group@studyforge.test",
             "admin@studyforge.test",
+            "student2@studyforge.test",
+            "student3@studyforge.test",
         ])
     }
 
