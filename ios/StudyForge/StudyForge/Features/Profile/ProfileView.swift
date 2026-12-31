@@ -517,7 +517,8 @@ struct ProfileView: View {
                 NotificationPreferencesView(
                     store: container.notifications,
                     authorizer: container.notificationAuthorizer,
-                    scheduler: container.notificationScheduler
+                    scheduler: container.notificationScheduler,
+                    reconciler: container.reminderReconciler
                 ),
                 title: L10n.notificationPreferencesTitle.string,
                 systemImage: "slider.horizontal.3"
