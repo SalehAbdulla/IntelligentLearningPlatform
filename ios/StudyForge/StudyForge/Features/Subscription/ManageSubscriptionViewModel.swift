@@ -248,7 +248,12 @@ final class ManageSubscriptionViewModel {
                 id: receipt.id,
                 date: receipt.paidAt.formatted(date: .abbreviated, time: .omitted),
                 plan: receipt.plan.displayName,
-                amount: MoneyText.price(receipt.amountFils),
+                // The FULL price of the order, wallet and card added back together. The receipt's
+                // own `amountFils` is only the part the card was charged, so a purchase paid
+                // entirely from credit read "BHD 0.000" — a row that looked like a failure rather
+                // than a purchase. `walletFils` is stored on the receipt, so this is arithmetic on
+                // two recorded facts, not an estimate.
+                amount: MoneyText.price(receipt.amountFils + receipt.walletFils),
                 wallet: receipt.walletFils > 0 ? MoneyText.price(receipt.walletFils) : nil,
                 isDeclined: receipt.isDeclined
             )
@@ -282,6 +287,19 @@ final class ManageSubscriptionViewModel {
     var walletBalanceTitle: String { L10n.subscriptionWalletBalance.string }
     var walletEmptyTitle: String { L10n.subscriptionWalletEmpty.string }
     var walletUsedTitle: String { L10n.subscriptionWalletUsed.string }
+
+    /// "+BHD 1.450" for money in, "−BHD 1.450" for money out.
+    ///
+    /// The minus is the entry's own (`amountValue` has carried it since the ledger was written); the
+    /// plus is added here so the two directions are symmetric on screen and a VoiceOver user hears
+    /// which way the money moved.
+    func walletAmountText(_ entry: WalletEntry) -> String {
+        entry.kind == .credit ? "+\(entry.amountValue)" : entry.amountValue
+    }
+
+    /// Whether the row moved money INTO the account. The view tints on this fact rather than on the
+    /// glyph, so colour and sign cannot disagree.
+    func walletIsCredit(_ entry: WalletEntry) -> Bool { entry.kind == .credit }
 
     var planValue: String { plan.displayName }
 
@@ -319,6 +337,85 @@ final class ManageSubscriptionViewModel {
             return L10n.subscriptionCompetitionsUnlimitedUsed.string(competitionsUsed)
         }
         return L10n.subscriptionCompetitionsUsed.string(competitionsUsed, cap)
+    }
+
+    // MARK: Usage bars
+
+    /// One labelled usage bar: what the account has used against the plan's ceiling.
+    ///
+    /// `fraction` is `nil` in the two cases where a bar would be a picture of something nobody
+    /// measured — an unlimited feature (no bar; the line says "Unlimited") and one the app cannot
+    /// count (the line then states the limit alone).
+    struct UsageRow: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let line: String
+        let fraction: Double?
+    }
+
+    /// The three counters the plan card draws, each from the source that enforces it.
+    var usageRows: [UsageRow] {
+        var rows: [UsageRow] = []
+
+        // AI generations — the ceiling the governor enforces, and the month's spend when it is known.
+        let usage = aiUsage()
+        let aiCap = plan.monthlyAIGenerationLimit
+        if aiCap == .max {
+            rows.append(UsageRow(
+                id: "ai",
+                title: L10n.subscriptionFeatureAI.string,
+                line: usage.limit > 0
+                    ? L10n.subscriptionAIUsageUnlimited.string(usage.used)
+                    : L10n.subscriptionUnlimited.string,
+                fraction: nil
+            ))
+        } else {
+            // `limit == 0` is the provider saying it does not count this account: state the ceiling
+            // rather than draw a bar at zero, which would read as "used nothing".
+            let tracked = usage.limit > 0
+            rows.append(UsageRow(
+                id: "ai",
+                title: L10n.subscriptionFeatureAI.string,
+                line: tracked
+                    ? L10n.subscriptionAIUsageLine.string(usage.used, aiCap)
+                    : "\(aiCap)",
+                fraction: tracked && aiCap > 0
+                    ? min(1, Double(usage.used) / Double(aiCap))
+                    : nil
+            ))
+        }
+
+        // Private groups — counted from the group store, so always known.
+        if let limit = PaymentCatalogue.privateGroups(for: plan) {
+            rows.append(UsageRow(
+                id: "groups",
+                title: L10n.subscriptionFeatureGroupsMembers.string,
+                line: L10n.subscriptionPrivateGroupsUsed.string(privateGroupsUsed, limit),
+                fraction: limit > 0 ? min(1, Double(privateGroupsUsed) / Double(limit)) : nil
+            ))
+        }
+
+        // Competitions — LOCKED on Free, so absent there rather than drawn at zero.
+        if let entitlement = PaymentCatalogue.entitlement(.competitions, for: plan),
+           entitlement.isUnlocked {
+            if let cap = entitlement.cap {
+                rows.append(UsageRow(
+                    id: "competitions",
+                    title: L10n.subscriptionFeatureCompetitions.string,
+                    line: L10n.subscriptionCompetitionsUsed.string(competitionsUsed, cap),
+                    fraction: cap > 0 ? min(1, Double(competitionsUsed) / Double(cap)) : nil
+                ))
+            } else {
+                rows.append(UsageRow(
+                    id: "competitions",
+                    title: L10n.subscriptionFeatureCompetitions.string,
+                    line: L10n.subscriptionCompetitionsUnlimitedUsed.string(competitionsUsed),
+                    fraction: nil
+                ))
+            }
+        }
+
+        return rows
     }
 
     // The "Sample" badge that used to sit beside the two counters is gone: `usageSampleLabel` and
