@@ -101,6 +101,22 @@ const ACCOUNTS = [
     claims: { role: 'admin', plan: 'pro', groupIds: [] },
     why: 'the admin area (F12) — moderation, taxonomy, users, broadcasts',
   },
+  {
+    label: 'Student 2',
+    email: 'student2@studyforge.test',
+    displayName: 'Layla Haddad',
+    // PRO: unlimited group spaces, publishing and competitions. A second student so a demo
+    // has someone to share a folder or a group WITH, and a student on the top tier.
+    claims: { role: 'student', plan: 'pro', groupIds: [] },
+    why: 'a second student on Pro — sharing, groups, the top tier',
+  },
+  {
+    label: 'Student 3',
+    email: 'student3@studyforge.test',
+    displayName: 'Yusuf Karim',
+    claims: { role: 'student', plan: 'pro', groupIds: [] },
+    why: 'a third student on Pro — a group of three, someone to share with',
+  },
 ];
 
 const die = (message) => {
