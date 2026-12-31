@@ -146,7 +146,8 @@ struct GroupListViewModelTests {
 
         #expect(viewModel.title == L10n.groupTitle.string)
         #expect(viewModel.emptyTitle == L10n.groupEmptyTitle.string)
-        #expect(viewModel.memberCount(loaded) == L10n.groupMemberCount.string(1))
+        // One member reads "1 member", not "1 members".
+        #expect(viewModel.memberCount(loaded) == L10n.groupMemberCountOne.string)
         #expect(viewModel.onlineCount(loaded) == L10n.groupPresenceOnline.string(1))
     }
 
