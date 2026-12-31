@@ -82,7 +82,7 @@ struct ProgressActivityChart: View {
                 AxisGridLine()
                     .foregroundStyle(ColorTokens.hairline)
 
-                AxisValueLabel {
+                AxisValueLabel(centered: true) {
                     if let date = value.as(Date.self) {
                         Text(date.formatted(.dateTime.weekday(.narrow)))
                             .font(.sfCaption)
