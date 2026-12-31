@@ -27,6 +27,7 @@ Apple system frameworks: SwiftUI, Foundation, FoundationModels (on-device AI),
   Charts, PDFKit, Vision, StoreKit, UserNotifications, AuthenticationServices,
   PhotosUI, MessageUI, CryptoKit, Network, Observation, Synchronization, UIKit
 Swift Testing (test target)
+Node.js + firebase-tools (backend folder: Firestore rules, Functions, seed scripts)
 No third-party UI libraries; no other external code.
 
 Steps to set up the project, including any backend configuration (if necessary)
@@ -36,24 +37,37 @@ Steps to set up the project, including any backend configuration (if necessary)
    ios/StudyForge/StudyForge.xcodeproj
 3. Build & run the scheme "StudyForge" on an iPhone simulator (see simulators below).
    - With NO GoogleService-Info.plist (the default in this zip), Debug builds talk to the
-     LOCAL Firebase emulator. Start it from the backend folder of the GitHub repo:
+     LOCAL Firebase emulator that ships in backend/. Start it:
        cd backend
        npm install
        npm run emulators
      (Auth 9099, Firestore 8080, Storage 9199, Emulator UI http://127.0.0.1:4000)
-   - Seeded demo accounts are needed for login: see "Test accounts".
-4. Optional — real cloud AI (Gemini):
+   - The emulator starts with NO accounts (its data is in memory). To get the six demo
+     accounts in the emulator, either sign up for each address from the app, or create them
+     against the Auth emulator's REST API (accounts:signUp) and set the custom claims
+     role/plan - the same claims the seeder writes for the real project.
+4. In-app demo content (SEEDED DATA, no server needed):
+   - DEBUG build: the Developer card (Profile -> Development) has one-tap demo profiles
+     (Empty / Starter / Busy / Edge). "Busy" seeds a full profile through the app's own
+     stores: materials, a study plan, decks, quizzes, summaries, bookmark collections,
+     shared folders, groups + chat, coach threads, notifications. "Clear demo data"
+     removes exactly the demo_-prefixed items.
+   - Launch arguments: -seedDemo (signed-in student with the seeded library) and
+     -seedRole student|tutor|admin; -seedLibrary.
+5. Backend demo content for a REAL Firebase project (optional; needs a service-account key):
+     cd backend
+     npm run seed:accounts -- --key /path/to/serviceAccountKey.json   # 6 demo accounts
+     npm run seed:content  -- --key /path/to/serviceAccountKey.json   # full seeded content
+     npm run seed:content  -- --key ... --clear                        # remove it again
+   The backend folder in this zip also holds firestore.rules, firebase.json and functions/.
+6. Optional — real cloud AI (Gemini):
    - Put GEMINI_API_KEY in a .env.local file at the repo root, OR launch the app through
      tools/run-ios.sh (it passes the key to the simulator via SIMCTL_CHILD_GEMINI_API_KEY).
    - Without a key, on-device AI is unavailable in the Simulator and AI screens show
      "On-device AI isn't available" (expected — use the cloud model instead).
-5. Optional — real Firebase project:
-   - Add ios/StudyForge/StudyForge/GoogleService-Info.plist (not included, gitignored).
-   - Backend (in the GitHub repo, not in this zip) has firestore.rules, firebase.json,
-     functions and a seeder:
-       cd backend && npm run seed:accounts -- --key /path/to/serviceAccountKey.json
-     creates the demo accounts with their role/plan claims on the live project.
-6. Tests: in Xcode, Product > Test (or `xcodebuild ... -scheme StudyForge test`).
+7. Optional — real Firebase project: add ios/StudyForge/StudyForge/GoogleService-Info.plist
+   (not included, gitignored, project studyforge-it8108).
+8. Tests: in Xcode, Product > Test (or `xcodebuild ... -scheme StudyForge test`).
 
 Simulators used for testing the application
 --------------------------------------------
