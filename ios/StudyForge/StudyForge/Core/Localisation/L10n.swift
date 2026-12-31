@@ -2150,6 +2150,11 @@ enum L10n: String, CaseIterable, Sendable {
     case tabStudio                      = "session.tab.studio"
     case tabCourses                     = "session.tab.courses"
     case tabReview                      = "session.tab.review"
+    // Admin tab bar (AdminTab): the admin's own tabs, not the student spine.
+    case tabAdmin                       = "session.tab.admin"
+    case tabUsers                       = "session.tab.users"
+    case tabModeration                  = "session.tab.moderation"
+    case tabBroadcast                   = "session.tab.broadcast"
     case homeCardsDueLabel              = "home.cards.due"
     case homeQuizzesLabel               = "home.quizzes.label"
     case homeContinueStudying           = "home.continueStudying"
