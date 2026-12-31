@@ -161,7 +161,9 @@ final class PaymentViewModel {
     var cardRowSummary: String {
         guard let defaultCard else { return L10n.savedCardsAdd.string }
         let line = L10n.savedCardsCardLine.string(defaultCard.brand, defaultCard.last4)
-        return L10n.savedCardsDefaultLine.string(line)
+        // "default" belongs to the DEFAULT METHOD alone. While another method holds that role the
+        // Card row still says which card would be used, but must not claim a status it does not have.
+        return method == .card ? L10n.savedCardsDefaultLine.string(line) : line
     }
 
     /// The hint under Pay when a Card payment has no card to use.
