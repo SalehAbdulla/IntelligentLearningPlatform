@@ -211,7 +211,7 @@ struct ProgressDashboardView: View {
                 .accessibilityAddTraits(.isHeader)
 
             if viewModel.deckForgottenRows.isEmpty {
-                Text(viewModel.contributionsEmptyTitle)
+                Text(viewModel.noDeckForgottenTitle)
                     .font(.sfFootnote)
                     .foregroundStyle(ColorTokens.textTertiary)
             } else {
