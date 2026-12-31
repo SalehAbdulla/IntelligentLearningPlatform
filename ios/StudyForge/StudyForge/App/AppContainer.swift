@@ -158,6 +158,15 @@ final class AppContainer {
     /// F14 — the bell's unread count, read from the store and written to the app badge.
     @MainActor let notificationBadge: NotificationBadgeModel
 
+    /// F14-c / F06-N4 — the lifecycle hook that re-reconciles reminders when permission, the
+    /// preferences or the scene change, with no plan write (docs/24 §4.2).
+    ///
+    /// M3's `ReminderReconciliationCoordinator` was handed over with the three calls prepared and
+    /// not applied, because the hook points live in F14 / app-lifecycle files. This is the ONE
+    /// instance those calls share; it lives on the container so the authorizer, the Preferences
+    /// screen and the scene observer all reach the same coordinator.
+    @MainActor let reminderReconciler: ReminderReconciliationCoordinator
+
     /// The student's saved AI summaries (F03). LOCAL-FIRST, like `materials`, and owned by the
     /// same "no source file leaves the device" decision, a summary is derived from text that
     /// already lives here. Protocol-backed so a screen can be previewed and tested with
@@ -406,6 +415,7 @@ final class AppContainer {
         libraryBrowseState: any LibraryBrowseStateStoring = InMemoryLibraryBrowseStateStore(),
         notificationRoute: NotificationRoute? = nil,
         notificationBadge: NotificationBadgeModel? = nil,
+        reminderReconciler: ReminderReconciliationCoordinator? = nil,
         staffAnnouncements: any StaffAnnouncementStore = InMemoryStaffAnnouncementStore(),
         media: any MediaStorageService = InMemoryMediaStorageService(),
         summaries: any SummaryStore = InMemorySummaryStore(),
@@ -483,6 +493,8 @@ final class AppContainer {
         self.libraryBrowseState = libraryBrowseState
         self.notificationRoute = notificationRoute ?? NotificationRoute()
         self.notificationBadge = notificationBadge ?? NotificationBadgeModel(store: notifications)
+        self.reminderReconciler = reminderReconciler
+            ?? ReminderReconciliationCoordinator(reconciler: NoopReminderReconciler())
         self.staffAnnouncements = staffAnnouncements
         self.summaries = summaries
         self.ai = ai
@@ -856,22 +868,30 @@ extension AppContainer {
         let livePlans: any StudyPlanStore = source == .skippedForTests
             ? FileStudyPlanStore()
             : CloudStudyPlanStore(local: FileStudyPlanStore(), auth: auth)
+        // F14-c / F06-N4: the one plan store the container and the reminder reconciler share, so
+        // the three lifecycle hooks (permission change, preferences change, scene active) and the
+        // container's reminder screen all reconcile through it.
+        let sharedPlans: any StudyPlanStore = seeded.plans ?? ReminderSyncingStudyPlanStore(
+            inner: livePlans,
+            notifications: sharedNotificationStore,
+            authorizer: sharedNotificationAuthorizer,
+            reminderScheduler: SystemStudyReminderScheduler()
+        )
+        let reminderReconciler = ReminderReconciliationCoordinator(
+            reconciler: sharedPlans as? any ReminderReconciling ?? NoopReminderReconciler()
+        )
         return AppContainer(
             environment: environment,
             firebaseSource: source,
             auth: auth,
             profile: profile,
             materials: materials,
+            reminderReconciler: reminderReconciler,
             media: CloudinaryMediaStorageService(),
             summaries: sharedSummaries,
             decks: seeded.decks ?? sharedDecks,
             quizzes: seeded.quizzes ?? sharedQuizzes,
-            studyPlans: seeded.plans ?? ReminderSyncingStudyPlanStore(
-                inner: livePlans,
-                notifications: sharedNotificationStore,
-                authorizer: sharedNotificationAuthorizer,
-                reminderScheduler: SystemStudyReminderScheduler()
-            ),
+            studyPlans: sharedPlans,
             // The adapter above and the container now read the same four instances.
             studyActivity: sharedActivity,
             folders: FileFolderStore(),
