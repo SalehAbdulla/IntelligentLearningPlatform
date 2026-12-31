@@ -205,7 +205,7 @@ struct CheckoutViewModelTests {
     func walletIsSpentOnlyForTheWalletChoice() async throws {
         let store = InMemorySubscriptionStore()
         let wallet = InMemoryWalletStore(seededWith: [
-            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod)
+            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod, createdAt: Date())
         ])
         let viewModel = CheckoutViewModel(
             uid: "u1", plan: .plus, term: .monthly, store: store, wallet: wallet
@@ -246,7 +246,7 @@ struct CheckoutViewModelTests {
         // A balance large enough for all three, so the credit cap never interferes: this test is the
         // PERCENTAGE arithmetic on its own. Pro monthly is BHD 7.500 → 2.250 / 3.750 / 5.250.
         let wallet = InMemoryWalletStore(seededWith: [
-            WalletEntry(uid: "u1", kind: .credit, amountFils: 10_000, reason: .unusedPeriod)
+            WalletEntry(uid: "u1", kind: .credit, amountFils: 10_000, reason: .unusedPeriod, createdAt: Date())
         ])
         let viewModel = CheckoutViewModel(uid: "u1", plan: .pro, term: .monthly, wallet: wallet)
         await viewModel.load()
@@ -278,7 +278,7 @@ struct CheckoutViewModelTests {
     @Test("A share that fits leaves the rest of the balance in the wallet, and the row says so")
     func walletShareLeavesTheRemainderSaved() async throws {
         let wallet = InMemoryWalletStore(seededWith: [
-            WalletEntry(uid: "u1", kind: .credit, amountFils: 3_000, reason: .unusedPeriod)
+            WalletEntry(uid: "u1", kind: .credit, amountFils: 3_000, reason: .unusedPeriod, createdAt: Date())
         ])
         let viewModel = CheckoutViewModel(uid: "u1", plan: .pro, term: .monthly, wallet: wallet)
         await viewModel.load()
@@ -297,7 +297,7 @@ struct CheckoutViewModelTests {
     @Test("A balance smaller than the share caps the wallet at the balance")
     func walletShareIsCappedByTheBalance() async throws {
         let wallet = InMemoryWalletStore(seededWith: [
-            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod)
+            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod, createdAt: Date())
         ])
         let viewModel = CheckoutViewModel(uid: "u1", plan: .pro, term: .monthly, wallet: wallet)
         await viewModel.load()
@@ -368,7 +368,7 @@ struct CheckoutViewModelTests {
     @Test("Choosing the wallet LOCKS the coupon, and the lock holds in the model")
     func walletLocksTheCoupon() async throws {
         let wallet = InMemoryWalletStore(seededWith: [
-            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod)
+            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod, createdAt: Date())
         ])
         let viewModel = CheckoutViewModel(uid: "u1", plan: .plus, term: .monthly, wallet: wallet)
         await viewModel.load()
@@ -393,7 +393,7 @@ struct CheckoutViewModelTests {
     @Test("Choosing the coupon LOCKS the wallet, and the discount survives the attempt")
     func couponLocksTheWallet() async throws {
         let wallet = InMemoryWalletStore(seededWith: [
-            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod)
+            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod, createdAt: Date())
         ])
         let viewModel = CheckoutViewModel(uid: "u1", plan: .plus, term: .monthly, wallet: wallet)
         await viewModel.load()
@@ -429,7 +429,7 @@ struct CheckoutViewModelTests {
     @Test("Remove returns to full price, unlocks both and resets everything either choice set")
     func removeChoiceResetsEverything() async throws {
         let wallet = InMemoryWalletStore(seededWith: [
-            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod)
+            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod, createdAt: Date())
         ])
         let viewModel = CheckoutViewModel(uid: "u1", plan: .plus, term: .monthly, wallet: wallet)
         await viewModel.load()
@@ -473,7 +473,7 @@ struct CheckoutViewModelTests {
     @Test("Pay full price is always enabled, and taking it is the same as Remove")
     func fullPriceIsAlwaysEnabled() async throws {
         let wallet = InMemoryWalletStore(seededWith: [
-            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod)
+            WalletEntry(uid: "u1", kind: .credit, amountFils: 2_000, reason: .unusedPeriod, createdAt: Date())
         ])
         let viewModel = CheckoutViewModel(uid: "u1", plan: .plus, term: .monthly, wallet: wallet)
         await viewModel.load()
