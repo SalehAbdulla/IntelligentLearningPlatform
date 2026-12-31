@@ -710,7 +710,7 @@ struct RewardCouponTests {
 
         // Three steps, in the order the rule applies them.
         #expect(model.earnSteps == [.share, .ratings, .value])
-        #expect(model.stepTitle(.share) == "Share a quiz in a group")
+        #expect(model.stepTitle(.share) == "Start a quiz competition in a group")
         #expect(model.stepTitle(.ratings) == "Get enough Plus and Pro ratings")
         #expect(model.stepTitle(.value) == "Get stars for the average")
 

@@ -101,7 +101,7 @@ struct PaywallViewModelTests {
         #expect(viewModel.limitRows(.free) == [
             "AI generations a month: 15",
             "Saved materials: 20",
-            "Private groups × members: 1 × 5 members",
+            "Private groups × members: 1 groups, 5 members each",
             "Publish a quiz and earn stars: Locked",
             "Competitions: Locked",
         ])
@@ -114,7 +114,7 @@ struct PaywallViewModelTests {
         #expect(viewModel.limitRows(.plus) == [
             "AI generations a month: 100",
             "Saved materials: 200",
-            "Private groups × members: 3 × 7 members",
+            "Private groups × members: 3 groups, 7 members each",
             "Publish a quiz and earn stars: Unlimited",
             "Competitions: 10 a month",
         ])
@@ -126,7 +126,7 @@ struct PaywallViewModelTests {
         #expect(viewModel.limitRows(.pro) == [
             "AI generations a month: Unlimited",
             "Saved materials: Unlimited",
-            "Private groups × members: 5 × 10 members",
+            "Private groups × members: 5 groups, 10 members each",
             "Publish a quiz and earn stars: Unlimited",
             "Competitions: Unlimited",
         ])

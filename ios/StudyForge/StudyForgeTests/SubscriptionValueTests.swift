@@ -502,7 +502,7 @@ struct SubscriptionValueTests {
         let store = InMemorySubscriptionStore(seededWith: [plus])
         let wallet = InMemoryWalletStore()
         let gateway = SimulatedTapGateway(store: store, wallet: wallet, latency: .zero)
-        gateway.forceFailure(.cardDeclined)
+        await gateway.forceFailure(.cardDeclined)
 
         let checkout = CheckoutViewModel(
             uid: "u1", plan: .pro, term: .monthly, store: store, wallet: wallet, now: { now }

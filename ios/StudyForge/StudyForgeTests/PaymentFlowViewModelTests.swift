@@ -415,6 +415,8 @@ struct PaymentFlowViewModelTests {
         // …and the store agrees: it is the default, so it is the card a payment would use.
         #expect(payment.defaultCard?.id == saved.id)
         #expect(payment.defaultCard?.last4 == "4444")
+        // The method step is new: a card payment needs the card chosen before Pay is enabled.
+        payment.method = .card
         #expect(payment.canPay)
     }
 
