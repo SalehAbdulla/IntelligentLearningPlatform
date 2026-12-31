@@ -2202,6 +2202,27 @@ enum L10n: String, CaseIterable, Sendable {
     case materialActionQuizDetail       = "material.action.quiz.detail"
     case materialActionPlanDetail       = "material.action.plan.detail"
     case homeHeroProgress               = "home.hero.progress"
+    // Home redesign — the two titled category rows and the two distinct Today empty states.
+    // "Nothing scheduled" (a plan with no session today) and "All done" (every session finished)
+    // are different facts and must never share a sentence.
+    case homeCreateHeading              = "home.create.heading"
+    case homeOrganiseHeading            = "home.organise.heading"
+    case homeHeroAllDoneTitle           = "home.hero.allDone.title"
+    case homeHeroAllDoneBody            = "home.hero.allDone.body"
+    case homeHeroNoSessionsTitle        = "home.hero.noSessions.title"
+    case homeHeroNoSessionsBody         = "home.hero.noSessions.body"
+    // The one-line prompt under each Home action card's title (also its VoiceOver value).
+    case homeActionUploadDetail         = "home.action.upload.detail"
+    case homeActionSummariseDetail      = "home.action.summarise.detail"
+    case homeActionQuizzesDetail        = "home.action.quizzes.detail"
+    case homeActionPlanDetail           = "home.action.plan.detail"
+    case homeActionCoursesDetail        = "home.action.courses.detail"
+    case homeActionFoldersDetail        = "home.action.folders.detail"
+    case homeActionSearchDetail         = "home.action.search.detail"
+    case homeActionCollectionsDetail    = "home.action.collections.detail"
+    case homeActionGroupsDetail         = "home.action.groups.detail"
+    case homeActionRecallDetail         = "home.action.recall.detail"
+    case homeActionCalendarDetail       = "home.action.calendar.detail"
     case materialActionsNote            = "material.actions.note"
     case libraryFilter                  = "library.filter"
     case notificationAchievementBody    = "notification.achievementBody"
