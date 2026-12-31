@@ -28,6 +28,7 @@ struct ProfileView: View {
     let container: AppContainer
 
     @State private var viewModel: ProfileViewModel
+    @State private var showReportProblem = false
 
     init(container: AppContainer) {
         self.container = container
@@ -65,6 +66,12 @@ struct ProfileView: View {
         .background(ColorTokens.surface)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showReportProblem) {
+            ReportProblemSheet(
+                reporterUid: container.session?.id ?? "",
+                reporterName: container.session?.displayName ?? ""
+            )
+        }
     }
 
     // MARK: Sections
@@ -169,6 +176,13 @@ struct ProfileView: View {
             } label: {
                 shortcutLabel(viewModel.editTitle, systemImage: "pencil")
             }
+
+            Button {
+                showReportProblem = true
+            } label: {
+                shortcutLabel(String(localized: "Report a problem"), systemImage: "exclamationmark.bubble")
+            }
+            .buttonStyle(.plain)
         }
     }
 
