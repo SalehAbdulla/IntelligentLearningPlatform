@@ -27,6 +27,19 @@ final class PaymentViewModel {
         case failed(reason: PaymentFailureReason)
     }
 
+    /// The outcome a simulated payment sheet asks the student to choose.
+    ///
+    /// The academic delivery path shows a clearly labelled simulation for Card, BenefitPay and
+    /// Apple Pay (docs/F13-FINAL-IMPLEMENTATION.md). The sheet reports which outcome the student
+    /// picked and the view model decides what that means — so the sheet never touches the gateway
+    /// or the phase itself, and every outcome stays reachable without a real provider.
+    enum DemoResult: Sendable {
+        case confirmed
+        case failed(PaymentFailureReason)
+        case pending
+        case cancelled
+    }
+
     // MARK: Bound state
 
     /// The selected payment method (L04), or `nil` until the student picks one.
@@ -303,17 +316,24 @@ final class PaymentViewModel {
 
     /// L08's "unlocked features" — the entitlements of the plan just bought, read from the
     /// catalogue so the receipt cannot promise something the plan does not include.
+    ///
+    /// R25. This list used to carry two more rows, *materials included* and *group spaces*, and
+    /// neither limit was enforced anywhere in the app — the catalogue values behind them existed
+    /// only for display. A receipt that promises a limit nobody applies is a promise the product
+    /// does not keep, so the owner's decision (docs/09 §1, 28 Oct 2026) was to stop advertising
+    /// them rather than to invent caps across F02's library and F09's groups at the last minute.
+    ///
+    /// What remains is only what is genuinely true: the cloud-generation allowance, which
+    /// `AICostGovernor` enforces, and — from the footer of the same screen — on-device AI, which is
+    /// unlimited on every tier including Free.
     func unlockedRows(_ plan: SubscriptionPlan) -> [DetailRow] {
         let unlimited = L10n.subscriptionUnlimited.string
-        func count(_ value: Int?) -> String { value.map(String.init) ?? unlimited }
 
         // `monthlyAIGenerationLimit` uses `Int.max` for unlimited, so it is masked here.
         let ai = plan.monthlyAIGenerationLimit == .max ? unlimited : "\(plan.monthlyAIGenerationLimit)"
 
         return [
             DetailRow(id: "ai", label: L10n.subscriptionFeatureAI.string, value: ai),
-            DetailRow(id: "materials", label: L10n.subscriptionFeatureMaterials.string, value: count(plan.includedMaterials)),
-            DetailRow(id: "groups", label: L10n.subscriptionFeatureGroups.string, value: count(plan.includedGroupSpaces)),
         ]
     }
 
