@@ -615,7 +615,7 @@
 "progress.topicCorrectWrong" = "%1$d correct · %2$d wrong";
 "progress.quizTopics"     = "Quiz results by topic";
 "progress.quizTopicsEmpty" = "No quiz attempts yet";
-"progress.deckForgotten"  = "Cards you forgot";
+"progress.deckForgotten"  = "Forgotten cards by deck";
 "progress.myWorkSubtitle" = "Everything you made. Tap a card to filter.";
 "progress.work.summaries" = "Summaries";
 "progress.work.decks"     = "Flashcard decks";
