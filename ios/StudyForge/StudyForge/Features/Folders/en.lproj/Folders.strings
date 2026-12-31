@@ -1,4 +1,4 @@
-"folder.visibility.private" = "Private";
+"folder.visibility.private" = "Only me";
 "folder.visibility.public"  = "Public";
 "folder.visibility.label"   = "Visibility";
 "folder.visibility.publicHelper"  = "Anyone can find this folder in search. Only you can add or remove members.";

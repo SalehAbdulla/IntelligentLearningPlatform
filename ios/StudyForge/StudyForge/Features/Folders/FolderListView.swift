@@ -90,6 +90,7 @@ struct FolderListView: View {
                 folderList
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background { ColorTokens.surface.ignoresSafeArea() }
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -195,6 +196,7 @@ struct FolderListView: View {
             Section {
                 ForEach(viewModel.visibleFolders) { folder in
                     folderRow(folder)
+                    .listRowBackground(Color.clear)
                 }
             } header: {
                 Text(viewModel.myFoldersSection)
@@ -317,7 +319,7 @@ struct FolderListView: View {
                         .lineLimit(1)
                 }
 
-                HStack(spacing: Spacing.s2) {
+                VStack(alignment: .leading, spacing: Spacing.s1) {
                     FolderVisibilityChip(
                         title: viewModel.visibilityTitle(folder.visibility),
                         visibility: folder.visibility
