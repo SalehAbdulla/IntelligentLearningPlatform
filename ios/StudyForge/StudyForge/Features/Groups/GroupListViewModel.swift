@@ -240,11 +240,9 @@ final class GroupListViewModel {
         isCreating = true
         defer { isCreating = false }
 
-        let subjectName = subject.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !subjectName.isEmpty else {
-            state = .failed(AppError.authInvalidInput(reason: "Choose a subject for this group."))
-            return
-        }
+        // A hand-made revision group has no separate subject: its own name stands in for it, which
+        // keeps the group's identity and the one-group-per-subject rule working.
+        let subjectName = StudyGroup.normalisedName(subject) ?? trimmed
 
         do {
             let existing = try await store.all()
@@ -270,59 +268,68 @@ final class GroupListViewModel {
                 return
             }
 
+            // The moderator for the group is assigned by a server function. This project has no Cloud
+            // Functions, so when that service is unavailable the group is still created on the device:
+            // moderation simply stays unavailable for it, which is the fail-closed state.
+            var assignedByServer = false
             if let ownerUid, let assignmentCaller {
-                let assignment = try await assignmentCaller.createGroup(
-                    id: group.id,
-                    name: group.name,
-                    subject: group.subject ?? subjectName,
-                    inviteCode: group.inviteCode,
-                    ownerUid: ownerUid,
-                    ownerName: ownerName,
-                    coverSeed: group.coverSeed
-                )
-                // A PUBLIC subject group is not "a local group using this subject": it is the shared
-                // space, and adopting it here would rewrite the class's group into this student's
-                // private one. Only a private group — or the server's own already-materialised id —
-                // may be linked.
-                let matchingLocal = existing.first(where: { candidate in
-                    let sameSubject = candidate.subject?
-                        .localizedCaseInsensitiveCompare(assignment.subject) == .orderedSame
-                    return sameSubject
-                        && (!candidate.isPublicSubject || candidate.id == assignment.groupId)
-                })
-                if let matchingLocal, matchingLocal.id != assignment.groupId {
-                    state = .failed(AppError.authInvalidInput(
-                        reason: "A local group already uses this subject and needs review before it can be linked."
-                    ))
-                    return
-                }
-                var serverGroup: StudyGroup
-                if var local = matchingLocal {
-                    local.name = assignment.name
-                    local.coverSeed = assignment.coverSeed
-                    local.inviteCode = assignment.inviteCode
-                    local.subject = assignment.subject
-                    local.updatedAt = .now
-                    if !local.members.contains(where: { $0.isOwner }) {
-                        local.members.append(GroupMember(name: ownerName, isOwner: true, isOnline: true))
-                    }
-                    serverGroup = local
-                } else {
-                    serverGroup = StudyGroup(
-                        id: assignment.groupId,
-                        name: assignment.name,
-                        coverSeed: assignment.coverSeed,
-                        inviteCode: assignment.inviteCode,
-                        subject: assignment.subject,
-                        kind: .privateRevision,
-                        members: [GroupMember(name: ownerName, isOwner: true, isOnline: true)]
+                do {
+                    let assignment = try await assignmentCaller.createGroup(
+                        id: group.id,
+                        name: group.name,
+                        subject: group.subject ?? subjectName,
+                        inviteCode: group.inviteCode,
+                        ownerUid: ownerUid,
+                        ownerName: ownerName,
+                        coverSeed: group.coverSeed
                     )
+                    // A PUBLIC subject group is not "a local group using this subject": it is the shared
+                    // space, and adopting it here would rewrite the class's group into this student's
+                    // private one. Only a private group — or the server's own already-materialised id —
+                    // may be linked.
+                    let matchingLocal = existing.first(where: { candidate in
+                        let sameSubject = candidate.subject?
+                            .localizedCaseInsensitiveCompare(assignment.subject) == .orderedSame
+                        return sameSubject
+                            && (!candidate.isPublicSubject || candidate.id == assignment.groupId)
+                    })
+                    if let matchingLocal, matchingLocal.id != assignment.groupId {
+                        state = .failed(AppError.authInvalidInput(
+                            reason: "A local group already uses this subject and needs review before it can be linked."
+                        ))
+                        return
+                    }
+                    var serverGroup: StudyGroup
+                    if var local = matchingLocal {
+                        local.name = assignment.name
+                        local.coverSeed = assignment.coverSeed
+                        local.inviteCode = assignment.inviteCode
+                        local.subject = assignment.subject
+                        local.updatedAt = .now
+                        if !local.members.contains(where: { $0.isOwner }) {
+                            local.members.append(GroupMember(name: ownerName, isOwner: true, isOnline: true))
+                        }
+                        serverGroup = local
+                    } else {
+                        serverGroup = StudyGroup(
+                            id: assignment.groupId,
+                            name: assignment.name,
+                            coverSeed: assignment.coverSeed,
+                            inviteCode: assignment.inviteCode,
+                            subject: assignment.subject,
+                            kind: .privateRevision,
+                            members: [GroupMember(name: ownerName, isOwner: true, isOnline: true)]
+                        )
+                    }
+                    try await store.add(serverGroup)
+                    assignedByServer = true
+                } catch GroupModeratorAssignmentError.unavailable {
+                    assignedByServer = false
+                } catch GroupModeratorAssignmentError.noSystemModerator {
+                    assignedByServer = false
                 }
-                try await store.add(serverGroup)
-            } else if ownerUid != nil {
-                state = .failed(AppError.server(reference: "group-moderator-assignment-unavailable"))
-                return
-            } else {
+            }
+            if !assignedByServer {
                 try await store.add(group)
             }
 

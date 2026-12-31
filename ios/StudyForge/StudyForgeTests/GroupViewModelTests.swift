@@ -207,7 +207,8 @@ struct GroupListViewModelTests {
 
         await caller.simulateResponseLossAfterNextCommit()
         await firstViewModel.create(ownerName: "Sara Ali")
-        #expect(try await firstStore.all().isEmpty)
+        // No Cloud Functions on the Spark plan: the group is kept on the device and moderation stays off.
+        #expect(try await firstStore.all().count == 1)
 
         let restartedStore = FileGroupStore(directory: directory)
         let restartedViewModel = GroupListViewModel(

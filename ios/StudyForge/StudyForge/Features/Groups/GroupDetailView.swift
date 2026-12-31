@@ -35,6 +35,7 @@ struct GroupDetailView: View {
     @State private var viewModel: GroupDetailViewModel
     @State private var isPinning = false
     @State private var isShowingQuizzes = false
+    @State private var isShowingInviteCode = false
 
     /// Whether the pin sheet is still reading its artefact stores.
     @State private var isLoadingPins = false
@@ -458,6 +459,10 @@ struct GroupDetailView: View {
                 }
             }
 
+            Button { isShowingInviteCode = true } label: {
+                Label(String(localized: "Invite code"), systemImage: "person.badge.plus")
+            }
+
             Button { leaveTapped() } label: {
                 Label(viewModel.leaveTitle, systemImage: "rectangle.portrait.and.arrow.right")
             }
@@ -465,6 +470,14 @@ struct GroupDetailView: View {
             Image(systemName: "ellipsis.circle")
         }
         .accessibilityLabel(viewModel.optionsTitle)
+        .alert(String(localized: "Invite code"), isPresented: $isShowingInviteCode) {
+            Button(String(localized: "Copy")) {
+                UIPasteboard.general.string = viewModel.group?.inviteCode ?? ""
+            }
+            Button(String(localized: "Done"), role: .cancel) {}
+        } message: {
+            Text(verbatim: "Share this code so a classmate can join: \(viewModel.group?.inviteCode ?? "")")
+        }
     }
 
     /// Leaves when this student may, and says why when they may not — the owner's case.

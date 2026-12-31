@@ -495,15 +495,6 @@ struct GroupListView: View {
                     GroupIconPicker(label: GroupCopy.iconHeading, selection: $newIconName)
                     GroupColourPicker(label: GroupCopy.colourHeading, selection: $newColorName)
 
-                    SFTextField(
-                        label: "Subject",
-                        text: $viewModel.subject,
-                        placeholder: "e.g. Databases",
-                        submitLabel: .done,
-                        autocorrectionDisabled: false,
-                        onSubmit: { Task { await create() } }
-                    )
-
                     if let limitMessage = viewModel.limitMessage {
                         Text(limitMessage)
                             .font(.sfCallout)
@@ -515,8 +506,7 @@ struct GroupListView: View {
                         title: viewModel.createTitle,
                         isLoading: viewModel.isCreating,
                         isEnabled: viewModel.canCreateAnotherGroup
-                            && !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                            && !viewModel.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                            && !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                         action: { Task { await create() } },
                         loadingTitle: viewModel.creatingTitle
                     )
