@@ -1,3 +1,4 @@
+
 //
 //  GroupListView.swift
 //  StudyForge
@@ -191,11 +192,14 @@ struct GroupListView: View {
         assignmentCaller: (any GroupModeratorAssignmentCaller)? = nil
     ) {
         let caller = assignmentCaller ?? FirebaseGroupModeratorAssignmentCaller()
+        // `SignedInHomeView` passes `currentUserID` but not `meUid`, so the account id is taken from
+        // there. Without it a new group would be saved with no account id on its members.
+        let resolvedUid = meUid ?? (currentUserID.isEmpty ? nil : currentUserID)
         self.store = store
         self.materials = materials
         self.quizzes = quizzes
         self.me = me
-        self.meUid = meUid
+        self.meUid = resolvedUid
         self.decks = decks
         self.summaries = summaries
         self.subscriptions = subscriptions
@@ -204,7 +208,7 @@ struct GroupListView: View {
         self.assignmentCaller = caller
         _viewModel = State(initialValue: GroupListViewModel(
             store: store,
-            meUid: meUid,
+            meUid: resolvedUid,
             me: me,
             presence: presence,
             subscriptions: subscriptions,
@@ -234,7 +238,7 @@ struct GroupListView: View {
             } else if let error = viewModel.error {
                 SFErrorBanner(error: error, onRecover: { Task { await viewModel.load() } })
                     .padding(Layout.screenMargin)
-            } else if viewModel.isEmpty {
+            } else if viewModel.isEmpty || visibleGroups.isEmpty {
                 emptyState
             } else {
                 groupList
@@ -271,6 +275,17 @@ struct GroupListView: View {
         )
     }
 
+    /// A group is shown only to accounts that belong to it, so a second account on the same device
+    /// does not see, or write in, a classmate's group. Public subject spaces and older groups that
+    /// carry no account ids stay visible.
+    private var visibleGroups: [StudyGroup] {
+        viewModel.groups.filter { group in
+            guard let meUid else { return true }
+            let uids = group.members.compactMap(\.uid)
+            return group.isPublicSubject || uids.isEmpty || uids.contains(meUid)
+        }
+    }
+
     private var groupList: some View {
         List {
             // The plan's own accounting, on the screen where groups are made. A first ROW rather than a
@@ -288,7 +303,7 @@ struct GroupListView: View {
                     trailing: Layout.screenMargin
                 ))
 
-            ForEach(viewModel.groups) { group in
+            ForEach(visibleGroups) { group in
                 NavigationLink {
                     GroupDetailView(
                         groupId: group.id,
@@ -595,30 +610,37 @@ struct GroupListView: View {
     /// raised by tapping anywhere on the row, which is why the boxes own the tap gesture.
     private var codeEntry: some View {
         ZStack {
-            TextField("", text: $viewModel.code)
-                .keyboardType(.asciiCapable)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .textContentType(.oneTimeCode)
-                .focused($isCodeFocused)
-                .opacity(0.01)
-                .frame(height: 1)
-                .onChange(of: viewModel.code) { _, newValue in
-                    let cleaned = newValue.uppercased().filter { $0.isLetter || $0.isNumber }
-                    viewModel.code = String(cleaned.prefix(6))
-                }
-
             HStack(spacing: Spacing.s2) {
                 ForEach(0..<6, id: \.self) { index in
                     codeBox(at: index)
                 }
             }
-            .contentShape(.rect)
-            .onTapGesture { isCodeFocused = true }
+            .allowsHitTesting(false)
+
+            // The real input sits ON TOP of the boxes, as tall as they are and with clear text, so a
+            // tap anywhere on the boxes lands on the field itself and raises the keyboard.
+            TextField("", text: $viewModel.code)
+                .keyboardType(.asciiCapable)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .focused($isCodeFocused)
+                .foregroundStyle(.clear)
+                .tint(.clear)
+                .frame(maxWidth: .infinity)
+                .frame(height: Spacing.s12)
+                .onChange(of: viewModel.code) { _, newValue in
+                    let cleaned = newValue.uppercased().filter { $0.isLetter || $0.isNumber }
+                    viewModel.code = String(cleaned.prefix(6))
+                }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(viewModel.codeLabel)
         .accessibilityValue(viewModel.code.isEmpty ? viewModel.codePlaceholder : viewModel.code)
+        // The keyboard is up as soon as the sheet opens, so the student can type straight away.
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            isCodeFocused = true
+        }
     }
 
     private func codeBox(at index: Int) -> some View {
