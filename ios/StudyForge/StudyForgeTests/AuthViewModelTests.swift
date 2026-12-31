@@ -202,6 +202,23 @@ struct SignUpViewModelTests {
         #expect(session?.displayName == "New Student")
     }
 
+    @Test("A successful sign-up asks for the verification email")
+    func signUpSendsTheVerificationEmail() async {
+        // Before this was called, a new account landed on A06 "Check your inbox" with
+        // nothing in the inbox: `signUp` created the account and nothing ever asked
+        // Firebase for the link. The ONLY sender was the Resend button.
+        let auth = MockAuthService(latency: .zero)
+        let viewModel = SignUpViewModel(auth: auth)
+        viewModel.firstName = "New"
+        viewModel.lastName = "Student"
+        viewModel.email = "new@studyforge.test"
+        viewModel.password = "Password1"
+
+        await viewModel.submit()
+
+        #expect(auth.verificationSendCount == 1)
+    }
+
     @Test("Live strength and rules track the password being typed")
     func liveFeedbackTracksThePassword() {
         let viewModel = SignUpViewModel(auth: MockAuthService(latency: .zero))

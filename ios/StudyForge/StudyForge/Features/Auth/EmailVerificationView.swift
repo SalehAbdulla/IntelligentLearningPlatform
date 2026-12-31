@@ -26,7 +26,15 @@ struct EmailVerificationView: View {
 
     @State private var viewModel: EmailVerificationViewModel
 
-    init(auth: any AuthService, email: String) {
+    /// Whether the app is running against the local Auth EMULATOR. The emulator does not
+    /// send real mail — it prints the verification link to its log and shows it in the
+    /// Emulator UI — so without this note a tester in the Simulator sees "Check your inbox"
+    /// and waits for an email that is never sent. DEBUG only, and a developer string on
+    /// purpose: it is about the tooling, not about the student.
+    private let isUsingEmulator: Bool
+
+    init(auth: any AuthService, email: String, isUsingEmulator: Bool = false) {
+        self.isUsingEmulator = isUsingEmulator
         _viewModel = State(initialValue: EmailVerificationViewModel(auth: auth, email: email))
     }
 
@@ -66,6 +74,16 @@ struct EmailVerificationView: View {
                 .font(.sfFootnote)
                 .foregroundStyle(ColorTokens.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            #if DEBUG
+            if isUsingEmulator {
+                Text("Local emulator: no email is sent — the verification link is printed in the emulator log and shown in the Emulator UI at http://127.0.0.1:4000.")
+                    .font(.sfFootnote)
+                    .foregroundStyle(ColorTokens.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("verify.emulatorHint")
+            }
+            #endif
 
             signOutButton
         }
@@ -137,10 +155,14 @@ struct EmailVerificationView: View {
         Button {
             Task { await viewModel.signOut() }
         } label: {
-            Text(L10n.verifyWrongAddress.string)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .frame(minHeight: Layout.minTouchTarget, alignment: .leading)
+            // "Sign out" is an action, not a sentence: it reads as a link, so it is drawn
+            // UNDERLINED and in the primary colour rather than as secondary fine print — the
+            // same affordance the rest of the app gives a text link.
+            Text(L10n.verifySignOut.string)
+                .font(.sfBodyEmph)
+                .foregroundStyle(ColorTokens.primary)
+                .underline()
+                .frame(maxWidth: .infinity, minHeight: Layout.minTouchTarget)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isButton)

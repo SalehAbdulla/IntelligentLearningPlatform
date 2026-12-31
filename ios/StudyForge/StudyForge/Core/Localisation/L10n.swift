@@ -136,6 +136,8 @@ enum L10n: String, CaseIterable, Sendable {
     case verifyChecking     = "auth.verify.checking"
     case verifySpamHint     = "auth.verify.spamHint"
     case verifyWrongAddress = "auth.verify.wrongAddress"
+    /// The underlined sign-out link on A06 (was the `wrongAddress` sentence).
+    case verifySignOut      = "auth.verify.signOut"
     case verifyNotYetTitle  = "auth.verify.notYetTitle"
     case verifyNotYetBody   = "auth.verify.notYetBody"
 
