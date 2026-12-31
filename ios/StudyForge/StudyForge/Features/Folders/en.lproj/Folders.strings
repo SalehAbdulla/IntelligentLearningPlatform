@@ -1,0 +1,37 @@
+"folder.visibility.private" = "Private";
+"folder.visibility.public"  = "Public";
+"folder.visibility.label"   = "Visibility";
+"folder.visibility.publicHelper"  = "Anyone can find this folder in search. Only you can add or remove members.";
+"folder.visibility.privateHelper" = "Only people you add can see this folder. It will not appear in search.";
+"folder.editAppearance"     = "Edit appearance";
+"folder.colourLabel"        = "Colour";
+"folder.iconLabel"          = "Icon";
+"folder.search.placeholder" = "Search public folders";
+"folder.search.empty"       = "No public folders match";
+"folder.section.mine"       = "My folders";
+"folder.section.public"     = "Public folders";
+"folder.readOnly"           = "Read-only";
+"folder.kind.material"      = "File";
+"folder.kind.deck"          = "Deck";
+"folder.kind.summary"       = "Summary";
+"folder.kind.quiz"          = "Quiz";
+"folder.empty.createAction" = "Create folder";
+"folder.items.emptyHelp"    = "Add a material, deck, summary or quiz to share it here.";
+
+/* Courses: the same record as a folder, with kind == .course. Every word here is in the feature's own
+   table, so the course screens add no copy to the shared catalogue. */
+"folder.kindFilter.label"   = "Show";
+"folder.kindFilter.folder"  = "Folders";
+"folder.kindFilter.course"  = "Courses";
+"folder.course.new"         = "New course";
+"folder.course.create"      = "Create course";
+"folder.course.nameLabel"   = "Course name";
+"folder.course.namePlaceholder" = "e.g. Database systems";
+"folder.course.emptyTitle"  = "No courses yet";
+"folder.course.emptyBodyTutor"   = "Create a course to give a cohort its own space. A course can be public or private, and can start a study group.";
+"folder.course.emptyBodyStudent" = "Courses your tutors create will appear here.";
+"folder.course.group.action"  = "Create study group";
+"folder.course.group.created" = "Study group created";
+"folder.course.group.exists"  = "This course already has its study group";
+"folder.course.group.failed"  = "The study group could not be created";
+

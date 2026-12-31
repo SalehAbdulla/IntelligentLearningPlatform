@@ -483,7 +483,11 @@ struct SignedInHomeView: View {
             FolderListView(
                 store: container.folders,
                 materials: container.materials,
-                ownerName: session?.displayName ?? ""
+                ownerName: session?.displayName ?? "",
+                ownerUid: session?.id,
+                courses: LibraryFolderCourseProvider(materials: container.materials),
+                role: session?.role ?? .student,
+                groups: container.groups
             )
         } label: {
             linkRow(L10n.folderTitle.string, systemImage: "folder")
