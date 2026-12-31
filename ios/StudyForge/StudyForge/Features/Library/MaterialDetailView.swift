@@ -23,9 +23,21 @@ import SwiftUI
 struct MaterialDetailView: View {
 
     let container: AppContainer
-    let material: Material
+
+    /// The material as it currently stands. Seeded from the value the caller has in hand and
+    /// replaced in place when an edit is saved, so the header and the navigation title reflect the
+    /// new name without leaving the reader (or re-reading the store on every body pass).
+    @State private var material: Material
+
+    init(container: AppContainer, material: Material) {
+        self.container = container
+        _material = State(initialValue: material)
+    }
 
     @State private var showingActions = false
+
+    /// The edit sheet — rename, retag or refile this material.
+    @State private var showingEdit = false
 
     /// Whether this material is already filed in one of the student's collections. `nil` until
     /// the store answers, so the button is never a filled bookmark on a guess.
@@ -73,6 +85,15 @@ struct MaterialDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
+                    showingEdit = true
+                } label: {
+                    Label(L10n.materialEditAction.string, systemImage: "pencil")
+                }
+                .accessibilityLabel(L10n.materialEditAction.string)
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
                     showingBookmarkSheet = true
                 } label: {
                     // Filled once the material is in a collection, hollow before — and hollow is
@@ -90,6 +111,11 @@ struct MaterialDetailView: View {
                     Label(L10n.materialGenerate.string, systemImage: "sparkles")
                 }
                 .accessibilityLabel(L10n.materialGenerate.string)
+            }
+        }
+        .sheet(isPresented: $showingEdit) {
+            MaterialEditView(material: material, store: container.materials) { saved in
+                material = saved
             }
         }
         .sheet(isPresented: $showingActions) {
@@ -114,7 +140,7 @@ struct MaterialDetailView: View {
     /// button should reflect the save the student just made without leaving the reader.
     private func refreshBookmark() async {
         let collections = (try? await container.bookmarks.all()) ?? []
-        isBookmarked = collections.contains { $0.contains(referenceId: material.id, kind: .material) }
+        isBookmarked = collections.contains(referenceId: material.id, kind: .material)
     }
 
     // MARK: Header

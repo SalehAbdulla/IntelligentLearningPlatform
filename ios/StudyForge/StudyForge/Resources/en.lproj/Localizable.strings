@@ -1862,6 +1862,21 @@
 "material.action.plan.detail"    = "Give it time in your week.";
 "home.hero.progress"         = "Today's progress";
 "material.actions.note"          = "Each one shows which engine will run before it starts.";
+
+/* C10 — editing a material: rename, retag, refile. */
+"material.edit.action"            = "Edit";
+"material.edit.title"             = "Edit material";
+"material.edit.titleField"        = "Title";
+"material.edit.titlePlaceholder"  = "Lecture 4: Normalisation";
+"material.edit.titleRequired"     = "Give the material a title.";
+"material.edit.tags"              = "Tags";
+"material.edit.tagsPlaceholder"   = "databases, normalisation";
+"material.edit.tagsHint"          = "Separate tags with commas.";
+"material.edit.course"            = "Course";
+"material.edit.coursePlaceholder" = "cs201";
+"material.edit.courseHint"        = "Leave empty for a loose material.";
+"material.edit.save"              = "Save changes";
+"material.edit.saving"            = "Saving…";
 "library.filter"             = "Filter";
 "notification.achievementBody"   = "%d-day study streak. Keep it going!";
 "notification.achievementTitle"  = "Streak milestone";

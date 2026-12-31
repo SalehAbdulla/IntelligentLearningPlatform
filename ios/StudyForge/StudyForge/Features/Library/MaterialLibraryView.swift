@@ -59,6 +59,9 @@ struct MaterialLibraryView: View {
     /// The material C06's "Generate now" handed back after an import, shown as C11's action sheet.
     @State private var generateMaterial: Material?
 
+    /// The material the student chose to edit (rename, retag or refile), presented as a sheet.
+    @State private var editMaterial: Material?
+
     /// F02-f — the material whose delete was chosen from the row menu and is waiting for the
     /// student to confirm. Delete is destructive and irreversible, so it is two taps: the menu
     /// arms this, the confirmation dialog commits or cancels it.
@@ -169,42 +172,6 @@ struct MaterialLibraryView: View {
         ))
     }
 
-
-    /// The nav-bar controls — extracted so `body`'s modifier chain stays small enough for
-    /// the type-checker (it timed out when the toolbar was inline).
-    @ToolbarContentBuilder
-    private var libraryToolbar: some ToolbarContent {
-                    // One overflow menu: sort and the secondary destinations merged into a single
-                    // "..." so the bar is no longer five controls wide (menu · search · filter · +).
-                    ToolbarItem(placement: .topBarLeading) {
-                        Menu {
-                            sortMenuItems
-                            Divider()
-                            secondaryDestinations
-                        } label: {
-                            Label(L10n.libraryMore.string, systemImage: "ellipsis.circle")
-                        }
-                        .accessibilityLabel(L10n.libraryMore.string)
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            isFiltering = true
-                        } label: {
-                            Image(systemName: viewModel.hasActiveFilter
-                                ? "line.3.horizontal.decrease.circle.fill"
-                                : "line.3.horizontal.decrease.circle")
-                        }
-                        .accessibilityLabel(L10n.libraryFilter.string)
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            isImporting = true
-                        } label: {
-                            Label(L10n.importTitle.string, systemImage: "plus")
-                        }
-                    }
-    }
-
     var body: some View {
         Group {
             if viewModel.isLoading {
@@ -239,7 +206,37 @@ struct MaterialLibraryView: View {
         // else — a tutor publishes, another device uploads, a summary finishes generating. The
         // gesture is what a student reaches for before they reach for a reload button.
         .refreshable { await viewModel.load() }
-        .toolbar { libraryToolbar }
+        .toolbar {
+            // One overflow menu: sort and the secondary destinations merged into a single
+            // "..." so the bar is no longer five controls wide (menu · search · filter · +).
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    sortMenuItems
+                    Divider()
+                    secondaryDestinations
+                } label: {
+                    Label(L10n.libraryMore.string, systemImage: "ellipsis.circle")
+                }
+                .accessibilityLabel(L10n.libraryMore.string)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    isFiltering = true
+                } label: {
+                    Image(systemName: viewModel.hasActiveFilter
+                        ? "line.3.horizontal.decrease.circle.fill"
+                        : "line.3.horizontal.decrease.circle")
+                }
+                .accessibilityLabel(L10n.libraryFilter.string)
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    isImporting = true
+                } label: {
+                    Label(L10n.importTitle.string, systemImage: "plus")
+                }
+            }
+        }
         .sheet(isPresented: $isImporting) {
             ImportMaterialView(
                 store: store,
@@ -260,6 +257,13 @@ struct MaterialLibraryView: View {
                 generateDestination(material)
             }
         }
+        .sheet(item: $editMaterial) { material in
+            MaterialEditView(material: material, store: store) { _ in
+                // Reloaded after a save so the row shows the new title, tags and course; the
+                // sheet dismisses itself, and `load` is the one path back from the store.
+                Task { await viewModel.load() }
+            }
+        }
         .sheet(isPresented: $isFiltering) {
             MaterialFilterSheet(
                 filter: $viewModel.filter,
@@ -272,7 +276,8 @@ struct MaterialLibraryView: View {
                 material: material,
                 router: router,
                 store: summaryStore,
-                learningStyle: learningStyle
+                learningStyle: learningStyle,
+                targetGrade: targetGrade
             )
         }
         .sheet(item: $cardsMaterial) { material in
@@ -281,7 +286,8 @@ struct MaterialLibraryView: View {
                 materialStore: store,
                 deckStore: deckStore,
                 router: router,
-                learningStyle: learningStyle
+                learningStyle: learningStyle,
+                targetGrade: targetGrade
             )
         }
         .sheet(item: $saveMaterial) { material in
@@ -703,6 +709,12 @@ struct MaterialLibraryView: View {
                 } label: {
                     Label(L10n.materialGenerate.string, systemImage: "sparkles")
                 }
+            }
+
+            Button {
+                editMaterial = material
+            } label: {
+                Label(L10n.materialEditAction.string, systemImage: "pencil")
             }
 
             Button {

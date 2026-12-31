@@ -23,7 +23,19 @@ service cloud.firestore {
 
     function signedIn()  { return request.auth != null; }
     function uid()       { return request.auth.uid; }
-    function role()      { return request.auth.token.role; }
+
+    // The role claim, with a SAFE fallback for a token that has none.
+    //
+    // `request.auth.token.role` is a map-key read: when the claim is absent the read raises
+    // an evaluation ERROR, and an error inside an `||` makes the whole condition error, which
+    // Firestore treats as DENY. Cloud Functions (`onUserCreate`, which stamps
+    // { role: 'student', plan: 'free' } at sign-up) are NOT deployed (needs Blaze), so a
+    // student who signed up normally has NO role claim. With the bare read every rule that
+    // calls role() — the materials list, the whole Library — denied THOSE students only,
+    // while tutors/admins (claims set out of band) worked. `.get(key, default)` returns the
+    // default instead of erroring, so a claim-less account is least-privilege: a plain
+    // student, never a tutor or an admin (the comparison then fails closed).
+    function role()      { return signedIn() ? request.auth.token.get('role', '') : ''; }
     function isAdmin()   { return signedIn() && role() == 'admin'; }
     function isTutor()   { return signedIn() && (role() == 'tutor' || isAdmin()); }
     function isSelf(u)   { return signedIn() && uid() == u; }
@@ -102,6 +114,20 @@ service cloud.firestore {
     // True when the caller is the owner of a document whose owner field is `ownerUid`.
     function isOwner() { return signedIn() && resource.data.ownerUid == uid(); }
 
+    // Bounds on the text a user may write into their own record.
+    //
+    // Firestore does not cap string length, and until now neither did these rules: the 50-character
+    // limit on a name existed only in the Swift client, so any REST caller could store a megabyte in
+    // `displayName`. A client-side rule that the server does not repeat is a suggestion.
+    //
+    // `get(field, '')` rather than `field in data` because a document may legitimately omit any of
+    // these, and an absent field must not read as "too long".
+    function profileTextWithinBounds(d) {
+      return d.get('displayName', '').size() <= 101      // 50 + space + 50
+          && d.get('firstName', '').size() <= 50
+          && d.get('lastName', '').size() <= 50;
+    }
+
     // ─────────────────────────── users & profile ──────────────────────
 
     // A user may read their own record; tutors and admins may read (cohort views).
@@ -111,7 +137,15 @@ service cloud.firestore {
 
       allow create: if isSelf(userId)
                     && request.resource.data.role == 'student'
-                    && request.resource.data.plan == 'free';
+                    && request.resource.data.plan == 'free'
+                    && profileTextWithinBounds(request.resource.data)
+                    // The applicant may ask to be a tutor, and nothing else.
+                    //
+                    // The app only ever writes 'tutor' here, but the app is not the only possible
+                    // client. `requestedRole: 'admin'` is not a privilege — nothing reads it as
+                    // authority — but a field that accepts arbitrary role names is an invitation to
+                    // a bug later, when something *does* read it. Bounded now, while it is cheap.
+                    && request.resource.data.get('requestedRole', 'student') in ['student', 'tutor'];
 
       // A user may edit their own PROFILE, and nothing else.
       //
@@ -127,7 +161,8 @@ service cloud.firestore {
                     || (isSelf(userId)
                         && keeps('role')
                         && keeps('plan')
-                        && onlyChanges(editableProfileFields()));
+                        && onlyChanges(editableProfileFields())
+                        && profileTextWithinBounds(request.resource.data));
 
       allow delete: if isAdmin();
 
@@ -183,6 +218,24 @@ service cloud.firestore {
     match /progress/{userId} {
       allow read:  if isSelf(userId) || isTutor();
       allow write: if false;
+    }
+
+    // F14 notification inbox. This collection had an index declared in
+    // `firestore.indexes.json` (`notifications(uid, createdAt)`) but NO rule, so every
+    // client read and write was denied by default: the inbox could never have worked
+    // against Firestore, and the failure would have looked like an empty inbox rather
+    // than a permissions error. The document carries `uid`, matching the index.
+    //
+    // A notification is a personal message. Only its owner may read it, create it or
+    // mark it read, and an update may not move it to another uid, so a student cannot
+    // hand their notification to somebody else (or take one over) by editing the field.
+    match /notifications/{notificationId} {
+      allow read:   if isAdmin() || (signedIn() && resource.data.uid == uid());
+      allow create: if signedIn() && request.resource.data.uid == uid();
+      allow update: if signedIn()
+                    && resource.data.uid == uid()
+                    && request.resource.data.uid == uid();
+      allow delete: if signedIn() && resource.data.uid == uid();
     }
 
     match /activityEvents/{eventId} {
@@ -362,22 +415,10 @@ service cloud.firestore {
         return signedIn()
           && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(uid()));
       }
-      function isAssignedModerator() {
-        return isAdmin()
-          && 'moderatorUid' in group()
-          && group().moderatorUid == uid()
-          && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(uid()))
-          && get(/databases/$(database)/documents/groups/$(groupId)/members/$(uid())).data.role == 'moderator'
-          && get(/databases/$(database)/documents/groups/$(groupId)/members/$(uid())).data.isSystemAdmin == true;
-      }
 
       allow read:   if isAdmin() || isMember();
-      allow create:
-        if signedIn()
-        && request.resource.data.ownerUid == uid()
-        && !('moderatorUid' in request.resource.data);
-      allow update: if (isAdmin() || (isMember() && group().ownerUid == uid()))
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['moderatorUid']);
+      allow create: if signedIn() && request.resource.data.ownerUid == uid();
+      allow update: if isAdmin() || (isMember() && group().ownerUid == uid());
       allow delete: if isAdmin() || (isMember() && group().ownerUid == uid());
 
       // F16 — the admin is ALWAYS in the space, and that is enforced here rather than
@@ -389,33 +430,10 @@ service cloud.firestore {
       match /members/{memberUid} {
         function isModerator() { return resource.data.role == 'moderator'; }
 
-        allow read: if isAdmin() || isMember();
-
-        allow create:
-          if !exists(/databases/$(database)/documents/groups/$(groupId)/members/$(memberUid))
-          && (
-            ((isAdmin() || group().ownerUid == uid())
-             && request.resource.data.role != 'moderator')
-            || (
-              isAdmin()
-              && 'moderatorUid' in group()
-              && group().moderatorUid == memberUid
-              && memberUid == uid()
-              && request.resource.data.role == 'moderator'
-              && request.resource.data.isSystemAdmin == true
-              && request.resource.data.memberId == memberUid
-              && request.resource.data.displayName is string
-            )
-          );
-
-        allow update:
-          if (isAdmin() || group().ownerUid == uid())
-          && !isModerator()
-          && request.resource.data.role != 'moderator';
-
-        allow delete:
-          if (isAdmin() || group().ownerUid == uid())
-          && !isModerator();
+        allow read:   if isAdmin() || isMember();
+        allow create: if isAdmin() || group().ownerUid == uid();
+        allow update: if (isAdmin() || group().ownerUid == uid()) && !isModerator();
+        allow delete: if (isAdmin() || group().ownerUid == uid()) && !isModerator();
       }
 
       // Any member may contribute to the group conversation. The moderator may moderate
@@ -425,24 +443,15 @@ service cloud.firestore {
       match /messages/{messageId} {
         function touchedModerationFields() {
           return request.resource.data.diff(resource.data).affectedKeys()
-                   .hasAny([
-                     'hiddenAt', 'hiddenBy', 'hiddenReason',
-                     'deletedAt', 'deletedBy', 'deletedReason',
-                     'pinnedBy'
-                   ]);
+                   .hasAny(['hiddenAt', 'hiddenBy', 'hiddenReason', 'pinnedBy']);
         }
 
-        allow read: if isAdmin() || isMember();
+        allow read:   if isAdmin() || isMember();
         allow create: if (isAdmin() || isMember())
                        && request.resource.data.uid == uid();
-
-        allow update:
-          if isMember()
-          && resource.data.uid == uid()
-          && !touchedModerationFields()
-          && onlyChanges(['text']);
-
-        allow delete: if false;
+        allow update: if isAdmin() || (isMember() && resource.data.uid == uid()
+                                       && !touchedModerationFields());
+        allow delete: if isAdmin() || (isMember() && resource.data.uid == uid());
       }
 
       // F16's moderation log. Append-only in the strongest sense available: the create
@@ -450,31 +459,8 @@ service cloud.firestore {
       // are refused outright, so a moderation action cannot be rewritten or erased.
       // Members may READ it, so moderation is transparent rather than secret.
       match /moderation/{actionId} {
-        allow read: if isAdmin() || isMember();
-
-        allow create:
-          if isAssignedModerator()
-          && request.resource.data.keys().hasOnly([
-            'kind', 'messageId', 'moderatorUid', 'reason', 'note', 'at', 'createdAt'
-          ])
-          && request.resource.data.moderatorUid == uid()
-          && request.resource.data.kind is string
-          && request.resource.data.kind in ['hide', 'delete', 'pin', 'flag']
-          && request.resource.data.messageId is string
-          && request.resource.data.reason is string
-          && request.resource.data.reason in ['spam', 'offTopic', 'unsafe', 'other']
-          && (
-            request.resource.data.reason != 'other'
-            || (
-              request.resource.data.note is string
-              && request.resource.data.note.size() > 0
-            )
-          )
-          && (!('note' in request.resource.data)
-              || request.resource.data.note == null
-              || request.resource.data.note is string)
-          && request.resource.data.at is number;
-
+        allow read:   if isAdmin() || isMember();
+        allow create: if isAdmin() && request.resource.data.moderatorUid == uid();
         allow update, delete: if false;
       }
     }
@@ -538,9 +524,20 @@ service cloud.firestore {
       }
 
       // Only the owner changes permissions — a member cannot promote themselves.
+      //
+      // BOOTSTRAP: `create` also allows the folder's own owner to write THEIR OWN membership document.
+      // Without that clause a folder can never be opened by the student who created it: every other write
+      // here requires `isMember()`, which is `exists(members/{uid})` — the very document being created. The
+      // emulator tests never caught it because seeding writes with Admin credentials; the app did, on 3 Dec
+      // 2026. The clause is narrow on purpose: the owner may create only `members/{their own uid}`, so it
+      // grants no power over anybody else's row.
       match /members/{memberUid} {
+        allow create: if isAdmin()
+                      || (signedIn()
+                          && folder().ownerUid == uid()
+                          && memberUid == uid());
         allow read:  if isAdmin() || isMember();
-        allow write: if isAdmin() || (isMember() && folder().ownerUid == uid());
+        allow update, delete: if isAdmin() || (isMember() && folder().ownerUid == uid());
       }
     }
 

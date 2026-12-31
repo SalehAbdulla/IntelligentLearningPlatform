@@ -23,6 +23,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs,
+  query, where,
 } from 'firebase/firestore';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -412,6 +413,34 @@ test('materials: DENY creating material without a textHash (the AI cache key)', 
       ownerUid: 'student_1', title: 'No hash', visibility: 'private',
     }),
   );
+});
+
+// `onUserCreate` is not deployed (needs Blaze), so a student who signed up normally carries NO
+// `role` claim. `request.auth.token.role` on a token without it is an evaluation ERROR, and an
+// error inside the `||` in `allow read` is a DENY — which denied a student's OWN materials and
+// made their whole Library empty while tutors (claim set out of band) still worked. The helper
+// uses `.get('role', '')`, so the claim-less account falls back to least privilege: a student.
+test('materials: a claim-less student (no role claim) may read their own material', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'materials/m1'), {
+      ownerUid: 'claimless_1', title: 'Lecture 4', visibility: 'private', textHash: 'sha256:abc',
+    });
+  });
+  const db = env.authenticatedContext('claimless_1').firestore();
+  await assertSucceeds(getDoc(doc(db, 'materials/m1')));
+  await assertSucceeds(
+    getDocs(query(collection(db, 'materials'), where('ownerUid', '==', 'claimless_1'))),
+  );
+});
+
+test('materials: a claim-less student is still DENIED another student private material', async () => {
+  await seed(async (db) => {
+    await setDoc(doc(db, 'materials/m1'), {
+      ownerUid: 'student_1', title: 'Lecture 4', visibility: 'private', textHash: 'sha256:abc',
+    });
+  });
+  const db = env.authenticatedContext('claimless_1').firestore();
+  await assertFails(getDoc(doc(db, 'materials/m1')));
 });
 
 test('materials: a tutor may read for review, but an anonymous client may not', async () => {
