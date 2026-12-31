@@ -14,12 +14,17 @@ struct GroupChatView: View {
     @State private var moderationSheetError: String?
     private let suppliedModerationStore: (any GroupModerationStore)?
 
+    /// F14 × F09 — the chat on screen, recorded in `ChatPresence` while this view is up so a
+    /// message arriving for THIS group does not raise a banner the student is already reading.
+    private let groupId: String
+
     init(
         groupId: String,
         store: any GroupStore,
         me: String,
         moderationStore: (any GroupModerationStore)? = nil
     ) {
+        self.groupId = groupId
         self.suppliedModerationStore = moderationStore
         _viewModel = State(
             initialValue: GroupChatViewModel(
@@ -49,6 +54,9 @@ struct GroupChatView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            // F14 × F09 — this chat is on screen: tell the notification centre so a message in
+            // THIS group does not raise a banner the student is already reading.
+            container?.chatPresence.enter(groupId)
             if let session = container?.session {
                 viewModel.configureCurrentUser(
                     id: session.id,
@@ -63,6 +71,10 @@ struct GroupChatView: View {
                 )
             }
             await viewModel.load()
+        }
+        .onDisappear {
+            // Leaving the chat: a message for this group notifies again from now on.
+            container?.chatPresence.leave(groupId)
         }
         .sheet(isPresented: $showingReasonSheet) {
             moderationReasonSheet
