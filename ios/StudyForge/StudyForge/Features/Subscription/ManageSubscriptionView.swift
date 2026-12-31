@@ -280,13 +280,6 @@ struct ManageSubscriptionView: View {
                 .font(.sfTitleM)
                 .foregroundStyle(ColorTokens.textPrimary)
 
-            // The allowance the plan gives and the month's usage, on the screen a student opens to
-            // check what they bought.
-            Text(viewModel.aiUsageLine)
-                .font(.sfFootnote)
-                .foregroundStyle(ColorTokens.textSecondary)
-                .monospacedDigit()
-
             usageCounters
 
             // The star balance, and either the coupon it has earned or what is left of the next one.
