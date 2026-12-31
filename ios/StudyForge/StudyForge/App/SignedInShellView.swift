@@ -95,11 +95,47 @@ struct SignedInShellView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            SignedInHomeView(container: container)
+            // The Home tab is role-aware: a student gets the student home, an ADMIN gets the
+            // admin dashboard (K01) inside the same five-tab spine. The admin was on this spine
+            // before `RoleShellView` moved admin to a card shell (DARK_109); putting the bar
+            // back with the dashboard as its home tab is what the admin demo had, and it is
+            // what Shahad's F12 screens assume — every one of them ends in
+            // `AdminBottomClearance()`, which only makes sense under the floating bar.
+            if container.session?.role == .admin {
+                NavigationStack {
+                    AdminDashboardView(container: container)
+                        .notificationDestinationsAny(
+                            route: container.notificationRoute,
+                            container: container
+                        )
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                SFNotificationBell(
+                                    destination: AnyView(NotificationsInboxView(container: container)),
+                                    badge: container.notificationBadge
+                                )
+                            }
+                            ToolbarItem(placement: .topBarTrailing) {
+                                NavigationLink {
+                                    ProfileView(container: container)
+                                } label: {
+                                    Image(systemName: "person.crop.circle")
+                                }
+                                .accessibilityLabel(L10n.profileViewTitle.string)
+                            }
+                        }
+                        .sfTopScrollEdge()
+                }
                 .toolbar(.hidden, for: .tabBar)
                 .contentMargins(.bottom, contentClearance, for: .scrollContent)
-                .sfTopScrollEdge()
                 .tag(SFTab.home)
+            } else {
+                SignedInHomeView(container: container)
+                    .toolbar(.hidden, for: .tabBar)
+                    .contentMargins(.bottom, contentClearance, for: .scrollContent)
+                    .sfTopScrollEdge()
+                    .tag(SFTab.home)
+            }
 
             NavigationStack(path: $libraryPath) {
                 MaterialLibraryView(

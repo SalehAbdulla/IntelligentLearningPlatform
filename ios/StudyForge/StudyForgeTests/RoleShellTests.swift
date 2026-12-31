@@ -20,27 +20,33 @@ import Testing
 @Suite("Role shells")
 struct RoleShellTests {
 
-    @Test("Each role gets the shell it was designed with (D35: tutor is tabbed, admin is cards)")
+    @Test("Each role gets the shell it was designed with (admin is back on the five-tab spine)")
     func shellsMatchTheDesign() {
         #expect(RoleShell.shell(for: .student) == .studentSpine)
         #expect(RoleShell.shell(for: .tutor) == .tutorTabs)
-        #expect(RoleShell.shell(for: .admin) == .adminCards)
+        // Reversed 31 Dec 2026: the admin gets the five-tab spine again, with the admin
+        // dashboard as its Home tab — Shahad's F12 screens are built to sit under the bar.
+        #expect(RoleShell.shell(for: .admin) == .studentSpine)
     }
 
-    @Test("Exactly one role uses the student's five-tab spine")
-    func onlyTheStudentUsesTheBar() {
-        // The bug this file exists for was the opposite: EVERY role used it. The tutor's four-tab
-        // shell is a different case (`.tutorTabs`), so it does not count as the student spine.
+    @Test("Students and admins share the five-tab spine; the tutor has its own tabs")
+    func whoUsesTheSpine() {
+        // The bug this file was written for was the opposite: EVERY role used the student spine
+        // with no decision. Now the decision is explicit: student + admin → spine, tutor → tabs.
         let usersOfTheSpine = AppRole.allCases.filter {
             RoleShell.shell(for: $0) == .studentSpine
         }
-        #expect(usersOfTheSpine == [.student])
+        #expect(usersOfTheSpine == [.student, .admin])
+        let usersOfTutorTabs = AppRole.allCases.filter { RoleShell.shell(for: $0) == .tutorTabs }
+        #expect(usersOfTutorTabs == [.tutor])
     }
 
-    @Test("The admin keeps the card shell and never the student spine")
-    func adminStaysCardBased() {
-        // D35: only the tutor changed. The admin dashboard is still one stack over cards.
-        #expect(RoleShell.shell(for: .admin) == .adminCards)
+    @Test("The admin card shell still exists as a type, but no role maps to it")
+    func noRoleMapsToAdminCards() {
+        let usersOfAdminCards = AppRole.allCases.filter {
+            RoleShell.shell(for: $0) == .adminCards
+        }
+        #expect(usersOfAdminCards.isEmpty)
         #expect(RoleShell.adminCards != .tutorTabs)
         #expect(RoleShell.adminCards != .studentSpine)
     }

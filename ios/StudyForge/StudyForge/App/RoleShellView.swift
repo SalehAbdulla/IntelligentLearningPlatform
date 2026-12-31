@@ -54,11 +54,17 @@ enum RoleShell: String, CaseIterable, Sendable {
 
     /// The shell a role gets. Exhaustive on purpose: a new `AppRole` case fails to compile here
     /// rather than silently inheriting the student spine, which is the bug this file fixes.
+    ///
+    /// REVERSED FOR ADMIN (31 Dec 2026, owner's decision): admin goes back onto the five-tab
+    /// spine. `DARK_109` carries no tab bar, but Shahad's F12 admin screens were built to sit
+    /// under the floating bar — every one ends in `AdminBottomClearance()` — and removing the
+    /// bar left the admin with no bottom navigation at all. The dashboard is now the HOME TAB
+    /// of the spine (`SignedInShellView`), so the admin keeps the bar and still lands on K01.
     static func shell(for role: AppRole) -> RoleShell {
         switch role {
         case .student: return .studentSpine
         case .tutor: return .tutorTabs
-        case .admin: return .adminCards
+        case .admin: return .studentSpine
         }
     }
 
