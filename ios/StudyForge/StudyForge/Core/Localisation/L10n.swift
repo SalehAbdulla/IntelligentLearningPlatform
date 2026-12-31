@@ -1826,6 +1826,30 @@ enum L10n: String, CaseIterable, Sendable {
     case tabProgress             = "session.tab.progress"
     case tabProfile              = "session.tab.profile"
 
+    // MARK: Adopted with the F02 design-system components
+    //
+    //  The components taken from F02, `SFGreetingHeader`, `SFStreakChip`, `SFStudyToolsCard`,
+    //  `SFAppleSignInSection` and `SFTabBar`'s Create menu, ship with their own copy. Those keys
+    //  are declared here rather than left as bare strings so this branch keeps ONE `L10n` and one
+    //  `Localizable.strings`: `tools/check-strings.py` and `L10nTests` still see the enum and the
+    //  catalogue agree, and the screen code still never names a key as a raw string.
+
+    case homeGreetingMorning          = "home.greeting.morning"
+    case homeGreetingAfternoon        = "home.greeting.afternoon"
+    case homeGreetingEvening          = "home.greeting.evening"
+    case homeGreetingLate             = "home.greeting.late"
+    case homeStartStreak              = "home.startStreak"
+    case sessionStudyToolsHeading     = "session.studyTools.heading"
+    case signUpWithApple              = "auth.signUp.withApple"
+    case signUpOrDivider              = "auth.signUp.orDivider"
+    case tabCreate                    = "session.tab.create"
+    case tabCreateAccessibility       = "session.tab.create.accessibility"
+    case tabPendingAccessibilityValue = "session.tab.pendingValue"
+    case tabStudyAskQuestion          = "session.tab.study.ask"
+    case tabStudyQuizMe               = "session.tab.study.quiz"
+    case tabStudyUpload               = "session.tab.study.upload"
+
+
 }
 
 // MARK: - Resolution

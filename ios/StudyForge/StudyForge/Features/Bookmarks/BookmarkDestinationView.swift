@@ -8,21 +8,25 @@ import SwiftUI
 /// the view a presenter (here, `CollectionListView`) puts inside a sheet to render it. Only QUIZ and
 /// DECK are built — `BookmarkDestination.isOpenable` gates the tap before this view is ever reached —
 /// so the quiz branch loads its `Quiz` from the store and shows `QuizTakeView(quiz:store:)`, and the
-/// deck branch shows `DeckDetailView(deckId:store:)`. Every other case shows the same friendly
-/// "Can't open this item" text the alert uses, so this view can never render an empty sheet.
+/// deck branch shows `DeckDetailView(deckId:store:materialStore:)`. Every other case shows the same
+/// friendly "Can't open this item" text the alert uses, so this view can never render an empty sheet.
 ///
 /// A store is OPTIONAL: with no store for a kind, that branch is the friendly text. Nothing crashes.
+/// The deck branch needs TWO — the deck itself and the material library `DeckDetailView` reads a
+/// card's source from — so it is unavailable unless both are supplied.
 struct BookmarkDestinationView: View {
 
     let destination: BookmarkDestination
     let decks: (any DeckStore)?
+    /// The material library `DeckDetailView` needs; F04 shows where each card came from.
+    let materials: (any MaterialStore)?
     let quizzes: (any QuizStore)?
 
     var body: some View {
         switch destination {
         case .deck(let id):
-            if let decks {
-                DeckDetailView(deckId: id, store: decks)
+            if let decks, let materials {
+                DeckDetailView(deckId: id, store: decks, materialStore: materials)
             } else {
                 unavailable
             }
@@ -109,6 +113,7 @@ private struct BookmarkDestinationUnavailable: View {
     BookmarkDestinationView(
         destination: .summary(id: "s1"),
         decks: nil,
+        materials: nil,
         quizzes: nil
     )
 }

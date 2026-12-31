@@ -58,6 +58,8 @@
 "auth.signUp.submitting"     = "Creating your account…";
 "auth.signUp.haveAccount"    = "Already have an account?";
 "auth.signUp.logIn"          = "Log in";
+"auth.signUp.withApple"      = "Sign up with Apple";
+"auth.signUp.orDivider"      = "or";
 "auth.signUp.termsPrefix"    = "By continuing you agree to our";
 "auth.signUp.terms"          = "Terms of Service";
 "auth.signUp.termsJoiner"    = "and";
@@ -137,6 +139,12 @@
 "session.tab.study"          = "Study";
 "session.tab.progress"       = "Progress";
 "session.tab.profile"        = "Profile";
+"session.tab.create"         = "Create";
+"session.tab.create.accessibility" = "Create course";
+"session.tab.pendingValue"   = "%d pending";
+"session.tab.study.ask"      = "Ask a question";
+"session.tab.study.quiz"     = "Quiz me";
+"session.tab.study.upload"   = "Upload material";
 
 /* ── Home placeholder: capability read-out ──────────────────────────────── */
 "home.capabilities.heading"  = "Your access";
@@ -152,6 +160,12 @@
 "home.studyGroups.label"     = "Study groups";
 "home.available"             = "Available";
 "home.unavailable"           = "Not available";
+"home.greeting.morning"      = "Good morning,";
+"home.greeting.afternoon"    = "Good afternoon,";
+"home.greeting.evening"      = "Good evening,";
+"home.greeting.late"         = "Hello,";
+"home.startStreak"           = "Start your streak";
+"session.studyTools.heading" = "Your study tools";
 
 /* ── B01 Profile setup, academic (docs/03 §B, step 1 of 3) ─────────────── */
 "profile.myPlan"                         = "My plan";
