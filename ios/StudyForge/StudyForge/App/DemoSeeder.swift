@@ -87,6 +87,18 @@ struct DemoSeeder {
             try await container.coach.upsert(thread)
             count += 1
         }
+        for summary in set.summaries {
+            try await container.summaries.add(summary)
+            count += 1
+        }
+        for collection in set.collections {
+            try await container.bookmarks.add(collection)
+            count += 1
+        }
+        for folder in set.folders {
+            try await container.folders.add(folder)
+            count += 1
+        }
 
         return DemoSeedResult(seeded: count, cleared: 0,
                               message: "Seeded \(profile.title) · \(count) items")
@@ -129,6 +141,18 @@ struct DemoSeeder {
             try await container.coach.deleteThread(id: thread.id)
             count += 1
         }
+        for summary in try await container.summaries.all() where Self.isDemo(summary.id) {
+            try await container.summaries.delete(id: summary.id)
+            count += 1
+        }
+        for collection in try await container.bookmarks.all() where Self.isDemo(collection.id) {
+            try await container.bookmarks.delete(id: collection.id)
+            count += 1
+        }
+        for folder in try await container.folders.all() where Self.isDemo(folder.id) {
+            try await container.folders.delete(id: folder.id)
+            count += 1
+        }
 
         return DemoSeedResult(seeded: 0, cleared: count,
                               message: count == 0 ? "Nothing to clear" : "Cleared \(count) items")
@@ -144,6 +168,9 @@ struct DemoSeeder {
         count += ((try? await container.notifications.all()) ?? []).filter { Self.isDemo($0.id) }.count
         count += ((try? await container.groups.all()) ?? []).filter { Self.isDemo($0.id) }.count
         count += ((try? await container.coach.threads()) ?? []).filter { Self.isDemo($0.id) }.count
+        count += ((try? await container.summaries.all()) ?? []).filter { Self.isDemo($0.id) }.count
+        count += ((try? await container.bookmarks.all()) ?? []).filter { Self.isDemo($0.id) }.count
+        count += ((try? await container.folders.all()) ?? []).filter { Self.isDemo($0.id) }.count
         return count
     }
 }

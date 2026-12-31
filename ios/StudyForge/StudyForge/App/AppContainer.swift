@@ -158,6 +158,10 @@ final class AppContainer {
     /// F14 — the bell's unread count, read from the store and written to the app badge.
     @MainActor let notificationBadge: NotificationBadgeModel
 
+    /// The user's chosen appearance (light / dark / follow the system). Observed by `RootView`,
+    /// which applies it as the app's colour scheme; set from Settings › Appearance.
+    @MainActor let appearance: AppearanceModel
+
     /// F14-c / F06-N4 — the lifecycle hook that re-reconciles reminders when permission, the
     /// preferences or the scene change, with no plan write (docs/24 §4.2).
     ///
@@ -415,6 +419,7 @@ final class AppContainer {
         libraryBrowseState: any LibraryBrowseStateStoring = InMemoryLibraryBrowseStateStore(),
         notificationRoute: NotificationRoute? = nil,
         notificationBadge: NotificationBadgeModel? = nil,
+        appearance: AppearanceModel? = nil,
         reminderReconciler: ReminderReconciliationCoordinator? = nil,
         staffAnnouncements: any StaffAnnouncementStore = InMemoryStaffAnnouncementStore(),
         media: any MediaStorageService = InMemoryMediaStorageService(),
@@ -493,6 +498,7 @@ final class AppContainer {
         self.libraryBrowseState = libraryBrowseState
         self.notificationRoute = notificationRoute ?? NotificationRoute()
         self.notificationBadge = notificationBadge ?? NotificationBadgeModel(store: notifications)
+        self.appearance = appearance ?? AppearanceModel()
         self.reminderReconciler = reminderReconciler
             ?? ReminderReconciliationCoordinator(reconciler: NoopReminderReconciler())
         self.staffAnnouncements = staffAnnouncements

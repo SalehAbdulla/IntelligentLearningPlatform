@@ -905,6 +905,11 @@
 "notification.inboxTitle"        = "Notifications";
 "notification.settingsTitle"     = "Settings";
 "notification.settingsAccount"   = "Account";
+/* ── Appearance (Settings › Appearance) — light / dark / follow the system ── */
+"appearance.title"               = "Appearance";
+"appearance.system"              = "Use device setting";
+"appearance.light"               = "Light";
+"appearance.dark"                = "Dark";
 "notification.emptyTitle"        = "Nothing new";
 "notification.emptyBody"         = "Reminders and group activity will show up here.";
 "notification.markAllRead"       = "Mark all read";
