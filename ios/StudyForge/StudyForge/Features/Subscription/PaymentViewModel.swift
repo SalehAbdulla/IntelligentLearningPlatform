@@ -29,8 +29,13 @@ final class PaymentViewModel {
 
     // MARK: Bound state
 
-    /// The selected payment method (L04).
-    var method: PaymentMethod = .card
+    /// The selected payment method (L04), or `nil` until the student picks one.
+    ///
+    /// NOTHING IS PRE-SELECTED. The screen asks "how would you like to pay?", and a pre-ticked Card is
+    /// an answer the student never gave — the one that also starts a charge against a card they may
+    /// not have. So the picker starts empty and Pay starts disabled; the only order that needs no
+    /// answer is one the wallet already covers, and `canPay` is the single place that says so.
+    var method: PaymentMethod?
 
     private(set) var phase: Phase = .choosing
 
@@ -103,8 +108,9 @@ final class PaymentViewModel {
     /// Whether the selected method cannot be charged without a saved card.
     ///
     /// Only Card: BenefitPay and Apple Pay hand the student off to their own flow, and the card
-    /// list has nothing to say about them.
-    var requiresSavedCard: Bool { method == .card }
+    /// list has nothing to say about them. `false` while nothing is selected — Card's requirement
+    /// only applies once Card is the choice.
+    var requiresSavedCard: Bool { method == PaymentMethod.card }
 
     /// Whether a payment method is needed at all.
     ///
@@ -125,13 +131,27 @@ final class PaymentViewModel {
     /// decline reads as a bug in the app rather than as a feature of the sandbox.
     var sandboxDeclineHint: String { L10n.subscriptionSandboxDeclineHint.string }
 
-    /// Whether Pay can start. A Card payment needs a default card; the other methods do not, and a
-    /// wallet-covered order needs neither.
+    /// Whether Pay can start.
+    ///
+    /// THREE CONDITIONS, in the order the screen asks them: an order the wallet covers needs no method
+    /// at all; any other order needs one to have been CHOSEN — nothing is pre-selected; and a Card
+    /// payment needs a card to charge.
     ///
     /// False until the card read completes, which is the safe direction: a button that starts
     /// disabled cannot charge a card the app has not confirmed exists.
     var canPay: Bool {
-        !requiresPaymentMethod || !requiresSavedCard || defaultCard != nil
+        guard requiresPaymentMethod else { return true }
+        guard let chosen = method else { return false }
+        return chosen != PaymentMethod.card || defaultCard != nil
+    }
+
+    /// The hint under Pay when no method has been chosen yet: "Choose how to pay".
+    ///
+    /// The one thing standing between the student and a payment whose price they have already accepted.
+    /// `nil` once a method is chosen, and `nil` on a wallet-covered order — which needs no answer at all,
+    /// so telling the student to choose one would be asking for something that does not matter.
+    var chooseMethodHint: String? {
+        requiresPaymentMethod && method == nil ? L10n.subscriptionChooseMethodHint.string : nil
     }
 
     /// The Card row's second line: "Visa •••• 4242 · default", or "Add a card" when none is saved.
@@ -321,16 +341,23 @@ final class PaymentViewModel {
         error = nil
         phase = .processing
 
+        // `method` is nil ONLY on an order the wallet covers outright — `canPay` above let us through
+        // without one. The gateway's signature takes a method, because a receipt records how a payment
+        // was made, so that case keeps the value this flow has always written for it. It surfaces
+        // nowhere: a zero charge is labelled "Wallet" by `receiptMethodLabel`, because its credit paid
+        // it and no card ever saw it.
+        let payingMethod: PaymentMethod = method ?? .card
+
         do {
             var charged = order
             // The card's last four are attached ONLY when a card is what pays: a wallet-only order
             // has no card behind it, and attaching the default card's digits would both put the
             // wrong method on the receipt and hand the sandbox's 0002 rule a card that was never
             // used. That rule therefore only ever sees a real card charge.
-            if method == .card && order.totalFils > 0 {
+            if payingMethod == .card && order.totalFils > 0 {
                 charged.cardLast4 = defaultCard?.last4
             }
-            switch try await gateway.startCheckout(order: charged, method: method) {
+            switch try await gateway.startCheckout(order: charged, method: payingMethod) {
             case .succeeded(let subscription, let receipt):
                 phase = .succeeded(receipt: receipt, subscription: subscription)
                 // Spent LAST, and only now: the reward is consumed by money actually moving, so a
