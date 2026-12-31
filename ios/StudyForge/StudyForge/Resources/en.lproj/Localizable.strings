@@ -1521,6 +1521,9 @@
 "coach.ask"                       = "Ask";
 "coach.scopeAll"                  = "All materials";
 "coach.scopeLabel"                = "Searching";
+"coach.scopePicker.title"         = "What the companion can see";
+"coach.scopePicker.body"          = "The companion answers only from your own materials and shows the source. To change what is here, add or remove material in the Library.";
+"coach.scopePicker.empty"         = "You have not added any material yet. Import one from the Library tab.";
 "coach.noSource"                  = "I couldn't find that in your materials. Try rephrasing, or add the material first.";
 "coach.emptyTitle"                = "Ask about your material";
 "coach.emptyBody"                 = "The coach answers only from what you have imported, and shows you where each answer came from.";
