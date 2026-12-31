@@ -137,8 +137,11 @@ final class GroupListViewModel {
     /// "This group was deleted by its owner" — the same notice's message.
     var groupDeletedMessage: String { GroupCopy.groupDeletedMessage }
 
+    /// "3 members", or "1 member" for a group of one — the count agrees with its noun.
     func memberCount(_ group: StudyGroup) -> String {
-        L10n.groupMemberCount.string(group.members.count)
+        group.members.count == 1
+            ? L10n.groupMemberCountOne.string
+            : L10n.groupMemberCount.string(group.members.count)
     }
 
     /// "3 online" — I08's presence summary, counted from what the provider last reported rather than

@@ -867,6 +867,7 @@
 "group.create"             = "Create group";
 "group.creating"           = "Creating…";
 "group.memberCount"        = "%d members";
+"group.memberCount.one"    = "1 member";
 "group.joinTitle"          = "Join a group";
 "group.joinCodeLabel"      = "Invite code";
 "group.joinCodePlaceholder" = "ABC123";

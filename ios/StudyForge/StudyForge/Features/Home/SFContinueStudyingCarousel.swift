@@ -50,6 +50,12 @@ struct SFContinueStudyingCarousel: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Spacing.s3) {
                     ForEach(materials) { material in
+                        // Read the environment ONCE, out here. The scroll-transition closure below
+                        // is `@Sendable`, so it cannot touch a main-actor environment property;
+                        // a plain Bool captured by value keeps that closure Sendable and is the
+                        // same value for every card in the row anyway.
+                        let reducesMotion = reduceMotion
+
                         NavigationLink {
                             materialDestination(material)
                         } label: {
@@ -63,9 +69,9 @@ struct SFContinueStudyingCarousel: View {
                         // margin and a 12 pt gap: the next card peeks ~105 pt from the right —
                         // more than a sliver, so the swipe is legible; the 0.96 scale / 0.85
                         // opacity transition marks the off-centre card.
-                        .scrollTransition(.animated(Motion.respecting(Motion.smooth, reduceMotion: reduceMotion))) { content, phase in
+                        .scrollTransition(.animated(Motion.respecting(Motion.smooth, reduceMotion: reducesMotion))) { content, phase in
                             content
-                                .scaleEffect(reduceMotion ? 1 : (phase.isIdentity ? 1 : 0.96))
+                                .scaleEffect(reducesMotion ? 1 : (phase.isIdentity ? 1 : 0.96))
                                 .opacity(phase.isIdentity ? 1 : 0.85)
                         }
                     }
